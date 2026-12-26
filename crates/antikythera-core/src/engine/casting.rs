@@ -2353,7 +2353,9 @@ impl GameState {
                 return ctx
                     .targets
                     .iter()
-                    .filter_map(|t| {
+                    .enumerate()
+                    .filter(|(i, _)| ctx.known_target(*i).is_some())
+                    .filter_map(|(_, t)| {
                         if let Target::Object(id) = t {
                             self.objects.get(*id)
                         } else {
@@ -2364,7 +2366,7 @@ impl GameState {
                     .sum();
             }
             CountExpr::TargetManaValue(n) => {
-                let Some(Target::Object(id)) = ctx.targets.get(*n) else {
+                let Some(Target::Object(id)) = ctx.known_target(*n) else {
                     return 0;
                 };
                 if let Some(v) = self.returned_mana_value(*id) {
@@ -2496,7 +2498,7 @@ impl GameState {
                 });
             }
             CountExpr::UnspentMana(c) => return self.unspent_mana_of(you, *c),
-            CountExpr::TargetLibrary(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetLibrary(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => self.player(*p).library.len(),
                 _ => 0,
             },
@@ -2562,13 +2564,13 @@ impl GameState {
                     .find(|(x, _)| *x == ctx.source)
                     .map_or(0, |(_, n)| *n);
             }
-            CountExpr::TargetSpent(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetSpent(n) => match ctx.known_target(*n) {
                 Some(Target::Object(id)) => {
                     self.spent_on(*id).count(crate::card::SpentKind::Total) as usize
                 }
                 _ => 0,
             },
-            CountExpr::TargetColors(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetColors(n) => match ctx.known_target(*n) {
                 Some(Target::Object(id)) => self
                     .characteristics_or_lki(*id)
                     .map_or(0, |c| c.colors.iter().count()),
@@ -2776,15 +2778,15 @@ impl GameState {
                     })
                 });
             }
-            CountExpr::TargetHand(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetHand(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => self.player(*p).hand.len(),
                 _ => 0,
             },
-            CountExpr::TargetPoison(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetPoison(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => return self.player(*p).poison,
                 _ => 0,
             },
-            CountExpr::TargetExile(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetExile(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => self.owned_in_exile(*p, None, false, Some(ctx.source)),
                 _ => 0,
             },
@@ -3108,7 +3110,7 @@ impl GameState {
                 controller,
                 filter,
             } => {
-                let p = match ctx.targets.get(*n) {
+                let p = match ctx.known_target(*n) {
                     Some(Target::Player(p)) if !*controller => Some(*p),
                     Some(Target::Object(id)) if *controller => self
                         .objects
@@ -3275,7 +3277,7 @@ impl GameState {
             CountExpr::Minus(a, b) => self.signed_count(a, ctx) - self.signed_count(b, ctx),
             CountExpr::SourcePower => self.signed_stat(ctx.source, Stat::Power),
             CountExpr::SourceToughness => self.signed_stat(ctx.source, Stat::Toughness),
-            CountExpr::TargetStat { n, toughness } => match ctx.targets.get(*n) {
+            CountExpr::TargetStat { n, toughness } => match ctx.known_target(*n) {
                 Some(Target::Object(id)) if *toughness => self.signed_stat(*id, Stat::Toughness),
                 Some(Target::Object(id)) => self.signed_stat(*id, Stat::Power),
                 _ => 0,
@@ -3772,6 +3774,14 @@ impl GameState {
                             ..filter.clone()
                         };
                         f.matches(*id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(&f, *id)
+                    })
+                    // "When this creature dies, exile another card from a
+                    // graveyard" (Cemetery Desecrator): other than the card
+                    // the source became too (CR 603.10a).
+                    .filter(|id| {
+                        filter.relation != crate::card::Relation::Other
+                            || ctx.source_left
+                            || self.current_object_from_battlefield(ctx.source) != Some(*id)
                     })
                     .collect()
             }
@@ -8848,9 +8858,12 @@ impl GameState {
             // A search of the library like any other (CR 701.23): "If an
             // opponent searched their library this turn" sees it, and Aven
             // Mindcensor's "searches the top four cards" limits it.
-            self.log_event(crate::card::TurnEvent::Searched, p, 1);
+            let limit = self.search_limit_in(p, p);
+            if limit > 0 {
+                self.log_event(crate::card::TurnEvent::Searched, p, 1);
+            }
             let lib = &self.player(p).library;
-            let skip = lib.len().saturating_sub(self.search_limit(p));
+            let skip = lib.len().saturating_sub(limit);
             for id in &lib[skip..] {
                 let o = &self.objects[*id];
                 if fits(self.pool.get(o.card)) {
@@ -11744,6 +11757,9 @@ impl GameState {
             })
             .unwrap_or(effects.len());
         let (effects, after) = effects.split_at(once);
+        // "Destroy each creature": they leave at the same time (CR 603.10a,
+        // 608.2h).
+        let together = self.begin_together(each.len());
         for t in each {
             ctx.targets = vec![t];
             ctx.legal = vec![true];
@@ -11756,6 +11772,7 @@ impl GameState {
             }
             self.apply_effects(ctx, effects, &[]);
         }
+        self.end_together(together);
         if !after.is_empty() {
             ctx.targets = Vec::new();
             ctx.legal = Vec::new();
@@ -13542,9 +13559,19 @@ impl GameState {
                 if let Some((first, rest)) = &self.resolving_group
                     && ctx.trigger_obj == Some(*first)
                 {
+                    // Each by the same rule: not a card that has left exile
+                    // or a graveyard on its own since (CR 400.7).
                     out.extend(
                         rest.iter()
-                            .filter_map(|o| self.current_object(*o))
+                            .filter_map(|o| {
+                                let id = self.current_object(*o)?;
+                                (id == *o
+                                    || self.moved_this_way(id)
+                                    || !self.lki.get(o).is_some_and(|l| {
+                                        matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
+                                    }))
+                                .then_some(id)
+                            })
                             .map(Target::Object),
                     );
                 }
@@ -13763,6 +13790,16 @@ impl GameState {
                     out.push(Target::Object(ctx.source));
                 }
             }
+            Recipient::SourceInYourGraveyard => {
+                out.extend(
+                    self.source_now(ctx)
+                        .filter(|id| {
+                            let o = &self.objects[*id];
+                            o.zone == Zone::Graveyard && o.owner == ctx.controller
+                        })
+                        .map(Target::Object),
+                );
+            }
             // "counter all abilities" (Summary Dismissal).
             Recipient::StackAbilities => {
                 out.extend(
@@ -13880,14 +13917,23 @@ impl GameState {
                     out.push(Target::Object(id));
                 }
                 // "those tokens": the others of its group, each only if it
-                // is still the same object.
+                // is still the same object, or the one this resolution moved
+                // it to ("return those cards to the battlefield and those
+                // creatures gain haste", Legion's Initiative).
                 if let Some((first, rest)) = &self.resolving_group
                     && ctx.trigger_obj == Some(*first)
                 {
                     out.extend(
                         rest.iter()
-                            .filter(|o| self.objects.contains_key(**o))
-                            .map(|o| Target::Object(*o)),
+                            .filter_map(|o| {
+                                if self.objects.contains_key(*o) {
+                                    return Some(*o);
+                                }
+                                let log = self.this_way.as_ref()?;
+                                let new = log.moved.iter().find(|m| m.old == *o)?.new;
+                                self.objects.contains_key(new).then_some(new)
+                            })
+                            .map(Target::Object),
                     );
                 }
             }
@@ -15005,9 +15051,16 @@ impl GameState {
     /// the number of creatures target opponent controls", Superior
     /// Numbers).
     fn count_undetermined(&self, c: &crate::card::CountExpr, ctx: &EffectCtx) -> bool {
-        use crate::card::ThatPlayer;
+        use crate::card::{CountExpr, ThatPlayer};
         c.any(&|c| {
-            matches!(c, crate::card::CountExpr::Permanents(f)
+            if let CountExpr::TargetStat { n, .. }
+            | CountExpr::TargetManaValue(n)
+            | CountExpr::TargetHand(n)
+            | CountExpr::TargetPlayerCards { n, .. } = c
+            {
+                return ctx.known_target(*n).is_none();
+            }
+            matches!(c, CountExpr::Permanents(f)
                 if matches!(
                     f.that_player,
                     Some(

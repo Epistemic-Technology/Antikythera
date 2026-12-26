@@ -1,0 +1,43 @@
+# Cemetery Desecrator: "When this creature enters or dies, exile another card from a graveyard. When you do, ..." As it
+# dies, "another card" is any but the card it became.
+
+scenario "Cemetery Desecrator: dying, it can't exile itself" {
+  battlefield A: "Cemetery Desecrator"
+  battlefield B: "Hill Giant", 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Cemetery Desecrator"
+  # Murder is in B's graveyard before the ability goes on the stack, so it is there to exile.
+  turn 2 precombat_main A: trigger "Cemetery Desecrator" mode 2 targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Cemetery Desecrator"
+  assert exile B contains "Murder"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Cemetery Desecrator: destroyed in combat with no other card anywhere, nothing happens" {
+  battlefield A: "Cemetery Desecrator"
+  battlefield B: "Colossal Dreadmaw", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Colossal Dreadmaw"
+  turn 2 A: block "Colossal Dreadmaw" with "Cemetery Desecrator"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Cemetery Desecrator"
+  assert exile A count 0
+  assert battlefield B contains "Hill Giant"
+}
+
+# Another Cemetery Desecrator's card is another card.
+scenario "Cemetery Desecrator: dying, it exiles another card with its name" {
+  battlefield A: "Cemetery Desecrator"
+  graveyard A: "Cemetery Desecrator"
+  battlefield B: "Colossal Dreadmaw", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Colossal Dreadmaw"
+  turn 2 A: block "Colossal Dreadmaw" with "Cemetery Desecrator"
+  turn 2 combat_damage A: trigger "Cemetery Desecrator" mode 2 targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains 1 "Cemetery Desecrator"
+  assert exile A contains 1 "Cemetery Desecrator"
+  assert graveyard B contains "Hill Giant"
+}

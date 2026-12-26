@@ -41,6 +41,8 @@ Why it was built this way:
 - [Card language and coverage](decisions/card-language.md)
 - [The interface to players](decisions/player-interface.md)
 - [Payment by hand](decisions/payment-by-hand.md)
+- [Loops](decisions/loops.md)
+- [Matches](decisions/matches.md)
 - [Performance](decisions/performance.md)
 - [Releases](decisions/release.md)
 

@@ -1,0 +1,1195 @@
+# Ruling audit, list L21 (Legacy-legal cards, the last list).
+
+# --- Turbulent Springs, Steppe, Wetlands, Wilderness -------------------------
+
+# Ruling: "If this land enters the battlefield at the same time as any number of lands your opponents control,
+# those other lands are not counted."
+scenario "Turbulent Springs: a land entering beside it for the opponent is not counted" {
+  battlefield A: 3 "Island"
+  battlefield B: 7 "Forest"
+  hand A: "Show and Tell", "Turbulent Springs"
+  hand B: "Plains"
+  turn 1 A: cast "Show and Tell"
+  turn 1 A: choose "Turbulent Springs"
+  turn 1 B: choose "Plains"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Plains"
+  assert tapped "Turbulent Springs"
+}
+scenario "Turbulent Springs: put in by Show and Tell against eight lands already there" {
+  battlefield A: 3 "Island"
+  battlefield B: 8 "Forest"
+  hand A: "Show and Tell", "Turbulent Springs"
+  turn 1 A: cast "Show and Tell"
+  turn 1 A: choose "Turbulent Springs"
+  run_to turn 1 begin_combat
+  assert untapped "Turbulent Springs"
+}
+# Ruling: it has the land types for Frostboil Snarl.
+scenario "Turbulent Springs: revealed for Frostboil Snarl" {
+  hand A: "Turbulent Springs", "Frostboil Snarl"
+  turn 1 A: play "Frostboil Snarl"
+  run_to turn 1 begin_combat
+  assert untapped "Frostboil Snarl"
+}
+# Ruling: it's not basic, so a search for a basic land can't find it.
+scenario "Turbulent Springs: Rampant Growth can't find it" {
+  battlefield A: 2 "Forest"
+  hand A: "Rampant Growth"
+  library A: "Turbulent Springs", "Swamp", "Turbulent Springs"
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Swamp"
+  assert battlefield A lacks "Turbulent Springs"
+}
+scenario "Turbulent Springs: Scalding Tarn finds it, tapped against few lands" {
+  battlefield A: "Scalding Tarn"
+  library A: "Swamp", "Turbulent Springs", "Swamp"
+  turn 1 A: activate "Scalding Tarn"
+  run_to turn 1 begin_combat
+  assert tapped "Turbulent Springs"
+  assert life A 19
+}
+# CR 614.12: under Blood Moon it would enter as a Mountain without its other abilities, so it isn't tapped.
+scenario "Turbulent Steppe: enters untapped under Blood Moon" {
+  battlefield B: "Blood Moon"
+  hand A: "Turbulent Steppe", "Shock"
+  turn 1 A: play "Turbulent Steppe"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+scenario "Turbulent Steppe: revealed for Furycalm Snarl" {
+  hand A: "Turbulent Steppe", "Furycalm Snarl"
+  turn 1 A: play "Furycalm Snarl"
+  run_to turn 1 begin_combat
+  assert untapped "Furycalm Snarl"
+}
+scenario "Turbulent Steppe: your own lands don't count" {
+  battlefield A: 9 "Forest"
+  battlefield B: 7 "Forest"
+  hand A: "Turbulent Steppe"
+  turn 1 A: play "Turbulent Steppe"
+  run_to turn 1 begin_combat
+  assert tapped "Turbulent Steppe"
+}
+scenario "Turbulent Wetlands: lets Drowned Catacomb enter untapped" {
+  battlefield A: "Turbulent Wetlands"
+  hand A: "Drowned Catacomb"
+  turn 1 A: play "Drowned Catacomb"
+  run_to turn 1 begin_combat
+  assert untapped "Drowned Catacomb"
+}
+scenario "Turbulent Wetlands: a land creature is the eighth land" {
+  battlefield B: 7 "Forest", "Dryad Arbor"
+  hand A: "Turbulent Wetlands", "Fatal Push"
+  turn 1 A: play "Turbulent Wetlands"
+  turn 1 A: cast "Fatal Push" targeting "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Dryad Arbor"
+}
+scenario "Turbulent Wilderness: revealed for Vineglimmer Snarl" {
+  hand A: "Turbulent Wilderness", "Vineglimmer Snarl"
+  turn 1 A: play "Vineglimmer Snarl"
+  run_to turn 1 begin_combat
+  assert untapped "Vineglimmer Snarl"
+}
+# Vesuva enters tapped as a copy: the copied "unless" can't undo that.
+scenario "Turbulent Wilderness: Vesuva copying it is tapped even against eight lands" {
+  battlefield A: "Turbulent Wilderness"
+  battlefield B: 8 "Forest"
+  hand A: "Vesuva"
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Turbulent Wilderness"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Turbulent Wilderness"
+  assert tapped newest "Turbulent Wilderness"
+}
+
+# --- Tuya Bearclaw -----------------------------------------------------------
+
+# Ruling: "The value of X is calculated as the ability resolves."
+scenario "Tuya Bearclaw: X is counted on resolution" {
+  battlefield A: "Tuya Bearclaw", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: attack "Tuya Bearclaw"
+  turn 1 declare_attackers A: cast "Giant Growth" targeting "Grizzly Bears" in response to trigger "Tuya Bearclaw"
+  run_to turn 1 postcombat_main
+  assert pt "Tuya Bearclaw" 7 7
+  assert life B 13
+}
+# Ruling: "If you control no other creatures at that time ... X will be 0."
+scenario "Tuya Bearclaw: the only other creature dies in response" {
+  battlefield A: "Tuya Bearclaw", "Grizzly Bears"
+  battlefield B: "Mountain", "Hill Giant"
+  hand B: "Shock"
+  turn 1 A: attack "Tuya Bearclaw"
+  turn 1 declare_attackers B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Tuya Bearclaw"
+  run_to turn 1 postcombat_main
+  assert pt "Tuya Bearclaw" 2 2
+  assert life B 18
+}
+# Ruling: "... or if the greatest power among other creatures you control is 0 or less, X will be 0."
+scenario "Tuya Bearclaw: a negative greatest power is 0" {
+  battlefield A: "Tuya Bearclaw", "Char-Rumbler"
+  turn 1 A: attack "Tuya Bearclaw"
+  run_to turn 1 postcombat_main
+  assert power "Char-Rumbler" -1
+  assert pt "Tuya Bearclaw" 2 2
+}
+# Ruling: "Once the ability resolves ... that bonus won't change."
+scenario "Tuya Bearclaw: the bonus is locked in" {
+  battlefield A: "Tuya Bearclaw", "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  turn 1 A: attack "Tuya Bearclaw"
+  turn 1 declare_blockers B: cast "Boomerang" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert pt "Tuya Bearclaw" 5 5
+  assert life B 15
+}
+# "You" is the ability's controller (CR 113.8), whoever controls Tuya by then.
+scenario "Tuya Bearclaw: stolen in response, X still reads the ability's controller" {
+  battlefield A: "Tuya Bearclaw", "Hill Giant"
+  battlefield B: 5 "Mountain", "Serra Angel"
+  hand B: "Act of Aggression"
+  turn 1 A: attack "Tuya Bearclaw"
+  turn 1 declare_attackers B: cast "Act of Aggression" targeting "Tuya Bearclaw" in response to trigger "Tuya Bearclaw"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Tuya Bearclaw"
+  assert pt "Tuya Bearclaw" 5 5
+  assert life B 20
+}
+
+# --- Undercover Butler -------------------------------------------------------
+
+# Ruling: "Once Undercover Butler's ability triggers, it doesn't matter what happens to players' life totals."
+scenario "Undercover Butler: life totals changing in response don't matter" {
+  battlefield A: "Undercover Butler", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: attack "Undercover Butler"
+  turn 1 declare_attackers A: cast "Shock" targeting player B in response to trigger "Undercover Butler"
+  illegal turn 1 B: block "Undercover Butler" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+# The condition is part of the trigger event: gaining the lead afterwards doesn't trigger it.
+scenario "Undercover Butler: the defender taking the lead after attacks changes nothing" {
+  life B 19
+  battlefield A: "Undercover Butler"
+  battlefield B: "Grizzly Bears", "Mountain", "Plains"
+  hand B: "Lightning Helix"
+  turn 1 A: attack "Undercover Butler"
+  turn 1 declare_attackers B: cast "Lightning Helix" targeting player A
+  turn 1 B: block "Undercover Butler" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 22
+  assert life A 17
+}
+# Ruling: "Undercover Butler's ability doesn't trigger if it attacks a planeswalker or battle."
+scenario "Undercover Butler: attacking a planeswalker doesn't trigger" {
+  battlefield A: "Undercover Butler"
+  battlefield B: "Jace Beleren", "Grizzly Bears"
+  turn 1 A: attack "Undercover Butler" at "Jace Beleren"
+  turn 1 B: block "Undercover Butler" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# --- Underground Sea, Volcanic Island ----------------------------------------
+
+scenario "Underground Sea: taps for blue or black" {
+  battlefield A: 2 "Underground Sea", "Grizzly Bears"
+  battlefield B: "Savannah Lions"
+  hand A: "Unsummon", "Fatal Push"
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: cast "Fatal Push" targeting "Savannah Lions"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert graveyard B contains "Savannah Lions"
+}
+# Ruling: "Things that affect basic lands don't affect it. Things that affect basic land types do."
+scenario "Underground Sea: Boil destroys it" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Underground Sea", "Swamp"
+  hand A: "Boil"
+  turn 1 A: cast "Boil"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Underground Sea"
+  assert battlefield B contains "Swamp"
+}
+scenario "Underground Sea: Evolving Wilds can't find it" {
+  battlefield A: "Evolving Wilds"
+  library A: "Underground Sea", "Forest", "Underground Sea"
+  turn 1 A: activate "Evolving Wilds"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Forest"
+  assert battlefield A lacks "Underground Sea"
+}
+# CR 305.7: set to Island, it loses the Swamp type and its {B}.
+scenario "Underground Sea: enchanted by Spreading Seas it is only an Island" {
+  battlefield A: "Underground Sea"
+  battlefield B: "Spreading Seas" on "Underground Sea", "Savannah Lions"
+  hand A: "Fatal Push", "Unsummon"
+  turn 1 A: check cannot_cast "Fatal Push"
+  turn 1 A: check can_cast "Unsummon"
+  run_to turn 1 begin_combat
+  assert is "Underground Sea" island
+  assert is not "Underground Sea" swamp
+}
+scenario "Volcanic Island: taps for blue or red" {
+  battlefield A: 2 "Volcanic Island", "Grizzly Bears"
+  hand A: "Unsummon", "Shock"
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert life B 18
+}
+scenario "Volcanic Island: Choke keeps it tapped, a Mountain untaps" {
+  battlefield A: "Volcanic Island" tapped, "Mountain" tapped
+  battlefield B: "Choke"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert tapped "Volcanic Island"
+  assert untapped "Mountain"
+}
+scenario "Volcanic Island: Wasteland destroys it, being nonbasic" {
+  battlefield A: "Wasteland"
+  battlefield B: "Volcanic Island", "Island"
+  illegal turn 1 A: activate "Wasteland" targeting "Island"
+  turn 1 A: activate "Wasteland" targeting "Volcanic Island"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Volcanic Island"
+}
+scenario "Volcanic Island: a Mountain only under Blood Moon" {
+  battlefield A: "Volcanic Island"
+  battlefield B: "Blood Moon"
+  hand A: "Unsummon", "Shock"
+  turn 1 A: check cannot_cast "Unsummon"
+  turn 1 A: check can_cast "Shock"
+  run_to turn 1 begin_combat
+  assert is not "Volcanic Island" island
+}
+
+# --- Varina, Lich Queen ------------------------------------------------------
+
+# Ruling: discards and life are "equal to the number of Zombies you attack with, even if you draw a different number".
+scenario "Varina: drawing fewer cards doesn't change the discard or the life" {
+  battlefield A: "Varina, Lich Queen", "2/2 black Zombie creature"
+  battlefield B: "Spirit of the Labyrinth"
+  hand A: "Shock", "Murder"
+  library A: "Island", "Swamp", "Plains"
+  start turn 2 A
+  turn 2 A: attack "Varina, Lich Queen", "Zombie"
+  run_to turn 2 postcombat_main
+  assert life A 22
+  assert hand A count 1
+  assert graveyard A count 2
+}
+scenario "Varina: drawing twice as many doesn't either" {
+  battlefield A: "Varina, Lich Queen", "2/2 black Zombie creature", "Thought Reflection"
+  start turn 1 A
+  turn 1 A: attack "Varina, Lich Queen", "Zombie"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A count 2
+  assert graveyard A count 2
+}
+# Ruling: it "counts the number of Zombies you attacked with, even if some of those Zombies leave combat".
+scenario "Varina: an attacking Zombie dying in response still counts" {
+  battlefield A: "Varina, Lich Queen", "2/2 black Zombie creature"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Varina, Lich Queen", "Zombie"
+  turn 1 declare_attackers B: cast "Shock" targeting "Zombie" in response to trigger "Varina, Lich Queen"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Zombie"
+  assert life A 22
+  assert graveyard A count 2
+}
+scenario "Varina: at home, only the attacking Zombies count" {
+  battlefield A: "Varina, Lich Queen", 2 "2/2 black Zombie creature", "Hill Giant"
+  turn 1 A: attack "Zombie", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert graveyard A count 1
+  assert life B 15
+}
+scenario "Varina: no Zombie attacking, no trigger" {
+  battlefield A: "Varina, Lich Queen", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard A count 0
+}
+scenario "Varina: gone in response, the ability still resolves for its controller" {
+  battlefield A: "Varina, Lich Queen"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  turn 1 A: attack "Varina, Lich Queen"
+  turn 1 declare_attackers B: cast "Boomerang" targeting "Varina, Lich Queen" in response to trigger "Varina, Lich Queen"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert hand A count 1
+  assert graveyard A count 1
+}
+scenario "Varina: one card in the graveyard can't pay for the Zombie" {
+  battlefield A: "Varina, Lich Queen", 2 "Swamp"
+  graveyard A: "Shock"
+  graveyard B: "Murder"
+  turn 1 A: check cannot_activate "Varina, Lich Queen"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Shock"
+}
+
+# --- Verdant Touch -----------------------------------------------------------
+
+# Ruling: "The land is still a land and retains all its abilities, plus any other characteristics."
+scenario "Verdant Touch: Dryad Arbor stays a green Dryad and is 2/2" {
+  battlefield A: 2 "Forest", "Dryad Arbor"
+  hand A: "Verdant Touch", "Giant Growth"
+  turn 1 A: cast "Verdant Touch" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert is "Dryad Arbor" green
+  assert is "Dryad Arbor" dryad
+  assert is "Dryad Arbor" forest
+  assert pt "Dryad Arbor" 5 5
+}
+# Ruling: it can attack and use {T} abilities only if controlled continuously since the turn began.
+scenario "Verdant Touch: a land played this turn can't tap for mana" {
+  battlefield A: 2 "Forest"
+  hand A: "Verdant Touch", "Mountain", "Shock"
+  turn 1 A: play "Mountain"
+  turn 1 A: check can_cast "Shock"
+  turn 1 A: cast "Verdant Touch" targeting "Mountain"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  illegal turn 1 A: attack "Mountain"
+  run_to turn 1 postcombat_main
+  assert is "Mountain" creature
+  assert life B 20
+}
+scenario "Verdant Touch: a land held since the turn began attacks and taps" {
+  battlefield A: 2 "Forest", "Mountain"
+  hand A: "Verdant Touch"
+  turn 1 A: cast "Verdant Touch" targeting "Mountain"
+  turn 1 A: attack "Mountain"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Mountain"
+}
+# CR 608.2b, 702.27a: with its only target gone it doesn't resolve, so buyback doesn't return it.
+scenario "Verdant Touch: bought back but the target left" {
+  battlefield A: 5 "Forest", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Verdant Touch"
+  hand B: "Boomerang"
+  turn 1 A: cast "Verdant Touch" kicked targeting "Mountain"
+  turn 1 B: cast "Boomerang" targeting "Mountain" in response to "Verdant Touch"
+  run_to turn 1 begin_combat
+  assert hand A contains "Mountain"
+  assert graveyard A contains "Verdant Touch"
+}
+# CR 400.7: a new object once it has left; the effect doesn't follow.
+scenario "Verdant Touch: bounced and replayed it is only a land" {
+  battlefield A: 2 "Forest", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Verdant Touch"
+  hand B: "Boomerang"
+  turn 1 A: cast "Verdant Touch" targeting "Mountain"
+  turn 1 end B: cast "Boomerang" targeting "Mountain"
+  turn 3 A: play "Mountain"
+  run_to turn 3 begin_combat
+  assert is not "Mountain" creature
+}
+
+# --- Victual Sliver ----------------------------------------------------------
+
+# Ruling: no longer a Sliver, it isn't affected by its own ability, but goes on affecting the others.
+scenario "Victual Sliver: no longer a Sliver itself" {
+  battlefield A: "Victual Sliver", "Metallic Sliver", "Amoeboid Changeling", 2 "Plains"
+  turn 1 A: activate "Amoeboid Changeling" ability 2 targeting "Victual Sliver"
+  turn 1 A: wait
+  turn 1 A: check is not "Victual Sliver" sliver
+  turn 1 A: check cannot_activate "Victual Sliver"
+  turn 1 A: activate "Metallic Sliver"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert graveyard A contains "Metallic Sliver"
+}
+# Ruling: the granted abilities are cumulative: two instances, but one sacrifice pays for one of them.
+scenario "Victual Sliver: two of them give two instances, one sacrifice uses one" {
+  battlefield A: 2 "Victual Sliver", "Metallic Sliver", 4 "Plains"
+  turn 1 A: activate "Metallic Sliver"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert battlefield A contains 2 "Victual Sliver"
+}
+scenario "Victual Sliver: Dress Down leaves no Sliver with the ability" {
+  battlefield A: "Victual Sliver", "Metallic Sliver", 4 "Plains"
+  battlefield B: "Dress Down"
+  turn 1 A: check cannot_activate "Victual Sliver"
+  turn 1 A: check cannot_activate "Metallic Sliver"
+  run_to turn 1 begin_combat
+  assert life A 20
+}
+scenario "Victual Sliver: a creature made a Sliver by Hivestone has it" {
+  battlefield A: "Victual Sliver", "Grizzly Bears", "Hivestone", 2 "Plains"
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life A 24
+  assert graveyard A contains "Grizzly Bears"
+}
+scenario "Victual Sliver: Angel of Jubilation forbids the sacrifice" {
+  battlefield A: "Victual Sliver", 2 "Plains"
+  battlefield B: "Angel of Jubilation"
+  turn 1 A: check cannot_activate "Victual Sliver"
+  run_to turn 1 begin_combat
+  assert life A 20
+}
+
+# --- Vish Kal, Blood Arbiter -------------------------------------------------
+
+# Ruling: "Use the sacrificed creature's power as it last existed on the battlefield."
+scenario "Vish Kal: the sacrificed creature's boosted power" {
+  battlefield A: "Vish Kal, Blood Arbiter", "Grizzly Bears" with 1 +1/+1, "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 1 sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Vish Kal, Blood Arbiter" +1/+1 6
+}
+# CR 107.1b: a negative X is 0.
+scenario "Vish Kal: negative power gives no counters" {
+  battlefield A: "Vish Kal, Blood Arbiter" with 1 +1/+1, "Char-Rumbler"
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 1 sacrificing "Char-Rumbler"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Char-Rumbler"
+  assert counters "Vish Kal, Blood Arbiter" +1/+1 1
+}
+# Ruling: the last ability deals no damage, so lifelink gains nothing.
+scenario "Vish Kal: shrinking a creature to death gains no life" {
+  battlefield A: "Vish Kal, Blood Arbiter" with 3 +1/+1
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 2 targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert counters "Vish Kal, Blood Arbiter" +1/+1 0
+  assert life A 20
+}
+scenario "Vish Kal: gone in response, the counters removed still count" {
+  battlefield A: "Vish Kal, Blood Arbiter" with 3 +1/+1
+  battlefield B: "Serra Angel", 2 "Island"
+  hand B: "Boomerang"
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 2 targeting "Serra Angel"
+  turn 1 B: cast "Boomerang" targeting "Vish Kal, Blood Arbiter" in response to trigger "Vish Kal, Blood Arbiter"
+  run_to turn 1 begin_combat
+  assert hand A contains "Vish Kal, Blood Arbiter"
+  assert pt "Serra Angel" 1 1
+}
+# Counters put on after the cost was paid aren't among those removed.
+scenario "Vish Kal: counters arriving in response stay and don't count" {
+  battlefield A: "Vish Kal, Blood Arbiter" with 1 +1/+1, "Hill Giant"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 2 targeting "Serra Angel"
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 1 sacrificing "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Serra Angel" 3 3
+  assert counters "Vish Kal, Blood Arbiter" +1/+1 3
+}
+scenario "Vish Kal: may be sacrificed to its own ability" {
+  battlefield A: "Vish Kal, Blood Arbiter"
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 1 sacrificing "Vish Kal, Blood Arbiter"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Vish Kal, Blood Arbiter"
+}
+
+# --- Vitality Hunter ---------------------------------------------------------
+
+# Ruling: "If the creature ... loses its +1/+1 counters, it will continue to be monstrous."
+scenario "Vitality Hunter: still monstrous without its counters" {
+  battlefield A: "Vitality Hunter", 6 "Plains", "Vampire Hexmage"
+  turn 1 A: activate "Vitality Hunter" x 1
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Vitality Hunter"
+  turn 1 A: wait
+  turn 1 A: activate "Vitality Hunter" x 1
+  run_to turn 1 begin_combat
+  assert tapped all "Plains"
+  assert counters "Vitality Hunter" +1/+1 0
+}
+# Ruling: already monstrous when the ability resolves, nothing happens: no second trigger either.
+scenario "Vitality Hunter: a second activation in response takes the monstrosity" {
+  battlefield A: "Vitality Hunter", "Grizzly Bears", 7 "Plains"
+  turn 1 A: activate "Vitality Hunter" x 1
+  turn 1 A: activate "Vitality Hunter" x 2
+  turn 1 A: trigger "Vitality Hunter" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Vitality Hunter" +1/+1 2
+  assert counters "Grizzly Bears" lifelink 1
+}
+scenario "Vitality Hunter: monstrosity 0 makes it monstrous for good" {
+  battlefield A: "Vitality Hunter", 6 "Plains"
+  turn 1 A: activate "Vitality Hunter" x 0
+  turn 1 A: wait
+  turn 1 A: activate "Vitality Hunter" x 2
+  run_to turn 1 begin_combat
+  assert counters "Vitality Hunter" +1/+1 0
+}
+# X is the monstrosity ability's X, not the number of counters put on.
+scenario "Vitality Hunter: Doubling Season doubles counters, not targets" {
+  battlefield A: "Vitality Hunter", "Doubling Season", "Grizzly Bears", "Hill Giant", 3 "Plains"
+  turn 1 A: activate "Vitality Hunter" x 1
+  illegal turn 1 A: trigger "Vitality Hunter" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Vitality Hunter" +1/+1 2
+}
+scenario "Vitality Hunter: gone with its trigger on the stack, counters are still given" {
+  battlefield A: "Vitality Hunter", "Grizzly Bears", 3 "Plains"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  turn 1 A: activate "Vitality Hunter" x 1
+  turn 1 A: trigger "Vitality Hunter" targeting "Grizzly Bears"
+  turn 1 B: wait one
+  turn 1 B: cast "Boomerang" targeting "Vitality Hunter"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Vitality Hunter"
+  assert counters "Grizzly Bears" lifelink 1
+  assert life A 22
+}
+scenario "Vitality Hunter: gone with the monstrosity on the stack, nothing happens" {
+  battlefield A: "Vitality Hunter", "Grizzly Bears", 3 "Plains"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  turn 1 A: activate "Vitality Hunter" x 1
+  turn 1 B: cast "Boomerang" targeting "Vitality Hunter"
+  run_to turn 1 begin_combat
+  assert hand A contains "Vitality Hunter"
+  assert counters "Grizzly Bears" lifelink 0
+}
+
+# --- Wandering Stream --------------------------------------------------------
+
+scenario "Wandering Stream: Desert adds nothing, the opponent's lands neither" {
+  battlefield A: 3 "Forest", "Desert"
+  battlefield B: "Island", "Swamp"
+  hand A: "Wandering Stream"
+  turn 1 A: cast "Wandering Stream"
+  run_to turn 1 begin_combat
+  assert life A 22
+}
+scenario "Wandering Stream: dual lands count both types" {
+  battlefield A: "Forest", "Underground Sea", "Volcanic Island"
+  hand A: "Wandering Stream"
+  turn 1 A: cast "Wandering Stream"
+  run_to turn 1 begin_combat
+  assert life A 28
+}
+scenario "Wandering Stream: Prismatic Omen makes it 10" {
+  battlefield A: 3 "Forest", "Prismatic Omen"
+  hand A: "Wandering Stream"
+  turn 1 A: cast "Wandering Stream"
+  run_to turn 1 begin_combat
+  assert life A 30
+}
+scenario "Wandering Stream: Blood Moon leaves nonbasics one type" {
+  battlefield A: "Forest", "Underground Sea", "Volcanic Island"
+  battlefield B: "Blood Moon"
+  hand A: "Wandering Stream"
+  turn 1 A: cast "Wandering Stream"
+  run_to turn 1 begin_combat
+  assert life A 24
+}
+
+# --- Ward Sliver -------------------------------------------------------------
+
+scenario "Ward Sliver: no longer a Sliver, only the others are protected" {
+  battlefield A: 5 "Plains", "Muscle Sliver", "Amoeboid Changeling"
+  battlefield B: "Mountain"
+  hand A: "Ward Sliver"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Ward Sliver"
+  turn 1 A: choose red
+  turn 1 end A: activate "Amoeboid Changeling" ability 2 targeting "Ward Sliver"
+  turn 1 end B: wait
+  illegal turn 1 end B: cast "Lightning Bolt" targeting "Muscle Sliver"
+  turn 1 end B: cast "Lightning Bolt" targeting "Ward Sliver"
+  run_to turn 2 untap
+  assert graveyard A contains "Ward Sliver"
+}
+# CR 702.16c: a white Aura on a Sliver is put into the graveyard.
+scenario "Ward Sliver: choosing white frees a Sliver of Pacifism" {
+  battlefield A: 5 "Plains", "Muscle Sliver"
+  battlefield B: "Pacifism" on "Muscle Sliver"
+  hand A: "Ward Sliver"
+  turn 1 A: cast "Ward Sliver"
+  turn 1 A: choose white
+  turn 1 A: attack "Muscle Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Pacifism"
+  assert life B 18
+}
+scenario "Ward Sliver: the opponent's Slivers are protected too" {
+  battlefield A: 5 "Plains", "Mountain"
+  battlefield B: "Metallic Sliver"
+  hand A: "Ward Sliver", "Shock"
+  turn 1 A: cast "Ward Sliver"
+  turn 1 A: choose red
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting "Metallic Sliver"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shock"
+}
+scenario "Ward Sliver: a red creature can't block a Sliver" {
+  battlefield A: 5 "Plains", "Muscle Sliver"
+  battlefield B: "Hill Giant"
+  hand A: "Ward Sliver"
+  turn 1 A: cast "Ward Sliver"
+  turn 1 A: choose red
+  turn 1 A: attack "Muscle Sliver"
+  illegal turn 1 B: block "Muscle Sliver" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+# Cumulative: a Clone of it chooses its own color as it enters.
+scenario "Ward Sliver: a Clone of it adds a second color, red" {
+  battlefield A: 5 "Plains", 4 "Island", "Muscle Sliver"
+  battlefield B: "Mountain"
+  hand A: "Ward Sliver", "Clone"
+  hand B: "Shock"
+  turn 1 A: cast "Ward Sliver"
+  turn 1 A: choose black
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Ward Sliver"
+  turn 1 A: choose red
+  illegal turn 1 end B: cast "Shock" targeting "Muscle Sliver"
+  run_to turn 1 cleanup
+  assert battlefield A contains 2 "Ward Sliver"
+  assert hand B contains "Shock"
+}
+scenario "Ward Sliver: with the Clone, the first color holds too" {
+  battlefield A: 5 "Plains", 4 "Island", "Muscle Sliver"
+  battlefield B: "Swamp"
+  hand A: "Ward Sliver", "Clone"
+  hand B: "Fatal Push"
+  turn 1 A: cast "Ward Sliver"
+  turn 1 A: choose black
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Ward Sliver"
+  turn 1 A: choose red
+  illegal turn 1 end B: cast "Fatal Push" targeting "Muscle Sliver"
+  run_to turn 1 cleanup
+  assert battlefield A contains 2 "Ward Sliver"
+}
+# A creature that becomes a copy never entered as one: no color was chosen, so it gives no protection.
+scenario "Ward Sliver: a Cytoshape copy has no chosen color" {
+  battlefield A: 5 "Plains", "Forest", "Island", "Mountain", "Grizzly Bears", "Muscle Sliver"
+  battlefield B: "Swamp"
+  hand A: "Ward Sliver", "Cytoshape"
+  hand B: "Fatal Push"
+  turn 1 A: cast "Ward Sliver"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Ward Sliver"
+  turn 1 end A: check battlefield A contains 2 "Ward Sliver"
+  turn 1 end B: cast "Fatal Push" targeting "Muscle Sliver"
+  run_to turn 2 untap
+  assert graveyard A contains "Muscle Sliver"
+}
+
+# --- Winged Sliver -----------------------------------------------------------
+
+scenario "Winged Sliver: no longer a Sliver, it stops flying but the others fly" {
+  battlefield A: "Winged Sliver", "Metallic Sliver", "Amoeboid Changeling"
+  battlefield B: "Metallic Sliver", "Grizzly Bears"
+  turn 1 A: activate "Amoeboid Changeling" ability 2 targeting "Winged Sliver"
+  run_to turn 1 begin_combat
+  assert has not "Winged Sliver" flying
+  assert has A "Metallic Sliver" flying
+  assert has B "Metallic Sliver" flying
+  assert has not "Grizzly Bears" flying
+}
+# CR 613.7: a later "loses flying" beats the older grant.
+scenario "Winged Sliver: Canopy Claws grounds a Sliver" {
+  battlefield A: 2 "Winged Sliver", "Metallic Sliver", "Forest"
+  hand A: "Canopy Claws"
+  turn 1 A: cast "Canopy Claws" targeting "Metallic Sliver"
+  run_to turn 1 begin_combat
+  assert has not "Metallic Sliver" flying
+  assert has oldest "Winged Sliver" flying
+}
+scenario "Winged Sliver: one entering after Canopy Claws lifts it again" {
+  battlefield A: "Winged Sliver", "Metallic Sliver", "Forest", 2 "Island"
+  hand A: "Canopy Claws", "Winged Sliver"
+  turn 1 A: cast "Canopy Claws" targeting "Metallic Sliver"
+  turn 1 A: wait
+  turn 1 A: check has not "Metallic Sliver" flying
+  turn 1 A: cast "Winged Sliver"
+  run_to turn 1 begin_combat
+  assert has "Metallic Sliver" flying
+}
+scenario "Winged Sliver: with two, losing one keeps the Slivers flying" {
+  battlefield A: 2 "Winged Sliver", "Metallic Sliver"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand B: "Shock"
+  turn 1 A: attack "Metallic Sliver"
+  turn 1 declare_attackers B: cast "Shock" targeting oldest A "Winged Sliver"
+  illegal turn 1 B: block "Metallic Sliver" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Winged Sliver"
+  assert life B 19
+}
+
+# --- Woodland Liege ----------------------------------------------------------
+
+# Ruling: "If Woodland Liege is itself a Beast when it enters ..., its ability will trigger."
+scenario "Woodland Liege: a Beast itself through Arcane Adaptation" {
+  battlefield A: 3 "Island", 3 "Forest"
+  hand A: "Arcane Adaptation", "Woodland Liege"
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Beast
+  turn 1 A: wait
+  turn 1 A: cast "Woodland Liege"
+  run_to turn 1 begin_combat
+  assert is "Woodland Liege" beast
+  assert hand A count 1
+}
+# Ruling: entering "at the same time as one or more Beasts you control, its ability triggers for each".
+scenario "Woodland Liege: returning beside two Beasts draws two" {
+  battlefield A: 5 "Swamp"
+  hand A: "Living Death"
+  graveyard A: "Ravenous Baloth", "Woodland Liege", "Woodland Changeling"
+  graveyard B: "Ravenous Baloth"
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Woodland Liege"
+  assert battlefield B contains "Ravenous Baloth"
+  assert hand A count 2
+}
+scenario "Woodland Liege: sacrificed before the Beast enters, no card" {
+  battlefield A: 5 "Swamp", "Woodland Liege"
+  hand A: "Living Death"
+  graveyard A: "Ravenous Baloth"
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ravenous Baloth"
+  assert graveyard A contains "Woodland Liege"
+  assert hand A count 0
+}
+scenario "Woodland Liege: a Beast token counts, a stolen Beast doesn't enter" {
+  battlefield A: "Woodland Liege", "Garruk Wildspeaker", 3 "Mountain"
+  battlefield B: "Ravenous Baloth"
+  hand A: "Threaten"
+  turn 1 A: cast "Threaten" targeting "Ravenous Baloth"
+  turn 1 A: wait
+  turn 1 A: check hand A count 0
+  turn 1 A: activate "Garruk Wildspeaker" ability 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Beast"
+  assert hand A count 1
+}
+
+# --- Wulfgar of Icewind Dale -------------------------------------------------
+
+# Ruling: only conditions directly related to attacking, "not ... whenever this creature becomes tapped".
+scenario "Wulfgar: a becomes-tapped trigger isn't doubled" {
+  battlefield A: "Wulfgar of Icewind Dale", "Fallowsage"
+  turn 1 A: attack "Fallowsage"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+# Ruling: "whenever you attack with one or more creatures" is covered.
+scenario "Wulfgar: Varina's trigger is doubled" {
+  battlefield A: "Wulfgar of Icewind Dale", "Varina, Lich Queen"
+  turn 1 A: attack "Varina, Lich Queen"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert graveyard A count 2
+}
+scenario "Wulfgar: another permanent's trigger on a creature attacking" {
+  battlefield A: "Wulfgar of Icewind Dale", "Raid Bombardment", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+scenario "Wulfgar: exalted, attacking alone" {
+  battlefield A: "Wulfgar of Icewind Dale", "Aven Squire"
+  turn 1 A: attack "Aven Squire"
+  run_to turn 1 postcombat_main
+  assert pt "Aven Squire" 3 3
+}
+scenario "Wulfgar: battalion" {
+  battlefield A: "Wulfgar of Icewind Dale", "Boros Elite", "Grizzly Bears"
+  turn 1 A: attack "Wulfgar of Icewind Dale", "Boros Elite", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Boros Elite" 5 5
+  assert pt "Wulfgar of Icewind Dale" 6 6
+}
+scenario "Wulfgar: Tuya's bonus comes twice" {
+  battlefield A: "Wulfgar of Icewind Dale", "Tuya Bearclaw"
+  turn 1 A: attack "Tuya Bearclaw"
+  run_to turn 1 postcombat_main
+  assert pt "Tuya Bearclaw" 10 10
+}
+scenario "Wulfgar: the opponent's attack triggers aren't doubled" {
+  battlefield A: "Wulfgar of Icewind Dale"
+  battlefield B: "Raid Bombardment", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+scenario "Wulfgar: two of them make three triggers" {
+  battlefield A: "Wulfgar of Icewind Dale", "Mirror Gallery", "Raid Bombardment", "Grizzly Bears", 4 "Island"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Wulfgar of Icewind Dale"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Wulfgar of Icewind Dale"
+  assert life B 15
+}
+scenario "Wulfgar: an Equipment's attack trigger" {
+  battlefield A: "Wulfgar of Icewind Dale", "Grizzly Bears", "Sword of the Animist" on "Grizzly Bears"
+  library A: "Forest", "Plains", "Island"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A count 1
+}
+
+# --- Xantid Swarm ------------------------------------------------------------
+
+# Ruling: "The defending player may cast spells before Xantid Swarm's triggered ability resolves."
+scenario "Xantid Swarm: killed in response, the lock still comes" {
+  battlefield A: "Xantid Swarm"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  turn 1 A: attack "Xantid Swarm"
+  turn 1 declare_attackers B: cast "Shock" targeting "Xantid Swarm" in response to trigger "Xantid Swarm"
+  illegal turn 1 end B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 cleanup
+  assert graveyard A contains "Xantid Swarm"
+  assert hand B contains "Lightning Bolt"
+}
+scenario "Xantid Swarm: the attacker may cast, and the defender on the next turn" {
+  battlefield A: "Xantid Swarm", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Xantid Swarm"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  turn 2 upkeep B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 precombat_main
+  assert life B 18
+  assert life A 17
+}
+scenario "Xantid Swarm: abilities may still be activated, flashback may not" {
+  battlefield A: "Xantid Swarm"
+  battlefield B: "Prodigal Sorcerer", "Forest"
+  graveyard B: "Canopy Claws"
+  turn 1 A: attack "Xantid Swarm"
+  illegal turn 1 declare_blockers B: cast "Canopy Claws" from graveyard targeting "Xantid Swarm"
+  turn 1 end_combat B: activate "Prodigal Sorcerer" targeting "Xantid Swarm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Xantid Swarm"
+  assert graveyard B contains "Canopy Claws"
+}
+# CR 508.5: attacking a planeswalker, the defending player is its controller.
+scenario "Xantid Swarm: attacking a planeswalker stops its controller" {
+  battlefield A: "Xantid Swarm"
+  battlefield B: "Jace Beleren", "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Xantid Swarm" at "Jace Beleren"
+  illegal turn 1 declare_blockers B: cast "Shock" targeting "Xantid Swarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Xantid Swarm"
+}
+
+# --- Xolatoyac, the Smiling Flood --------------------------------------------
+
+# Rulings: the land stays an Island if Xolatoyac leaves, and keeps its own types and abilities.
+scenario "Xolatoyac: attacks, leaves, the Forest is still an Island and taps for both" {
+  battlefield A: "Xolatoyac, the Smiling Flood", "Forest", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Giant Growth", "Unsummon"
+  hand B: "Boomerang"
+  turn 1 A: attack "Xolatoyac, the Smiling Flood"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting A "Forest"
+  turn 1 end_combat B: cast "Boomerang" targeting "Xolatoyac, the Smiling Flood"
+  turn 1 postcombat_main A: check can_cast "Giant Growth"
+  turn 1 postcombat_main A: check can_cast "Unsummon"
+  run_to turn 3 precombat_main
+  assert hand A contains "Xolatoyac, the Smiling Flood"
+  assert is "Forest" island
+  assert is "Forest" forest
+}
+# Ruling: an Island "until the flood counter is removed".
+scenario "Xolatoyac: the counter removed, no longer an Island" {
+  battlefield A: "Xolatoyac, the Smiling Flood", "Forest", "Vampire Hexmage"
+  turn 1 A: attack "Xolatoyac, the Smiling Flood"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting "Forest"
+  turn 1 declare_blockers A: check is "Forest" island
+  turn 1 postcombat_main A: activate "Vampire Hexmage" targeting "Forest"
+  run_to turn 1 end
+  assert is not "Forest" island
+  assert is "Forest" forest
+}
+# CR 611.2b: a duration that never begins does nothing.
+scenario "Xolatoyac: Solemnity stops the counter, so no Island" {
+  battlefield A: "Xolatoyac, the Smiling Flood", "Forest", "Solemnity"
+  turn 1 A: attack "Xolatoyac, the Smiling Flood"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Forest" flood 0
+  assert is not "Forest" island
+}
+scenario "Xolatoyac: untaps only your permanents, whatever the counter" {
+  battlefield A: "Xolatoyac, the Smiling Flood", "Forest" tapped with 1 flood, "Hill Giant" tapped with 1 -1/-1, "Mountain" tapped
+  battlefield B: "Grizzly Bears" tapped with 1 +1/+1
+  start turn 1 A precombat_main
+  run_through turn 1 end
+  assert untapped "Forest"
+  assert untapped "Hill Giant"
+  assert tapped "Mountain"
+  assert tapped "Grizzly Bears"
+}
+scenario "Xolatoyac: not at the opponent's end step" {
+  battlefield A: "Xolatoyac, the Smiling Flood", "Grizzly Bears" tapped with 1 +1/+1
+  start turn 2 B precombat_main
+  run_through turn 2 end
+  assert tapped "Grizzly Bears"
+}
+# CR 305.7, 613.7: Blood Moon sets Mountain first, the later effect adds Island.
+scenario "Xolatoyac: a nonbasic under Blood Moon is a Mountain Island" {
+  battlefield A: "Xolatoyac, the Smiling Flood", "Underground Sea"
+  battlefield B: "Blood Moon"
+  turn 1 A: attack "Xolatoyac, the Smiling Flood"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting "Underground Sea"
+  run_to turn 1 postcombat_main
+  assert is "Underground Sea" island
+  assert is "Underground Sea" mountain
+  assert is not "Underground Sea" swamp
+}
+scenario "Xolatoyac: with Wulfgar the attack trigger floods two lands" {
+  battlefield A: "Xolatoyac, the Smiling Flood", "Wulfgar of Icewind Dale", "Forest", "Plains"
+  turn 1 A: attack "Xolatoyac, the Smiling Flood"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting "Forest"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting "Plains"
+  run_to turn 1 postcombat_main
+  assert is "Forest" island
+  assert is "Plains" island
+}
+
+# --- Implied interactions ----------------------------------------------------
+
+scenario "Undercover Butler: doubled by Wulfgar it is still just unblockable" {
+  battlefield A: "Undercover Butler", "Wulfgar of Icewind Dale"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Undercover Butler"
+  illegal turn 1 B: block "Undercover Butler" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+# CR 611.2c: "can't be blocked this turn" isn't an ability; losing abilities afterwards doesn't end it.
+scenario "Undercover Butler: Dress Down after the trigger resolved doesn't make it blockable" {
+  battlefield A: "Undercover Butler"
+  battlefield B: "Grizzly Bears", 2 "Island"
+  hand B: "Dress Down"
+  turn 1 A: attack "Undercover Butler"
+  turn 1 declare_attackers B: wait
+  turn 1 declare_attackers B: cast "Dress Down"
+  illegal turn 1 B: block "Undercover Butler" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Dress Down"
+  assert life B 18
+}
+# CR 603.2: the Zombies are counted as the ability triggers.
+scenario "Varina: an attacker that stops being a Zombie in response still counts" {
+  battlefield A: "Varina, Lich Queen", "2/2 black Zombie creature", "Amoeboid Changeling"
+  turn 1 A: attack "Varina, Lich Queen", "Zombie"
+  turn 1 declare_attackers A: activate "Amoeboid Changeling" ability 2 targeting "Zombie"
+  run_to turn 1 postcombat_main
+  assert is not "Zombie" zombie
+  assert life A 22
+  assert graveyard A count 2
+}
+scenario "Varina: with no cards to discard the life is still gained" {
+  battlefield A: "Varina, Lich Queen"
+  battlefield B: "Spirit of the Labyrinth"
+  library A: "Island", "Swamp"
+  start turn 3 A
+  turn 3 A: play "Island"
+  turn 3 A: attack "Varina, Lich Queen"
+  run_to turn 3 postcombat_main
+  assert graveyard A count 0
+  assert library A count 1
+  assert life A 21
+}
+scenario "Verdant Touch: Dress Down takes the animated land's mana ability" {
+  battlefield A: 2 "Forest", "Mountain"
+  battlefield B: "Dress Down"
+  hand A: "Verdant Touch", "Shock"
+  turn 1 A: check can_cast "Shock"
+  turn 1 A: cast "Verdant Touch" targeting "Mountain"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 begin_combat
+  assert is "Mountain" mountain
+}
+scenario "Verdant Touch: counters stay, and the opponent's land may be the target" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Mountain" with 2 +1/+1
+  hand A: "Verdant Touch"
+  turn 1 A: cast "Verdant Touch" targeting "Mountain"
+  run_to turn 2 precombat_main
+  assert pt "Mountain" 4 4
+  assert battlefield B contains "Mountain"
+}
+scenario "Victual Sliver: sacrificed in response, both resolve without their source" {
+  battlefield A: "Victual Sliver", "Metallic Sliver", 4 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 end B: cast "Shock" targeting "Victual Sliver"
+  turn 1 end A: activate "Metallic Sliver" in response to "Shock"
+  turn 1 end A: activate "Victual Sliver" in response to "Shock"
+  run_to turn 2 untap
+  assert life A 28
+}
+scenario "Vish Kal: Doubling Season doubles the counters put, all are removed" {
+  battlefield A: "Vish Kal, Blood Arbiter", "Doubling Season", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 1 sacrificing "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check counters "Vish Kal, Blood Arbiter" +1/+1 4
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 2 targeting "Serra Angel"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Serra Angel"
+}
+# "Remove all" with none there removes none; the cost is paid (CR 118.5, 107.1a).
+scenario "Vish Kal: with no counters the last ability may be activated for nothing" {
+  battlefield A: "Vish Kal, Blood Arbiter"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Vish Kal, Blood Arbiter" ability 2 targeting "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt "Serra Angel" 4 4
+}
+scenario "Vitality Hunter: without abilities it becomes monstrous but doesn't trigger" {
+  battlefield A: "Vitality Hunter", "Grizzly Bears", 3 "Plains"
+  battlefield B: 2 "Island"
+  hand B: "Dress Down"
+  turn 1 A: activate "Vitality Hunter" x 1
+  turn 1 B: cast "Dress Down"
+  run_to turn 1 begin_combat
+  assert counters "Vitality Hunter" +1/+1 1
+  assert counters "Grizzly Bears" lifelink 0
+}
+# CR 701.37b, 707.2: being monstrous isn't copied.
+scenario "Vitality Hunter: a Clone of a monstrous one can become monstrous" {
+  battlefield A: "Vitality Hunter", 9 "Plains", 6 "Island"
+  hand A: "Clone", "Boomerang"
+  turn 1 A: activate "Vitality Hunter" x 1
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Vitality Hunter"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting oldest "Vitality Hunter"
+  turn 1 A: wait
+  turn 1 A: check counters "Vitality Hunter" +1/+1 0
+  turn 1 A: activate "Vitality Hunter" x 1
+  run_to turn 1 begin_combat
+  assert counters "Vitality Hunter" +1/+1 1
+}
+# CR 702.15f: several instances of lifelink are redundant.
+scenario "Vitality Hunter: a lifelink counter on itself gains nothing more" {
+  battlefield A: "Vitality Hunter", 3 "Plains"
+  turn 1 A: activate "Vitality Hunter" x 1
+  turn 1 A: trigger "Vitality Hunter" targeting "Vitality Hunter"
+  turn 1 A: attack "Vitality Hunter"
+  run_to turn 1 postcombat_main
+  assert counters "Vitality Hunter" lifelink 1
+  assert life B 16
+  assert life A 24
+}
+scenario "Woodland Liege: a Clone entering as a Beast draws" {
+  battlefield A: "Woodland Liege", 4 "Island"
+  battlefield B: "Ravenous Baloth"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Ravenous Baloth"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ravenous Baloth"
+  assert hand A count 1
+}
+scenario "Wulfgar: your creature's attack doubles Powerstone Minefield" {
+  battlefield A: "Wulfgar of Icewind Dale", "Powerstone Minefield", "Serra Angel" with 1 +1/+1
+  turn 1 A: attack "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 4
+}
+# "A creature you control attacking": neither a block nor the opponent's attack.
+scenario "Wulfgar: a block, or the opponent's attack, isn't doubled" {
+  battlefield A: "Wulfgar of Icewind Dale", "Powerstone Minefield", "Serra Angel"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Serra Angel"
+  turn 2 declare_blockers A: wait
+  turn 2 declare_blockers A: check damage "Craw Wurm" 2
+  turn 2 declare_blockers A: check damage "Serra Angel" 2
+  run_to turn 2 postcombat_main
+}
+# "Enters or attacks": entering isn't attacking.
+scenario "Wulfgar: Xolatoyac entering floods one land only" {
+  battlefield A: "Wulfgar of Icewind Dale", 5 "Forest", "Island"
+  hand A: "Xolatoyac, the Smiling Flood"
+  turn 1 A: cast "Xolatoyac, the Smiling Flood"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting "Island"
+  run_to turn 1 begin_combat
+  assert counters "Island" flood 1
+}
+scenario "Wulfgar: dethrone is an attack trigger" {
+  battlefield A: "Wulfgar of Icewind Dale", "Enraged Revolutionary"
+  turn 1 A: attack "Enraged Revolutionary"
+  run_to turn 1 postcombat_main
+  assert counters "Enraged Revolutionary" +1/+1 2
+}
+scenario "Wulfgar: gone in response, the second instance stays" {
+  battlefield A: "Wulfgar of Icewind Dale", "Tuya Bearclaw", "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  turn 1 A: attack "Tuya Bearclaw"
+  turn 1 declare_attackers B: cast "Boomerang" targeting "Wulfgar of Icewind Dale" in response to trigger "Tuya Bearclaw"
+  run_to turn 1 postcombat_main
+  assert pt "Tuya Bearclaw" 8 8
+}
+scenario "Xolatoyac: with two flood counters, removing one keeps the Island" {
+  battlefield A: "Xolatoyac, the Smiling Flood", "Doubling Season", "Forest", "Hex Parasite", 2 "Swamp"
+  turn 1 A: attack "Xolatoyac, the Smiling Flood"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting "Forest"
+  turn 1 postcombat_main A: activate "Hex Parasite" x 1 targeting "Forest"
+  run_to turn 1 end
+  assert counters "Forest" flood 1
+  assert is "Forest" island
+}
+scenario "Xolatoyac: the opponent's land stays an Island, and isn't untapped" {
+  battlefield A: "Xolatoyac, the Smiling Flood"
+  battlefield B: "Mountain" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Xolatoyac, the Smiling Flood"
+  turn 1 A: trigger "Xolatoyac, the Smiling Flood" targeting "Mountain"
+  run_through turn 1 end
+  assert is "Mountain" island
+  assert is "Mountain" mountain
+  assert tapped "Mountain"
+}

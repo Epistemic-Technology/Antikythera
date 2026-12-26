@@ -5,5 +5,5 @@ card "Skyfisher Spider" {
   pt 3/3
   keywords reach
   triggered when this enters: you may sacrifice 1 another creature chosen; when you do, destroy target nonland permanent
-  triggered when this dies: you may you gain count each graveyard creature life; if you do, exile this card
+  triggered when this dies: you may you gain count each graveyard creature life; if you do, exile this card from your graveyard
 }

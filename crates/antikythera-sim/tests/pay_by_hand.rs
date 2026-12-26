@@ -35,6 +35,7 @@ fn random_games_paid_by_hand_replay() {
                 seed: seed + 100 * n as u64,
                 logging: false,
                 sideboards: Vec::new(),
+                starting_player: None,
             };
             let mut engine = Engine::new(pool.clone(), &config);
             for p in [PlayerId(0), PlayerId(1)] {

@@ -287,6 +287,7 @@ impl Games {
             seed,
             logging: true,
             sideboards: vec![s1, s2],
+            starting_player: None,
         };
         let mut engine = Engine::new(self.pool.clone(), &config);
         if pay_by_hand {
@@ -410,12 +411,7 @@ struct OptionInfo {
 
 /// The line that follows a list cut short (`Decision::listed`).
 fn more_options(d: &antikythera_core::decision::Decision) -> Option<String> {
-    let n = d.options.len() - d.listed();
-    (n > 0).then(|| {
-        format!(
-            "  ... and {n} more: any other card name is legal; give it as \"name <card name>\"."
-        )
-    })
+    d.unlisted_note().map(|n| format!("  {n}"))
 }
 
 #[derive(Serialize)]

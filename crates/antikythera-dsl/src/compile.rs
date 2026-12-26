@@ -6386,6 +6386,7 @@ impl Compiler<'_> {
             | Recipient::SourceCard
             | Recipient::SourceIt
             | Recipient::SourceAnd(_) => CoreRecipient::Source,
+            Recipient::SourceCardInYourGraveyard => CoreRecipient::SourceInYourGraveyard,
             Recipient::TriggeringCard => CoreRecipient::TriggeringCard,
             Recipient::TriggeringController { .. } | Recipient::TheTriggeringController => {
                 CoreRecipient::TriggeringController
@@ -6801,6 +6802,26 @@ impl Compiler<'_> {
                     });
                     continue;
                 }
+                // "each planeswalker you control becomes a 4/4 red Dragon
+                // creature and gains flying" (Sarkhan the Masterless): the
+                // group is found once, for the whole sentence (CR 611.2c),
+                // whatever its members have become since.
+                let those;
+                let e = if let Effect::Grant { to, .. } | Effect::GrantAbility { to, .. } = e
+                    && matches!(to, Recipient::Group(_))
+                    && let Some(Effect::Animate { to: first, .. }) =
+                        i.checked_sub(1).and_then(|p| s.effects.get(p))
+                    && first == to
+                {
+                    let mut again = e.clone();
+                    if let Effect::Grant { to, .. } | Effect::GrantAbility { to, .. } = &mut again {
+                        *to = Recipient::Those(crate::ast::Those::Permanents);
+                    }
+                    those = again;
+                    &those
+                } else {
+                    e
+                };
                 self.effect(e, &mut out)?;
                 // "Enchanted permanent's controller sacrifices a nonland
                 // permanent of their choice, then that player loses 1
@@ -17988,7 +18009,8 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             effects: one(E::CumulativeUpkeepCost(Box::new(cost.clone()))),
         },
         // CR 702.46a: "return target Spirit card with mana value X or
-        // less", X counted as the target is chosen.
+        // less", X counted as the creature leaves the battlefield (CR
+        // 603.10a).
         Mechanic::SoulshiftX(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -18006,6 +18028,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                             strict: false,
                             its_controller: false,
                             granted: false,
+                            as_it_left: true,
                         }),
                         ..Default::default()
                     },

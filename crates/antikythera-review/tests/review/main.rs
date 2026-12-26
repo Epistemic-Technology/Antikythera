@@ -30,6 +30,7 @@ pub fn game(deck_a: &str, deck_b: &str, agent_a: &str, agent_b: &str, seed: u64)
         seed,
         logging: false,
         sideboards: Vec::new(),
+        starting_player: None,
     };
     let mut agents: [Box<dyn antikythera_agents::Agent>; 2] = [
         antikythera_agents::by_name(agent_a, seed).expect("a built-in agent"),

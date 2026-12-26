@@ -396,6 +396,14 @@ pub enum Action {
         source: String,
         mana: Option<Mana>,
     },
+    /// `loop 40`: how many more times to repeat the loop the player has
+    /// gone round (CR 732.2a); or, for the opponent, after how many of
+    /// them to get priority, `at 2` the second place in the cycle where
+    /// they have it.
+    Loop {
+        times: u32,
+        at: usize,
+    },
     /// `surveil "Forest", "Island"` / `scry "Forest"` / `surveil none`:
     /// the cards of the top ones looked at that go to the graveyard (or
     /// the bottom); the rest stay on top (CR 701.42a, 701.18a). With
@@ -479,6 +487,7 @@ impl Action {
             Action::Choose(_) => "choose",
             Action::Pay(_) => "pay",
             Action::Tap { .. } => "tap",
+            Action::Loop { .. } => "loop",
             Action::Down { surveil: true, .. } => "surveil",
             Action::Down { surveil: false, .. } => "scry",
             Action::Wait | Action::WaitOne => "wait",

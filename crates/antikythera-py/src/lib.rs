@@ -93,6 +93,7 @@ impl PyEngine {
             seed,
             logging,
             sideboards: vec![s1, s2],
+            starting_player: None,
         };
         let mut engine = Engine::new(pool().clone(), &config);
         for p in 0..2 {

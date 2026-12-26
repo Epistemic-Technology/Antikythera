@@ -1,0 +1,273 @@
+# Loops (CR 732). A player who has gone round a loop twice may have it
+# repeated a number of times; an opponent accepts, or names a smaller number
+# and gets priority. The engine starts watching at the second activation of
+# an ability, so the third time round is the last one made by hand.
+#
+# Unscripted, a loop isn't repeated and an opponent accepts.
+
+# --- Combos that win ---
+
+# With lifelink from Heliod, each counter spent comes back.
+scenario "Heliod and Walking Ballista: the loop deals damage until the opponent is dead" {
+  battlefield A: "Heliod, Sun-Crowned", "Walking Ballista" with 2 +1/+1, 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: loop 1000
+  run_to end
+  assert winner A
+  assert life A 40
+}
+
+scenario "Heliod and Walking Ballista: the loop is repeated as often as named, then play goes on" {
+  battlefield A: "Heliod, Sun-Crowned", "Walking Ballista" with 2 +1/+1, 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: loop 5
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert life B 12
+  assert life A 28
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "Kiki-Jiki and Deceiver Exarch: enough hasty copies to attack for the game" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Deceiver Exarch"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: loop 17
+  run_to turn 1 begin_combat
+  assert battlefield A contains 21 "Deceiver Exarch"
+  turn 1 A: attack "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch", "Deceiver Exarch"
+  run_to end
+  assert winner A
+}
+
+scenario "Splinter Twin on Deceiver Exarch" {
+  battlefield A: "Deceiver Exarch", "Splinter Twin" on "Deceiver Exarch"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting oldest "Deceiver Exarch"
+  turn 1 A: wait
+  turn 1 A: activate "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting oldest "Deceiver Exarch"
+  turn 1 A: wait
+  turn 1 A: activate "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting oldest "Deceiver Exarch"
+  turn 1 A: wait
+  turn 1 A: loop 30
+  run_to turn 1 begin_combat
+  assert battlefield A contains 34 "Deceiver Exarch"
+}
+
+# Its -1/-1 counter is replaced with none, so it untaps for nothing.
+scenario "Devoted Druid and Vizier of Remedies: any amount of mana for a Walking Ballista" {
+  battlefield A: "Devoted Druid", "Vizier of Remedies"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Devoted Druid" ability 1
+  turn 1 A: activate "Devoted Druid" ability 2
+  turn 1 A: wait
+  turn 1 A: loop 37
+  turn 1 A: cast "Walking Ballista" x 20
+  turn 1 A: wait
+  turn 1 A: check counters "Walking Ballista" +1/+1 20
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: check counters "Walking Ballista" +1/+1 19
+  run_to turn 1 begin_combat
+  assert counters "Devoted Druid" -1/-1 0
+  assert life B 19
+}
+
+# --- The opponent's answer ---
+
+scenario "Kiki-Jiki and Deceiver Exarch: the opponent names a smaller number and kills Kiki-Jiki" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Deceiver Exarch"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: loop 500
+  turn 1 B: loop 4
+  turn 1 B: cast "Lightning Bolt" targeting "Kiki-Jiki, Mirror Breaker"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Kiki-Jiki, Mirror Breaker"
+  # Three by hand, four in the loop, and the one being made as it was
+  # stopped.
+  assert battlefield A contains 9 "Deceiver Exarch"
+}
+
+scenario "Kiki-Jiki and Deceiver Exarch: stopped at once, with the untap trigger on the stack" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Deceiver Exarch"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting oldest "Deceiver Exarch"
+  turn 1 A: trigger "Deceiver Exarch" mode 1 targeting "Kiki-Jiki, Mirror Breaker"
+  turn 1 A: wait
+  turn 1 A: loop 500
+  turn 1 B: loop 0 at 2
+  turn 1 B: check stack top "Deceiver Exarch"
+  turn 1 B: cast "Lightning Bolt" targeting "Kiki-Jiki, Mirror Breaker"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Kiki-Jiki, Mirror Breaker"
+  assert battlefield A contains 5 "Deceiver Exarch"
+}
+
+scenario "Heliod and Walking Ballista: the opponent stops the loop to shoot the Ballista" {
+  battlefield A: "Heliod, Sun-Crowned", "Walking Ballista" with 2 +1/+1, 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: trigger "Heliod, Sun-Crowned" targeting "Walking Ballista"
+  turn 1 A: wait
+  turn 1 A: loop 1000
+  turn 1 B: loop 2
+  turn 1 B: cast "Lightning Bolt" targeting "Walking Ballista"
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert graveyard A contains "Walking Ballista"
+  # Five activations resolved, and the sixth.
+  assert life B 14
+}
+
+# --- What isn't a loop to be repeated ---
+
+# Mana is used up.
+scenario "Activations that use up mana are not a loop" {
+  battlefield A: "Shivan Dragon", 6 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: activate "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: activate "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: activate "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: activate "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: activate "Shivan Dragon"
+  turn 1 A: wait
+  illegal turn 1 A: loop 1
+  run_to turn 1 begin_combat
+  assert power "Shivan Dragon" 11
+}
+
+# CR 732.2a: the choices must be predictable. What a player will draw is not.
+scenario "Niv-Mizzet and Curiosity draw unknown cards" {
+  battlefield A: "Niv-Mizzet, Parun", "Curiosity" on "Niv-Mizzet, Parun", "Mountain"
+  hand A: "Shock"
+  library A: 40 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 A: loop 1
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  turn 1 A: trigger "Niv-Mizzet, Parun" targeting player B
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: no
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert life B 8
+}
+
+# --- Loops no player chose anything in ---
+
+# Each Oblivion Ring's only target is another. CR 104.4b. The opponent had a
+# Lightning Bolt all along and never cast it.
+scenario "Three Oblivion Rings and nothing else to exile: a draw" {
+  battlefield A: 6 "Plains", "Oblivion Ring"
+  battlefield B: "Mountain"
+  hand A: 2 "Oblivion Ring"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Ring"
+  turn 1 A: wait
+  turn 1 A: cast "Oblivion Ring"
+  run_to end
+  assert draw
+}
+
+# CR 104.4b is about loops that go nowhere: this one ends.
+scenario "Exquisite Blood and Sanguine Bond drain the opponent out" {
+  battlefield A: "Exquisite Blood", "Sanguine Bond", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  life B 100
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to end
+  assert winner A
+}

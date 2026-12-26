@@ -1,0 +1,14 @@
+scenario "Damn overloaded: the creatures die at the same time, so Blood Artist sees them all" {
+  # CR 603.10a: leaves-the-battlefield abilities look back to before the event.
+  battlefield A: "Blood Artist", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Swamp", 2 "Plains"
+  hand B: "Damn"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Damn" overloaded
+  turn 2 A: trigger "Blood Artist" targeting player B
+  turn 2 A: trigger "Blood Artist" targeting player B
+  turn 2 A: trigger "Blood Artist" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert life A 23
+}

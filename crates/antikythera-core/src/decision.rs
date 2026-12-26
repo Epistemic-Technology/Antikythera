@@ -173,6 +173,17 @@ pub enum DecisionKind {
     /// the first what is left to pay. `spell` is the spell or ability
     /// being paid for; a null id for any other cost.
     PayMana { spell: ObjId },
+    /// The player has gone round a loop twice and may have it repeated (CR
+    /// 732.2a): `Decline`, or `X` for how many more times. The first
+    /// option's label tells the loop's actions.
+    LoopCount,
+    /// An opponent's answer to a loop to be repeated `count` times (CR
+    /// 732.2b): `Accept`, or `X` for a smaller number of times after which
+    /// they get priority.
+    LoopResponse { count: u32 },
+    /// Where in the time round after `after` more the opponent gets
+    /// priority, when they had it more than once: labeled `Mode` options.
+    LoopPlace { after: u32 },
 }
 
 /// A mana ability activated while a cost is paid, as one of the ways it
@@ -771,6 +782,16 @@ impl Decision {
         let Some(c) = self.options.get(i) else {
             return String::new();
         };
+        match (self.kind, c) {
+            (DecisionKind::LoopCount, Choice::X(1)) => return "repeat the loop 1 time".into(),
+            (DecisionKind::LoopCount, Choice::X(n)) => {
+                return format!("repeat the loop {n} times");
+            }
+            (DecisionKind::LoopResponse { .. }, Choice::X(n)) => {
+                return format!("get priority after {n}");
+            }
+            _ => {}
+        }
         // The current order is the first option.
         if let (DecisionKind::ScryOrder { .. }, Choice::Order(ids), 0) = (self.kind, c, i) {
             let names: Vec<&str> = ids.iter().map(|id| state.name_of(*id)).collect();
@@ -926,6 +947,17 @@ impl Decision {
                 format!("Choose how to pay for {}.", obj(spell))
             }
             K::PayMana { .. } => "Choose how to pay the cost.".into(),
+            K::LoopCount => format!(
+                "You have done the same things twice and used nothing up: a loop. Choose how \
+                 many more times to repeat it, up to {n} (\"repeat the loop {n} times\").",
+                n = self.options.len() - 1
+            ),
+            K::LoopResponse { count } => format!(
+                "Your opponent would repeat a loop {count} times. Accept, or get priority \
+                 after a smaller number of times, from 0 (\"get priority after 0\"); you must \
+                 then do something other than pass if you can."
+            ),
+            K::LoopPlace { .. } => "Choose when to get priority.".into(),
         }
     }
 
@@ -977,9 +1009,15 @@ impl Decision {
 
     /// How many of the options an interface lists. All of them, except
     /// for a choice among every card name (CR 201.4), whose first options
-    /// are the names the chooser knows; any other option is still legal
-    /// and can be given by its text.
+    /// are the names the chooser knows, and for a loop's numbers; any other
+    /// option is still legal and can be given by its text.
     pub fn listed(&self) -> usize {
+        if matches!(
+            self.kind,
+            DecisionKind::LoopCount | DecisionKind::LoopResponse { .. }
+        ) {
+            return self.options.len().min(Self::LOOP_HEAD);
+        }
         if self.options.len() > Self::LONG {
             Self::HEAD
         } else {
@@ -991,6 +1029,23 @@ impl Decision {
     pub const LONG: usize = 1000;
     /// How many of a long list's options are listed.
     pub const HEAD: usize = 60;
+    /// How many of a loop's options are: the answer that isn't a number,
+    /// and the first ten numbers.
+    pub const LOOP_HEAD: usize = 11;
+
+    /// What to say after a list that `listed` cut short: how many options
+    /// are left out and how to give one.
+    pub fn unlisted_note(&self) -> Option<String> {
+        let n = self.options.len() - self.listed();
+        (n > 0).then(|| match self.kind {
+            DecisionKind::LoopCount | DecisionKind::LoopResponse { .. } => {
+                format!("... and {n} more: any larger number, written the same way.")
+            }
+            _ => format!(
+                "... and {n} more: any other card name is legal; give it as \"name <card name>\"."
+            ),
+        })
+    }
 
     /// The listed options, as `describe_option`.
     pub fn describe_listed(&self, state: &GameState) -> Vec<String> {
