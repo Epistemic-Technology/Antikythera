@@ -3456,12 +3456,18 @@ impl GameState {
             act,
             ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::RemoveCounter(_)
         ) && filter.who.is_none())
-            || act == ChooseAct::Choose
+            || matches!(act, ChooseAct::Choose | ChooseAct::Host(_))
             // "attach an Equipment that was attached to Zack Fair":
             // whoever controls it.
             || (matches!(act, ChooseAct::AttachToTarget(_))
                 && filter.who.is_none()
                 && filter.attached_to == Some(crate::card::AttachedTo::Source));
+        // What is to be attached to the permanent chosen; none yet (an
+        // earlier part of the same offer makes it) restricts nothing.
+        let guests = match act {
+            ChooseAct::Host(what) => self.named_objects(ctx, what).unwrap_or_default(),
+            _ => SmallVec::new(),
+        };
         match act {
             // CR 702.154a: not attacking, and able to pay {T} (CR 302.6).
             ChooseAct::Enlist => self
@@ -3492,6 +3498,7 @@ impl GameState {
             | ChooseAct::Exile
             | ChooseAct::ExileUntil { .. }
             | ChooseAct::Choose
+            | ChooseAct::Host(_)
             | ChooseAct::RemoveCounter(_)
             | ChooseAct::AttachToTarget(_)
             | ChooseAct::AttachToCreated => self
@@ -3541,6 +3548,8 @@ impl GameState {
                         && (!filter.status.tapped_this_way || self.tapped_this_way(*id))
                         // "a creature that saddled it this turn".
                         && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
+                        && (guests.is_empty()
+                            || guests.iter().any(|g| self.could_put_on(*g, *id, p)))
                 })
                 .collect(),
             ChooseAct::Discard

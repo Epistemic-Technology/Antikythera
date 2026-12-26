@@ -11865,6 +11865,13 @@ pub enum ChooseAct {
     RemoveCounter(CounterKind),
     /// "sacrifice a creature" (permanents you control).
     Sacrifice,
+    /// "attach it to a creature you control", "return target Aura card
+    /// ... attached to a creature you control": a permanent matching the
+    /// filter that this recipient, about to be attached or put onto the
+    /// battlefield attached, could legally be attached to (CR 303.4f,
+    /// 303.4i, 701.3b). It becomes "it", as with `Choose`; with none, the
+    /// thing stays unattached, or stays where it is if an Aura.
+    Host(Recipient),
     /// "untap up to two lands" (tapped permanents; anyone's unless the
     /// filter names a controller).
     Untap,

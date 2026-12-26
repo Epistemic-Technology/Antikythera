@@ -24931,7 +24931,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 {
                     format!("choose {} on the battlefield", permanents())
                 }
-                ChooseAct::Choose => format!("choose {}", permanents()),
+                // `Host`: compiled from an attachment to a chosen permanent,
+                // which prints its own words.
+                ChooseAct::Choose | ChooseAct::Host(_) => format!("choose {}", permanents()),
                 // "you may choose a creature card from among them" (Kaya,
                 // Spirits' Justice).
                 ChooseAct::FromBatch => format!("choose {} from among them", cards()),

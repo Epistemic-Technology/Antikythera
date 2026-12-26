@@ -433,6 +433,28 @@ impl GameState {
         }
     }
 
+    /// `could_attach` for what may still be a card, to be put onto the
+    /// battlefield attached to `host` under `p`'s control (CR 303.4f,
+    /// 303.4i, 301.5c).
+    pub(in crate::engine::casting) fn could_put_on(
+        &self,
+        a: ObjId,
+        host: ObjId,
+        p: PlayerId,
+    ) -> bool {
+        let o = &self.objects[a];
+        if o.zone == Zone::Battlefield {
+            return self.could_attach(a, host);
+        }
+        let c = self.zone_characteristics(a, o);
+        if c.has_subtype(Subtype::AURA) {
+            return self.aura_could_enchant(a, host, p);
+        }
+        self.is_creature_on_battlefield(host)
+            && self.can_be_equipped(host)
+            && !self.protected_from_attachment(&c, Some(a), host, p)
+    }
+
     fn those_tokens(&self, ctx: &EffectCtx) -> Vec<ObjId> {
         ctx.earlier_tokens
             .iter()

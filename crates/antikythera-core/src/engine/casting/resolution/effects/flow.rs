@@ -1018,6 +1018,7 @@ impl GameState {
                 | ChooseAct::ExiledWithRandom
                 | ChooseAct::FromBatch
                 | ChooseAct::FromGraveyard
+                | ChooseAct::Host(_)
         ) {
             ctx.created = None;
         }
@@ -1039,7 +1040,7 @@ impl GameState {
             // "Choose up to that many creatures ... Put a stun counter on
             // each of them." with none to choose (Suppression Ray, no
             // {E} paid): "them" is nothing, not an earlier group.
-            if act == ChooseAct::Choose
+            if matches!(act, ChooseAct::Choose | ChooseAct::Host(_))
                 && let Some(log) = self.this_way.as_mut()
             {
                 log.group.clear();
@@ -1130,7 +1131,10 @@ impl GameState {
             }
             match act {
                 ChooseAct::FromBatch | ChooseAct::FromGraveyard => ctx.created = Some(id),
-                ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => {
+                ChooseAct::Choose
+                | ChooseAct::Host(_)
+                | ChooseAct::ExiledWith
+                | ChooseAct::ExiledWithRandom => {
                     ctx.created = Some(id);
                     picked.push((self.objects[id].controller, id));
                     // "When the chosen creature leaves the battlefield"
@@ -1366,6 +1370,7 @@ impl GameState {
                 | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::MilledToBattlefield
                 | ChooseAct::Choose
+                | ChooseAct::Host(_)
                 | ChooseAct::Tap
         ) && let Some(log) = self.this_way.as_mut()
         {
@@ -1374,7 +1379,10 @@ impl GameState {
         // "Choose up to one creature. Destroy the rest." (Duneblast).
         if matches!(
             act,
-            ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom
+            ChooseAct::Choose
+                | ChooseAct::Host(_)
+                | ChooseAct::ExiledWith
+                | ChooseAct::ExiledWithRandom
         ) && let Some(log) = self.this_way.as_mut()
         {
             log.chosen = picked;

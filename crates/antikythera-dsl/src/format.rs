@@ -7090,7 +7090,9 @@ impl Fmt {
                 match act {
                     ChooseAct::Tap | ChooseAct::Enlist => format!("tap {n} {f} chosen"),
                     ChooseAct::Choose if *this_way => format!("choose exactly {n} {f} chosen"),
-                    ChooseAct::Choose => format!("choose {n} {f} chosen"),
+                    // `Host`: compiled from `attach ... to chosen <filter>`,
+                    // not written.
+                    ChooseAct::Choose | ChooseAct::Host(_) => format!("choose {n} {f} chosen"),
                     ChooseAct::FromGraveyard => {
                         format!(
                             "choose {n} {} card from your graveyard chosen",
