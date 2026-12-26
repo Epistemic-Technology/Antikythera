@@ -728,7 +728,7 @@ fn pass(
         let o = &state.objects[*id];
         o.counters.is_empty()
             && o.except.is_none()
-            && o.sized == 0
+            && o.sized.is_printed()
             && o.marks & crate::state::OBJ_MERGED == 0
             && !o.riot_haste()
             && !o.suspected()

@@ -558,6 +558,12 @@ pub enum Keyword {
     ChooseBackground,
     /// "Doctor's companion" (CR 702.124m): deck construction only.
     DoctorsCompanion,
+    /// "If this permanent would leave the battlefield, exile it instead of
+    /// putting it anywhere else.", gained (Llanowar Greenwidow): an ability
+    /// kept with the keywords, so that it is lost with the others (CR
+    /// 613.1f). The same said of a permanent outright is a mark on it
+    /// (`Effect::ExileOnLeave`).
+    ExiledOnLeave,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -988,7 +994,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 95] = [
+    pub const ALL: [Keyword; 96] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -1084,6 +1090,7 @@ impl Keyword {
         Keyword::Partner,
         Keyword::ChooseBackground,
         Keyword::DoctorsCompanion,
+        Keyword::ExiledOnLeave,
     ];
 
     /// The keyword as Oracle prints it.
@@ -1187,6 +1194,7 @@ impl Keyword {
             Keyword::Partner => "partner",
             Keyword::ChooseBackground => "choose a Background",
             Keyword::DoctorsCompanion => "doctor's companion",
+            Keyword::ExiledOnLeave => "is exiled if it would leave the battlefield",
             Keyword::AssignsAsUnblocked => "may assign combat damage as though it weren't blocked",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
@@ -3369,6 +3377,10 @@ pub enum SameWhat {
     /// Shares a card type (CR 205.2a: "two target permanents that share a
     /// card type").
     SharesType,
+    /// Shares a color, or has the same mana value (Thought Prison: "that
+    /// shares a color or mana value with the exiled card"). Only a relation
+    /// to exiled cards (`GameState::with_same_exiled`).
+    ColorOrManaValue,
     /// Shares a permanent type (CR 110.4a: artifact, battle, creature,
     /// enchantment, land, planeswalker; not kindred): "two target
     /// permanents that share a permanent type" (Role Reversal).
@@ -3699,6 +3711,7 @@ impl ObjFilter {
             | SameWhat::ManaValueAtMost
             | SameWhat::NotIt
             | SameWhat::TotalPowerToughness
+            | SameWhat::ColorOrManaValue
             | SameWhat::SharesTypeOtherController => {}
         }
         f
@@ -5017,6 +5030,9 @@ pub enum PlayerCount {
     /// cards they drew this way", Malignant Growth): not those another
     /// player drew instead of them (CR 614.11, Notion Thief).
     DrawnThisWay,
+    /// The life they paid in this resolution's rounds ("for each 1 life
+    /// they paid this way", Plague of Vermin; `GameState::life_paid_round`).
+    LifePaidThisWay,
 }
 
 impl CountExpr {
@@ -5763,6 +5779,10 @@ pub struct PlayExiledMore {
     /// "cards you don't own": only cards another player owns.
     #[serde(default)]
     pub not_owned: bool,
+    /// "A card ... exiled by an ability you controlled" (Evelyn, the
+    /// Covetous; `GameState::exiled_by`), with `counter`.
+    #[serde(default)]
+    pub by_you: bool,
 }
 
 impl PlayExiledMore {
@@ -9870,9 +9890,12 @@ pub enum Effect {
     /// "If it would leave the battlefield, exile it instead of putting it
     /// anywhere else" (unearth, CR 702.84a): each recipient on the
     /// battlefield is marked (`OBJ_EXILE_ON_LEAVE`) and exiled instead
-    /// whenever it would leave for another zone.
+    /// whenever it would leave for another zone. `granted`: "It gains \"If
+    /// this permanent would leave ...\"", an ability it can lose
+    /// (`Keyword::ExiledOnLeave`).
     ExileOnLeave {
         what: Recipient,
+        granted: bool,
     },
     /// "Each player loses 2 life unless they discard a card" (`unless`
     /// `None`) / "... unless they sacrifice a creature, artifact, or land
@@ -10726,15 +10749,13 @@ pub enum Effect {
     /// fixes X as the effect resolves, before the token exists (CR
     /// 608.2h); the next `CreateToken`'s tokens of its own definition get
     /// base power and toughness X/X (CR 111.3: the values the creating
-    /// effect defines; a layer-7b effect from their creation on).
+    /// effect defines, copiable; `GameObject::sized`).
     TokenPtX(Num),
     /// "Create a black Zombie creature token. Its power is equal to that
     /// card's power and its toughness is equal to that card's toughness."
-    /// (Ritual of the Returned): the tokens the `CreateToken` before it
-    /// created get base power `power` and toughness `toughness`, fixed as
-    /// this resolves (CR 608.2h), a layer-7b effect lasting
-    /// indefinitely (not a copiable value: a copy of the token is 0/0).
-    CreatedPt {
+    /// (Ritual of the Returned): as `TokenPtX`, with an amount for each,
+    /// negative where it is (CR 107.1b).
+    TokenPt {
         power: Num,
         toughness: Num,
     },
@@ -12660,6 +12681,16 @@ pub enum PlayerStaticKind {
     /// controller casts nothing during another player's turn, nor a third
     /// spell in a turn.
     OwnTurnTwoSpells,
+    /// "Each opponent who cast a spell this turn can't attack with
+    /// creatures." (Angelic Arbiter; CR 508.1c).
+    CastersCantAttack,
+    /// "You draw a card during each opponent's draw step." (Teferi, Who
+    /// Slows the Sunset's emblem): after that player's draw, with no
+    /// priority between (its ruling).
+    DrawInOpponentsDrawSteps,
+    /// "Each opponent who attacked with a creature this turn can't cast
+    /// spells." (Angelic Arbiter; CR 101.2).
+    AttackersCantCast,
     /// "Your opponents can't play land cards from graveyards." (Tomik):
     /// no permission lets them play a land from any graveyard (CR 305.1).
     OpponentsNoGraveyardLands,
@@ -17669,6 +17700,10 @@ pub struct CardDef {
     /// chooses X of 1 or more.
     #[serde(default)]
     pub x_nonzero: bool,
+    /// "X target creatures of the creature type of your choice" (Selective
+    /// Snare): its caster chooses the type before the targets.
+    #[serde(default)]
+    pub type_on_cast: bool,
     /// A kicker cost that isn't mana ("Kicker—Sacrifice two lands.", CR
     /// 702.33a): paid with the other costs when the spell is kicked, a
     /// permanent it chooses settled after targets like an additional
@@ -21193,6 +21228,7 @@ impl Builder {
             kicker2: None,
             kicker_x_nonzero: false,
             x_nonzero: false,
+            type_on_cast: false,
             kicker_cost: None,
             kicker_targets: None,
             self_cost: None,
@@ -21478,6 +21514,14 @@ impl Builder {
     #[must_use]
     pub fn x_nonzero(mut self) -> Self {
         self.0.x_nonzero = true;
+        self
+    }
+
+    /// The creature type of its targets is chosen as it is cast
+    /// (`CardDef::type_on_cast`).
+    #[must_use]
+    pub fn type_on_cast(mut self) -> Self {
+        self.0.type_on_cast = true;
         self
     }
 
