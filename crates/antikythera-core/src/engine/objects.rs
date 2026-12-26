@@ -4701,6 +4701,14 @@ impl GameState {
     }
 
     fn add_counters_now(&mut self, id: ObjId, kind: CounterKind, n: u32) {
+        // "This ability can't cause the total number of ... to be greater
+        // than four." (Clockwork Swarm).
+        let n = match (self.counter_cap, self.objects.get(id)) {
+            (Some((capped, k, cap)), Some(o)) if capped == id && k == kind => {
+                n.min(cap.saturating_sub(o.counters(kind)))
+            }
+            _ => n,
+        };
         if self
             .objects
             .get(id)

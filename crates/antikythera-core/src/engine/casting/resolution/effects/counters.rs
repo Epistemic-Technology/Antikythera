@@ -349,7 +349,11 @@ impl GameState {
                 );
                 let k = max.min(99).saturating_sub(u32::try_from(pick).unwrap_or(0));
                 if k > 0 {
+                    // The ability can't bring the total above the cap,
+                    // whatever multiplies the counters (CR 101.2).
+                    let old = self.counter_cap.replace((id, kind, cap));
                     self.add_counters(id, kind, k);
+                    self.counter_cap = old;
                 }
             }
         }

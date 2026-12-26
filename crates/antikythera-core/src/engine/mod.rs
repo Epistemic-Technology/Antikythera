@@ -1036,6 +1036,7 @@ impl GameState {
             merged_leaving: false,
             prepared_spells: Vec::new(),
             temp_copies: Vec::new(),
+            counter_cap: None,
             except_pairs: Vec::new(),
             linking: None,
             spent_mana: Vec::new(),

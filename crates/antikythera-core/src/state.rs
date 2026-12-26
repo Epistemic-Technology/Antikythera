@@ -3317,6 +3317,10 @@ pub struct GameState {
     /// with" it resolves (`CardDef::links_exile`): that permanent, so what
     /// the resolution exiles is linked to it (CR 607.2a).
     pub linking: Option<ObjId>,
+    /// While "This ability can't cause the total number of +1/+0 counters
+    /// on this creature to be greater than four." (Clockwork Swarm) puts
+    /// its counters: the permanent, the kind and the most it may have.
+    pub counter_cap: Option<(ObjId, crate::card::CounterKind, u32)>,
     /// The mana spent to cast each spell (CR 601.2h), keyed by the spell and then by the
     /// permanent it became ("if {B} was spent to cast it"). Kept until the
     /// turn ends, for intervening "if"s that resolve after the permanent
