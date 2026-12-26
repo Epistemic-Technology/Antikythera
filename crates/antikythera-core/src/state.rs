@@ -5411,17 +5411,11 @@ impl GameState {
         {
             return false;
         }
-        if self.untargetable_groups.iter().any(|(f, src, who, ban)| {
-            banned(*who, *ban)
-                && self
-                    .objects
-                    .get(id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.characteristics(id).is_some_and(|c| {
-                    f.matches(id, self.objects[id].controller, &c, Some(*src), Some(*who))
-                })
-                && self.status_ok(f, id)
-        }) {
+        if self
+            .untargetable_groups
+            .iter()
+            .any(|(f, src, who, ban)| banned(*who, *ban) && self.fits_now(f, *src, *who, id))
+        {
             return false;
         }
         self.player_static_sources == 0
@@ -8112,6 +8106,24 @@ impl GameState {
     /// been removed since (CR 701.19a).
     pub(crate) fn was_dealt_damage(&self, id: ObjId) -> bool {
         self.damage_dealt_to_this_turn.iter().any(|(x, _)| *x == id)
+    }
+
+    /// Whether permanent `id` is in the group `f` of an effect of `src`'s
+    /// that `who` controls, as it is now (CR 611.2c, an effect that
+    /// changes the rules of the game).
+    pub(crate) fn fits_now(
+        &self,
+        f: &crate::card::ObjFilter,
+        src: ObjId,
+        who: PlayerId,
+        id: ObjId,
+    ) -> bool {
+        self.objects.get(id).is_some_and(|o| {
+            o.zone == Zone::Battlefield
+                && self
+                    .characteristics(id)
+                    .is_some_and(|c| f.matches(id, o.controller, &c, Some(src), Some(who)))
+        }) && self.status_ok(f, id)
     }
 
     /// Whether an Aura with enchant `spec`, or an Equipment (CR 301.5c,
