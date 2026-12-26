@@ -5049,8 +5049,19 @@ impl GameState {
     /// battlefield, so without what enters at the same time (CR 614.12).
     fn enter_condition(&self, k: u16, controller: PlayerId, obj: ObjId) -> bool {
         let cond = self.pool.condition(k);
+        // "if it's a creature" (Spark Double): the permanent as it would
+        // exist on the battlefield, its own static abilities applied (a
+        // copy of Gideon Blackblade in its controller's turn).
+        let holds = |st: &Self| {
+            if let crate::card::StaticCondition::SourceIs(filter) = cond {
+                let c = crate::layers::compute_entering(st, obj, controller);
+                return filter.matches(obj, controller, &c, Some(obj), Some(controller))
+                    && st.status_ok(filter, obj);
+            }
+            st.condition_now(cond, controller, obj)
+        };
         if !self.entering_together() {
-            return self.condition_now(cond, controller, obj);
+            return holds(self);
         }
         let mut before = self.clone();
         let there: Vec<ObjId> = before
@@ -5060,11 +5071,11 @@ impl GameState {
             .filter(|id| !self.entered_together(*id))
             .collect();
         if there.len() == before.battlefield.len() {
-            return self.condition_now(cond, controller, obj);
+            return holds(self);
         }
         before.battlefield = there;
         before.cbump();
-        before.condition_now(cond, controller, obj)
+        holds(&before)
     }
 
     /// The source of "Lands you control enter untapped." (Spelunking)

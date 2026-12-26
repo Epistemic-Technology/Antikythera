@@ -1,0 +1,64 @@
+# CR 702.145b: "If it is night and this permanent is represented by a
+# double-faced card, it enters transformed", whether or not another daybound
+# or nightbound permanent is on the battlefield.
+
+scenario "Brutal Cathar: put onto the battlefield at night it enters nightbound face up" {
+  # "If it is night, permanents with daybound that enter the battlefield without being cast
+  # will enter with their nightbound faces up."
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Brutal Cathar // Moonrage Brute", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brutal Cathar"
+  turn 3 A: cast "Cloudshift" targeting "Moonrage Brute"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Moonrage Brute"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Brutal Cathar: at night with no other daybound permanent, a cast one enters as Moonrage Brute" {
+  # "If you cast a spell with daybound during night, ... it will enter the battlefield with
+  # its back face up". The game stays night after the first Brute dies.
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Swamp", "Hill Giant"
+  hand A: 2 "Brutal Cathar // Moonrage Brute"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brutal Cathar"
+  turn 3 end B: cast "Murder" targeting "Moonrage Brute"
+  turn 5 A: cast "Brutal Cathar"
+  run_to turn 5 postcombat_main
+  assert daynight night
+  assert battlefield A contains "Moonrage Brute"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Graveyard Trespasser: the first daybound permanent of the game, at night, has its back face's enters ability" {
+  # Graveyard Glutton exiles up to two cards, Graveyard Trespasser one.
+  battlefield A: 3 "Swamp", "Mountain", "Forest", "Ornithopter"
+  graveyard B: "Hill Giant", "Grizzly Bears"
+  hand A: "Unnatural Moonrise", "Graveyard Trespasser // Graveyard Glutton"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unnatural Moonrise" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Graveyard Trespasser"
+  turn 1 A: trigger "Graveyard Glutton" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert daynight night
+  assert battlefield A contains "Graveyard Glutton"
+  assert graveyard B count 0
+  assert life B 18
+}
+
+scenario "Brutal Cathar: neither day nor night, it enters front face up and it becomes day" {
+  # CR 702.145d.
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Brutal Cathar // Moonrage Brute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brutal Cathar"
+  run_to turn 1 postcombat_main
+  assert daynight day
+  assert battlefield A contains "Brutal Cathar"
+  assert exile B contains "Hill Giant"
+}

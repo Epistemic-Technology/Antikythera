@@ -654,13 +654,16 @@ impl GameState {
 
     /// CR 702.145b: "If it is night and this permanent is represented by a
     /// double-faced card, it enters transformed." The definition a
-    /// permanent enters as.
-    fn daybound_entering(&self, def: CardRef) -> CardRef {
-        if self.desig.day_night != crate::state::DayNight::Night || self.mark_sources == 0 {
+    /// permanent of the card `card` enters as, on its own: whether another
+    /// daybound permanent is there doesn't matter.
+    fn daybound_entering(&self, def: CardRef, card: CardRef) -> CardRef {
+        if self.desig.day_night != crate::state::DayNight::Night {
             return def;
         }
         let d = self.pool.get(def);
         if d.marks.has(crate::card::Marks::DAYBOUND)
+            // A Clone isn't a double-faced card.
+            && self.pool.get(card).layout == crate::card::Layout::Transform
             && d.layout == crate::card::Layout::Transform
             && let Some(back) = d.faces.first()
         {
@@ -1120,7 +1123,7 @@ impl GameState {
             // neither door unlocked.
             match self.pool.get(old.def).doors.as_deref() {
                 Some(d) if d.root == old.def => (d.none, old.except),
-                _ => (self.daybound_entering(old.def), old.except),
+                _ => (self.daybound_entering(old.def, old.card), old.except),
             }
         } else {
             (old.card, None)
