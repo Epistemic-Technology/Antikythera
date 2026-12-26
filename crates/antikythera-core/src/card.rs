@@ -9864,8 +9864,9 @@ pub enum Effect {
     NoPhaseIn,
     /// "Put a +1/+1 counter or a loyalty counter on it." (Elspeth
     /// Conquers Death, after returning a creature or planeswalker card;
-    /// CR 122.1): each recipient permanent gets one `creature` counter if
-    /// it's a creature, else one `other` counter if it's a planeswalker.
+    /// CR 122.1): the controller chooses which each recipient permanent
+    /// gets, whatever it is, `other` offered first on a planeswalker that
+    /// isn't a creature.
     AddCounterByType {
         to: Recipient,
         creature: CounterKind,
