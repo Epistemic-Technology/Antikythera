@@ -496,6 +496,31 @@ impl GameState {
     /// The triggered mana abilities (`AbilityDef::ManaTrigger`) that
     /// trigger when `tapped` is tapped for mana, and by how much mana
     /// replacements (`Replaces::TappedForMana`) multiply its own mana.
+    /// The controller and characteristics of a permanent tapped for mana: as
+    /// it last existed if the mana ability's cost took it away ("{T},
+    /// Sacrifice this land: Add {C}{C}" taps the land for mana: CR 106.12,
+    /// 608.2h).
+    pub(super) fn mana_tapped(
+        &self,
+        id: ObjId,
+    ) -> Option<(PlayerId, crate::state::Characteristics)> {
+        if let Some(o) = self.objects.get(id) {
+            return Some((o.controller, self.characteristics(id)?));
+        }
+        let last = self.lki.get(&id)?;
+        Some((last.object.controller, last.characteristics))
+    }
+
+    /// `status_ok` for a permanent tapped for mana (`mana_tapped`).
+    pub(super) fn tapped_status_ok(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
+        if self.objects.contains_key(id) {
+            return self.status_ok(f, id);
+        }
+        self.lki
+            .get(&id)
+            .is_some_and(|last| self.lki_status_ok(f, id, last))
+    }
+
     /// Each trigger comes with its source, its controller (a delayed one's,
     /// "Until end of turn, whenever a player taps an Island for mana"),
     /// and the kind of mana it needs the permanent to have made ("for
@@ -503,10 +528,7 @@ impl GameState {
     pub(super) fn mana_boosts(&self, tapped: ObjId) -> (SmallVec<[ManaBoost; 2]>, u32) {
         let mut out = SmallVec::new();
         let mut times = 1u32;
-        let Some(t) = self.objects.get(tapped) else {
-            return (out, times);
-        };
-        let Some(tc) = self.characteristics(tapped) else {
+        let Some((by, tc)) = self.mana_tapped(tapped) else {
             return (out, times);
         };
         for src in &self.battlefield {
@@ -534,14 +556,8 @@ impl GameState {
                             what
                         };
                         if (!what.enchanted || o.attached_to == Some(tapped))
-                            && what.matches(
-                                tapped,
-                                t.controller,
-                                &tc,
-                                Some(*src),
-                                Some(o.controller),
-                            )
-                            && self.status_ok(what, tapped)
+                            && what.matches(tapped, by, &tc, Some(*src), Some(o.controller))
+                            && self.tapped_status_ok(what, tapped)
                         {
                             out.push(ManaBoost {
                                 source: *src,
@@ -561,14 +577,8 @@ impl GameState {
                                 r.replacement,
                                 crate::card::Replacement::Double | crate::card::Replacement::Triple
                             )
-                            && what.matches(
-                                tapped,
-                                t.controller,
-                                &tc,
-                                Some(*src),
-                                Some(o.controller),
-                            )
-                            && self.status_ok(what, tapped)
+                            && what.matches(tapped, by, &tc, Some(*src), Some(o.controller))
+                            && self.tapped_status_ok(what, tapped)
                         {
                             times = times.saturating_mul(match r.replacement {
                                 crate::card::Replacement::Triple => 3,
@@ -591,8 +601,8 @@ impl GameState {
                     continue;
                 };
                 let src = dt.ability.source;
-                if what.matches(tapped, t.controller, &tc, Some(src), Some(dt.controller))
-                    && self.status_ok(what, tapped)
+                if what.matches(tapped, by, &tc, Some(src), Some(dt.controller))
+                    && self.tapped_status_ok(what, tapped)
                 {
                     out.push(ManaBoost {
                         source: src,
@@ -612,7 +622,7 @@ impl GameState {
     #[cold]
     #[inline(never)]
     pub(super) fn mana_damped(&self, tapped: ObjId) -> bool {
-        let (Some(t), Some(tc)) = (self.objects.get(tapped), self.characteristics(tapped)) else {
+        let Some((by, tc)) = self.mana_tapped(tapped) else {
             return false;
         };
         self.battlefield.iter().any(|src| {
@@ -627,11 +637,11 @@ impl GameState {
                                     two_or_more: true,
                                 } if what.matches(
                                     tapped,
-                                    t.controller,
+                                    by,
                                     &tc,
                                     Some(*src),
                                     Some(o.controller),
-                                ) && self.status_ok(what, tapped)))
+                                ) && self.tapped_status_ok(what, tapped)))
                     })
                 })
         })
@@ -648,7 +658,7 @@ impl GameState {
     #[inline(never)]
     pub(super) fn mana_shift(&self, tapped: ObjId) -> Option<(Kinds, bool)> {
         use crate::card::{Replacement, Replaces, Subtype};
-        let (t, tc) = (self.objects.get(tapped)?, self.characteristics(tapped)?);
+        let (controller, tc) = self.mana_tapped(tapped)?;
         let mut kinds: Kinds = 0;
         let mut one = false;
         let mut apply =
@@ -664,8 +674,8 @@ impl GameState {
                     _ => 0,
                 };
                 if made != 0
-                    && what.matches(tapped, t.controller, &tc, src, Some(p))
-                    && self.status_ok(what, tapped)
+                    && what.matches(tapped, controller, &tc, src, Some(p))
+                    && self.tapped_status_ok(what, tapped)
                 {
                     kinds |= made;
                     one |= matches!(by, Replacement::Produces { one: true, .. });
@@ -982,7 +992,7 @@ impl GameState {
         restricted_base: usize,
         restriction: Option<&crate::card::ManaRestriction>,
     ) {
-        let Some(p) = self.objects.get(tapped).map(|o| o.controller) else {
+        let Some((p, _)) = self.mana_tapped(tapped) else {
             return;
         };
         // "If a land is tapped for two or more mana, it produces {C}

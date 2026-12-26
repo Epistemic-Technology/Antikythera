@@ -9592,8 +9592,11 @@ impl GameState {
         // CR 605.3b: a mana ability doesn't use the stack.
         if ab.is_mana_ability() {
             let had = self.player(controller).mana_pool;
+            // Every player's mana: an ability may add another's.
+            let unspent =
+                |s: &GameState| -> u32 { s.players_in_game().map(|p| s.unspent_mana(p)).sum() };
             let before = (self.mana_trigger_sources > 0 && ab.cost.tap)
-                .then_some((had, self.restricted_pool.len()));
+                .then(|| (had, self.restricted_pool.len(), unspent(self)));
             self.resolve_top();
             if treasure {
                 let now = self.player(controller).mana_pool;
@@ -9607,8 +9610,12 @@ impl GameState {
                 self.mark_treasure_mana(controller, &made);
             }
             // CR 605.4a: mana abilities it triggered by tapping its source
-            // for mana resolve right after it.
-            if let Some((pool, restricted)) = before {
+            // for mana resolve right after it. Only if it made mana (CR
+            // 106.12a): Gaea's Cradle without a creature isn't "tapped for
+            // mana".
+            if let Some((pool, restricted, all)) = before
+                && unspent(self) > all
+            {
                 let after = self.player(controller).mana_pool;
                 let mut made = crate::mana::ManaPool::default();
                 for c in 0..5 {
