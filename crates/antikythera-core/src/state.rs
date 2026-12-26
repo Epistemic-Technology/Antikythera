@@ -2551,6 +2551,10 @@ pub struct GameState {
     /// dealt at once: the rest of it is prevented as well, for the one
     /// counter (CR 122.1c, 615.13).
     pub shield_counter_batch: Vec<ObjId>,
+    /// The "next time" shields (by `ReplacementEffect::timestamp`) used by
+    /// the damage being dealt at once: all of it is that one time (CR
+    /// 510.2, 615.7), so each still applies to the rest of it.
+    pub next_time_batch: Vec<Timestamp>,
     /// How many effects that follow prevented or replaced damage are being
     /// carried out, one inside another (`GameState::after_damage`).
     pub after_damage_depth: u8,

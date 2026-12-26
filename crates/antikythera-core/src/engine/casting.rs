@@ -16076,6 +16076,7 @@ impl GameState {
         self.batch_kind = kind;
         if !self.damage_run {
             self.new_damage();
+            self.next_time_batch.clear();
         }
         self.shield_batch.clear();
         self.shield_counter_batch.clear();
@@ -18202,6 +18203,7 @@ impl GameState {
             {
                 run = Some(self.begin_simultaneous_damage());
                 self.new_damage();
+                self.next_time_batch.clear();
                 self.damage_run = true;
                 // A later mode's targets are its own: each of its
                 // instructions lists its damage by itself.

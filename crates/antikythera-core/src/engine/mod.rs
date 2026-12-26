@@ -766,6 +766,7 @@ impl GameState {
             aura_hosted: false,
             shield_batch: Vec::new(),
             shield_counter_batch: Vec::new(),
+            next_time_batch: Vec::new(),
             after_damage_depth: 0,
             after_damage_waiting: std::collections::VecDeque::new(),
             bottomed: Vec::new(),

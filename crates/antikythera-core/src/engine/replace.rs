@@ -1682,6 +1682,9 @@ impl GameState {
                     | Replacement::Regenerate
                     | Replacement::Redirect { next: Some(_), .. }
             ) && e.remaining == 0
+                // The rest of the damage dealt at once with what used up a
+                // "next time" shield is the same time (CR 510.2).
+                && !self.next_time_batch.contains(&e.timestamp)
             {
                 continue;
             }
@@ -3094,11 +3097,11 @@ impl GameState {
                     ..
                 },
             ) => {
-                if let Key::Stored(i) = c.key {
-                    self.replacements[i].remaining = 0;
+                // Damage from several sources at once destroys it once.
+                if !self.use_next_time(c.key) {
+                    self.emit(Event::Replaced { by: c.def });
+                    self.destroy(id);
                 }
-                self.emit(Event::Replaced { by: c.def });
-                self.destroy(id);
                 Outcome::Nothing
             }
             (
@@ -3110,12 +3113,10 @@ impl GameState {
                     ..
                 },
             ) => {
-                // CR 615.7: the shield applies to one damage event and is
-                // used up, even where nothing could be prevented
-                // (CR 615.12).
-                if let Key::Stored(i) = c.key {
-                    self.replacements[i].remaining = 0;
-                }
+                // CR 615.7: the shield applies to one damage event (to all
+                // it deals at once) and is used up, even where nothing
+                // could be prevented (CR 615.12).
+                self.use_next_time(c.key);
                 if unpreventable {
                     Outcome::Event(ev)
                 } else {
@@ -3167,8 +3168,8 @@ impl GameState {
                         let moved = match (next, c.key) {
                             // "The next time ...": all of this event, and
                             // the effect is used up.
-                            (Some(crate::card::REDIRECT_NEXT_TIME), Key::Stored(i)) => {
-                                self.replacements[i].remaining = 0;
+                            (Some(crate::card::REDIRECT_NEXT_TIME), Key::Stored(_)) => {
+                                self.use_next_time(c.key);
                                 amount
                             }
                             (Some(_), Key::Stored(i)) => {
@@ -3393,8 +3394,8 @@ impl GameState {
                 },
             ) => {
                 let down = r == Replacement::PreventHalfDownNextTime;
-                if down && let Key::Stored(i) = c.key {
-                    self.replacements[i].remaining = 0;
+                if down {
+                    self.use_next_time(c.key);
                 }
                 let prevented = if down { amount / 2 } else { amount.div_ceil(2) };
                 if unpreventable || prevented == 0 {
@@ -4989,6 +4990,7 @@ impl GameState {
         // of the damage being dealt at once (CR 615.13) is kept aside.
         let batch = std::mem::take(&mut self.shield_batch);
         let counters = std::mem::take(&mut self.shield_counter_batch);
+        let next_time = std::mem::take(&mut self.next_time_batch);
         let ahead = std::mem::take(&mut self.damage_ahead);
         // While damage is dealt at once: what these effects sacrifice
         // (`GameState::damage_sacrificed`).
@@ -4998,6 +5000,7 @@ impl GameState {
             Vec::new()
         };
         for effect in &effects {
+            self.next_time_batch.clear();
             // "... remove that many +1/+1 counters from it. When one or
             // more counters are removed from this creature this way,
             // it deals that much damage to any target." (Magma
@@ -5020,6 +5023,7 @@ impl GameState {
         }
         self.shield_batch = batch;
         self.shield_counter_batch = counters;
+        self.next_time_batch = next_time;
         self.damage_ahead = ahead;
         // "instead put that many +1/+1 counters on Szadek" in the middle
         // of combat damage: what the effects changed is read afresh.
@@ -5029,6 +5033,23 @@ impl GameState {
             self.damage_sacrificed
                 .extend(there.into_iter().filter(|id| !objects.contains_key(*id)));
         }
+    }
+
+    /// The stored "next time" shield `key` is used up by the damage being
+    /// dealt now (`GameState::next_time_batch`). Whether it had applied to
+    /// some of it already.
+    fn use_next_time(&mut self, key: Key) -> bool {
+        let Key::Stored(i) = key else {
+            return false;
+        };
+        let e = &mut self.replacements[i];
+        e.remaining = 0;
+        let id = e.timestamp;
+        if self.next_time_batch.contains(&id) {
+            return true;
+        }
+        self.next_time_batch.push(id);
+        false
     }
 
     /// Whether damage can be redirected to `t` (CR 614.9): a creature or
