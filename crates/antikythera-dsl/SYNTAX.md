@@ -5988,7 +5988,7 @@ with `reword` "You may put any number of ... onto the battlefield. Then
 shuffle."; `take creature card at random onto battlefield`: "Put a random
 creature card from among them onto the battlefield. Put the rest ...",
 picked by the game's random number generator; `dig 5 take 2 creature or
-land card may split land card creature card rest bottom random`: "You
+land card may revealing split land card creature card rest bottom random`: "You
 may reveal up to two creature and/or land cards from among them, then put
 the rest on the bottom of your library in a random order. Put all land
 cards revealed this way onto the battlefield tapped and put all creature

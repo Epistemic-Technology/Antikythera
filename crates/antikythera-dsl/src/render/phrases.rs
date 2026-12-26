@@ -236,6 +236,11 @@ const PRINTED: &[(&str, &str, &str)] = &[
         "Whenever this creature or another nontoken artifact you control is put into a graveyard from the battlefield or is put into exile from the battlefield, target",
     ),
     (
+        "Slagstone Refinery",
+        "nontoken artifact you control dies or is put into exile",
+        "nontoken artifact you control is put into a graveyard from the battlefield or is put into exile",
+    ),
+    (
         "Reveka, Wizard Savant",
         "Reveka deals 2 damage to any target. It doesn't untap",
         "Reveka deals 2 damage to any target and doesn't untap",
