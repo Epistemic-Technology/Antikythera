@@ -57,7 +57,8 @@ Oracle-text gate.
 
 - [ ] MCP: a model plays a complete match, including sideboarding
 - [x] Language models through OpenRouter in `aky-bench`
-- [ ] Python: the PettingZoo environment and batch simulation
+- [ ] Python: the PettingZoo environment and batch simulation (both work;
+      the CI job that tests them has not run yet)
 - [ ] TypeSafe's Jev as a player in `aky-bench`, through TypeSafe's own
       API, rated against the built-in agents with cost and latency per game
       recorded. How decisions are put to it is open (design.md §12,
@@ -70,9 +71,15 @@ Oracle-text gate.
 - [ ] Throughput no lower than 3,500 games per second per core on the
       mono-red mirror
 - [ ] Statement of what 1.0 keeps stable: the card language, the scenario
-      syntax, the MCP tools, the record format
+      syntax, the MCP tools, the record format (drafted in
+      [stability.md](stability.md); the owner has yet to approve it, and
+      matches and loop shortcuts will add decisions, MCP tools and a record
+      type to it)
 - [ ] Licensing footing settled (design.md §12, question 13)
-- [ ] Install and usage documentation; release binaries
+- [ ] Install and usage documentation; release binaries (written:
+      [install.md](install.md) and `.github/workflows/release.yml`. The
+      workflow has never run, so no binary or wheel has been built by it.
+      Choices to confirm: [Releases](decisions/release.md#for-owner-review))
 
 ## 1.1: Pro Tour Nauctis
 
