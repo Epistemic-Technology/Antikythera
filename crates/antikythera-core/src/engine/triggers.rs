@@ -2351,6 +2351,22 @@ impl GameState {
                             .is_some_and(|g| g.relation == crate::card::Relation::This))))
             .then_some(o.controller)
         };
+        // "enchanted creature or another modified creature you control" (One
+        // with the Kami): only the first side asks for the attachment, so
+        // one that has left may match the other side whole.
+        let or_side = |f: &crate::card::ObjFilter, old: ObjId, l: &crate::state::LastKnown| {
+            f.or.as_deref().is_some_and(|g| {
+                !g.enchanted
+                    && g.matches(
+                        old,
+                        l.object.controller,
+                        &l.characteristics,
+                        Some(w.source),
+                        Some(w.controller),
+                    )
+                    && (!g.needs_state() || self.lki_status_ok(g, old, l))
+            })
+        };
         let on_battlefield = |what: &TriggerObj, obj: ObjId| -> Option<PlayerId> {
             match what {
                 TriggerObj::This => (obj == w.source)
@@ -2440,7 +2456,7 @@ impl GameState {
                             &l.characteristics,
                             Some(w.source),
                             Some(w.controller),
-                        ) && (!f.enchanted || enchants(*old))
+                        ) && (!f.enchanted || enchants(*old) || or_side(f, *old, l))
                             && (!f.status.damaged_by_source
                                 || self.damaged_by_this_turn.contains(&(w.source, *old)))
                             // "Whenever a creature dealt damage by equipped
@@ -2596,7 +2612,7 @@ impl GameState {
                             &l.characteristics,
                             Some(w.source),
                             Some(w.controller),
-                        ) && (!f.enchanted || enchants(*old))
+                        ) && (!f.enchanted || enchants(*old) || or_side(f, *old, l))
                             && (!f.needs_state() || self.lki_status_ok(f, *old, l))
                             // "Whenever a creature blocking this creature dies".
                             && self.combat_with_last(f.combat_with, w.source, *old)
