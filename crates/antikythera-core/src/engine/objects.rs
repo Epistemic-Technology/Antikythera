@@ -486,8 +486,7 @@ impl GameState {
         // CR 303.4f: an Aura put onto the battlefield without being cast
         // is attached to an object its controller chooses that it could
         // enchant; with none it stays where it is (CR 303.4g). An effect
-        // that attaches it itself says so (`aura_hosted`); "enchant
-        // player" is that effect's to place.
+        // that attaches it itself says so (`aura_hosted`).
         let hosted = std::mem::take(&mut self.aura_hosted);
         // CR 304.4, 307.4: an instant or sorcery card can't enter the
         // battlefield; it stays where it is. (Face down it has no such
@@ -523,12 +522,7 @@ impl GameState {
                     && o.kind != ObjKind::Token
                     && o.zone != Zone::Stack
                     && o.zone != Zone::Battlefield
-                    && self.pool.get(o.def).enchant().is_some_and(|s| {
-                        !matches!(
-                            s,
-                            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent
-                        )
-                    }) =>
+                    && self.pool.get(o.def).enchant().is_some() =>
             {
                 if let Ok(h) = self.aura_host_for(id, controller) {
                     h
@@ -557,47 +551,39 @@ impl GameState {
             && let Some(o) = self.objects.get(id)
             && o.zone == Zone::Stack
             && o.targets.is_empty()
-            && let Some(spec) = self.pool.get(o.def).enchant()
+            && self.pool.get(o.def).enchant().is_some()
+            && let Ok(Some(h)) = self.aura_host_for(id, controller)
         {
-            let players = match spec {
-                crate::card::TargetSpec::Player => Some(false),
-                crate::card::TargetSpec::Opponent => Some(true),
-                _ => None,
-            };
-            if let Some(opponents) = players {
-                let options: Vec<crate::decision::Choice> = self
-                    .players_in_game()
-                    .filter(|p| !opponents || *p != controller)
-                    // CR 303.4f, 702.16c: a player it could enchant.
-                    .filter(|p| !self.player_shielded_from_aura(*p, id, controller))
-                    .map(|p| crate::decision::Choice::Target(Target::Player(p)))
-                    .collect();
-                if !options.is_empty() {
-                    let k = self.choose_mid(
-                        controller,
-                        crate::decision::DecisionKind::ChooseCard,
-                        options.clone(),
-                    );
-                    if let Some(crate::decision::Choice::Target(t)) = options.get(k) {
-                        self.objects[id].targets.push(*t);
-                    }
-                }
-            } else if let Ok(Some(h)) = self.aura_host_for(id, controller) {
-                self.objects[id].targets.push(Target::Object(h));
-            }
+            self.objects[id].targets.push(h);
         }
         let new = self.put_onto_battlefield_inner(id, controller, enter);
-        if let Some(h) = host
-            && self
-                .objects
-                .get(new)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-            && self.objects.contains_key(h)
-        {
-            self.objects[new].attached_to = Some(h);
-            self.cbump();
-        }
+        self.enchant_as_entered(new, host);
         new
+    }
+
+    /// The Aura `new`, just put onto the battlefield, is attached to
+    /// `host`, the object or player chosen as it entered
+    /// (`aura_host_among`; CR 303.4f), if both are there.
+    pub(super) fn enchant_as_entered(&mut self, new: ObjId, host: Option<Target>) {
+        if !self
+            .objects
+            .get(new)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
+            return;
+        }
+        match host {
+            Some(Target::Object(h)) if self.objects.contains_key(h) => {
+                self.objects[new].attached_to = Some(h);
+            }
+            // (`GameObject::attached_player`.)
+            Some(p @ Target::Player(_)) => {
+                self.objects[new].targets.clear();
+                self.objects[new].targets.push(p);
+            }
+            _ => return,
+        }
+        self.cbump();
     }
 
     /// What `id` enters as a copy of, chosen before it is put onto the

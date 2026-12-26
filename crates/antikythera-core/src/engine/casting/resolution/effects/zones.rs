@@ -1621,7 +1621,7 @@ impl GameState {
         // enchant; with none, it stays in the graveyard. Every
         // choice is made before any card moves (they enter at
         // once; Retether: not judged with the returning Auras).
-        let mut puts: Vec<(ObjId, PlayerId, Option<ObjId>)> = Vec::new();
+        let mut puts: Vec<(ObjId, PlayerId, Option<Target>)> = Vec::new();
         for id in cards {
             // "under your control" from every graveyard.
             let owner = if *all_graveyards {
@@ -1645,16 +1645,7 @@ impl GameState {
                     ..crate::engine::replace::Enter::default()
                 },
             );
-            if let Some(h) = host
-                && self
-                    .objects
-                    .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.objects.contains_key(h)
-            {
-                self.objects[new].attached_to = Some(h);
-                self.cbump();
-            }
+            self.enchant_as_entered(new, host);
             ctx.created = Some(new);
             entered.push(new);
         }

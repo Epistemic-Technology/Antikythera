@@ -17336,7 +17336,7 @@ impl GameState {
     }
 
     /// CR 303.4f: an Aura put onto the battlefield other than by
-    /// resolving is attached to an object `chooser` chooses that it could
+    /// resolving is attached to an object or player `chooser` chooses that it could
     /// enchant: `Ok(Some(host))`; `Ok(None)` for a card that isn't an
     /// Aura; `Err(())` when there is nothing to enchant (it stays where it
     /// is, CR 303.4g).
@@ -17344,7 +17344,7 @@ impl GameState {
         &mut self,
         card: ObjId,
         chooser: PlayerId,
-    ) -> Result<Option<ObjId>, ()> {
+    ) -> Result<Option<Target>, ()> {
         self.aura_host_among(card, chooser, false)
     }
 
@@ -17355,30 +17355,55 @@ impl GameState {
         card: ObjId,
         chooser: PlayerId,
         creatures_only: bool,
-    ) -> Result<Option<ObjId>, ()> {
+    ) -> Result<Option<Target>, ()> {
         let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
             return Ok(None);
         };
-        // Not a permanent entering at the same time (CR 303.4f: one on
-        // the battlefield; Living End returning an Aura with creatures).
-        let together = self.entering_together();
-        let options: Vec<Choice> = self
-            .battlefield
-            .iter()
-            .copied()
-            .filter(|h| self.could_enchant(card, spec, *h, chooser))
-            .filter(|h| !together || !self.entered_together(*h))
-            .filter(|h| !creatures_only || self.is_creature_on_battlefield(*h))
-            .map(|h| Choice::Target(Target::Object(h)))
-            .collect();
+        let options: Vec<Choice> =
+            if creatures_only && matches!(spec, TargetSpec::Player | TargetSpec::Opponent) {
+                Vec::new()
+            } else {
+                self.aura_hosts(card, spec, chooser)
+                    .into_iter()
+                    .filter(|t| {
+                        !creatures_only
+                            || matches!(t, Target::Object(h) if self.is_creature_on_battlefield(*h))
+                    })
+                    .map(Choice::Target)
+                    .collect()
+            };
         if options.is_empty() {
             return Err(());
         }
         let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options.clone());
         match options[k] {
-            Choice::Target(Target::Object(h)) => Ok(Some(h)),
+            Choice::Target(t) => Ok(Some(t)),
             _ => Ok(None),
         }
+    }
+
+    /// The objects or players the Aura `card`, entering under `p`'s control
+    /// with the enchant ability `spec`, could enchant (CR 303.4f, 702.5d,
+    /// 702.16c).
+    fn aura_hosts(&self, card: ObjId, spec: TargetSpec, p: PlayerId) -> Vec<Target> {
+        if matches!(spec, TargetSpec::Player | TargetSpec::Opponent) {
+            return self
+                .players_in_game()
+                .filter(|q| spec == TargetSpec::Player || *q != p)
+                .filter(|q| !self.player_shielded_from_aura(*q, card, p))
+                .map(Target::Player)
+                .collect();
+        }
+        // Not a permanent entering at the same time (CR 303.4f: one on
+        // the battlefield; Living End returning an Aura with creatures).
+        let together = self.entering_together();
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(|h| self.could_enchant(card, spec, *h, p))
+            .filter(|h| !together || !self.entered_together(*h))
+            .map(Target::Object)
+            .collect()
     }
 
     /// `Effect::MoveCounters` (CR 122.5).
@@ -17906,16 +17931,7 @@ impl GameState {
                         },
                     );
                     stayed |= new == id;
-                    if let Some(h) = host
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        && self.objects.contains_key(h)
-                    {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
-                    }
+                    self.enchant_as_entered(new, host);
                     new
                 }
                 // "Put the exiled cards not cast this way on the bottom of

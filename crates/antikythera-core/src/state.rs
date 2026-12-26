@@ -9649,13 +9649,18 @@ impl GameState {
         let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
             return true;
         };
-        matches!(
-            spec,
-            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent
-        ) || self
-            .battlefield
-            .iter()
-            .any(|h| self.could_enchant(card, spec, *h, p))
+        match spec {
+            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent => {
+                self.players_in_game().any(|q| {
+                    (spec == crate::card::TargetSpec::Player || q != p)
+                        && !self.player_shielded_from_aura(q, card, p)
+                })
+            }
+            _ => self
+                .battlefield
+                .iter()
+                .any(|h| self.could_enchant(card, spec, *h, p)),
+        }
     }
 
     /// Whether the Aura card `card` (in any zone) could enchant the
