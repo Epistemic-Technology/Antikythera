@@ -1359,22 +1359,6 @@ impl GameState {
         {
             req.add(&self.pool.get(o.def).mana_cost.requirements(x));
         }
-        if x > 0
-            && req.generic >= x
-            && let Some(o) = self.objects.get(source)
-            && let Some(c) =
-                self.pool
-                    .get(o.def)
-                    .ability_ids
-                    .iter()
-                    .find_map(|a| match self.pool.ability(*a) {
-                        AbilityDef::XManaColor(c) => Some(*c),
-                        _ => None,
-                    })
-        {
-            req.generic -= x;
-            req.colored[c as usize] += x;
-        }
         // CR 601.2f (by way of 602.2b): increases first, then reductions.
         if self.player_static_sources > 0 {
             self.static_activation_cost(source, ab, p, true, &mut req);
@@ -1382,6 +1366,7 @@ impl GameState {
                 self.static_target_cost(p, source, ab, targets, true, &mut req);
             }
         }
+        let before = req.generic;
         if ab.keyword == Some(ActivatedKeyword::PowerUp)
             && let Some(o) = self.objects.get(source)
             && o.zone == Zone::Battlefield
@@ -1394,6 +1379,11 @@ impl GameState {
         }
         if self.player_static_sources > 0 {
             self.static_activation_cost(source, ab, p, false, &mut req);
+        }
+        if x > 0
+            && let Some(o) = self.objects.get(source)
+        {
+            self.color_x(self.pool.get(o.def), x, before, &mut req);
         }
         if self.pool.life_for_mana && self.cost_change_sources > 0 {
             self.activation_pay_life(p, &mut req);
