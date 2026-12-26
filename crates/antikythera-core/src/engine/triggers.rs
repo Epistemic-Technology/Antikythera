@@ -2238,6 +2238,7 @@ impl GameState {
                     crate::mana::ColorSet::default(),
                     None,
                     crate::card::TypeSet::EMPTY,
+                    &self.pool,
                 );
                 &named
             } else {

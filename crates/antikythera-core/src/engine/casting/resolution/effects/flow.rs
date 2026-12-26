@@ -1121,7 +1121,9 @@ impl GameState {
                 let c = self.zone_characteristics(id, &self.objects[id]);
                 cands.retain(|x| {
                     let o = &self.objects[*x];
-                    self.zone_characteristics(*x, o).name != c.name
+                    !self
+                        .pool
+                        .shares_name(self.zone_characteristics(*x, o).name, c.name)
                 });
             }
             match act {

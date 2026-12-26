@@ -239,6 +239,11 @@ touch the most played cards come first.
   is paid with mana or not at all, though its ruling covers any cost. A fix
   asks about the symbols where a resolving effect pays mana.
   `PhyrexianManaTest.testKrrikTriggeredAbility`.
+- **K'rrik's life pays for a special action only when the mana falls short.**
+  Turning a permanent face up, suspending, plotting and unlocking take 2 life
+  for a {B} (`special_cost`), but the player isn't asked: with the mana there,
+  it is spent (CR 601.2b's choice, asked for spells and activations by
+  `PhyrexianLife`).
 - **Soul Barrier's damage is always dealt; nobody is asked to pay.** In `this
   deals 2 damage to that player unless they pay {2}`, "they" is taken as the
   clause's subject, the enchantment (CR 118.12a). `unless that player pays
@@ -355,13 +360,6 @@ touch the most played cards come first.
   you discard that way.
 ### Continuous effects and characteristics
 
-- **A split card's halves aren't compared as names by "same name" effects.**
-  Names are compared by definition, so a half on the stack ("Ready") doesn't
-  match the whole card in another zone ("Ready // Willing"), which has both
-  names (CR 709.4a). Test of Talents leaves the other copies, and Mindreaver
-  can't target the spell. Nor does naming one half ("Driven") for Cabal
-  Therapy match the card in a hand (CR 201.4b). `SearchNameExileTests`,
-  `RoomCardTest`, `DiscardTest`.
 - **The Necrobloom's dredge grant survives losing its abilities.** "Land
   cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
   from each of the player's permanents' definitions as a draw is replaced

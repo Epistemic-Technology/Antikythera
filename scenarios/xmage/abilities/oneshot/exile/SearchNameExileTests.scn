@@ -25,7 +25,6 @@ scenario "SearchNameExileTests.testSearchAndExileSplitCards" {
 }
 
 scenario "SearchNameExileTests.testSearchAndExileSplitSpell" {
-  skip "known issue: A split card's halves aren't compared as names by 'same name' effects (ran: B's Graveyard contains 'Ready // Willing' but should not)"
   # from cards/abilities/oneshot/exile/SearchNameExileTests.java
   hand A: "Test of Talents"
   battlefield A: 2 "Island"

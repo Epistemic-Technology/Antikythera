@@ -105,3 +105,31 @@ scenario "protection from snow: a snow creature can't block Ronom Hulk" {
   run_to turn 2 postcombat_main
   assert life B 15
 }
+
+# {S} is paid with one mana of any type a snow source produced (CR 107.4h);
+# the additional mana's source is the Aura (CR 106.3), a Snow Enchantment.
+scenario "Glittering Frost: the additional mana is from a snow source" {
+  battlefield A: "Frost Raptor", "Island", "Glittering Frost" on "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Frost Raptor"
+  run_to turn 3 postcombat_main
+  assert has "Frost Raptor" shroud
+}
+
+scenario "Wild Growth on a snow land: its mana isn't from a snow source" {
+  battlefield A: "Frost Raptor", "Snow-Covered Forest", "Wild Growth" on "Snow-Covered Forest"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Frost Raptor"
+  run_to turn 3 postcombat_main
+  assert has not "Frost Raptor" shroud
+}
+
+# CR 106.12: the land itself produces twice as much.
+scenario "Mana Reflection: both mana of one snow land pay {S}" {
+  battlefield A: "Frost Raptor", "Snow-Covered Island", "Mana Reflection"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Frost Raptor"
+  run_to turn 3 postcombat_main
+  assert has "Frost Raptor" shroud
+  assert tapped "Snow-Covered Island"
+}
