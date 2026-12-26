@@ -1,0 +1,930 @@
+# Comprehensive Rules 203 (illustration), 204 (color indicator) and 206
+# (expansion symbol). CR 204.2: "An object with a color indicator is each
+# color denoted by that color indicator."
+
+# CR 203.1: "a creature doesn't have the flying ability unless stated in its
+# rules text, even if it's depicted as flying." Bronzebeak Moa is a Bird.
+scenario "R42 203.1 a Bird whose text doesn't say flying can't block a flyer" {
+  battlefield A: "Wind Drake"
+  battlefield B: "Bronzebeak Moa"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Wind Drake"
+  illegal turn 1 B: block "Wind Drake" with "Bronzebeak Moa"
+  run_to turn 1 postcombat_main
+  assert has not "Bronzebeak Moa" flying
+  assert life B 18
+}
+
+# Each color denoted: two colors make a multicolored creature. Knight of New
+# Alara: +1/+1 for each of its colors. Homicidal Brute (red only) gets none.
+scenario "R42 204.2 a two-color indicator makes the face multicolored" {
+  battlefield A: "Knight of New Alara", "Ulrich, Uncontested Alpha", "Homicidal Brute", "Civilized Scholar"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert pt "Ulrich, Uncontested Alpha" 8 8
+  assert pt "Homicidal Brute" 5 1
+  assert pt "Civilized Scholar" 0 1
+}
+
+# Guardian of the Guildpact has protection from monocolored creatures.
+scenario "R42 204.2 a one-color indicator is monocolored, a two-color one isn't" {
+  battlefield A: "Guardian of the Guildpact"
+  battlefield B: "Homicidal Brute", "Savage Packmate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Guardian of the Guildpact"
+  illegal turn 1 B: block "Guardian of the Guildpact" with "Homicidal Brute"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "R42 204.2 a face with a red and green indicator can block a creature with protection from monocolored" {
+  battlefield A: "Guardian of the Guildpact"
+  battlefield B: "Homicidal Brute", "Savage Packmate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Guardian of the Guildpact"
+  turn 1 B: block "Guardian of the Guildpact" with "Savage Packmate"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Guardian of the Guildpact"
+}
+
+# Colors counted among permanents: Dryad Arbor green, Crimson Kobolds red,
+# Edgar Markov's Coffin (an artifact) white and black, Faeburrow Elder itself
+# green and white: W B R G.
+scenario "R42 204.2 indicator colors count among the colors of permanents" {
+  battlefield A: "Faeburrow Elder", "Dryad Arbor", "Crimson Kobolds", "Edgar Markov's Coffin"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert pt "Faeburrow Elder" 4 4
+}
+
+# Three colors on a noncreature face: Nicol Bolas, the Arisen is blue, black
+# and red, all of which Bloom Tender's mana can be.
+scenario "R42 204.2 a three-color indicator gives all three colors" {
+  battlefield A: "Bloom Tender", "Nicol Bolas, the Arisen" with 7 loyalty
+  hand A: "Nicol Bolas, the Ravager"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bloom Tender"
+  turn 1 A: cast "Nicol Bolas, the Ravager"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nicol Bolas, the Ravager"
+}
+
+# CR 700.5: devotion counts mana symbols in mana costs; an indicator is none.
+scenario "R42 204.2 a color indicator adds nothing to devotion" {
+  battlefield A: 5 "Swamp", "Ormendahl, Profane Prince", "Edgar Markov's Coffin"
+  hand A: "Gray Merchant of Asphodel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 postcombat_main
+  assert is "Ormendahl, Profane Prince" black
+  assert life B 18
+  assert life A 22
+}
+
+# Convoke (CR 702.51a): a creature tapped pays {1} or one mana of its color.
+# Stoke the Flames is {2}{R}{R}.
+scenario "R42 204.2 creatures red by an indicator pay colored mana for convoke" {
+  battlefield A: 2 "Island", "Crimson Kobolds", "Homicidal Brute"
+  hand A: "Stoke the Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stoke the Flames" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped "Crimson Kobolds"
+  assert tapped "Homicidal Brute"
+}
+scenario "R42 204.2 a creature with a green indicator can't pay red for convoke" {
+  battlefield A: 2 "Island", "Crimson Kobolds", "Dryad Arbor"
+  hand A: "Stoke the Flames"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Stoke the Flames" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Radiance: Dryad Arbor and Grizzly Bears are both green, Insectile
+# Aberration (blue indicator) isn't.
+scenario "R42 204.2 sharing a color with an indicator" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Dryad Arbor", "Grizzly Bears", "Insectile Aberration", "Ulrich, Uncontested Alpha"
+  hand A: "Cleansing Beam"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cleansing Beam" targeting "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dryad Arbor"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Insectile Aberration"
+  assert damage "Insectile Aberration" 0
+  assert damage "Ulrich, Uncontested Alpha" 2
+}
+
+# The evoke cost "exile a red card from your hand": the indicator counts in
+# the hand, for a {0} cost and for no mana cost at all.
+scenario "R42 204.2 a card red by its indicator is a red card in hand" {
+  battlefield B: "Hill Giant"
+  hand A: "Fury", "Crimson Kobolds"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fury" evoked
+  turn 1 A: trigger "Fury" targeting "Hill Giant" dividing 4
+  run_to turn 1 postcombat_main
+  assert exile A contains "Crimson Kobolds"
+  assert graveyard B contains "Hill Giant"
+}
+# CR 712.8a: in the hand a double-faced card has only its front face's
+# characteristics: Civilized Scholar is blue there, though its back is red.
+scenario "R42 204.2 a back face's indicator doesn't color the card in hand" {
+  battlefield B: "Hill Giant"
+  hand A: "Fury", "Civilized Scholar"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Fury" evoked
+  run_to turn 1 postcombat_main
+  assert hand A contains "Civilized Scholar"
+}
+scenario "R42 204.2 Civilized Scholar in hand is a blue card" {
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  hand A: "Force of Will", "Civilized Scholar"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Grizzly Bears"
+  turn 1 A: cast "Force of Will" alternative targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Civilized Scholar"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Green in the library too, whatever the mana value: Natural Order both
+# sacrifices and finds a green creature.
+scenario "R42 204.2 Dryad Arbor is a green creature to sacrifice and a green creature card to find" {
+  battlefield A: 4 "Forest", "Dryad Arbor"
+  hand A: "Natural Order"
+  library A: "Crimson Kobolds", "Dryad Arbor", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Natural Order" sacrificing "Dryad Arbor"
+  turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+  assert battlefield A contains "Dryad Arbor"
+  assert library A contains "Crimson Kobolds"
+}
+
+# CR 712.8c: cast transformed by disturb, the spell has its back face's
+# characteristics: its color is the back face's indicator.
+scenario "R42 204.2 a disturbed spell is each color of the back face's indicator" {
+  battlefield A: 2 "Plains", 2 "Island"
+  graveyard A: "Devoted Grafkeeper"
+  battlefield B: "Mountain"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devoted Grafkeeper" disturbed
+  turn 1 B: cast "Red Elemental Blast" targeting "Departed Soulkeeper"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Departed Soulkeeper"
+  assert exile A contains "Devoted Grafkeeper"
+}
+
+# An Aura's color comes from the indicator: protection from blue makes the
+# white and blue Brinebound Gift fall off (CR 702.16c, 704.5m).
+scenario "R42 204.2 a white and blue Aura face falls off a creature with protection from blue" {
+  battlefield A: "Grizzly Bears", "Brinebound Gift" on "Grizzly Bears", "Plains"
+  hand A: "Gods Willing"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gods Willing" targeting "Grizzly Bears"
+  turn 1 A: choose blue
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Brinebound Gift"
+}
+scenario "R42 204.2 a white and blue Aura face stays on a creature with protection from red" {
+  battlefield A: "Grizzly Bears", "Brinebound Gift" on "Grizzly Bears", "Plains"
+  hand A: "Gods Willing"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gods Willing" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  run_to turn 1 postcombat_main
+  assert attached "Brinebound Gift" to "Grizzly Bears"
+}
+
+# Spells with an indicator and no mana cost, as they are cast.
+scenario "R42 204.2 a suspended card is cast as a spell of its indicator's color" {
+  battlefield A: "Forest", "Bronzebeak Moa"
+  hand A: "Crashing Footfalls"
+  battlefield B: "Dragon's Claw", 2 "Island"
+  hand B: "Flashfreeze"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Crashing Footfalls"
+  # The last counter comes off, then the trigger that casts it resolves.
+  turn 9 upkeep B: wait one
+  turn 9 upkeep B: wait one
+  turn 9 upkeep B: cast "Flashfreeze" targeting "Crashing Footfalls"
+  run_to turn 9 precombat_main
+  assert graveyard A contains "Crashing Footfalls"
+  assert battlefield A lacks "Rhino"
+}
+
+# A planeswalker face is the source of its loyalty abilities' damage: Arlinn,
+# Embraced by the Moon is red and green, so protection from red stops her.
+scenario "R42 204.2 a red and green planeswalker face can't target a creature with protection from red" {
+  battlefield A: "Arlinn, Embraced by the Moon" with 3 loyalty
+  battlefield B: "Paladin en-Vec", "White Knight"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Arlinn, Embraced by the Moon" ability 2 targeting "Paladin en-Vec"
+  turn 1 A: activate "Arlinn, Embraced by the Moon" ability 2 targeting "White Knight"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "White Knight"
+  assert battlefield B contains "Paladin en-Vec"
+}
+scenario "R42 204.2 a red and green planeswalker face can't target a creature with protection from green" {
+  battlefield A: "Arlinn, Embraced by the Moon" with 3 loyalty
+  battlefield B: "Mirran Crusader"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Arlinn, Embraced by the Moon" ability 2 targeting "Mirran Crusader"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Mirran Crusader"
+}
+
+# CR 707.2a: "A copy acquires the color of the object it's copying because
+# that value is derived from its mana cost or color indicator."
+scenario "R42 204.2 707.2a a Clone of a face with an indicator is that color and not blue" {
+  battlefield A: 4 "Island"
+  battlefield B: "Homicidal Brute"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Homicidal Brute"
+  run_to turn 1 postcombat_main
+  assert is A "Homicidal Brute" red
+  assert is not A "Homicidal Brute" blue
+}
+scenario "R42 204.2 707.2a a token copy of Dryad Arbor is green, nontoken creatures copying it too" {
+  battlefield A: 3 "Island", "Dryad Arbor"
+  hand A: "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Dryad Arbor"
+  assert is newest A "Dryad Arbor" green
+  assert is newest A "Dryad Arbor" land
+  assert is newest A "Dryad Arbor" creature
+}
+# Copying a mana-cost-colored object replaces the copier's indicator.
+scenario "R42 204.2 707.2 a permanent with an indicator loses it when it becomes a copy" {
+  battlefield A: 4 "Plains", "Crimson Kobolds", "Dryad Arbor", "Grizzly Bears", "White Knight"
+  hand A: "Mirrorweave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrorweave" targeting "White Knight"
+  turn 1 postcombat_main A: check battlefield A contains 4 "White Knight"
+  turn 1 postcombat_main A: check is all A "White Knight" white
+  run_to turn 2 upkeep
+  assert is "Crimson Kobolds" red
+  assert is not "Crimson Kobolds" white
+  assert is "Dryad Arbor" green
+}
+# "except it's a 4/4 black Zombie": the exception replaces the color (CR
+# 707.9b), indicator included.
+scenario "R42 204.2 707.9b a copy exception's color replaces the indicator's" {
+  battlefield A: "God-Pharaoh's Gift"
+  graveyard A: "Crimson Kobolds"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: accept "God-Pharaoh's Gift"
+  run_to turn 1 postcombat_main
+  assert is "Crimson Kobolds" black
+  assert is not "Crimson Kobolds" red
+  assert pt "Crimson Kobolds" 4 4
+}
+
+# CR 708.2a: a face-down permanent has no color; face up again (moved to
+# another zone) the indicator is back.
+scenario "R42 204.2 708.2a a face-down Dryad Arbor is colorless" {
+  battlefield A: 5 "Island", "Dryad Arbor"
+  battlefield B: 2 "Swamp"
+  hand A: "Ixidron"
+  hand B: "Noxious Grasp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  illegal turn 1 postcombat_main B: cast "Noxious Grasp" targeting "face-down creature"
+  run_to turn 1 end
+  assert is not "face-down creature" green
+  assert is not "face-down creature" land
+}
+
+# Losing all abilities doesn't touch the color: the indicator is no ability.
+scenario "R42 204.2 a face that loses all abilities keeps its indicator's colors" {
+  battlefield A: 2 "Island", "Ulrich, Uncontested Alpha", "Dryad Arbor"
+  hand A: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 postcombat_main
+  assert is "Ulrich, Uncontested Alpha" red
+  assert is "Ulrich, Uncontested Alpha" green
+  assert is "Dryad Arbor" green
+}
+# CR 613.1e, 105.3: an effect that sets a color replaces the indicator's
+# colors for its duration only.
+scenario "R42 204.2 105.3 a color set until end of turn replaces both indicator colors, then ends" {
+  battlefield A: 2 "Island", "Ulrich, Uncontested Alpha"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Ulrich, Uncontested Alpha"
+  turn 1 postcombat_main A: check is "Ulrich, Uncontested Alpha" blue
+  turn 1 postcombat_main A: check is not "Ulrich, Uncontested Alpha" red
+  turn 1 postcombat_main A: check is not "Ulrich, Uncontested Alpha" green
+  run_to turn 2 upkeep
+  assert is not "Ulrich, Uncontested Alpha" blue
+  assert is "Ulrich, Uncontested Alpha" red
+  assert is "Ulrich, Uncontested Alpha" green
+}
+scenario "R42 204.2 105.3 becoming colorless removes the indicator's color" {
+  battlefield A: 3 "Island"
+  battlefield B: "Ormendahl, Profane Prince"
+  hand A: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Ormendahl, Profane Prince"
+  run_to turn 1 postcombat_main
+  assert is not "Ormendahl, Profane Prince" black
+  assert is "Ormendahl, Profane Prince" land
+}
+scenario "R42 204.2 a color added to an indicator's keeps both" {
+  battlefield A: 2 "Island"
+  battlefield B: "Homicidal Brute", "Insectile Aberration"
+  hand A: "Painter's Servant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose green
+  run_to turn 1 postcombat_main
+  assert is "Homicidal Brute" red
+  assert is "Homicidal Brute" green
+  assert is "Insectile Aberration" blue
+  assert is "Insectile Aberration" green
+}
+
+# A permanent with an indicator and no colored mana symbol is one or more
+# colors: All Is Dust, Ugin (mana value 0 for Crimson Kobolds; CR 712.8e
+# Westvale Abbey's 0 for Ormendahl). Colorless permanents stay.
+scenario "R42 204.2 All Is Dust takes permanents colored only by an indicator" {
+  battlefield A: 7 "Wastes"
+  battlefield B: "Dryad Arbor", "Crimson Kobolds", "Edgar Markov's Coffin", "Sinuous Predator", "Forest"
+  hand A: "All Is Dust"
+  start turn 1 A precombat_main
+  turn 1 A: cast "All Is Dust"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dryad Arbor"
+  assert graveyard B contains "Crimson Kobolds"
+  assert graveyard B contains "Edgar, Charmed Groom"
+  assert battlefield B contains "Sinuous Predator"
+  assert battlefield B contains "Forest"
+}
+scenario "R42 204.2 Ugin's X of 0 exiles colored permanents with mana value 0" {
+  battlefield A: "Ugin, the Spirit Dragon" with 7 loyalty
+  battlefield B: "Dryad Arbor", "Crimson Kobolds", "Ormendahl, Profane Prince", "Ornithopter", "Homicidal Brute"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ugin, the Spirit Dragon" ability 2 x 0
+  run_to turn 1 postcombat_main
+  assert exile B contains "Dryad Arbor"
+  assert exile B contains "Crimson Kobolds"
+  assert exile B contains "Westvale Abbey"
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B contains "Homicidal Brute"
+}
+
+# A color static follows the face that is up: Bad Moon and Honor of the Pure.
+scenario "R42 204.2 a transforming permanent changes color with its face" {
+  battlefield A: "Honor of the Pure", "Bad Moon", "Westvale Abbey", 5 "Kobolds of Kher Keep", 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Westvale Abbey" ability 2
+  run_to turn 1 postcombat_main
+  assert pt "Ormendahl, Profane Prince" 10 8
+  assert is "Ormendahl, Profane Prince" black
+}
+scenario "R42 204.2 intimidate reads indicator colors on both sides" {
+  battlefield A: "Bellowing Tanglewurm", "Dryad Arbor"
+  battlefield B: "Homicidal Brute", "Insectile Aberration"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dryad Arbor"
+  illegal turn 1 B: block "Dryad Arbor" with "Homicidal Brute"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+scenario "R42 204.2 a red and green face can block a green creature with intimidate" {
+  battlefield A: "Bellowing Tanglewurm", "Dryad Arbor"
+  battlefield B: "Savage Packmate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dryad Arbor"
+  turn 1 B: block "Dryad Arbor" with "Savage Packmate"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Dryad Arbor"
+}
+
+# CR 712.8g, 712.4: a melded permanent has the combined back face's own
+# indicator.
+scenario "R42 204.2 melded permanents have their own indicator's colors" {
+  battlefield A: "Ragnarok, Divine Deliverance", "Urza, Planeswalker" with 7 loyalty, "Titania, Gaea Incarnate", 3 "Forest", "Knight of New Alara"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert is "Ragnarok, Divine Deliverance" black
+  assert is "Ragnarok, Divine Deliverance" green
+  assert is not "Ragnarok, Divine Deliverance" red
+  assert pt "Ragnarok, Divine Deliverance" 9 8
+  assert is "Urza, Planeswalker" white
+  assert is "Urza, Planeswalker" blue
+  assert is "Titania, Gaea Incarnate" green
+  assert pt "Titania, Gaea Incarnate" 3 3
+}
+
+# CR 702.140e, 729.2a: a merged permanent has its topmost component's
+# characteristics, color included.
+scenario "R42 204.2 mutating over Dryad Arbor hides its green indicator" {
+  battlefield A: 4 "Island", "Dryad Arbor"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Dryad Arbor"
+  turn 1 A: accept "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert is "Dreamtail Heron" blue
+  assert is not "Dreamtail Heron" green
+  assert is not "Dreamtail Heron" land
+}
+scenario "R42 204.2 mutating under Dryad Arbor keeps it green and not blue" {
+  battlefield A: 4 "Island", "Dryad Arbor"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Dryad Arbor"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert is "Dryad Arbor" green
+  assert is not "Dryad Arbor" blue
+  assert has "Dryad Arbor" flying
+}
+
+# CR 702.47c: splicing gives only rules text; the spell doesn't take the
+# spliced card's color, and Evermind (blue by its indicator) lends none.
+scenario "R42 204.2 702.47c Evermind spliced onto a red spell doesn't make it blue" {
+  battlefield A: 2 "Mountain", 2 "Island"
+  hand A: "Glacial Ray", "Evermind"
+  battlefield B: "Mountain"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glacial Ray" splicing "Evermind" targeting player B
+  illegal turn 1 B: cast "Red Elemental Blast" targeting "Glacial Ray"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 2
+  assert hand A contains "Evermind"
+}
+
+# Objects whose back face is a sorcery: Valor's Reach Tag Team is red and
+# white as it is cast after the Siege is defeated.
+scenario "R42 204.2 a sorcery back face is cast as a red and white spell" {
+  battlefield A: "Invasion of Kylem" with 3 defense, "Mountain", "Dragon's Claw"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Kylem"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Warrior"
+  # One life for the Bolt, one for the Tag Team.
+  assert life A 22
+}
+
+# Nothing but the indicator counts: in the graveyard a dead Homicidal Brute
+# is the blue Civilized Scholar again, and a Kobold is still red (CR 712.8a).
+scenario "R42 204.2 the color of a card stays with its indicator in every zone" {
+  battlefield A: 4 "Island"
+  battlefield B: "Homicidal Brute", "Crimson Kobolds", "Dryad Arbor"
+  hand A: "Wash Out"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wash Out"
+  turn 1 A: choose red
+  run_to turn 1 postcombat_main
+  assert hand B contains "Civilized Scholar"
+  assert hand B contains "Crimson Kobolds"
+  assert battlefield B contains "Dryad Arbor"
+}
+
+# Every permanent face whose printed color indicator has two or three colors
+# (from the Scryfall data), part 1: exactly those colors.
+scenario "R42 204.2 faces with two- and three-color indicators, part 1" {
+  battlefield A: "The Lord Master of Hell" with 3 +1/+1
+  battlefield A: "Seraph of New Phyrexia" with 3 +1/+1
+  battlefield A: "Departed Soulkeeper" with 3 +1/+1
+  battlefield A: "Furnace-Blessed Conqueror" with 3 +1/+1
+  battlefield A: "Ulrich, Uncontested Alpha" with 3 +1/+1
+  battlefield A: "Ragnarok, Divine Deliverance" with 3 +1/+1
+  battlefield A: "Ral, Leyline Prodigy" with 3 loyalty
+  battlefield A: "Grist, the Plague Swarm" with 3 loyalty
+  battlefield A: "Ashen Reaper" with 3 +1/+1
+  battlefield A: "Tamiyo, Seasoned Scholar" with 3 loyalty
+  battlefield A: "Asmoranomardicadaistinaculdacar" with 3 +1/+1
+  battlefield A: "Ajani, Nacatl Avenger" with 3 loyalty
+  battlefield A: "Skyclave Invader" with 3 +1/+1
+  battlefield A: "Master's Manufactory"
+  battlefield A: "Roar of the Fifth People"
+  battlefield A: "Gargantuan Slabhorn" with 3 +1/+1
+  battlefield A: "Mishra, Lost to Phyrexia" with 3 +1/+1
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert is not "The Lord Master of Hell" white
+  assert is "The Lord Master of Hell" blue
+  assert is not "The Lord Master of Hell" black
+  assert is "The Lord Master of Hell" red
+  assert is not "The Lord Master of Hell" green
+  assert is "Seraph of New Phyrexia" white
+  assert is not "Seraph of New Phyrexia" blue
+  assert is "Seraph of New Phyrexia" black
+  assert is not "Seraph of New Phyrexia" red
+  assert is not "Seraph of New Phyrexia" green
+  assert is "Departed Soulkeeper" white
+  assert is "Departed Soulkeeper" blue
+  assert is not "Departed Soulkeeper" black
+  assert is not "Departed Soulkeeper" red
+  assert is not "Departed Soulkeeper" green
+  assert is "Furnace-Blessed Conqueror" white
+  assert is not "Furnace-Blessed Conqueror" blue
+  assert is not "Furnace-Blessed Conqueror" black
+  assert is "Furnace-Blessed Conqueror" red
+  assert is not "Furnace-Blessed Conqueror" green
+  assert is not "Ulrich, Uncontested Alpha" white
+  assert is not "Ulrich, Uncontested Alpha" blue
+  assert is not "Ulrich, Uncontested Alpha" black
+  assert is "Ulrich, Uncontested Alpha" red
+  assert is "Ulrich, Uncontested Alpha" green
+  assert is not "Ragnarok, Divine Deliverance" white
+  assert is not "Ragnarok, Divine Deliverance" blue
+  assert is "Ragnarok, Divine Deliverance" black
+  assert is not "Ragnarok, Divine Deliverance" red
+  assert is "Ragnarok, Divine Deliverance" green
+  assert is not "Ral, Leyline Prodigy" white
+  assert is "Ral, Leyline Prodigy" blue
+  assert is not "Ral, Leyline Prodigy" black
+  assert is "Ral, Leyline Prodigy" red
+  assert is not "Ral, Leyline Prodigy" green
+  assert is not "Grist, the Plague Swarm" white
+  assert is not "Grist, the Plague Swarm" blue
+  assert is "Grist, the Plague Swarm" black
+  assert is not "Grist, the Plague Swarm" red
+  assert is "Grist, the Plague Swarm" green
+  assert is not "Ashen Reaper" white
+  assert is not "Ashen Reaper" blue
+  assert is "Ashen Reaper" black
+  assert is "Ashen Reaper" red
+  assert is not "Ashen Reaper" green
+  assert is not "Tamiyo, Seasoned Scholar" white
+  assert is "Tamiyo, Seasoned Scholar" blue
+  assert is not "Tamiyo, Seasoned Scholar" black
+  assert is not "Tamiyo, Seasoned Scholar" red
+  assert is "Tamiyo, Seasoned Scholar" green
+  assert is not "Asmoranomardicadaistinaculdacar" white
+  assert is not "Asmoranomardicadaistinaculdacar" blue
+  assert is "Asmoranomardicadaistinaculdacar" black
+  assert is "Asmoranomardicadaistinaculdacar" red
+  assert is not "Asmoranomardicadaistinaculdacar" green
+  assert is "Ajani, Nacatl Avenger" white
+  assert is not "Ajani, Nacatl Avenger" blue
+  assert is not "Ajani, Nacatl Avenger" black
+  assert is "Ajani, Nacatl Avenger" red
+  assert is not "Ajani, Nacatl Avenger" green
+  assert is not "Skyclave Invader" white
+  assert is "Skyclave Invader" blue
+  assert is not "Skyclave Invader" black
+  assert is not "Skyclave Invader" red
+  assert is "Skyclave Invader" green
+  assert is "Master's Manufactory" white
+  assert is "Master's Manufactory" blue
+  assert is not "Master's Manufactory" black
+  assert is not "Master's Manufactory" red
+  assert is not "Master's Manufactory" green
+  assert is "Roar of the Fifth People" white
+  assert is not "Roar of the Fifth People" blue
+  assert is not "Roar of the Fifth People" black
+  assert is "Roar of the Fifth People" red
+  assert is "Roar of the Fifth People" green
+  assert is not "Gargantuan Slabhorn" white
+  assert is "Gargantuan Slabhorn" blue
+  assert is not "Gargantuan Slabhorn" black
+  assert is not "Gargantuan Slabhorn" red
+  assert is "Gargantuan Slabhorn" green
+  assert is not "Mishra, Lost to Phyrexia" white
+  assert is not "Mishra, Lost to Phyrexia" blue
+  assert is "Mishra, Lost to Phyrexia" black
+  assert is "Mishra, Lost to Phyrexia" red
+  assert is not "Mishra, Lost to Phyrexia" green
+}
+
+# Every permanent face whose printed color indicator has two or three colors
+# (from the Scryfall data), part 2: exactly those colors.
+scenario "R42 204.2 faces with two- and three-color indicators, part 2" {
+  battlefield A: "Trance Kuja, Fate Defied" with 3 +1/+1
+  battlefield A: "Hades, Sorcerer of Eld" with 3 +1/+1
+  battlefield A: "Chrome Host Hulk" with 3 +1/+1
+  battlefield A: "Dennick, Pious Apparition" with 3 +1/+1
+  battlefield A: "Tovolar, the Midnight Scourge" with 3 +1/+1
+  battlefield A: "Teferi Akosa of Zhalfir" with 3 loyalty
+  battlefield A: "Holy Frazzle-Cannon"
+  battlefield A: "Esper Terra" with 3 +1/+1
+  battlefield A: "Lord of the Ulvenwald" with 3 +1/+1
+  battlefield A: "Nicol Bolas, the Arisen" with 3 loyalty
+  battlefield A: "Ravager of the Fells" with 3 +1/+1
+  battlefield A: "Vessel of the All-Consuming" with 3 +1/+1
+  battlefield A: "Arlinn, Embraced by the Moon" with 3 loyalty
+  battlefield A: "Kefka, Ruler of Ruin" with 3 +1/+1
+  battlefield A: "Ultimecia, Omnipotent" with 3 +1/+1
+  battlefield A: "Krothuss, Lord of the Deep" with 3 +1/+1
+  battlefield A: "Etali, Primal Sickness" with 3 +1/+1
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert is not "Trance Kuja, Fate Defied" white
+  assert is not "Trance Kuja, Fate Defied" blue
+  assert is "Trance Kuja, Fate Defied" black
+  assert is "Trance Kuja, Fate Defied" red
+  assert is not "Trance Kuja, Fate Defied" green
+  assert is not "Hades, Sorcerer of Eld" white
+  assert is "Hades, Sorcerer of Eld" blue
+  assert is "Hades, Sorcerer of Eld" black
+  assert is not "Hades, Sorcerer of Eld" red
+  assert is not "Hades, Sorcerer of Eld" green
+  assert is not "Chrome Host Hulk" white
+  assert is "Chrome Host Hulk" blue
+  assert is not "Chrome Host Hulk" black
+  assert is not "Chrome Host Hulk" red
+  assert is "Chrome Host Hulk" green
+  assert is "Dennick, Pious Apparition" white
+  assert is "Dennick, Pious Apparition" blue
+  assert is not "Dennick, Pious Apparition" black
+  assert is not "Dennick, Pious Apparition" red
+  assert is not "Dennick, Pious Apparition" green
+  assert is not "Tovolar, the Midnight Scourge" white
+  assert is not "Tovolar, the Midnight Scourge" blue
+  assert is not "Tovolar, the Midnight Scourge" black
+  assert is "Tovolar, the Midnight Scourge" red
+  assert is "Tovolar, the Midnight Scourge" green
+  assert is "Teferi Akosa of Zhalfir" white
+  assert is "Teferi Akosa of Zhalfir" blue
+  assert is not "Teferi Akosa of Zhalfir" black
+  assert is not "Teferi Akosa of Zhalfir" red
+  assert is not "Teferi Akosa of Zhalfir" green
+  assert is "Holy Frazzle-Cannon" white
+  assert is not "Holy Frazzle-Cannon" blue
+  assert is "Holy Frazzle-Cannon" black
+  assert is not "Holy Frazzle-Cannon" red
+  assert is not "Holy Frazzle-Cannon" green
+  assert is not "Esper Terra" white
+  assert is not "Esper Terra" blue
+  assert is not "Esper Terra" black
+  assert is "Esper Terra" red
+  assert is "Esper Terra" green
+  assert is not "Lord of the Ulvenwald" white
+  assert is not "Lord of the Ulvenwald" blue
+  assert is not "Lord of the Ulvenwald" black
+  assert is "Lord of the Ulvenwald" red
+  assert is "Lord of the Ulvenwald" green
+  assert is not "Nicol Bolas, the Arisen" white
+  assert is "Nicol Bolas, the Arisen" blue
+  assert is "Nicol Bolas, the Arisen" black
+  assert is "Nicol Bolas, the Arisen" red
+  assert is not "Nicol Bolas, the Arisen" green
+  assert is not "Ravager of the Fells" white
+  assert is not "Ravager of the Fells" blue
+  assert is not "Ravager of the Fells" black
+  assert is "Ravager of the Fells" red
+  assert is "Ravager of the Fells" green
+  assert is not "Vessel of the All-Consuming" white
+  assert is not "Vessel of the All-Consuming" blue
+  assert is "Vessel of the All-Consuming" black
+  assert is "Vessel of the All-Consuming" red
+  assert is not "Vessel of the All-Consuming" green
+  assert is not "Arlinn, Embraced by the Moon" white
+  assert is not "Arlinn, Embraced by the Moon" blue
+  assert is not "Arlinn, Embraced by the Moon" black
+  assert is "Arlinn, Embraced by the Moon" red
+  assert is "Arlinn, Embraced by the Moon" green
+  assert is not "Kefka, Ruler of Ruin" white
+  assert is "Kefka, Ruler of Ruin" blue
+  assert is "Kefka, Ruler of Ruin" black
+  assert is "Kefka, Ruler of Ruin" red
+  assert is not "Kefka, Ruler of Ruin" green
+  assert is not "Ultimecia, Omnipotent" white
+  assert is "Ultimecia, Omnipotent" blue
+  assert is "Ultimecia, Omnipotent" black
+  assert is not "Ultimecia, Omnipotent" red
+  assert is not "Ultimecia, Omnipotent" green
+  assert is not "Krothuss, Lord of the Deep" white
+  assert is "Krothuss, Lord of the Deep" blue
+  assert is "Krothuss, Lord of the Deep" black
+  assert is not "Krothuss, Lord of the Deep" red
+  assert is not "Krothuss, Lord of the Deep" green
+  assert is not "Etali, Primal Sickness" white
+  assert is not "Etali, Primal Sickness" blue
+  assert is not "Etali, Primal Sickness" black
+  assert is "Etali, Primal Sickness" red
+  assert is "Etali, Primal Sickness" green
+}
+
+# Every permanent face whose printed color indicator has two or three colors
+# (from the Scryfall data), part 3: exactly those colors.
+scenario "R42 204.2 faces with two- and three-color indicators, part 3" {
+  battlefield A: "Urza, Planeswalker" with 3 loyalty
+  battlefield A: "Chaos, the Endless" with 3 +1/+1
+  battlefield A: "Polukranos, Engine of Ruin" with 3 +1/+1
+  battlefield A: "Garruk, the Veil-Cursed" with 3 loyalty
+  battlefield A: "The Broken Sky"
+  battlefield A: "Gitaxian Mindstinger" with 3 +1/+1
+  battlefield A: "Sorin, Ravenous Neonate" with 3 loyalty
+  battlefield A: "Vertex Paladin" with 3 +1/+1
+  battlefield A: "Edgar Markov's Coffin"
+  battlefield A: "Neo Exdeath, Dimension's End" with 3 +1/+1
+  battlefield A: "Crystallized Serah"
+  battlefield A: "Bloomwielder Dryads" with 3 +1/+1
+  battlefield A: "Savage Packmate" with 3 +1/+1
+  battlefield A: "Compleated Conjurer" with 3 +1/+1
+  battlefield A: "Plated Kilnbeast" with 3 +1/+1
+  battlefield A: "Ephara, Ever-Sheltering" with 3 +1/+1
+  battlefield A: "Aetherwing, Golden-Scale Flagship"
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert is "Urza, Planeswalker" white
+  assert is "Urza, Planeswalker" blue
+  assert is not "Urza, Planeswalker" black
+  assert is not "Urza, Planeswalker" red
+  assert is not "Urza, Planeswalker" green
+  assert is not "Chaos, the Endless" white
+  assert is not "Chaos, the Endless" blue
+  assert is "Chaos, the Endless" black
+  assert is "Chaos, the Endless" red
+  assert is not "Chaos, the Endless" green
+  assert is "Polukranos, Engine of Ruin" white
+  assert is not "Polukranos, Engine of Ruin" blue
+  assert is not "Polukranos, Engine of Ruin" black
+  assert is not "Polukranos, Engine of Ruin" red
+  assert is "Polukranos, Engine of Ruin" green
+  assert is not "Garruk, the Veil-Cursed" white
+  assert is not "Garruk, the Veil-Cursed" blue
+  assert is "Garruk, the Veil-Cursed" black
+  assert is not "Garruk, the Veil-Cursed" red
+  assert is "Garruk, the Veil-Cursed" green
+  assert is "The Broken Sky" white
+  assert is not "The Broken Sky" blue
+  assert is "The Broken Sky" black
+  assert is not "The Broken Sky" red
+  assert is not "The Broken Sky" green
+  assert is not "Gitaxian Mindstinger" white
+  assert is "Gitaxian Mindstinger" blue
+  assert is "Gitaxian Mindstinger" black
+  assert is not "Gitaxian Mindstinger" red
+  assert is not "Gitaxian Mindstinger" green
+  assert is "Sorin, Ravenous Neonate" white
+  assert is not "Sorin, Ravenous Neonate" blue
+  assert is "Sorin, Ravenous Neonate" black
+  assert is not "Sorin, Ravenous Neonate" red
+  assert is not "Sorin, Ravenous Neonate" green
+  assert is "Vertex Paladin" white
+  assert is "Vertex Paladin" blue
+  assert is not "Vertex Paladin" black
+  assert is not "Vertex Paladin" red
+  assert is not "Vertex Paladin" green
+  assert is "Edgar Markov's Coffin" white
+  assert is not "Edgar Markov's Coffin" blue
+  assert is "Edgar Markov's Coffin" black
+  assert is not "Edgar Markov's Coffin" red
+  assert is not "Edgar Markov's Coffin" green
+  assert is not "Neo Exdeath, Dimension's End" white
+  assert is not "Neo Exdeath, Dimension's End" blue
+  assert is "Neo Exdeath, Dimension's End" black
+  assert is not "Neo Exdeath, Dimension's End" red
+  assert is "Neo Exdeath, Dimension's End" green
+  assert is "Crystallized Serah" white
+  assert is not "Crystallized Serah" blue
+  assert is not "Crystallized Serah" black
+  assert is not "Crystallized Serah" red
+  assert is "Crystallized Serah" green
+  assert is "Bloomwielder Dryads" white
+  assert is not "Bloomwielder Dryads" blue
+  assert is not "Bloomwielder Dryads" black
+  assert is not "Bloomwielder Dryads" red
+  assert is "Bloomwielder Dryads" green
+  assert is not "Savage Packmate" white
+  assert is not "Savage Packmate" blue
+  assert is not "Savage Packmate" black
+  assert is "Savage Packmate" red
+  assert is "Savage Packmate" green
+  assert is not "Compleated Conjurer" white
+  assert is "Compleated Conjurer" blue
+  assert is not "Compleated Conjurer" black
+  assert is "Compleated Conjurer" red
+  assert is not "Compleated Conjurer" green
+  assert is not "Plated Kilnbeast" white
+  assert is not "Plated Kilnbeast" blue
+  assert is not "Plated Kilnbeast" black
+  assert is "Plated Kilnbeast" red
+  assert is "Plated Kilnbeast" green
+  assert is "Ephara, Ever-Sheltering" white
+  assert is "Ephara, Ever-Sheltering" blue
+  assert is not "Ephara, Ever-Sheltering" black
+  assert is not "Ephara, Ever-Sheltering" red
+  assert is not "Ephara, Ever-Sheltering" green
+  assert is not "Aetherwing, Golden-Scale Flagship" white
+  assert is "Aetherwing, Golden-Scale Flagship" blue
+  assert is not "Aetherwing, Golden-Scale Flagship" black
+  assert is "Aetherwing, Golden-Scale Flagship" red
+  assert is not "Aetherwing, Golden-Scale Flagship" green
+}
+
+# Every permanent face whose printed color indicator has two or three colors
+# (from the Scryfall data), part 4: exactly those colors.
+scenario "R42 204.2 faces with two- and three-color indicators, part 4" {
+  battlefield A: "Malady Invoker" with 3 +1/+1
+  battlefield A: "Heliod, the Warped Eclipse" with 3 +1/+1
+  battlefield A: "Phyrexian Skyflayer" with 3 +1/+1
+  battlefield A: "Burnished Dunestomper" with 3 +1/+1
+  battlefield A: "Winnowing Forces" with 3 +1/+1
+  battlefield A: "Rona, Tolarian Obliterator" with 3 +1/+1
+  battlefield A: "Order of the Alabaster Host" with 3 +1/+1
+  battlefield A: "Hideous Fleshwheeler" with 3 +1/+1
+  battlefield A: "Blightsower Thallid" with 3 +1/+1
+  battlefield A: "Gitaxian Spellstalker" with 3 +1/+1
+  battlefield A: "Arlinn, the Moon's Fury" with 3 loyalty
+  battlefield A: "Phoenix, Warden of Fire" with 3 +1/+1
+  battlefield A: "Glistening Goremonger" with 3 +1/+1
+  battlefield A: "Ayara, Furnace Queen" with 3 +1/+1
+  battlefield A: "Lazotep Convert" with 3 +1/+1
+  battlefield A: "Truga Cliffcharger" with 3 +1/+1
+  start turn 1 A precombat_main
+  run_to turn 1 precombat_main
+  assert is not "Malady Invoker" white
+  assert is not "Malady Invoker" blue
+  assert is "Malady Invoker" black
+  assert is not "Malady Invoker" red
+  assert is "Malady Invoker" green
+  assert is "Heliod, the Warped Eclipse" white
+  assert is "Heliod, the Warped Eclipse" blue
+  assert is not "Heliod, the Warped Eclipse" black
+  assert is not "Heliod, the Warped Eclipse" red
+  assert is not "Heliod, the Warped Eclipse" green
+  assert is "Phyrexian Skyflayer" white
+  assert is not "Phyrexian Skyflayer" blue
+  assert is not "Phyrexian Skyflayer" black
+  assert is "Phyrexian Skyflayer" red
+  assert is not "Phyrexian Skyflayer" green
+  assert is "Burnished Dunestomper" white
+  assert is not "Burnished Dunestomper" blue
+  assert is not "Burnished Dunestomper" black
+  assert is not "Burnished Dunestomper" red
+  assert is "Burnished Dunestomper" green
+  assert is not "Winnowing Forces" white
+  assert is not "Winnowing Forces" blue
+  assert is "Winnowing Forces" black
+  assert is not "Winnowing Forces" red
+  assert is "Winnowing Forces" green
+  assert is not "Rona, Tolarian Obliterator" white
+  assert is "Rona, Tolarian Obliterator" blue
+  assert is "Rona, Tolarian Obliterator" black
+  assert is not "Rona, Tolarian Obliterator" red
+  assert is not "Rona, Tolarian Obliterator" green
+  assert is "Order of the Alabaster Host" white
+  assert is "Order of the Alabaster Host" blue
+  assert is not "Order of the Alabaster Host" black
+  assert is not "Order of the Alabaster Host" red
+  assert is not "Order of the Alabaster Host" green
+  assert is "Hideous Fleshwheeler" white
+  assert is not "Hideous Fleshwheeler" blue
+  assert is "Hideous Fleshwheeler" black
+  assert is not "Hideous Fleshwheeler" red
+  assert is not "Hideous Fleshwheeler" green
+  assert is not "Blightsower Thallid" white
+  assert is not "Blightsower Thallid" blue
+  assert is "Blightsower Thallid" black
+  assert is not "Blightsower Thallid" red
+  assert is "Blightsower Thallid" green
+  assert is not "Gitaxian Spellstalker" white
+  assert is "Gitaxian Spellstalker" blue
+  assert is not "Gitaxian Spellstalker" black
+  assert is "Gitaxian Spellstalker" red
+  assert is not "Gitaxian Spellstalker" green
+  assert is not "Arlinn, the Moon's Fury" white
+  assert is not "Arlinn, the Moon's Fury" blue
+  assert is not "Arlinn, the Moon's Fury" black
+  assert is "Arlinn, the Moon's Fury" red
+  assert is "Arlinn, the Moon's Fury" green
+  assert is "Phoenix, Warden of Fire" white
+  assert is not "Phoenix, Warden of Fire" blue
+  assert is not "Phoenix, Warden of Fire" black
+  assert is "Phoenix, Warden of Fire" red
+  assert is not "Phoenix, Warden of Fire" green
+  assert is not "Glistening Goremonger" white
+  assert is not "Glistening Goremonger" blue
+  assert is "Glistening Goremonger" black
+  assert is "Glistening Goremonger" red
+  assert is not "Glistening Goremonger" green
+  assert is not "Ayara, Furnace Queen" white
+  assert is not "Ayara, Furnace Queen" blue
+  assert is "Ayara, Furnace Queen" black
+  assert is "Ayara, Furnace Queen" red
+  assert is not "Ayara, Furnace Queen" green
+  assert is not "Lazotep Convert" white
+  assert is "Lazotep Convert" blue
+  assert is "Lazotep Convert" black
+  assert is not "Lazotep Convert" red
+  assert is not "Lazotep Convert" green
+  assert is not "Truga Cliffcharger" white
+  assert is not "Truga Cliffcharger" blue
+  assert is not "Truga Cliffcharger" black
+  assert is "Truga Cliffcharger" red
+  assert is "Truga Cliffcharger" green
+}

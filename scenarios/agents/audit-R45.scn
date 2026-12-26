@@ -1,0 +1,2055 @@
+# Comprehensive Rules 300 (card types in general) and 301 (artifacts).
+
+# ---- 300.2: objects with more than one card type --------------------------
+
+scenario "R45 300.2 Dryad Arbor: a land is destroyed by Stone Rain and is a creature for Glorious Anthem" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Dryad Arbor", "Glorious Anthem"
+  hand A: "Stone Rain"
+  # CR 300.2: it combines the aspects of both card types and is subject to effects that affect either.
+  turn 1 A: check pt "Dryad Arbor" 2 2
+  turn 1 A: cast "Stone Rain" targeting "Dryad Arbor"
+  run_to turn 1 end
+  assert graveyard B contains "Dryad Arbor"
+}
+
+scenario "R45 300.2 an artifact creature spell gets both the artifact and the creature reduction" {
+  battlefield A: "Etherium Sculptor", 2 "Island"
+  hand A: "Urza's Incubator", "Foundry Inspector"
+  # The Incubator costs {2}. Foundry Inspector, {3}, costs {1} less as an artifact spell and {2} less as a Construct creature spell.
+  turn 1 A: cast "Urza's Incubator"
+  turn 1 A: choose Construct
+  turn 1 A: wait
+  turn 1 A: check tapped_count "Island" 2
+  turn 1 A: cast "Foundry Inspector"
+  run_to turn 1 end
+  assert battlefield A contains "Foundry Inspector"
+}
+
+scenario "R45 300.2 casting an artifact creature triggers an artifact watcher and a creature watcher" {
+  battlefield A: "Vedalken Archmage", "Beast Whisperer"
+  hand A: "Ornithopter"
+  library A: "Shock", "Giant Growth", "Forest"
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+  assert hand A contains "Shock"
+  assert hand A contains "Giant Growth"
+  assert hand A count 2
+}
+
+scenario "R45 300.2 an artifact creature spell can be countered as a creature spell" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Foundry Inspector"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Foundry Inspector"
+  turn 1 precombat_main B: cast "Essence Scatter" targeting "Foundry Inspector"
+  run_to turn 1 end
+  assert graveyard A contains "Foundry Inspector"
+}
+
+scenario "R45 300.2 an artifact creature spell can be countered as an artifact spell" {
+  battlefield A: 3 "Island"
+  battlefield B: "Island"
+  hand A: "Foundry Inspector"
+  hand B: "Annul"
+  turn 1 A: cast "Foundry Inspector"
+  turn 1 precombat_main B: cast "Annul" targeting "Foundry Inspector"
+  run_to turn 1 end
+  assert graveyard A contains "Foundry Inspector"
+}
+
+scenario "R45 300.2 an artifact creature spell is no noncreature spell" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Foundry Inspector"
+  hand B: "Negate"
+  turn 1 A: cast "Foundry Inspector"
+  illegal turn 1 precombat_main B: cast "Negate" targeting "Foundry Inspector"
+  run_to turn 1 end
+  assert battlefield A contains "Foundry Inspector"
+}
+
+scenario "R45 300.2 Fracturing Gust counts an artifact that is also an enchantment once" {
+  battlefield A: 5 "Forest", "Bonesplitter"
+  battlefield B: "Eidolon of Blossoms", "Ornithopter", "Enchanted Evening"
+  hand A: "Fracturing Gust"
+  # Every permanent is an enchantment here: 5 Forests, Bonesplitter, Eidolon, Ornithopter, Evening = 9 permanents, 18 life.
+  turn 1 A: cast "Fracturing Gust"
+  run_to turn 1 end
+  assert life A 38
+  assert battlefield A count 0
+  assert battlefield B count 0
+}
+
+scenario "R45 300.2 Akroma's Vengeance destroys an artifact creature once: one death trigger" {
+  battlefield A: 6 "Plains", "Reckless Fireweaver"
+  battlefield B: "Myr Moonvessel", "Blood Artist"
+  hand A: "Akroma's Vengeance"
+  # Blood Artist sees itself, the Moonvessel and the Fireweaver die: 3 triggers, no more for the artifact creature.
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 end
+  assert life B 23
+  assert life A 17
+}
+
+scenario "R45 300.2 Storage Matrix: an artifact creature untaps when creature is chosen" {
+  battlefield A: "Storage Matrix", "Ornithopter" tapped, "Bonesplitter" tapped, "Grizzly Bears" tapped, "Forest" tapped
+  start turn 2 B
+  # Ruling: "an artifact creature untaps if either artifact or creature is chosen."
+  answer A: "creature"
+  run_to turn 3 upkeep
+  assert untapped "Ornithopter"
+  assert untapped "Grizzly Bears"
+  assert tapped "Bonesplitter"
+  assert tapped "Forest"
+}
+
+scenario "R45 300.2 Waste Not: Dryad Arbor discarded is both a creature card and a land card" {
+  battlefield A: "Waste Not", 3 "Swamp"
+  hand A: "Mind Rot", "Night's Whisper"
+  hand B: "Dryad Arbor"
+  library A: 5 "Plains"
+  # A Zombie for the creature card and {B}{B} for the land card (which casts Night's Whisper), no card for "noncreature, nonland".
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Night's Whisper"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Zombie"
+  assert life A 18
+  assert hand A count 2
+}
+
+scenario "R45 300.2 Tarmogoyf counts both card types of an artifact land and of a kindred instant" {
+  battlefield A: "Tarmogoyf"
+  graveyard A: "Darksteel Citadel", "Nameless Inversion"
+  # artifact, land, kindred, instant
+  run_to turn 1 precombat_main
+  assert pt "Tarmogoyf" 4 5
+}
+
+scenario "R45 300.2 one card of two types counts each once beside cards of the same types" {
+  battlefield A: "Tarmogoyf"
+  graveyard A: "Darksteel Citadel", "Forest"
+  graveyard B: "Ornithopter", "Dryad Arbor"
+  # artifact, land, creature
+  run_to turn 1 precombat_main
+  assert pt "Tarmogoyf" 3 4
+}
+
+scenario "R45 300.2 a land creature may be put onto the battlefield as a creature card (Elvish Piper), beside the turn's land" {
+  battlefield A: "Elvish Piper", "Forest"
+  hand A: "Dryad Arbor", "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: activate "Elvish Piper"
+  turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 end
+  assert battlefield A contains "Dryad Arbor"
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "R45 300.2 Collected Company finds a land that is a creature card with mana value 0" {
+  battlefield A: 4 "Forest"
+  hand A: "Collected Company"
+  library A: "Dryad Arbor", "Forest", "Shock", "Grizzly Bears", "Shock", "Shock"
+  turn 1 A: cast "Collected Company"
+  answer A: "Dryad Arbor"
+  answer A: "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Dryad Arbor"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# ---- 300.2a: a land with another type can only be played as a land --------
+
+scenario "R45 300.2a Omniscience: an artifact land isn't cast, and not playable after the turn's land" {
+  battlefield A: "Omniscience"
+  hand A: "Darksteel Citadel", "Forest"
+  turn 1 A: check can_play "Darksteel Citadel"
+  turn 1 A: play "Forest"
+  turn 1 A: check cannot_cast "Darksteel Citadel"
+  turn 1 A: check cannot_play "Darksteel Citadel"
+  run_to turn 1 end
+  assert hand A contains "Darksteel Citadel"
+}
+
+scenario "R45 300.2a playing an artifact land casts no artifact spell, but an artifact enters" {
+  battlefield A: "Vedalken Archmage", "Reckless Fireweaver"
+  hand A: "Darksteel Citadel"
+  turn 1 A: play "Darksteel Citadel"
+  run_to turn 1 end
+  assert battlefield A contains "Darksteel Citadel"
+  assert hand A count 0
+  assert life B 19
+}
+
+scenario "R45 300.2a playing Dryad Arbor casts no creature spell and doesn't use the stack" {
+  battlefield A: "Beast Whisperer"
+  hand A: "Dryad Arbor"
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: check stack count 0
+  turn 1 A: check battlefield A contains "Dryad Arbor"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+scenario "R45 300.2a an enchantment land entering is an enchantment for constellation, not a spell cast" {
+  battlefield A: "Eidolon of Blossoms"
+  hand A: "Urza's Saga"
+  library A: "Shock", "Forest"
+  turn 1 A: play "Urza's Saga"
+  run_to turn 1 end
+  assert battlefield A contains "Urza's Saga"
+  assert hand A contains "Shock"
+}
+
+scenario "R45 300.2a Mystic Forge lets artifact spells be cast from the library, not an artifact land" {
+  battlefield A: "Mystic Forge"
+  library A: "Darksteel Citadel", "Ornithopter", "Forest"
+  turn 1 A: check cannot_cast "Darksteel Citadel"
+  turn 1 A: check cannot_play "Darksteel Citadel"
+  run_to turn 1 end
+  assert library A count 3
+}
+
+scenario "R45 300.2a Vizier of the Menagerie: Dryad Arbor on top is no creature spell" {
+  battlefield A: "Vizier of the Menagerie"
+  library A: "Dryad Arbor", "Forest"
+  turn 1 A: check cannot_cast "Dryad Arbor"
+  turn 1 A: check cannot_play "Dryad Arbor"
+  run_to turn 1 end
+  assert library A count 2
+}
+
+scenario "R45 300.2a Crystal Skull: a historic land is played from the library, and only one a turn" {
+  battlefield A: "Crystal Skull, Isu Spyglass"
+  library A: "Darksteel Citadel", "Ancient Den", "Forest"
+  turn 1 A: play "Darksteel Citadel"
+  turn 1 A: check cannot_play "Ancient Den"
+  turn 1 A: check cannot_cast "Ancient Den"
+  run_to turn 1 end
+  assert battlefield A contains "Darksteel Citadel"
+  assert library A count 2
+}
+
+scenario "R45 300.2a Yeva: Dryad Arbor isn't playable on the opponent's turn" {
+  battlefield A: "Yeva, Nature's Herald"
+  hand A: "Dryad Arbor"
+  start turn 2 B
+  turn 2 upkeep A: check cannot_cast "Dryad Arbor"
+  turn 2 upkeep A: check cannot_play "Dryad Arbor"
+  run_to turn 2 end
+  assert hand A contains "Dryad Arbor"
+}
+
+scenario "R45 300.2a Vedalken Orrery: an artifact land isn't playable in combat" {
+  battlefield A: "Vedalken Orrery"
+  hand A: "Darksteel Citadel", "Ornithopter"
+  turn 1 begin_combat A: check cannot_play "Darksteel Citadel"
+  turn 1 begin_combat A: check cannot_cast "Darksteel Citadel"
+  turn 1 begin_combat A: check can_cast "Ornithopter"
+  run_to turn 1 end
+  assert hand A contains "Darksteel Citadel"
+}
+
+scenario "R45 300.2a cascade passes over an artifact land" {
+  battlefield A: "Forest", "Island", "Mountain"
+  hand A: "Shardless Agent"
+  library A: "Darksteel Citadel", "Dryad Arbor", "Ornithopter", "Forest"
+  turn 1 A: cast "Shardless Agent"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+  assert library A contains "Darksteel Citadel"
+  assert library A contains "Dryad Arbor"
+}
+
+scenario "R45 300.2a Duress can't take an artifact land" {
+  battlefield A: "Swamp"
+  hand A: "Duress"
+  hand B: "Darksteel Citadel", "Dryad Arbor", "Ornithopter", "Bonesplitter"
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Bonesplitter"
+  assert hand B count 3
+}
+
+scenario "R45 300.2a Cyclonic Rift can't return an artifact land" {
+  battlefield A: 2 "Island"
+  battlefield B: "Darksteel Citadel", "Bonesplitter"
+  hand A: "Cyclonic Rift"
+  illegal turn 1 A: cast "Cyclonic Rift" targeting "Darksteel Citadel"
+  run_to turn 1 end
+  assert battlefield B contains "Darksteel Citadel"
+}
+
+# ---- 300.2b: kindred ------------------------------------------------------
+
+scenario "R45 300.2b a kindred instant is cast at instant speed" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Crib Swap"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Crib Swap" targeting "Hill Giant"
+  run_to turn 2 end
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Crib Swap"
+  assert life A 20
+}
+
+scenario "R45 300.2b a kindred sorcery can't be cast on the opponent's turn" {
+  battlefield A: "Swamp"
+  graveyard A: "Goblin Matron"
+  hand A: "Boggart Birth Rite"
+  start turn 2 B
+  turn 2 upkeep A: check cannot_cast "Boggart Birth Rite"
+  turn 2 end A: check cannot_cast "Boggart Birth Rite"
+  run_to turn 3 upkeep
+  assert hand A contains "Boggart Birth Rite"
+}
+
+scenario "R45 300.2b a kindred sorcery finds a kindred instant card as a Goblin card" {
+  battlefield A: "Swamp"
+  graveyard A: "Nameless Inversion"
+  hand A: "Boggart Birth Rite"
+  # Changeling: Nameless Inversion is a Goblin card, though no creature card.
+  turn 1 A: cast "Boggart Birth Rite" targeting "Nameless Inversion"
+  run_to turn 1 end
+  assert hand A contains "Nameless Inversion"
+  assert graveyard A contains "Boggart Birth Rite"
+}
+
+scenario "R45 300.2b a kindred Goblin sorcery is a Goblin spell for Goblin Warchief" {
+  battlefield A: "Goblin Warchief", "Goblin Matron", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Fodder Launch"
+  # {3}{B} less {1}
+  turn 1 A: cast "Fodder Launch" sacrificing "Goblin Matron" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert life B 15
+}
+
+scenario "R45 300.2b a kindred spell is no creature spell" {
+  battlefield A: 3 "Swamp", "Beast Whisperer"
+  battlefield B: 2 "Island"
+  hand A: "Firdoch Core"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Firdoch Core"
+  illegal turn 1 precombat_main B: cast "Essence Scatter" targeting "Firdoch Core"
+  run_to turn 1 end
+  assert battlefield A contains "Firdoch Core"
+  assert hand A count 0
+  assert is not "Firdoch Core" creature
+}
+
+scenario "R45 300.2b a kindred artifact resolves as an artifact and is an Elf you control" {
+  battlefield A: 7 "Forest"
+  hand A: "Firdoch Core", "Elvish Promenade"
+  turn 1 A: cast "Firdoch Core"
+  turn 1 A: wait
+  turn 1 A: cast "Elvish Promenade"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Elf Warrior"
+  assert is "Firdoch Core" artifact
+}
+
+scenario "R45 300.2b Urza's Incubator doesn't reduce a kindred spell of the type" {
+  battlefield A: 2 "Swamp", "Mountain", "Raging Goblin"
+  battlefield B: "Hill Giant"
+  hand A: "Urza's Incubator", "Fodder Launch", "Hobgoblin Dragoon"
+  turn 1 A: cast "Urza's Incubator"
+  turn 1 A: choose Goblin
+  # "Creature spells of the chosen type": with three lands Hobgoblin Dragoon ({2}{R/W}) costs {R/W}, Fodder Launch still {3}{B}.
+  turn 3 A: check cannot_cast "Fodder Launch"
+  turn 3 A: cast "Hobgoblin Dragoon"
+  run_to turn 3 end
+  assert battlefield A contains "Hobgoblin Dragoon"
+  assert untapped any "Swamp"
+}
+
+scenario "R45 300.2b a kindred Aura is attached as it resolves, and Naturalize destroys it" {
+  battlefield A: 3 "Plains", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Bound in Silence", "Naturalize"
+  turn 1 A: cast "Bound in Silence" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check attached "Bound in Silence" to "Hill Giant"
+  turn 1 A: cast "Naturalize" targeting "Bound in Silence"
+  run_to turn 1 end
+  assert graveyard A contains "Bound in Silence"
+}
+
+scenario "R45 300.2b a kindred Equipment is cast at sorcery speed only" {
+  battlefield A: 2 "Swamp"
+  hand A: "Cloak and Dagger"
+  turn 1 upkeep A: check cannot_cast "Cloak and Dagger"
+  turn 1 begin_combat A: check cannot_cast "Cloak and Dagger"
+  turn 1 postcombat_main A: cast "Cloak and Dagger"
+  run_to turn 1 end
+  assert battlefield A contains "Cloak and Dagger"
+}
+
+# ---- 301.1, 301.2 ---------------------------------------------------------
+
+scenario "R45 301.1 an artifact is cast in a main phase of its player's turn with the stack empty" {
+  battlefield A: "Mountain", "Mountain"
+  hand A: "Bonesplitter", "Smuggler's Copter", "Ornithopter", "Shock"
+  turn 1 upkeep A: check cannot_cast "Ornithopter"
+  turn 1 A: check can_cast "Bonesplitter"
+  turn 1 A: check can_cast "Smuggler's Copter"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check cannot_cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Ornithopter"
+  turn 1 begin_combat A: check cannot_cast "Ornithopter"
+  turn 1 postcombat_main A: check can_cast "Ornithopter"
+  turn 1 end A: check cannot_cast "Ornithopter"
+  run_to turn 2 upkeep
+  assert life B 18
+}
+
+scenario "R45 301.1 not on the opponent's turn, their main phase included" {
+  hand A: "Ornithopter"
+  start turn 2 B
+  turn 2 precombat_main A: check cannot_cast "Ornithopter"
+  run_to turn 2 end
+  assert hand A contains "Ornithopter"
+}
+
+scenario "R45 301.1 an artifact spell uses the stack: on the stack it is no target for artifact removal" {
+  battlefield A: "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Bonesplitter"
+  hand B: "Smash to Smithereens"
+  # On the stack it is no artifact on the battlefield, so it is no target for "destroy target artifact".
+  turn 1 A: cast "Bonesplitter"
+  illegal turn 1 precombat_main B: cast "Smash to Smithereens" targeting "Bonesplitter"
+  run_to turn 1 end
+  assert life A 20
+}
+
+scenario "R45 301.2 Aethersnatch: the spell's new controller controls the artifact, its owner gets it in the graveyard" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: 8 "Island", "Hill Giant"
+  hand A: "Bonesplitter", "Shatter"
+  hand B: "Aethersnatch"
+  turn 1 A: cast "Bonesplitter"
+  turn 1 precombat_main B: cast "Aethersnatch" targeting "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Bonesplitter"
+  turn 1 A: check cannot_activate "Bonesplitter"
+  turn 2 B: activate "Bonesplitter" targeting "Hill Giant"
+  turn 2 begin_combat B: check pt "Hill Giant" 5 3
+  turn 2 begin_combat A: cast "Shatter" targeting "Bonesplitter"
+  run_to turn 2 end
+  assert graveyard A contains "Bonesplitter"
+  assert graveyard B lacks "Bonesplitter"
+}
+
+scenario "R45 301.2 Desertion: an artifact spell enters under the other player's control" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 5 "Island"
+  hand A: "Mind Stone"
+  hand B: "Desertion"
+  turn 1 A: cast "Mind Stone"
+  turn 1 precombat_main B: cast "Desertion" targeting "Mind Stone"
+  run_to turn 1 end
+  assert battlefield B contains "Mind Stone"
+  assert graveyard A lacks "Mind Stone"
+}
+
+# ---- 301.4: color and artifacts are independent ---------------------------
+
+scenario "R45 301.4 All Is Dust: colored artifacts go, colorless artifacts and colorless creatures stay" {
+  battlefield A: "Ancient Den", "Darksteel Citadel", 5 "Wastes"
+  battlefield B: "Embercleave", "Shardless Agent", "Bonesplitter", "Ornithopter", "Kozilek's Channeler", "Grizzly Bears"
+  hand A: "All Is Dust"
+  turn 1 A: cast "All Is Dust"
+  run_to turn 1 end
+  assert graveyard B contains "Embercleave"
+  assert graveyard B contains "Shardless Agent"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Bonesplitter"
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B contains "Kozilek's Channeler"
+  assert graveyard B count 3
+}
+
+scenario "R45 301.4 a colorless creature isn't an artifact" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Kozilek's Channeler", "Ornithopter"
+  hand A: "Shatter"
+  illegal turn 1 A: cast "Shatter" targeting "Kozilek's Channeler"
+  run_to turn 1 end
+  assert battlefield B contains "Kozilek's Channeler"
+}
+
+scenario "R45 301.4 a red Equipment is a red permanent and a red spell" {
+  battlefield A: "Island"
+  battlefield B: "Embercleave", "Bonesplitter"
+  hand A: "Blue Elemental Blast"
+  turn 1 A: cast "Blue Elemental Blast" mode 2 targeting "Embercleave"
+  run_to turn 1 end
+  assert graveyard B contains "Embercleave"
+  assert battlefield B contains "Bonesplitter"
+}
+
+scenario "R45 301.4 Thran Lens: a colorless creature still isn't an artifact, a colorless Equipment still is one" {
+  battlefield A: "Thran Lens", 3 "Plains"
+  battlefield B: "Embercleave", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert is not "Embercleave" red
+  assert is "Embercleave" artifact
+  assert is not "Grizzly Bears" green
+  assert is not "Grizzly Bears" artifact
+}
+
+# ---- 301.3: artifact subtypes ---------------------------------------------
+
+scenario "R45 301.3 Minimus Containment: an Equipment made a Treasure is no Equipment and comes off; it is one again afterwards, unattached" {
+  battlefield A: 3 "Plains", "Hill Giant", "Bonesplitter"
+  battlefield B: 2 "Forest"
+  hand A: "Minimus Containment"
+  hand B: "Naturalize"
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  turn 3 A: check pt "Hill Giant" 5 3
+  turn 3 A: cast "Minimus Containment" targeting "Bonesplitter"
+  turn 3 A: wait
+  turn 3 A: check pt "Hill Giant" 3 3
+  turn 3 A: check is "Bonesplitter" treasure
+  turn 3 A: check is not "Bonesplitter" equipment
+  turn 4 B: cast "Naturalize" targeting "Minimus Containment"
+  run_to turn 4 end
+  # CR 205.1a: the new artifact type replaced Equipment only while the Aura was there; nothing attaches the Equipment again.
+  assert is "Bonesplitter" equipment
+  assert is not "Bonesplitter" treasure
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R45 301.3 Puresteel Paladin gives equip {0} to Equipment only, not to one that became a Treasure" {
+  battlefield A: "Puresteel Paladin", "Bonesplitter", "Darksteel Axe", "Ornithopter", "Minimus Containment" on "Bonesplitter"
+  # Three artifacts and no mana (the Treasure's own ability is a mana ability).
+  turn 1 A: check can_activate "Darksteel Axe"
+  turn 1 A: activate "Darksteel Axe" targeting "Ornithopter"
+  illegal turn 1 A: activate "Bonesplitter" targeting "Ornithopter"
+  run_to turn 1 end
+  assert pt "Ornithopter" 2 2
+}
+
+scenario "R45 301.3 an artifact with two subtypes is each of them: Rover Blades found as a Vehicle or an Equipment" {
+  battlefield A: "Sram, Senior Edificer", 3 "Plains"
+  hand A: "Rover Blades"
+  library A: "Shock", "Forest", "Forest"
+  # "an Aura, Equipment, or Vehicle spell": one trigger for a card that is both.
+  turn 1 A: cast "Rover Blades"
+  run_to turn 1 end
+  assert hand A count 1
+  assert is "Rover Blades" equipment
+  assert is "Rover Blades" vehicle
+}
+
+scenario "R45 301.3 Gingerbrute: Food is an artifact type, lost when it stops being an artifact" {
+  battlefield A: "Neurok Transmuter", "Gingerbrute", 2 "Island"
+  # Neurok Transmuter's ruling: "removes the type 'artifact' — and any artifact subtypes".
+  turn 1 A: check is "Gingerbrute" food
+  turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Gingerbrute"
+  turn 1 A: wait
+  turn 1 A: check is not "Gingerbrute" artifact
+  turn 1 A: check is not "Gingerbrute" food
+  turn 1 A: check is "Gingerbrute" golem
+  run_to turn 2 upkeep
+  assert is "Gingerbrute" food
+}
+
+# ---- 301.5: Equipment -----------------------------------------------------
+
+scenario "R45 301.5b an Equipment spell enters unattached" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  hand A: "Bonesplitter"
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 end
+  assert battlefield A contains "Bonesplitter"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R45 301.5b Sculpting Steel copying an attached Equipment enters unattached" {
+  battlefield A: 3 "Island", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  hand A: "Sculpting Steel"
+  turn 1 A: cast "Sculpting Steel"
+  turn 1 A: copy "Bonesplitter"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Bonesplitter"
+  assert pt "Grizzly Bears" 4 2
+}
+
+scenario "R45 301.5b Vulshok Battlemaster: what can't equip it stays where it is, everything else moves" {
+  battlefield A: 5 "Mountain", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  battlefield B: "Isamaru, Hound of Konda", "Konda's Banner" on "Isamaru, Hound of Konda", "Hill Giant", "Darksteel Axe" on "Hill Giant"
+  hand A: "Vulshok Battlemaster"
+  # Ruling: "If an Equipment can't equip Vulshok Battlemaster, it isn't attached to the Battlemaster, and it doesn't become unattached".
+  turn 1 A: cast "Vulshok Battlemaster"
+  run_to turn 1 end
+  assert attached "Konda's Banner" to "Isamaru, Hound of Konda"
+  assert attached "Bonesplitter" to "Vulshok Battlemaster"
+  assert attached "Darksteel Axe" to "Vulshok Battlemaster"
+  assert power "Vulshok Battlemaster" 6
+  assert pt "Hill Giant" 3 3
+  assert battlefield B contains "Darksteel Axe"
+}
+
+scenario "R45 301.5b Vulshok Battlemaster attaches a reconfigured Equipment, but not a creature that is an Equipment only by Ensoul Artifact" {
+  battlefield A: 5 "Mountain", "Lizard Blades", "Bonesplitter", "Ensoul Artifact" on "Bonesplitter"
+  hand A: "Vulshok Battlemaster"
+  # CR 301.5c: "An Equipment that's also a creature can't equip a creature unless that Equipment has reconfigure".
+  turn 1 A: cast "Vulshok Battlemaster"
+  run_to turn 1 end
+  assert attached "Lizard Blades" to "Vulshok Battlemaster"
+  assert is not "Lizard Blades" creature
+  assert has "Vulshok Battlemaster" double_strike
+  assert pt "Vulshok Battlemaster" 2 2
+  assert pt "Bonesplitter" 5 5
+}
+
+scenario "R45 301.5b Magnetic Theft onto a creature that can't be equipped: the Equipment doesn't move" {
+  battlefield A: "Mountain", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  battlefield B: "Goblin Brawler"
+  hand A: "Magnetic Theft"
+  turn 1 A: cast "Magnetic Theft" targeting "Bonesplitter", "Goblin Brawler"
+  run_to turn 1 end
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert pt "Goblin Brawler" 2 2
+}
+
+scenario "R45 301.5c an Equipment can't equip itself: Magnetic Theft with a reconfigure creature named twice" {
+  battlefield A: "Mountain", "Lizard Blades"
+  hand A: "Magnetic Theft"
+  turn 1 A: cast "Magnetic Theft" targeting "Lizard Blades", "Lizard Blades"
+  run_to turn 1 end
+  assert is "Lizard Blades" creature
+  assert pt "Lizard Blades" 1 1
+  assert battlefield A contains "Lizard Blades"
+}
+
+scenario "R45 301.5c an equipped Equipment creature that becomes attached is no creature: what it wore comes off" {
+  battlefield A: 2 "Mountain", "Grizzly Bears", "Lizard Blades", "Bonesplitter" on "Lizard Blades"
+  turn 1 A: check pt "Lizard Blades" 3 1
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Lizard Blades" to "Grizzly Bears"
+  assert battlefield A contains "Bonesplitter"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R45 301.5c an attached reconfigure Equipment is no creature to equip" {
+  battlefield A: 3 "Mountain", "Grizzly Bears", "Lizard Blades", "Bonesplitter"
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Bonesplitter" targeting "Lizard Blades"
+  run_to turn 1 end
+  assert attached "Lizard Blades" to "Grizzly Bears"
+}
+
+scenario "R45 301.5c an Equipment that lost the subtype can't equip: reconfigure after Neurok Transmuter" {
+  battlefield A: 3 "Island", "Neurok Transmuter", "Lizard Blades", "Grizzly Bears"
+  # Ruling: "Permanents without the subtype Equipment can't equip creatures."
+  turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Lizard Blades"
+  turn 1 A: wait
+  turn 1 A: check is not "Lizard Blades" equipment
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert tapped_count "Island" 3
+  assert is "Lizard Blades" creature
+  assert has not "Grizzly Bears" double_strike
+}
+
+scenario "R45 301.5c One with the Stars on a reconfigure creature: no Equipment, reconfigure attaches nothing" {
+  battlefield A: 2 "Mountain", "Lizard Blades", "One with the Stars" on "Lizard Blades", "Grizzly Bears"
+  # Ruling: "keeps its abilities"; "loses any subtypes associated with the card types it lost."
+  turn 1 A: check is not "Lizard Blades" equipment
+  turn 1 A: check is not "Lizard Blades" creature
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert tapped_count "Mountain" 2
+  assert has not "Grizzly Bears" double_strike
+}
+
+scenario "R45 301.5c One with the Stars on an Equipment creature attached by Magnetic Theft: nothing happens" {
+  battlefield A: "Mountain", "Lizard Blades", "One with the Stars" on "Lizard Blades", "Grizzly Bears"
+  hand A: "Magnetic Theft"
+  # "target Equipment"
+  illegal turn 1 A: cast "Magnetic Theft" targeting "Lizard Blades", "Grizzly Bears"
+  run_to turn 1 end
+  assert has not "Grizzly Bears" double_strike
+}
+
+scenario "R45 301.5c an Equipment animated for a turn comes off and stays off after the turn" {
+  battlefield A: "Karn, Silver Golem", "Grizzly Bears", "Darksteel Axe" on "Grizzly Bears", "Forest"
+  turn 1 A: check pt "Grizzly Bears" 4 2
+  turn 1 A: activate "Karn, Silver Golem" targeting "Darksteel Axe"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  turn 1 A: check pt "Darksteel Axe" 1 1
+  run_to turn 2 upkeep
+  assert is not "Darksteel Axe" creature
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R45 301.5c Stitcher's Graft becoming a creature becomes unattached: the creature is sacrificed" {
+  battlefield A: "Karn, Silver Golem", "Hill Giant", "Stitcher's Graft" on "Hill Giant", "Forest"
+  turn 1 A: activate "Karn, Silver Golem" targeting "Stitcher's Graft"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Stitcher's Graft"
+}
+
+scenario "R45 301.5c an equipped creature made a land: the Equipment comes off and stays on the battlefield" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Darksteel Axe" on "Hill Giant", "Grizzly Bears", 2 "Forest"
+  hand A: "Imprisoned in the Moon"
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Hill Giant"
+  turn 2 B: activate "Darksteel Axe" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert is not "Hill Giant" creature
+  assert attached "Darksteel Axe" to "Grizzly Bears"
+}
+
+scenario "R45 301.5c an Equipment on a crewed Vehicle comes off as the Vehicle stops being a creature" {
+  battlefield A: "Grizzly Bears", "Smuggler's Copter", "Bonesplitter", "Mountain"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Bonesplitter" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 5 3
+  turn 3 A: activate "Smuggler's Copter"
+  turn 3 A: wait
+  turn 3 A: check pt "Smuggler's Copter" 3 3
+  run_to turn 3 end
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "R45 301.5c living weapon under Doubling Season: one Germ is equipped, the other dies" {
+  battlefield A: "Doubling Season", "Mountain"
+  hand A: "Flayer Husk"
+  # Ruling: "the Equipment becomes attached to one of them. The other will be put into your graveyard".
+  turn 1 A: cast "Flayer Husk"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Phyrexian Germ"
+  assert pt "Phyrexian Germ" 1 1
+}
+
+scenario "R45 301.5c living weapon with two surviving Germs equips only one" {
+  battlefield A: "Doubling Season", "Glorious Anthem", "Mountain"
+  hand A: "Flayer Husk"
+  turn 1 A: cast "Flayer Husk"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Phyrexian Germ"
+  assert pt any A "Phyrexian Germ" 2 2
+  assert pt any A "Phyrexian Germ" 1 1
+}
+
+scenario "R45 301.5c an Equipment that lost its abilities is still an Equipment and stays attached" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Bonesplitter" on "Grizzly Bears", "Mountain"
+  battlefield B: 3 "Island"
+  hand B: "Tishana's Tidebinder"
+  # Tishana's Tidebinder: "that permanent loses all abilities for as long as this creature remains on the battlefield."
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Tishana's Tidebinder"
+  turn 1 precombat_main B: trigger "Tishana's Tidebinder" targeting "Bonesplitter"
+  run_to turn 1 end
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R45 301.5d a granted ability is the equipped creature's: only its controller activates it" {
+  battlefield A: "Mountain", "Viridian Longbow", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Magnetic Theft"
+  turn 1 A: cast "Magnetic Theft" targeting "Viridian Longbow", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Hill Giant"
+  turn 1 precombat_main B: activate "Hill Giant" targeting player A
+  run_to turn 1 end
+  assert life A 19
+  assert tapped "Hill Giant"
+  assert battlefield A contains "Viridian Longbow"
+}
+
+scenario "R45 301.5d the equipped creature's controller can unattach the other player's Equipment as a cost it was granted" {
+  battlefield A: "Mountain", "Heartseeker", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Magnetic Theft"
+  turn 1 A: cast "Magnetic Theft" targeting "Heartseeker", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check pt "Hill Giant" 5 4
+  turn 1 precombat_main B: activate "Hill Giant" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Heartseeker"
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R45 301.5d the equipped creature's controller can't use the Equipment's own abilities" {
+  battlefield A: "Mountain", "Bonesplitter"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Mountain"
+  hand A: "Magnetic Theft"
+  turn 1 A: cast "Magnetic Theft" targeting "Bonesplitter", "Hill Giant"
+  turn 2 B: check cannot_activate "Bonesplitter"
+  # Its controller may still use it: no creature of theirs to move it to.
+  turn 3 A: check cannot_activate "Bonesplitter"
+  run_to turn 3 end
+  assert pt "Hill Giant" 5 3
+}
+
+scenario "R45 301.5d the creature given a mana ability taps for its controller, not for the Equipment's" {
+  battlefield A: "Mountain", "Paradise Mantle"
+  battlefield B: "Hill Giant"
+  hand A: "Magnetic Theft", "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Magnetic Theft" targeting "Paradise Mantle", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 begin_combat B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 18
+  assert tapped "Hill Giant"
+}
+
+# ---- 301.5e ---------------------------------------------------------------
+
+scenario "R45 301.5e Danitha gone in response: a non-Aura Equipment still enters, unattached" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Swamp", "Mountain", "Mountain"
+  hand A: "Danitha, Benalia's Hope"
+  hand B: "Terminate"
+  graveyard A: "Darksteel Axe"
+  # Ruling: "that Equipment will enter the battlefield unattached."
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 A: choose "Darksteel Axe"
+  turn 1 precombat_main B: cast "Terminate" targeting "Danitha, Benalia's Hope" in response to trigger "Danitha, Benalia's Hope"
+  run_to turn 1 end
+  assert graveyard A contains "Danitha, Benalia's Hope"
+  assert battlefield A contains "Darksteel Axe"
+}
+
+scenario "R45 301.5e Danitha under March of the Machines: the Equipment enters as a creature, unattached" {
+  battlefield A: 5 "Plains", "March of the Machines"
+  hand A: "Danitha, Benalia's Hope", "Argentum Armor"
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 A: choose "Argentum Armor"
+  run_to turn 1 end
+  assert pt "Argentum Armor" 6 6
+  assert pt "Danitha, Benalia's Hope" 4 4
+}
+
+scenario "R45 301.5e Danitha: a reconfigure Equipment enters attached and is no creature" {
+  battlefield A: 5 "Plains"
+  hand A: "Danitha, Benalia's Hope", "Lizard Blades"
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 A: choose "Lizard Blades"
+  run_to turn 1 end
+  assert attached "Lizard Blades" to "Danitha, Benalia's Hope"
+  assert is not "Lizard Blades" creature
+}
+
+scenario "R45 301.5e Quest for the Holy Relic with no creature: the Equipment enters unattached" {
+  battlefield A: "Quest for the Holy Relic" with 5 quest
+  library A: "Forest", "Argentum Armor", "Forest"
+  # Stonehewer Giant's ruling: "If there is no legal creature ... it remains on the battlefield unattached."
+  turn 1 A: activate "Quest for the Holy Relic"
+  run_to turn 1 end
+  assert battlefield A contains "Argentum Armor"
+  assert graveyard A contains "Quest for the Holy Relic"
+}
+
+scenario "R45 301.5e Auriok Survivors gone in response: the Equipment returns unattached" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Auriok Survivors"
+  hand B: "Unsummon"
+  graveyard A: "Bonesplitter"
+  turn 1 A: cast "Auriok Survivors"
+  turn 1 A: trigger "Auriok Survivors" targeting "Bonesplitter"
+  turn 1 precombat_main B: cast "Unsummon" targeting "Auriok Survivors" in response to trigger "Auriok Survivors"
+  run_to turn 1 end
+  assert battlefield A contains "Bonesplitter"
+  assert hand A contains "Auriok Survivors"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R45 301.5e Gwyndala gone in response: the Equipment token is created unattached" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Gwyndala, the Progeny"
+  hand B: "Unsummon"
+  turn 1 A: cast "Gwyndala, the Progeny"
+  turn 1 precombat_main B: cast "Unsummon" targeting "Gwyndala, the Progeny" in response to trigger "Gwyndala, the Progeny"
+  run_to turn 1 end
+  assert hand A contains "Gwyndala, the Progeny"
+  assert battlefield A contains 1 "Neuroflux Heirloom"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R45 301.5e Gwyndala under Doubling Season: two tokens, and both are attached to her" {
+  battlefield A: 2 "Island", "Doubling Season"
+  hand A: "Gwyndala, the Progeny"
+  turn 1 A: cast "Gwyndala, the Progeny"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Neuroflux Heirloom"
+  assert power "Gwyndala, the Progeny" 3
+}
+
+scenario "R45 301.5c an Equipment token copy that is also a creature can't equip (Urza, Prince of Kroog)" {
+  battlefield A: "Urza, Prince of Kroog", "Bonesplitter", "Grizzly Bears", 9 "Mountain"
+  hand A: "Shatter"
+  turn 1 A: activate "Urza, Prince of Kroog" targeting "Bonesplitter"
+  turn 1 A: wait
+  # The token is a 1/1 Soldier artifact creature, +2/+2 from Urza; its equip does nothing.
+  turn 1 A: check pt newest A "Bonesplitter" 3 3
+  turn 1 A: cast "Shatter" targeting oldest A "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert tapped_count "Mountain" 9
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Bonesplitter" 3 3
+}
+
+# ---- 301.6: Fortifications ------------------------------------------------
+
+scenario "R45 301.6 a creature turned into a land can be fortified" {
+  battlefield A: 3 "Plains", "Hill Giant", "Imprisoned in the Moon" on "Hill Giant", "Darksteel Garrison"
+  turn 1 A: activate "Darksteel Garrison" targeting "Hill Giant"
+  run_to turn 1 end
+  assert attached "Darksteel Garrison" to "Hill Giant"
+  assert has "Hill Giant" indestructible
+}
+
+scenario "R45 301.6 a Fortification is no Equipment: Magnetic Theft can't target it" {
+  battlefield A: "Mountain", "Dryad Arbor", "Darksteel Garrison"
+  hand A: "Magnetic Theft"
+  illegal turn 1 A: cast "Magnetic Theft" targeting "Darksteel Garrison", "Dryad Arbor"
+  run_to turn 1 end
+  assert has not "Dryad Arbor" indestructible
+}
+
+scenario "R45 301.6 Leonin Shikari speeds up equip, not fortify" {
+  battlefield A: 3 "Plains", "Leonin Shikari", "Darksteel Garrison", "Bonesplitter"
+  turn 1 begin_combat A: check cannot_activate "Darksteel Garrison"
+  turn 1 begin_combat A: check can_activate "Bonesplitter"
+  turn 1 postcombat_main A: check can_activate "Darksteel Garrison"
+  run_to turn 1 end
+}
+
+scenario "R45 301.6 a Fortification spell enters unattached (as 301.5b)" {
+  battlefield A: 2 "Plains", "Dryad Arbor"
+  battlefield B: 3 "Mountain"
+  hand A: "Darksteel Garrison"
+  hand B: "Stone Rain"
+  turn 1 A: cast "Darksteel Garrison"
+  turn 2 B: cast "Stone Rain" targeting "Dryad Arbor"
+  run_to turn 2 end
+  assert graveyard A contains "Dryad Arbor"
+  assert battlefield A contains "Darksteel Garrison"
+}
+
+scenario "R45 301.6 a Fortification that became a Treasure comes off the land" {
+  battlefield A: 6 "Plains", "Dryad Arbor", "Darksteel Garrison"
+  hand A: "Minimus Containment"
+  turn 1 A: activate "Darksteel Garrison" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check has "Dryad Arbor" indestructible
+  turn 1 A: cast "Minimus Containment" targeting "Darksteel Garrison"
+  run_to turn 1 end
+  assert is not "Darksteel Garrison" fortification
+  assert has not "Dryad Arbor" indestructible
+}
+
+# ---- 301.7: Vehicles ------------------------------------------------------
+
+scenario "R45 301.7a a Vehicle nobody crewed has no toughness: -1/-1 counters don't kill it until it is crewed" {
+  battlefield A: "Smuggler's Copter" with 3 -1/-1, "Grizzly Bears"
+  turn 1 A: check battlefield A contains "Smuggler's Copter"
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 end
+  assert graveyard A contains "Smuggler's Copter"
+}
+
+scenario "R45 301.7a a Vehicle is no creature: Giant Growth can't target it" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  illegal turn 1 A: cast "Giant Growth" targeting "Smuggler's Copter"
+  run_to turn 1 end
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R45 301.7a a wrath leaves an uncrewed Vehicle and destroys a crewed one" {
+  battlefield A: "Smuggler's Copter", "Aethersphere Harvester", "Grizzly Bears", 4 "Plains"
+  hand A: "Day of Judgment"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 end
+  assert graveyard A contains "Smuggler's Copter"
+  assert battlefield A contains "Aethersphere Harvester"
+}
+
+scenario "R45 301.7b crewed, it has its printed power and toughness at once, and counters and Glorious Anthem modify them" {
+  battlefield A: "Smuggler's Copter" with 2 +1/+1, "Glorious Anthem", "Grizzly Bears"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 6 6
+  run_to turn 2 upkeep
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R45 301.7b March of the Machines makes it a creature with its mana value for power and toughness, crewing gives the printed ones" {
+  battlefield A: "Smuggler's Copter", "March of the Machines", "Grizzly Bears"
+  # March's ruling: "If a noncreature artifact becomes an artifact creature this way and then another effect
+  # animates it, the new effect overrides March of the Machines's effect" (CR 613.8: March depends on the crew effect).
+  turn 1 A: check pt "Smuggler's Copter" 2 2
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 3 3
+  run_to turn 2 upkeep
+  assert pt "Smuggler's Copter" 2 2
+}
+
+scenario "R45 301.7b Ensoul Artifact sets 5/5, and crewing afterwards doesn't bring the printed size back" {
+  battlefield A: "Smuggler's Copter", "Ensoul Artifact" on "Smuggler's Copter", "Grizzly Bears"
+  turn 1 A: check pt "Smuggler's Copter" 5 5
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check tapped "Grizzly Bears"
+  turn 1 A: check pt "Smuggler's Copter" 5 5
+  run_to turn 2 upkeep
+  assert pt "Smuggler's Copter" 5 5
+}
+
+scenario "R45 301.7b Suit Up on an uncrewed Vehicle: 4/5, also once crewed" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 3 "Island"
+  hand A: "Suit Up"
+  turn 1 A: cast "Suit Up" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 4 5
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 4 5
+  run_to turn 2 upkeep
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R45 301.7b Luxior on a crewed Vehicle keeps it a creature with its printed size after the turn" {
+  battlefield A: "Smuggler's Copter" with 1 +1/+1, "Grizzly Bears", "Luxior, Giada's Gift", 3 "Plains"
+  # "Equipped permanent isn't a planeswalker and is a creature in addition to its other types."; +1/+1 for the counter.
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Luxior, Giada's Gift" ability 2 targeting "Smuggler's Copter"
+  run_to turn 2 upkeep
+  assert attached "Luxior, Giada's Gift" to "Smuggler's Copter"
+  assert is "Smuggler's Copter" creature
+  assert pt "Smuggler's Copter" 5 5
+}
+
+scenario "R45 301.7b Weatherlight Compleated: with four counters it is a creature with its printed size, no crew needed" {
+  battlefield A: "Weatherlight Compleated" with 4 phyresis
+  turn 1 A: attack "Weatherlight Compleated"
+  run_to turn 1 end
+  assert life B 15
+  assert pt "Weatherlight Compleated" 5 5
+}
+
+scenario "R45 301.7a Weatherlight Compleated with three counters is no creature" {
+  battlefield A: "Weatherlight Compleated" with 3 phyresis
+  illegal turn 1 A: attack "Weatherlight Compleated"
+  run_to turn 1 end
+  assert is not "Weatherlight Compleated" creature
+}
+
+scenario "R45 301.7b Brotherhood Vertibird: its power is counted as it changes" {
+  battlefield A: "Brotherhood Vertibird", "Hill Giant", "Bonesplitter"
+  hand A: "Ornithopter"
+  turn 1 A: activate "Brotherhood Vertibird"
+  turn 1 A: wait
+  turn 1 A: check pt "Brotherhood Vertibird" 2 4
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check pt "Brotherhood Vertibird" 3 4
+  run_to turn 1 end
+}
+
+scenario "R45 301.7a Clone copying a crewed Vehicle enters as a Vehicle that is no creature" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 4 "Island"
+  hand A: "Clone"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Smuggler's Copter"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Smuggler's Copter"
+  assert is oldest A "Smuggler's Copter" creature
+  assert is not newest A "Smuggler's Copter" creature
+}
+
+scenario "R45 301.7b Frogify on a crewed Vehicle: a 1/1 Frog for good, no artifact and no Vehicle" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 2 "Island"
+  hand A: "Frogify"
+  # Ruling: "Frogify's effect causes the enchanted permanent to remain a 1/1 blue Frog creature even after the temporary effect expires."
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Frogify" targeting "Smuggler's Copter"
+  run_to turn 3 upkeep
+  assert attached "Frogify" to "Smuggler's Copter"
+  assert pt "Smuggler's Copter" 1 1
+  assert is "Smuggler's Copter" frog
+  assert is not "Smuggler's Copter" artifact
+  assert is not "Smuggler's Copter" vehicle
+}
+
+scenario "R45 301.7a One with the Stars on a crewed Vehicle: an enchantment without size, and it can be crewed again" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", "Hill Giant", 4 "Island"
+  hand A: "One with the Stars"
+  # Rulings: "remain an enchantment even after the temporary effect expires"; "The enchanted permanent keeps its abilities".
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "One with the Stars" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is not "Smuggler's Copter" creature
+  turn 1 A: check is not "Smuggler's Copter" vehicle
+  turn 3 A: check is "Smuggler's Copter" enchantment
+  turn 3 A: activate "Smuggler's Copter"
+  turn 3 A: wait
+  # The later effect makes it an artifact creature, with the power and toughness its card has.
+  turn 3 A: check is "Smuggler's Copter" creature
+  turn 3 A: check pt "Smuggler's Copter" 3 3
+  turn 3 A: check is not "Smuggler's Copter" vehicle
+  run_to turn 3 end
+}
+
+scenario "R45 301.7a Sugar Coat on an attacking Vehicle: no creature, removed from combat" {
+  battlefield A: "Smuggler's Copter", "Hill Giant"
+  battlefield B: 3 "Island"
+  hand B: "Sugar Coat"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: attack "Smuggler's Copter"
+  turn 1 declare_blockers B: cast "Sugar Coat" targeting "Smuggler's Copter"
+  run_to turn 1 end
+  assert life B 20
+  assert is "Smuggler's Copter" food
+  assert is not "Smuggler's Copter" vehicle
+  assert attached "Sugar Coat" to "Smuggler's Copter"
+}
+
+scenario "R45 301.7 an attacking Vehicle that stops being an artifact is still a creature this turn" {
+  battlefield A: "Smuggler's Copter", "Hill Giant", "Neurok Transmuter", "Island"
+  battlefield B: 2 "Mountain"
+  hand B: "Shatter"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: attack "Smuggler's Copter"
+  turn 1 declare_attackers A: activate "Neurok Transmuter" ability 2 targeting "Smuggler's Copter"
+  turn 1 declare_blockers B: check cannot_cast "Shatter"
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R45 301.7 a crewed Vehicle can crew another one with its printed power" {
+  battlefield A: "Smuggler's Copter", "Sleek Schooner", "Mobile Garrison", "Ornithopter", "Grizzly Bears"
+  # Copter 3 power crews Mobile Garrison (crew 2) once Grizzly Bears crewed the Copter.
+  turn 1 A: check can_activate "Mobile Garrison"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check tapped "Grizzly Bears"
+  turn 1 A: activate "Mobile Garrison"
+  turn 1 A: wait
+  turn 1 A: check tapped "Smuggler's Copter"
+  turn 1 A: check pt "Mobile Garrison" 3 4
+  # Ornithopter has no power, the Garrison may crew the Schooner.
+  turn 1 A: activate "Sleek Schooner"
+  turn 1 A: wait
+  turn 1 A: check tapped "Mobile Garrison"
+  run_to turn 1 end
+}
+
+# ---- more of 300.2 --------------------------------------------------------
+
+scenario "R45 300.2 Liquimetal Coating: a land made an artifact is destroyed as an artifact" {
+  battlefield A: "Liquimetal Coating", 2 "Mountain"
+  battlefield B: "Forest", "Island"
+  hand A: "Shatter"
+  turn 1 A: activate "Liquimetal Coating" targeting "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Shatter" targeting "Forest"
+  run_to turn 1 end
+  assert graveyard B contains "Forest"
+}
+
+scenario "R45 300.2 Karn, Silver Golem on Darksteel Citadel: an artifact land creature with mana value 0 dies" {
+  battlefield A: "Karn, Silver Golem", "Darksteel Citadel", "Forest"
+  # March of the Machines's ruling: "Each artifact land has a mana value of 0 ... 0/0 creatures, which are put into the graveyard".
+  # CR 704.5f isn't destruction: indestructible doesn't help.
+  turn 1 A: activate "Karn, Silver Golem" targeting "Darksteel Citadel"
+  run_to turn 1 end
+  assert graveyard A contains "Darksteel Citadel"
+}
+
+scenario "R45 300.2 Kataki: an artifact land has the upkeep cost too" {
+  battlefield A: "Kataki, War's Wage"
+  battlefield B: "Ancient Den", "Forest"
+  start turn 2 B
+  answer B: no
+  run_to turn 2 draw
+  assert graveyard B contains "Ancient Den"
+}
+
+scenario "R45 300.2 Commandeer can't take an artifact creature spell" {
+  battlefield A: "Foundry Inspector"
+  battlefield B: 7 "Island"
+  hand A: "Ornithopter"
+  hand B: "Commandeer"
+  turn 1 A: cast "Ornithopter"
+  illegal turn 1 precombat_main B: cast "Commandeer" targeting "Ornithopter"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "R45 300.2b Boggart Shenanigans: a kindred artifact with changeling is a Goblin put into the graveyard" {
+  battlefield A: "Boggart Shenanigans", "Firdoch Core", 2 "Mountain"
+  hand A: "Shatter"
+  turn 1 A: cast "Shatter" targeting "Firdoch Core"
+  turn 1 A: trigger "Boggart Shenanigans" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+scenario "R45 300.2b a kindred artifact animated: a creature of its types, pumped by their lord" {
+  battlefield A: "Elvish Archdruid", "Firdoch Core", 4 "Forest"
+  turn 1 A: activate "Firdoch Core"
+  turn 1 A: wait
+  turn 1 A: check is "Firdoch Core" kindred
+  turn 1 A: check pt "Firdoch Core" 5 5
+  run_to turn 2 upkeep
+  assert is not "Firdoch Core" creature
+  assert is "Firdoch Core" elf
+}
+
+scenario "R45 301.5c Cloak and Dagger under March of the Machines: a Rogue creature entering, it can't be attached to itself" {
+  battlefield A: "March of the Machines", 2 "Swamp"
+  hand A: "Cloak and Dagger"
+  # A kindred artifact creature, Rogue: its own ability triggers. "An Equipment can't equip itself."
+  turn 1 A: cast "Cloak and Dagger"
+  turn 1 A: accept "Cloak and Dagger"
+  run_to turn 1 end
+  assert pt "Cloak and Dagger" 2 2
+  assert has not "Cloak and Dagger" shroud
+}
+
+scenario "R45 301.2 Lithoform Engine: a copy of an Equipment spell becomes an unattached token" {
+  battlefield A: "Lithoform Engine", 6 "Mountain", "Grizzly Bears"
+  hand A: "Bonesplitter"
+  turn 1 A: cast "Bonesplitter"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Bonesplitter"
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 2
+}
+
+scenario "R45 301.1 Sigarda's Aid: an Equipment that is a Vehicle too has flash, another Vehicle hasn't" {
+  battlefield A: "Sigarda's Aid", 3 "Plains", "Grizzly Bears"
+  hand A: "Rover Blades", "Smuggler's Copter"
+  start turn 2 B
+  turn 2 upkeep A: check cannot_cast "Smuggler's Copter"
+  turn 2 upkeep A: cast "Rover Blades"
+  turn 2 upkeep A: trigger "Sigarda's Aid" targeting "Grizzly Bears"
+  run_to turn 2 draw
+  assert attached "Rover Blades" to "Grizzly Bears"
+  assert has "Grizzly Bears" double_strike
+}
+
+scenario "R45 301.5c Sigarda's Aid: the Equipment animated in response isn't attached" {
+  battlefield A: "Sigarda's Aid", "Karn, Silver Golem", 2 "Mountain", "Grizzly Bears"
+  hand A: "Darksteel Axe"
+  turn 1 A: cast "Darksteel Axe"
+  turn 1 A: trigger "Sigarda's Aid" targeting "Grizzly Bears"
+  turn 1 A: activate "Karn, Silver Golem" targeting "Darksteel Axe"
+  run_to turn 2 upkeep
+  assert tapped_count "Mountain" 2
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R45 301.3 Reckless Crew counts an Equipment Vehicle in both counts" {
+  battlefield A: 4 "Mountain", "Rover Blades"
+  hand A: "Reckless Crew"
+  answer A: no
+  # "the number of Vehicles you control plus the number of Equipment you control"
+  turn 1 A: cast "Reckless Crew"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Dwarf Berserker"
+}
+
+scenario "R45 301.3 Bearded Axe counts an Equipment Vehicle once" {
+  battlefield A: "Rover Blades", "Grizzly Bears", "Bearded Axe" on "Grizzly Bears"
+  # "for each Dwarf, Equipment, and/or Vehicle you control": the Axe and the Blades.
+  run_to turn 1 precombat_main
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R45 301.5c Armed and Armored: an Equipment Vehicle is a creature by then and can't be attached" {
+  battlefield A: "Depala, Pilot Exemplar", "Rover Blades", "Bonesplitter", 2 "Plains"
+  hand A: "Armed and Armored"
+  answer A: "Bonesplitter"
+  # Depala is a Dwarf: "Each Vehicle you control gets +1/+1 as long as it's a creature."
+  turn 1 A: cast "Armed and Armored"
+  run_to turn 1 end
+  assert attached "Bonesplitter" to "Depala, Pilot Exemplar"
+  assert has not "Depala, Pilot Exemplar" double_strike
+  assert pt "Rover Blades" 3 3
+}
+
+scenario "R45 301.5c Luxior makes The Aetherspark a creature: it comes off the creature it was attached to" {
+  battlefield A: "The Aetherspark", "Grizzly Bears", "Luxior, Giada's Gift", "Plains"
+  turn 1 A: activate "The Aetherspark" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check attached "The Aetherspark" to "Grizzly Bears"
+  turn 1 A: check counters "The Aetherspark" loyalty 5
+  turn 1 A: activate "Luxior, Giada's Gift" ability 1 targeting "The Aetherspark"
+  run_to turn 1 end
+  # An artifact creature Equipment, 0/0 with +1/+1 for each loyalty counter; no planeswalker.
+  assert attached "Luxior, Giada's Gift" to "The Aetherspark"
+  assert is "The Aetherspark" creature
+  assert is not "The Aetherspark" planeswalker
+  assert pt "The Aetherspark" 5 5
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R45 301.5c Necrotic Ooze has reconfigure but is no Equipment: nothing is attached and it stays a creature" {
+  battlefield A: "Necrotic Ooze", "Grizzly Bears", 2 "Mountain"
+  graveyard A: "Lizard Blades"
+  turn 1 A: activate "Necrotic Ooze" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert tapped_count "Mountain" 2
+  assert is "Necrotic Ooze" creature
+  assert pt "Necrotic Ooze" 4 3
+}
+
+scenario "R45 301.5c Cytoshape: a Bears that is Lizard Blades for the turn comes off when it is a Bears again" {
+  battlefield A: "Grizzly Bears", "Lizard Blades", "Hill Giant", "Forest", "Island", 3 "Mountain"
+  hand A: "Cytoshape"
+  answer A: "Lizard Blades"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Lizard Blades" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check has "Hill Giant" double_strike
+  run_to turn 2 upkeep
+  # No longer an Equipment: unattached, and with that a creature again (CR 702.151b).
+  assert has not "Hill Giant" double_strike
+  assert is "Grizzly Bears" creature
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R45 301.5c Mirrorweave on a crewed Vehicle: the others are uncrewed Vehicles, and their Equipment comes off" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", "Hill Giant", "Bonesplitter" on "Hill Giant", 4 "Plains"
+  hand A: "Mirrorweave"
+  # Ruling: "This effect can cause each other creature to stop being a creature."
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 3 "Smuggler's Copter"
+  turn 1 A: check is not newest A "Smuggler's Copter" creature
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "R45 301.7a Cytoshape on a crewed Vehicle: an artifact Bears, 2/2, then an uncrewed Vehicle again" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", "Forest", "Island", "Plains"
+  hand A: "Cytoshape"
+  answer A: "Grizzly Bears"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Grizzly Bears"
+  turn 1 A: check pt all "Grizzly Bears" 2 2
+  turn 1 A: check is oldest A "Grizzly Bears" artifact
+  turn 1 A: check is not oldest A "Grizzly Bears" vehicle
+  run_to turn 2 upkeep
+  assert battlefield A contains "Smuggler's Copter"
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R45 301.7 Captain's Hook on a crewed Vehicle: unattached as the turn ends, it destroys the Vehicle" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", "Captain's Hook", "Swamp"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Captain's Hook" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 5 3
+  run_to turn 2 upkeep
+  # "Whenever this Equipment becomes unattached from a permanent, destroy that permanent."
+  assert graveyard A contains "Smuggler's Copter"
+  assert battlefield A contains "Captain's Hook"
+}
+
+scenario "R45 301.5e Nim Deathmantle returns a Vehicle that died crewed: no creature, so the Deathmantle stays where it was" {
+  battlefield A: "Smuggler's Copter", "Hill Giant", "Nim Deathmantle" on "Hill Giant", "Grizzly Bears", 4 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand B: "Shatter"
+  # Ruling: "Nim Deathmantle can't equip it, so Nim Deathmantle remains attached to whatever it was already equipping".
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 begin_combat B: cast "Shatter" targeting "Smuggler's Copter"
+  run_to turn 1 end
+  assert tapped_count "Swamp" 4
+  assert battlefield A contains "Smuggler's Copter"
+  assert attached "Nim Deathmantle" to "Hill Giant"
+}
+
+scenario "R45 301.7 a crewed Vehicle dying is a creature dying, an uncrewed one isn't" {
+  battlefield A: "Smuggler's Copter", "Aethersphere Harvester", "Blood Artist", "Grizzly Bears"
+  battlefield B: 4 "Mountain"
+  hand B: 2 "Shatter"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Shatter" targeting "Aethersphere Harvester"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: check life A 20
+  turn 1 begin_combat B: cast "Shatter" targeting "Smuggler's Copter"
+  turn 1 begin_combat A: trigger "Blood Artist" targeting player B
+  run_to turn 1 end
+  assert life A 21
+  assert life B 19
+}
+
+scenario "R45 301.7a Fling: a crewed Vehicle is sacrificed for its power, an uncrewed one can't be" {
+  battlefield A: "Smuggler's Copter", "Aethersphere Harvester", "Ornithopter", "Grizzly Bears", 2 "Mountain"
+  hand A: "Fling"
+  illegal turn 1 A: cast "Fling" sacrificing "Smuggler's Copter" targeting player B
+  turn 1 begin_combat A: activate "Smuggler's Copter"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: cast "Fling" sacrificing "Smuggler's Copter" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R45 301.7b Cyberdrive Awakener: an uncrewed Vehicle is a 4/4, a crewed one keeps its size" {
+  battlefield A: "Smuggler's Copter", "Sleek Schooner", "Grizzly Bears", "Hill Giant", 6 "Island", "Darksteel Citadel"
+  hand A: "Cyberdrive Awakener"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Cyberdrive Awakener"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 3 3
+  turn 1 A: check pt "Sleek Schooner" 4 4
+  turn 1 A: check pt "Darksteel Citadel" 4 4
+  # Crewed afterwards it stays 4/4: crewing sets nothing.
+  turn 1 A: activate "Sleek Schooner"
+  turn 1 A: wait
+  turn 1 A: check pt "Sleek Schooner" 4 4
+  run_to turn 2 upkeep
+  assert is not "Darksteel Citadel" creature
+}
+
+scenario "R45 301.7b Tezzeret's emblem: a Vehicle becomes 0/0 with three counters, crewing doesn't restore it" {
+  battlefield A: "Tezzeret, Cruel Captain" with 7 loyalty, "Consulate Dreadnought", 2 "Hill Giant"
+  # Ruling: "its base power and toughness will be set to 0/0. Crewing that Vehicle will not restore its power and toughness."
+  turn 1 A: activate "Tezzeret, Cruel Captain" ability 3
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: check pt "Consulate Dreadnought" 3 3
+  turn 1 begin_combat A: activate "Consulate Dreadnought"
+  turn 1 postcombat_main A: check pt "Consulate Dreadnought" 3 3
+  turn 1 postcombat_main A: check tapped all "Hill Giant"
+  run_to turn 2 upkeep
+  assert pt "Consulate Dreadnought" 3 3
+  assert is "Consulate Dreadnought" vehicle
+}
+
+scenario "R45 301.7a a crewed Vehicle taken with Act of Treason attacks for its printed power and goes back" {
+  battlefield A: 3 "Mountain", "Ornithopter", "Grizzly Bears"
+  battlefield B: "Smuggler's Copter", "Hill Giant"
+  hand A: "Act of Treason"
+  turn 1 precombat_main B: activate "Smuggler's Copter"
+  turn 1 postcombat_main A: cast "Act of Treason" targeting "Smuggler's Copter"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check battlefield A contains "Smuggler's Copter"
+  turn 1 postcombat_main A: check pt "Smuggler's Copter" 3 3
+  run_to turn 2 upkeep
+  assert battlefield B contains "Smuggler's Copter"
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R45 301.7a Act of Treason can't target an uncrewed Vehicle" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Smuggler's Copter", "Ornithopter"
+  hand A: "Act of Treason"
+  illegal turn 1 A: cast "Act of Treason" targeting "Smuggler's Copter"
+  run_to turn 1 end
+  assert battlefield B contains "Smuggler's Copter"
+}
+
+scenario "R45 301.6 Garrison on a land creature: it stays when the land stops being a creature" {
+  battlefield A: 5 "Plains", "Mishra's Factory", "Darksteel Garrison"
+  turn 1 A: activate "Mishra's Factory"
+  turn 1 A: wait
+  turn 1 A: activate "Darksteel Garrison" targeting "Mishra's Factory"
+  run_to turn 2 upkeep
+  assert attached "Darksteel Garrison" to "Mishra's Factory"
+  assert has "Mishra's Factory" indestructible
+}
+
+scenario "R45 301.6 Mirage Mirror as a Garrison for a turn: the land it fortified isn't indestructible afterwards" {
+  battlefield A: 6 "Forest", 2 "Forest", "Dryad Arbor", "Darksteel Garrison", "Mirage Mirror"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  hand A: "Naturalize"
+  turn 1 A: activate "Mirage Mirror" targeting "Darksteel Garrison"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Darksteel Garrison"
+  turn 1 A: cast "Naturalize" targeting oldest A "Darksteel Garrison"
+  turn 1 A: wait
+  turn 1 A: activate "Darksteel Garrison" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check has "Dryad Arbor" indestructible
+  turn 2 B: cast "Stone Rain" targeting "Dryad Arbor"
+  run_to turn 2 end
+  assert battlefield A contains "Mirage Mirror"
+  assert graveyard A contains "Dryad Arbor"
+}
+
+scenario "R45 300.2 Teferi, Mage of Zhalfir: still no land play on the opponent's turn or after the turn's land" {
+  battlefield A: "Teferi, Mage of Zhalfir"
+  hand A: "Dryad Arbor", "Forest"
+  # Same ruling: "You can't play Dryad Arbor during another player's turn, and you can't play Dryad Arbor if you don't have any land plays remaining."
+  turn 1 A: play "Forest"
+  turn 1 begin_combat A: check cannot_play "Dryad Arbor"
+  turn 2 upkeep A: check cannot_play "Dryad Arbor"
+  turn 2 end A: check cannot_play "Dryad Arbor"
+  run_to turn 3 upkeep
+  assert hand A contains "Dryad Arbor"
+}
+
+scenario "R45 300.2 Dryad Arbor played this turn has summoning sickness as a creature; an artifact land hasn't" {
+  battlefield A: "Exploration"
+  hand A: "Dryad Arbor", "Great Furnace", "Shock", "Giant Growth"
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: check cannot_cast "Giant Growth"
+  turn 1 A: play "Great Furnace"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert untapped "Dryad Arbor"
+}
+
+scenario "R45 300.2 Cursed Totem stops the mana ability of a land that is a creature" {
+  battlefield A: "Cursed Totem", "Dryad Arbor"
+  hand A: "Giant Growth"
+  turn 1 A: check cannot_cast "Giant Growth"
+  run_to turn 1 end
+  assert untapped "Dryad Arbor"
+}
+
+scenario "R45 300.2 Open the Vaults returns an artifact land and an enchantment land" {
+  battlefield A: 6 "Plains"
+  hand A: "Open the Vaults"
+  graveyard A: "Ancient Den", "Forest", "Dryad Arbor"
+  graveyard B: "Darksteel Citadel", "Urza's Saga", "Ornithopter"
+  turn 1 A: cast "Open the Vaults"
+  run_to turn 1 end
+  assert battlefield A contains "Ancient Den"
+  assert battlefield B contains "Darksteel Citadel"
+  assert battlefield B contains "Urza's Saga"
+  assert battlefield B contains "Ornithopter"
+  assert graveyard A count 3
+}
+
+scenario "R45 300.2 Winding Way choosing creature finds a land creature" {
+  battlefield A: 2 "Forest"
+  hand A: "Winding Way"
+  library A: "Dryad Arbor", "Forest", "Grizzly Bears", "Shock", "Island"
+  turn 1 A: cast "Winding Way"
+  answer A: "creature"
+  run_to turn 1 end
+  assert hand A contains "Dryad Arbor"
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+}
+
+scenario "R45 300.2 Winding Way choosing land finds the same card" {
+  battlefield A: 2 "Forest"
+  hand A: "Winding Way"
+  library A: "Dryad Arbor", "Forest", "Grizzly Bears", "Shock", "Island"
+  turn 1 A: cast "Winding Way"
+  answer A: "land"
+  run_to turn 1 end
+  assert hand A contains "Dryad Arbor"
+  assert hand A contains "Forest"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R45 300.2 Thalia: an artifact creature spell isn't taxed, a kindred instant and an artifact are" {
+  battlefield A: "Thalia, Guardian of Thraben", 2 "Swamp"
+  hand A: "Nameless Inversion", "Steel Overseer", "Mind Stone"
+  turn 1 A: check cannot_cast "Nameless Inversion"
+  turn 1 A: check cannot_cast "Mind Stone"
+  turn 1 A: cast "Steel Overseer"
+  run_to turn 1 end
+  assert battlefield A contains "Steel Overseer"
+}
+
+scenario "R45 300.2 Aura of Silence taxes an artifact creature spell, and a spell that is both once" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Aura of Silence", "Enchanted Evening"
+  hand A: "Steel Overseer", "Foundry Inspector"
+  turn 1 A: check cannot_cast "Foundry Inspector"
+  turn 1 A: cast "Steel Overseer"
+  run_to turn 1 end
+  assert tapped_count "Plains" 4
+}
+
+scenario "R45 300.2b Cavern of Souls: a kindred instant of the type is no creature spell" {
+  battlefield A: 2 "Forest"
+  hand A: "Cavern of Souls", "Crib Swap", "Goblin Piker"
+  battlefield B: "Hill Giant"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Goblin
+  # {W} only from the Cavern: not for Crib Swap; {R} for Goblin Piker is.
+  turn 1 A: check cannot_cast "Crib Swap"
+  turn 1 A: check can_cast "Goblin Piker"
+  run_to turn 1 end
+}
+
+scenario "R45 300.2b Eldrazi Temple pays for a kindred Eldrazi sorcery" {
+  battlefield A: 5 "Wastes", "Eldrazi Temple"
+  battlefield B: "Grizzly Bears"
+  hand A: "All Is Dust"
+  turn 1 A: cast "All Is Dust"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R45 300.2b Goblin Matron finds a kindred Goblin sorcery card" {
+  battlefield A: 3 "Mountain"
+  hand A: "Goblin Matron"
+  library A: "Forest", "Fodder Launch", "Hill Giant"
+  turn 1 A: cast "Goblin Matron"
+  turn 1 A: choose "Fodder Launch"
+  run_to turn 1 end
+  assert hand A contains "Fodder Launch"
+}
+
+scenario "R45 300.2 Reanimate puts Dryad Arbor onto the battlefield as a creature card, for no life" {
+  battlefield A: "Swamp"
+  graveyard B: "Dryad Arbor", "Ornithopter"
+  hand A: "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Dryad Arbor"
+  run_to turn 1 end
+  assert battlefield A contains "Dryad Arbor"
+  assert life A 20
+}
+
+# ---- 301.5e ----
+
+scenario "R45 301.5e Danitha turned into a Food in response: the Equipment can't equip her and enters unattached" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  battlefield B: 3 "Island"
+  hand A: "Danitha, Benalia's Hope"
+  hand B: "Sugar Coat"
+  graveyard A: "Darksteel Axe"
+  # Ruling: "or that Equipment can't legally be attached to Danitha, that Equipment will enter the battlefield unattached."
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 precombat_main B: cast "Sugar Coat" targeting "Danitha, Benalia's Hope" in response to trigger "Danitha, Benalia's Hope"
+  turn 1 A: choose "Darksteel Axe"
+  run_to turn 1 end
+  assert is "Danitha, Benalia's Hope" food
+  assert battlefield A contains "Darksteel Axe"
+}
+
+scenario "R45 301.5e Danitha blinked in response: the first trigger's Equipment isn't attached to the new Danitha" {
+  battlefield A: 6 "Plains"
+  hand A: "Danitha, Benalia's Hope", "Cloudshift"
+  graveyard A: "Darksteel Axe", "Bonesplitter"
+  # The new object's own trigger resolves first and attaches the Axe; the old one is undefined for the Bonesplitter (CR 400.7).
+  turn 1 A: cast "Danitha, Benalia's Hope"
+  turn 1 A: cast "Cloudshift" targeting "Danitha, Benalia's Hope" in response to trigger "Danitha, Benalia's Hope"
+  answer A: "Darksteel Axe"
+  answer A: "Bonesplitter"
+  run_to turn 1 end
+  assert battlefield A contains "Darksteel Axe"
+  assert battlefield A contains "Bonesplitter"
+  assert attached "Darksteel Axe" to "Danitha, Benalia's Hope"
+  assert power "Danitha, Benalia's Hope" 6
+}
+
+scenario "R45 301.5e Clone of Danitha: the Equipment goes on the Clone" {
+  battlefield A: 4 "Island", "Danitha, Benalia's Hope"
+  hand A: "Clone"
+  graveyard A: "Darksteel Axe"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Danitha, Benalia's Hope"
+  turn 1 A: keep newest "Danitha, Benalia's Hope"
+  turn 1 A: choose "Darksteel Axe"
+  run_to turn 1 end
+  assert attached "Darksteel Axe" to "Danitha, Benalia's Hope"
+  assert graveyard A contains "Danitha, Benalia's Hope"
+}
+
+scenario "R45 301.5c living weapon under March of the Machines: the Husk is a creature, the Germ dies" {
+  battlefield A: "March of the Machines", "Swamp"
+  hand A: "Flayer Husk"
+  turn 1 A: cast "Flayer Husk"
+  run_to turn 1 end
+  assert pt "Flayer Husk" 1 1
+  assert battlefield A lacks "Phyrexian Germ"
+}
+
+scenario "R45 301.5c Neurok Transmuter in response to reconfigure: no Equipment as it resolves, nothing is attached" {
+  battlefield A: 3 "Island", "Neurok Transmuter", "Lizard Blades", "Grizzly Bears"
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Lizard Blades"
+  run_to turn 1 end
+  assert tapped_count "Island" 3
+  assert has not "Grizzly Bears" double_strike
+  assert is "Lizard Blades" creature
+}
+
+scenario "R45 301.5c crewed Rover Blades can't equip itself" {
+  battlefield A: "Rover Blades", "Grizzly Bears", 4 "Plains"
+  turn 1 A: activate "Rover Blades" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Rover Blades" ability 1 targeting "Rover Blades"
+  run_to turn 1 end
+  assert tapped_count "Plains" 4
+  assert is "Rover Blades" creature
+}
+
+scenario "R45 301.5 Sword of the Meek: the 1/1 gone in response, the Equipment returns unattached" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Raging Goblin"
+  hand B: "Shock"
+  graveyard A: "Sword of the Meek"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 precombat_main B: cast "Shock" targeting "Raging Goblin" in response to trigger "Sword of the Meek"
+  run_to turn 1 end
+  assert battlefield A contains "Sword of the Meek"
+  assert graveyard A contains "Raging Goblin"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R45 301.7b Tezzeret's emblem: a Vehicle crewed in response is already a creature and keeps its size" {
+  battlefield A: "Tezzeret, Cruel Captain" with 7 loyalty, "Consulate Dreadnought", 2 "Hill Giant"
+  # "If it's not a creature, it becomes a 0/0 Robot artifact creature."
+  turn 1 A: activate "Tezzeret, Cruel Captain" ability 3
+  turn 1 begin_combat A: activate "Consulate Dreadnought"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: check pt "Consulate Dreadnought" 10 14
+  run_to turn 2 upkeep
+  assert is not "Consulate Dreadnought" creature
+}
+
+scenario "R45 300.1 Stenn: kindred is a card type that can be chosen, and Crib Swap costs {1} less" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Stenn, Paranoid Partisan", "Crib Swap", "Island"
+  # "choose a card type other than creature or land"; CR 300.1 lists kindred.
+  turn 1 A: play "Island"
+  turn 1 A: cast "Stenn, Paranoid Partisan"
+  turn 1 A: choose kindred
+  turn 1 A: wait
+  turn 3 A: cast "Crib Swap" targeting "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: check tapped_count "Plains" 2
+  run_to turn 3 end
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R45 300.2b Stenn choosing instant reduces a kindred instant" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Stenn, Paranoid Partisan", "Crib Swap", "Island"
+  turn 1 A: play "Island"
+  turn 1 A: cast "Stenn, Paranoid Partisan"
+  turn 1 A: choose instant
+  turn 1 A: wait
+  turn 3 A: cast "Crib Swap" targeting "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: check tapped_count "Plains" 2
+  run_to turn 3 end
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R45 300.1 Blood Oath naming kindred: a card of two types counts once" {
+  battlefield A: 4 "Mountain"
+  hand A: "Blood Oath"
+  hand B: "Nameless Inversion", "Firdoch Core", "Shock", "Ornithopter"
+  turn 1 A: cast "Blood Oath" targeting player B
+  turn 1 A: choose kindred
+  run_to turn 1 end
+  assert life B 14
+}
+
+scenario "R45 300.2 Blood Oath naming artifact counts the artifact creature, artifact land and kindred artifact cards" {
+  battlefield A: 4 "Mountain"
+  hand A: "Blood Oath"
+  hand B: "Darksteel Citadel", "Firdoch Core", "Shock", "Ornithopter"
+  turn 1 A: cast "Blood Oath" targeting player B
+  turn 1 A: choose artifact
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "R45 300.2 World Queller naming artifact: an artifact land or an artifact creature may be the sacrifice" {
+  battlefield A: "World Queller", "Darksteel Citadel"
+  battlefield B: "Ornithopter", "Forest", "Grizzly Bears"
+  start turn 3 A
+  turn 3 upkeep A: choose artifact
+  run_to turn 3 draw
+  assert graveyard A contains "Darksteel Citadel"
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R45 300.1 World Queller naming kindred: only a kindred permanent goes" {
+  battlefield A: "World Queller", "Forest"
+  battlefield B: "Firdoch Core", "Mind Stone", "Grizzly Bears"
+  start turn 3 A
+  turn 3 upkeep A: choose kindred
+  run_to turn 3 draw
+  assert graveyard B contains "Firdoch Core"
+  assert graveyard B count 1
+  assert graveyard A count 0
+}
+
+scenario "R45 300.2 Creeping Renaissance naming land returns lands of every other type too" {
+  battlefield A: 5 "Forest"
+  hand A: "Creeping Renaissance"
+  graveyard A: "Darksteel Citadel", "Dryad Arbor", "Urza's Saga", "Island", "Ornithopter"
+  turn 1 A: cast "Creeping Renaissance"
+  turn 1 A: choose land
+  run_to turn 1 end
+  assert hand A count 4
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "R45 300.2b Creeping Renaissance: kindred isn't a permanent type" {
+  battlefield A: 5 "Forest"
+  hand A: "Creeping Renaissance"
+  graveyard A: "Firdoch Core", "Nameless Inversion"
+  # CR 110.4: "There are six permanent types: artifact, battle, creature, enchantment, land, and planeswalker."
+  turn 1 A: cast "Creeping Renaissance"
+  illegal turn 1 A: choose kindred
+  run_to turn 1 end
+}
+
+scenario "R45 301.5c Serra's Emissary naming artifact: Equipment can't stay on your creatures" {
+  battlefield A: 7 "Plains", "Grizzly Bears", "Darksteel Axe" on "Grizzly Bears"
+  hand A: "Serra's Emissary"
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose artifact
+  run_to turn 1 end
+  assert battlefield A contains "Darksteel Axe"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R45 300.2 Serra's Emissary naming artifact: a crewed Vehicle and an artifact creature can't damage you" {
+  battlefield A: 7 "Plains"
+  battlefield B: "Smuggler's Copter", "Memnite", "Grizzly Bears", "Hill Giant"
+  hand A: "Serra's Emissary"
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose artifact
+  turn 2 B: activate "Smuggler's Copter"
+  turn 2 B: choose "Grizzly Bears"
+  turn 2 B: attack "Smuggler's Copter", "Memnite", "Hill Giant"
+  run_to turn 2 end
+  assert life A 17
+}
+
+scenario "R45 300.2 Muldrotha: an artifact creature card is cast as one of its types, a second as the other, a third not at all" {
+  battlefield A: "Muldrotha, the Gravetide"
+  graveyard A: "Ornithopter", "Memnite", "Phyrexian Walker", "Mox Opal"
+  turn 1 A: cast "Ornithopter" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Memnite" from graveyard
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Phyrexian Walker"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Memnite"
+  assert graveyard A contains "Phyrexian Walker"
+}
+
+scenario "R45 301.7b Humility: a crewed Vehicle is a 1/1 without abilities" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears"
+  battlefield B: "Humility"
+  # Crewing sets no power and toughness, so Humility's 1/1 is the last word (CR 613.4b).
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 1 1
+  turn 1 A: check has not "Smuggler's Copter" flying
+  run_to turn 2 upkeep
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R45 301.5b Ardenn aiming at an uncrewed Vehicle: the Equipment doesn't move" {
+  battlefield A: "Ardenn, Intrepid Archaeologist", "Smuggler's Copter", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  # "attach any number of Auras and Equipment you control to target permanent or player"; CR 301.5b, last sentence.
+  turn 1 begin_combat A: trigger "Ardenn, Intrepid Archaeologist" targeting "Smuggler's Copter"
+  turn 1 begin_combat A: choose "Bonesplitter"
+  run_to turn 1 end
+  assert attached "Bonesplitter" to "Grizzly Bears"
+}
+
+scenario "R45 301.6 Ardenn moves Auras and Equipment, not a Fortification" {
+  battlefield A: "Ardenn, Intrepid Archaeologist", "Dryad Arbor", "Darksteel Garrison", "Bonesplitter"
+  turn 1 begin_combat A: trigger "Ardenn, Intrepid Archaeologist" targeting "Dryad Arbor"
+  answer A: "Bonesplitter"
+  run_to turn 1 end
+  assert attached "Bonesplitter" to "Dryad Arbor"
+  assert has not "Dryad Arbor" indestructible
+}
+
+scenario "R45 301.3 a changeling artifact is every creature type and no Equipment, Vehicle or Food" {
+  battlefield A: "Firdoch Core"
+  run_to turn 1 precombat_main
+  assert is "Firdoch Core" goblin
+  assert is "Firdoch Core" golem
+  assert is not "Firdoch Core" equipment
+  assert is not "Firdoch Core" vehicle
+  assert is not "Firdoch Core" food
+}
+
+scenario "R45 301.3 an artifact type isn't offered as a creature type" {
+  battlefield A: 3 "Mountain"
+  hand A: "Urza's Incubator"
+  turn 1 A: cast "Urza's Incubator"
+  illegal turn 1 A: choose Vehicle
+  run_to turn 1 end
+  assert battlefield A contains "Urza's Incubator"
+}
+
+scenario "R45 301.5d the Equipment's controller gets the trigger of an opponent's equipped creature" {
+  battlefield A: "Bloodforged Battle-Axe", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Magnetic Theft"
+  # "Whenever equipped creature deals combat damage to a player, create a token that's a copy of this Equipment."
+  turn 1 A: cast "Magnetic Theft" targeting "Bloodforged Battle-Axe", "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+  assert life A 15
+  assert battlefield A contains 2 "Bloodforged Battle-Axe"
+  assert battlefield B lacks "Bloodforged Battle-Axe"
+}
+
+scenario "R45 301.5c Imprisoned in the Moon on a reconfigure creature: a land, no Equipment" {
+  battlefield A: 3 "Island", "Lizard Blades", "Grizzly Bears", "Mountain"
+  hand A: "Imprisoned in the Moon", "Magnetic Theft"
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Lizard Blades"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Magnetic Theft" targeting "Lizard Blades", "Grizzly Bears"
+  run_to turn 1 end
+  assert is "Lizard Blades" land
+  assert is not "Lizard Blades" artifact
+  assert is not "Lizard Blades" equipment
+}
+
+scenario "R45 301.7b Urza, Prince of Kroog copies a Vehicle as a 1/1 Soldier creature: crewing it changes nothing" {
+  battlefield A: "Urza, Prince of Kroog", "Smuggler's Copter", "Grizzly Bears", 8 "Mountain"
+  hand A: "Shatter"
+  turn 1 A: activate "Urza, Prince of Kroog" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  # 1/1 by the copy effect, +2/+2 as an artifact creature.
+  turn 1 A: check pt newest A "Smuggler's Copter" 3 3
+  turn 1 A: check is not oldest A "Smuggler's Copter" creature
+  turn 1 A: cast "Shatter" targeting oldest A "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Smuggler's Copter" 3 3
+  run_to turn 2 upkeep
+  assert is "Smuggler's Copter" creature
+  assert is "Smuggler's Copter" vehicle
+  assert is "Smuggler's Copter" soldier
+}
+
+scenario "R45 301.7b a Vehicle that Luxior leaves stops being a creature, and its other Equipment comes off" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", "Luxior, Giada's Gift", "Bonesplitter", 4 "Plains"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Luxior, Giada's Gift" ability 2 targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Bonesplitter" targeting "Smuggler's Copter"
+  turn 2 upkeep B: check pt "Smuggler's Copter" 5 3
+  turn 2 B: cast "Naturalize" targeting "Luxior, Giada's Gift"
+  run_to turn 2 end
+  assert is not "Smuggler's Copter" creature
+  assert battlefield A contains "Bonesplitter"
+  # Crewed again on turn 3 it has its printed size: the Bonesplitter came off.
+  turn 3 A: activate "Smuggler's Copter"
+  turn 3 A: wait
+  turn 3 A: check pt "Smuggler's Copter" 3 3
+  run_to turn 3 end
+}
+
+scenario "R45 301.3 Vraska makes a crewed Vehicle a Treasure for good: no creature, no Vehicle" {
+  battlefield A: "Vraska, Betrayal's Sting"
+  battlefield B: "Smuggler's Copter", "Hill Giant"
+  # "Target creature becomes a Treasure artifact ... and loses all other card types and abilities."
+  turn 1 upkeep B: activate "Smuggler's Copter"
+  turn 1 A: activate "Vraska, Betrayal's Sting" ability 2 targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is not "Smuggler's Copter" creature
+  run_to turn 2 precombat_main
+  assert is "Smuggler's Copter" treasure
+  assert is not "Smuggler's Copter" vehicle
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R45 301.3 Vraska, the Silencer returns an Equipment creature as a Treasure that is no Equipment" {
+  battlefield A: "Vraska, the Silencer", 2 "Mountain", "Grizzly Bears", "Swamp"
+  battlefield B: "Lizard Blades"
+  hand A: "Shock", "Magnetic Theft"
+  turn 1 A: cast "Shock" targeting "Lizard Blades"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Lizard Blades"
+  turn 1 A: check is "Lizard Blades" treasure
+  turn 1 A: check is not "Lizard Blades" equipment
+  turn 1 A: check is not "Lizard Blades" creature
+  run_to turn 1 end
+}
+
+scenario "R45 301.5 Copy Artifact as an Equipment: an enchantment too, and it equips" {
+  battlefield A: 3 "Island", "Bonesplitter", "Grizzly Bears", "Hill Giant"
+  hand A: "Copy Artifact"
+  battlefield B: "Eidolon of Blossoms"
+  turn 1 A: cast "Copy Artifact"
+  turn 1 A: copy "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: check is newest A "Bonesplitter" enchantment
+  turn 1 A: check is newest A "Bonesplitter" equipment
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  run_to turn 1 end
+  assert pt "Hill Giant" 5 3
+}
+
+scenario "R45 301.5d Bonesplitter's controller moves it off the opponent's creature onto their own" {
+  battlefield A: "Bonesplitter", 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Magnetic Theft"
+  turn 1 A: cast "Magnetic Theft" targeting "Bonesplitter", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check pt "Hill Giant" 5 3
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Hill Giant" 3 3
+  assert pt "Grizzly Bears" 4 2
+}

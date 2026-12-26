@@ -1,0 +1,1168 @@
+# R40: CR 200 General, 201 Name, 202 Mana Cost and Color.
+
+# CR 202.3b, third example.
+scenario "R40 202.3b Example: Insectile Aberration made a copy of Ravager of the Fells: mana value 0" {
+  battlefield A: 6 "Swamp", 3 "Island", 3 "Forest", "Insectile Aberration"
+  battlefield B: "Ravager of the Fells"
+  hand A: "Cytoshape", "Reckoner's Bargain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Insectile Aberration"
+  turn 1 A: choose "Ravager of the Fells"
+  turn 1 A: wait
+  turn 1 A: check pt A "Ravager of the Fells" 4 4
+  turn 1 A: cast "Reckoner's Bargain" sacrificing "Ravager of the Fells"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life A 20
+}
+
+scenario "R40 202.3b a token copy of Ravager of the Fells is double-faced and has its front face's mana value 4 (707.8a)" {
+  battlefield A: 6 "Swamp", 6 "Island"
+  battlefield B: "Ravager of the Fells"
+  hand A: "Stolen Identity", "Reckoner's Bargain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stolen Identity" targeting "Ravager of the Fells"
+  turn 1 A: wait
+  turn 1 A: cast "Reckoner's Bargain" sacrificing "Ravager of the Fells"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life A 24
+}
+
+scenario "R40 202.3c Clone of Chittering Host: mana value 0, Eliminate can take it" {
+  battlefield A: 4 "Island", "Graf Rats", "Midnight Scavengers"
+  battlefield B: 2 "Swamp"
+  hand A: "Clone"
+  hand B: "Eliminate"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: cast "Clone"
+  turn 1 postcombat_main A: copy "Chittering Host"
+  turn 1 end B: cast "Eliminate" targeting newest "Chittering Host"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Clone"
+  assert battlefield A contains 1 "Chittering Host"
+}
+
+# CR 202.3a, 702.128a: the embalmed token has no mana cost, so its mana value is 0 and the Skulk isn't protected from it.
+scenario "R40 202.3a an embalmed Aven Initiate (no mana cost) can block Mistmeadow Skulk" {
+  battlefield A: 7 "Island"
+  graveyard A: "Aven Initiate"
+  battlefield B: "Mistmeadow Skulk"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aven Initiate"
+  turn 2 B: attack "Mistmeadow Skulk"
+  turn 2 A: block "Mistmeadow Skulk" with "Aven Initiate"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Mistmeadow Skulk"
+}
+
+scenario "R40 201.2 Runed Halo on Hill Giant doesn't stop Impossible Man copying one" {
+  battlefield A: 3 "Island", "Hill Giant", "Impossible Man"
+  battlefield B: 2 "Plains"
+  hand B: "Runed Halo"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Runed Halo"
+  turn 2 B: choose "Hill Giant"
+  turn 3 A: activate "Impossible Man" targeting "Hill Giant"
+  turn 3 A: attack "Impossible Man", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "R40 201.2 Runed Halo on Impossible Man stops him whatever he copies" {
+  battlefield A: 3 "Island", "Hill Giant", "Impossible Man"
+  battlefield B: 2 "Plains"
+  hand B: "Runed Halo"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Runed Halo"
+  turn 2 B: choose "Impossible Man"
+  turn 3 A: activate "Impossible Man" targeting "Hill Giant"
+  turn 3 A: attack "Impossible Man", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "R40 201.2 Reflector Mage on Sakashima copying Hill Giant bans Sakashima, not Hill Giant" {
+  battlefield A: 4 "Island", 4 "Mountain", "Hill Giant"
+  hand A: "Sakashima the Impostor", "Hill Giant"
+  battlefield B: 2 "Island", "Plains"
+  hand B: "Reflector Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Hill Giant"
+  turn 2 B: cast "Reflector Mage"
+  turn 2 B: trigger "Reflector Mage" targeting "Sakashima the Impostor"
+  turn 3 A: check cannot_cast "Sakashima the Impostor"
+  turn 3 A: check can_cast "Hill Giant"
+  run_to turn 3 postcombat_main
+}
+
+scenario "R40 201.2 Awakened Amalgam: Impossible Man copying a Forest is a land with a name of its own" {
+  battlefield A: 3 "Island", "Forest", "Impossible Man", "Awakened Amalgam"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Awakened Amalgam" 2 2
+  turn 1 A: activate "Impossible Man" targeting "Forest"
+  turn 1 A: wait
+  turn 1 A: check is "Impossible Man" land
+  turn 1 A: check pt "Awakened Amalgam" 3 3
+  run_to turn 1 postcombat_main
+}
+
+# CR 201.2, 707.9b: Impossible Man keeps his name whatever he copies.
+scenario "R40 201.2 Winnow: Impossible Man copying Hill Giant doesn't share its name, so neither can be winnowed" {
+  battlefield A: 3 "Island", 2 "Plains", "Hill Giant", "Impossible Man"
+  hand A: "Winnow"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Winnow" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand A contains "Forest"
+}
+
+scenario "R40 201.2 Izzet Staticaster on Hill Giant doesn't hit Impossible Man copying one" {
+  battlefield A: 3 "Island", "Hill Giant", "Impossible Man"
+  battlefield B: "Izzet Staticaster"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Hill Giant"
+  turn 1 end B: activate "Izzet Staticaster" targeting "Hill Giant"
+  run_to turn 1 cleanup
+  assert damage "Impossible Man" 0
+}
+
+scenario "R40 201.2 Pack Hunt on Impossible Man copying Hill Giant finds cards named Impossible Man" {
+  battlefield A: 3 "Island", 4 "Forest", "Hill Giant", "Impossible Man"
+  hand A: "Pack Hunt"
+  library A: "Hill Giant", "Impossible Man", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Pack Hunt" targeting "Impossible Man"
+  turn 1 A: choose "Impossible Man"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Impossible Man"
+  assert hand A lacks "Hill Giant"
+}
+
+scenario "R40 201.2 Mimeofacture on Impossible Man copying Hill Giant finds a card named Impossible Man" {
+  battlefield B: 3 "Island", "Hill Giant", "Impossible Man"
+  battlefield A: 4 "Island"
+  hand A: "Mimeofacture"
+  library B: "Hill Giant", "Impossible Man", "Forest"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Impossible Man" targeting "Hill Giant"
+  turn 1 A: cast "Mimeofacture" targeting "Impossible Man"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Impossible Man"
+  assert library B contains "Hill Giant"
+}
+
+scenario "R40 201.2 Mitotic Manipulation: Hill Giant on the battlefield only as Impossible Man, no card may be put" {
+  battlefield A: 6 "Island", "Impossible Man"
+  battlefield B: "Hill Giant", "Swamp"
+  hand A: "Mitotic Manipulation"
+  hand B: "Vendetta"
+  library A: "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting B "Hill Giant"
+  turn 1 A: wait
+  turn 1 B: cast "Vendetta" targeting B "Hill Giant" in response to "Mitotic Manipulation"
+  turn 1 A: cast "Mitotic Manipulation"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "R40 201.2 Gideon's Intervention naming Hill Giant: Impossible Man copying one deals his damage" {
+  battlefield A: 3 "Island", "Hill Giant", "Impossible Man"
+  battlefield B: 4 "Plains"
+  hand B: "Gideon's Intervention"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Gideon's Intervention"
+  turn 2 B: choose "Hill Giant"
+  turn 3 A: activate "Impossible Man" targeting "Hill Giant"
+  turn 3 A: attack "Impossible Man", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "R40 201.2 Gideon's Intervention naming Impossible Man: his damage is prevented while he is a Hill Giant" {
+  battlefield A: 3 "Island", "Hill Giant", "Impossible Man"
+  battlefield B: 4 "Plains"
+  hand B: "Gideon's Intervention"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Gideon's Intervention"
+  turn 2 B: choose "Impossible Man"
+  turn 3 A: activate "Impossible Man" targeting "Hill Giant"
+  turn 3 A: attack "Impossible Man"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "R40 201.2 Strata Scythe with a Forest exiled: Impossible Man copying a Forest isn't named Forest" {
+  battlefield A: 6 "Island", 2 "Forest", "Impossible Man", "Grizzly Bears"
+  hand A: "Strata Scythe"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strata Scythe"
+  turn 1 A: choose "Forest"
+  turn 3 A: activate "Strata Scythe" targeting "Grizzly Bears"
+  turn 3 A: wait
+  turn 3 A: activate "Impossible Man" targeting any "Forest"
+  turn 3 A: wait
+  turn 3 A: check is "Impossible Man" forest
+  turn 3 A: check pt "Grizzly Bears" 4 4
+  run_to turn 3 postcombat_main
+}
+
+scenario "R40 201.2 Extraplanar Lens with a Forest exiled: a Vesuva copying a Forest is named Forest" {
+  battlefield A: 3 "Island", "Forest"
+  battlefield B: "Forest"
+  hand A: "Extraplanar Lens", "Vesuva", "Garruk's Companion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Extraplanar Lens"
+  turn 1 A: trigger "Extraplanar Lens" targeting A "Forest"
+  turn 1 A: wait
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Forest"
+  turn 3 A: cast "Garruk's Companion"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Garruk's Companion"
+}
+
+scenario "R40 201.2 Verdant Succession: a green creature named Legitimate Businessperson dies, no Bears are found" {
+  battlefield A: "Island", 3 "Swamp", "Verdant Succession", "Grizzly Bears"
+  hand A: "Witness Protection", "Murder"
+  library A: "Grizzly Bears", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Legitimate Businessperson"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "R40 201.2 Runed Halo naming Hill Giant: one named Legitimate Businessperson deals its damage" {
+  battlefield A: "Island", 2 "Plains"
+  battlefield B: 2 "Hill Giant"
+  hand A: "Runed Halo", "Witness Protection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Witness Protection" targeting any "Hill Giant"
+  turn 2 B: attack "Hill Giant", "Legitimate Businessperson"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "R40 201.2 Mirror Box: Sakashima copying Hill Giant gives and gets nothing for the name" {
+  battlefield A: 4 "Island", "Hill Giant", "Mirror Box"
+  hand A: "Sakashima the Impostor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+  # legendary: +1/+1
+  assert pt "Sakashima the Impostor" 4 4
+}
+
+scenario "R40 201.2c Light-Paws: an Aura with a different name than each Aura you control" {
+  battlefield A: "Plains", "Light-Paws, Emperor's Voice"
+  hand A: "Holy Strength"
+  library A: "Holy Strength", "Pacifism", "Unholy Strength", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Holy Strength" targeting "Light-Paws, Emperor's Voice"
+  illegal turn 1 A: choose "Holy Strength"
+  turn 1 A: choose "Unholy Strength"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Unholy Strength"
+}
+
+scenario "R40 202.3b Disdainful Stroke counters Ghastly Mimicry cast disturbed" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  graveyard A: "Mirrorhall Mimic"
+  battlefield B: 2 "Island"
+  hand B: "Disdainful Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirrorhall Mimic" disturbed targeting "Grizzly Bears"
+  turn 1 B: cast "Disdainful Stroke" targeting "Ghastly Mimicry"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Ghastly Mimicry"
+}
+
+# CR 201.4: "A player may not choose the name of a token unless it's also the name of a card."
+scenario "R40 201.4 Runed Halo: a Soldier token's name can't be chosen" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Soldier"
+  hand A: "Runed Halo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  illegal turn 1 A: choose "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Runed Halo"
+}
+
+scenario "R40 201.4 Predict: Treasure is no card's name" {
+  battlefield A: 2 "Island"
+  hand A: "Predict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predict" targeting player B
+  illegal turn 1 A: choose "Treasure"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 1
+}
+
+# CR 201.4: a token copy of a card has that card's name, which can be chosen; the token isn't found by the search but is
+# a source with the name.
+scenario "R40 201.4 Runed Halo naming Hill Giant stops a token copy of one" {
+  battlefield A: 2 "Plains"
+  battlefield B: 3 "Island", "Hill Giant"
+  hand A: "Runed Halo"
+  hand B: "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Runed Halo"
+  turn 1 A: choose "Hill Giant"
+  turn 2 B: cast "Quasiduplicate" targeting "Hill Giant"
+  turn 4 B: attack "Hill Giant", "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains 2 "Hill Giant"
+  assert life A 20
+}
+
+# CR 201.4a Example (Dispossess): not Island, even if an Island has been turned into an artifact.
+scenario "R40 201.4a Example: Dispossess can't name Island though one is an artifact now" {
+  battlefield A: 3 "Swamp", "Liquimetal Coating"
+  battlefield B: "Island"
+  hand A: "Dispossess"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Island"
+  turn 1 A: wait
+  turn 1 A: check is "Island" artifact
+  turn 1 A: cast "Dispossess" targeting player B
+  illegal turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dispossess"
+}
+
+scenario "R40 201.4a Infinite Obliteration can name Dryad Arbor, a land creature" {
+  battlefield A: 3 "Swamp"
+  hand A: "Infinite Obliteration"
+  hand B: "Dryad Arbor", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Obliteration" targeting player B
+  turn 1 A: choose "Dryad Arbor"
+  turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Dryad Arbor"
+}
+
+scenario "R40 201.4a Cabal Therapy can't name Dryad Arbor, a land" {
+  battlefield A: "Swamp"
+  hand A: "Cabal Therapy"
+  hand B: "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cabal Therapy" targeting player B
+  illegal turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Dryad Arbor"
+}
+
+scenario "R40 201.4a Necromentia can't name Snow-Covered Forest, a basic land card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Necromentia"
+  hand B: "Snow-Covered Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Necromentia" targeting player B
+  illegal turn 1 A: choose "Snow-Covered Forest"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Snow-Covered Forest"
+}
+
+# CR 201.4c, 710.1c: a flip card's alternative name may be chosen; it is the name of the flipped permanent only.
+scenario "R40 201.4c Meddling Mage naming Tomoya the Revealer: Jushi Apprentice may be cast" {
+  battlefield A: "Plains", "Island"
+  battlefield B: 2 "Island"
+  hand A: "Meddling Mage"
+  hand B: "Jushi Apprentice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meddling Mage"
+  turn 1 A: choose "Tomoya the Revealer"
+  turn 2 B: cast "Jushi Apprentice"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Jushi Apprentice"
+}
+
+scenario "R40 201.4c Pithing Needle naming Tomoya the Revealer stops the flipped permanent" {
+  battlefield A: "Plains"
+  battlefield B: 5 "Island", "Tomoya the Revealer"
+  hand A: "Pithing Needle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Tomoya the Revealer"
+  turn 2 B: check cannot_activate "Tomoya the Revealer"
+  run_to turn 2 postcombat_main
+}
+
+scenario "R40 201.4c Pithing Needle naming Jushi Apprentice doesn't stop Tomoya, the flipped one" {
+  battlefield A: "Plains"
+  battlefield B: 5 "Island", "Tomoya the Revealer"
+  hand A: "Pithing Needle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Jushi Apprentice"
+  turn 2 B: check can_activate "Tomoya the Revealer"
+  run_to turn 2 postcombat_main
+}
+
+scenario "R40 201.4c Infinite Obliteration may name Nighteyes the Desecrator, and finds no Nezumi Graverobber" {
+  battlefield A: 3 "Swamp"
+  hand A: "Infinite Obliteration"
+  hand B: "Nezumi Graverobber"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Obliteration" targeting player B
+  turn 1 A: choose "Nighteyes the Desecrator"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Nezumi Graverobber"
+}
+
+# CR 201.4d: the back face's name may be chosen, judged by the back face's characteristics only.
+scenario "R40 201.4d Infinite Obliteration names Insectile Aberration, a creature back; a Delver in hand hasn't that name" {
+  battlefield A: 3 "Swamp"
+  hand A: "Infinite Obliteration"
+  hand B: "Delver of Secrets"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Obliteration" targeting player B
+  turn 1 A: choose "Insectile Aberration"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Delver of Secrets"
+}
+
+scenario "R40 201.4d Dispossess may name Valkmira, Protector's Shield, an artifact back" {
+  battlefield A: 3 "Swamp"
+  hand A: "Dispossess"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dispossess" targeting player B
+  turn 1 A: choose "Valkmira, Protector's Shield"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dispossess"
+}
+
+scenario "R40 201.4d Dispossess can't name Reidane, God of the Worthy, whose back alone is an artifact" {
+  battlefield A: 3 "Swamp"
+  hand A: "Dispossess"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dispossess" targeting player B
+  illegal turn 1 A: choose "Reidane, God of the Worthy"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dispossess"
+}
+
+scenario "R40 201.4d Alpine Moon may name Itlimoc, Cradle of the Sun, a nonbasic land back" {
+  battlefield A: "Mountain"
+  battlefield B: "Itlimoc, Cradle of the Sun", 3 "Grizzly Bears"
+  hand A: "Alpine Moon"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  turn 1 A: choose "Itlimoc, Cradle of the Sun"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "R40 201.4d Alpine Moon can't name Growing Rites of Itlimoc, an enchantment front" {
+  battlefield A: "Mountain"
+  hand A: "Alpine Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  illegal turn 1 A: choose "Growing Rites of Itlimoc"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R40 201.4d Meddling Mage can't name Itlimoc, Cradle of the Sun, a land back" {
+  battlefield A: "Plains", "Island"
+  hand A: "Meddling Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meddling Mage"
+  illegal turn 1 A: choose "Itlimoc, Cradle of the Sun"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R40 201.4d Pithing Needle naming Arlinn, Embraced by the Moon leaves Arlinn Kord alone" {
+  battlefield A: "Plains"
+  battlefield B: "Arlinn Kord"
+  hand A: "Pithing Needle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Arlinn, Embraced by the Moon"
+  turn 2 B: activate "Arlinn Kord" ability 2
+  turn 2 B: wait
+  turn 4 B: check cannot_activate "Arlinn, Embraced by the Moon"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Arlinn, Embraced by the Moon"
+}
+
+# CR 201.4e: the combined back face of a meld pair.
+scenario "R40 201.4e Infinite Obliteration may name Brisela; her two cards keep their own names" {
+  battlefield A: 3 "Swamp"
+  hand A: "Infinite Obliteration"
+  hand B: "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Obliteration" targeting player B
+  turn 1 A: choose "Brisela, Voice of Nightmares"
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+}
+
+scenario "R40 201.4e Alpine Moon can't name Hanweir, the Writhing Township, a creature though one half is a land" {
+  battlefield A: "Mountain"
+  hand A: "Alpine Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpine Moon"
+  illegal turn 1 A: choose "Hanweir, the Writhing Township"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R40 201.4e Pithing Needle naming Urza, Planeswalker stops the melded permanent, not Urza, Lord Protector" {
+  battlefield A: "Plains"
+  battlefield B: 7 "Island", "Urza, Lord Protector", "The Mightstone and Weakstone"
+  hand A: "Pithing Needle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Urza, Planeswalker"
+  turn 2 B: activate "Urza, Lord Protector"
+  turn 2 B: wait
+  turn 2 B: check cannot_activate "Urza, Planeswalker"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Urza, Planeswalker"
+}
+
+scenario "R40 201.4e Pithing Needle naming Urza, Lord Protector: melded, he is another name" {
+  battlefield A: "Plains"
+  battlefield B: 7 "Island", "Urza, Lord Protector", "The Mightstone and Weakstone"
+  hand A: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Urza, Lord Protector"
+  turn 3 A: cast "Pithing Needle"
+  turn 3 A: choose "Urza, Lord Protector"
+  turn 4 B: check can_activate "Urza, Planeswalker"
+  run_to turn 4 postcombat_main
+}
+
+# CR 201.4f: an adventurer card's alternative name, judged by the alternative characteristics.
+scenario "R40 201.4f Infinite Obliteration can't name Stomp, an instant" {
+  battlefield A: 3 "Swamp"
+  hand A: "Infinite Obliteration"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Obliteration" targeting player B
+  illegal turn 1 A: choose "Stomp"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R40 201.4f Council of the Absolute may name Stomp: only the Adventure is stopped" {
+  battlefield A: 3 "Plains", "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Council of the Absolute"
+  hand B: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Council of the Absolute"
+  turn 1 A: choose "Stomp"
+  illegal turn 2 B: cast "Stomp" targeting player A
+  turn 2 B: cast "Bonecrusher Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Bonecrusher Giant"
+}
+
+scenario "R40 201.4f Council of the Absolute can't name Bonecrusher Giant, a creature card" {
+  battlefield A: 3 "Plains", "Island"
+  hand A: "Council of the Absolute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Council of the Absolute"
+  illegal turn 1 A: choose "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R40 201.4f Predict naming Stomp: Bonecrusher Giant in the graveyard is only Bonecrusher Giant" {
+  battlefield A: 2 "Island"
+  hand A: "Predict"
+  library B: "Bonecrusher Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predict" targeting player B
+  turn 1 A: choose "Stomp"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonecrusher Giant"
+  assert hand A count 1
+}
+
+scenario "R40 201.4b Predict naming Ice: Fire // Ice has that name in the graveyard" {
+  battlefield A: 2 "Island"
+  hand A: "Predict"
+  library B: "Fire // Ice", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predict" targeting player B
+  turn 1 A: choose "Ice"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+# CR 202.2f, 105.3: Painter's Servant's color is added to every spell.
+scenario "R40 202.2f Ruby Medallion with Painter's Servant's red: a green spell costs {1} less" {
+  battlefield A: 2 "Island", "Forest", "Ruby Medallion"
+  hand A: "Painter's Servant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R40 202.2f Gloom with Painter's Servant's white: every spell costs {3} more" {
+  battlefield A: 2 "Island", 4 "Forest", "Gloom"
+  hand A: "Painter's Servant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose white
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R40 202.2f Yeva with Painter's Servant's green: a red creature spell has flash" {
+  battlefield A: 2 "Island", 4 "Mountain", "Yeva, Nature's Herald"
+  hand A: "Painter's Servant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose green
+  turn 2 upkeep A: cast "Hill Giant"
+  run_to turn 2 draw
+  assert battlefield A contains "Hill Giant"
+}
+
+# CR 202.1b, 700.5: a copy with no mana cost adds nothing to devotion; a copy with one does.
+scenario "R40 202.1b devotion: an embalmed token has no mana symbols, a plain token copy has" {
+  battlefield A: 5 "Swamp", 7 "Mountain", 4 "Island", "Heart-Piercer Manticore"
+  hand A: "Quasiduplicate", "Fanatic of Mogis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Heart-Piercer Manticore"
+  turn 1 A: decline "Heart-Piercer Manticore"
+  turn 1 A: wait
+  turn 1 A: cast "Fanatic of Mogis"
+  run_to turn 1 postcombat_main
+  # {R}{R} twice and the Fanatic's {R}
+  assert life B 15
+}
+
+scenario "R40 202.1b devotion: an embalmed Heart-Piercer Manticore has no mana cost" {
+  battlefield A: 12 "Mountain"
+  graveyard A: "Heart-Piercer Manticore"
+  hand A: "Fanatic of Mogis"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heart-Piercer Manticore"
+  turn 1 A: wait
+  turn 1 A: cast "Fanatic of Mogis"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Heart-Piercer Manticore"
+  assert is "Heart-Piercer Manticore" white
+  assert is not "Heart-Piercer Manticore" red
+  assert life B 19
+}
+
+# CR 201.2, 707.9b: an own-name copy isn't named what the cost asks for.
+scenario "R40 201.2 Urborg Panther: Impossible Man copying Feral Shadow isn't named Feral Shadow" {
+  battlefield A: 3 "Island", "Urborg Panther", "Breathstealer", "Impossible Man"
+  battlefield B: "Feral Shadow"
+  library A: "Spirit of the Night", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Feral Shadow"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Urborg Panther" ability 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "R40 201.2 Urborg Panther: a Clone of Feral Shadow is named Feral Shadow" {
+  battlefield A: 4 "Island", "Urborg Panther", "Breathstealer"
+  battlefield B: "Feral Shadow"
+  hand A: "Clone"
+  library A: "Spirit of the Night", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Feral Shadow"
+  turn 1 A: wait
+  turn 1 A: activate "Urborg Panther" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Spirit of the Night"
+}
+
+scenario "R40 201.2 Kookus: a Keeper of Kookus named Legitimate Businessperson isn't his Keeper" {
+  battlefield A: "Island", "Kookus", "Keeper of Kookus"
+  hand A: "Witness Protection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting "Keeper of Kookus"
+  run_to turn 3 draw
+  assert life A 17
+}
+
+scenario "R40 201.2 meld: a Midnight Scavengers named Legitimate Businessperson isn't the creature named" {
+  battlefield A: "Island", "Graf Rats", "Midnight Scavengers"
+  hand A: "Witness Protection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting "Midnight Scavengers"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Graf Rats"
+  assert battlefield A lacks "Chittering Host"
+}
+
+# CR 201.5: Impossible Man isn't named Detention Sphere, so the Sphere may target him.
+scenario "R40 201.2 Detention Sphere may take Impossible Man copying a Detention Sphere, and only him" {
+  battlefield A: 2 "Island", "Plains"
+  battlefield B: 3 "Island", "Impossible Man", "Detention Sphere"
+  hand A: "Detention Sphere"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Impossible Man" targeting "Detention Sphere"
+  turn 1 A: cast "Detention Sphere"
+  turn 1 A: trigger "Detention Sphere" targeting "Impossible Man"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Impossible Man"
+  assert battlefield B contains "Detention Sphere"
+  assert battlefield A contains "Detention Sphere"
+}
+
+scenario "R40 201.2 Food Fight counts permanents named Food Fight: not Impossible Man copying one" {
+  battlefield A: 5 "Island", "Food Fight", "Impossible Man", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Food Fight"
+  turn 1 A: wait
+  turn 1 A: activate "Ornithopter" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# CR 201.5: "Dire Blunderbuss" there is only the one that gives the ability.
+scenario "R40 201.5 Dire Blunderbuss: another Dire Blunderbuss is an artifact other than it" {
+  battlefield A: "Hill Giant", "Dire Blunderbuss" on "Hill Giant", "Dire Blunderbuss"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: accept "Hill Giant"
+  turn 1 declare_attackers A: trigger "Hill Giant" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Dire Blunderbuss"
+  assert graveyard A contains "Dire Flail"
+  assert attached "Dire Blunderbuss" to "Hill Giant"
+}
+
+# CR 201.5b: "Skithiryx" in an ability another object gains means that object.
+scenario "R40 201.5b Example: Experiment Kraj with Skithiryx's abilities regenerates and hastens Kraj" {
+  battlefield A: 7 "Swamp", "Experiment Kraj", "Skithiryx, the Blight Dragon" with 1 +1/+1
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Experiment Kraj" ability 3
+  turn 1 A: wait
+  turn 1 A: activate "Experiment Kraj" ability 2
+  turn 1 A: wait
+  turn 1 A: check has "Experiment Kraj" haste
+  turn 1 A: check has not "Skithiryx, the Blight Dragon" haste
+  turn 1 A: cast "Murder" targeting "Experiment Kraj"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Experiment Kraj"
+  assert tapped "Experiment Kraj"
+}
+
+scenario "R40 201.5b Impossible Man copying Skithiryx: the copied text means him, and the shield doesn't cover Skithiryx" {
+  battlefield A: 6 "Swamp", 3 "Island", "Impossible Man", "Skithiryx, the Blight Dragon"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Skithiryx, the Blight Dragon"
+  turn 1 A: wait
+  turn 1 A: activate "Impossible Man" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Skithiryx, the Blight Dragon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Skithiryx, the Blight Dragon"
+  assert battlefield A contains "Impossible Man"
+}
+
+# CR 201.5b (the Glacial Ray example, with the spell itself as the source): lifelink and color aside, the Reach is green.
+scenario "R40 201.5b Example: Glacial Ray spliced onto Kodama's Reach: the Reach deals the damage, a green source" {
+  battlefield A: 3 "Forest", 2 "Mountain"
+  battlefield B: "Vedalken Outlander"
+  hand A: "Kodama's Reach", "Glacial Ray"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kodama's Reach" splicing "Glacial Ray" targeting player B
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Glacial Ray"
+}
+
+scenario "R40 201.2b Liliana's Contract with four differently named creatures made Demons: a win" {
+  battlefield A: 5 "Forest", "Liliana's Contract", "Maskwood Nexus", "Grizzly Bears", "Hill Giant", "Serra Angel", "Ornithopter"
+  start turn 1 A precombat_main
+  run_to turn 3 precombat_main
+  assert winner A
+}
+
+# CR 707.9b, 201.2b: Sakashima keeps his name, so he and the original are two names.
+scenario "R40 201.2b Liliana's Contract: Sakashima copying a Demon has a name of his own, the fourth" {
+  battlefield A: 4 "Island", "Liliana's Contract", "Desecration Demon", "Rune-Scarred Demon", "Demon of Loathing"
+  hand A: "Sakashima the Impostor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Demon of Loathing"
+  run_to turn 3 precombat_main
+  assert winner A
+}
+
+scenario "R40 201.2b Liliana's Contract: a Clone of a Demon shares its name, no win" {
+  battlefield A: 4 "Island", "Liliana's Contract", "Desecration Demon", "Rune-Scarred Demon", "Demon of Loathing"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Demon of Loathing"
+  run_to turn 3 precombat_main
+  assert not game_over
+}
+
+# CR 201.5: a renamed creature's own abilities still mean itself.
+scenario "R40 201.5 Mileva: Pithing Needle naming Tenth District Hero stops the Hero" {
+  battlefield A: "Plains"
+  battlefield B: 5 "Plains", "Tenth District Hero"
+  graveyard B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Pithing Needle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Tenth District Hero"
+  turn 2 B: check cannot_activate "Tenth District Hero"
+  run_to turn 2 postcombat_main
+}
+
+# CR 202.3b: a transformed permanent has its front face's mana value, also as last known information.
+scenario "R40 202.3b Feed the Swarm on Ravager of the Fells: 4 life" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Ravager of the Fells"
+  hand A: "Feed the Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Swarm" targeting "Ravager of the Fells"
+  run_to turn 1 postcombat_main
+  assert life A 16
+}
+
+scenario "R40 202.3b Feed the Swarm on a Clone of Ravager of the Fells: no life" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 4 "Island", "Ravager of the Fells"
+  hand A: "Feed the Swarm"
+  hand B: "Clone"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Ravager of the Fells"
+  turn 3 A: cast "Feed the Swarm" targeting newest "Ravager of the Fells"
+  run_to turn 3 postcombat_main
+  assert life A 20
+  assert battlefield B contains 1 "Ravager of the Fells"
+}
+
+scenario "R40 202.3c Feed the Swarm on Chittering Host: 7 life, the sum of its two front faces" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Graf Rats", "Midnight Scavengers"
+  hand A: "Feed the Swarm"
+  start turn 2 B precombat_main
+  turn 3 A: cast "Feed the Swarm" targeting "Chittering Host"
+  run_to turn 3 postcombat_main
+  assert life A 13
+  assert graveyard B contains "Graf Rats"
+}
+
+scenario "R40 202.3a Feed the Swarm on a face-down creature: mana value 0" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 3 "Forest"
+  hand A: "Feed the Swarm"
+  hand B: "Hidden Dragonslayer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hidden Dragonslayer" face_down
+  turn 3 A: cast "Feed the Swarm" targeting "face-down creature"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hidden Dragonslayer"
+  assert life A 20
+}
+
+# CR 202.3e: a token copy of a permanent spell with X has X 0 once on the battlefield, like the original.
+scenario "R40 202.3e Engineered Explosives with no counter destroys Endless One for X 3, not a transformed Delver" {
+  battlefield A: 2 "Plains", "Insectile Aberration", 3 "Forest"
+  hand A: "Endless One", "Engineered Explosives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endless One" x 3
+  turn 1 A: wait
+  turn 1 A: cast "Engineered Explosives" x 0
+  turn 1 A: wait
+  turn 1 A: activate "Engineered Explosives"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Endless One"
+  assert battlefield A contains "Insectile Aberration"
+}
+
+scenario "R40 202.3e Disdainful Stroke counters a copy of Blaze for X 3: the copy's X is 3" {
+  battlefield A: 4 "Mountain", 4 "Island"
+  hand A: "Blaze", "Twincast", "Disdainful Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  turn 1 A: cast "Twincast" targeting "Blaze"
+  turn 1 A: wait one
+  turn 1 A: cast "Disdainful Stroke" targeting newest "Blaze"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# CR 202.3b with Birthing Pod: the sacrificed permanent's last mana value.
+scenario "R40 202.3b Birthing Pod: a sacrificed Ravager of the Fells is mana value 4 and finds a 5" {
+  battlefield A: 2 "Forest", "Birthing Pod", "Ravager of the Fells"
+  library A: "Baneslayer Angel", "Grizzly Bears", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Birthing Pod"
+  turn 1 A: choose "Baneslayer Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Baneslayer Angel"
+}
+
+scenario "R40 202.3b Birthing Pod: a sacrificed Clone of Ravager of the Fells is mana value 0 and finds a 1" {
+  battlefield A: 2 "Forest", 4 "Island", "Birthing Pod"
+  battlefield B: "Ravager of the Fells"
+  library A: "Llanowar Elves", "Baneslayer Angel"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Ravager of the Fells"
+  turn 1 A: wait
+  turn 1 A: activate "Birthing Pod"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "R40 202.3c Birthing Pod: a sacrificed Chittering Host is mana value 7 and finds an 8" {
+  battlefield A: 2 "Forest", "Birthing Pod", "Graf Rats", "Midnight Scavengers"
+  library A: "Griselbrand", "Memnite", "Baneslayer Angel"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: activate "Birthing Pod"
+  turn 1 postcombat_main A: choose "Griselbrand"
+  run_to turn 1 end
+  assert battlefield A contains "Griselbrand"
+}
+
+# CR 202.1b, 118.6a: an unpayable cost stays unpayable with an increase, and isn't changed by a reduction.
+scenario "R40 202.1b Ancestral Vision with a cost reduction still can't be cast from hand" {
+  battlefield A: 6 "Island", "Sapphire Medallion", "Goblin Electromancer"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ancestral Vision" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ancestral Vision"
+}
+
+scenario "R40 202.1b Ancestral Vision with a cost increase still can't be cast from hand" {
+  battlefield A: 6 "Island"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ancestral Vision" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ancestral Vision"
+}
+
+scenario "R40 202.1b Omniscience casts Ancestral Vision; Thalia's {1} is still paid" {
+  battlefield A: "Island", "Omniscience"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancestral Vision" free targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert tapped "Island"
+}
+
+scenario "R40 202.1a Snapcaster Mage: Ancestral Vision gets flashback with a cost that can't be paid" {
+  battlefield A: 8 "Island"
+  graveyard A: "Ancestral Vision"
+  hand A: "Snapcaster Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Ancestral Vision"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Ancestral Vision"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ancestral Vision"
+}
+
+# CR 202.1a: {C} asks for colorless mana.
+scenario "R40 202.1a Reality Smasher: five Islands don't pay {4}{C}" {
+  battlefield A: 5 "Island"
+  hand A: "Reality Smasher"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Reality Smasher"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R40 202.1a Reality Smasher: four Islands and a Karn's Bastion pay {4}{C}" {
+  battlefield A: 4 "Island", "Karn's Bastion"
+  hand A: "Reality Smasher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Smasher"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Reality Smasher"
+}
+
+# CR 202.2: a flip card's flipped side keeps the card's mana cost, so its color and mana value (710.1c).
+scenario "R40 202.2 710.1c a flipped Tomoya is blue: Red Elemental Blast destroys it" {
+  battlefield A: "Mountain"
+  battlefield B: "Tomoya the Revealer"
+  hand A: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Red Elemental Blast" mode 2 targeting "Tomoya the Revealer"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Tomoya the Revealer"
+}
+
+scenario "R40 202.3 710.1c a flipped Nighteyes has mana value 2" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Nighteyes the Desecrator"
+  hand A: "Feed the Swarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Swarm" targeting "Nighteyes the Desecrator"
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+# CR 202.4: additional costs aren't part of the mana cost; a kicked permanent's color and value don't change.
+scenario "R40 202.4 Thornscape Battlemage kicked with {R} and {W} stays green with mana value 3" {
+  battlefield A: 3 "Forest", "Mountain", "Plains"
+  battlefield B: "Ornithopter", 2 "Swamp"
+  hand A: "Thornscape Battlemage"
+  hand B: "Eliminate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thornscape Battlemage" kicked
+  turn 1 A: wait
+  turn 1 A: check is "Thornscape Battlemage" green
+  turn 1 A: check is not "Thornscape Battlemage" red
+  turn 1 A: check is not "Thornscape Battlemage" white
+  turn 1 end B: cast "Eliminate" targeting "Thornscape Battlemage"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Thornscape Battlemage"
+}
+
+# CR 201.2, 704.5j: named Legitimate Businessperson, one Hill Giant no longer shares the other's name.
+scenario "R40 201.2 Leyline of Singularity: two creatures named Legitimate Businessperson share a name" {
+  battlefield A: 2 "Island", "Hill Giant", "Grizzly Bears", "Leyline of Singularity"
+  hand A: 2 "Witness Protection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Witness Protection" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # one of the creatures, its Aura, and the other Witness Protection (legendary, same name)
+  assert graveyard A contains "Witness Protection"
+}
+
+scenario "R40 201.2 Plague Rats: one named Legitimate Businessperson doesn't count, and is a 1/1" {
+  battlefield A: "Island", 3 "Plague Rats"
+  hand A: "Witness Protection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting newest "Plague Rats"
+  run_to turn 1 postcombat_main
+  assert power oldest "Plague Rats" 2
+}
+
+scenario "R40 201.2 Relentless Rats: one named Legitimate Businessperson isn't counted by the others" {
+  battlefield A: "Island", 3 "Relentless Rats"
+  hand A: "Witness Protection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting newest "Relentless Rats"
+  run_to turn 1 postcombat_main
+  assert power oldest "Relentless Rats" 3
+}
+
+scenario "R40 201.2 Tower Worker: a Mine Worker named Legitimate Businessperson isn't a Mine Worker" {
+  battlefield A: "Island", "Tower Worker", "Mine Worker", "Power Plant Worker"
+  hand A: "Witness Protection", "Scepter of Empires"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting "Mine Worker"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Scepter of Empires"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R40 201.2 Festering Newt: a Bogbrew Witch named Legitimate Businessperson: only -1/-1" {
+  battlefield A: "Island", "Mountain", "Festering Newt", "Bogbrew Witch"
+  battlefield B: "Hill Giant"
+  hand A: "Witness Protection", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting "Bogbrew Witch"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Festering Newt"
+  turn 1 A: trigger "Festering Newt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 2
+}
+
+scenario "R40 201.2 Festering Newt: Impossible Man copying Bogbrew Witch isn't named Bogbrew Witch" {
+  battlefield A: 3 "Island", "Mountain", "Festering Newt", "Impossible Man"
+  battlefield B: "Hill Giant", "Bogbrew Witch"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Bogbrew Witch"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Festering Newt"
+  turn 1 A: trigger "Festering Newt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 2
+}
+
+scenario "R40 201.2 Shield of Kaldra: Impossible Man copying Sword of Kaldra isn't an Equipment named so" {
+  battlefield A: 3 "Island", 2 "Plains", "Shield of Kaldra", "Sword of Kaldra", "Impossible Man"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Sword of Kaldra"
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting "Impossible Man"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Impossible Man"
+}
+
+scenario "R40 201.2 Hare Apparent: Impossible Man copying one isn't counted" {
+  battlefield A: 5 "Plains", "Island", "Hare Apparent", "Impossible Man"
+  hand A: "Hare Apparent"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Hare Apparent"
+  turn 1 A: wait
+  turn 1 A: cast "Hare Apparent"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Rabbit"
+}
+
+scenario "R40 201.2 Hare Apparent: one named Legitimate Businessperson isn't counted" {
+  battlefield A: 2 "Plains", "Island", 2 "Hare Apparent"
+  hand A: "Hare Apparent", "Witness Protection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Witness Protection" targeting newest "Hare Apparent"
+  turn 1 A: wait
+  turn 1 A: cast "Hare Apparent"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Rabbit"
+}
+
+scenario "R40 201.2 Plague Rats counts creatures named Plague Rats: not Impossible Man copying one" {
+  battlefield A: 3 "Island", 2 "Plague Rats", "Impossible Man"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting oldest "Plague Rats"
+  run_to turn 1 postcombat_main
+  assert power oldest "Plague Rats" 2
+}

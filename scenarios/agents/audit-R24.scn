@@ -1,0 +1,1174 @@
+# Audit R24: Comprehensive Rules 702.145 to 702.153 (daybound and nightbound with 731,
+# disturb, decayed, cleave, training, compleated, reconfigure, blitz, casualty), from the
+# rules side: decided from the rules text and the rulings.
+
+# ---- 702.145 Daybound and Nightbound ---------------------------------------
+
+scenario "R24 702.145g a nightbound permanent and no daybound one: it becomes night" {
+  battlefield A: "Moonrage Brute"
+  run_to turn 1 precombat_main
+  assert daynight night
+  assert battlefield A contains "Moonrage Brute"
+}
+
+scenario "R24 702.145c phased out as night fell, it transforms as it phases in" {
+  battlefield A: "Bird Admirer // Wing Shredder", "Vanishing" on "Bird Admirer", 2 "Island", 3 "Swamp", "The Celestus"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vanishing"
+  turn 1 A: wait
+  turn 1 A: activate "The Celestus"
+  turn 1 A: decline "The Celestus"
+  run_to turn 2 upkeep
+  assert daynight night
+  assert battlefield A lacks "Bird Admirer"
+  assert battlefield A lacks "Wing Shredder"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Wing Shredder"
+}
+
+scenario "R24 702.145e a token copy of a nightbound permanent has both faces and turns by day" {
+  # 707.8a: the token is a double-faced token, back face up; 702.145f.
+  battlefield A: "Bird Admirer // Wing Shredder", "The Celestus", 6 "Island"
+  hand A: "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Celestus"
+  turn 1 A: decline "The Celestus"
+  turn 1 A: wait
+  turn 1 A: cast "Quasiduplicate" targeting "Wing Shredder"
+  turn 3 A: check battlefield A contains 2 "Wing Shredder"
+  turn 3 A: activate "The Celestus"
+  turn 3 A: decline "The Celestus"
+  run_to turn 3 postcombat_main
+  assert daynight day
+  assert battlefield A contains 2 "Bird Admirer"
+}
+
+scenario "R24 702.145c a token copy of a daybound permanent turns at night" {
+  battlefield A: "Bird Admirer // Wing Shredder", 3 "Island"
+  hand A: "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Bird Admirer"
+  run_to turn 3 upkeep
+  assert daynight night
+  assert battlefield A contains 2 "Wing Shredder"
+}
+
+scenario "R24 712.9 a Clone of a daybound permanent stays as night falls" {
+  # 712.9: only permanents represented by double-faced cards or tokens can transform.
+  battlefield A: "Bird Admirer // Wing Shredder", 4 "Island"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Bird Admirer"
+  run_to turn 3 upkeep
+  assert daynight night
+  assert battlefield A contains 1 "Bird Admirer"
+  assert battlefield A contains 1 "Wing Shredder"
+}
+
+scenario "R24 712.9 a Clone of a nightbound permanent stays as day comes" {
+  battlefield A: "Bird Admirer // Wing Shredder", "The Celestus", 7 "Island"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Celestus"
+  turn 1 A: decline "The Celestus"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Wing Shredder"
+  turn 3 A: activate "The Celestus"
+  turn 3 A: decline "The Celestus"
+  run_to turn 3 postcombat_main
+  assert daynight day
+  assert battlefield A contains 1 "Bird Admirer"
+  assert battlefield A contains 1 "Wing Shredder"
+}
+
+scenario "R24 702.145c night falls while it is a copy of something else: it transforms when the copy effect ends" {
+  battlefield A: "Bird Admirer // Wing Shredder", "Hill Giant", "The Celestus", "Forest", "Island", 4 "Forest"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Bird Admirer"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "The Celestus"
+  turn 1 A: decline "The Celestus"
+  run_to turn 1 postcombat_main
+  assert daynight night
+  assert battlefield A contains 2 "Hill Giant"
+  run_to turn 2 upkeep
+  assert daynight night
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains "Wing Shredder"
+}
+
+scenario "R24 712.15a a daybound card manifested is a face-down 2/2 as night falls, and turned up it transforms" {
+  # 712.15a: turned face up it has its front face up; then 702.145c.
+  battlefield A: "The Celestus", 2 "Plains", 6 "Forest"
+  hand A: "Soul Summons"
+  library A: "Bird Admirer // Wing Shredder", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "The Celestus"
+  turn 3 A: check pt "face-down creature" 2 2
+  turn 3 A: unmorph "Bird Admirer"
+  run_to turn 3 postcombat_main
+  assert daynight night
+  assert battlefield A contains "Wing Shredder"
+  assert pt "Wing Shredder" 3 5
+}
+
+scenario "R24 712.16 a daybound permanent can't be turned face down" {
+  battlefield A: "Bird Admirer // Wing Shredder", "Grizzly Bears", 5 "Island"
+  hand A: "Ixidron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bird Admirer"
+  assert battlefield A lacks "Grizzly Bears"
+  assert pt "Ixidron" 1 1
+}
+
+scenario "R24 731.2a the previous turn is what counts, an extra turn too" {
+  battlefield A: "Bird Admirer // Wing Shredder", 5 "Island"
+  hand A: "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Time Warp" targeting player A
+  run_to turn 2 upkeep
+  assert daynight day
+  run_to turn 3 upkeep
+  assert daynight night
+  assert battlefield A contains "Wing Shredder"
+}
+
+scenario "R24 731.2a a countered spell was cast: it stays day" {
+  battlefield A: "Bird Admirer // Wing Shredder", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Counterspell" targeting "Shock"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert daynight day
+}
+
+scenario "R24 731.2b one spell cast and a copy of it: it stays night" {
+  # A copy created on the stack isn't cast (707.10).
+  battlefield A: "Moonrage Brute", "Lithoform Engine", 4 "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: activate "Lithoform Engine" ability 2 targeting "Shock"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert daynight night
+}
+
+scenario "R24 712.18 transforming by day keeps the damage, and four damage is too much for the front face" {
+  battlefield A: "Bird Admirer // Wing Shredder", "Holy Strength" on "Bird Admirer", "The Celestus", 6 "Mountain"
+  hand A: "Flametongue Kavu"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Celestus"
+  turn 1 A: decline "The Celestus"
+  turn 3 A: cast "Flametongue Kavu"
+  turn 3 A: trigger "Flametongue Kavu" targeting "Wing Shredder"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Wing Shredder"
+  assert damage "Wing Shredder" 4
+  assert pt "Wing Shredder" 4 7
+  assert attached "Holy Strength" to "Wing Shredder"
+}
+
+scenario "R24 712.18 damage of 4 kills Wing Shredder as day makes it Bird Admirer" {
+  battlefield A: "Bird Admirer // Wing Shredder", "The Celestus", 6 "Mountain"
+  hand A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Celestus"
+  turn 1 A: decline "The Celestus"
+  turn 3 A: cast "Lightning Bolt" targeting "Wing Shredder"
+  turn 3 A: wait
+  turn 3 A: check damage "Wing Shredder" 3
+  turn 3 A: activate "The Celestus"
+  turn 3 A: decline "The Celestus"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains "Bird Admirer"
+  turn 3 A: cast "Shock" targeting "Bird Admirer"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Bird Admirer"
+}
+
+scenario "R24 730.3 a creature merged with a nightbound one: returned to hand, both cards go, front face up" {
+  battlefield A: "Bird Admirer // Wing Shredder", "The Celestus", 7 "Forest"
+  hand A: "Gemrazer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Celestus"
+  turn 1 A: decline "The Celestus"
+  turn 1 A: wait
+  turn 1 A: cast "Gemrazer" mutated targeting "Wing Shredder"
+  turn 1 A: accept "Gemrazer"
+  turn 3 A: activate "The Celestus"
+  turn 3 A: decline "The Celestus"
+  turn 3 postcombat_main A: check pt "Gemrazer" 4 4
+  turn 3 postcombat_main A: cast "Unsummon" targeting "Gemrazer"
+  hand A: "Unsummon"
+  battlefield A: "Island"
+  run_to turn 3 end
+  assert hand A contains "Bird Admirer"
+  assert hand A contains "Gemrazer"
+}
+
+scenario "R24 712.8c cast at night the spell has its front face up; the permanent enters with its back up" {
+  battlefield A: "The Celestus", 6 "Forest"
+  hand A: "Bird Admirer // Wing Shredder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Celestus"
+  turn 3 A: cast "Bird Admirer"
+  turn 3 precombat_main B: check stack top "Bird Admirer"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Wing Shredder"
+}
+
+scenario "R24 502.2 it stays day: Tovolar's upkeep ability triggers" {
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  battlefield B: "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge", 2 "Young Wolf"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert daynight day
+  assert stack count 1
+  run_to turn 2 draw
+  assert daynight night
+  assert battlefield B contains "Tovolar, the Midnight Scourge"
+}
+
+scenario "R24 702.145c Control Magic on a daybound creature: it turns for its new controller too" {
+  battlefield A: 4 "Island"
+  battlefield B: "Bird Admirer // Wing Shredder"
+  hand A: "Control Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Control Magic" targeting "Bird Admirer"
+  run_to turn 3 upkeep
+  assert daynight night
+  assert battlefield A contains "Wing Shredder"
+}
+
+# ---- 702.146 Disturb --------------------------------------------------------
+
+scenario "R24 702.146a the disturbed Aura's target gone in response: it is exiled, not put into the graveyard" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Mountain"
+  graveyard A: "Lantern Bearer // Lanterns' Lift"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lantern Bearer" disturbed targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert exile A contains "Lantern Bearer"
+}
+
+scenario "R24 702.146a with Vedalken Orrery a card is cast disturbed on the opponent's turn" {
+  battlefield A: 2 "Island", "Vedalken Orrery"
+  graveyard A: "Baithook Angler // Hook-Haunt Drifter"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Baithook Angler" disturbed
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hook-Haunt Drifter"
+}
+
+scenario "R24 712.8c Prophet of Kruphix: the creature back face has flash" {
+  battlefield A: 2 "Island", "Prophet of Kruphix"
+  graveyard A: "Baithook Angler // Hook-Haunt Drifter"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Baithook Angler" disturbed
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hook-Haunt Drifter"
+}
+
+scenario "R24 712.8c Prophet of Kruphix: the Aura back face is no creature spell and has no flash" {
+  battlefield A: 3 "Island", "Prophet of Kruphix"
+  graveyard A: "Lantern Bearer // Lanterns' Lift"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Lantern Bearer" disturbed targeting "Prophet of Kruphix"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Lantern Bearer"
+}
+
+scenario "R24 712.8c Thalia taxes the disturbed Aura, a noncreature spell" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: "Lantern Bearer // Lanterns' Lift"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lantern Bearer" disturbed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lantern Bearer"
+}
+
+scenario "R24 712.8c Thalia doesn't tax the disturbed creature" {
+  battlefield A: 2 "Island"
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: "Baithook Angler // Hook-Haunt Drifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baithook Angler" disturbed
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hook-Haunt Drifter"
+}
+
+scenario "R24 702.146a Grafdigger's Cage: no spell from a graveyard, disturbed or not" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grafdigger's Cage"
+  graveyard A: "Baithook Angler // Hook-Haunt Drifter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Baithook Angler" disturbed
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Baithook Angler"
+}
+
+scenario "R24 702.146a Dress Down doesn't reach the graveyard: disturb still works" {
+  battlefield A: 2 "Island"
+  battlefield B: "Dress Down"
+  graveyard A: "Baithook Angler // Hook-Haunt Drifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baithook Angler" disturbed
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hook-Haunt Drifter"
+  assert has not "Hook-Haunt Drifter" flying
+  assert is "Hook-Haunt Drifter" blue
+}
+
+scenario "R24 616.1 Remand on a disturbed spell: its owner may let it go to the hand" {
+  # Remand: "put it into its owner's hand instead of into that player's graveyard"; the
+  # back face: "exile it instead". The affected object's owner chooses (616.1).
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Island"
+  graveyard A: "Baithook Angler // Hook-Haunt Drifter"
+  hand B: "Remand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baithook Angler" disturbed
+  turn 1 precombat_main B: cast "Remand" targeting "Hook-Haunt Drifter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Baithook Angler"
+}
+
+# ---- 702.147 Decayed --------------------------------------------------------
+
+scenario "R24 702.147a the attack trigger countered: the decayed creature stays" {
+  battlefield A: "Rot-Curse Rakshasa"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rot-Curse Rakshasa"
+  turn 1 declare_attackers B: cast "Stifle" targeting "Rot-Curse Rakshasa"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield A contains "Rot-Curse Rakshasa"
+}
+
+scenario "R24 702.147a the sacrifice at end of combat countered: the decayed creature stays" {
+  battlefield A: "Rot-Curse Rakshasa"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rot-Curse Rakshasa"
+  turn 1 end_combat B: cast "Stifle" targeting "Rot-Curse Rakshasa"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+  assert battlefield A contains "Rot-Curse Rakshasa"
+}
+
+scenario "R24 701.21a stolen before the end of combat, a decayed attacker isn't sacrificed" {
+  # A player can sacrifice only a permanent they control.
+  battlefield A: "Rot-Curse Rakshasa"
+  battlefield B: 4 "Mountain"
+  hand B: "Grab the Reins"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rot-Curse Rakshasa"
+  turn 1 declare_blockers B: cast "Grab the Reins" mode 1 targeting "Rot-Curse Rakshasa"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield B contains "Rot-Curse Rakshasa"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Rot-Curse Rakshasa"
+}
+
+scenario "R24 702.147a put onto the battlefield attacking, a decayed creature didn't attack: not sacrificed" {
+  # 508.4: it never "attacked".
+  battlefield A: "Ilharg, the Raze-Boar"
+  hand A: "Rot-Curse Rakshasa"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 declare_attackers A: choose "Rot-Curse Rakshasa"
+  run_to turn 1 postcombat_main
+  assert life B 9
+  assert battlefield A contains "Rot-Curse Rakshasa"
+  run_to turn 2 upkeep
+  assert hand A contains "Rot-Curse Rakshasa"
+}
+
+scenario "R24 702.147a decayed lost before it attacks: no trigger, it stays" {
+  battlefield A: "Rot-Curse Rakshasa"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Rot-Curse Rakshasa"
+  turn 1 A: attack "Rot-Curse Rakshasa"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A contains "Rot-Curse Rakshasa"
+}
+
+scenario "R24 702.147a a creature with a decayed counter attacks and is sacrificed" {
+  battlefield A: "Grizzly Bears" with 1 decayed
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: check stack count 1
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R24 702.147a two instances of decayed trigger twice, and Stifling one isn't enough" {
+  battlefield A: "Rot-Curse Rakshasa" with 1 decayed
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rot-Curse Rakshasa"
+  turn 1 declare_attackers B: check stack count 2
+  turn 1 declare_attackers B: cast "Stifle" targeting "Rot-Curse Rakshasa"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Rot-Curse Rakshasa"
+}
+
+scenario "R24 400.7 a decayed attacker blinked during combat is a new object and stays" {
+  battlefield A: "Rot-Curse Rakshasa", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rot-Curse Rakshasa"
+  turn 1 declare_blockers A: cast "Cloudshift" targeting "Rot-Curse Rakshasa"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Rot-Curse Rakshasa"
+}
+
+scenario "R24 603.7b the turn ended during combat: the sacrifice waits for the next end of combat" {
+  # "It will trigger only once, the next time its trigger event occurs"; Sundial's ruling
+  # leaves delayed triggers that haven't triggered waiting.
+  battlefield A: "Rot-Curse Rakshasa", "Sundial of the Infinite", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rot-Curse Rakshasa"
+  turn 1 declare_blockers A: activate "Sundial of the Infinite"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Rot-Curse Rakshasa"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Rot-Curse Rakshasa"
+}
+
+# ---- 702.148 Cleave ---------------------------------------------------------
+
+scenario "R24 702.148a a cleaved spell's new target needn't meet what was in brackets" {
+  # Redirect: the spell on the stack says "Destroy target creature."
+  battlefield A: 7 "Plains", "Craw Wurm"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Fierce Retribution"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fierce Retribution" alternative targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Redirect" targeting "Fierce Retribution"
+  turn 1 precombat_main B: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R24 702.148a uncleaved, a changed target must be an attacking creature" {
+  battlefield A: 2 "Plains", "Craw Wurm", "Grizzly Bears"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Fierce Retribution"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Fierce Retribution" targeting "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Redirect" targeting "Fierce Retribution"
+  illegal turn 1 declare_attackers B: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Craw Wurm"
+}
+
+scenario "R24 702.148a cleave with an additional cost: Anhelo's casualty copies the cleaved spell" {
+  battlefield A: "Anhelo, the Painter", "Hill Giant", 6 "Plains"
+  battlefield B: "Craw Wurm", "Grizzly Bears"
+  hand A: "Fierce Retribution"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fierce Retribution" alternative sacrificing "Hill Giant" targeting "Craw Wurm"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R24 702.148a cleaved and returned to the hand, the card has its brackets again" {
+  battlefield A: 8 "Plains"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Fierce Retribution"
+  hand B: "Remand"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fierce Retribution" alternative targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Remand" targeting "Fierce Retribution"
+  illegal turn 1 begin_combat A: cast "Fierce Retribution" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Fierce Retribution"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R24 601.2f Goblin Electromancer reduces a cleave cost" {
+  battlefield A: "Goblin Electromancer", 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Fierce Retribution"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fierce Retribution" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# ---- 702.149 Training -------------------------------------------------------
+
+scenario "R24 702.149a a bigger creature put onto the battlefield attacking doesn't make it train" {
+  # Geist of Saint Traft's Angel wasn't declared as an attacker (508.4).
+  battlefield A: "Gryff Rider", "Geist of Saint Traft"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gryff Rider", "Geist of Saint Traft"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert pt "Gryff Rider" 2 1
+}
+
+scenario "R24 702.149a the bigger attacker may attack something else" {
+  battlefield A: "Gryff Rider", "Hill Giant"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gryff Rider"
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert pt "Gryff Rider" 3 2
+  assert life B 17
+}
+
+scenario "R24 702.149a grown after the attack, the other creature doesn't cause training" {
+  battlefield A: "Gryff Rider", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gryff Rider", "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert pt "Gryff Rider" 2 1
+}
+
+scenario "R24 702.149a its abilities lost in response, the counter still comes" {
+  battlefield A: "Gryff Rider", "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gryff Rider", "Hill Giant"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Gryff Rider"
+  run_to turn 1 postcombat_main
+  assert pt "Gryff Rider" 2 2
+  assert counters "Gryff Rider" +1/+1 1
+}
+
+scenario "R24 400.7 blinked in response, the new object gets no counter" {
+  battlefield A: "Gryff Rider", "Hill Giant", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gryff Rider", "Hill Giant"
+  turn 1 declare_attackers A: cast "Cloudshift" targeting "Gryff Rider"
+  run_to turn 1 postcombat_main
+  assert pt "Gryff Rider" 2 1
+}
+
+scenario "R24 702.149a a copied training trigger is a second counter" {
+  battlefield A: "Gryff Rider", "Hill Giant", "Strionic Resonator", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gryff Rider", "Hill Giant"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Gryff Rider"
+  run_to turn 1 postcombat_main
+  assert counters "Gryff Rider" +1/+1 2
+}
+
+scenario "R24 702.149a two trainees with one bigger creature both train; the biggest doesn't" {
+  battlefield A: "Hopeful Initiate", "Gryff Rider", "Rural Recruit"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hopeful Initiate", "Gryff Rider", "Rural Recruit"
+  run_to turn 1 postcombat_main
+  assert counters "Hopeful Initiate" +1/+1 1
+  assert counters "Rural Recruit" +1/+1 1
+  assert counters "Gryff Rider" +1/+1 0
+}
+
+scenario "R24 702.149a stolen in response, it still gets the counter" {
+  battlefield A: "Gryff Rider", "Hill Giant"
+  battlefield B: 4 "Mountain"
+  hand B: "Grab the Reins"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gryff Rider", "Hill Giant"
+  turn 1 declare_attackers B: cast "Grab the Reins" mode 1 targeting "Gryff Rider"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Gryff Rider"
+  assert counters "Gryff Rider" +1/+1 1
+}
+
+scenario "R24 702.149c under Solemnity a resolving training ability puts no counter: Cloaked Cadet draws nothing" {
+  battlefield A: "Cloaked Cadet", "Craw Wurm", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Cloaked Cadet", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Cloaked Cadet" +1/+1 0
+  assert hand A count 0
+}
+
+# ---- 702.150 Compleated -----------------------------------------------------
+
+scenario "R24 702.150a flickered, a planeswalker paid for with life returns with all its loyalty" {
+  battlefield A: 3 "Plains", 5 "Forest"
+  hand A: "Nissa, Ascended Animist", "Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa, Ascended Animist" paying_life 2
+  turn 1 A: wait
+  turn 1 A: check counters "Nissa, Ascended Animist" loyalty 3
+  turn 3 A: cast "Flicker" targeting "Nissa, Ascended Animist"
+  run_to turn 3 postcombat_main
+  assert counters "Nissa, Ascended Animist" loyalty 7
+}
+
+scenario "R24 702.150a Oath of Gideon adds one to what compleated leaves" {
+  battlefield A: "Oath of Gideon", 2 "Forest", "Plains"
+  hand A: "Ajani, Sleeper Agent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani, Sleeper Agent" paying_life 1
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert counters "Ajani, Sleeper Agent" loyalty 3
+}
+
+scenario "R24 702.150a cast without paying its mana cost, no life was paid" {
+  battlefield A: "Omniscience"
+  hand A: "Nissa, Ascended Animist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa, Ascended Animist" free
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert counters "Nissa, Ascended Animist" loyalty 7
+}
+
+scenario "R24 107.4f with Angel of Jubilation the Phyrexian symbol can't be paid with life" {
+  battlefield A: 2 "Forest", "Plains"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Ajani, Sleeper Agent"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ajani, Sleeper Agent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ajani, Sleeper Agent"
+}
+
+scenario "R24 119.4 at 1 life the Phyrexian symbol can't be paid with life" {
+  life A 1
+  battlefield A: 2 "Forest", "Plains"
+  hand A: "Ajani, Sleeper Agent"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ajani, Sleeper Agent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ajani, Sleeper Agent"
+}
+
+scenario "R24 702.150a a Spark Double entering as the paid-for planeswalker has full loyalty and one more" {
+  # Spark Double's caster paid no life for a Phyrexian symbol.
+  battlefield A: 5 "Forest", 4 "Island"
+  hand A: "Nissa, Ascended Animist", "Spark Double"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa, Ascended Animist" paying_life 2
+  turn 1 A: wait
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Nissa, Ascended Animist"
+  run_to turn 1 postcombat_main
+  assert counters oldest A "Nissa, Ascended Animist" loyalty 3
+  assert counters newest A "Nissa, Ascended Animist" loyalty 8
+}
+
+# ---- 702.151 Reconfigure ----------------------------------------------------
+
+scenario "R24 702.151a the target killed in response: the Equipment stays a creature" {
+  battlefield A: "Lizard Blades", "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Lizard Blades" creature
+  assert pt "Lizard Blades" 1 1
+}
+
+scenario "R24 702.151a unattached, it can attack that turn: it has been controlled since the turn began" {
+  battlefield A: "Lizard Blades", "Grizzly Bears", 4 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is not "Lizard Blades" creature
+  turn 1 A: activate "Lizard Blades" ability 2
+  turn 1 A: attack "Lizard Blades"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R24 702.151a cast this turn it can be reconfigured, having no {T} in its cost" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  hand A: "Lizard Blades"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lizard Blades"
+  turn 1 A: wait
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R24 702.151a cast this turn, attached and unattached, it still has summoning sickness" {
+  battlefield A: "Grizzly Bears", 6 "Mountain"
+  hand A: "Lizard Blades"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lizard Blades"
+  turn 1 A: wait
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Lizard Blades" ability 2
+  illegal turn 1 A: attack "Lizard Blades"
+  run_to turn 1 postcombat_main
+  assert is "Lizard Blades" creature
+}
+
+scenario "R24 702.151a from one creature straight to another" {
+  battlefield A: "Lizard Blades", "Grizzly Bears", "Hill Giant", 4 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Lizard Blades" ability 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Lizard Blades" to "Hill Giant"
+  assert is not "Lizard Blades" creature
+  assert has not "Grizzly Bears" double_strike
+}
+
+scenario "R24 301.5d the equipped creature given away stays equipped, and its controller can unattach it" {
+  battlefield A: "Lizard Blades", "Grizzly Bears", 4 "Mountain", 3 "Island"
+  hand A: "Donate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Donate" targeting player B, "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check attached "Lizard Blades" to "Grizzly Bears"
+  turn 1 A: check battlefield B contains "Grizzly Bears"
+  turn 1 A: activate "Lizard Blades" ability 2
+  run_to turn 1 postcombat_main
+  assert is "Lizard Blades" creature
+  assert battlefield A contains "Lizard Blades"
+}
+
+scenario "R24 702.151b protection from artifacts makes it fall off and be a creature" {
+  battlefield A: "Lizard Blades", "Grizzly Bears", 2 "Mountain", 2 "Plains"
+  hand A: "Apostle's Blessing"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Apostle's Blessing" targeting "Grizzly Bears"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert is "Lizard Blades" creature
+}
+
+scenario "R24 702.151b having lost its abilities while attached, it stays attached and no creature" {
+  # Ruling: "If an Equipment with reconfigure somehow loses its abilities while it is
+  # attached, the effect causing it to not be a creature continues to apply until it
+  # becomes unattached." Tishana's Tidebinder counters its unattach ability.
+  battlefield A: "Lizard Blades", "Grizzly Bears", 2 "Mountain"
+  battlefield B: 3 "Island"
+  hand B: "Tishana's Tidebinder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 3 A: activate "Lizard Blades" ability 2
+  turn 3 precombat_main B: cast "Tishana's Tidebinder" in response to trigger "Lizard Blades"
+  turn 3 precombat_main B: trigger "Tishana's Tidebinder" targeting "Lizard Blades"
+  run_to turn 3 postcombat_main
+  assert no_abilities "Lizard Blades"
+  assert attached "Lizard Blades" to "Grizzly Bears"
+  assert is not "Lizard Blades" creature
+  assert has not "Grizzly Bears" double_strike
+}
+
+scenario "R24 702.151b with March of the Machines it is still a creature once attached, and becomes unattached" {
+  # Ruling: "If a permanent with reconfigure is somehow still a creature after it becomes
+  # attached (perhaps due to an effect like that of March of the Machines), it immediately
+  # becomes unattached from the equipped creature."
+  battlefield A: "March of the Machines", "Lizard Blades", "Grizzly Bears", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Lizard Blades" creature
+  assert has not "Grizzly Bears" double_strike
+}
+
+scenario "R24 702.151b a copy of an attached one enters unattached, a creature" {
+  # The effect that it isn't a creature isn't copiable (707.2).
+  battlefield A: "Lizard Blades", "Grizzly Bears", 5 "Mountain"
+  hand A: "Sculpting Steel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Sculpting Steel"
+  turn 1 A: copy "Lizard Blades"
+  run_to turn 1 postcombat_main
+  assert is not oldest A "Lizard Blades" creature
+  assert is newest A "Lizard Blades" creature
+  assert pt newest A "Lizard Blades" 1 1
+}
+
+scenario "R24 702.151b attached, it survives Day of Judgment and is a creature afterwards" {
+  battlefield A: "Lizard Blades", "Grizzly Bears", 2 "Mountain", 4 "Plains"
+  hand A: "Day of Judgment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert is "Lizard Blades" creature
+}
+
+scenario "R24 702.26h it phases out with the creature it is attached to and comes back attached, no creature" {
+  battlefield A: "Lizard Blades", "Grizzly Bears", 2 "Mountain", "Island"
+  hand A: "Slip Out the Back"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Lizard Blades"
+  run_to turn 3 upkeep
+  assert attached "Lizard Blades" to "Grizzly Bears"
+  assert is not "Lizard Blades" creature
+}
+
+scenario "R24 702.151a the equipped creature turned into a creature by a later effect: Mercurial Transformation on the Equipment unattaches it" {
+  # A Frog creature without reconfigure can't equip (301.5c).
+  battlefield A: "Lizard Blades", "Grizzly Bears", 2 "Mountain", 2 "Island"
+  hand A: "Mercurial Transformation"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Mercurial Transformation" targeting "Lizard Blades"
+  run_to turn 1 postcombat_main
+  assert is "Lizard Blades" creature
+  assert has not "Grizzly Bears" double_strike
+  run_to turn 2 upkeep
+  assert is "Lizard Blades" creature
+  assert pt "Lizard Blades" 1 1
+  assert has not "Grizzly Bears" double_strike
+}
+
+scenario "R24 702.151a reconfigure targets: not a creature with shroud" {
+  battlefield A: "Lizard Blades", "Simic Sky Swallower", 2 "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Lizard Blades" targeting "Simic Sky Swallower"
+  run_to turn 1 postcombat_main
+  assert is "Lizard Blades" creature
+}
+
+# ---- 702.152 Blitz ----------------------------------------------------------
+
+scenario "R24 702.152a its abilities lost: no haste, no card, but sacrificed all the same" {
+  # The sacrifice is a delayed trigger made as the spell became the permanent; haste and
+  # the card are abilities of the permanent.
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Mayhem Patrol"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mayhem Patrol" blitzed
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Mayhem Patrol"
+  illegal turn 1 A: attack "Mayhem Patrol"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Mayhem Patrol"
+  assert hand A count 0
+}
+
+scenario "R24 702.152a the sacrifice countered, it stays, with haste and its card" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island", "Mountain"
+  hand A: "Mayhem Patrol"
+  hand B: "Stifle", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mayhem Patrol" blitzed
+  turn 1 end B: cast "Stifle" targeting "Mayhem Patrol"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Mayhem Patrol"
+  assert has "Mayhem Patrol" haste
+  assert hand A count 0
+  turn 2 B: cast "Shock" targeting "Mayhem Patrol"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Mayhem Patrol"
+  assert hand A count 1
+}
+
+scenario "R24 702.152a stolen as the end step comes, it isn't sacrificed" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 4 "Mountain"
+  hand A: "Mayhem Patrol"
+  hand B: "Grab the Reins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mayhem Patrol" blitzed
+  turn 1 end B: cast "Grab the Reins" mode 1 targeting "Mayhem Patrol"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mayhem Patrol"
+  assert hand A count 0
+}
+
+scenario "R24 702.152a blitzed during an end step, it lives until the next one" {
+  battlefield A: 2 "Mountain", "Vedalken Orrery"
+  hand A: "Mayhem Patrol"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Mayhem Patrol" blitzed
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Mayhem Patrol"
+  run_to turn 2 cleanup
+  assert graveyard A contains "Mayhem Patrol"
+  assert hand A count 1
+}
+
+scenario "R24 702.152a with Rest in Peace it is exiled, not put into the graveyard: no card" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Rest in Peace"
+  hand A: "Mayhem Patrol"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mayhem Patrol" blitzed
+  run_to turn 2 upkeep
+  assert exile A contains "Mayhem Patrol"
+  assert hand A count 0
+}
+
+scenario "R24 702.152a the turn ended before the end step: sacrificed at the next turn's end step" {
+  battlefield A: 3 "Mountain", "Sundial of the Infinite"
+  hand A: "Mayhem Patrol"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mayhem Patrol" blitzed
+  turn 1 postcombat_main A: activate "Sundial of the Infinite"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Mayhem Patrol"
+  run_to turn 2 cleanup
+  assert graveyard A contains "Mayhem Patrol"
+  assert hand A count 1
+}
+
+scenario "R24 118.9a cast without paying its mana cost it isn't blitzed" {
+  battlefield A: "Omniscience"
+  hand A: "Mayhem Patrol"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mayhem Patrol" free
+  illegal turn 1 A: attack "Mayhem Patrol"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mayhem Patrol"
+}
+
+scenario "R24 702.152a Sabin's blitz cost needs a card to discard" {
+  battlefield A: 4 "Mountain"
+  hand A: "Sabin, Master Monk"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Sabin, Master Monk" blitzed
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sabin, Master Monk"
+}
+
+scenario "R24 702.152a a creature mutated onto a blitzed one keeps haste, the sacrifice and the card" {
+  # 730.2c: the merged permanent is the same object, whose blitz cost was paid; it has the
+  # abilities of every card in it (702.140e).
+  battlefield A: 2 "Mountain", 3 "Forest"
+  hand A: "Mayhem Patrol", "Gemrazer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mayhem Patrol" blitzed
+  turn 1 A: wait
+  turn 1 A: cast "Gemrazer" mutated targeting "Mayhem Patrol"
+  turn 1 A: accept "Gemrazer"
+  turn 1 A: attack "Gemrazer"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield A contains "Gemrazer"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Gemrazer"
+  assert graveyard A contains "Mayhem Patrol"
+  assert hand A count 1
+}
+
+# ---- 702.153 Casualty -------------------------------------------------------
+
+scenario "R24 702.153a with Angel of Jubilation casualty can't be paid; the spell can be cast" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  battlefield B: "Angel of Jubilation", "Grizzly Bears"
+  hand A: "Light 'Em Up"
+  start turn 1 A precombat_main
+  # `sacrificing` is passed over when casualty isn't offered.
+  turn 1 A: cast "Light 'Em Up" sacrificing "Hill Giant" targeting "Angel of Jubilation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert damage "Angel of Jubilation" 2
+}
+
+scenario "R24 601.2f casualty is paid on top of a flashback cost" {
+  battlefield A: 2 "Island", 2 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Runeclaw Bear"
+  graveyard A: "Light 'Em Up"
+  hand A: "Snapcaster Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Light 'Em Up"
+  turn 1 A: wait
+  turn 1 A: cast "Light 'Em Up" from graveyard sacrificing "Hill Giant" targeting "Grizzly Bears"
+  turn 1 A: choose "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Light 'Em Up"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B count 2
+}
+
+scenario "R24 118.9 casualty can be paid for a spell cast free" {
+  battlefield A: "Omniscience", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Runeclaw Bear"
+  hand A: "Light 'Em Up"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light 'Em Up" free sacrificing "Hill Giant" targeting "Grizzly Bears"
+  turn 1 A: choose "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+}
+
+scenario "R24 702.153a the power counts as it is: Giant Growth on a Grizzly Bears pays casualty 3" {
+  battlefield A: 5 "Swamp", "Forest", "Grizzly Bears"
+  hand A: "Giant Growth", "Illicit Shipment"
+  library A: "Island", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Illicit Shipment" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+scenario "R24 608.2b the target itself sacrificed for casualty: the copy may have a new target, the original does nothing" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Light 'Em Up"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light 'Em Up" sacrificing "Hill Giant" targeting "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R24 702.153a Make Disappear with casualty: {2} once isn't enough" {
+  battlefield A: 7 "Forest"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Grizzly Bears"
+  hand B: "Make Disappear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 precombat_main B: cast "Make Disappear" sacrificing "Hill Giant" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped_count "Forest" 6
+}
+
+scenario "R24 702.153a Make Disappear with casualty: with {2} to spare the spell is countered" {
+  battlefield A: 5 "Forest"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Grizzly Bears"
+  hand B: "Make Disappear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 precombat_main B: cast "Make Disappear" sacrificing "Hill Giant" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R24 702.153a casualty's trigger countered: no copy, the creature stays sacrificed" {
+  battlefield A: 2 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Runeclaw Bear", "Island"
+  hand A: "Light 'Em Up"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light 'Em Up" sacrificing "Hill Giant" targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Stifle" targeting "Light 'Em Up"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Runeclaw Bear"
+}
+
+scenario "R24 702.153a a copied casualty trigger is a second copy of the spell" {
+  battlefield A: 4 "Mountain", "Hill Giant", "Strionic Resonator"
+  battlefield B: "Darksteel Colossus"
+  hand A: "Light 'Em Up"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light 'Em Up" sacrificing "Hill Giant" targeting "Darksteel Colossus"
+  turn 1 A: activate "Strionic Resonator" targeting "Light 'Em Up"
+  run_to turn 1 postcombat_main
+  assert damage "Darksteel Colossus" 6
+}
+
+scenario "R24 707.10 a copy of a spell whose casualty was paid isn't cast: no casualty trigger of its own" {
+  battlefield A: 2 "Mountain", 2 "Island", "Hill Giant"
+  battlefield B: "Darksteel Colossus"
+  hand A: "Light 'Em Up", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light 'Em Up" sacrificing "Hill Giant" targeting "Darksteel Colossus"
+  turn 1 A: cast "Twincast" targeting "Light 'Em Up"
+  run_to turn 1 postcombat_main
+  assert damage "Darksteel Colossus" 6
+}
+
+scenario "R24 601.2g a creature tapped for mana for the spell can then be sacrificed for casualty" {
+  # Mana abilities are activated (601.2g) before costs are paid (601.2h).
+  battlefield A: "Mountain", "Llanowar Elves"
+  library A: "Island", "Mountain", "Plains", "Swamp", "Forest", "Forest"
+  hand A: "Rob the Archives"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rob the Archives" sacrificing "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert exile A count 4
+}
+
+scenario "R24 702.153a Thalia's tax and casualty both apply" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  battlefield B: "Thalia, Guardian of Thraben", "Grizzly Bears"
+  hand A: "Light 'Em Up"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light 'Em Up" sacrificing "Hill Giant" targeting "Grizzly Bears"
+  turn 1 A: choose "Thalia, Guardian of Thraben"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Mountain" 3
+  assert graveyard B count 2
+}
+
+scenario "R24 702.153a Doubling Season doubles Ob Nixilis's loyalty and the casualty copy's X" {
+  battlefield A: "Swamp", 2 "Mountain", "Hill Giant", "Doubling Season"
+  hand A: "Ob Nixilis, the Adversary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ob Nixilis, the Adversary" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters oldest A "Ob Nixilis, the Adversary" loyalty 6
+  assert counters newest A "Ob Nixilis, the Adversary" loyalty 6
+}
