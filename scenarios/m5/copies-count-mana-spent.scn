@@ -1,0 +1,44 @@
+# A permanent spell that enters as a copy counts the mana spent to cast it:
+# "consider how much mana was spent to cast that creature to determine how many
+# +1/+1 counters it enters with" (Verazol's ruling, CR 601.2h, 614.12).
+
+scenario "Verazol: a Clone of it counts the mana spent on the Clone" {
+  battlefield A: "Verazol, the Split Current" with 2 +1/+1, 4 "Island", "Mirror Gallery"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Verazol, the Split Current"
+  run_to turn 1 begin_combat
+  assert counters newest A "Verazol, the Split Current" +1/+1 4
+}
+
+scenario "Kurbis: a Clone of it counts the mana spent on the Clone" {
+  battlefield A: "Kurbis, Harvest Celebrant" with 2 +1/+1, 4 "Island", "Mirror Gallery"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Kurbis, Harvest Celebrant"
+  run_to turn 1 begin_combat
+  assert counters newest A "Kurbis, Harvest Celebrant" +1/+1 4
+}
+
+scenario "Infinite Reflection on Verazol: a creature spell enters as one with the mana spent on it" {
+  battlefield A: "Verazol, the Split Current" with 2 +1/+1, "Infinite Reflection" on "Verazol, the Split Current", 2 "Forest", "Mirror Gallery"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters newest A "Verazol, the Split Current" +1/+1 2
+}
+
+scenario "Mystic Reflection on Skyrider Elf: a creature spell counts the colors spent on it" {
+  battlefield A: "Skyrider Elf" with 2 +1/+1, 3 "Island", "Forest"
+  hand A: "Mystic Reflection", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mystic Reflection" targeting "Skyrider Elf"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Skyrider Elf"
+  assert counters newest A "Skyrider Elf" +1/+1 2
+}

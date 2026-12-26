@@ -419,7 +419,23 @@ impl GameState {
     /// it on top of a library or stack; otherwise at the bottom. A permanent
     /// entering this way is controlled by its owner.
     pub(super) fn move_object(&mut self, id: ObjId, to: Zone, to_top: bool) -> ObjId {
-        let controller = self.objects[id].owner;
+        let o = &self.objects[id];
+        let controller = o.owner;
+        // CR 702.34a: a spell cast with flashback is exiled "instead of
+        // putting it anywhere else any time it would leave the stack": into
+        // a library (Commit) or a hand as much as a graveyard.
+        let off_stack = o.zone == Zone::Stack && to != Zone::Battlefield;
+        let to = if off_stack && self.flashback_exiles(o) {
+            Zone::Exile
+        } else {
+            to
+        };
+        // CR 704.5e, 707.10a: a copy of a spell ceases to exist off the
+        // stack; `id` then names nothing.
+        if off_stack && o.cast.copy() {
+            self.remove_from_game(id);
+            return id;
+        }
         self.propose(Proposed::ZoneChange {
             obj: id,
             to,
@@ -2680,7 +2696,11 @@ impl GameState {
             }
         }
         let id = self.new_object(def, controller, Zone::Command);
-        if unhosted {
+        // An instant or sorcery can't enter the battlefield (CR 304.4,
+        // 307.4): no token copy of one is created (Mimic Vat's ruling, of a
+        // manifested instant it exiled).
+        let d = self.pool.get(def);
+        if unhosted || d.is_instant() || d.is_sorcery() {
             self.remove_from_game(id);
             return id;
         }
@@ -3139,8 +3159,15 @@ impl GameState {
         let (owner, def) = (o.owner, o.def);
         // CR 704.5e, 707.10a: a copy of a spell ceases to exist off the
         // stack; it is no card for the library.
-        if o.zone == Zone::Stack && o.cast.copy() {
-            self.remove_from_game(id);
+        // One cast with flashback is exiled instead (CR 702.34a), with no
+        // place in the library to choose. The library is shuffled all the
+        // same (CR 701.24d).
+        if o.zone == Zone::Stack && (o.cast.copy() || self.flashback_exiles(o)) {
+            if o.cast.copy() {
+                self.remove_from_game(id);
+            } else {
+                self.move_object(id, Zone::Exile, true);
+            }
             if place == LibraryPlace::Shuffle {
                 self.shuffle_library(owner);
             }

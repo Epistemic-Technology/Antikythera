@@ -9536,7 +9536,14 @@ impl GameState {
         self.helped = (Keyword::helps_pay(self.spell_keywords(caster, def, spell).0)
             || Self::bend_cap(def, self.objects[spell].cast, x, self.objects[spell].alt) > 0)
             .then(crate::mana::ManaPool::default);
-        if def.spent.record || self.spent_watchers > 0 {
+        // "The next time one or more creatures ... enter this turn, they
+        // enter as copies of the chosen creature." (Mystic Reflection): of
+        // one that may ask about the mana spent (Verazol).
+        let as_chosen = self
+            .replacements
+            .iter()
+            .any(|r| r.ability.replacement == crate::card::Replacement::EnterAsCopyOfChosen);
+        if def.spent.record || self.spent_watchers > 0 || as_chosen {
             let want = if self.spent_watchers > 0 {
                 self.watched_spent_use(caster, spell, def.spent)
             } else {

@@ -1,0 +1,24 @@
+# Elspeth Conquers Death's ruling: "You choose which kind of counter to put on
+# the returned permanent after it has entered the battlefield. You may put a
+# +1/+1 counter on a planeswalker or a loyalty counter on a creature."
+
+scenario "Elspeth Conquers Death: chapter III, a loyalty counter on a creature" {
+  battlefield A: "Elspeth Conquers Death" with 2 lore
+  graveyard A: "Grizzly Bears"
+  start turn 1 A draw
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" loyalty 1
+  assert counters "Grizzly Bears" +1/+1 0
+  assert graveyard A contains "Elspeth Conquers Death"
+}
+
+scenario "Elspeth Conquers Death: chapter III, a +1/+1 counter on a planeswalker" {
+  battlefield A: "Elspeth Conquers Death" with 2 lore
+  graveyard A: "Jace Beleren"
+  start turn 1 A draw
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 3
+  assert counters "Jace Beleren" +1/+1 1
+}

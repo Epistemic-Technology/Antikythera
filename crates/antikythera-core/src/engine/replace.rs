@@ -380,6 +380,7 @@ struct Lock {
 }
 
 /// A replacement effect that applies to the event under consideration.
+#[derive(Clone)]
 struct Candidate {
     key: Key,
     def: CardRef,
@@ -528,6 +529,9 @@ impl GameState {
         let mut link: Option<ObjId> = None;
         // Put on the bottom by Wheel of Sun and Moon (`order_bottomed`).
         let mut bottomed = false;
+        // What else applied to a permanent entering when one replacement
+        // was chosen: that one may take its source off the battlefield.
+        let mut others: Vec<Candidate> = Vec::new();
         loop {
             if ev.is_nothing() {
                 return None;
@@ -541,7 +545,8 @@ impl GameState {
             {
                 self.choose_entering_early(obj, controller);
             }
-            let candidates = self.candidates(&ev, applied);
+            let mut candidates = self.candidates(&ev, applied);
+            self.add_departed(&mut candidates, &mut others, applied);
             if candidates.is_empty() {
                 let new = self.perform(ev);
                 if let (Some(src), Some(new)) = (link, new)
@@ -564,6 +569,7 @@ impl GameState {
                 let player = ev.affected_player(self);
                 self.choose_replacement(player, &candidates)
             };
+            self.note_others(&ev, &candidates, i, &mut others);
             let chosen = &candidates[i];
             applied.push(chosen.key);
             // "you may ... instead": declined, the effect doesn't apply to
@@ -637,6 +643,63 @@ impl GameState {
 }
 
 impl GameState {
+    /// The `candidates` besides the `i`th, chosen to apply to a permanent
+    /// entering, that are abilities of other permanents: applying it may
+    /// take them off the battlefield (`add_departed`).
+    fn note_others(
+        &self,
+        ev: &Proposed,
+        candidates: &[Candidate],
+        i: usize,
+        others: &mut Vec<Candidate>,
+    ) {
+        let Proposed::ZoneChange {
+            obj,
+            to: Zone::Battlefield,
+            ..
+        } = ev
+        else {
+            return;
+        };
+        if candidates.len() < 2 {
+            return;
+        }
+        others.extend(
+            candidates
+                .iter()
+                .enumerate()
+                .filter(|(k, c)| {
+                    *k != i
+                        && c.source != *obj
+                        && matches!(c.key, Key::Ability { .. })
+                        && self
+                            .objects
+                            .get(c.source)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                })
+                .map(|(_, c)| c.clone()),
+        );
+    }
+
+    /// Those of `others` whose source has left the battlefield as the
+    /// permanent enters still apply: Rhythm of the Wild returned to hand by
+    /// Rescuer Sphinx, or a creature devoured, leaves at the same time as
+    /// the other enters, which still gets what it gives (Rhythm's ruling).
+    fn add_departed(
+        &self,
+        candidates: &mut Vec<Candidate>,
+        others: &mut Vec<Candidate>,
+        applied: &Applied,
+    ) {
+        candidates.extend(others.drain(..).filter(|c| {
+            !applied.contains(&c.key)
+                && self
+                    .objects
+                    .get(c.source)
+                    .is_none_or(|o| o.zone != Zone::Battlefield)
+        }));
+    }
+
     /// Dredge (CR 702.52a), asked before a draw's other replacements
     /// (`draw`), may still replace a draw one of them left or made
     /// (Thought Reflection; CR 616.1f, 616.2). Whether it did.
