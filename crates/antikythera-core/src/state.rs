@@ -10958,8 +10958,8 @@ impl GameState {
                 .iter()
                 .any(|(p, t)| *p == you && types.contains(t)),
             C::SneakPaidThisTurn(_) => {
-                self.objects
-                    .get(source)
+                // As she last existed if she has left (CR 608.2h).
+                self.object_or_lki(source)
                     .is_some_and(|o| o.alt == AltCast::Sneak)
                     && self.entered_this_turn.iter().any(|(_, id)| *id == source)
             }

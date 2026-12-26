@@ -9868,9 +9868,12 @@ impl GameState {
         let leaving: SmallVec<[ObjId; 4]> = match sacrifice {
             Some(first) => {
                 let caster = self.objects[spell].controller;
+                let sneak = self.objects[spell].alt == AltCast::Sneak;
                 let add = self.chosen_cost_of(spell);
                 let (n, cands) = match &add.sacrifice {
-                    Some(SacCost::Filter(f)) if add.chosen_count() > 1 && add.gives_up_chosen() => {
+                    Some(SacCost::Filter(f))
+                        if !sneak && add.chosen_count() > 1 && add.gives_up_chosen() =>
+                    {
                         let cands = self.sacrifice_candidates(
                             caster,
                             f,
@@ -9884,15 +9887,16 @@ impl GameState {
                 let mut kept = self
                     .cost_reserve(&cands, n, Some(first), |_| true)
                     .unwrap_or_default();
-                // Beside a granted cost, the additional cost's too.
-                if self.objects[spell].alt == AltCast::Granted {
+                // Beside a granted cost or sneak, the additional cost's too.
+                if sneak || self.objects[spell].alt == AltCast::Granted {
                     let own = self.additional_of(spell);
                     if let Some(SacCost::Filter(f)) = &own.sacrifice
                         && own.sacrifice_any == 0
                         && own.gives_up_chosen()
-                        && self
-                            .granted_alt_rest(spell)
-                            .is_some_and(|c| c.sacrifice.is_some())
+                        && (sneak
+                            || self
+                                .granted_alt_rest(spell)
+                                .is_some_and(|c| c.sacrifice.is_some()))
                     {
                         let mut others = self.sacrifice_candidates(
                             caster,
@@ -10241,6 +10245,22 @@ impl GameState {
             };
             self.pay_other_costs(caster, &c, spell, None, None);
         }
+        // CR 702.190a: sneak returns the chosen unblocked attacker; the
+        // permanent will attack what it was attacking.
+        if self.objects[spell].alt == AltCast::Sneak
+            && let Some(c) = sacrifice.take()
+        {
+            self.ninjutsu.retain(|(s, _)| *s != spell);
+            if let Some(at) = self.combat.as_ref().and_then(|cb| cb.attacker(c)) {
+                self.ninjutsu.push((spell, at.attacking));
+            }
+            if self.objects.contains_key(c) {
+                self.move_object(c, Zone::Hand, false);
+            }
+            // The spell's own additional cost beside it (CR 118.9d).
+            let own = self.additional_of(spell).clone();
+            self.choose_own_picks(spell, &own, &mut sacrifice, &mut discard);
+        }
         // CR 118.9: a granted alternative cost's other parts ("collect
         // evidence 10").
         if self.objects[spell].alt == AltCast::Granted
@@ -10376,18 +10396,6 @@ impl GameState {
         // your hand") pays the alternative cost when it asks for one.
         let alt_discard = alt.filter(|a| a.cost.discard > 0).and(discard);
         let add_discard = if alt_discard.is_some() { None } else { discard };
-        // CR 702.190a: sneak returns the chosen unblocked attacker; the
-        // permanent will attack what it was attacking.
-        let sneak = self.objects[spell].alt == AltCast::Sneak;
-        if sneak && let Some(c) = sacrifice {
-            self.ninjutsu.retain(|(s, _)| *s != spell);
-            if let Some(at) = self.combat.as_ref().and_then(|cb| cb.attacker(c)) {
-                self.ninjutsu.push((spell, at.attacking));
-            }
-            if self.objects.contains_key(c) {
-                self.move_object(c, Zone::Hand, false);
-            }
-        }
         // CR 702.188a: web-slinging returns the chosen tapped creature.
         let web = self.objects[spell].alt == AltCast::WebSlinging;
         if web
@@ -10400,7 +10408,7 @@ impl GameState {
                 s.move_object(c, Zone::Hand, false);
             });
         }
-        let add_sacrifice = if alt.is_some() || sneak || web {
+        let add_sacrifice = if alt.is_some() || web {
             None
         } else {
             sacrifice
