@@ -3814,7 +3814,7 @@ impl GameState {
                     // the spell's only for the copy exception's ability.
                     crate::card::Num::X
                         if self.objects.get(obj).is_some_and(|o| {
-                            o.except.is_some_and(|e| self.excepts_with_x(e))
+                            self.excepts(o.except).any(|e| self.excepts_with_x(e))
                                 && matches!(c.key, Key::Ability { ability, .. }
                                     if self.pool.get(o.def).ability_ids.contains(&ability))
                         }) =>

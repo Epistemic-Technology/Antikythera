@@ -433,9 +433,6 @@ touch the most played cards come first.
   ends, not applied as a layer-1 effect with a timestamp (CR 613.2a). A second
   copy effect on the same permanent before the first ends keeps the first from
   being undone.
-- **A copy of a copy drops the first copy's exceptions.** Irma copying Synth
-  Infiltrator (a Craw Wurm "except it's a Synth artifact") is not a Synth or
-  an artifact (CR 707.9b). `IrmaPartTimeMutantTest`.
 - **A copy of a token sized by `created pt` is 0/0.** The token (Ritual of the
   Returned, Gemini Engine) has no copiable power and toughness. The fix
   needs copiable power and toughness on the object apart from the one
