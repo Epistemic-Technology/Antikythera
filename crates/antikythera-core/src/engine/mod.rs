@@ -2251,7 +2251,11 @@ impl GameState {
                     let strive_capped = !is_ability
                         && many.is_some_and(|(have, ..)| have >= 1)
                         && self.pool.get(def).strive.is_some()
-                        && !self.strive_payable(spell);
+                        && !self.strive_payable(
+                            spell,
+                            &specs[next_target..],
+                            many.map_or(0, |(have, ..)| have),
+                        );
                     if strive_capped || many.is_some_and(|(have, _, max)| have >= max) {
                         self.flow = Flow::Casting {
                             spell,
@@ -2536,13 +2540,19 @@ impl GameState {
                         && (self.pool.get(def).target_cost.is_some()
                             || self.pool.targeted_life
                             || statics);
+                    // What is still to be chosen: of a variable group, the
+                    // rest of it too.
                     let later = &specs[(next_target + 1).min(specs.len())..];
+                    let (rest, begun) = match many {
+                        Some((have, ..)) => (&specs[next_target..], have + 1),
+                        None => (later, 0),
+                    };
                     // (`target_payable` holds for every target of a spell
                     // without a target cost.)
                     if cost_checked && (self.pool.get(def).target_cost.is_some() || statics) {
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
-                            self.target_payable(spell, *t, later)
+                            self.target_payable(spell, *t, rest, begun)
                         });
                     }
                     // "collect evidence X, where X is the total mana value
@@ -2630,7 +2640,7 @@ impl GameState {
                     // Declining that first target ("up to two target ...")
                     // leaves the cost unchanged: only if that is payable.
                     let decline_ok =
-                        !cost_checked || self.target_payable(spell, Target::none(), later);
+                        !cost_checked || self.target_payable(spell, Target::none(), later, 0);
                     if optional && !forced && decline_ok {
                         if options.is_empty() {
                             // Nothing to choose: declined, and the later
@@ -2649,6 +2659,8 @@ impl GameState {
                     if let Some((have, min, _)) = many
                         && have >= min
                         && !forced
+                        // Only if what it has so far can be paid for.
+                        && decline_ok
                     {
                         if options.is_empty() {
                             self.flow = Flow::Casting {

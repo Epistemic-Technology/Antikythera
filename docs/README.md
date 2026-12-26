@@ -6,6 +6,8 @@ New to the code? Read the [architecture overview](architecture/overview.md), the
 
 | To | Read |
 |---|---|
+| Install a release or build from source | [Installing](install.md) |
+| Know what you can build on | [What 1.0 keeps stable](stability.md) |
 | Add a card | [Adding a card](development/adding-a-card.md) |
 | Teach the engine a new effect | [Adding a mechanic](development/adding-a-mechanic.md) |
 | Find the code that carries out an effect | [Effect families](architecture/casting-and-resolution.md#effect-families) |
@@ -40,6 +42,7 @@ Why it was built this way:
 - [The interface to players](decisions/player-interface.md)
 - [Matches](decisions/matches.md)
 - [Performance](decisions/performance.md)
+- [Releases](decisions/release.md)
 
 ## Status and plans
 
