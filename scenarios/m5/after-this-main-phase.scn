@@ -1,0 +1,39 @@
+# "After this main phase, there is an additional combat phase": resolving in
+# any other phase, nothing is added (Full Throttle's, Seize the Day's and
+# Waves of Aggression's rulings). In a main phase: triggers13.scn, additional-combat.scn.
+
+scenario "Full Throttle in the upkeep: no more combats" {
+  battlefield A: "Leyline of Anticipation", 6 "Mountain", "Grizzly Bears"
+  hand A: "Full Throttle", "Hill Giant"
+  start turn 3 A
+  turn 3 upkeep A: cast "Full Throttle"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Full Throttle"
+  assert life B 18
+  assert tapped "Grizzly Bears"
+  run_to turn 3 end
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Full Throttle during combat: no more combats" {
+  battlefield A: "Leyline of Anticipation", 6 "Mountain", "Grizzly Bears"
+  hand A: "Full Throttle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Full Throttle"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Seize the Day during combat: the creature untaps, no more combats" {
+  battlefield A: "Leyline of Anticipation", 4 "Mountain", "Grizzly Bears"
+  hand A: "Seize the Day"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Seize the Day" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+  assert untapped "Grizzly Bears"
+}

@@ -1,0 +1,51 @@
+# "put it from your graveyard onto the battlefield tapped": a card discarded
+# into exile isn't there to put (CR 400.7j finds a card where the effect
+# looks for it).
+
+scenario "Silvan Reveler: with Leyline of the Void the discarded land stays in exile" {
+  battlefield A: 2 "Forest", 2 "Island"
+  battlefield B: "Leyline of the Void"
+  hand A: "Silvan Reveler"
+  library A: "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silvan Reveler"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Plains"
+  assert battlefield A lacks "Plains"
+}
+
+scenario "Silvan Reveler: a discarded land enters from the graveyard" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Silvan Reveler"
+  library A: "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silvan Reveler"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert tapped "Plains"
+}
+
+scenario "Leonardo da Vinci: an artifact discarded into exile makes no copy" {
+  battlefield A: "Leonardo da Vinci", 3 "Island"
+  battlefield B: "Leyline of the Void"
+  hand A: "Ornithopter"
+  library A: "Ornithopter", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Leonardo da Vinci" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Ornithopter"
+  assert battlefield A lacks "Ornithopter"
+}
+
+# "Put up to one land card discarded this way onto the battlefield": from
+# wherever it was discarded to (CR 400.7j).
+scenario "Mind Roots: a land discarded into exile can be put" {
+  battlefield A: "Swamp", "Forest", "Island", "Leyline of the Void"
+  hand A: "Mind Roots"
+  hand B: "Plains", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Roots" targeting player B
+  turn 1 A: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}

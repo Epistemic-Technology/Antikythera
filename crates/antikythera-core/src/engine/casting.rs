@@ -3626,10 +3626,13 @@ impl GameState {
             | ChooseAct::MilledToBattlefield
             | ChooseAct::MilledToTop
             | ChooseAct::DiscardedToBattlefield
+            | ChooseAct::DiscardedItToBattlefield
             | ChooseAct::DiscardedToExile => {
                 let kind = if matches!(
                     act,
-                    ChooseAct::DiscardedToBattlefield | ChooseAct::DiscardedToExile
+                    ChooseAct::DiscardedToBattlefield
+                        | ChooseAct::DiscardedItToBattlefield
+                        | ChooseAct::DiscardedToExile
                 ) {
                     crate::card::ThisWay::Discarded
                 } else {
@@ -3649,6 +3652,12 @@ impl GameState {
                 } else {
                     kind
                 };
+                // "put it from your graveyard onto the battlefield", "exile
+                // it from your graveyard": not one that was exiled instead.
+                let graveyard_only = matches!(
+                    act,
+                    ChooseAct::DiscardedItToBattlefield | ChooseAct::DiscardedToExile
+                );
                 self.this_way.as_ref().map_or_else(Vec::new, |log| {
                     log.moved
                         .iter()
@@ -3656,7 +3665,8 @@ impl GameState {
                         .map(|m| m.new)
                         .filter(|id| {
                             self.objects.get(*id).is_some_and(|o| {
-                                o.zone == Zone::Exile || !exiled && o.zone == Zone::Graveyard
+                                o.zone == Zone::Exile && !graveyard_only
+                                    || !exiled && o.zone == Zone::Graveyard
                             }) && card_ok(*id)
                         })
                         .collect()
@@ -4241,8 +4251,8 @@ impl GameState {
             }
         };
         // CR 614.1a: token-creation replacement effects apply.
-        let def = self.objects[of].def;
-        for (d, k) in self.tokens_to_create(p, def, 1) {
+        let (def, was) = (self.objects[of].def, self.objects[of].except);
+        for (d, k) in self.copies_to_create(p, def, was, 1) {
             for _ in 0..k {
                 let new = if d == def {
                     self.create_token_copy(of, p, None, false)
@@ -12195,8 +12205,9 @@ impl GameState {
     /// effects). Whether it copied something.
     #[allow(clippy::too_many_lines)] // the choice, then what it carries
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
-        // Grafdigger's Cage: it stays where it is, as itself.
-        if self.enter_banned(obj) {
+        // Grafdigger's Cage: it stays where it is, as itself. "... and has no
+        // abilities" (Xu-Ifit): nor the one that copies.
+        if self.enter_banned(obj) || self.entering_without_abilities(obj) {
             return false;
         }
         // A Clone cloaked or manifested is a 2/2 with no such ability (CR
@@ -15028,7 +15039,7 @@ impl GameState {
 
     /// Store an effect on one object for `duration` (CR 611.2a, 611.2c):
     /// until end of turn, or indefinitely.
-    fn effect_on(
+    pub(super) fn effect_on(
         &mut self,
         ctx: &EffectCtx,
         id: ObjId,
@@ -15498,8 +15509,12 @@ impl GameState {
                 no_powerup,
                 unpreventable,
             } => self.extra_turns_effect(ctx, *who, *n, *no_powerup, *unpreventable),
-            Effect::AdditionalPhases { combats, main } => {
-                self.additional_phases_effect(*combats, *main);
+            Effect::AdditionalPhases {
+                combats,
+                main,
+                main_phase,
+            } => {
+                self.additional_phases_effect(*combats, *main, *main_phase);
             }
             // The restriction is on the combat phase this resolution
             // added (at the front of the queue): kept with how many
@@ -17145,6 +17160,7 @@ impl GameState {
 
     /// Apply a resolving object's effects in order. For a "both" mode
     /// (CR 700.2), the second mode's effects see their own targets.
+    #[allow(clippy::too_many_lines)] // what spans several instructions
     pub(super) fn apply_effects(
         &mut self,
         ctx: &mut EffectCtx,
@@ -17161,7 +17177,8 @@ impl GameState {
         // "Return target creature card ... to the battlefield. That creature
         // is a black Zombie in addition to its other colors and types": the
         // second part applies as the permanent enters (CR 611.2e), so its
-        // enters event waits for it (`GameState::held_enters`).
+        // enters event waits for it (`GameState::held_enters`), unless the
+        // card can be given it before it enters (`begin_enters_as`).
         let enters_as = |i: usize| {
             matches!(effects.get(i), Some(Effect::ReturnToBattlefield { .. }))
                 && matches!(
@@ -17174,11 +17191,23 @@ impl GameState {
         };
         // Whether holding was on, and kept, before the first part.
         let mut held: Option<(bool, bool)> = None;
+        let mut done: SmallVec<[usize; 2]> = SmallVec::new();
         for (i, effect) in effects.iter().enumerate() {
+            // Carried out as the card entered.
+            if done.contains(&i) {
+                continue;
+            }
             if !matches!(effect, Effect::LoseLife { .. }) {
                 ctx.drew = None;
             }
-            if held.is_none() && enters_as(i) {
+            let mode_end = splits
+                .iter()
+                .map(|(e, _)| *e)
+                .filter(|e| *e > i)
+                .min()
+                .unwrap_or(effects.len());
+            let said = self.begin_enters_as(ctx, effects, i, mode_end);
+            if held.is_none() && said.is_empty() && enters_as(i) {
                 held = Some((self.held_enters.is_some(), self.held_keep));
                 if !self.held_keep {
                     self.release_enters();
@@ -17249,6 +17278,7 @@ impl GameState {
                 }
                 _ => self.apply_effect(ctx, effect),
             }
+            done.extend(self.end_enters_as(said));
             if !enters_as(i)
                 && let Some((holding, keep)) = held.take()
             {

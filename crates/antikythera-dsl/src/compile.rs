@@ -727,6 +727,16 @@ struct Compiler<'a> {
     unknown_subtype: Option<String>,
 }
 
+/// A filter's every side made what you control.
+fn yours(f: &mut Filter) {
+    let mut side = Some(f);
+    while let Some(f) = side {
+        f.they_control = false;
+        f.who = Some(Who::You);
+        side = f.or.as_deref_mut();
+    }
+}
+
 impl Compiler<'_> {
     fn err<T>(&self, message: impl Into<String>) -> Result<T, CompileError> {
         Err(CompileError {
@@ -1057,8 +1067,7 @@ impl Compiler<'_> {
                 && f.that_player.is_none()
             {
                 let mut g = f.clone();
-                g.they_control = false;
-                g.who = Some(Who::You);
+                yours(&mut g);
                 counts.push(self.count_expr(&crate::ast::CountExpr::Permanents(g)));
                 if let (Ok(a), Ok(b)) = (u8::try_from(i), u8::try_from(counts.len() - 1)) {
                     self.they_twins.push((a, b));
@@ -1437,9 +1446,7 @@ impl Compiler<'_> {
                     if card.alt_cost.is_some() {
                         return self.err("offering and an alternative cost of the card's own");
                     }
-                    let mut quality = self.filter(f);
-                    quality.who = Some(Who::You);
-                    b = b.offering(quality);
+                    b = b.offering(self.filter(f).who(Who::You));
                 }
                 Ability::Mechanic(Mechanic::Blitz(c)) => {
                     if card.alt_cost.is_some() {
@@ -1770,8 +1777,8 @@ impl Compiler<'_> {
                     self.rampage = u8::try_from(counts.len() - 1).ok();
                 }
                 Ability::Affinity(f) => {
-                    let mut f = self.filter(f);
-                    f.who = Some(antikythera_core::card::Who::You);
+                    // Every side of an `or` ("outlaw", "historic").
+                    let f = self.filter(f).who(Who::You);
                     counts.push(antikythera_core::card::CountExpr::Permanents(f));
                     let i = u8::try_from(counts.len() - 1).expect("few counts");
                     b = b.self_cost(antikythera_core::card::SelfCost {
@@ -2392,9 +2399,13 @@ impl Compiler<'_> {
                 continue;
             }
             if let Ability::Mechanic(Mechanic::Champion(f)) = a {
-                let mut filter = self.filter(f);
-                filter.who = Some(Who::You);
-                filter.relation = antikythera_core::card::Relation::Other;
+                // "another Goblin or Shaman you control": each side.
+                let mut filter = self.filter(f).who(Who::You);
+                let mut side = Some(&mut filter);
+                while let Some(f) = side {
+                    f.relation = antikythera_core::card::Relation::Other;
+                    side = f.or.as_deref_mut();
+                }
                 b = b.ability(AbilityDef::Triggered(TriggeredAbility {
                     free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
@@ -4736,8 +4747,7 @@ impl Compiler<'_> {
                 *n,
             ),
             StaticCond::DifferentlyNamedAtLeast(f, n) => {
-                let mut f = self.filter(f);
-                f.who = Some(antikythera_core::card::Who::You);
+                let f = self.filter(f).who(Who::You);
                 StaticCondition::CountAtLeast(
                     Box::new(antikythera_core::card::CountExpr::DifferentlyNamed(f)),
                     *n,
@@ -12234,10 +12244,16 @@ impl Compiler<'_> {
                 no_powerup: *no_powerup,
                 unpreventable: *unpreventable,
             }),
-            Effect::AdditionalPhases { combats, main, .. } => {
+            Effect::AdditionalPhases {
+                combats,
+                main,
+                main_phase,
+                ..
+            } => {
                 out.push(CoreEffect::AdditionalPhases {
                     combats: *combats,
                     main: *main,
+                    main_phase: *main_phase,
                 });
             }
             Effect::AddedCombatAttackers(f) => {
@@ -12425,7 +12441,7 @@ impl Compiler<'_> {
                 up_to: false,
             }),
             Effect::PutDiscardedIt => out.push(CoreEffect::ChooseAct {
-                act: antikythera_core::card::ChooseAct::DiscardedToBattlefield,
+                act: antikythera_core::card::ChooseAct::DiscardedItToBattlefield,
                 filter: antikythera_core::card::ObjFilter::default(),
                 count: antikythera_core::card::Num::N(1),
                 up_to: false,
@@ -13099,11 +13115,8 @@ impl Compiler<'_> {
                 // "you attack with one or more Faeries": your Faeries (the
                 // engine reads whose from the filter).
                 filter: {
-                    let mut f = self.filter(filter);
-                    if f.who.is_none() {
-                        f.who = Some(Who::You);
-                    }
-                    f
+                    let f = self.filter(filter);
+                    if f.who.is_none() { f.who(Who::You) } else { f }
                 },
                 player: *player,
                 min: *min,
@@ -16518,7 +16531,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             // controller controls can't be sacrificed (CR 701.21a).
             Ability::YouCantSacrifice(f) => {
                 let mut filter = f.clone();
-                filter.who = Some(antikythera_core::card::Who::You);
+                yours(&mut filter);
                 self.ability(&Ability::Static {
                     filter,
                     mods: vec![Mod::AddAbility(Box::new(Ability::CantBeSacrificed {

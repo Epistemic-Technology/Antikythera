@@ -145,7 +145,17 @@ impl GameState {
     }
 
     /// `Effect::AdditionalPhases`.
-    pub(in crate::engine::casting) fn additional_phases_effect(&mut self, combats: u8, main: bool) {
+    pub(in crate::engine::casting) fn additional_phases_effect(
+        &mut self,
+        combats: u8,
+        main: bool,
+        main_phase: bool,
+    ) {
+        // "After this main phase": there isn't one to follow in any other
+        // phase (Full Throttle's and Seize the Day's rulings).
+        if main_phase && !self.step.is_main() {
+            return;
+        }
         // CR 500.8: added directly after the current phase; phases
         // added later come before those added earlier.
         let mut added: SmallVec<[crate::turn::Step; 4]> = SmallVec::new();

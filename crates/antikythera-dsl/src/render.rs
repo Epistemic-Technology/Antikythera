@@ -25250,6 +25250,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "put {} discarded this way onto the battlefield tapped under your control",
                     cards()
                 ),
+                ChooseAct::DiscardedItToBattlefield => {
+                    "put it from your graveyard onto the battlefield tapped".to_string()
+                }
                 ChooseAct::DiscardedToExile => "exile it from your graveyard".to_string(),
                 // "Put up to two creature cards from graveyards onto the
                 // battlefield under your control." (Liliana, the
