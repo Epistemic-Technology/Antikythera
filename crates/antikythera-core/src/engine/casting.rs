@@ -14386,9 +14386,11 @@ impl GameState {
     /// 701.3b).
     fn equipment_could_attach(&self, obj: ObjId, host: ObjId) -> bool {
         // CR 702.151b: an Equipment with reconfigure attaches, and stops
-        // being a creature while attached.
+        // being a creature while attached; not once it has lost the ability
+        // (Tamiyo's Compleation's ruling).
         (self.characteristics(obj).is_some_and(|c| !c.is_creature())
-            || self.pool.get(self.objects[obj].def).reconfigure)
+            || self.pool.get(self.objects[obj].def).reconfigure
+                && !self.printed_abilities_lost(obj))
             && (self.is_legal_attachment(TargetSpec::Creature, host)
                 || self.equips_planeswalker(obj, host))
             && self.can_be_equipped(host)
@@ -14408,8 +14410,8 @@ impl GameState {
         {
             return false;
         }
-        self.pool.get(self.objects[obj].def).abilities.iter().any(|a| {
-            matches!(a, AbilityDef::Activated(ab)
+        self.printed_in_force(obj).iter().any(|a| {
+            matches!(self.pool.ability(*a), AbilityDef::Activated(ab)
                 if ab.is_equip()
                     && matches!(ab.targets.first(), Some(TargetSpec::Filtered(f))
                         if self.pool.filter(*f).types.contains(crate::card::CardType::Planeswalker)))
