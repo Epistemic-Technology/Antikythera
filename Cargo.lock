@@ -81,6 +81,7 @@ name = "antikythera-agents"
 version = "0.1.0"
 dependencies = [
  "antikythera-core",
+ "antikythera-match",
  "rand 0.9.5",
  "rand_chacha",
  "thiserror",
@@ -132,6 +133,7 @@ dependencies = [
  "antikythera-core",
  "antikythera-dsl",
  "antikythera-formats",
+ "antikythera-match",
  "antikythera-scenario",
  "antikythera-sim",
  "anyhow",
@@ -168,6 +170,15 @@ version = "0.1.0"
 dependencies = [
  "antikythera-core",
  "antikythera-dsl",
+ "thiserror",
+]
+
+[[package]]
+name = "antikythera-match"
+version = "0.1.0"
+dependencies = [
+ "antikythera-core",
+ "serde",
  "thiserror",
 ]
 
@@ -243,6 +254,7 @@ dependencies = [
  "antikythera-core",
  "antikythera-dsl",
  "antikythera-formats",
+ "antikythera-match",
  "antikythera-scenario",
  "rand 0.9.5",
  "rand_chacha",

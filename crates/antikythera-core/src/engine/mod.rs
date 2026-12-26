@@ -58,6 +58,11 @@ pub struct GameConfig {
     /// Great Creator). Empty, or missing for a player, means none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sideboards: Vec<Vec<CardRef>>,
+    /// The player who takes the first turn, where something outside the
+    /// game settled it (a match's play/draw choice, CR 103.1). `None`: the
+    /// seed settles it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starting_player: Option<PlayerId>,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -159,7 +164,11 @@ impl Engine {
     pub fn new(pool: Arc<CardPool>, config: &GameConfig) -> Engine {
         assert_eq!(config.decks.len(), 2, "M1 supports exactly two players");
         let mut rng = ChaCha8Rng::seed_from_u64(config.seed);
-        let starting_player = PlayerId(u8::from(rand::Rng::random_bool(&mut rng, 0.5)));
+        // The coin is flipped even when it decides nothing, so that a seed
+        // shuffles the same either way.
+        let flipped = PlayerId(u8::from(rand::Rng::random_bool(&mut rng, 0.5)));
+        let starting_player = config.starting_player.unwrap_or(flipped);
+        assert!(starting_player.0 < 2, "no such starting player");
         let mut state = GameState::blank(
             pool,
             starting_player,
@@ -7050,6 +7059,7 @@ mod tests {
             seed,
             logging: true,
             sideboards: Vec::new(),
+            starting_player: None,
         }
     }
 

@@ -23,7 +23,7 @@ Oracle-text gate.
       Historic and Timeless (`aky deck-check`)
 - [ ] Two-player games: a fuzz run over every covered card finishes with no
       panics and no unfinished games
-- [ ] Matches: best of three and best of five with sideboards, sideboarding
+- [x] Matches: best of three and best of five with sideboards, sideboarding
       between games as a decision, play/draw chosen by the loser of the
       previous game, drawn games, and a cap that ends a game that would not
       end

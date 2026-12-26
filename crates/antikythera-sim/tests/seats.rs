@@ -40,6 +40,7 @@ fn config(pool: &antikythera_core::card::CardPool, seed: u64) -> GameConfig {
         seed,
         logging: false,
         sideboards: Vec::new(),
+        starting_player: None,
     }
 }
 

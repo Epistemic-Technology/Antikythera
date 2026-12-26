@@ -286,6 +286,7 @@ impl Games {
             seed,
             logging: true,
             sideboards: vec![s1, s2],
+            starting_player: None,
         };
         let engine = Engine::new(self.pool.clone(), &config);
         let mut game = Game {

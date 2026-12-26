@@ -7,9 +7,11 @@ use std::sync::Arc;
 
 use antikythera_core::record::GameRecord;
 use antikythera_dsl::builtin_pool;
+use antikythera_match::{DeckList, DeckRules, MatchConfig};
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
+mod matches;
 mod play;
 
 #[derive(Parser)]
@@ -22,6 +24,42 @@ struct Cli {
     verify_cache: bool,
     #[command(subcommand)]
     command: Command,
+}
+
+/// Playing matches instead of single games.
+#[derive(clap::Args)]
+struct MatchArgs {
+    /// Play matches, the best of this many games (3 or 5), with
+    /// sideboarding between games. `--games` then counts matches.
+    #[arg(long, value_name = "N")]
+    best_of: Option<u32>,
+    /// Games after which a match ends whoever is ahead, drawn games
+    /// included (default: two more than `--best-of`).
+    #[arg(long, requires = "best_of", value_name = "N")]
+    max_games: Option<u32>,
+    /// Turns after which a game of a match is a draw.
+    #[arg(long, requires = "best_of", value_name = "N", default_value_t = 200)]
+    max_turns: u32,
+    /// The first game players may sideboard for.
+    #[arg(long, requires = "best_of", value_name = "GAME", default_value_t = 2)]
+    sideboard_from: u32,
+    /// Limited deck sizes: at least 40 cards, a sideboard of any size.
+    #[arg(long, requires = "best_of")]
+    limited: bool,
+}
+
+impl MatchArgs {
+    /// The match asked for, or `None` for single games.
+    fn config(&self, decks: [DeckList; 2], seed: u64) -> Option<MatchConfig> {
+        let mut c = MatchConfig::new(decks, self.best_of?, seed);
+        c.max_games = self.max_games.unwrap_or(c.max_games);
+        c.limits.max_turns = self.max_turns;
+        c.sideboard_from = self.sideboard_from;
+        if self.limited {
+            c.rules = DeckRules::LIMITED;
+        }
+        Some(c)
+    }
 }
 
 #[derive(Subcommand)]
@@ -48,9 +86,11 @@ enum Command {
         #[arg(long, default_value = "random")]
         agent2: String,
         /// Write each game's record (JSON) into this directory, for
-        /// `aky-review`.
+        /// `aky-review`; with `--best-of`, each match's.
         #[arg(long)]
         record_dir: Option<PathBuf>,
+        #[command(flatten)]
+        matches: MatchArgs,
     },
     /// Play seeded games and check, at every priority decision, that what
     /// is offered and what carrying an action out accepts agree. Fails if
@@ -82,9 +122,15 @@ enum Command {
         agent: String,
         #[arg(long, default_value_t = 1)]
         seed: u64,
+        /// Write the record (JSON) of the game or match to this file when
+        /// it ends or you quit.
+        #[arg(long)]
+        record: Option<PathBuf>,
+        #[command(flatten)]
+        matches: MatchArgs,
     },
-    /// Re-simulate a game record (JSON), check that it is the recorded
-    /// game, and print its event log. Fails if the record was made by
+    /// Re-simulate a game or match record (JSON), check that it is the
+    /// recorded one, and print its event log. Fails if the record was made by
     /// another build (format, engine version, cards) or the replay
     /// differs from it, and says where.
     Replay {
@@ -172,7 +218,9 @@ fn main() -> Result<()> {
             opponent,
             agent,
             seed,
-        } => play::run(&deck, &opponent, &agent, seed)?,
+            record,
+            matches,
+        } => play::run(&deck, &opponent, &agent, seed, record.as_deref(), &matches)?,
         Command::Deck { name, seed } => {
             let pool = builtin_pool();
             let Some(deck) = antikythera_sim::decks::by_name_seeded(&pool, &name, seed) else {
@@ -196,6 +244,7 @@ fn main() -> Result<()> {
             agent1,
             agent2,
             record_dir,
+            matches,
         } => {
             let pool = Arc::new(builtin_pool());
             let Some((d1, s1)) = antikythera_sim::decks::with_sideboard_seeded(&pool, &deck1, seed)
@@ -215,6 +264,21 @@ fn main() -> Result<()> {
             if let Some(dir) = &record_dir {
                 std::fs::create_dir_all(dir)
                     .with_context(|| format!("creating {}", dir.display()))?;
+            }
+            let lists = [(&d1, &s1), (&d2, &s2)].map(|(main, sideboard)| DeckList {
+                main: main.clone(),
+                sideboard: sideboard.clone(),
+            });
+            if let Some(mut config) = matches.config(lists, seed) {
+                config.logging = logging;
+                return matches::sim(
+                    &pool,
+                    &config,
+                    games,
+                    [&agent1, &agent2],
+                    [&deck1, &deck2],
+                    record_dir.as_deref(),
+                );
             }
             let (a1, a2, dk1, dk2) = (agent1.clone(), agent2.clone(), deck1.clone(), deck2.clone());
             let save = |s: &antikythera_sim::GameSummary, mut rec: GameRecord| {
@@ -362,8 +426,13 @@ fn main() -> Result<()> {
         } => {
             let text = std::fs::read_to_string(&record)
                 .with_context(|| format!("reading {}", record.display()))?;
-            let rec: GameRecord = serde_json::from_str(&text).context("parsing record")?;
             let pool = Arc::new(builtin_pool());
+            let json: serde_json::Value = serde_json::from_str(&text).context("parsing record")?;
+            if json.get("match_format").is_some() {
+                let rec = serde_json::from_value(json).context("parsing match record")?;
+                return matches::replay(&pool, &rec, best_effort, check);
+            }
+            let rec: GameRecord = serde_json::from_value(json).context("parsing record")?;
             let played = match rec.replay_verified(pool, best_effort) {
                 Ok(p) => p,
                 Err(e @ antikythera_core::record::ReplayError::Incompatible(_)) => {

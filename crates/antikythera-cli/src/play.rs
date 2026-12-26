@@ -3,56 +3,156 @@
 
 use std::fmt::Write as _;
 use std::io::{BufRead, Write};
+use std::path::Path;
 use std::sync::Arc;
 
-use antikythera_core::decision::{Decision, StepResult};
+use antikythera_agents::Agent;
+use antikythera_core::decision::{ChoiceId, Decision, StepResult};
 use antikythera_core::engine::{Engine, GameConfig};
 use antikythera_core::ids::PlayerId;
+use antikythera_core::record::GameRecord;
 use antikythera_core::state::{GameState, Zone};
 use antikythera_dsl::builtin_pool;
-use anyhow::{Result, bail};
+use antikythera_match::{DeckList, Match, MatchStep};
+use anyhow::{Context, Result, bail};
 
 const HUMAN: PlayerId = PlayerId(0);
 
-pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64) -> Result<()> {
+/// Play a game, or a match if `matches` asks for one, and write its record
+/// to `record` if that is given, also when the human quits.
+pub fn run(
+    deck: &str,
+    opponent: &str,
+    agent: &str,
+    seed: u64,
+    record: Option<&Path>,
+    matches: &crate::MatchArgs,
+) -> Result<()> {
     let pool = Arc::new(builtin_pool());
-    let Some(d1) = antikythera_sim::decks::by_name(&pool, deck) else {
-        bail!("unknown deck {deck}");
+    let load = |name: &str, seed: u64| {
+        antikythera_sim::decks::with_sideboard_seeded(&pool, name, seed)
+            .with_context(|| format!("unknown deck {name}"))
     };
-    let Some(d2) = antikythera_sim::decks::by_name(&pool, opponent) else {
-        bail!("unknown deck {opponent}");
-    };
-    let Some(mut ai) = antikythera_agents::by_name(agent, seed) else {
+    let (d1, s1) = load(deck, seed)?;
+    let (d2, s2) = load(opponent, seed + 1)?;
+    let Some(ai) = antikythera_agents::by_name(agent, seed) else {
         bail!("unknown agent {agent} (greedy, random, first)");
     };
-    let config = GameConfig {
-        decks: vec![d1, d2],
-        starting_life: 20,
-        seed,
-        logging: true,
-        sideboards: Vec::new(),
-    };
-    let mut engine = Engine::new(pool, &config);
-    let stdin = std::io::stdin();
-    let mut lines = stdin.lock().lines();
-    let mut log_from = 0;
     println!("You are player 1 ({deck}); the opponent ({agent}) plays {opponent}.");
-    loop {
-        let decision = match engine.current() {
-            StepResult::Over(r) => {
-                print_events(engine.state(), &mut log_from);
+    let mut table = Table {
+        ai,
+        lines: Box::new(std::io::stdin().lock().lines()),
+        log_from: 0,
+    };
+    let labels = crate::matches::labels(["human", agent], [deck, opponent], "aky play");
+    let lists = [(&d1, &s1), (&d2, &s2)].map(|(main, sideboard)| DeckList {
+        main: main.clone(),
+        sideboard: sideboard.clone(),
+    });
+    let json = if let Some(mut config) = matches.config(lists, seed) {
+        config.logging = true;
+        let mut m = Match::new(pool.clone(), config)?;
+        table.play_match(&mut m)?;
+        let mut rec = m.record();
+        rec.meta = labels;
+        rec.add_traces(&pool);
+        serde_json::to_string(&rec)?
+    } else {
+        let config = GameConfig {
+            decks: vec![d1, d2],
+            starting_life: 20,
+            seed,
+            logging: true,
+            sideboards: vec![s1, s2],
+            starting_player: None,
+        };
+        let mut engine = Engine::new(pool.clone(), &config);
+        table.play_game(&mut engine)?;
+        let mut rec = GameRecord::from_engine(&engine, &pool, &config);
+        rec.meta = labels;
+        rec.add_trace(&pool);
+        serde_json::to_string(&rec)?
+    };
+    if let Some(path) = record {
+        std::fs::write(path, json).with_context(|| format!("writing {}", path.display()))?;
+        println!("record written to {}", path.display());
+    }
+    Ok(())
+}
+
+/// The human's terminal and the agent across from them.
+struct Table {
+    ai: Box<dyn Agent + Send>,
+    lines: Box<dyn Iterator<Item = std::io::Result<String>>>,
+    /// Events of the current game already printed.
+    log_from: usize,
+}
+
+impl Table {
+    /// Play until the game is over or the human quits.
+    fn play_game(&mut self, engine: &mut Engine) -> Result<()> {
+        loop {
+            if let StepResult::Over(r) = engine.current() {
+                print_events(engine.state(), &mut self.log_from);
                 println!("\nGame over: {r:?}");
                 return Ok(());
             }
-            StepResult::Decision(d) => d.clone(),
+            let Some(choice) = self.choose(engine)? else {
+                return Ok(());
+            };
+            engine.step(choice)?;
+        }
+    }
+
+    /// Play until the match is over or the human quits.
+    fn play_match(&mut self, m: &mut Match) -> Result<()> {
+        let mut finished = 0;
+        loop {
+            if let Some(g) = m.games().get(finished) {
+                finished += 1;
+                print_events(g.engine.state(), &mut self.log_from);
+                self.log_from = 0;
+                let [mine, theirs] = m.wins();
+                println!(
+                    "\nGame {finished} over: {:?} ({:?}). Games won: you {mine}, opponent {theirs}.",
+                    g.result, g.ending
+                );
+            }
+            let choice = match m.current() {
+                MatchStep::Over(r) => {
+                    println!("\nMatch over: {r:?}");
+                    return Ok(());
+                }
+                MatchStep::Game(engine) => self.choose(engine)?,
+                MatchStep::Between(d) if d.player == HUMAN => {
+                    let options = d.describe_options(m.pool());
+                    println!("\n{}", d.question());
+                    print_options(&options);
+                    self.ask(options.len(), |line| {
+                        options.iter().position(|o| o.eq_ignore_ascii_case(line))
+                    })?
+                }
+                MatchStep::Between(d) => Some(self.ai.choose_between(&m.view(d.player), d)),
+            };
+            let Some(choice) = choice else {
+                return Ok(());
+            };
+            m.step(choice)?;
+        }
+    }
+
+    /// The answer to the game's open decision, the human's or the agent's.
+    /// `None` if the human quits.
+    fn choose(&mut self, engine: &Engine) -> Result<Option<ChoiceId>> {
+        let StepResult::Decision(decision) = engine.current() else {
+            bail!("the game is over");
         };
         if decision.player != HUMAN {
-            let choice = ai.choose_in(&engine, &decision);
-            engine.step(choice)?;
-            continue;
+            return Ok(Some(self.ai.choose_in(engine, decision)));
         }
-        print_events(engine.state(), &mut log_from);
-        print_board(engine.state());
+        let state = engine.state();
+        print_events(state, &mut self.log_from);
+        print_board(state);
         if let Some(q) = engine.controlled_player() {
             // CR 723.5: the human makes a controlled player's decision.
             println!(
@@ -60,35 +160,49 @@ pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64) -> Result<()> {
                 q.0 + 1
             );
         }
-        print_decision(engine.state(), &decision);
-        let choice = loop {
+        print_decision(state, decision);
+        self.ask(decision.listed(), |line| {
+            // A long list (every card name) also takes a name.
+            (decision.listed() < decision.options.len())
+                .then(|| decision.option_by_text(line, state))
+                .flatten()
+        })
+    }
+
+    /// Read lines until one is a number from 1 to `listed`, or text that
+    /// `by_text` knows. `None` at `q` or the end of the input.
+    fn ask(
+        &mut self,
+        listed: usize,
+        by_text: impl Fn(&str) -> Option<usize>,
+    ) -> Result<Option<ChoiceId>> {
+        loop {
             print!("> ");
             std::io::stdout().flush()?;
-            let Some(line) = lines.next() else {
+            let Some(line) = self.lines.next() else {
                 println!();
-                return Ok(());
+                return Ok(None);
             };
             let line = line?;
             let line = line.trim();
             if line == "q" || line == "quit" {
-                return Ok(());
+                return Ok(None);
             }
-            match line.parse::<usize>() {
-                Ok(n) if n >= 1 && n <= decision.options.len() => {
-                    break u32::try_from(n - 1).unwrap_or(0);
-                }
-                _ => {
-                    // A long list (every card name) also takes a name.
-                    if decision.listed() < decision.options.len()
-                        && let Some(i) = decision.option_by_text(line, engine.state())
-                    {
-                        break u32::try_from(i).unwrap_or(0);
-                    }
-                    println!("enter a number from 1 to {}, or q", decision.listed());
-                }
+            let choice = match line.parse::<usize>() {
+                Ok(n) if n >= 1 && n <= listed => Some(n - 1),
+                _ => by_text(line),
+            };
+            if let Some(i) = choice {
+                return Ok(Some(u32::try_from(i)?));
             }
-        };
-        engine.step(choice)?;
+            println!("enter a number from 1 to {listed}, or q");
+        }
+    }
+}
+
+fn print_options(options: &[String]) {
+    for (i, text) in options.iter().enumerate() {
+        println!("  {:>3}. {text}", i + 1);
     }
 }
 
@@ -217,9 +331,7 @@ fn print_board(state: &GameState) {
 
 fn print_decision(state: &GameState, d: &Decision) {
     println!("{}", d.question(state));
-    for (i, text) in d.describe_listed(state).iter().enumerate() {
-        println!("  {:>3}. {text}", i + 1);
-    }
+    print_options(&d.describe_listed(state));
     let more = d.options.len() - d.listed();
     if more > 0 {
         println!("  ... and {more} more: type any other card name");

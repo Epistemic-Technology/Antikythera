@@ -96,6 +96,7 @@ fn config(decks: &[Vec<antikythera_core::card::CardRef>; 2], seed: u64) -> GameC
         seed,
         logging: false,
         sideboards: Vec::new(),
+        starting_player: None,
     }
 }
 
