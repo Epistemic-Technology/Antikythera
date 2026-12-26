@@ -1,0 +1,43 @@
+# CR 601.2f: the splice cost and strive's are added before the cost is
+# reduced, so what is offered is judged by the reduced total.
+
+scenario "Hideous Laughter: the splice cost is an additional cost that can be reduced" {
+  # {1}{R} + {3}{B}{B} less {2}: five lands
+  battlefield A: 4 "Swamp", "Mountain", "Arcane Melee"
+  battlefield B: "Grizzly Bears"
+  hand A: "Glacial Ray", "Hideous Laughter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glacial Ray" splicing "Hideous Laughter" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Hideous Laughter: not spliced with less than the reduced total" {
+  battlefield A: 3 "Swamp", "Mountain", "Arcane Melee"
+  battlefield B: "Grizzly Bears"
+  hand A: "Glacial Ray", "Hideous Laughter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Glacial Ray" splicing "Hideous Laughter" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Launch the Fleet: under Goblin Electromancer a second target costs nothing more" {
+  # {W} + {1} less {1}
+  battlefield A: "Goblin Electromancer", "Grizzly Bears", "Hill Giant", "Plains"
+  hand A: "Launch the Fleet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Launch the Fleet" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+}
+
+scenario "Launch the Fleet: a third target costs {1}" {
+  battlefield A: "Goblin Electromancer", "Grizzly Bears", "Hill Giant", "Plains"
+  hand A: "Launch the Fleet"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Launch the Fleet" targeting "Grizzly Bears", "Hill Giant", "Goblin Electromancer"
+  run_to turn 1 postcombat_main
+}

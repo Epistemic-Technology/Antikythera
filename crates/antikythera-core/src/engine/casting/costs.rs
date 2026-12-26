@@ -1367,6 +1367,31 @@ impl GameState {
         )
     }
 
+    /// `spell_requirements` with `weighed` chosen too (CR 601.2f: before
+    /// the cost is reduced).
+    pub(super) fn spell_requirements_weighing(
+        &self,
+        spell: ObjId,
+        x: u32,
+        weighed: super::ways::Weighed,
+    ) -> ManaRequirement {
+        let cast = self.objects[spell].cast;
+        let b = super::ways::CostBasis {
+            weighed,
+            ..self.spell_basis(spell, x, cast.other_cost(), cast.mode())
+        };
+        self.cost_of(&b, &self.cost_changers())
+    }
+
+    /// `spell_requirements` with the card `card` spliced onto it too.
+    pub(in crate::engine) fn spell_requirements_splicing(
+        &self,
+        spell: ObjId,
+        card: crate::card::CardRef,
+    ) -> ManaRequirement {
+        self.spell_requirements_weighing(spell, 0, super::ways::Weighed::Splice(card))
+    }
+
     /// The mana an activated ability of `source` costs `p`, its
     /// activator: CR 702.193a, a power-up ability of a permanent that
     /// entered this turn costs its mana cost less (702.193b, 118.7).
