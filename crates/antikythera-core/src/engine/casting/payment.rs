@@ -2668,7 +2668,7 @@ impl GameState {
 
     /// Whether the spell `id` (or the card, before it is cast) has the
     /// mana value `f` asks for: its mana cost's, with X as chosen on the
-    /// stack (CR 202.3e) and 0 before.
+    /// stack (CR 202.3e) and 0 before (or as `at_each_x` supposes).
     fn spell_mana_value_ok(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
         let Some((cmp, n)) = f.mana_value else {
             return true;
@@ -2678,10 +2678,81 @@ impl GameState {
         };
         let cost = &self.pool.get(o.def).mana_cost;
         let mut mv = self.mana_value(o);
-        if o.zone == Zone::Stack && cost.has_x() {
+        if cost.has_x() {
             mv += cost.mana_value_x(self.x_of(id)) - cost.mana_value();
         }
         cmp.holds(mv, u32::from(n))
+    }
+
+    /// The greatest mana value a restriction on mana `p` could spend asks
+    /// of a spell ("Spend this mana only to cast spells with mana value 4
+    /// or greater."), if any does.
+    fn restricted_mana_value(&self, p: PlayerId) -> Option<u32> {
+        let asked = |r: &crate::card::ManaRestriction| {
+            let mut most = None;
+            let mut next = r.spells.as_ref();
+            while let Some(f) = next {
+                most = most.max(f.mana_value.map(|(_, n)| u32::from(n)));
+                next = f.or.as_deref();
+            }
+            most
+        };
+        let pool = self
+            .restricted_pool
+            .iter()
+            .filter(|u| u.player == p)
+            .filter_map(|u| asked(&u.restriction))
+            .max();
+        if self.restricted_mana_sources == 0 {
+            return pool;
+        }
+        self.permanents_of(p)
+            .filter(|id| {
+                self.grant_sources > 0 || self.flags_of(&self.objects[*id]).has_restricted_mana()
+            })
+            .filter_map(|id| self.characteristics(id))
+            .flat_map(|c| c.abilities.iter().copied().collect::<SmallVec<[_; 4]>>())
+            .filter_map(|a| match self.pool.ability(a) {
+                AbilityDef::RestrictedMana { restriction, .. } => asked(restriction),
+                AbilityDef::Activated(ab) => asked(ab.plain_tap_restricted()?.1),
+                _ => None,
+            })
+            .max()
+            .max(pool)
+    }
+
+    /// `f` with each X from 0 supposed chosen for `spell` (a card or a
+    /// spell on the stack), up to the first whose mana value is past what
+    /// every restriction on `p`'s mana asks for: from there on X changes
+    /// nothing about which mana may pay. Empty when it never does, as
+    /// nearly always.
+    pub(in crate::engine) fn at_each_x<T>(
+        &self,
+        spell: ObjId,
+        p: PlayerId,
+        f: impl Fn(&GameState, u32) -> T,
+    ) -> Vec<T> {
+        if !self.restricted_mana_possible() {
+            return Vec::new();
+        }
+        let cost = &self.pool.get(self.objects[spell].def).mana_cost;
+        if !cost.has_x() {
+            return Vec::new();
+        }
+        let Some(most) = self.restricted_mana_value(p) else {
+            return Vec::new();
+        };
+        let mut supposed = self.clone();
+        let mut out = Vec::new();
+        for x in 0..=most + 1 {
+            supposed.x_values.retain(|(id, _)| *id != spell);
+            supposed.x_values.push((spell, x));
+            out.push(f(&supposed, x));
+            if cost.mana_value_x(x) > most {
+                break;
+            }
+        }
+        out
     }
 
     /// How the spell `id` is cast, or would be from where it is now, for a
@@ -4185,10 +4256,10 @@ impl GameState {
     /// (`PlayerState::treasure_mana`).
     #[cold]
     #[inline(never)]
-    pub(super) fn mark_treasure_mana(&mut self, p: PlayerId, made: &[Mana]) {
+    pub(super) fn mark_treasure_mana(&mut self, p: PlayerId, made: &[(Mana, u32)]) {
         let ps = self.player_mut(p);
-        for m in made {
-            ps.treasure_mana.add(*m);
+        for (m, n) in made {
+            ps.treasure_mana.add_n(*m, *n);
         }
         ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
     }
@@ -4573,7 +4644,7 @@ impl GameState {
             if self.spending.is_some() {
                 self.note_spent_source(id, 1);
                 if self.is_treasure(id) {
-                    self.mark_treasure_mana(p, &[mana]);
+                    self.mark_treasure_mana(p, &[(mana, 1)]);
                 }
                 if let Mana::Colored(c) = mana
                     && self.is_snow(id)
@@ -4826,7 +4897,7 @@ impl GameState {
         p: PlayerId,
         id: ObjId,
         a: crate::card::AbilityId,
-        made: &[Mana],
+        made: &[(Mana, u32)],
     ) {
         let pool = std::sync::Arc::clone(&self.pool);
         let AbilityDef::Activated(ab) = pool.ability(a) else {
@@ -4835,7 +4906,7 @@ impl GameState {
         let mut ctx = EffectCtx {
             // "This creature becomes that color": the mana's.
             chosen: match made {
-                [Mana::Colored(c)] => Chosen::Color(*c),
+                [(Mana::Colored(c), 1)] => Chosen::Color(*c),
                 _ => Chosen::None,
             },
             counts: pool.counts_owner(a),
@@ -4916,8 +4987,8 @@ impl GameState {
             let made = !act.mana.is_empty();
             let before = self.player(p).mana_pool;
             let restricted = self.restricted_pool.len();
-            for &m in &act.mana {
-                self.player_mut(p).mana_pool.add(m);
+            for &(m, n) in &act.mana {
+                self.player_mut(p).mana_pool.add_n(m, n);
             }
             // What the payment leaves of it stays in the pool, still from
             // a Treasure.
@@ -4925,11 +4996,12 @@ impl GameState {
                 self.mark_treasure_mana(p, &act.mana[..act.own.min(act.mana.len())]);
             }
             if self.spending.is_some() {
-                self.note_spent_source(act.id, act.mana.len());
+                let n = act.mana.iter().fold(0u32, |n, m| n.saturating_add(m.1));
+                self.note_spent_source(act.id, n as usize);
                 if self.is_snow(act.id)
                     && let Some(s) = &mut self.spending
                 {
-                    for m in &act.mana {
+                    for (m, _) in &act.mana {
                         if let Mana::Colored(c) = m {
                             s.snow_colors |= 1 << (*c as u8);
                         }

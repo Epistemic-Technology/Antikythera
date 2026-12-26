@@ -1511,6 +1511,18 @@ pub struct Moved {
     pub modified: bool,
 }
 
+/// "Return target creature card ... to the battlefield. It's a Skeleton in
+/// addition to its other types and has no abilities.": the continuous
+/// effects that apply to a card as it enters (CR 611.2e), each one's parts.
+#[derive(Clone, Debug)]
+pub struct EntersAs {
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub effects: Vec<SmallVec<[crate::card::Modification; 2]>>,
+    /// A card has been given them.
+    pub used: bool,
+}
+
 /// What a resolution did "this way" (CR 608.2c).
 #[derive(Clone, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // independent records
@@ -1531,6 +1543,9 @@ pub struct ThisWayLog {
     /// them follow them there, and end with the resolution if they don't
     /// go.
     pub entering_as: Vec<ObjId>,
+    /// While an instruction puts cards onto the battlefield: what the
+    /// instructions after it say they are.
+    pub enters_as: Option<Box<EntersAs>>,
     pub moved: Vec<Moved>,
     /// How many of `moved`, first, the stack object's costs paid (seeded
     /// by `begin_this_way`) rather than its resolution.
@@ -7687,7 +7702,7 @@ impl GameState {
 
     #[cold]
     #[inline(never)]
-    fn printed_with_except(
+    pub(crate) fn printed_with_except(
         &self,
         def: CardRef,
         except: Option<CardRef>,
@@ -12705,8 +12720,20 @@ impl GameState {
                     } else {
                         filter
                     };
+                    let was = source;
                     let source = source.map(|s| self.current_object(s).unwrap_or(s));
-                    let f = self.source_filter(filter, source, x);
+                    // "with mana value equal to the number of coin counters
+                    // on this artifact" (Wishing Well): counted on the
+                    // source as it last existed, not on its card (CR
+                    // 608.2b).
+                    let counted = if filter.status.bound.is_some()
+                        && was.is_some_and(|s| self.lki.contains_key(&s))
+                    {
+                        was
+                    } else {
+                        source
+                    };
+                    let f = self.source_filter(filter, counted, x);
                     return obj.zone == Zone::Graveyard
                         && whose
                         && f.matches(id, obj.owner, &c, source, None)

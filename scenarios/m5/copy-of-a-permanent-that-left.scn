@@ -1,0 +1,102 @@
+# "Becomes a copy of that creature" after the creature left the battlefield uses
+# its copiable values as it last existed there (CR 608.2h, 707.2): a Clone of
+# Hill Giant is a Hill Giant, not the Clone card in exile or the graveyard.
+
+scenario "Niko: the Shards copy what the exiled creature was copying" {
+  # Ruling: "copies of whatever that creature was copying."
+  battlefield A: "Niko, Light of Hope", 2 "Plains", 4 "Island", 2 "Shard"
+  battlefield B: "Hill Giant"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Niko, Light of Hope" targeting A "Hill Giant"
+  turn 1 end A: copy "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Clone"
+  assert battlefield A contains 2 "Hill Giant"
+  run_to turn 1 cleanup
+  assert battlefield A contains 2 "Shard"
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "Identity Thief: exiling a creature that is a Clone, it becomes what the Clone was a copy of" {
+  battlefield A: "Identity Thief", 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: attack "Identity Thief"
+  turn 1 A: trigger "Identity Thief" targeting A "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# Ruling: it "copies the printed values of the creature, plus any copy effects
+# that have been applied to it".
+scenario "Cemetery Puca: a dead Clone is what it was copying" {
+  battlefield A: "Cemetery Puca", 4 "Island", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Clone", "Lightning Bolt"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Clone"
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A lacks "Cemetery Puca"
+}
+
+scenario "Secret Invasion: the enchanted creature copies what the exiled Clone was" {
+  battlefield A: "Grizzly Bears", 7 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Clone", "Secret Invasion"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Secret Invasion" targeting "Grizzly Bears"
+  turn 1 A: trigger "Secret Invasion" targeting A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Clone"
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+# Ruling: "If the exiled creature was copying something else ..., then your token
+# enters as a copy of whatever the exiled creature was copying."
+scenario "Nemesis Trap: the token copies what the exiled Clone was" {
+  # The Hill Giant itself is gone, so a Clone token would have nothing to copy.
+  battlefield A: 4 "Island", "Mountain"
+  battlefield B: "Hill Giant", 6 "Swamp"
+  hand A: "Clone", "Lightning Bolt"
+  hand B: "Nemesis Trap"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting B "Hill Giant"
+  turn 3 A: attack "Hill Giant"
+  turn 3 declare_attackers B: cast "Nemesis Trap" targeting A "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Clone"
+  assert battlefield B contains 1 "Hill Giant"
+}
+
+# Ruling: "If the copied permanent is copying something else, then the token enters
+# the battlefield as whatever that permanent copied, with the exceptions noted."
+scenario "Kaya, Intangible Slayer: the token copies what the exiled Clone was" {
+  battlefield A: "Kaya, Intangible Slayer", 4 "Island", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Clone", "Lightning Bolt"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting B "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Kaya, Intangible Slayer" ability 3 targeting A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Clone"
+  assert battlefield A contains 1 "Hill Giant"
+}

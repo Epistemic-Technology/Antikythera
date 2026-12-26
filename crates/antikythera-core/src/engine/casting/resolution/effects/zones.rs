@@ -439,12 +439,22 @@ impl GameState {
             draw,
             hand_graveyard,
             hand,
+            card,
             ..
         } = effect
         else {
             unreachable!("not `Effect::ExileSameName`")
         };
-        let named = self.recipients(ctx, *what);
+        // "Exile target creature. Search its controller's graveyard, ...
+        // for cards with the same name as that creature": the permanent as
+        // it last existed (CR 608.2h), not the card it became, which
+        // `recipients` would find.
+        let named: SmallVec<[Target; 2]> = match *what {
+            Recipient::Target(i) if ctx.legal.get(i).copied().unwrap_or(false) => {
+                ctx.targets.get(i).copied().into_iter().collect()
+            }
+            r => self.recipients(ctx, r),
+        };
         // "Exile that card. Delirium — If ..., search that
         // player's graveyard, hand, and library for any number of
         // cards with the same name as the exiled card ... Then
@@ -479,6 +489,12 @@ impl GameState {
             else {
                 continue;
             };
+            // "with the same name as that card" (Deicide): the card it is
+            // now.
+            let def = self
+                .current_object(id)
+                .filter(|_| *card)
+                .map_or(def, |c| self.objects[c].def);
             let name = self.pool.get(def).name.clone();
             // Legion's End: the hand revealed, the library left;
             // Hour of Glory: the hand alone.

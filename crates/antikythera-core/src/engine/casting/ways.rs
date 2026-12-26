@@ -886,6 +886,23 @@ impl GameState {
             .then(crate::card::ObjFilter::creatures)
     }
 
+    /// Whether `b`'s spell could be paid for with an X greater than 0 where
+    /// 0 can't be: mana only for spells with a great mana value pays then
+    /// (`at_each_x`, CR 202.3e).
+    #[cold]
+    #[inline(never)]
+    fn some_x_payable(&self, b: &CostBasis, sources: &Sources, changers: &[ObjId]) -> bool {
+        self.at_each_x(b.id, b.p, |s, x| {
+            let b = CostBasis { x, ..*b };
+            let all = s.basis_sources(&b, sources);
+            let srcs = all.as_ref().unwrap_or(sources);
+            let ps = s.player(b.p);
+            let req = s.cost_of(&b, changers);
+            s.payable(b.p, srcs, &ps.mana_pool, &req, ps.life, Some(b.id))
+        })
+        .contains(&true)
+    }
+
     /// CR 601.2f-h: whether `p` could pay for casting `b`'s way now, from
     /// `sources` (`mana_sources`) as payment would: its total cost
     /// (`cost_of`) with either of two additional costs ("sacrifice a
@@ -959,7 +976,8 @@ impl GameState {
             {
                 return false;
             }
-        } else if !self.payable(p, srcs, &ps.mana_pool, &req, ps.life, Some(id))
+        } else if !(self.payable(p, srcs, &ps.mana_pool, &req, ps.life, Some(id))
+            || self.restricted_mana_possible() && self.some_x_payable(b, sources, changers))
             || !self.additional_payable(p, &def.additional, id)
             || !self.chosen_cost_leaves_mana(p, &def.additional, id, srcs, &req, None)
         {

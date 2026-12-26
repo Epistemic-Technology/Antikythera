@@ -8755,6 +8755,12 @@ pub enum Effect {
         /// With `player`: the library alone is searched (Haunting Echoes).
         #[serde(default)]
         library: bool,
+        /// "If the exiled card is a God card, search its controller's
+        /// graveyard, hand, and library for ... cards with the same name as
+        /// that card" (Deicide): the name of the card the target became,
+        /// not of the permanent it was.
+        #[serde(default)]
+        card: bool,
     },
     /// "Choose a card name. Search target opponent's graveyard, hand, and
     /// library for up to four cards with that name and exile them. Then
@@ -11224,10 +11230,14 @@ pub enum Effect {
     /// additional main phase", "there are two additional combat phases"
     /// (CR 500.8): `combats` combat phases, then a main phase if `main`,
     /// added directly after the current phase, before phases added
-    /// earlier.
+    /// earlier. With `main_phase` ("After this main phase") nothing is
+    /// added unless it resolves in a main phase, whoever's turn it is
+    /// (Waves of Aggression's ruling).
     AdditionalPhases {
         combats: u8,
         main: bool,
+        #[serde(default)]
+        main_phase: bool,
     },
     /// "There is an additional end step after this step." (CR 500.10),
     /// "you get that many additional upkeep steps after this phase",
@@ -11832,10 +11842,13 @@ pub enum ChooseAct {
     /// graveyard, onto the top of their owner's library.
     MilledToTop,
     /// "Put up to one land card discarded this way onto the battlefield
-    /// tapped under your control.": cards this resolution discarded, still
-    /// in a graveyard, onto the battlefield tapped under the controller's
+    /// tapped under your control.": cards this resolution discarded, in a
+    /// graveyard or, under Rest in Peace, exile (CR 400.7j), onto the battlefield tapped under the controller's
     /// control (CR 110.2a).
     DiscardedToBattlefield,
+    /// "put it from your graveyard onto the battlefield tapped" (Silvan
+    /// Reveler): the same, only while it is in the graveyard.
+    DiscardedItToBattlefield,
     /// "If the discarded card was an artifact card, exile it from your
     /// graveyard." (Leonardo da Vinci): the card this resolution
     /// discarded, still in a graveyard, into exile (the new object is the
@@ -11979,6 +11992,28 @@ pub enum ChooseAct {
     /// "choose a card at random exiled with this enchantment" (Omenpath
     /// Journey): as `ExiledWith`, the card picked at random.
     ExiledWithRandom,
+}
+
+impl ChooseAct {
+    /// Whether it puts cards from another zone onto the battlefield.
+    pub fn onto_battlefield(self) -> bool {
+        matches!(
+            self,
+            Self::RandomGraveyardToBattlefield
+                | Self::TopGraveyardToBattlefield
+                | Self::MilledToBattlefield
+                | Self::DiscardedToBattlefield
+                | Self::DiscardedItToBattlefield
+                | Self::GraveyardToBattlefield { .. }
+                | Self::AnyGraveyardToBattlefield
+                | Self::AnyGraveyardToBattlefieldTapped
+                | Self::HandToBattlefield { .. }
+                | Self::ThisWayToBattlefield { .. }
+                | Self::ExiledThisWayToBattlefield
+                | Self::OwnedExileToBattlefield
+                | Self::ThisWayHandToBattlefield
+        )
+    }
 }
 
 /// What a player chooses as a permanent enters ("As this land enters,

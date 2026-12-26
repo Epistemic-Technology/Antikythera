@@ -529,7 +529,7 @@ impl GameState {
             {
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
                 let over = self.except_over(x, was);
-                for (d, k) in self.tokens_to_create(maker, def, n) {
+                for (d, k) in self.copies_to_create(maker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
                             self.create_token_copy_of(def, over, sized, maker, *tapped)
@@ -543,6 +543,7 @@ impl GameState {
             }
             return;
         }
+        let gone = self.left_permanent(ctx, *of).map(Target::Object);
         let recipients = self.recipients(ctx, *of);
         for t in recipients {
             // A permanent, or a card in a graveyard or exile ("Exile
@@ -552,9 +553,12 @@ impl GameState {
             // cards from your graveyard. For each card exiled this
             // way, create a token that's a copy of that card": a
             // target this resolution exiled is found in exile (CR
-            // 400.7).
-            let t = match t {
-                Target::Object(id) if !self.objects.contains_key(id) => self
+            // 400.7). "Exile target attacking creature. Create a token
+            // that's a copy of that creature." (Nemesis Trap): the
+            // creature as it last existed, not its card.
+            let t = match (gone, t) {
+                (Some(g), _) => g,
+                (None, Target::Object(id)) if !self.objects.contains_key(id) => self
                     .current_object(id)
                     .filter(|n| self.objects[*n].zone == Zone::Exile)
                     .map_or(t, Target::Object),
@@ -564,7 +568,8 @@ impl GameState {
                 // CR 614.1a: token-creation replacement effects
                 // ("twice that many of those tokens").
                 let def = self.objects[id].def;
-                for (d, k) in self.tokens_to_create(maker, def, n) {
+                let over = self.except_over(x, self.objects[id].except);
+                for (d, k) in self.copies_to_create(maker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
                             self.create_token_copy(id, maker, x, *tapped)
@@ -587,7 +592,7 @@ impl GameState {
                 // on the battlefield (CR 608.2h, 707.2).
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
                 let over = self.except_over(x, was);
-                for (d, k) in self.tokens_to_create(maker, def, n) {
+                for (d, k) in self.copies_to_create(maker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
                             self.create_token_copy_of(def, over, sized, maker, *tapped)

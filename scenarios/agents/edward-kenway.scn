@@ -7,5 +7,6 @@ scenario "Edward Kenway exiles the top card of the damaged player's library and 
   run_to turn 1 cleanup
   assert life B 14
   assert graveyard B contains "Lightning Bolt"
-  assert battlefield A contains 2 "Treasure"
+  # "each tapped Assassin, Pirate, and/or Vehicle": the Copter; Edward has untapped.
+  assert battlefield A contains 1 "Treasure"
 }

@@ -29114,6 +29114,14 @@ impl P {
                 "counted" => crate::ast::CountStyle::Counted,
                 "that" => {
                     self.expect_word("many")?;
+                    // "Whenever one or more Birds you control attack, ...
+                    // that many": how many attacked, not how many still are
+                    // as it resolves.
+                    if self.at_word("attacking") {
+                        return self.fail(
+                            "`count that many attacking ...` counts what is still attacking; the number that attacked is `that much`",
+                        );
+                    }
                     crate::ast::CountStyle::ThatMany
                 }
                 _ => crate::ast::CountStyle::Each,
@@ -34379,7 +34387,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         let before = self.pos;
                         match self.filter() {
                             Ok(mut alt) if f.or.is_none() => {
-                                crate::format::share_qualifiers(&mut f, &mut alt);
+                                crate::format::share_qualifiers(&mut f, &mut alt, false);
                                 f.or = Some(Box::new(alt));
                                 consumed += self.pos - before;
                             }
@@ -36696,7 +36704,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     let own_article = matches!(self.word_at(0).as_deref(), Some("a" | "an"));
                     match self.filter() {
                         Ok(mut alt) if f.or.is_none() => {
-                            crate::format::share_qualifiers(&mut f, &mut alt);
+                            crate::format::share_qualifiers(&mut f, &mut alt, own_article);
                             // "each other Vehicle and creature you control
                             // with mana value 4 or less" (Thunderous
                             // Velocipede): a mana value after the last side

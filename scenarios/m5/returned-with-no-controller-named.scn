@@ -1,0 +1,91 @@
+# "Return it to the battlefield" with no "under its owner's control": under the
+# control of the player the effect instructs (CR 110.2a). Bronzehide Lion's
+# ruling: "If you control but don't own Bronzehide Lion, you'll return it to the
+# battlefield when it dies, not its owner."
+
+scenario "Lamplight Phoenix: stolen, it returns for the player who controlled it" {
+  battlefield B: "Lamplight Phoenix"
+  battlefield A: "Control Magic" on "Lamplight Phoenix", "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Lamplight Phoenix"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains "Lamplight Phoenix"
+  assert tapped "Lamplight Phoenix"
+}
+
+scenario "Galian Beast: stolen, it returns for the player who controlled it" {
+  battlefield B: "Vincent Valentine"
+  battlefield A: "Control Magic" on "Vincent Valentine", "Mountain"
+  hand A: "Shock"
+  turn 3 A: attack "Vincent Valentine"
+  turn 3 postcombat_main A: cast "Shock" targeting "Galian Beast"
+  run_to turn 3 end
+  assert battlefield A contains "Vincent Valentine"
+}
+
+scenario "Nine-Lives Familiar: stolen, it returns for the player who controlled it" {
+  battlefield B: "Nine-Lives Familiar" with 2 revival
+  battlefield A: "Control Magic" on "Nine-Lives Familiar", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Nine-Lives Familiar"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Nine-Lives Familiar"
+}
+
+scenario "Homura: stolen, he returns for the player who controlled him" {
+  battlefield B: "Homura, Human Ascendant"
+  battlefield A: "Control Magic" on "Homura, Human Ascendant", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Homura, Human Ascendant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Homura's Essence"
+}
+
+scenario "Shiva, Warden of Ice: stolen, it returns for the player whose chapter returned it" {
+  battlefield B: "Shiva, Warden of Ice" with 2 lore
+  battlefield A: "Confiscate" on "Shiva, Warden of Ice"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Confiscate"
+  # Whichever face the runner's setup gives it, it must not be B's.
+  assert battlefield B count 0
+}
+
+scenario "Tom, Bert, and William: stolen, they return for the player who controlled them" {
+  battlefield B: "Tom, Bert, and William"
+  battlefield A: "Control Magic" on "Tom, Bert, and William", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Tom, Bert, and William"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tom, Bert, and William"
+}
+
+scenario "Shifty Doppelganger: stolen, it returns for the player who exiled it" {
+  battlefield B: "Shifty Doppelganger"
+  battlefield A: "Control Magic" on "Shifty Doppelganger", 4 "Island"
+  hand A: "Serra Angel"
+  turn 1 A: activate "Shifty Doppelganger"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Serra Angel"
+  assert battlefield A contains "Shifty Doppelganger"
+}
+
+scenario "The Argent Etchings: stolen, it returns for the player whose chapter returned it" {
+  battlefield B: "The Argent Etchings" with 2 lore
+  battlefield A: "Confiscate" on "The Argent Etchings"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Confiscate"
+  assert battlefield B count 0
+}
+
+# The owner's words, when they are there (persist, CR 702.79a).
+scenario "Kitchen Finks: stolen, it still persists for its owner" {
+  battlefield B: "Kitchen Finks"
+  battlefield A: "Control Magic" on "Kitchen Finks", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Kitchen Finks"
+}

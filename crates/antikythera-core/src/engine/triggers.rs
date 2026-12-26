@@ -1121,13 +1121,14 @@ impl GameState {
         };
         // CR 603.10a: for a leaves-the-battlefield event, the permanents
         // as they were before it ("Teysa Karlov dying together with the
-        // creature whose death triggers": hers still applies).
+        // creature whose death triggers": hers still applies); a sacrifice
+        // looks back too.
         let leaves = matches!(
             event,
             Event::ZoneChange {
                 from: Zone::Battlefield,
                 ..
-            }
+            } | Event::Sacrificed { .. }
         );
         let sources: SmallVec<[Source; 4]> = match &self.lookback {
             Some(lb) if leaves => lb
@@ -1789,6 +1790,10 @@ impl GameState {
     /// Permanents whose abilities see `event`, with the characteristics they
     /// had at the right moment.
     fn watchers(&self, event: &Event) -> Vec<Watcher> {
+        // CR 603.10a: abilities that trigger when a player sacrifices a
+        // permanent look back too (one of several sacrificed at once sees
+        // them all).
+        let sacrificed = matches!(event, Event::Sacrificed { .. });
         let leaves = matches!(
             event,
             Event::ZoneChange {
@@ -1802,7 +1807,9 @@ impl GameState {
         // Room for a few watchers before the list regrows (a collected
         // filter starts at four and regrew on busy boards).
         let mut out: Vec<Watcher> = Vec::with_capacity(8);
-        if leaves && let Some(lb) = &self.lookback {
+        if (leaves || sacrificed)
+            && let Some(lb) = &self.lookback
+        {
             out.extend(
                 lb.iter()
                     .filter(|l| {
@@ -1914,11 +1921,23 @@ impl GameState {
         }
     }
 
+    /// Whether the card `id` was on the battlefield before the batch of
+    /// simultaneous moves going on (`lookback`) and has been moved by it:
+    /// it wasn't in this zone yet when the others of the batch left (CR
+    /// 603.10a; "if Furious Forebear dies at the same time as one or more
+    /// creatures you control, its ability won't trigger").
+    fn left_in_batch(&self, id: ObjId) -> bool {
+        self.lookback.as_ref().is_some_and(|lb| {
+            lb.iter()
+                .any(|l| l.id != id && self.current_object(l.id) == Some(id))
+        })
+    }
+
     /// Cards in graveyards with abilities that work there and could see
     /// `event` (CR 113.6k), controlled by their owners. Only called with
     /// `graveyard_trigger_cards` nonzero. A card that the event itself
     /// put into the graveyard is a new object (CR 400.7) and doesn't see
-    /// it.
+    /// it, nor what left the battlefield together with it.
     #[cold]
     #[inline(never)]
     fn graveyard_watchers(&self, event: &Event, out: &mut Vec<Watcher>) {
@@ -1933,6 +1952,7 @@ impl GameState {
                 if !def.flags().has_graveyard_trigger()
                     || !def.may_watch(event)
                     || Some(*id) == arrived
+                    || self.left_in_batch(*id)
                 {
                     continue;
                 }
@@ -1966,7 +1986,11 @@ impl GameState {
                     continue;
                 }
                 let def = self.pool.get(o.def);
-                if !def.exile_works || !def.may_watch(event) || Some(*id) == arrived {
+                if !def.exile_works
+                    || !def.may_watch(event)
+                    || Some(*id) == arrived
+                    || self.left_in_batch(*id)
+                {
                     continue;
                 }
                 out.push(Watcher {
