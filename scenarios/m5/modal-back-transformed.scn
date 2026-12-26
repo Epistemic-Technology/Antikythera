@@ -1,0 +1,15 @@
+# Corruption of Towashi: "Whenever a permanent you control transforms or a
+# permanent you control enters transformed, you may draw a card." Ruling (2023-04-14): "modal double-faced permanents can't enter
+# transformed, even if they enter with their back faces up." The owner has to
+# decide between that and CR 701.27g (KNOWN-ISSUES.md).
+scenario "Corruption of Towashi: a modal land played by its back face doesn't enter transformed" {
+  skip "known issue: A modal double-faced card played by its back face enters transformed"
+  battlefield A: "Corruption of Towashi"
+  hand A: "Akoum Warrior"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Akoum Teeth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Akoum Teeth"
+  assert hand A count 0
+}
