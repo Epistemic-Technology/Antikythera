@@ -565,7 +565,9 @@ impl GameState {
     /// What may apply to `ev` next: `candidates`, but for a permanent
     /// entering only what changes its controller while anything does (CR
     /// 616.1b); what applies then, and who chooses, is as that player's
-    /// (Gather Specimens).
+    /// (Gather Specimens). Then only what makes it a copy (CR 616.1c,
+    /// Essence of the Wild), and then its back face, if it enters with that
+    /// up (CR 616.1d, 702.145b): the rest judge what it has become.
     fn candidates_in_order(&mut self, ev: &Proposed, applied: &Applied) -> Vec<Candidate> {
         let mut candidates = self.candidates(ev, applied);
         if let Proposed::ZoneChange {
@@ -581,10 +583,21 @@ impl GameState {
                     Replacement::EnterUnderYou | Replacement::EnterUnderOpponent
                 )
             };
+            let copy = |c: &Candidate| {
+                matches!(
+                    c.ability.replacement,
+                    Replacement::EnterAsCopy { .. } | Replacement::EnterAsCopyOfChosen
+                )
+            };
             if candidates.iter().any(control) {
                 candidates.retain(control);
-            } else if self.choose_entering_early(obj, controller) {
-                candidates = self.candidates(ev, applied);
+            } else if candidates.iter().any(copy) {
+                candidates.retain(copy);
+            } else {
+                let turned = self.back_face_first(obj);
+                if self.choose_entering_early(obj, controller) || turned {
+                    candidates = self.candidates(ev, applied);
+                }
             }
         }
         candidates
@@ -771,6 +784,27 @@ impl GameState {
             Proposed::Draw { player } => self.dredge_cards > 0 && self.dredge(*player),
             _ => false,
         }
+    }
+
+    /// CR 616.1d: a daybound card entering at night has its back face up
+    /// before the other replacements look at it (Metallic Mimic naming
+    /// Human misses Tavern Ruffian, who enters as a Werewolf). Whether it
+    /// was turned now.
+    fn back_face_first(&mut self, obj: ObjId) -> bool {
+        let Some(o) = self
+            .objects
+            .get(obj)
+            .filter(|o| o.zone != Zone::Battlefield)
+        else {
+            return false;
+        };
+        let def = self.daybound_entering(o.def, o.card);
+        if def == o.def {
+            return false;
+        }
+        self.objects[obj].def = def;
+        self.cbump();
+        true
     }
 
     /// CR 614.12, 616.1: a permanent's own "As this enters, choose a
@@ -2144,7 +2178,7 @@ impl GameState {
                     && on.matches(
                         *obj,
                         *ctl,
-                        &self.entering_characteristics(*obj, *ctl),
+                        &self.characteristics_entering_with(*obj, *ctl, enter),
                         Some(source),
                         Some(controller),
                     )
@@ -2157,6 +2191,7 @@ impl GameState {
                     obj,
                     to: Zone::Battlefield,
                     controller: ctl,
+                    enter,
                     ..
                 },
             ) => {
@@ -2185,7 +2220,7 @@ impl GameState {
                         // would be (CR 614.12; Leyline of Transformation's
                         // ruling, a Warrior entering beside Bramblewood
                         // Paragon; Xenograft's type).
-                        let c = self.entering_characteristics(*obj, *ctl);
+                        let c = self.characteristics_entering_with(*obj, *ctl, enter);
                         let mv = self.mana_value(o);
                         let mut side = Some(what);
                         while let Some(g) = side {
@@ -2225,6 +2260,7 @@ impl GameState {
                     obj,
                     to: Zone::Battlefield,
                     controller: ctl,
+                    enter,
                     ..
                 },
             ) => self.objects.get(*obj).is_some_and(|o| {
@@ -2238,7 +2274,7 @@ impl GameState {
                     && what.matches(
                         *obj,
                         *ctl,
-                        &self.entering_characteristics(*obj, *ctl),
+                        &self.characteristics_entering_with(*obj, *ctl, enter),
                         Some(source),
                         Some(controller),
                     )
@@ -2275,7 +2311,7 @@ impl GameState {
                     && on.matches(
                         *obj,
                         *ctl,
-                        &self.entering_characteristics(*obj, *ctl),
+                        &self.characteristics_entering_with(*obj, *ctl, enter),
                         Some(source),
                         Some(controller),
                     )
@@ -5575,6 +5611,25 @@ impl GameState {
             return c;
         }
         crate::layers::compute_entering(self, obj, controller)
+    }
+
+    /// `entering_characteristics`, with what a replacement effect that has
+    /// already applied has it enter as ("and as a Mutant in addition to its
+    /// other types", Master Biomancer), which others then see (CR 614.12,
+    /// 616.1f: Metallic Mimic naming Mutant).
+    fn characteristics_entering_with(
+        &self,
+        obj: ObjId,
+        controller: PlayerId,
+        enter: &Enter,
+    ) -> crate::state::Characteristics {
+        let mut c = self.entering_characteristics(obj, controller);
+        if let Some(t) = enter.subtype
+            && !c.subtypes.contains(&t)
+        {
+            c.subtypes.push(t);
+        }
+        c
     }
 
     /// `f` as a permanent enters, with what enters at the same time left

@@ -1,0 +1,84 @@
+# The order replacement effects apply in, and who chooses (CR 616.1).
+
+scenario "616.1f: Master Biomancer makes it a Mutant, so Metallic Mimic naming Mutant applies" {
+  # CR 614.12: judged "taking into account replacement effects that have already modified how it enters"; 2 + 1 counters.
+  battlefield A: "Master Biomancer", 4 "Forest"
+  hand A: "Metallic Mimic", "Grizzly Bears"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Mutant
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" Mutant
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+# CR 616.1c: the copy effect is applied first, though Metallic Mimic is older.
+scenario "616.1c: Metallic Mimic naming Goblin, older than Essence of the Wild: no counter for a Goblin that enters as Essence" {
+  battlefield A: 6 "Mountain", 8 "Forest"
+  hand A: "Metallic Mimic", "Essence of the Wild", "Raging Goblin"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: cast "Essence of the Wild"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert counters newest A "Essence of the Wild" +1/+1 0
+}
+
+# CR 616.1c, Mystic Reflection's ruling (copy effects before all others).
+scenario "616.1c: Mystic Reflection's copy first, then nothing for a Goblin" {
+  battlefield A: 8 "Mountain", 2 "Island"
+  battlefield B: "Essence of the Wild"
+  hand A: "Raging Goblin", "Mystic Reflection", "Metallic Mimic"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Essence of the Wild"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Essence of the Wild"
+  assert counters A "Essence of the Wild" +1/+1 0
+}
+
+scenario "616.1d: at night the back face comes first: Metallic Mimic naming Human misses Tavern Ruffian" {
+  # It enters as Tavern Smasher, a Werewolf and no Human.
+  battlefield A: 12 "Mountain"
+  hand A: "Into the Night", "Metallic Mimic"
+  library A: "Tavern Ruffian", 5 "Plains"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Human
+  turn 1 A: wait
+  turn 1 A: cast "Into the Night"
+  turn 1 A: wait
+  turn 1 A: check daynight night
+  turn 1 A: cast "Tavern Ruffian"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tavern Smasher"
+  assert counters "Tavern Smasher" +1/+1 0
+}
+
+# CR 616.1c's own example: the copy first, so it no longer enters tapped.
+scenario "616.1c: Rusted Sentinel under Essence of the Wild enters untapped" {
+  battlefield A: "Essence of the Wild", 4 "Plains"
+  hand A: "Rusted Sentinel"
+  turn 1 A: cast "Rusted Sentinel"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert tapped_count "Essence of the Wild" 0
+}
+
+# By day it enters as the Human it is.
+scenario "616.1d: by day Metallic Mimic naming Human applies to Tavern Ruffian" {
+  battlefield A: 8 "Mountain"
+  hand A: "Tavern Ruffian", "Metallic Mimic"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Human
+  turn 1 A: wait
+  turn 1 A: cast "Tavern Ruffian"
+  run_to turn 1 postcombat_main
+  assert counters "Tavern Ruffian" +1/+1 1
+}

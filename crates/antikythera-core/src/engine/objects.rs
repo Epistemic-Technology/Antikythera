@@ -685,7 +685,7 @@ impl GameState {
     /// double-faced card, it enters transformed." The definition a
     /// permanent of the card `card` enters as, on its own: whether another
     /// daybound permanent is there doesn't matter.
-    fn daybound_entering(&self, def: CardRef, card: CardRef) -> CardRef {
+    pub(super) fn daybound_entering(&self, def: CardRef, card: CardRef) -> CardRef {
         if self.desig.day_night != crate::state::DayNight::Night {
             return def;
         }
