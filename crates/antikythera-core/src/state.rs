@@ -2469,6 +2469,10 @@ pub struct GameState {
     /// without its rider or its condition again (CR 615.13). Wolverine,
     /// Fierce Fighter's too, which heals once.
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
+    /// The permanents a shield counter has protected from the damage being
+    /// dealt at once: the rest of it is prevented as well, for the one
+    /// counter (CR 122.1c, 615.13).
+    pub shield_counter_batch: Vec<ObjId>,
     /// How many effects that follow prevented or replaced damage are being
     /// carried out, one inside another (`GameState::after_damage`).
     pub after_damage_depth: u8,

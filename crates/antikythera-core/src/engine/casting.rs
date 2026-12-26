@@ -15550,6 +15550,7 @@ impl GameState {
             self.new_damage();
         }
         self.shield_batch.clear();
+        self.shield_counter_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
         // What this instruction puts onto the battlefield enters at once
         // (`GameState::held_enters`). An instruction inside this one is

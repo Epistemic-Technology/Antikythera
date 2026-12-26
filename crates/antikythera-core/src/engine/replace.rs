@@ -537,7 +537,9 @@ impl GameState {
             // permanent.
             Proposed::Damage { .. } | Proposed::Destroy { .. } => Self::shield_object(ev)
                 .and_then(|id| self.objects.get(id))
-                .is_some_and(|o| o.counters(CounterKind::Shield) > 0),
+                .is_some_and(|o| {
+                    o.counters(CounterKind::Shield) > 0 || self.shield_counter_applied(ev)
+                }),
             _ => false,
         }
     }
@@ -1787,7 +1789,7 @@ impl GameState {
             && !applied.contains(&Key::Shield(obj))
             && let Some(o) = self.objects.get(obj)
             && o.zone == Zone::Battlefield
-            && o.counters(CounterKind::Shield) > 0
+            && (o.counters(CounterKind::Shield) > 0 || self.shield_counter_applied(ev))
         {
             out.push(Candidate {
                 key: Key::Shield(obj),
@@ -1828,6 +1830,19 @@ impl GameState {
                 .get(*obj)
                 .is_some_and(|o| self.pool.get(o.def).compleated))
         .then_some(*obj)
+    }
+
+    /// Whether a shield counter has applied to the damage being dealt at
+    /// once to `ev`'s permanent: that is one event (CR 122.1c, 615.13), so
+    /// the rest of it is prevented too, with no other counter removed.
+    fn shield_counter_applied(&self, ev: &Proposed) -> bool {
+        matches!(
+            ev,
+            Proposed::Damage {
+                target: Target::Object(id),
+                ..
+            } if self.shield_counter_batch.contains(id)
+        )
     }
 
     /// The permanent a shield counter would protect from `ev`: one dealt
@@ -2812,7 +2827,12 @@ impl GameState {
         // remove a shield counter from it" (the counter is removed even
         // where the damage can't be prevented, CR 615.12).
         if let Key::Shield(obj) = c.key {
-            self.remove_counters(obj, CounterKind::Shield, 1);
+            if !self.shield_counter_applied(&ev) {
+                self.remove_counters(obj, CounterKind::Shield, 1);
+                if matches!(ev, Proposed::Damage { .. }) {
+                    self.shield_counter_batch.push(obj);
+                }
+            }
             return match ev {
                 Proposed::Damage {
                     source,
@@ -4839,6 +4859,7 @@ impl GameState {
         // Damage these deal is another event: what has applied to the rest
         // of the damage being dealt at once (CR 615.13) is kept aside.
         let batch = std::mem::take(&mut self.shield_batch);
+        let counters = std::mem::take(&mut self.shield_counter_batch);
         // While damage is dealt at once: what these effects sacrifice
         // (`GameState::damage_sacrificed`).
         let there: Vec<ObjId> = if instead && self.lifelink_batch.is_some() {
@@ -4868,6 +4889,7 @@ impl GameState {
             self.apply_effect(&mut ctx, effect);
         }
         self.shield_batch = batch;
+        self.shield_counter_batch = counters;
         // "instead put that many +1/+1 counters on Szadek" in the middle
         // of combat damage: what the effects changed is read afresh.
         if instead {
