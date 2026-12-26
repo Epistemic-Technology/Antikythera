@@ -2423,6 +2423,9 @@ impl GameState {
 
     /// The same with `n` counters of a kind, put there together.
     fn move_counters_of(&mut self, from: ObjId, to: ObjId, kind: CounterKind, n: u32) -> bool {
+        if from == to {
+            return false;
+        }
         let before = self.objects.get(to).map_or(0, |o| o.counters(kind));
         self.add_counters(to, kind, n);
         let took = self.objects.get(to).map_or(0, |o| o.counters(kind)) > before;

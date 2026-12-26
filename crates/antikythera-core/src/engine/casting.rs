@@ -16400,7 +16400,9 @@ impl GameState {
         // "move any number of +1/+1 counters from other permanents you
         // control onto this creature" (Aetherborn Marauder): from each
         // permanent of a group in turn, the destination left out.
-        if srcs.len() > 1 {
+        // CR 122.5: a counter can't be moved from an object onto itself;
+        // none is removed or put (Simic Fluxmage targeting itself).
+        if !srcs.is_empty() {
             for id in srcs {
                 if !dest.contains(&id) {
                     self.move_counters_from(ctx, Some(id), &dest, kind, count, from);
@@ -16408,8 +16410,7 @@ impl GameState {
             }
             return;
         }
-        let src = srcs.first().copied();
-        self.move_counters_from(ctx, src, &dest, kind, count, from);
+        self.move_counters_from(ctx, None, &dest, kind, count, from);
     }
 
     /// One source's part of `Effect::MoveCounters`.
