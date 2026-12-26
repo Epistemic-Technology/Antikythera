@@ -8212,6 +8212,12 @@ pub enum Effect {
     DiscardChosen {
         who: Recipient,
         filter: Option<ObjFilter>,
+        /// "You choose a nonland card from it. Search that player's
+        /// graveyard, hand, and library for all cards with the same name as
+        /// that card and exile them." (Shimian Specter): the card is only
+        /// chosen, and stays in the hand.
+        #[serde(default)]
+        choose_only: bool,
         /// "You may choose a nonland card from it": the controller may
         /// choose none.
         optional: bool,

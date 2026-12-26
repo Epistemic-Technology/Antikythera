@@ -672,6 +672,7 @@ impl GameState {
         let Effect::DiscardChosen {
             who,
             filter,
+            choose_only,
             optional,
             exile,
             until,
@@ -802,7 +803,9 @@ impl GameState {
                 }
             }
             for card in chosen {
-                if *exile {
+                if *choose_only {
+                    ctx.created = Some(card);
+                } else if *exile {
                     let new = self.move_object(card, Zone::Exile, false);
                     // "Exile that card. ... you may cast that card":
                     // the card exiled.

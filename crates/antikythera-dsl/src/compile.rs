@@ -9189,6 +9189,7 @@ impl Compiler<'_> {
                     who: r(*who),
                     filter,
                     optional: *may,
+                    choose_only: *words == crate::ast::HandWords::BySearch,
                     exile: exile.is_some(),
                     until: *until,
                     top: *top,
