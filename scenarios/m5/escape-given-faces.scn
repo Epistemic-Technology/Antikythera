@@ -1,0 +1,79 @@
+# Underworld Breach's ruling: "If you're casting an adventurer card or split
+# card with escape, you choose how you wish to cast it, then pay the
+# appropriate cost (for the Adventure, the creature, or the half of the split
+# card you chose) plus exiling three cards."
+
+scenario "702.138a escape: an Adventure escaped with Underworld Breach goes on an adventure" {
+  # Ruling: "If you're casting an adventurer card ... with escape, you choose how you wish to cast it"; CR 715.3d.
+  battlefield A: "Underworld Breach", 5 "Mountain"
+  graveyard A: "Bonecrusher Giant", 3 "Forest"
+  turn 1 A: cast "Stomp" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: check graveyard A count 0
+  turn 1 A: cast "Bonecrusher Giant" from exile
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+scenario "Merfolk Secretkeeper: Venture Deeper escaped, then the creature from exile" {
+  battlefield A: "Underworld Breach", 2 "Island"
+  graveyard A: "Merfolk Secretkeeper", 3 "Forest"
+  library B: 6 "Swamp"
+  turn 1 A: cast "Venture Deeper" from graveyard targeting player B
+  turn 1 A: wait
+  turn 1 A: check graveyard B count 4
+  turn 1 A: check exile A count 4
+  turn 1 A: cast "Merfolk Secretkeeper" from exile
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Merfolk Secretkeeper"
+}
+
+scenario "Merfolk Secretkeeper: the creature can still be escaped" {
+  battlefield A: "Underworld Breach", "Island"
+  graveyard A: "Merfolk Secretkeeper", 3 "Forest"
+  turn 1 A: cast "Merfolk Secretkeeper" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Merfolk Secretkeeper"
+  assert exile A count 3
+}
+
+scenario "Merfolk Secretkeeper: with two other cards neither side escapes" {
+  battlefield A: "Underworld Breach", 2 "Island"
+  graveyard A: "Merfolk Secretkeeper", 2 "Forest"
+  illegal turn 1 A: cast "Venture Deeper" from graveyard targeting player B
+  illegal turn 1 A: cast "Merfolk Secretkeeper" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+}
+
+# CR 712.11b: a modal double-faced card is cast as the face its caster chooses.
+scenario "Valki, God of Lies: Tibalt escaped with Underworld Breach" {
+  battlefield A: "Underworld Breach", 6 "Swamp", "Mountain"
+  graveyard A: "Valki, God of Lies", 3 "Forest"
+  turn 1 A: cast "Tibalt, Cosmic Impostor" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tibalt, Cosmic Impostor"
+  assert exile A count 3
+}
+
+scenario "702.138a escape: an aftermath half escaped is still exiled by aftermath" {
+  # Ruling: with several permissions you choose which one to apply.
+  battlefield A: "Underworld Breach", 4 "Swamp"
+  graveyard A: "Cut // Ribbons", 3 "Forest"
+  turn 1 A: cast "Ribbons" from graveyard escaped x 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A count 4
+  assert graveyard A count 0
+}
+
+scenario "Cut // Ribbons: cast by aftermath beside Underworld Breach, exiling nothing else" {
+  battlefield A: "Underworld Breach", 4 "Swamp"
+  graveyard A: "Cut // Ribbons", 3 "Forest"
+  turn 1 A: cast "Ribbons" from graveyard x 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A count 1
+  assert graveyard A count 3
+}

@@ -1,0 +1,1102 @@
+# Rules audit R30: CR 104 Ending the Game, 105 Colors, 106 Mana.
+
+# CR 104 Ending the Game
+
+# 104.1: the game ends immediately; the spell beneath never resolves.
+scenario "R30 104.1 the game ends as the effect says so, with a spell still on the stack" {
+  battlefield A: "Door to Nothingness", 2 "Plains", 2 "Island", 2 "Swamp", 2 "Mountain", 2 "Forest"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  life A 3
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: activate "Door to Nothingness" targeting player B in response to "Lightning Bolt"
+  run_to end
+  assert winner A
+  assert life A 3
+  assert graveyard B lacks "Lightning Bolt"
+}
+
+# 104.2b, and Doctor Doom's own reminder: "You win even if you have 0 life or didn't ..."
+scenario "R30 104.2b an effect wins the game before the loss for 0 life is checked" {
+  battlefield A: "Doctor Doom, Unrivaled"
+  library A: "Forest"
+  life A 1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Doctor Doom, Unrivaled"
+  run_to end
+  assert winner A
+  assert life A 0
+}
+
+scenario "R30 104.2b an effect wins the game before the loss for an empty library is checked" {
+  battlefield A: "Doctor Doom, Unrivaled"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Doctor Doom, Unrivaled"
+  run_to end
+  assert winner A
+}
+
+# 104.3b: the loss is a state-based action: 0 life in the middle of a resolution isn't a loss.
+scenario "R30 104.3b 0 life in the middle of a resolution is no loss once life is gained" {
+  battlefield A: "Mountain", "Plains"
+  hand A: "Lightning Helix"
+  life A 3
+  turn 1 A: cast "Lightning Helix" targeting player A
+  run_to turn 1 end
+  assert not game_over
+  assert life A 3
+}
+
+scenario "R30 104.3b still at 0 or less after the resolution is a loss" {
+  battlefield A: "Mountain", "Plains"
+  battlefield B: "Tainted Remedy"
+  hand A: "Lightning Helix"
+  life A 3
+  turn 1 A: cast "Lightning Helix" targeting player A
+  run_to end
+  assert winner B
+}
+
+# The life is paid as the spell is cast; the next time a player would receive priority is before it resolves.
+scenario "R30 104.3b the last life paid for a life-gaining spell loses the game before it resolves" {
+  battlefield A: "Mana Confluence"
+  hand A: "Healing Salve"
+  life A 1
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to end
+  assert winner B
+  assert life A 0
+}
+
+# The trigger would be put on the stack the next time a player would receive priority, after state-based actions.
+scenario "R30 104.3b a trigger that would gain life comes too late" {
+  battlefield A: "Onulet"
+  battlefield B: 4 "Mountain"
+  hand B: "Earthquake"
+  life A 2
+  start turn 2 B
+  turn 2 B: cast "Earthquake" x 2
+  run_to end
+  assert winner B
+  assert life A 0
+}
+
+# 104.3c: the remaining cards are drawn, then the game is lost, though the library has cards again.
+scenario "R30 104.3c Brainstorm with two cards left loses though two go back" {
+  battlefield A: "Island"
+  hand A: "Brainstorm", "Forest"
+  library A: "Swamp", "Mountain"
+  turn 1 A: cast "Brainstorm"
+  run_to end
+  assert winner B
+  assert library A count 2
+}
+
+scenario "R30 104.3c drawing exactly the last cards loses nothing" {
+  battlefield A: "Island"
+  hand A: "Brainstorm", "Forest"
+  library A: "Swamp", "Mountain", "Plains"
+  turn 1 A: cast "Brainstorm"
+  run_to turn 1 end
+  assert not game_over
+  assert library A count 2
+}
+
+scenario "R30 104.3c milling an empty library is no loss" {
+  battlefield A: 2 "Island"
+  hand A: "Tome Scour"
+  library A:
+  turn 1 A: cast "Tome Scour" targeting player A
+  run_to turn 1 end
+  assert not game_over
+}
+
+scenario "R30 104.3c told to draw no cards from an empty library is no loss" {
+  battlefield A: "Island"
+  hand A: "Prosperity"
+  library A:
+  turn 1 A: cast "Prosperity" x 0
+  run_to turn 1 end
+  assert not game_over
+}
+
+# 104.3e: the loss an effect states is immediate and can't be answered; "can't lose" makes it do nothing, for good.
+scenario "R30 104.3e a loss that couldn't happen isn't remembered" {
+  battlefield A: "Platinum Angel"
+  battlefield B: 3 "Plains", "Swamp"
+  hand A: "Pact of the Titan"
+  hand B: "Vindicate"
+  turn 1 A: cast "Pact of the Titan"
+  turn 4 B: cast "Vindicate" targeting "Platinum Angel"
+  run_to turn 5 precombat_main
+  assert graveyard A contains "Platinum Angel"
+  assert not game_over
+}
+
+# 104.4a
+scenario "R30 104.4a both libraries empty: both draw, a draw" {
+  battlefield A: 2 "Island"
+  hand A: "Vision Skeins"
+  library A: "Forest"
+  library B:
+  turn 1 A: cast "Vision Skeins"
+  run_to end
+  assert draw
+}
+
+scenario "R30 104.4a different losses at once: one at 0 life, one with an empty library" {
+  battlefield A: 3 "Swamp"
+  hand A: "Risky Shortcut"
+  library A: "Forest"
+  life B 2
+  turn 1 A: cast "Risky Shortcut"
+  run_to end
+  assert draw
+}
+
+# Phyrexian Unlife: at 0 or less life damage is dealt to A as poison counters.
+scenario "R30 104.4a different losses at once: one at ten poison counters, the other at 0 life" {
+  battlefield A: 3 "Mountain", "Phyrexian Unlife"
+  hand A: "Earthquake"
+  life A 0
+  poison A: 8
+  life B 2
+  turn 1 A: cast "Earthquake" x 2
+  run_to end
+  assert draw
+}
+
+scenario "R30 104.4a one of the two can't lose: no draw" {
+  battlefield A: 6 "Mountain", "Platinum Angel"
+  hand A: "Earthquake"
+  life A 4
+  life B 5
+  turn 1 A: cast "Earthquake" x 5
+  run_to end
+  assert winner A
+  assert life A -1
+}
+
+scenario "R30 104.4a one of the two losses is replaced: no draw" {
+  battlefield A: 6 "Mountain", "Exquisite Archangel"
+  hand A: "Earthquake"
+  life A 4
+  life B 5
+  turn 1 A: cast "Earthquake" x 5
+  run_to end
+  assert winner A
+}
+
+# 104.4b: mandatory loops.
+scenario "R30 104.4b Marauding Raptor and Polyraptor: a mandatory loop is a draw" {
+  battlefield A: "Marauding Raptor", 8 "Forest"
+  hand A: "Polyraptor"
+  turn 1 A: cast "Polyraptor"
+  run_to end
+  assert draw
+}
+
+scenario "R30 104.4b a loop that ends in a loss isn't a draw" {
+  battlefield A: "Sanguine Bond", "Exquisite Blood", "Plains"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to end
+  assert winner A
+}
+
+scenario "R30 104.4b the same loop with an opponent who can't lose is endless: a draw" {
+  battlefield A: "Sanguine Bond", "Exquisite Blood", "Plains"
+  battlefield B: "Platinum Angel"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to end
+  assert draw
+}
+
+# 104.4c: a draw is neither a win nor a loss, so nothing that stops those stops it.
+scenario "R30 104.4c the game is a draw though a player can't lose" {
+  battlefield A: "Celestial Convergence" with 1 omen, "Platinum Angel"
+  start turn 1 A
+  run_to end
+  assert draw
+}
+
+scenario "R30 104.4c a draw isn't a loss for Exquisite Archangel to replace" {
+  battlefield A: "Celestial Convergence" with 1 omen, "Exquisite Archangel"
+  start turn 1 A
+  run_to end
+  assert draw
+}
+
+# "You can't win the game and your opponents can't lose the game": who "you" is follows control.
+scenario "R30 104.3b Abyssal Persecutor taken by the player at 0 life: that player loses" {
+  battlefield A: "Abyssal Persecutor"
+  battlefield B: 4 "Island"
+  hand B: "Control Magic"
+  life B 0
+  start turn 2 B
+  turn 2 B: cast "Control Magic" targeting "Abyssal Persecutor"
+  run_to end
+  assert winner A
+}
+
+scenario "R30 104.3b Platinum Angel taken from a player at 0 life: that player loses" {
+  battlefield A: "Platinum Angel"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  life A 0
+  start turn 2 B
+  turn 2 B: cast "Act of Treason" targeting "Platinum Angel"
+  run_to end
+  assert winner B
+}
+
+scenario "R30 104.3d Platinum Angel phases out: ten poison counters lose the game" {
+  battlefield A: "Platinum Angel"
+  battlefield B: "Island"
+  hand B: "Slip Out the Back"
+  poison A: 10
+  turn 1 upkeep A: check poison A 10
+  turn 1 B: cast "Slip Out the Back" targeting "Platinum Angel"
+  run_to end
+  assert winner B
+}
+
+scenario "R30 104.3d ten poison counters lose the game, nine don't" {
+  battlefield A: 3 "Swamp"
+  hand A: "Ichor Rats"
+  poison A: 8
+  poison B: 9
+  turn 1 A: cast "Ichor Rats"
+  run_to end
+  assert winner A
+  assert poison A 9
+}
+
+# CR 120.3f: the life is gained as part of the damage event.
+scenario "R30 104.3b lifelink in the same combat damage event: life never seen at 0" {
+  battlefield A: "Vampire Nighthawk"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  life A 2
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Vampire Nighthawk"
+  run_to turn 2 postcombat_main
+  assert not game_over
+  assert life A 2
+}
+
+# 104.6 (CR 727.1)
+scenario "R30 104.6 a restarted game begins with new life totals and no poison counters" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  poison A: 5
+  life A 3
+  life B 40
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert life A 20
+  assert life B 20
+  assert poison A 0
+  assert not game_over
+}
+
+# CR 105 Colors
+
+# 105.2, 105.2a-c: Vanishing Verse, "Exile target monocolored permanent."
+scenario "R30 105.2 monocolored: hybrid, gold and colorless permanents are not" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Boros Recruit", "Shadowmage Infiltrator", "Fireshrieker", "Forest", "Sludge Crawler", "Transguild Courier"
+  hand A: "Vanishing Verse"
+  illegal turn 1 A: cast "Vanishing Verse" targeting "Boros Recruit"
+  illegal turn 1 A: cast "Vanishing Verse" targeting "Shadowmage Infiltrator"
+  illegal turn 1 A: cast "Vanishing Verse" targeting "Fireshrieker"
+  illegal turn 1 A: cast "Vanishing Verse" targeting "Forest"
+  illegal turn 1 A: cast "Vanishing Verse" targeting "Sludge Crawler"
+  illegal turn 1 A: cast "Vanishing Verse" targeting "Transguild Courier"
+  run_to turn 1 end
+  assert hand A contains "Vanishing Verse"
+}
+
+# {2/G} is a green symbol, {W/P} a white one (CR 107.4e-f, 202.2).
+scenario "R30 105.2 a monocolored hybrid symbol gives its color only" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Wildgrowth Archaic" with 2 +1/+1
+  hand A: "Vanishing Verse"
+  turn 1 A: cast "Vanishing Verse" targeting "Wildgrowth Archaic"
+  run_to turn 1 end
+  assert exile B contains "Wildgrowth Archaic"
+}
+
+scenario "R30 105.2 a Phyrexian symbol gives its color" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Porcelain Legionnaire"
+  hand A: "Vanishing Verse"
+  turn 1 A: cast "Vanishing Verse" targeting "Porcelain Legionnaire"
+  run_to turn 1 end
+  assert exile B contains "Porcelain Legionnaire"
+}
+
+# Extort's {W/B} is reminder text: a permanent's color comes from its mana cost.
+scenario "R30 105.2 mana symbols in the text box give no color" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Crypt Ghast"
+  hand A: "Vanishing Verse"
+  turn 1 A: cast "Vanishing Verse" targeting "Crypt Ghast"
+  run_to turn 1 end
+  assert exile B contains "Crypt Ghast"
+}
+
+# 202.2e: a color indicator
+scenario "R30 105.2 a color indicator: Dryad Arbor is a monocolored land" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Dryad Arbor"
+  hand A: "Vanishing Verse"
+  turn 1 A: cast "Vanishing Verse" targeting "Dryad Arbor"
+  run_to turn 1 end
+  assert exile B contains "Dryad Arbor"
+}
+
+scenario "R30 105.2 a back face has the colors of its own indicator, not the front's cost" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Garruk, the Veil-Cursed" with 2 loyalty, "Insectile Aberration"
+  hand A: "Vanishing Verse"
+  illegal turn 1 A: cast "Vanishing Verse" targeting "Garruk, the Veil-Cursed"
+  turn 1 A: cast "Vanishing Verse" targeting "Insectile Aberration"
+  run_to turn 1 end
+  assert is "Garruk, the Veil-Cursed" black
+  assert is "Garruk, the Veil-Cursed" green
+  assert exile B contains "Delver of Secrets"
+}
+
+scenario "R30 105.2 a token copy has the color of the copied color indicator" {
+  battlefield A: 3 "Island", "Dryad Arbor"
+  hand A: "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting "Dryad Arbor"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Dryad Arbor"
+  assert is newest A "Dryad Arbor" green
+}
+
+scenario "R30 105.2c a face-down creature has no color" {
+  battlefield A: 2 "Plains", 2 "Swamp"
+  battlefield B: 3 "Island"
+  hand A: "Vanishing Verse"
+  hand B: "Willbender"
+  start turn 2 B
+  turn 2 B: cast "Willbender" face_down
+  illegal turn 2 postcombat_main A: cast "Vanishing Verse" targeting "face-down creature"
+  run_to turn 2 end
+  assert is not "face-down creature" blue
+}
+
+# The half cast is the only one that counts on the stack (CR 709.3b, 105.2).
+scenario "R30 105.2 a split card on the stack is the color of the half cast: Fire isn't blue" {
+  battlefield A: "Island", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Fire // Ice"
+  hand B: "Red Elemental Blast"
+  turn 1 A: cast "Fire" targeting player B dividing 2
+  illegal turn 1 B: cast "Red Elemental Blast" mode 1 targeting "Fire"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "R30 105.2 a split card on the stack is the color of the half cast: Ice is blue" {
+  battlefield A: 2 "Island", "Mountain", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Fire // Ice"
+  hand B: "Red Elemental Blast"
+  turn 1 A: cast "Ice" targeting "Forest"
+  turn 1 B: cast "Red Elemental Blast" mode 1 targeting "Ice"
+  run_to turn 1 end
+  assert graveyard A contains "Fire // Ice"
+  assert untapped A "Forest"
+}
+
+# 105.3: the new color replaces all previous ones, a characteristic-defining ability's too.
+scenario "R30 105.3 a creature that is all colors becomes only red" {
+  battlefield A: "Plains", "Swamp", "Mountain"
+  battlefield B: "Transguild Courier"
+  hand A: "Vanishing Verse", "Crimson Wisps"
+  turn 1 A: cast "Crimson Wisps" targeting "Transguild Courier"
+  turn 1 A: wait
+  turn 1 A: check is not "Transguild Courier" white
+  turn 1 A: check is "Transguild Courier" red
+  turn 1 A: cast "Vanishing Verse" targeting "Transguild Courier"
+  run_to turn 1 end
+  assert exile B contains "Transguild Courier"
+}
+
+scenario "R30 105.3 a devoid creature may be given a color" {
+  battlefield A: "Plains", "Swamp", "Mountain"
+  battlefield B: "Sludge Crawler"
+  hand A: "Vanishing Verse", "Crimson Wisps"
+  turn 1 A: cast "Crimson Wisps" targeting "Sludge Crawler"
+  turn 1 A: wait
+  turn 1 A: cast "Vanishing Verse" targeting "Sludge Crawler"
+  run_to turn 1 end
+  assert exile B contains "Sludge Crawler"
+}
+
+# The color changes, the mana cost doesn't: devotion counts mana symbols (CR 700.5).
+scenario "R30 105.3 a black creature turned red still counts for devotion to black" {
+  battlefield A: 5 "Swamp", "Mountain", "Phyrexian Obliterator"
+  hand A: "Gray Merchant of Asphodel", "Crimson Wisps"
+  turn 1 A: cast "Crimson Wisps" targeting "Phyrexian Obliterator"
+  turn 1 A: wait
+  turn 1 A: check is not "Phyrexian Obliterator" black
+  turn 1 A: cast "Gray Merchant of Asphodel"
+  run_to turn 1 end
+  assert life B 14
+  assert life A 26
+}
+
+# A color-changing effect isn't copied (CR 707.2).
+scenario "R30 105.3 a Clone of a creature turned red has its printed color" {
+  battlefield A: 4 "Island", "Mountain", "Grizzly Bears"
+  hand A: "Clone", "Crimson Wisps"
+  turn 1 A: cast "Crimson Wisps" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 end
+  assert is oldest A "Grizzly Bears" red
+  assert is newest A "Grizzly Bears" green
+  assert is not newest A "Grizzly Bears" red
+}
+
+# Moonlace has no duration, Crimson Wisps ends at cleanup; "in addition" adds to no colors.
+scenario "R30 105.3 colorless for good, red for the turn, then colorless again" {
+  battlefield A: "Island", "Mountain", "Grizzly Bears"
+  hand A: "Moonlace", "Crimson Wisps"
+  turn 1 A: cast "Moonlace" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is not "Grizzly Bears" green
+  turn 1 A: cast "Crimson Wisps" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is "Grizzly Bears" red
+  run_to turn 2 upkeep
+  assert is not "Grizzly Bears" red
+  assert is not "Grizzly Bears" green
+}
+
+scenario "R30 105.3 blue in addition to no color is just blue" {
+  battlefield A: 2 "Island", "Indigo Faerie", "Grizzly Bears", "Plains", "Swamp"
+  hand A: "Moonlace", "Vanishing Verse"
+  turn 1 A: cast "Moonlace" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Indigo Faerie" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is "Grizzly Bears" blue
+  turn 1 A: cast "Vanishing Verse" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R30 105.3 an object that changes zones is its own color again" {
+  battlefield A: 3 "Island", "Mountain", 2 "Forest", "Grizzly Bears"
+  hand A: "Moonlace", "Unsummon"
+  turn 1 A: cast "Moonlace" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert is "Grizzly Bears" green
+}
+
+# Protection from red looks at the source's color as the ability resolves (CR 608.2b, 702.16b).
+scenario "R30 105.3 the source of an ability on the stack turned red: a creature with protection from red is safe" {
+  battlefield A: "Prodigal Sorcerer", "Mountain"
+  battlefield B: "Silver Knight"
+  hand A: "Crimson Wisps"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Silver Knight"
+  turn 1 A: cast "Crimson Wisps" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert damage "Silver Knight" 0
+}
+
+scenario "R30 105.3 control: the blue source damages it" {
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: "Silver Knight"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Silver Knight"
+  run_to turn 1 end
+  assert damage "Silver Knight" 1
+}
+
+scenario "R30 105.3 the source turned red, then gone: its last known color counts" {
+  battlefield A: "Prodigal Sorcerer", "Mountain", "Island"
+  battlefield B: "Silver Knight"
+  hand A: "Crimson Wisps", "Unsummon"
+  library A: 10 "Wastes"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Silver Knight"
+  turn 1 A: cast "Crimson Wisps" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  turn 1 A: wait one
+  turn 1 A: cast "Unsummon" targeting "Prodigal Sorcerer" in response to trigger "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert hand A contains "Prodigal Sorcerer"
+  assert damage "Silver Knight" 0
+}
+
+# 105.4
+scenario "R30 105.4 the color of protection: colorless is no color" {
+  battlefield A: "Mother of Runes", "Grizzly Bears"
+  turn 1 A: activate "Mother of Runes" targeting "Grizzly Bears"
+  illegal turn 1 A: choose colorless
+  run_to turn 1 end
+}
+
+scenario "R30 105.4 a color chosen as a permanent enters: colorless is no color" {
+  battlefield A: 2 "Island"
+  hand A: "Painter's Servant"
+  turn 1 A: cast "Painter's Servant"
+  illegal turn 1 A: choose colorless
+  run_to turn 1 end
+  assert battlefield A contains "Painter's Servant"
+}
+
+scenario "R30 105.4 permanents of the color of your choice: colorless is no color" {
+  battlefield A: 4 "Island"
+  battlefield B: "Fireshrieker"
+  hand A: "Wash Out"
+  turn 1 A: cast "Wash Out"
+  illegal turn 1 A: choose colorless
+  run_to turn 1 end
+  assert battlefield B contains "Fireshrieker"
+}
+
+# "protection from colorless or from the color of your choice" is a choice beside the color.
+scenario "R30 105.4 Giver of Runes may choose colorless because it says so" {
+  battlefield A: "Giver of Runes", "Grizzly Bears"
+  battlefield B: 3 "Wastes", "Sludge Crawler"
+  turn 1 A: activate "Giver of Runes" targeting "Grizzly Bears"
+  turn 1 A: choose "1"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Sludge Crawler"
+  run_to turn 1 end
+  assert life B 18
+}
+
+# 105.5: exactly two of the five colors, whatever made it so.
+scenario "R30 105.5 with Painter's Servant a red card in the library is exactly blue and red" {
+  battlefield A: 2 "Wastes", "Island", "Mountain", "Plains", "Swamp", "Forest"
+  hand A: "Painter's Servant", "Niv-Mizzet Reborn"
+  library A: "Lightning Bolt", "Boros Charm", "Unsummon", 10 "Wastes"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Niv-Mizzet Reborn"
+  run_to turn 1 end
+  assert hand A contains "Lightning Bolt"
+  assert hand A lacks "Boros Charm"
+  assert hand A lacks "Unsummon"
+}
+
+# CR 106 Mana
+
+# 106.4: the pool empties at the end of each step and phase.
+scenario "R30 106.4 mana made in the beginning of combat step is gone in the declare attackers step" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Pyretic Ritual", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: cast "Pyretic Ritual"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: check can_cast "Lightning Bolt"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "R30 106.4 mana made in the first-strike damage step is gone in the regular damage step" {
+  battlefield A: 2 "Mountain", "Silver Knight"
+  hand A: "Pyretic Ritual", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Silver Knight"
+  turn 1 first_strike_damage A: cast "Pyretic Ritual"
+  turn 1 first_strike_damage A: wait
+  turn 1 first_strike_damage A: check can_cast "Lightning Bolt"
+  turn 1 combat_damage A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "R30 106.4 each player's pool empties: the opponent's mana too" {
+  battlefield B: "Swamp"
+  hand B: "Dark Ritual", "Terminate", "Dismember"
+  start turn 1 A precombat_main
+  battlefield A: "Grizzly Bears"
+  turn 1 B: cast "Dark Ritual"
+  turn 1 B: wait
+  turn 1 B: check can_cast "Dismember"
+  life B 1
+  turn 1 begin_combat B: check cannot_cast "Dismember"
+  run_to turn 1 end
+}
+
+# "You don't lose unspent green mana as steps and phases end": Power Sink isn't that.
+scenario "R30 106.4 Omnath, Locus of Mana: Power Sink takes the green mana" {
+  battlefield A: "Omnath, Locus of Mana", "Heritage Druid", 2 "Elvish Mystic"
+  battlefield B: 6 "Island"
+  hand A: "Ornithopter"
+  hand B: "Power Sink"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heritage Druid"
+  turn 1 A: check pt "Omnath, Locus of Mana" 4 4
+  turn 1 A: cast "Ornithopter"
+  turn 1 B: cast "Power Sink" x 5 targeting "Ornithopter" in response to "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check pt "Omnath, Locus of Mana" 1 1
+  run_to turn 1 end
+}
+
+scenario "R30 106.4 mana added to another player is that player's: their Omnath counts it" {
+  battlefield A: "Valleymaker", "Forest"
+  battlefield B: "Omnath, Locus of Mana"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Valleymaker" ability 2 sacrificing "Forest"
+  answer A: "player B"
+  run_to turn 2 precombat_main
+  assert pt B "Omnath, Locus of Mana" 4 4
+}
+
+# 106.5: mana of an undefined type is no mana.
+scenario "R30 106.5 Star Compass without a basic land makes nothing" {
+  battlefield A: "Star Compass", "Exotic Orchard"
+  hand A: "Sol Ring"
+  turn 1 A: check cannot_cast "Sol Ring"
+  run_to turn 1 end
+}
+
+scenario "R30 106.5 two Exotic Orchards and no other land make nothing" {
+  battlefield A: "Exotic Orchard"
+  battlefield B: "Exotic Orchard"
+  hand A: "Sol Ring"
+  turn 1 A: check cannot_cast "Sol Ring"
+  run_to turn 1 end
+}
+
+# The Mirror never chose a color "as it entered".
+scenario "R30 106.5 a Mirage Mirror that became Coldsteel Heart has no chosen color: no mana" {
+  battlefield A: "Mirage Mirror", 2 "Wastes"
+  battlefield B: "Coldsteel Heart"
+  hand A: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting B "Coldsteel Heart"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Coldsteel Heart"
+  turn 1 A: check cannot_cast "Sol Ring"
+  run_to turn 1 end
+}
+
+scenario "R30 106.5 control: a Mirage Mirror that became Mind Stone makes mana" {
+  battlefield A: "Mirage Mirror", 2 "Wastes"
+  battlefield B: "Mind Stone"
+  hand A: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting B "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 end
+  assert battlefield A contains "Sol Ring"
+}
+
+# 106.6a: a separate delayed trigger for each mana produced.
+scenario "R30 106.6a Mana Reflection and Scaled Nurturer: both mana have the rider" {
+  battlefield A: "Mana Reflection", "Scaled Nurturer"
+  hand A: "Scaled Nurturer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Scaled Nurturer"
+  turn 1 A: cast "Scaled Nurturer"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Scaled Nurturer"
+  assert life A 24
+}
+
+scenario "R30 106.6a Mana Reflection and Pyromancer's Goggles: two copies" {
+  battlefield A: "Mana Reflection", "Pyromancer's Goggles"
+  hand A: "Lightning Strike"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyromancer's Goggles"
+  turn 1 A: cast "Lightning Strike" targeting player B
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "R30 106.6a the two mana spent on two spells: each is copied once" {
+  battlefield A: "Mana Reflection", "Pyromancer's Goggles"
+  hand A: 2 "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyromancer's Goggles"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 14
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 8
+}
+
+# Kinnan's mana comes from his own triggered ability (106.3): no rider.
+scenario "R30 106.6 Kinnan's additional mana doesn't have Scaled Nurturer's rider" {
+  battlefield A: "Kinnan, Bonder Prodigy", "Scaled Nurturer"
+  hand A: "Scaled Nurturer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Scaled Nurturer"
+  turn 1 A: cast "Scaled Nurturer"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Scaled Nurturer"
+  assert life A 22
+}
+
+# 106.6, Doubling Cube: "each type".
+scenario "R30 106.6 Doubling Cube doubles every type of mana in the pool" {
+  battlefield A: "Doubling Cube", "Omnath, Locus of the Void", "Swamp", 2 "Mountain", 3 "Wastes"
+  hand A: "Dark Ritual", "Burning-Tree Emissary", "Ash Zealot", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burning-Tree Emissary"
+  turn 1 A: wait
+  turn 1 A: check pt "Omnath, Locus of the Void" 8 8
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: activate "Doubling Cube"
+  # {B}{B}{B} pay the {3}; {R}{G} are left and doubled.
+  turn 1 A: check pt "Omnath, Locus of the Void" 10 10
+  turn 1 A: cast "Ash Zealot"
+  turn 1 A: wait
+  turn 1 A: check pt "Omnath, Locus of the Void" 8 8
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Ash Zealot"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+# 106.7: replacement effects are taken into account.
+scenario "R30 106.7 Contamination: a Forest could produce only black" {
+  battlefield A: "Contamination", "Forest", "Naga Vitalist"
+  hand A: "Black Knight", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 1 A: cast "Black Knight"
+  run_to turn 1 end
+  assert battlefield A contains "Black Knight"
+}
+
+scenario "R30 106.7 Ritual of Subdual: the opponent's Forest could produce no color" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Forest", "Ritual of Subdual"
+  hand A: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Sol Ring"
+  run_to turn 1 end
+}
+
+scenario "R30 106.7 Ritual of Subdual: colorless is a type the Forest could produce" {
+  battlefield A: "Naga Vitalist", "Forest"
+  battlefield B: "Ritual of Subdual"
+  hand A: "Mind Stone", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "R30 106.7 Pulse of Llanowar: a basic Forest could produce any color" {
+  battlefield A: "Pulse of Llanowar", "Forest", "Star Compass"
+  hand A: "Ash Zealot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ash Zealot"
+  run_to turn 1 end
+  assert battlefield A contains "Ash Zealot"
+}
+
+scenario "R30 106.7 Gaea's Cradle with a creature could produce green, though tapped" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Gaea's Cradle" tapped, "Ornithopter"
+  hand A: "Llanowar Elves", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Raging Goblin"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}
+
+# "Ignore whether any costs of the ability could or could not be paid."
+scenario "R30 106.7 Crystal Quarry could produce any color with nothing to pay {5}" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Crystal Quarry"
+  hand A: "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert battlefield A contains "Raging Goblin"
+}
+
+# 106.8: {2/W} is a white mana symbol (107.4e), so "one mana of that color".
+scenario "R30 106.8 Charmed Pendant: three {2/W} symbols make {W}{W}{W}" {
+  battlefield A: "Charmed Pendant", "Omnath, Locus of the Void"
+  library A: "Spectral Procession", 10 "Plains"
+  hand A: "Silver Knight"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Charmed Pendant"
+  turn 1 A: wait
+  turn 1 A: check pt "Omnath, Locus of the Void" 9 9
+  turn 1 A: cast "Silver Knight"
+  run_to turn 1 end
+  assert battlefield A contains "Silver Knight"
+}
+
+# 106.12: "to tap for mana" is to activate a mana ability with {T} in its cost.
+scenario "R30 106.12 Deathrite Shaman's targeted ability isn't a mana ability: Kinnan adds nothing" {
+  battlefield A: "Kinnan, Bonder Prodigy", "Deathrite Shaman", "Omnath, Locus of the Void"
+  graveyard B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Deathrite Shaman" ability 1 targeting B "Forest"
+  turn 1 A: wait
+  turn 1 A: check pt "Omnath, Locus of the Void" 7 7
+  run_to turn 1 end
+  assert exile B contains "Forest"
+}
+
+scenario "R30 106.12 Grand Architect's ability has no {T}: Leyline of Abundance adds nothing" {
+  battlefield A: "Leyline of Abundance", "Grand Architect", "Omnath, Locus of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grand Architect" ability 2
+  turn 1 A: check pt "Omnath, Locus of the Void" 8 8
+  run_to turn 1 end
+  assert tapped "Grand Architect"
+}
+
+scenario "R30 106.12 Dreadship Reef's storage ability has no {T}: Wild Growth adds nothing" {
+  battlefield A: "Dreadship Reef" with 2 storage, "Wild Growth" on "Dreadship Reef", "Mind Stone", "Omnath, Locus of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dreadship Reef" ability 2 x 2
+  turn 1 A: check counters "Dreadship Reef" storage 0
+  turn 1 A: check untapped "Dreadship Reef"
+  turn 1 A: check pt "Omnath, Locus of the Void" 8 8
+  run_to turn 1 end
+}
+
+scenario "R30 106.12a the type produced is the replaced one: Contamination and Gauntlet of Power on black" {
+  battlefield A: "Contamination", 5 "Wastes"
+  hand A: "Gauntlet of Power", "Black Knight", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gauntlet of Power"
+  turn 1 A: choose black
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Black Knight"
+  run_to turn 1 end
+  assert battlefield A contains "Black Knight"
+}
+
+scenario "R30 106.12a the type produced is the replaced one: Ritual of Subdual and Forsaken Monument" {
+  battlefield A: "Forsaken Monument", "Forest"
+  battlefield B: "Ritual of Subdual"
+  hand A: "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+}
+
+# 106.12b, 616.1: the player whose land it is may apply Contamination first and then double.
+scenario "R30 106.12b Contamination and Mana Reflection: one land for {B}{B}" {
+  battlefield A: "Contamination", "Mana Reflection", "Forest"
+  hand A: "Black Knight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Black Knight"
+  run_to turn 1 end
+  assert battlefield A contains "Black Knight"
+}
+
+scenario "R30 106.12b mana from a spell isn't doubled by Mana Reflection" {
+  battlefield A: "Mana Reflection", "Omnath, Locus of the Void", "Swamp", "Mountain"
+  hand A: "Dark Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  # {B}{B} from the Swamp, one spent; {B}{B}{B} from the spell.
+  turn 1 A: check pt "Omnath, Locus of the Void" 10 10
+  run_to turn 1 end
+}
+
+# 106.3: the source of the mana is the source of the ability.
+scenario "R30 106.3 Imperiosaur: Wild Growth's mana isn't produced by the basic land" {
+  battlefield A: 3 "Forest", "Wild Growth" on "Forest"
+  hand A: "Imperiosaur"
+  illegal turn 1 A: cast "Imperiosaur"
+  run_to turn 1 end
+}
+
+scenario "R30 106.3 Kinnan's additional mana isn't from a snow source" {
+  battlefield A: "Kinnan, Bonder Prodigy", "Boreal Druid"
+  hand A: 2 "Icehide Golem"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Icehide Golem"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Icehide Golem"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Icehide Golem"
+}
+
+scenario "R30 106.3 Springleaf Drum tapping a snow creature: the Drum is the source, not snow" {
+  battlefield A: "Springleaf Drum", "Boreal Centaur"
+  hand A: "Icehide Golem", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Springleaf Drum" sacrificing "Boreal Centaur"
+  turn 1 A: check cannot_cast "Icehide Golem"
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 end
+  assert tapped "Boreal Centaur"
+  assert battlefield A contains "Sol Ring"
+}
+
+# Horizon Stone's ruling: "restrictions or riders remain associated with that mana when it becomes colorless."
+scenario "R30 106.6 Pyromancer's Goggles' mana made colorless by Horizon Stone still copies the spell" {
+  battlefield A: "Horizon Stone", "Pyromancer's Goggles", "Mountain"
+  hand A: "Lightning Strike"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyromancer's Goggles"
+  turn 1 postcombat_main A: cast "Lightning Strike" targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+
+scenario "R30 106.6 Pyromancer's Goggles' mana kept by Upwelling still copies the spell" {
+  battlefield A: "Upwelling", "Pyromancer's Goggles", "Mountain"
+  hand A: "Lightning Strike"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pyromancer's Goggles"
+  turn 1 postcombat_main A: cast "Lightning Strike" targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+
+# 106.6a: "a separate effect is created once for each mana produced"
+scenario "R30 106.6a Mana Reflection and Boseiju: two spells that can't be countered" {
+  battlefield A: "Mana Reflection", "Boseiju, Who Shelters All"
+  battlefield B: 4 "Island"
+  hand A: 2 "Lightning Strike", "Mountain"
+  hand B: 2 "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: activate "Boseiju, Who Shelters All"
+  turn 1 A: cast "Lightning Strike" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Strike" in response to "Lightning Strike"
+  turn 1 A: wait
+  turn 1 A: check life B 17
+  turn 1 A: cast "Lightning Strike" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Strike" in response to "Lightning Strike"
+  run_to turn 1 end
+  assert life B 14
+  assert hand B count 0
+}
+
+scenario "R30 106.4 Spectral Searchlight: the chosen player picks the color and has the mana" {
+  battlefield A: "Spectral Searchlight"
+  battlefield B: "Omnath, Locus of Mana"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spectral Searchlight"
+  answer A: "player B"
+  turn 1 B: choose green
+  run_to turn 1 end
+  assert pt B "Omnath, Locus of Mana" 2 2
+}
+
+# 106.7: "taking into account any applicable replacement effects in any possible order"
+scenario "R30 106.7 Contamination and Pulse of Llanowar: in one order any color" {
+  battlefield A: "Star Compass", "Contamination", "Pulse of Llanowar", "Forest"
+  hand A: "Ash Zealot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ash Zealot"
+  run_to turn 1 end
+  assert battlefield A contains "Ash Zealot"
+}
+
+scenario "R30 106.7 Naked Singularity: a Forest could produce black, not green" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Forest", "Naked Singularity"
+  hand A: "Llanowar Elves", "Dark Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 1 A: cast "Dark Ritual"
+  run_to turn 1 end
+  assert graveyard A contains "Dark Ritual"
+}
+
+scenario "R30 106.7 Harvest Mage: your lands could produce any color this turn" {
+  battlefield A: "Harvest Mage", "Forest", "Naga Vitalist", "Wastes"
+  hand A: "Island", "Ash Zealot"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Harvest Mage" discarding "Island"
+  turn 1 A: wait
+  turn 1 A: cast "Ash Zealot"
+  run_to turn 1 end
+  assert battlefield A contains "Ash Zealot"
+}
+
+scenario "R30 106.7 Gemstone Caverns with a luck counter could produce any color" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Gemstone Caverns" with 1 luck
+  hand A: "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert battlefield A contains "Raging Goblin"
+}
+
+# "Activate only if you control five or more lands" isn't looked at (Reflecting Pool's ruling: "costs or legality").
+scenario "R30 106.7 Temple of the False God with too few lands could still produce colorless" {
+  battlefield A: "Temple of the False God", "Reflecting Pool"
+  hand A: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 end
+  assert battlefield A contains "Sol Ring"
+}
+
+scenario "R30 106.12a control: with a creature Manabarbs deals its damage" {
+  battlefield A: "Gaea's Cradle", "Ornithopter"
+  battlefield B: "Manabarbs"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gaea's Cradle"
+  run_to turn 1 end
+  assert life A 19
+}
+
+scenario "R30 106.12a Vernal Bloom looks at the Forest, not at the mana it makes" {
+  battlefield A: "Vernal Bloom", "Forest", "Contamination"
+  hand A: "Putrid Leech"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Putrid Leech"
+  run_to turn 1 end
+  assert battlefield A contains "Putrid Leech"
+}
+
+# 106.12b
+scenario "R30 106.12b Contamination and Virtue of Strength: one basic land for {B}{B}{B}" {
+  battlefield A: "Contamination", "Virtue of Strength", "Forest"
+  hand A: "Black Knight", "Dark Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Black Knight"
+  turn 1 A: wait
+  turn 1 A: cast "Dark Ritual"
+  run_to turn 1 end
+  assert battlefield A contains "Black Knight"
+  assert graveyard A contains "Dark Ritual"
+}
+
+# 104.4a
+scenario "R30 104.4a Lich's Mirror replaces one of two losses: the other player has lost" {
+  battlefield A: 6 "Mountain", "Lich's Mirror"
+  hand A: "Earthquake"
+  life A 4
+  life B 5
+  turn 1 A: cast "Earthquake" x 5
+  run_to end
+  assert winner A
+}

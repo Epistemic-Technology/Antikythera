@@ -1,0 +1,38 @@
+# Gilanra, Caller of Wirewood: "When you spend this mana to cast a spell with mana
+# value 6 or greater, draw a card."
+
+# X counts as chosen: 5, one too few (CR 202.3e).
+scenario "Gilanra: Blaze with X = 4 has mana value 5 and doesn't" {
+  battlefield A: "Gilanra, Caller of Wirewood", 4 "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gilanra, Caller of Wirewood"
+  turn 1 A: cast "Blaze" x 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 0
+}
+
+# With X = 5 it is 6.
+scenario "Gilanra: Blaze with X = 5 has mana value 6 and does" {
+  battlefield A: "Gilanra, Caller of Wirewood", 5 "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gilanra, Caller of Wirewood"
+  turn 1 A: cast "Blaze" x 5 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand A count 1
+}
+
+# A two-drop.
+scenario "Gilanra: a Grizzly Bears cast with her mana draws nothing" {
+  battlefield A: "Gilanra, Caller of Wirewood", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gilanra, Caller of Wirewood"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}

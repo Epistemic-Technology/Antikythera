@@ -217,6 +217,7 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         // alternative cost.
         Choice::CastAlt(_)
         | Choice::CastFaceAlt { .. }
+        | Choice::CastOffered { .. }
         | Choice::CastOverload(_)
         | Choice::CastAwaken(_)
         | Choice::CastDisturb(_)
@@ -440,6 +441,7 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
             | Choice::CastEscaped(id)
+            | Choice::CastOffered { card: id, .. }
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
             | Choice::CastImpending(id)

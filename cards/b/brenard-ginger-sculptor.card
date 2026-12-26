@@ -4,7 +4,7 @@ card "Brenard, Ginger Sculptor" {
   type Legendary Creature — Human Artificer
   pt 3/3
   short_name "Brenard"
-  static each creature you control thatare Food or Golem: +2/+2, has trample
+  static each thatare Food or Golem creature you control: +2/+2, has trample
   triggered whenever another nontoken creature you control dies: you may exile triggering it; if you do, create token copy of that creature with exceptions
   except {
     noun token

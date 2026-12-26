@@ -1,0 +1,40 @@
+# A permanent that becomes a copy has no choice made for the abilities it
+# copied, and its own choice isn't used by them (CR 607.2d).
+
+# Mirror of the Forebears' ruling: "As ... enters, choose" of the copied card
+# has no choice made for it. The Mirror isn't a Bear, so the real Automaton
+# doesn't raise it either.
+scenario "Mirror of the Forebears: as Adaptive Automaton it has no chosen type" {
+  battlefield A: "Grizzly Bears", 6 "Plains"
+  hand A: "Mirror of the Forebears", "Adaptive Automaton"
+  turn 1 A: cast "Adaptive Automaton"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: cast "Mirror of the Forebears"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 A: activate "Mirror of the Forebears" targeting "Adaptive Automaton"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Adaptive Automaton"
+  assert pt "Grizzly Bears" 3 3
+  # The Mirror isn't a Bear, so the real Automaton doesn't raise it either.
+  assert pt newest A "Adaptive Automaton" 2 2
+}
+
+# The copy effect over, its own choice is there again: the Mirror may still
+# target a creature of that type.
+scenario "Mirror of the Forebears: its own choice is back the next turn" {
+  battlefield A: "Grizzly Bears", 6 "Plains"
+  hand A: "Mirror of the Forebears", "Adaptive Automaton"
+  turn 1 A: cast "Adaptive Automaton"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: cast "Mirror of the Forebears"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: activate "Mirror of the Forebears" targeting "Adaptive Automaton"
+  turn 3 A: activate "Mirror of the Forebears" targeting "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Grizzly Bears"
+}

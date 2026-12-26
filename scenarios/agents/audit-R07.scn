@@ -1,0 +1,1791 @@
+# Audit R07: Comprehensive Rules 701.64 (harness) to 701.71 (empower Jace), what no other scenario shows.
+
+scenario "R07 701.64a the Stone gone in response: nothing is harnessed, recast it isn't" {
+  battlefield A: "The Soul Stone", 9 "Swamp", "Soldier"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Soul Stone" sacrificing "Soldier"
+  turn 1 B: cast "Boomerang" targeting "The Soul Stone"
+  turn 1 postcombat_main A: cast "The Soul Stone"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "The Soul Stone"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R07 701.64a harnessing a harnessed Stone again adds nothing: one card a turn" {
+  battlefield A: "The Soul Stone", 7 "Swamp", 2 "Soldier"
+  graveyard A: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Soul Stone" sacrificing "Soldier"
+  turn 3 upkeep A: trigger "The Soul Stone" targeting "Hill Giant"
+  turn 3 A: activate "The Soul Stone" sacrificing "Soldier"
+  turn 5 upkeep A: trigger "The Soul Stone" targeting "Serra Angel"
+  run_to turn 3 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "R07 701.64b harnessed stays through a change of control, and the new controller has the ability" {
+  battlefield A: "The Soul Stone", 7 "Swamp", "Soldier"
+  battlefield B: 6 "Island"
+  hand B: "Confiscate"
+  graveyard A: "Hill Giant"
+  graveyard B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Soul Stone" sacrificing "Soldier"
+  turn 2 B: cast "Confiscate" targeting "The Soul Stone"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Hill Giant"
+  run_to turn 4 precombat_main
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R07 701.64b harnessed isn't copiable: a token copy of The Soul Stone must be harnessed itself" {
+  # The Soul Stone's ruling: "Being harnessed isn't copiable. If something else becomes a copy of The Soul Stone,
+  # it must be harnessed separately."
+  battlefield A: "The Soul Stone", 12 "Swamp", 2 "Island", "Soldier"
+  hand A: "Copy Artifact"
+  graveyard A: "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Soul Stone" sacrificing "Soldier"
+  turn 1 A: wait
+  turn 1 A: cast "Copy Artifact"
+  turn 1 A: copy "The Soul Stone"
+  turn 1 A: keep newest "The Soul Stone"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "The Soul Stone"
+  assert is "The Soul Stone" enchantment
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "R07 701.64b a permanent stays harnessed under another copy effect: Mirage Mirror" {
+  # "Once a permanent becomes harnessed, it stays harnessed until it leaves the battlefield." Harnessed as The Soul
+  # Stone, the Mirror is still harnessed on a later turn as a copy of The Mind Stone, whose ability is then active.
+  battlefield A: "Mirage Mirror", 9 "Swamp", "Soldier", "Wall of Omens"
+  battlefield B: "The Soul Stone", "The Mind Stone"
+  library A: 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "The Soul Stone"
+  turn 1 A: wait
+  turn 1 A: activate "The Soul Stone" sacrificing "Soldier"
+  turn 3 A: activate "Mirage Mirror" targeting "The Mind Stone"
+  turn 3 end A: trigger "The Mind Stone" targeting "Wall of Omens"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Wall of Omens"
+  # Turn 3's draw and the Wall's.
+  assert hand A count 2
+}
+
+scenario "R07 701.64b not harnessed, the same copy of The Mind Stone does nothing" {
+  battlefield A: "Mirage Mirror", 9 "Swamp", "Wall of Omens"
+  battlefield B: "The Mind Stone"
+  library A: 20 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "The Mind Stone"
+  run_to turn 2 upkeep
+  assert hand A count 0
+}
+
+scenario "R07 701.64b harnessed survives phasing out" {
+  # Phasing isn't leaving the battlefield (CR 702.26d).
+  battlefield A: "The Soul Stone", 7 "Swamp", "Soldier", 2 "Island"
+  hand A: "Reality Ripple"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Soul Stone" sacrificing "Soldier"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "The Soul Stone"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "The Soul Stone"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R07 701.65a an airbent overload spell may be cast only for {2}, at one target" {
+  # Overload is another alternative cost (CR 118.9a).
+  battlefield A: "Plains", 2 "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: 11 "Mountain"
+  hand A: "Aang, Swift Savior"
+  hand B: "Mizzium Mortars"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mizzium Mortars" targeting "Hill Giant"
+  turn 2 A: cast "Aang, Swift Savior" in response to "Mizzium Mortars"
+  turn 2 A: trigger "Aang, Swift Savior" targeting "Mizzium Mortars"
+  turn 2 postcombat_main B: cast "Mizzium Mortars" any_cost targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped_count "Mountain" 4
+}
+
+scenario "R07 701.65a many turns later it may still be cast, the airbender gone" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Hill Giant", 5 "Swamp"
+  hand A: "Aang, the Last Airbender"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aang, the Last Airbender"
+  turn 1 A: trigger "Aang, the Last Airbender" targeting "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Aang, the Last Airbender"
+  turn 6 B: cast "Hill Giant"
+  run_to turn 6 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert tapped_count "Swamp" 2
+}
+
+scenario "R07 701.65a a bestow card airbent is cast as a creature for {2}, not bestowed" {
+  # Bestow is an alternative cost (CR 702.103a, 118.9a).
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: "Nimbus Naiad", 8 "Island", "Hill Giant"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Nimbus Naiad"
+  turn 2 B: cast "Nimbus Naiad" any_cost
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Nimbus Naiad"
+  assert is "Nimbus Naiad" creature
+  assert tapped_count "Island" 2
+}
+
+scenario "R07 701.65a Thalia makes an airbent noncreature card cost {3}" {
+  # {2} is an alternative cost; increases apply to it (CR 118.9d, 601.2f).
+  battlefield A: 5 "Plains", "Thalia, Guardian of Thraben"
+  battlefield B: "Darksteel Relic", 3 "Forest"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Darksteel Relic"
+  turn 2 B: cast "Darksteel Relic"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Darksteel Relic"
+  assert tapped_count "Forest" 3
+}
+
+scenario "R07 701.65a with Thalia, {2} isn't enough" {
+  battlefield A: 5 "Plains", "Thalia, Guardian of Thraben"
+  battlefield B: "Darksteel Relic", 2 "Forest"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Darksteel Relic"
+  illegal turn 2 B: cast "Darksteel Relic"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Darksteel Relic"
+}
+
+scenario "R07 701.65a a cost reduction applies to the {2}" {
+  # Emerald Medallion: "Green spells you cast cost {1} less to cast."
+  battlefield A: 3 "Plains"
+  battlefield B: "Craw Wurm", "Emerald Medallion", 1 "Forest"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Craw Wurm"
+  turn 2 B: cast "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+  assert tapped "Forest"
+}
+
+scenario "R07 701.65a Trinisphere: an airbent card costs three" {
+  battlefield A: 3 "Plains", "Trinisphere"
+  battlefield B: "Craw Wurm", 2 "Forest"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Craw Wurm"
+  illegal turn 2 B: cast "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Craw Wurm"
+}
+
+scenario "R07 701.65a an airbent {1} card costs {2}, not its mana cost" {
+  # "by paying {2} rather than paying its mana cost": nothing lets it be cast for its own mana cost.
+  battlefield A: 3 "Plains"
+  battlefield B: "Llanowar Elves", 1 "Forest"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Llanowar Elves"
+  illegal turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Llanowar Elves"
+}
+
+scenario "R07 701.65a an airbent Room may be cast as either door for {2}" {
+  battlefield A: 3 "Plains", 3 "Swamp", 2 "Island"
+  hand A: "Unholy Annex // Ritual Chamber", "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unholy Annex"
+  turn 1 A: wait
+  turn 1 A: cast "Airbending Lesson" targeting "Unholy Annex"
+  turn 3 A: cast "Ritual Chamber"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Demon"
+  assert tapped_count "Swamp" 0
+}
+
+scenario "R07 701.65a an airbent permanent that was face down: the card is face up in exile and costs {2}" {
+  battlefield A: 6 "Plains"
+  battlefield B: 5 "Forest"
+  hand A: "Airbending Lesson"
+  hand B: "Hooded Hydra"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hooded Hydra" face_down
+  turn 3 A: cast "Airbending Lesson" targeting "face-down creature"
+  turn 4 B: cast "Hooded Hydra"
+  run_to turn 3 postcombat_main
+  assert face_up "Hooded Hydra"
+  run_to turn 4 postcombat_main
+  # X is 0: a 0/0 that dies.
+  assert graveyard B contains "Hooded Hydra"
+}
+
+scenario "R07 701.65a a transformed permanent airbent is cast front face up" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Insectile Aberration", 2 "Island"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Insectile Aberration"
+  turn 2 B: cast "Delver of Secrets"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Delver of Secrets"
+}
+
+scenario "R07 701.65a an airbent modal double-faced card may be cast as its other nonland face" {
+  # "its owner may cast it": either face (CR 712.11b).
+  battlefield A: 3 "Plains", 2 "Forest"
+  hand A: "Airbending Lesson"
+  battlefield A: "Esika, God of the Tree"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Esika, God of the Tree"
+  turn 1 A: wait
+  turn 1 A: cast "The Prismatic Bridge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Prismatic Bridge"
+}
+
+scenario "R07 701.65a an airbent card's land back face can't be played" {
+  battlefield A: 3 "Plains", 2 "Forest", "Kazandu Mammoth"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Kazandu Mammoth"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Kazandu Valley"
+  turn 1 A: check can_cast "Kazandu Mammoth"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Kazandu Mammoth"
+}
+
+scenario "R07 701.65a a split spell airbent may be cast as either half for {2}, not fused" {
+  battlefield A: 3 "Island", "Plains"
+  battlefield B: 5 "Island", "Mountain"
+  battlefield A: "Craw Wurm"
+  hand A: "Aang, Swift Savior"
+  hand B: "Turn // Burn"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Burn" targeting player A
+  turn 2 A: cast "Aang, Swift Savior" in response to "Burn"
+  turn 2 A: trigger "Aang, Swift Savior" targeting "Burn"
+  turn 2 B: wait
+  illegal turn 2 B: cast "Turn // Burn" targeting "Craw Wurm", player A
+  turn 2 postcombat_main B: cast "Turn" targeting "Craw Wurm"
+  run_to turn 2 end
+  assert life A 20
+  assert is "Craw Wurm" red
+  assert pt "Craw Wurm" 0 1
+}
+
+scenario "R07 701.65a a flashback spell airbent is exiled and may be cast for {2} from exile" {
+  battlefield A: "Plains", 2 "Island"
+  battlefield B: 7 "Mountain"
+  hand A: "Aang, Swift Savior"
+  graveyard B: "Firebolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Firebolt" from graveyard targeting player A
+  turn 2 A: cast "Aang, Swift Savior" in response to "Firebolt"
+  turn 2 A: trigger "Aang, Swift Savior" targeting "Firebolt"
+  turn 2 postcombat_main B: cast "Firebolt" targeting player A
+  run_to turn 2 end
+  assert life A 18
+  # Not cast with flashback this time: it goes to the graveyard.
+  assert graveyard B contains "Firebolt"
+}
+
+scenario "R07 701.65a countered, the airbent card is in the graveyard and is no longer castable" {
+  battlefield A: 3 "Plains", 2 "Island"
+  battlefield B: "Hill Giant", 4 "Mountain"
+  hand A: "Airbending Lesson", "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Hill Giant"
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Counterspell" targeting "Hill Giant"
+  illegal turn 2 postcombat_main B: cast "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R07 701.65a cast for {2} and bounced, it costs its mana cost again" {
+  battlefield A: 3 "Plains", 2 "Island"
+  battlefield B: "Hill Giant", 4 "Mountain"
+  hand A: "Airbending Lesson", "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Hill Giant"
+  turn 2 B: cast "Hill Giant"
+  turn 2 begin_combat A: cast "Boomerang" targeting "Hill Giant"
+  illegal turn 2 postcombat_main B: cast "Hill Giant"
+  run_to turn 2 end
+  assert hand B contains "Hill Giant"
+}
+
+scenario "R07 701.65a Drannith Magistrate: an airbent card can't be cast" {
+  battlefield A: 3 "Plains", "Drannith Magistrate"
+  battlefield B: "Hill Giant", 4 "Mountain"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Hill Giant"
+  illegal turn 2 B: cast "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R07 701.65a a copy of a spell airbent ceases to exist" {
+  # CR 707.10a. The copy of Lightning Bolt is airbent, the original resolves.
+  battlefield A: "Plains", 2 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Aang, Swift Savior"
+  hand B: "Lightning Bolt", "Reverberate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: cast "Reverberate" targeting "Lightning Bolt"
+  turn 2 A: wait one
+  turn 2 A: cast "Aang, Swift Savior"
+  turn 2 A: trigger "Aang, Swift Savior" targeting newest "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert exile B count 0
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "R07 701.65a affinity takes generic mana off the {2}" {
+  # Frogmite with two artifacts: {2} less {2}.
+  battlefield A: 3 "Plains"
+  battlefield B: "Frogmite", 2 "Darksteel Relic"
+  hand A: "Airbending Lesson"
+  library B: 5 "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Frogmite"
+  turn 2 B: cast "Frogmite"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Frogmite"
+}
+
+scenario "R07 701.65a delve pays for the {2}" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Gurmag Angler"
+  graveyard B: 2 "Swamp"
+  hand A: "Airbending Lesson"
+  library B: 5 "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Gurmag Angler"
+  turn 2 B: cast "Gurmag Angler"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Gurmag Angler"
+  assert exile B contains 2 "Swamp"
+}
+
+scenario "R07 701.65a an airbent morph creature isn't cast face down" {
+  # The face-down cast is for {3}, another alternative cost (CR 702.37c, 118.9a).
+  battlefield A: 3 "Plains"
+  battlefield B: "Hooded Hydra" with 3 +1/+1, 5 "Forest"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Hooded Hydra"
+  illegal turn 2 B: cast "Hooded Hydra" from exile face_down
+  run_to turn 2 postcombat_main
+  assert exile B contains "Hooded Hydra"
+}
+
+scenario "R07 701.65a a commandeered spell airbent: its owner may cast it" {
+  battlefield A: 9 "Plains", 9 "Island"
+  battlefield B: 6 "Mountain", "Forest"
+  hand A: "Aang, Swift Savior", "Commandeer"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Commandeer" targeting "Lightning Bolt"
+  turn 2 A: wait one
+  turn 2 A: cast "Aang, Swift Savior"
+  turn 2 A: trigger "Aang, Swift Savior" targeting "Lightning Bolt"
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 17
+  assert life B 20
+}
+
+scenario "R07 701.65a an {X} kicker of an airbent card may still be paid, X not 0" {
+  # X must be 0 only for an {X} in the mana cost (Appa's ruling); kicker {X} is an additional cost (CR 118.9d).
+  battlefield A: 3 "Plains", 6 "Island", "Thieving Skydiver"
+  battlefield B: "Trinisphere"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Thieving Skydiver"
+  turn 3 A: cast "Thieving Skydiver" kicked x 3
+  turn 3 A: trigger "Thieving Skydiver" targeting "Trinisphere"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Trinisphere"
+}
+
+scenario "R07 701.65a an airbent mutate card is cast as a creature spell, not for its mutate cost" {
+  battlefield A: 3 "Plains", 6 "Forest", "Gemrazer", "Grizzly Bears"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Gemrazer"
+  turn 3 A: cast "Gemrazer" any_cost
+  run_to turn 3 postcombat_main
+  assert pt "Gemrazer" 4 4
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R07 701.65a an airbent prototype card cast whole for {2}" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Phyrexian Fleshgorger", 2 "Swamp"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Phyrexian Fleshgorger"
+  turn 2 B: cast "Phyrexian Fleshgorger"
+  run_to turn 2 postcombat_main
+  assert pt "Phyrexian Fleshgorger" 7 5
+}
+
+scenario "R07 701.65b Appa airbends two at once: one trigger" {
+  # "when that player exiles one or more objects as a result of an instruction to airbend"
+  battlefield A: "Avatar Aang", 6 "Plains", "Hill Giant", "Grizzly Bears"
+  hand A: "Appa, Steadfast Guardian"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Appa, Steadfast Guardian"
+  turn 1 A: trigger "Appa, Steadfast Guardian" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "R07 701.65b Avatar's Wrath airbends all the others at once: one trigger" {
+  battlefield A: "Avatar Aang", 6 "Plains", "Hill Giant", "Grizzly Bears"
+  hand A: "Avatar's Wrath"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Avatar's Wrath" targeting "Avatar Aang"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "R07 701.65b nothing airbent, no trigger" {
+  battlefield A: "Avatar Aang", 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Whirlwind Technique"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whirlwind Technique" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert hand A count 0
+}
+
+scenario "R07 701.65b a token airbent triggers it too" {
+  battlefield A: "Avatar Aang", 3 "Plains"
+  battlefield B: "Soldier"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  # The Lesson's card and Avatar Aang's.
+  assert hand A count 2
+}
+
+scenario "R07 701.65b the player told to airbend is the one who airbends, not the owner" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Avatar Aang", "Hill Giant"
+  hand A: "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Airbending Lesson" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert hand A count 1
+}
+
+scenario "R07 701.66a an earthbent Evolving Wilds sacrificed for its own cost comes back tapped" {
+  # Haste lets it tap at once; sacrificed, it dies (CR 700.4).
+  battlefield A: 4 "Forest", "Evolving Wilds"
+  library A: "Island", 10 "Swamp"
+  hand A: "Earthbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Evolving Wilds"
+  turn 1 A: wait
+  turn 1 A: activate "Evolving Wilds"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Evolving Wilds"
+  assert tapped "Evolving Wilds"
+  assert is not "Evolving Wilds" creature
+}
+
+scenario "R07 701.66a exiled from the graveyard in response to the return, the land stays in exile" {
+  # The delayed trigger finds the card only where it went from the battlefield (CR 400.7h, 603.7c).
+  battlefield A: 4 "Forest", "Wastes"
+  battlefield B: 3 "Swamp"
+  hand A: "Earthbending Lesson"
+  hand B: "Murder", "Faerie Macabre"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 1 postcombat_main B: cast "Murder" targeting "Wastes"
+  turn 1 postcombat_main B: activate "Faerie Macabre" targeting "Wastes" in response to "Earthbending Lesson"
+  run_to turn 1 end
+  assert exile A contains "Wastes"
+  assert battlefield A lacks "Wastes"
+}
+
+scenario "R07 701.66a no longer a creature when it is destroyed, the land still died and returns" {
+  # CR 700.4: "dies" means "is put into a graveyard from the battlefield".
+  battlefield A: 4 "Forest", "Wastes"
+  battlefield B: 3 "Island", 3 "Mountain"
+  hand A: "Earthbending Lesson"
+  hand B: "Imprisoned in the Moon", "Stone Rain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Wastes"
+  turn 2 B: wait
+  turn 2 B: check is not "Wastes" creature
+  turn 2 B: cast "Stone Rain" targeting "Wastes"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Imprisoned in the Moon"
+  assert battlefield A contains "Wastes"
+  assert tapped "Wastes"
+}
+
+scenario "R07 701.66a phased out and in, it is still an earthbent creature and still returns" {
+  battlefield A: 4 "Forest", "Wastes", 2 "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Earthbending Lesson", "Reality Ripple"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Wastes"
+  turn 3 precombat_main B: cast "Murder" targeting "Wastes"
+  run_to turn 3 upkeep
+  assert pt "Wastes" 4 4
+  assert has "Wastes" haste
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Wastes"
+  assert tapped "Wastes"
+  assert is not "Wastes" creature
+}
+
+scenario "R07 701.66a another player's land returns under the earthbender's control" {
+  # "return it to the battlefield tapped under your control" (not its owner's).
+  battlefield A: 4 "Forest", 4 "Island"
+  battlefield B: "Wastes", 3 "Swamp"
+  hand A: "Annex", "Earthbending Lesson"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Annex" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: cast "Earthbending Lesson" targeting A "Wastes"
+  turn 1 postcombat_main B: cast "Murder" targeting A "Wastes"
+  run_to turn 1 end
+  assert battlefield A contains "Wastes"
+  assert tapped "Wastes"
+  assert graveyard A contains "Annex"
+}
+
+scenario "R07 701.66a earthbent by both players, the nonactive player's return resolves first" {
+  # Both delayed triggers go on the stack in APNAP order (CR 603.3b); the second finds nothing (CR 400.7).
+  battlefield A: 4 "Forest", "Wastes"
+  battlefield B: 3 "Mountain", 4 "Forest", 3 "Swamp"
+  hand A: "Earthbending Lesson"
+  hand B: "Act of Treason", "Earthbending Lesson", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 2 B: cast "Act of Treason" targeting "Wastes"
+  turn 2 B: wait
+  turn 2 B: cast "Earthbending Lesson" targeting "Wastes"
+  turn 2 B: wait
+  turn 2 B: check pt "Wastes" 8 8
+  turn 2 B: cast "Murder" targeting "Wastes"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Wastes"
+  assert battlefield B lacks "Wastes"
+  assert tapped "Wastes"
+}
+
+scenario "R07 701.66a the same on the earthbender's own turn: the thief gets it" {
+  # A is active, so B's trigger resolves first, returning the card under B's control.
+  battlefield A: 4 "Forest", "Wastes", 3 "Swamp"
+  battlefield B: 3 "Plains", 4 "Forest", 2 "Island"
+  hand A: "Earthbending Lesson", "Murder"
+  hand B: "Control Magic", "Earthbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 2 B: cast "Control Magic" targeting "Wastes"
+  turn 2 B: wait
+  turn 2 B: cast "Earthbending Lesson" targeting "Wastes"
+  turn 3 A: cast "Murder" targeting "Wastes"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Wastes"
+  assert tapped "Wastes"
+}
+
+scenario "R07 701.66a under Solemnity the 0/0 land dies and returns tapped" {
+  battlefield A: 4 "Forest", "Wastes", "Solemnity"
+  hand A: "Earthbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wastes"
+  assert tapped "Wastes"
+  assert is not "Wastes" creature
+}
+
+scenario "R07 701.66a under Humility: earthbent later, a 4/4 with haste and no mana ability" {
+  # Layer 7b by timestamp: 0/0 is the later effect; layer 6: haste is gained after Humility's removal (CR 613.7).
+  battlefield A: 4 "Forest", "Mountain"
+  battlefield B: "Humility"
+  hand A: "Earthbending Lesson", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Mountain"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+  assert pt "Mountain" 4 4
+  assert has "Mountain" haste
+}
+
+scenario "R07 701.66a Humility later: 1/1 and the counters, no haste; it dies and returns with its ability" {
+  battlefield A: 4 "Forest", "Mountain", 4 "Plains", 3 "Swamp"
+  hand A: "Earthbending Lesson", "Humility", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Mountain"
+  turn 1 A: wait
+  turn 1 A: cast "Humility"
+  turn 1 A: wait
+  turn 1 A: check pt "Mountain" 5 5
+  turn 1 A: check has not "Mountain" haste
+  turn 1 A: cast "Murder" targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert tapped "Mountain"
+  assert is not "Mountain" creature
+}
+
+scenario "R07 701.66a Hardened Scales: the land is a creature before the counters are put on it" {
+  battlefield A: 4 "Forest", "Wastes", "Hardened Scales"
+  hand A: "Earthbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  run_to turn 1 postcombat_main
+  assert counters "Wastes" +1/+1 5
+}
+
+scenario "R07 701.66a returned once, the land is a new object: destroyed again it stays in the graveyard" {
+  battlefield A: 4 "Forest", "Wastes"
+  battlefield B: 3 "Swamp", 3 "Mountain"
+  hand A: "Earthbending Lesson"
+  hand B: "Murder", "Stone Rain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 2 B: cast "Murder" targeting "Wastes"
+  turn 2 B: wait
+  turn 2 B: cast "Stone Rain" targeting "Wastes"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Wastes"
+  assert battlefield A lacks "Wastes"
+}
+
+scenario "R07 701.66a flickered, it returns untapped at once and the earthbend trigger finds nothing" {
+  # Cloudshift returns the card before the delayed trigger resolves; it is a new object (CR 400.7).
+  battlefield A: 4 "Forest", "Wastes", "Plains"
+  hand A: "Earthbending Lesson", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Wastes"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wastes"
+  assert untapped "Wastes"
+  assert is not "Wastes" creature
+}
+
+scenario "R07 701.66a exiled until Banisher Priest leaves, it is back at once, and stays when the Priest dies" {
+  battlefield A: 4 "Forest", "Wastes", 3 "Swamp"
+  battlefield B: 3 "Plains"
+  hand A: "Earthbending Lesson", "Murder"
+  hand B: "Banisher Priest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 2 B: cast "Banisher Priest"
+  turn 2 B: trigger "Banisher Priest" targeting "Wastes"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Wastes"
+  assert tapped "Wastes"
+  turn 2 postcombat_main A: cast "Murder" targeting "Banisher Priest"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Wastes"
+  assert exile A count 0
+}
+
+scenario "R07 701.66a a copy effect: the land as a copy of Hill Giant keeps 0/0 and its counters, and returns" {
+  # Copying is layer 1; earthbend's 0/0 applies in 7b, its Creature type in 4, haste in 6. "That land" is the object.
+  battlefield A: 4 "Forest", "Wastes", "Hill Giant", 2 "Island", 3 "Swamp"
+  hand A: "Earthbending Lesson", "Cytoshape", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 3 A: cast "Cytoshape" targeting "Wastes"
+  turn 3 A: choose "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: check pt oldest A "Hill Giant" 4 4
+  turn 3 A: check is not oldest A "Hill Giant" land
+  turn 3 A: cast "Murder" targeting oldest "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped_count "Wastes" 1
+}
+
+scenario "R07 701.66a a creature mutated onto the earthbent land: both cards return tapped" {
+  # CR 730.3c: an effect that finds the object a merged permanent becomes finds all of its cards.
+  battlefield A: 7 "Forest", "Wastes", 3 "Swamp"
+  battlefield B: "Darksteel Relic"
+  hand A: "Earthbending Lesson", "Gemrazer", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: cast "Gemrazer" mutated targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Gemrazer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wastes"
+  assert battlefield A contains "Gemrazer"
+  assert tapped "Wastes"
+  assert tapped "Gemrazer"
+  assert pt "Gemrazer" 4 4
+}
+
+scenario "R07 701.66a the return trigger countered, the land stays in the graveyard" {
+  battlefield A: 4 "Forest", "Wastes"
+  battlefield B: 3 "Swamp", "Island"
+  hand A: "Earthbending Lesson"
+  hand B: "Murder", "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 2 B: cast "Murder" targeting "Wastes"
+  turn 2 B: wait one
+  turn 2 B: cast "Stifle" targeting "Earthbending Lesson"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Wastes"
+}
+
+scenario "R07 701.66a put into the library, the land doesn't return" {
+  battlefield A: 4 "Forest", "Wastes"
+  battlefield B: 3 "Island"
+  hand A: "Earthbending Lesson"
+  hand B: "Time Ebb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 2 B: cast "Time Ebb" targeting "Wastes"
+  run_to turn 2 postcombat_main
+  assert library A contains "Wastes"
+  assert battlefield A lacks "Wastes"
+}
+
+scenario "R07 701.66a an earthbent modal double-faced land returns with its front face up" {
+  # CR 712.14a: put onto the battlefield, it enters front face up: a tapped Kazandu Mammoth.
+  battlefield A: 4 "Forest", "Kazandu Valley", 3 "Swamp"
+  hand A: "Earthbending Lesson", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Kazandu Valley"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Kazandu Valley"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kazandu Mammoth"
+  assert tapped "Kazandu Mammoth"
+  assert counters "Kazandu Mammoth" +1/+1 0
+}
+
+scenario "R07 701.66a an earthbent land airbent comes back tapped, and isn't left to be cast" {
+  battlefield A: 4 "Forest", "Dryad Arbor"
+  battlefield B: 3 "Plains"
+  hand A: "Earthbending Lesson"
+  hand B: "Glider Staff"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Dryad Arbor"
+  turn 2 B: cast "Glider Staff"
+  turn 2 B: trigger "Glider Staff" targeting "Dryad Arbor"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Dryad Arbor"
+  assert tapped "Dryad Arbor"
+  assert pt "Dryad Arbor" 1 1
+}
+
+scenario "R07 701.66a Mutavault animated after the earthbend: 2/2 and the counters, then 0/0 again" {
+  battlefield A: 6 "Forest", "Mutavault"
+  hand A: "Earthbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Mutavault"
+  turn 1 A: wait
+  turn 1 A: activate "Mutavault" ability 2
+  turn 1 A: wait
+  turn 1 A: check pt "Mutavault" 6 6
+  run_to turn 2 upkeep
+  assert pt "Mutavault" 4 4
+  assert has "Mutavault" haste
+}
+
+scenario "R07 701.66a Urza's Saga earthbent: sacrificed after its last chapter, it returns tapped with one lore counter" {
+  battlefield A: 4 "Forest", "Urza's Saga" with 2 lore
+  hand A: "Earthbending Lesson"
+  library A: 20 "Plains"
+  start turn 1 A postcombat_main
+  turn 1 postcombat_main A: cast "Earthbending Lesson" targeting "Urza's Saga"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Urza's Saga"
+  assert tapped "Urza's Saga"
+  assert counters "Urza's Saga" lore 1
+  assert is not "Urza's Saga" creature
+}
+
+scenario "R07 701.66b the target gone, nobody earthbends" {
+  battlefield A: 4 "Forest", "Wastes", "Avatar Aang"
+  battlefield B: 3 "Mountain", 2 "Island"
+  hand A: "Earthbending Lesson"
+  hand B: "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 1 B: cast "Boomerang" targeting "Wastes"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R07 701.66b earthbend 0 is still earthbending, though the land dies at once" {
+  battlefield A: 3 "Mox Emerald", "Wastes", "Avatar Aang"
+  hand A: "Rockalanche"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rockalanche" targeting "Wastes"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R07 701.66b earthbend 3, then earthbend 3: two triggers" {
+  battlefield A: 5 "Forest", "Wastes", "Avatar Aang"
+  hand A: "Cracked Earth Technique"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cracked Earth Technique" targeting "Wastes", "Wastes"
+  run_to turn 1 postcombat_main
+  assert counters "Wastes" +1/+1 6
+  assert hand A count 2
+  assert life A 23
+}
+
+scenario "R07 701.66b an opponent's earthbending isn't yours" {
+  battlefield A: 4 "Forest", "Wastes"
+  battlefield B: "Avatar Aang"
+  hand A: "Earthbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+}
+
+scenario "R07 701.66b the land's return isn't another earthbending" {
+  battlefield A: 4 "Forest", "Wastes", "Avatar Aang", 3 "Swamp"
+  hand A: "Earthbending Lesson", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Wastes"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wastes"
+  assert hand A count 1
+}
+
+scenario "R07 701.67a tapping an artifact for waterbend isn't activating it: Null Rod" {
+  battlefield A: 2 "Mox Emerald", "Geyser Leaper", "Hill Giant"
+  battlefield B: "Null Rod"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Geyser Leaper"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert tapped all "Mox Emerald"
+  assert graveyard A contains "Shock"
+}
+
+scenario "R07 701.67a an uncrewed Vehicle and an earthbent land may be tapped" {
+  battlefield A: 4 "Forest", "Wastes", "Smuggler's Copter", "Geyser Leaper", "Hill Giant"
+  hand A: "Earthbending Lesson", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Earthbending Lesson" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: activate "Geyser Leaper"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert tapped "Smuggler's Copter"
+  assert tapped "Wastes"
+  assert graveyard A contains "Shock"
+}
+
+scenario "R07 701.67a flashback doesn't excuse the waterbend cost" {
+  # Additional costs apply to a spell cast for an alternative cost (CR 118.8, 118.9d).
+  battlefield A: 6 "Island", 2 "Hill Giant"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Water Whip"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Water Whip"
+  turn 1 A: wait
+  turn 1 A: cast "Water Whip" from graveyard
+  run_to turn 1 postcombat_main
+  # Two Islands for {U}{U}, two Islands and three creatures for {5}.
+  assert tapped "Snapcaster Mage"
+  assert tapped all "Hill Giant"
+  assert untapped_count "Island" 0
+  assert exile A contains "Water Whip"
+}
+
+scenario "R07 701.67b improvise and waterbend: an artifact pays once, so three are too few for {5}" {
+  battlefield A: 2 "Island", 2 "Darksteel Relic", "Inspiring Statuary"
+  hand A: "Water Whip"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Water Whip"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Water Whip"
+}
+
+scenario "R07 701.67b improvise and waterbend: five artifacts pay {5}" {
+  battlefield A: 2 "Island", 4 "Darksteel Relic", "Inspiring Statuary"
+  hand A: "Water Whip"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Water Whip"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "R07 701.67b convoke and waterbend: a creature pays once" {
+  # Katara, Seeking Revenge with We Ride at Dawn: {3}{U/B} and waterbend {2} are six; an Island and three creatures
+  # pay four. Cast without the additional cost she makes you discard.
+  battlefield A: "Island", 3 "Hill Giant", "We Ride at Dawn"
+  hand A: "Katara, Seeking Revenge", "Shock"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Katara, Seeking Revenge" kicked
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Katara, Seeking Revenge"
+  assert graveyard A contains "Shock"
+}
+
+scenario "R07 701.67b convoke and waterbend: five creatures and an Island pay it all" {
+  battlefield A: "Island", 5 "Hill Giant", "We Ride at Dawn"
+  hand A: "Katara, Seeking Revenge", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Katara, Seeking Revenge" kicked
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert tapped all "Hill Giant"
+}
+
+scenario "R07 701.67b delve pays part of the total and creatures the rest" {
+  battlefield A: 2 "Island", "Teval, Arbiter of Virtue", 2 "Hill Giant"
+  graveyard A: 2 "Swamp"
+  hand A: "Water Whip"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Water Whip"
+  run_to turn 1 postcombat_main
+  assert exile A contains 2 "Swamp"
+  assert tapped all "Hill Giant"
+  assert tapped "Teval, Arbiter of Virtue"
+  assert hand A count 2
+}
+
+scenario "R07 701.67b Trinisphere's extra {1} isn't part of the waterbend cost" {
+  # Crashing Wave with X 0 costs {U}{U}; made to cost three, the {1} can't be paid by tapping a creature.
+  battlefield A: 2 "Island", "Hill Giant", "Trinisphere"
+  hand A: "Crashing Wave"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Crashing Wave"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "R07 701.67b Hama: a cost increase isn't paid by tapping" {
+  battlefield A: 5 "Island", "Memnite", "Ornithopter"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Hama, the Bloodbender"
+  library B: "Grizzly Bears", "Divination", "Island"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: trigger "Hama, the Bloodbender" targeting player B
+  turn 1 A: choose "Divination"
+  illegal turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert untapped "Memnite"
+}
+
+scenario "R07 701.67c paid with mana alone, it is still waterbending" {
+  # "regardless of how they paid that cost"
+  battlefield A: "Avatar Aang", 7 "Island", "Ruthless Waterbender"
+  hand A: "Water Whip"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Water Whip"
+  run_to turn 1 postcombat_main
+  assert untapped "Avatar Aang"
+  assert hand A count 3
+}
+
+scenario "R07 701.67c the trigger resolves before the spell, and though the spell is countered" {
+  battlefield A: "Avatar Aang", 7 "Island"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Water Whip"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Water Whip" targeting "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Water Whip"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R07 701.67c an optional waterbend cost not paid: no waterbending" {
+  battlefield A: "Avatar Aang", 3 "Swamp"
+  hand A: "Ruinous Waterbending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ruinous Waterbending"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "R07 701.67c an optional waterbend cost paid: waterbending, once" {
+  battlefield A: "Avatar Aang", 7 "Swamp"
+  hand A: "Ruinous Waterbending"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ruinous Waterbending" kicked
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R07 701.67c waterbend {X} paid with X 0 is still a waterbend cost paid" {
+  battlefield A: "Avatar Aang", 3 "Swamp"
+  hand A: "Foggy Swamp Visions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foggy Swamp Visions"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R07 701.67c copying the spell pays nothing: one trigger" {
+  battlefield A: "Avatar Aang", 9 "Island"
+  hand A: "Water Whip", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Water Whip"
+  turn 1 A: cast "Twincast" targeting "Water Whip"
+  run_to turn 1 postcombat_main
+  # Aang's one, and two for each Water Whip.
+  assert hand A count 5
+}
+
+scenario "R07 701.67c \"unless you waterbend\": paying triggers it" {
+  battlefield A: "Avatar Aang", 6 "Island"
+  hand A: "Waterbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Waterbending Lesson"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+}
+
+scenario "R07 701.67c ward—waterbend not paid: nobody waterbends" {
+  battlefield A: "The Unagi of Kyoshi Island"
+  battlefield B: 5 "Mountain", "Avatar Aang"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "The Unagi of Kyoshi Island"
+  answer B: no
+  run_to turn 2 postcombat_main
+  assert damage "The Unagi of Kyoshi Island" 0
+  assert hand B count 0
+}
+
+scenario "R07 701.67c Hama's card cast by waterbending is waterbending" {
+  battlefield A: 8 "Island", "Avatar Aang"
+  hand A: "Hama, the Bloodbender"
+  library B: "Grizzly Bears", "Divination", "Island"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: trigger "Hama, the Bloodbender" targeting player B
+  turn 1 A: choose "Divination"
+  turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 3
+}
+
+scenario "R07 701.67c two abilities waterbent in a turn: two triggers" {
+  battlefield A: 6 "Island", "Avatar Aang", "Flexible Waterbender"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flexible Waterbender"
+  turn 1 A: activate "Flexible Waterbender"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "R07 701.67c an ability's trigger resolves before the ability" {
+  battlefield A: 3 "Island", "Avatar Aang", "Flexible Waterbender"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flexible Waterbender"
+  turn 1 A: wait one
+  turn 1 A: check hand A count 1
+  turn 1 A: check pt "Flexible Waterbender" 2 5
+  run_to turn 1 postcombat_main
+  assert pt "Flexible Waterbender" 5 2
+}
+
+scenario "R07 701.68a Vizier of Remedies: blight 1 puts no counter, and you still blighted" {
+  # The instruction is followed as modified (CR 614.6); "if you do" asks whether you blighted.
+  battlefield A: 3 "Swamp", "Vizier of Remedies", "Grizzly Bears"
+  hand A: "Boggart Mischief"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boggart Mischief"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" -1/-1 0
+  assert battlefield A contains 2 "Goblin"
+}
+
+scenario "R07 701.68a Vizier of Remedies: a blight cost is still paid (CR 118.11)" {
+  battlefield A: "Mountain", "Vizier of Remedies", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Cinder Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cinder Strike" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Grizzly Bears" -1/-1 0
+  assert counters "Vizier of Remedies" -1/-1 0
+}
+
+scenario "R07 701.68a Doubling Season doubles a blight told by an effect" {
+  # "If an effect would put one or more counters on a permanent you control"
+  battlefield A: 4 "Mountain", "Doubling Season", "Colossal Dreadmaw"
+  hand A: "Sourbread Auntie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sourbread Auntie"
+  turn 1 A: choose "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 4
+  assert battlefield A contains 4 "Goblin"
+}
+
+scenario "R07 701.68a Doubling Season doesn't double a blight paid as a cost" {
+  battlefield A: "Mountain", "Doubling Season", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Cinder Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cinder Strike" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" -1/-1 1
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R07 701.68a Winding Constrictor adds one to a blight paid as a cost" {
+  # "If one or more counters would be put on an artifact or creature you control": costs too.
+  battlefield A: "Mountain", "Winding Constrictor", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Cinder Strike"
+  answer A: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cinder Strike" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" -1/-1 2
+}
+
+scenario "R07 701.68a the player who blights puts the counters: the opponent's Hapatra, not yours" {
+  # "Whenever you put one or more -1/-1 counters on a creature"
+  battlefield A: 4 "Bayou", "Hapatra, Vizier of Poisons"
+  battlefield B: "Hapatra, Vizier of Poisons", "Hill Giant"
+  hand A: "High Perfect Morcant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "High Perfect Morcant"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" -1/-1 1
+  assert battlefield B contains 1 "Snake"
+  assert battlefield A lacks "Snake"
+}
+
+scenario "R07 701.68a blighting as a cost: your Hapatra triggers" {
+  battlefield A: "Mountain", "Hapatra, Vizier of Poisons", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Cinder Strike"
+  answer A: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cinder Strike" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Snake"
+}
+
+scenario "R07 701.68a blight doesn't target: a creature with hexproof can be the one" {
+  battlefield A: 4 "Bayou"
+  battlefield B: "Sylvan Caryatid"
+  hand A: "High Perfect Morcant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "High Perfect Morcant"
+  run_to turn 1 postcombat_main
+  assert counters "Sylvan Caryatid" -1/-1 1
+}
+
+scenario "R07 701.68a an indestructible creature blighted to 0 toughness dies" {
+  # CR 704.5f isn't destruction.
+  battlefield A: 4 "Mountain", "Darksteel Myr"
+  hand A: "Sourbread Auntie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sourbread Auntie"
+  turn 1 A: choose "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Darksteel Myr"
+  assert battlefield A contains 2 "Goblin"
+}
+
+scenario "R07 701.68a an earthbent land blighted dies and comes back tapped" {
+  battlefield A: 3 "Forest", "Wastes", "Mountain", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Badgermole Cub", "Cinder Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Badgermole Cub"
+  turn 1 A: trigger "Badgermole Cub" targeting "Wastes"
+  turn 1 A: wait
+  turn 1 A: cast "Cinder Strike" kicked targeting "Hill Giant"
+  turn 1 A: choose "Wastes"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert is not "Wastes" creature
+  assert tapped "Wastes"
+  assert counters "Badgermole Cub" -1/-1 0
+}
+
+scenario "R07 701.68a blighted to death with persist: it had a -1/-1 counter, so it stays dead" {
+  # CR 702.79a
+  battlefield A: 4 "Mountain", "Kitchen Finks"
+  hand A: "Sourbread Auntie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sourbread Auntie"
+  turn 1 A: choose "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kitchen Finks"
+}
+
+scenario "R07 701.68a blighted to death with undying: back with a +1/+1 counter" {
+  # CR 702.93a
+  battlefield A: 4 "Mountain", "Young Wolf"
+  hand A: "Sourbread Auntie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sourbread Auntie"
+  turn 1 A: choose "Young Wolf"
+  run_to turn 1 postcombat_main
+  assert pt "Young Wolf" 2 2
+}
+
+scenario "R07 701.68a Vorinclex: an opponent's blight cost puts half, rounded down, and is paid" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Vorinclex, Monstrous Raider", "Hill Giant"
+  hand A: "Cinder Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cinder Strike" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Grizzly Bears" -1/-1 0
+}
+
+scenario "R07 701.68a target opponent blights 2: their Nest of Scarabs makes two Insects, yours none" {
+  battlefield A: "Champion of the Weird", "Nest of Scarabs"
+  battlefield B: "Craw Wurm", "Nest of Scarabs"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Champion of the Weird" targeting player B
+  run_to turn 1 postcombat_main
+  # A's two come from the cost: Champion blighted for 2.
+  assert battlefield A contains 2 "Insect"
+  assert battlefield B contains 2 "Insect"
+}
+
+scenario "R07 701.68a Vizier of Remedies and blight X: X is what was announced" {
+  battlefield A: 5 "Mountain", "Vizier of Remedies", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Soul Immolation"
+  answer A: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Immolation" x 3
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" -1/-1 2
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R07 701.68b an uncrewed Vehicle isn't a creature: you can't blight" {
+  battlefield A: 3 "Swamp", "Smuggler's Copter"
+  hand A: "Boggart Mischief"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boggart Mischief"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Goblin"
+  assert counters "Smuggler's Copter" -1/-1 0
+}
+
+scenario "R07 701.68b ward—blight under Solemnity can't be paid" {
+  # No creature can have the counters put on it.
+  battlefield A: "Auntie Ool, Cursewretch", "Solemnity"
+  battlefield B: 3 "Swamp", "Hill Giant"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Auntie Ool, Cursewretch"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Auntie Ool, Cursewretch"
+  assert graveyard B contains "Murder"
+}
+
+scenario "R07 701.68b Grub under Solemnity: no blight, no token" {
+  battlefield A: "Grub, Notorious Auntie", "Hill Giant", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grub, Notorious Auntie"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "R07 701.68c the blighted creature that will die is still the one copied" {
+  # Grub's ruling: it won't die until the ability has resolved. The copy has no counter (CR 707.2).
+  battlefield A: "Grub, Notorious Auntie", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grub, Notorious Auntie"
+  turn 1 declare_attackers A: choose "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Raging Goblin"
+  assert battlefield A contains 1 "Raging Goblin"
+  assert life B 17
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Raging Goblin"
+}
+
+scenario "R07 701.68c declining to blight, there is no blighted creature and no token" {
+  battlefield A: "Grub, Notorious Auntie", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grub, Notorious Auntie"
+  turn 1 declare_attackers A: decline "Grub, Notorious Auntie"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+  assert life B 18
+}
+
+scenario "R07 701.68c Vizier of Remedies: the chosen creature is the blighted one with no counter put" {
+  # "the object that the player who was instructed to blight chose"
+  battlefield A: "Grub, Notorious Auntie", "Vizier of Remedies", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grub, Notorious Auntie"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert life B 15
+}
+
+scenario "R07 701.68c Grub blights herself: the token is Grub, back face up" {
+  battlefield A: "Grub, Notorious Auntie"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grub, Notorious Auntie"
+  turn 1 A: keep newest "Grub, Notorious Auntie"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grub, Notorious Auntie"
+  assert pt "Grub, Notorious Auntie" 2 1
+  assert graveyard A contains "Grub, Storied Matriarch"
+  assert life B 18
+}
+
+scenario "R07 701.69a regenerating heals all marked damage" {
+  # CR 701.19a: "remove all damage marked on it"; 3 damage, then destroyed, regenerated, 2 more doesn't kill.
+  battlefield A: "Cudgel Troll", "Forest"
+  battlefield B: 3 "Mountain", 3 "Swamp"
+  hand B: "Shock", "Murder", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Cudgel Troll"
+  turn 2 B: wait
+  turn 2 B: check damage "Cudgel Troll" 2
+  turn 2 B: cast "Murder" targeting "Cudgel Troll"
+  turn 2 A: activate "Cudgel Troll" in response to "Murder"
+  turn 2 B: wait
+  turn 2 B: check damage "Cudgel Troll" 0
+  turn 2 B: cast "Shock" targeting "Cudgel Troll"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Cudgel Troll"
+  assert damage "Cudgel Troll" 2
+  assert tapped "Cudgel Troll"
+}
+
+scenario "R07 701.69a a regeneration shield that isn't used heals nothing" {
+  battlefield A: "Cudgel Troll", "Forest"
+  battlefield B: 3 "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Cudgel Troll"
+  turn 2 begin_combat A: activate "Cudgel Troll"
+  run_to turn 2 postcombat_main
+  assert damage "Cudgel Troll" 2
+  assert untapped "Cudgel Troll"
+}
+
+scenario "R07 701.69a deathtouch damage healed by regenerating doesn't destroy again" {
+  battlefield A: "Cudgel Troll", "Forest"
+  battlefield B: "Typhoid Rats"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cudgel Troll"
+  turn 1 A: attack "Cudgel Troll"
+  turn 1 B: block "Cudgel Troll" with "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Cudgel Troll"
+  assert damage "Cudgel Troll" 0
+  assert graveyard B contains "Typhoid Rats"
+}
+
+scenario "R07 701.69a a healed creature was still dealt damage this turn" {
+  # Healing removes the marked damage; the damage was dealt all the same (Fatal Blow looks at the turn).
+  battlefield A: "Grizzly Bears" with 1 +1/+1, "Dr. McCoy, Surly Surgeon"
+  battlefield B: 2 "Mountain", 2 "Swamp"
+  hand B: "Lightning Bolt", "Fatal Blow"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: check damage "Grizzly Bears" 0
+  turn 2 B: check pt "Grizzly Bears" 2 2
+  turn 2 B: cast "Fatal Blow" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R07 701.69a healed by Dr. McCoy, later damage starts from nothing" {
+  battlefield A: "Craw Wurm" with 1 +1/+1, "Dr. McCoy, Surly Surgeon"
+  battlefield B: 4 "Mountain"
+  hand B: 3 "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Craw Wurm"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Craw Wurm"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+  assert damage "Craw Wurm" 3
+  assert counters "Craw Wurm" +1/+1 0
+}
+
+scenario "R07 701.69a a regeneration shield and Dr. McCoy: its controller chooses, regenerating keeps the counters" {
+  # Two replacement effects for one destruction (CR 616.1).
+  battlefield A: "Cudgel Troll" with 1 +1/+1, "Dr. McCoy, Surly Surgeon", "Forest"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Cudgel Troll"
+  turn 2 A: activate "Cudgel Troll" in response to "Murder"
+  turn 2 A: apply "Cudgel Troll"
+  run_to turn 2 postcombat_main
+  assert counters "Cudgel Troll" +1/+1 1
+  assert tapped "Cudgel Troll"
+}
+
+scenario "R07 701.69a the same, Dr. McCoy's effect chosen: untapped, counters gone, the shield unused" {
+  battlefield A: "Cudgel Troll" with 1 +1/+1, "Dr. McCoy, Surly Surgeon", "Forest"
+  battlefield B: 6 "Swamp"
+  hand B: 2 "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Cudgel Troll"
+  turn 2 A: activate "Cudgel Troll" in response to "Murder"
+  turn 2 A: apply "Dr. McCoy, Surly Surgeon"
+  turn 2 B: wait
+  turn 2 B: check counters "Cudgel Troll" +1/+1 0
+  turn 2 B: check untapped "Cudgel Troll"
+  turn 2 B: cast "Murder" targeting "Cudgel Troll"
+  run_to turn 2 postcombat_main
+  # The shield is still there for the second Murder.
+  assert battlefield A contains "Cudgel Troll"
+  assert tapped "Cudgel Troll"
+}
+
+scenario "R07 701.69a Wolverine's damage as -1/-1 counters heals the marked damage too" {
+  # Boggart Ram-Gang has wither: "that damage is dealt, but all other damage already dealt to him is healed".
+  battlefield A: "Wolverine, Fierce Fighter"
+  battlefield B: "Boggart Ram-Gang", 2 "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Wolverine, Fierce Fighter"
+  turn 1 A: attack "Wolverine, Fierce Fighter"
+  turn 1 B: block "Wolverine, Fierce Fighter" with "Boggart Ram-Gang"
+  run_to turn 1 postcombat_main
+  assert counters "Wolverine, Fierce Fighter" -1/-1 3
+  assert damage "Wolverine, Fierce Fighter" 0
+  assert battlefield A contains "Wolverine, Fierce Fighter"
+}
+
+scenario "R07 701.70a Anointed Procession: recruit makes two Soldiers" {
+  battlefield A: 3 "Plains", "Anointed Procession"
+  hand A: "Patient Instructor", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patient Instructor"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Human Soldier"
+}
+
+scenario "R07 701.70a Panharmonicon: recruit twice, a card and a discard each" {
+  battlefield A: 3 "Plains", "Panharmonicon"
+  hand A: "Patient Instructor", "Shock", "Opt"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patient Instructor"
+  turn 1 precombat_main A: discard "Shock"
+  turn 1 precombat_main A: discard "Opt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Human Soldier"
+  assert hand A count 2
+}
+
+scenario "R07 701.70a a modal double-faced card with a land back is a nonland card in the hand" {
+  # CR 712.8a: only the front face's characteristics count there.
+  battlefield A: 3 "Plains"
+  hand A: "Patient Instructor", "Kazandu Mammoth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patient Instructor"
+  turn 1 precombat_main A: discard "Kazandu Mammoth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Human Soldier"
+}
+
+scenario "R07 701.70a Dryad Arbor is a land card" {
+  battlefield A: 3 "Plains"
+  hand A: "Patient Instructor", "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patient Instructor"
+  turn 1 precombat_main A: discard "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+  assert battlefield A lacks "Human Soldier"
+}
+
+scenario "R07 701.70a the draw replaced by dredge, the dredged card may be the one discarded" {
+  battlefield A: 3 "Plains"
+  hand A: "Patient Instructor"
+  graveyard A: "Greater Mossdog"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patient Instructor"
+  turn 1 A: choose "Greater Mossdog"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Greater Mossdog"
+  assert graveyard A contains 3 "Island"
+  assert battlefield A contains 1 "Human Soldier"
+  assert hand A count 0
+}
+
+scenario "R07 701.70a an opponent's Notion Thief takes the draw; you still discard, and get the Soldier" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Notion Thief"
+  hand A: "Patient Instructor", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patient Instructor"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert hand A count 0
+  assert graveyard A contains "Shock"
+  assert battlefield A contains 1 "Human Soldier"
+}
+
+scenario "R07 701.70a nothing drawn and nothing to discard: no Soldier" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Notion Thief"
+  hand A: "Patient Instructor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patient Instructor"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Human Soldier"
+}
+
+scenario "R07 701.70a a second draw replacement: Teferi's Ageless Insight draws two, still one discard" {
+  battlefield A: 3 "Plains", "Teferi's Ageless Insight"
+  hand A: "Patient Instructor", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patient Instructor"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert battlefield A contains 1 "Human Soldier"
+}
+
+scenario "R07 701.70a a stolen Lookout's death trigger: its controller recruits" {
+  battlefield A: 3 "Mountain", 3 "Swamp"
+  battlefield B: "Lake-town Lookout"
+  hand A: "Act of Treason", "Murder", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Lake-town Lookout"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Lake-town Lookout"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Human Soldier"
+  assert battlefield B lacks "Human Soldier"
+}
+
+scenario "R07 701.71a an opponent who has taken your Jace token: you create a new one" {
+  battlefield A: 6 "Island", "Jace" with 5 loyalty
+  battlefield B: 6 "Island"
+  hand A: "Mindseeker Oculus"
+  hand B: "Confiscate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Confiscate" targeting "Jace"
+  turn 3 A: cast "Mindseeker Oculus"
+  run_to turn 3 postcombat_main
+  assert counters A "Jace" loyalty 4
+  assert counters B "Jace" loyalty 5
+}
+
+scenario "R07 701.71a a Jace token you have taken gets the counters" {
+  battlefield A: 9 "Island"
+  battlefield B: "Jace" with 5 loyalty
+  hand A: "Mindseeker Oculus", "Confiscate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscate" targeting "Jace"
+  turn 1 A: wait
+  turn 1 A: cast "Mindseeker Oculus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Jace"
+  assert counters "Jace" loyalty 9
+}
+
+scenario "R07 701.71a the Jace token made a land is no planeswalker: a new one is created" {
+  battlefield A: 6 "Island", "Jace" with 5 loyalty
+  battlefield B: 3 "Island"
+  hand A: "Mindseeker Oculus"
+  hand B: "Imprisoned in the Moon"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Jace"
+  turn 3 A: cast "Mindseeker Oculus"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Jace"
+  assert counters newest "Jace" loyalty 4
+  assert counters oldest "Jace" loyalty 5
+  assert is newest "Jace" planeswalker
+  assert is oldest "Jace" land
+}
+
+scenario "R07 701.71a the token gone in response, a new one is created" {
+  battlefield A: 3 "Island", "Jace" with 5 loyalty
+  battlefield B: "Plains", 2 "Swamp"
+  hand A: "Mindseeker Oculus"
+  hand B: "Hero's Downfall"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mindseeker Oculus"
+  turn 1 B: cast "Hero's Downfall" targeting "Jace" in response to trigger "Mindseeker Oculus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Jace"
+  assert counters "Jace" loyalty 4
+}
+
+scenario "R07 701.71a the token isn't legendary: two stay side by side" {
+  battlefield A: 2 "Jace" with 3 loyalty
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Jace"
+  assert is not newest "Jace" legendary
+  assert is newest "Jace" blue
+  assert is newest "Jace" "Jace"
+}
+
+scenario "R07 701.71a Chatterfang: a Squirrel comes with the Jace token, and with no second one" {
+  battlefield A: 6 "Island", "Chatterfang, Squirrel General"
+  hand A: 2 "Mindseeker Oculus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mindseeker Oculus"
+  turn 1 A: wait
+  turn 1 A: cast "Mindseeker Oculus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Squirrel"
+  assert counters "Jace" loyalty 8
+}
+
+scenario "R07 701.71a Marneus Calgar: the Jace token entering is a token entering" {
+  battlefield A: 3 "Island", "Marneus Calgar"
+  hand A: "Mindseeker Oculus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mindseeker Oculus"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R07 701.71a Vorinclex halves an opponent's loyalty counters: empower Jace 1 leaves a Jace with none, which dies" {
+  # "If an opponent would put one or more counters on a permanent or player, they put half that many of each of those
+  # kinds of counters ... instead, rounded down."
+  battlefield A: 2 "Mountain"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "No Admittance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "No Admittance" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A lacks "Jace"
+}
+
+scenario "R07 701.71a your Vorinclex doubles them" {
+  battlefield A: 3 "Island", "Vorinclex, Monstrous Raider"
+  hand A: "Mindseeker Oculus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mindseeker Oculus"
+  run_to turn 1 postcombat_main
+  assert counters "Jace" loyalty 8
+}
+
+scenario "R07 701.71a Solemnity doesn't speak of planeswalkers: Jace gets his counters" {
+  battlefield A: 3 "Island", "Solemnity"
+  hand A: "Mindseeker Oculus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mindseeker Oculus"
+  run_to turn 1 postcombat_main
+  assert counters "Jace" loyalty 4
+}
+
+scenario "R07 701.71a Oath of Teferi: the token's abilities twice a turn" {
+  battlefield A: 3 "Island", "Oath of Teferi"
+  hand A: "Mindseeker Oculus"
+  library A: "Forest", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mindseeker Oculus"
+  turn 1 A: wait
+  turn 1 A: activate "Jace" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Jace" ability 1
+  turn 1 A: surveil "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert graveyard A contains "Swamp"
+  assert battlefield A lacks "Jace"
+}
+
+scenario "R07 701.71a returned to the hand, the token ceases to exist" {
+  battlefield A: 3 "Island", "Jace" with 5 loyalty
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Boomerang" targeting "Jace"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+  assert battlefield A lacks "Jace"
+}
+
+scenario "R07 701.71a no Jace to empower at the opponent's end: the counters stay for your turn" {
+  # Theorist's Sanctum in the opponent's turn: 2, then 2 more on yours.
+  battlefield A: "Theorist's Sanctum", 3 "Island"
+  start turn 2 B precombat_main
+  turn 2 end A: activate "Theorist's Sanctum"
+  turn 3 A: activate "Theorist's Sanctum"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Jace"
+  assert counters "Jace" loyalty 4
+}

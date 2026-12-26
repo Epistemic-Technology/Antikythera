@@ -1,0 +1,973 @@
+# Comprehensive Rules 509, Declare Blockers Step: subrules and examples no
+# earlier scenario shows.
+
+# 509.1a: March of the Machines makes the Coating a creature, which may block.
+# (For a battle see faults-R60.scn.)
+scenario "R60 509.1a an artifact animated by March of the Machines blocks" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Liquimetal Coating", "March of the Machines"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Liquimetal Coating"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Liquimetal Coating"
+}
+
+# 509.1a: a creature "attacking that player, a planeswalker they control, or a
+# battle they protect" may be blocked, so it also has to be (509.1c).
+scenario "R60 509.1a, 509.1c blocks if able: the only attacker attacks a planeswalker" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Razorgrass Screen", "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Razorgrass Screen"
+  assert counters "Jace Beleren" loyalty 3
+}
+
+# 509.1b, example: "An attacking creature with flying and shadow can't be
+# blocked by a creature with flying but without shadow."
+scenario "R60 509.1b example: flying and shadow, a blocker with flying only" {
+  battlefield A: "Dauthi Marauder", "Flight" on "Dauthi Marauder"
+  battlefield B: "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dauthi Marauder"
+  illegal turn 1 B: block "Dauthi Marauder" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R60 509.1b example turned round: a blocker with shadow only" {
+  battlefield A: "Dauthi Marauder", "Flight" on "Dauthi Marauder"
+  battlefield B: "Soltari Lancer"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dauthi Marauder"
+  illegal turn 1 B: block "Dauthi Marauder" with "Soltari Lancer"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R60 509.1b example: a blocker with both flying and shadow blocks it" {
+  battlefield A: "Dauthi Marauder", "Flight" on "Dauthi Marauder"
+  battlefield B: "Soltari Lancer", "Flight" on "Soltari Lancer"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dauthi Marauder"
+  turn 1 B: block "Dauthi Marauder" with "Soltari Lancer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Dauthi Marauder"
+}
+
+# Heartwood Dryad blocks shadow "as though it had shadow", which does nothing about flying.
+scenario "R60 509.1b cumulative: Heartwood Dryad can't block a shadow creature with flying" {
+  battlefield A: "Dauthi Marauder", "Flight" on "Dauthi Marauder"
+  battlefield B: "Heartwood Dryad"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dauthi Marauder"
+  illegal turn 1 B: block "Dauthi Marauder" with "Heartwood Dryad"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# Fear and flying: a black ground creature and a blue flier fail, an artifact flier passes.
+scenario "R60 509.1b cumulative: fear and flying, a black ground creature" {
+  battlefield A: "Severed Legion", "Flight" on "Severed Legion"
+  battlefield B: "Festering Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Severed Legion"
+  illegal turn 1 B: block "Severed Legion" with "Festering Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R60 509.1b cumulative: fear and flying, a blue flier" {
+  battlefield A: "Severed Legion", "Flight" on "Severed Legion"
+  battlefield B: "Storm Crow"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Severed Legion"
+  illegal turn 1 B: block "Severed Legion" with "Storm Crow"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R60 509.1b cumulative: fear and flying, an artifact flier blocks" {
+  battlefield A: "Severed Legion", "Flight" on "Severed Legion"
+  battlefield B: "Gold-Forged Sentinel"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Severed Legion"
+  turn 1 B: block "Severed Legion" with "Gold-Forged Sentinel"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Severed Legion"
+}
+
+scenario "R60 509.1b cumulative: horsemanship and flying, a blocker with horsemanship only" {
+  battlefield A: "Shu Cavalry", "Flight" on "Shu Cavalry"
+  battlefield B: "Yuan Shao, the Indecisive"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Shu Cavalry"
+  illegal turn 1 B: block "Shu Cavalry" with "Yuan Shao, the Indecisive"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# Skulk: a flier with greater power can't, one with the same power can.
+scenario "R60 509.1b cumulative: skulk and flying, a flier with greater power" {
+  battlefield A: "Furtive Homunculus", "Flight" on "Furtive Homunculus"
+  battlefield B: "Serra Angel", "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Furtive Homunculus"
+  illegal turn 1 B: block "Furtive Homunculus" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# "If an attacking creature gains or loses an evasion ability after a legal
+# block has been declared, it doesn't affect that block": the blocker's reach
+# lost (Humble) doesn't either.
+scenario "R60 509.1b the blocker loses reach after blocking: the block stands" {
+  battlefield A: "Wind Drake", 2 "Plains"
+  battlefield B: "Snarespinner"
+  hand A: "Humble"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Wind Drake"
+  turn 1 B: block "Wind Drake" with "Snarespinner"
+  turn 1 declare_blockers A: cast "Humble" targeting "Snarespinner"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Snarespinner"
+}
+
+# 509.1b restriction judged on the whole declaration: menace, and Silent
+# Arbiter lets one creature block.
+scenario "R60 509.1b menace under Silent Arbiter can't be blocked" {
+  battlefield A: "Boggart Brute", "Silent Arbiter"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Brute"
+  illegal turn 1 B: block "Boggart Brute" with "Grizzly Bears"
+  illegal turn 1 B: block "Boggart Brute" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# 509.1c, second example: menace and a creature that blocks if able.
+scenario "R60 509.1c example: menace, blocks if able, both must block" {
+  battlefield A: "Boggart Brute"
+  battlefield B: "Razorgrass Screen", "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Brute"
+  run_to turn 1 declare_blockers
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Boggart Brute"
+}
+
+scenario "R60 509.1c example: menace, blocks if able, the two blocks declared" {
+  battlefield A: "Boggart Brute"
+  battlefield B: "Razorgrass Screen", "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Brute"
+  turn 1 B: block "Boggart Brute" with "Razorgrass Screen"
+  turn 1 B: block "Boggart Brute" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Boggart Brute"
+}
+
+# With another attacker the required creature may block that one alone.
+scenario "R60 509.1c example, with a second attacker: the Screen blocks it alone" {
+  battlefield A: "Boggart Brute", "Grizzly Bears"
+  battlefield B: "Razorgrass Screen", "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Brute", "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Razorgrass Screen"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# Jackal Familiar can't block alone: to obey Culling Mark another creature has
+# to block with it, so both do.
+scenario "R60 509.1c a creature that can't block alone drags another along" {
+  battlefield A: "Hill Giant", "Craw Wurm", 3 "Forest"
+  battlefield B: "Jackal Familiar", "Horned Turtle"
+  hand A: "Culling Mark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Culling Mark" targeting "Jackal Familiar"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Hill Giant" with "Horned Turtle"
+  turn 1 B: block "Craw Wurm" with "Jackal Familiar"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R60 509.1c a creature that can't block alone: the other can't stay home" {
+  battlefield A: "Hill Giant", 3 "Forest"
+  battlefield B: "Jackal Familiar", "Horned Turtle"
+  hand A: "Culling Mark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Culling Mark" targeting "Jackal Familiar"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 combat_damage
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Horned Turtle" 0
+  assert graveyard A contains "Hill Giant"
+}
+
+# Lure and "can't be blocked by more than one creature": one of them blocks, no more.
+scenario "R60 509.1c Lure on Charging Rhino: exactly one of two creatures blocks" {
+  battlefield A: "Charging Rhino", "Lure" on "Charging Rhino"
+  battlefield B: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Charging Rhino"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+
+# Two attackers with menace, each with a lure, three able creatures: the most
+# requirements that can be obeyed is three, all on one attacker (2 and 1 breaks menace).
+scenario "R60 509.1c two menace lures and three blockers: all three on one" {
+  battlefield A: 2 "Prized Unicorn", "Goblin War Drums"
+  battlefield B: 3 "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Prized Unicorn", "Prized Unicorn"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains 1 "Prized Unicorn"
+}
+
+scenario "R60 509.1c Hipparion made to block: only a big attacker, no need to pay" {
+  battlefield A: "Hill Giant", 3 "Forest"
+  battlefield B: "Hipparion", "Plains"
+  hand A: "Culling Mark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Culling Mark" targeting "Hipparion"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped "Plains"
+}
+
+# "blocks if able during a certain turn": each declare blockers step of that turn.
+scenario "R60 509.1c blocks this turn if able: in both combat phases" {
+  battlefield A: 2 "Grizzly Bears", 3 "Forest", 5 "Mountain", "Aggravated Assault"
+  battlefield B: "Horned Turtle"
+  hand A: "Culling Mark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Culling Mark" targeting "Horned Turtle"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 20
+  assert tapped_count "Mountain" 5
+}
+
+# A tapped creature Masako lets block is able to, so a lure binds it.
+scenario "R60 509.1c Masako: a tapped creature has to block the lure" {
+  battlefield A: "Prized Unicorn"
+  battlefield B: "Masako the Humorless" tapped, "Horned Turtle" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Prized Unicorn"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Horned Turtle" 0
+  assert graveyard A contains "Prized Unicorn"
+}
+
+# Two attackers that must be blocked; only the Drake can block the flier (509.1c).
+scenario "R60 509.1c few creatures: both attackers that must be blocked are" {
+  battlefield A: "Inescapable Brute", "Gaea's Protector", "Flight" on "Gaea's Protector"
+  battlefield B: "Wind Drake", "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Inescapable Brute", "Gaea's Protector"
+  illegal turn 1 B: block "Inescapable Brute" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# 509.1d: costs add up and are paid in full. Two Behemoths at {2} each, three
+# lands: only one of them can block ("Partial payments are not allowed", 509.1f).
+scenario "R60 509.1f two block costs of {2}, three mana: both can't block" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Qal Sisma Behemoth", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  illegal turn 1 B: block "Grizzly Bears" with "Qal Sisma Behemoth"
+  illegal turn 1 B: block "Hill Giant" with "Qal Sisma Behemoth"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R60 509.1f two block costs of {2}, four mana: both block" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Qal Sisma Behemoth", 4 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Qal Sisma Behemoth"
+  turn 1 B: block "Hill Giant" with "Qal Sisma Behemoth"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped_count "Mountain" 4
+}
+
+# 509.1d: the total cost of one creature under two effects: {2} and War Cadence's {1}.
+scenario "R60 509.1d the creature's own cost and War Cadence add up" {
+  battlefield A: "Grizzly Bears", "War Cadence", 2 "Mountain"
+  battlefield B: "Qal Sisma Behemoth", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "War Cadence" x 1
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Qal Sisma Behemoth"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped_count "Island" 3
+}
+
+scenario "R60 509.1d the creature's own cost and War Cadence: two mana isn't enough" {
+  battlefield A: "Grizzly Bears", "War Cadence", 2 "Mountain"
+  battlefield B: "Qal Sisma Behemoth", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "War Cadence" x 1
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Qal Sisma Behemoth"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# 509.1a, e-g: only the chosen creature must be untapped, and that is checked
+# first: tapping it for mana to pay for its own block is legal, and it blocks.
+scenario "R60 509.1e-g a mana creature taps to pay for its own block" {
+  battlefield A: "Grizzly Bears", "War Cadence", 2 "Mountain"
+  battlefield B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "War Cadence" x 1
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Grizzly Bears" 1
+}
+
+# One creature blocking two attackers is one blocking creature: War Cadence once.
+scenario "R60 509.1d War Cadence asks once for a creature blocking two" {
+  battlefield A: "Grizzly Bears", "Goblin Piker", "War Cadence", 3 "Mountain"
+  battlefield B: "Palace Guard", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "War Cadence" x 2
+  turn 1 A: attack "Grizzly Bears", "Goblin Piker"
+  turn 1 B: block "Grizzly Bears" with "Palace Guard"
+  turn 1 B: block "Goblin Piker" with "Palace Guard"
+  run_to turn 1 combat_damage
+  assert tapped_count "Island" 2
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# 509.1g: "It remains a blocking creature until it's removed from combat":
+# tapped after blocking it still blocks.
+scenario "R60 509.1g a blocker tapped after blocking still blocks and deals damage" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Prodigal Sorcerer"
+  turn 1 declare_blockers B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 20
+  assert damage "Grizzly Bears" 1
+}
+
+# 509.2: the active player gets priority first; 509.2a, 603.3b: the active
+# player's triggers go on the stack first, so the blocker's is on top.
+scenario "R60 509.2a both triggers are on the stack as the active player gets priority" {
+  battlefield A: "Kolaghan Aspirant"
+  battlefield B: "Ornery Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kolaghan Aspirant"
+  turn 1 B: block "Kolaghan Aspirant" with "Ornery Goblin"
+  turn 1 declare_blockers A: check stack count 2
+  turn 1 declare_blockers A: check stack top "Ornery Goblin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kolaghan Aspirant"
+  assert graveyard B contains "Ornery Goblin"
+}
+
+# 509.3a: "Whenever a creature you control blocks": once for the Guard
+# blocking two, once for the Turtle.
+scenario "R60 509.3a Noble Stand: once for each creature, not for each attacker" {
+  battlefield A: "Grizzly Bears", "Goblin Piker", "Hill Giant"
+  battlefield B: "Palace Guard", "Horned Turtle", "Noble Stand"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Goblin Piker", "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Palace Guard"
+  turn 1 B: block "Goblin Piker" with "Palace Guard"
+  turn 1 B: block "Hill Giant" with "Horned Turtle"
+  run_to turn 1 combat_damage
+  assert life B 24
+}
+
+# 509.3a: "only once each combat": again in the next combat of the same turn.
+scenario "R60 509.3a once each combat: two combats, two triggers" {
+  battlefield A: 2 "Grizzly Bears", 5 "Mountain", "Aggravated Assault"
+  battlefield B: "Horned Turtle", "Noble Stand"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers combat 1 B: block "Grizzly Bears" with "Horned Turtle"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  turn 1 declare_blockers combat 2 B: block "Grizzly Bears" with "Horned Turtle"
+  run_to turn 1 end
+  assert life B 24
+}
+
+# 509.3a last sentence, 509.4: put onto the battlefield blocking it doesn't
+# "block": Noble Stand triggers for Brimaz, not for his token.
+scenario "R60 509.3a a token put onto the battlefield blocking doesn't trigger 'blocks'" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Brimaz, King of Oreskos", "Noble Stand"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Brimaz, King of Oreskos"
+  run_to turn 1 combat_damage
+  assert life B 22
+  assert battlefield B contains "Cat Soldier"
+}
+
+# 509.3b: once for each attacking creature it blocks: each Cat blocks its own attacker.
+scenario "R60 509.3b Brimaz blocks two creatures: a Cat for each" {
+  battlefield A: "Kolaghan Aspirant", "Horned Turtle"
+  battlefield B: "Brimaz, King of Oreskos", "Echo Circlet" on "Brimaz, King of Oreskos"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kolaghan Aspirant", "Horned Turtle"
+  turn 1 B: block "Kolaghan Aspirant" with "Brimaz, King of Oreskos"
+  turn 1 B: block "Horned Turtle" with "Brimaz, King of Oreskos"
+  run_to turn 1 combat_damage
+  # The Aspirant's trigger (509.3d) kills the one Cat that blocks it.
+  assert battlefield B contains 1 "Cat Soldier"
+  assert damage "Brimaz, King of Oreskos" 1
+}
+
+# 509.3b with Aetherplasm blocking two: two triggers; the first returns it to
+# hand, for the second "return this creature" can't be done, so no second creature.
+scenario "R60 509.3b Aetherplasm blocks two creatures: only one return, one creature put in" {
+  battlefield A: "Grizzly Bears", "Goblin Piker"
+  battlefield B: "Aetherplasm", "Echo Circlet" on "Aetherplasm"
+  hand B: "Horned Turtle", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Goblin Piker"
+  turn 1 B: block "Grizzly Bears" with "Aetherplasm"
+  turn 1 B: block "Goblin Piker" with "Aetherplasm"
+  turn 1 declare_blockers B: choose "Horned Turtle"
+  run_to turn 1 combat_damage
+  assert battlefield B contains "Horned Turtle"
+  assert hand B contains "Aetherplasm"
+  assert hand B contains "Hill Giant"
+  run_to turn 1 postcombat_main
+  # Both attackers were blocked (509.1h).
+  assert life B 20
+}
+
+# 509.3c-d: blocked by an effect, the Tiger "becomes blocked", not "by a creature".
+scenario "R60 509.3c-d Curtain of Light: 'becomes blocked' triggers, 'by a creature' doesn't" {
+  battlefield A: "Cave Tiger", "Somberwald Alpha", "Retaliation"
+  battlefield B: 2 "Plains"
+  hand B: "Curtain of Light"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Cave Tiger"
+  turn 1 declare_blockers B: cast "Curtain of Light" targeting "Cave Tiger"
+  run_to turn 1 combat_damage
+  # +1/+1 from the Alpha only; none from the Tiger or Retaliation.
+  assert pt "Cave Tiger" 3 3
+  assert life B 20
+}
+
+# 509.3c-d: then a token put in blocking it: "by a creature" now, but it was
+# already a blocked creature.
+scenario "R60 509.3c-d Curtain of Light, then Flash Foliage: blocked by a creature, not newly blocked" {
+  battlefield A: "Cave Tiger", "Somberwald Alpha"
+  battlefield B: 2 "Plains", 3 "Forest"
+  hand B: "Curtain of Light", "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Cave Tiger"
+  turn 1 declare_blockers B: cast "Curtain of Light" targeting "Cave Tiger"
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Cave Tiger"
+  run_to turn 1 combat_damage
+  assert pt "Cave Tiger" 4 4
+}
+
+# 509.3d: once for each creature: two Saprolings (Parallel Lives) put in blocking.
+scenario "R60 509.3d two tokens put onto the battlefield blocking: two triggers" {
+  battlefield A: "Cave Tiger", "Somberwald Alpha"
+  battlefield B: 3 "Forest", "Parallel Lives"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Cave Tiger"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Cave Tiger"
+  run_to turn 1 combat_damage
+  assert battlefield B contains 2 "Saproling"
+  assert pt "Cave Tiger" 5 5
+}
+
+# 509.3e: "blocks two or more creatures" with three.
+scenario "R60 509.3e Lairwatch Giant blocking three: one trigger, first strike" {
+  battlefield A: "Grizzly Bears", "Goblin Piker", "Festering Goblin"
+  battlefield B: "Lairwatch Giant", "Entangler" on "Lairwatch Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Goblin Piker", "Festering Goblin"
+  turn 1 B: block "Grizzly Bears" with "Lairwatch Giant"
+  turn 1 B: block "Goblin Piker" with "Lairwatch Giant"
+  turn 1 B: block "Festering Goblin" with "Lairwatch Giant"
+  turn 1 declare_blockers A: check stack count 1
+  run_to turn 1 first_strike_damage
+  assert has "Lairwatch Giant" first_strike
+}
+
+# 509.3f, example: blocked by a black creature that is later turned white.
+scenario "R60 509.3f example: a black blocker turned white afterwards doesn't trigger" {
+  battlefield A: "Phyrexian Slayer", "Plains"
+  battlefield B: "Phyrexian Slayer"
+  hand A: "Purelace"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phyrexian Slayer"
+  turn 1 B: block "Phyrexian Slayer" with "Phyrexian Slayer"
+  turn 1 declare_blockers A: cast "Purelace" targeting B "Phyrexian Slayer"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check battlefield B contains "Phyrexian Slayer"
+  run_to turn 1 postcombat_main
+}
+
+# 509.3f: and white as it blocks, made black in response, it is destroyed all the same.
+scenario "R60 509.3f a white blocker turned black in response is still destroyed" {
+  battlefield A: "Phyrexian Slayer"
+  battlefield B: "Serra Angel", "Swamp"
+  hand B: "Deathlace"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phyrexian Slayer"
+  turn 1 B: block "Phyrexian Slayer" with "Serra Angel"
+  turn 1 declare_blockers B: cast "Deathlace" targeting "Serra Angel"
+  run_to turn 1 combat_damage
+  assert graveyard B contains "Serra Angel"
+}
+
+# 509.3f: turned white before blocks, it does trigger.
+scenario "R60 509.3f a black creature turned white before it blocks" {
+  battlefield A: "Phyrexian Slayer", "Plains"
+  battlefield B: "Phyrexian Slayer"
+  hand A: "Purelace"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phyrexian Slayer"
+  turn 1 declare_attackers A: cast "Purelace" targeting B "Phyrexian Slayer"
+  turn 1 B: block "Phyrexian Slayer" with "Phyrexian Slayer"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Phyrexian Slayer"
+  assert graveyard B contains "Phyrexian Slayer"
+}
+
+# 509.3d, f: the ability gained (Retaliation at instant speed) once blockers
+# are declared is too late.
+scenario "R60 509.3f 'becomes blocked by' gained after blocks doesn't trigger" {
+  battlefield A: "Hill Giant", "Vedalken Orrery", 3 "Forest"
+  battlefield B: "Horned Turtle"
+  hand A: "Retaliation"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Horned Turtle"
+  turn 1 declare_blockers A: cast "Retaliation"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Retaliation"
+  assert pt "Hill Giant" 3 3
+}
+
+# 509.3g: "It will trigger even if the creature was never declared as an attacker".
+scenario "R60 509.3g Ilharg puts Guiltfeeder in attacking; unblocked it triggers" {
+  battlefield A: "Ilharg, the Raze-Boar"
+  battlefield B: "Horned Turtle"
+  hand A: "Guiltfeeder"
+  graveyard B: 3 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 declare_attackers A: choose "Guiltfeeder"
+  turn 1 B: block "Ilharg, the Raze-Boar" with "Horned Turtle"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Guiltfeeder"
+  assert life B 17
+}
+
+# 509.3g: put onto the battlefield attacking (ninjutsu) once blockers were
+# declared, a Rogue isn't one that "attacks and isn't blocked"; the returned
+# attacker's trigger was its own.
+scenario "R60 509.3g a creature put in attacking after blocks: no 'isn't blocked' trigger" {
+  battlefield A: "Stinkdrinker Bandit", "Storm Crow", 5 "Island"
+  hand A: "Ninja of the Deep Hours", "Arcane Adaptation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Rogue
+  turn 1 A: attack "Storm Crow"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Storm Crow"
+  run_to turn 1 combat_damage
+  assert is "Ninja of the Deep Hours" Rogue
+  assert pt "Ninja of the Deep Hours" 2 2
+  assert life B 18
+}
+
+# 509.4b: put onto the battlefield blocking, it ignores evasion, "can't
+# block" and the limit on blockers.
+scenario "R60 509.4b Flash Foliage blocks a flying creature under Bedlam" {
+  battlefield A: "Serra Angel", "Bedlam"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Serra Angel"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Serra Angel" 1
+}
+
+scenario "R60 509.4b Flash Foliage blocks an unblockable creature" {
+  battlefield A: "Slither Blade"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slither Blade"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Slither Blade"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Slither Blade" 1
+}
+
+scenario "R60 509.4b a lone token blocks a creature with menace, a second creature under Silent Arbiter" {
+  battlefield A: "Boggart Brute", "Silent Arbiter"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Brute"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Boggart Brute"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Boggart Brute" 1
+}
+
+scenario "R60 509.4b Brimaz's token joins him under 'no more than one creature can block'" {
+  battlefield A: "Charging Rhino", "Silent Arbiter"
+  battlefield B: "Brimaz, King of Oreskos"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Charging Rhino"
+  turn 1 B: block "Charging Rhino" with "Brimaz, King of Oreskos"
+  turn 1 A: assign "Charging Rhino" to "Brimaz, King of Oreskos" 4, "Cat Soldier" 0
+  run_to turn 1 postcombat_main
+  # 3 from Brimaz and 1 from the token.
+  assert graveyard A contains "Charging Rhino"
+}
+
+# 509.4: it is a "blocking" creature for a spell that asks for one.
+scenario "R60 509.4 the token is a blocking creature: Divine Verdict destroys it" {
+  battlefield A: "Hill Giant"
+  battlefield B: 3 "Forest", 4 "Plains"
+  hand B: "Flash Foliage", "Divine Verdict"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Hill Giant"
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: cast "Divine Verdict" targeting "Saproling"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Saproling"
+  # 509.1h: still blocked.
+  assert life B 20
+}
+
+# 506.4, 509.1h: a blocker whose controller changes is removed from combat; the attacker stays blocked.
+scenario "R60 509.1h, 509.1g the blocker changes sides: removed, the attacker stays blocked" {
+  battlefield A: "Hill Giant", "Vedalken Orrery", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Threaten"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Threaten" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Hill Giant" 0
+  assert damage "Grizzly Bears" 0
+}
+
+# 509.1c: Hipparion has to block; the Bears cost nothing, the Giant {1}.
+scenario "R60 509.1c Hipparion made to block may take the free block and keep its mana" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 3 "Forest"
+  battlefield B: "Hipparion", "Plains"
+  hand A: "Culling Mark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Culling Mark" targeting "Hipparion"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hipparion"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert untapped "Plains"
+}
+
+scenario "R60 509.1c Hipparion made to block, no mana: it has to take the free block" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 3 "Forest"
+  battlefield B: "Hipparion"
+  hand A: "Culling Mark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Culling Mark" targeting "Hipparion"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R60 509.1b two creatures that can block any number both block both menace attackers" {
+  battlefield A: "Boggart Brute", "Labyrinth Raptor"
+  battlefield B: "Palace Guard", "Wall of Glare"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Brute", "Labyrinth Raptor"
+  turn 1 B: block "Boggart Brute" with "Palace Guard"
+  turn 1 B: block "Boggart Brute" with "Wall of Glare"
+  turn 1 B: block "Labyrinth Raptor" with "Palace Guard"
+  turn 1 B: block "Labyrinth Raptor" with "Wall of Glare"
+  turn 1 declare_blockers B: choose "Wall of Glare"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Many creatures: the engine takes blocks one at a time. All seven Turtles
+# block Tromokratis, or none does (509.1b).
+scenario "R60 509.1b many creatures: all block Tromokratis" {
+  battlefield A: "Tromokratis", "Grizzly Bears", "Hill Giant", "Goblin Piker"
+  battlefield B: 7 "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Tromokratis", "Grizzly Bears", "Hill Giant", "Goblin Piker"
+  turn 1 B: block "Tromokratis" with "Horned Turtle"
+  turn 1 B: block "Tromokratis" with "Horned Turtle"
+  turn 1 B: block "Tromokratis" with "Horned Turtle"
+  turn 1 B: block "Tromokratis" with "Horned Turtle"
+  turn 1 B: block "Tromokratis" with "Horned Turtle"
+  turn 1 B: block "Tromokratis" with "Horned Turtle"
+  turn 1 B: block "Tromokratis" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert damage "Tromokratis" 7
+}
+
+# A lure among many creatures, with a creature that can't block alone.
+scenario "R60 509.1c many creatures: a creature that can't block alone made to block" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Goblin Piker", "Hurloon Minotaur", 3 "Forest"
+  battlefield B: "Jackal Familiar", 5 "Horned Turtle"
+  hand A: "Culling Mark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Culling Mark" targeting "Jackal Familiar"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears", "Goblin Piker", "Hurloon Minotaur"
+  turn 1 B: block "Goblin Piker" with "Jackal Familiar"
+  turn 1 B: block "Hill Giant" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Goblin Piker"
+}
+
+# Orcish Conscripts need two others blocking, many creatures.
+scenario "R60 509.1b many creatures: Orcish Conscripts block with two others" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Goblin Piker", "Hurloon Minotaur"
+  battlefield B: "Orcish Conscripts", 5 "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Grizzly Bears", "Goblin Piker", "Hurloon Minotaur"
+  turn 1 B: block "Goblin Piker" with "Orcish Conscripts"
+  turn 1 B: block "Hill Giant" with "Horned Turtle"
+  turn 1 B: block "Hurloon Minotaur" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# A creature that can block two, three lures: it blocks two of them.
+scenario "R60 509.1c three lures, a creature that can block two" {
+  battlefield A: 3 "Prized Unicorn"
+  battlefield B: "Night Market Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Prized Unicorn", "Prized Unicorn", "Prized Unicorn"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# Two Oppressive Rays: {6} to block.
+scenario "R60 509.1d Oppressive Rays twice: five mana isn't enough" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Horned Turtle", "Oppressive Rays" on "Horned Turtle", "Oppressive Rays" on "Horned Turtle", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R60 509.1d Oppressive Rays twice: six mana" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Horned Turtle", "Oppressive Rays" on "Horned Turtle", "Oppressive Rays" on "Horned Turtle", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped_count "Plains" 6
+}
+
+# 509.3g, 508.5: attacking a planeswalker, "defending player" is its controller.
+scenario "R60 509.3g Guiltfeeder unblocked while attacking a planeswalker" {
+  battlefield A: "Guiltfeeder"
+  battlefield B: "Jace Beleren", "Horned Turtle"
+  graveyard B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Guiltfeeder" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# 509.4: a token put onto the battlefield blocking never "blocks": Tide of War doesn't trigger.
+scenario "R60 509.4 Tide of War doesn't trigger for a creature put in blocking" {
+  battlefield A: "Hill Giant", "Tide of War"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Hill Giant"
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: check stack count 0
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Hill Giant"
+  assert life B 20
+}
+
+# 509.3a, a delayed trigger: "Whenever a creature blocks this turn, its controller loses 1 life."
+scenario "R60 509.3a Mage Hunters' Onslaught: a creature blocking two costs 1 life" {
+  battlefield A: "Grizzly Bears", "Goblin Piker", 4 "Swamp"
+  battlefield B: "Palace Guard", "Hill Giant"
+  hand A: "Mage Hunters' Onslaught"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mage Hunters' Onslaught" targeting "Hill Giant"
+  turn 1 A: attack "Grizzly Bears", "Goblin Piker"
+  turn 1 B: block "Grizzly Bears" with "Palace Guard"
+  turn 1 B: block "Goblin Piker" with "Palace Guard"
+  run_to turn 1 combat_damage
+  assert life B 19
+}
+
+# 509.3b, f: "blocks a creature with flying": two attackers, one with flying: one trigger.
+scenario "R60 509.3b, f Frostweb Spider blocks a flier and a ground creature: one counter" {
+  battlefield A: "Storm Crow", "Festering Goblin"
+  battlefield B: "Frostweb Spider", "Echo Circlet" on "Frostweb Spider"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Storm Crow", "Festering Goblin"
+  turn 1 B: block "Storm Crow" with "Frostweb Spider"
+  turn 1 B: block "Festering Goblin" with "Frostweb Spider"
+  turn 1 B: assign "Frostweb Spider" to "Storm Crow" 1
+  run_to turn 1 postcombat_main
+  assert counters "Frostweb Spider" +1/+1 1
+}
+
+scenario "R60 509.3b Frostweb Spider blocks two fliers: two counters" {
+  battlefield A: "Storm Crow", "Swamp Mosquito"
+  battlefield B: "Frostweb Spider", "Echo Circlet" on "Frostweb Spider"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Storm Crow", "Swamp Mosquito"
+  turn 1 B: block "Storm Crow" with "Frostweb Spider"
+  turn 1 B: block "Swamp Mosquito" with "Frostweb Spider"
+  run_to turn 1 postcombat_main
+  assert counters "Frostweb Spider" +1/+1 2
+}
+
+# "blocks or becomes blocked by one or more black creatures": one event for two of them.
+scenario "R60 509.3e Serra Inquisitors block two black creatures: one trigger" {
+  battlefield A: "Festering Goblin", "Bog Raiders"
+  battlefield B: "Serra Inquisitors", "Echo Circlet" on "Serra Inquisitors"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Festering Goblin", "Bog Raiders"
+  turn 1 B: block "Festering Goblin" with "Serra Inquisitors"
+  turn 1 B: block "Bog Raiders" with "Serra Inquisitors"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Serra Inquisitors" 5 3
+  run_to turn 1 postcombat_main
+}
+
+# 509.3d, f: the token put in blocking is green as it becomes a blocking creature.
+scenario "R60 509.3d, f Phyrexian Reaper destroys the green Saproling put in blocking it" {
+  battlefield A: "Phyrexian Reaper"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phyrexian Reaper"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Phyrexian Reaper"
+  run_to turn 1 combat_damage
+  assert battlefield B lacks "Saproling"
+  assert life B 20
+}
+
+# 509.1b under another chooser: Master Warcraft's caster chooses the blocks, but a
+# lone creature can't block one with menace.
+scenario "R60 509.1b Master Warcraft: the chosen blocks still obey menace" {
+  battlefield A: "Boggart Brute", 4 "Plateau"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Master Warcraft"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Master Warcraft"
+  turn 1 A: attack "Boggart Brute"
+  illegal turn 1 A: block "Boggart Brute" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# 509.1c: a lure and a creature told to block another attacker: one requirement
+# each, either block is legal.
+scenario "R60 509.1c a lure against Hunt Down: the Hunt Down block is legal" {
+  battlefield A: "Prized Unicorn", "Hill Giant", "Forest"
+  battlefield B: "Horned Turtle"
+  hand A: "Hunt Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hunt Down" targeting "Horned Turtle", "Hill Giant"
+  turn 1 A: attack "Prized Unicorn", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R60 509.1c a lure against Hunt Down: the lure's block is legal" {
+  battlefield A: "Prized Unicorn", "Hill Giant", "Forest"
+  battlefield B: "Horned Turtle"
+  hand A: "Hunt Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hunt Down" targeting "Horned Turtle", "Hill Giant"
+  turn 1 A: attack "Prized Unicorn", "Hill Giant"
+  turn 1 B: block "Prized Unicorn" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R60 509.1c Hunt Down onto the lure itself: two requirements" {
+  battlefield A: "Prized Unicorn", "Taunting Elf", "Forest"
+  battlefield B: "Horned Turtle"
+  hand A: "Hunt Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hunt Down" targeting "Horned Turtle", "Prized Unicorn"
+  turn 1 A: attack "Prized Unicorn", "Taunting Elf"
+  illegal turn 1 B: block "Taunting Elf" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# 509.1h: a blocked creature with no blockers left, the next combat it starts anew.
+scenario "R60 509.1h blocked lasts until the combat phase ends: unblocked in the next" {
+  battlefield A: "Serra Angel", 5 "Mountain", "Aggravated Assault"
+  battlefield B: 2 "Plains"
+  hand B: "Curtain of Light"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Serra Angel"
+  turn 1 declare_blockers combat 1 B: cast "Curtain of Light" targeting "Serra Angel"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Serra Angel"
+  run_to turn 1 end
+  assert life B 16
+}

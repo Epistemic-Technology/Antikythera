@@ -1,0 +1,848 @@
+# CR 119, Life: the subrules and corners no other scenario shows.
+
+scenario "R36 119.2 an attack that deals 0 damage is no loss of life" {
+  # CR 120.8: a source that would deal 0 damage deals none, so no life is lost.
+  battlefield A: "Savage Gorger", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ornithopter"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert pt "Savage Gorger" 1 1
+}
+
+scenario "R36 119.2 under Worship only the life really lost counts as lost" {
+  # 6 damage takes B from 4 to 1: 3 life lost, which Children of Korlis gives back.
+  life B 4
+  battlefield A: "Craw Wurm"
+  battlefield B: "Worship", "Children of Korlis"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 postcombat_main A: check life B 1
+  turn 1 end B: activate "Children of Korlis"
+  run_to turn 2 upkeep
+  assert life B 4
+}
+
+scenario "R36 119.2 damage at 1 life under Ali from Cairo loses no life" {
+  # "Damage that would reduce your life total to less than 1 reduces it to 1 instead": it is 1 already.
+  life B 1
+  battlefield A: "Savage Gorger", "Mountain"
+  battlefield B: "Ali from Cairo"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 1
+  assert pt "Savage Gorger" 1 1
+}
+
+scenario "R36 119.2 life equal to the damage dealt, not to the life lost: a floor of 1" {
+  life B 2
+  battlefield A: 3 "Swamp"
+  battlefield B: "Ali from Cairo"
+  hand A: "Syphon Soul"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Syphon Soul"
+  run_to turn 1 postcombat_main
+  assert life B 1
+  assert life A 22
+}
+
+scenario "R36 119.2 life equal to the damage dealt, not to the life lost: a doubled loss" {
+  # Bloodletter's ruling: it doesn't change the amount of damage dealt.
+  battlefield A: 3 "Swamp", "Bloodletter of Aclazotz"
+  hand A: "Syphon Soul"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Syphon Soul"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 22
+}
+
+scenario "R36 119.2 damage dealt as poison counters is no loss of life" {
+  # Phyrexian Unlife at 0 life: the damage gives poison counters (CR 120.3b).
+  life B 0
+  battlefield A: "Savage Gorger", "Mountain"
+  battlefield B: "Phyrexian Unlife"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 0
+  assert poison B 2
+  assert pt "Savage Gorger" 1 1
+}
+
+scenario "R36 119.3 losing 3 and gaining 3 leaves the total, but both happened" {
+  battlefield A: 2 "Swamp", "Essence Channeler"
+  hand A: "Sovereign's Bite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sovereign's Bite" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert has "Essence Channeler" flying
+  assert counters "Essence Channeler" +1/+1 1
+}
+
+scenario "R36 119.4 life for K'rrik's {B} and for X come out of one total: 6 life, X 3" {
+  life A 6
+  battlefield A: 2 "Plains", "K'rrik, Son of Yawgmoth"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 3
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "R36 119.4 two Phyrexian symbols need 4 life: not at 3" {
+  life A 3
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Dismember" paying_life 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 3
+}
+
+scenario "R36 119.4 at 3 life one Phyrexian symbol is paid with life, the other with mana" {
+  life A 3
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dismember" paying_life 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R36 119.4 life paid for a countered spell stays paid" {
+  battlefield A: 5 "Swamp", "Hill Giant"
+  battlefield B: 2 "Island"
+  hand A: "Hatred"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hatred" x 7 targeting "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Hatred" in response to "Hatred"
+  run_to turn 1 postcombat_main
+  assert life A 13
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R36 119.4 paying the last life for mana loses before the spell resolves" {
+  # CR 119.4 lets the player pay 1 of 1 life; CR 119.6 then loses the game before Shock resolves.
+  life A 1
+  life B 2
+  battlefield A: "Mana Confluence"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to end
+  assert winner B
+  assert life B 2
+}
+
+scenario "R36 119.4 paying the last life for an ability: it never resolves" {
+  life A 2
+  battlefield A: "Selenia, Dark Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Selenia, Dark Angel"
+  run_to end
+  assert winner B
+  assert life A 0
+}
+
+scenario "R36 119.4 Treasonous Ogre at 5 life: 3 can be paid once, not twice" {
+  life A 5
+  battlefield A: "Treasonous Ogre"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Treasonous Ogre"
+  turn 1 A: check life A 2
+  turn 1 A: check cannot_activate "Treasonous Ogre"
+  run_to turn 1 postcombat_main
+  assert life A 2
+}
+
+scenario "R36 119.4 Bond of Agony: the caster pays X, the opponent's loss alone is doubled" {
+  battlefield A: 4 "Swamp", "Bloodletter of Aclazotz"
+  hand A: "Bond of Agony"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bond of Agony" x 3
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 14
+}
+
+scenario "R36 119.4 a life payment on another player's turn makes spectacle possible" {
+  # "the player loses that much life": Greed's 2 life is life B lost this turn.
+  battlefield A: "Swamp"
+  battlefield B: "Greed", "Swamp"
+  hand A: "Drill Bit"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Greed"
+  turn 1 A: cast "Drill Bit" alternative targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Shock"
+}
+
+scenario "R36 119.4b Tornado with no velocity counter costs 0 life under Platinum Emperion" {
+  battlefield A: 6 "Forest", "Tornado", "Platinum Emperion"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tornado" targeting "Hill Giant"
+  turn 3 A: check cannot_activate "Tornado"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+  assert counters "Tornado" velocity 1
+  assert life A 20
+}
+
+scenario "R36 119.4b Tornado with no velocity counter costs 0 life under Angel of Jubilation" {
+  # "Players can't pay life ... to activate abilities": 0 life can still be paid.
+  battlefield A: 6 "Forest", "Tornado"
+  battlefield B: "Hill Giant", "Angel of Jubilation"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tornado" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R36 119.4b Tornado with a velocity counter can't be activated under Angel of Jubilation" {
+  battlefield A: 6 "Forest", "Tornado" with 1 velocity
+  battlefield B: "Hill Giant", "Angel of Jubilation"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Tornado"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R36 119.4b Hatred with X 0 under Platinum Emperion" {
+  battlefield A: 5 "Swamp", "Platinum Emperion"
+  hand A: "Hatred"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hatred" x 0 targeting "Platinum Emperion"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hatred"
+  assert life A 20
+}
+
+scenario "R36 119.4b Hatred with X 1 not under Platinum Emperion" {
+  battlefield A: 5 "Swamp", "Platinum Emperion"
+  hand A: "Hatred"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hatred" x 1 targeting "Platinum Emperion"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "R36 119.4b Bolas's Citadel: a spell of mana value 0 costs 0 life, under Platinum Emperion too" {
+  battlefield A: "Bolas's Citadel", "Platinum Emperion"
+  library A: "Memnite", "Raging Goblin", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Memnite"
+  assert library A contains "Raging Goblin"
+}
+
+scenario "R36 119.4b Bolas's Citadel: a spell of mana value 0 costs 0 life, under Angel of Jubilation too" {
+  battlefield A: "Bolas's Citadel"
+  battlefield B: "Angel of Jubilation"
+  library A: "Memnite", "Raging Goblin", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Memnite"
+}
+
+scenario "R36 119.4b Bolas's Citadel: at 0 life a spell of mana value 0 can be cast, not one of 1" {
+  life A 0
+  battlefield A: "Bolas's Citadel", "Phyrexian Unlife"
+  library A: "Memnite", "Raging Goblin", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Memnite"
+  assert life A 0
+}
+
+scenario "R36 119.4b half of 0 life is 0, which can be paid" {
+  # Murderous Betrayal: "{B}{B}, Pay half your life, rounded up".
+  life A 0
+  battlefield A: 2 "Swamp", "Murderous Betrayal", "Phyrexian Unlife"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Murderous Betrayal" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 0
+}
+
+scenario "R36 119.4b half of a negative life total is 0 (CR 107.1b), which can be paid" {
+  life A -3
+  battlefield A: 2 "Swamp", "Murderous Betrayal", "Phyrexian Unlife"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Murderous Betrayal" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A -3
+}
+
+scenario "R36 119.4b half of 0 life can be paid even though life can't be paid" {
+  life A 0
+  battlefield A: 2 "Swamp", "Murderous Betrayal", "Phyrexian Unlife"
+  battlefield B: "Hill Giant", "Yasharn, Implacable Earth"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Murderous Betrayal" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R36 119.4b Killing Wave with X 0: a player whose life total can't change keeps creatures" {
+  battlefield A: "Swamp"
+  battlefield B: "Platinum Emperion", "Hill Giant"
+  hand A: "Killing Wave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Killing Wave" x 0
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Killing Wave"
+  assert battlefield B contains "Platinum Emperion"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R36 119.5 a life total set to what it already is: neither gain nor loss" {
+  battlefield A: 9 "Plains", "Ajani's Pridemate", "Essence Channeler"
+  hand A: "Blessed Wind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessed Wind" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blessed Wind"
+  assert life A 20
+  assert pt "Ajani's Pridemate" 2 2
+  assert pt "Essence Channeler" 2 1
+  assert has not "Essence Channeler" flying
+}
+
+scenario "R36 119.5 a higher total under an opponent's Tainted Remedy: the difference is lost" {
+  # 14 becomes 20: 6 would be gained, so 6 is lost.
+  life A 14
+  battlefield A: 9 "Plains"
+  battlefield B: "Tainted Remedy"
+  hand A: "Blessed Wind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessed Wind" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 8
+}
+
+scenario "R36 119.5 a higher total with a plus-one replacement ends one higher" {
+  life A 3
+  battlefield A: 9 "Plains", "Honor Troll"
+  hand A: "Blessed Wind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessed Wind" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+scenario "R36 119.5 Repay in Kind under Bloodletter: the loss of 10 is doubled" {
+  life A 10
+  battlefield A: 7 "Swamp", "Bloodletter of Aclazotz"
+  hand A: "Repay in Kind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repay in Kind"
+  run_to end
+  assert winner A
+  assert life B 0
+}
+
+scenario "R36 119.5 Exquisite Archangel with Boon Reflection: from -2 to 42" {
+  # Its ruling: the appropriate amount of life is gained (22), and other cards interact with that gain.
+  life A 1
+  battlefield A: "Exquisite Archangel", "Boon Reflection"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Exquisite Archangel"
+  assert life A 42
+}
+
+scenario "R36 119.5 Exquisite Archangel under Tainted Remedy: the 22 are lost, and the game" {
+  life A 1
+  battlefield A: "Exquisite Archangel"
+  battlefield B: "Mountain", "Tainted Remedy"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to end
+  assert winner B
+  assert life A -24
+}
+
+scenario "R36 119.5 a negative life total that becomes 1 is a life gain" {
+  # Master of Cruelties: -2 becomes 1, a gain of 3, for its opponent's Pridemate.
+  life B -2
+  battlefield A: "Master of Cruelties"
+  battlefield B: "Phyrexian Unlife", "Ajani's Pridemate" tapped, "Sunbond" on "Ajani's Pridemate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Master of Cruelties"
+  run_to turn 1 postcombat_main
+  assert life B 1
+  assert poison B 0
+  assert counters "Ajani's Pridemate" +1/+1 4
+}
+
+scenario "R36 119.5 Biorhythm with no creatures: a life total of 0 loses" {
+  battlefield A: 8 "Forest", "Grizzly Bears"
+  hand A: "Biorhythm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Biorhythm"
+  run_to end
+  assert winner A
+  assert life A 1
+  assert life B 0
+}
+
+scenario "R36 119.7 'gains no life instead' doesn't stop an exchange: the higher total still falls" {
+  # Sulfuric Vortex replaces the gain (CR 119.10); it isn't "can't gain life", so the exchange happens (CR 701.12c).
+  life A 20
+  life B 5
+  battlefield A: 6 "Plains", "Soul Conduit"
+  battlefield B: "Sulfuric Vortex"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul Conduit" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert life A 5
+  assert life B 5
+}
+
+scenario "R36 119.7 Tree of Redemption under Sulfuric Vortex: the toughness changes, the life isn't gained" {
+  life A 5
+  battlefield A: "Tree of Redemption"
+  battlefield B: "Sulfuric Vortex"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tree of Redemption"
+  run_to turn 1 postcombat_main
+  assert life A 5
+  assert toughness "Tree of Redemption" 5
+}
+
+scenario "R36 119.7 Reverse the Sands under Sulfuric Vortex: swapped, with nothing gained" {
+  life A 5
+  battlefield A: 8 "Plains"
+  battlefield B: "Sulfuric Vortex"
+  hand A: "Reverse the Sands"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reverse the Sands"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert life A 5
+  assert life B 5
+}
+
+scenario "R36 119.7 an exchange that gives a plus-one replacement its 1" {
+  life A 5
+  battlefield A: 6 "Plains", "Soul Conduit", "Honor Troll"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soul Conduit" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 5
+}
+
+scenario "R36 119.7 Rain of Gore does nothing to a gain that can't happen" {
+  battlefield A: 2 "Plains", "Rain of Gore", "Leyline of Punishment"
+  hand A: "Sacred Nectar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sacred Nectar"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sacred Nectar"
+  assert life A 20
+}
+
+scenario "R36 119.7 Tainted Remedy does nothing to a total that can't be set higher" {
+  life A 14
+  battlefield A: 9 "Plains"
+  battlefield B: "Tainted Remedy", "Leyline of Punishment"
+  hand A: "Blessed Wind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessed Wind" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 14
+}
+
+scenario "R36 119.7 Skullcrack's lock ends with the turn" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Skullcrack"
+  hand B: 2 "Soothing Balm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 postcombat_main A: check life B 17
+  turn 1 end B: cast "Soothing Balm" targeting player B
+  turn 2 B: check life B 17
+  turn 2 B: cast "Soothing Balm" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 22
+}
+
+scenario "R36 119.7 Invigorate's cost under your own Tainted Remedy: the opponent loses 3" {
+  # A replaced gain is no "can't gain life": the cost can be paid.
+  battlefield A: "Forest", "Tainted Remedy", "Grizzly Bears"
+  hand A: "Invigorate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invigorate" alternative targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Grizzly Bears" 6 6
+}
+
+scenario "R36 119.8 Reverse the Sands: a player whose life total can't change keeps it, and so does the other" {
+  life A 5
+  battlefield A: 8 "Plains"
+  battlefield B: "Platinum Emperion"
+  hand A: "Reverse the Sands"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reverse the Sands"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Reverse the Sands"
+  assert life A 5
+  assert life B 20
+}
+
+scenario "R36 119.8 an exchange after Flare of Fortitude doesn't happen" {
+  life A 20
+  life B 5
+  battlefield A: 10 "Plains", "Soul Conduit"
+  hand A: "Flare of Fortitude"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flare of Fortitude"
+  turn 1 A: wait
+  turn 1 A: activate "Soul Conduit" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert tapped "Soul Conduit"
+  assert life A 20
+  assert life B 5
+}
+
+scenario "R36 119.8 a mana ability that costs life can't be activated" {
+  battlefield A: "Treasonous Ogre", "Mana Confluence", "Platinum Emperion"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Treasonous Ogre"
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+  assert untapped "Mana Confluence"
+}
+
+scenario "R36 119.8 damage taken while life can't be lost isn't life lost later that turn" {
+  battlefield A: "Platinum Emperion", "Children of Korlis"
+  battlefield B: 3 "Mountain"
+  hand B: "Lightning Bolt", "Shatter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Shatter" targeting "Platinum Emperion"
+  turn 2 end A: activate "Children of Korlis"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Platinum Emperion"
+  assert graveyard A contains "Children of Korlis"
+  assert life A 20
+}
+
+scenario "R36 119.9 gaining 0 life is no life gain: an empty hand" {
+  battlefield A: "Plains", "Island", "Ajani's Pridemate"
+  hand A: "Search Warrant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Search Warrant" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Search Warrant"
+  assert life A 20
+  assert pt "Ajani's Pridemate" 2 2
+}
+
+scenario "R36 119.9 gaining 0 life is no life gain: a creature with power 0" {
+  battlefield A: "Plains", "Ajani's Pridemate", "Memnite", "Ornithopter"
+  hand A: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swords to Plowshares" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Ornithopter"
+  assert life A 20
+  assert pt "Ajani's Pridemate" 2 2
+}
+
+scenario "R36 119.9 a double striker with lifelink gains life twice" {
+  battlefield A: "Fencing Ace", "Lifelink" on "Fencing Ace", "Ajani's Pridemate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 18
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+scenario "R36 119.9 Soul Warden and two creatures at once: two gains of 1" {
+  battlefield A: 2 "Plains", "Soul Warden", "Ajani's Pridemate"
+  hand A: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+scenario "R36 119.9 a gain turned into a loss triggers life loss, not life gain" {
+  battlefield A: 2 "Plains", "Essence Channeler"
+  battlefield B: "Tainted Remedy"
+  hand A: "Sacred Nectar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sacred Nectar"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert pt "Essence Channeler" 2 1
+  assert has "Essence Channeler" flying
+}
+
+scenario "R36 119.10 a gain of 0 isn't raised to 1 by a plus-one replacement: an empty hand" {
+  battlefield A: "Plains", "Island", "Honor Troll", "Ajani's Pridemate"
+  hand A: "Search Warrant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Search Warrant" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Search Warrant"
+  assert life A 20
+  assert pt "Ajani's Pridemate" 2 2
+}
+
+scenario "R36 119.10 a gain of 0 isn't raised to 1 by a plus-one replacement: power 0" {
+  battlefield A: "Plains", "Honor Troll", "Ornithopter"
+  hand A: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swords to Plowshares" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Ornithopter"
+  assert life A 20
+}
+
+scenario "R36 119.10 two gains from one spell: a plus-one replacement applies to each" {
+  # "gains 4 life, then gains 4 life for each card named Life Burst in each graveyard".
+  battlefield A: 2 "Plains", "Honor Troll"
+  hand A: "Life Burst"
+  graveyard B: "Life Burst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Life Burst" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 30
+}
+
+scenario "R36 119.10 two gains from one spell: a second gain of 0 isn't raised" {
+  battlefield A: 2 "Plains", "Honor Troll"
+  hand A: "Life Burst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Life Burst" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 25
+}
+
+scenario "R36 119.10 Phial of Galadriel looks at the life total before each gain" {
+  # From 5: 4 doubled is 13; then 4 more, no longer doubled.
+  life A 5
+  battlefield A: 2 "Plains", "Phial of Galadriel"
+  hand A: "Life Burst"
+  graveyard B: "Life Burst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Life Burst" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 17
+}
+
+scenario "R36 119.10 plus one, then twice: 8 from 3" {
+  # CR 616.1: the player who would gain the life orders the replacements.
+  battlefield A: "Plains", "Honor Troll", "Boon Reflection"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: apply "Honor Troll"
+  run_to turn 1 postcombat_main
+  assert life A 28
+}
+
+scenario "R36 119.10 twice, then plus one: 7 from 3" {
+  battlefield A: "Plains", "Honor Troll", "Boon Reflection"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: apply "Boon Reflection"
+  run_to turn 1 postcombat_main
+  assert life A 27
+}
+
+scenario "R36 119.10 the player who would gain picks Sulfuric Vortex before Tainted Remedy: nothing lost" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Tainted Remedy", "Sulfuric Vortex"
+  hand A: "Sacred Nectar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sacred Nectar"
+  turn 1 A: apply "Sulfuric Vortex"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "R36 119.10 the player who would gain picks Tainted Remedy before Sulfuric Vortex: 4 lost" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Tainted Remedy", "Sulfuric Vortex"
+  hand A: "Sacred Nectar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sacred Nectar"
+  turn 1 A: apply "Tainted Remedy"
+  run_to turn 1 postcombat_main
+  assert life A 16
+}
+
+scenario "R36 119.10 a gain turned into a loss is doubled as a loss" {
+  # On A's turn B would gain 5: Tainted Remedy makes it a loss of 5, Bloodletter a loss of 10.
+  battlefield A: "Tainted Remedy", "Bloodletter of Aclazotz"
+  battlefield B: 2 "Plains"
+  hand B: "Soothing Balm"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Soothing Balm" targeting player B
+  run_to turn 1 precombat_main
+  assert life B 10
+}
+
+scenario "R36 119.10 a draw replaced by a life gain, replaced by a life loss" {
+  battlefield A: "Plains", "Words of Worship"
+  battlefield B: "Tainted Remedy"
+  library A: "Island", "Swamp"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Words of Worship"
+  run_to turn 3 precombat_main
+  assert life A 15
+  assert hand A count 0
+}
+
+scenario "R36 119.10 Swords to Plowshares: the creature's controller gains, not the caster" {
+  # Rain of Gore replaces only what a spell gives its own controller; Tainted Remedy of the caster does the rest.
+  battlefield A: "Plains", "Tainted Remedy", "Bloodletter of Aclazotz"
+  battlefield B: "Hill Giant", "Honor Troll"
+  hand A: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swords to Plowshares" targeting "Hill Giant"
+  turn 1 B: apply "Honor Troll"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R36 119.5 Evra's exchange with a doubled gain: life 2 and power 4 end at 6 and 2" {
+  life A 2
+  battlefield A: 4 "Plains", "Evra, Halcyon Witness", "Boon Reflection"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evra, Halcyon Witness"
+  run_to turn 1 postcombat_main
+  assert life A 6
+  assert power "Evra, Halcyon Witness" 2
+}
+
+scenario "R36 119.5 Evra's exchange under an opponent's Tainted Remedy: the gain of 3 is a loss of 3" {
+  # Life 1 would become 4.
+  life A 1
+  battlefield A: 4 "Plains", "Evra, Halcyon Witness"
+  battlefield B: "Tainted Remedy"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evra, Halcyon Witness"
+  run_to end
+  assert winner B
+  assert life A -2
+}
+
+scenario "R36 119.5 Tree of Perdition with your own Tainted Remedy: 5 life becoming 13 is 8 lost" {
+  life B 5
+  battlefield A: "Tree of Perdition", "Tainted Remedy"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tree of Perdition" targeting player B
+  run_to end
+  assert winner A
+  assert life B -3
+}
+
+scenario "R36 119.5 Reverse the Sands under Bloodletter: the 15 lost are 30" {
+  life A 5
+  battlefield A: 8 "Plains", "Bloodletter of Aclazotz"
+  hand A: "Reverse the Sands"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reverse the Sands"
+  turn 1 A: choose "2"
+  run_to end
+  assert winner A
+  assert life A 20
+  assert life B -10
+}
+
+scenario "R36 119.4 a shock land's 2 life can't be paid from 1: it enters tapped" {
+  life A 1
+  hand A: "Hallowed Fountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Hallowed Fountain"
+  run_to turn 1 postcombat_main
+  assert tapped "Hallowed Fountain"
+  assert life A 1
+}
+
+scenario "R36 119.4 1 life for the mana and 2 for the ability can be all 3 there are" {
+  # At 3 life Mana Confluence's 1 and Greed's 2 are the whole total.
+  life A 3
+  battlefield A: "Greed", "Mana Confluence"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Greed"
+  run_to end
+  assert winner B
+  assert life A 0
+}
+
+scenario "R36 119.10 a lifelink gain raised by one is one gain of 3" {
+  battlefield A: "Child of Night", "Honor Troll", "Ajani's Pridemate", "Sunbond" on "Honor Troll"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert counters "Honor Troll" +1/+1 3
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "R36 119.10 Words of Worship with a plus-one replacement: 6 life for the draw" {
+  battlefield A: "Plains", "Words of Worship", "Honor Troll"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Words of Worship"
+  run_to turn 3 precombat_main
+  assert life A 26
+  assert hand A count 0
+}
+
+scenario "R36 119.10 two lifelinkers at 5 life with Phial of Galadriel: both gains are doubled" {
+  # Each source causes its own gain (CR 119.10, 702.15e), but combat damage is dealt at once
+  # (CR 510.2), so both gains are replaced while the life total is still 5.
+  life A 5
+  battlefield A: 2 "Child of Night", "Phial of Galadriel"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Child of Night", "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 13
+}

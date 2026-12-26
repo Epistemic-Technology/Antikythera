@@ -273,7 +273,7 @@ impl GameState {
             .iter()
             .flat_map(|id| {
                 let o = &self.objects[*id];
-                let (p, m) = (o.controller, self.pool.get(o.def).marks);
+                let (p, m) = (o.controller, self.marks_of(o));
                 let ascend = m.has(Marks::ASCEND) && !self.desig.blessed(p);
                 let storied = m.has(Marks::STORIED) && !self.desig.storied(p);
                 [ascend.then_some((p, true)), storied.then_some((p, false))]
@@ -360,7 +360,7 @@ impl GameState {
             .iter()
             .filter_map(|id| {
                 let o = &self.objects[*id];
-                let m = self.pool.get(o.def).marks;
+                let m = self.marks_of(o);
                 (!m.is_empty()).then_some((*id, o.controller, m))
             })
             .collect()

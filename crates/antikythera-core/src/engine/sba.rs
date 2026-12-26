@@ -890,7 +890,8 @@ impl GameState {
                 };
                 if legendary && !self.legend_rule_exempt(id) {
                     // "except his name is Chameleon, Master of Disguise":
-                    // the copy's own name (CR 707.9b).
+                    // the copy's own name (CR 707.9b). Permanents with no
+                    // name share none (CR 201.2a).
                     for name in self.legend_names(id) {
                         by_name.entry(name).or_default().push(id);
                     }
@@ -917,11 +918,11 @@ impl GameState {
                             .is_some_and(|c| c.has(crate::card::Keyword::LegendPair))
                     })
                 {
-                    let name = self.name_of(group[0]);
+                    let name = self.current_name(group[0]);
                     let named = self
                         .battlefield
                         .iter()
-                        .filter(|id| self.name_of(**id) == name)
+                        .filter(|id| self.current_name(**id) == name)
                         .count();
                     if named == 2 {
                         continue;

@@ -1,0 +1,1513 @@
+# Rules audit, batch R31: CR 107, Numbers and Symbols (text of 2026-09-25).
+
+# CR 107.1b, first example: "If a 3/4 creature gets -5/-0, it's a -2/4 creature. It doesn't
+# assign damage in combat. ... Giving it +3/+0 would raise its power to 1."
+scenario "R31 107.1b Shrink on a 3/4: -2/4, no combat damage" {
+  battlefield A: "Phyrexian Ironfoot", "Forest"
+  hand A: "Shrink"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shrink" targeting "Phyrexian Ironfoot"
+  turn 1 A: attack "Phyrexian Ironfoot"
+  run_to turn 1 postcombat_main
+  assert pt "Phyrexian Ironfoot" -2 4
+  assert life B 20
+}
+
+scenario "R31 107.1b Shrink on a 3/4, then +3/+0: power 1" {
+  battlefield A: "Phyrexian Ironfoot", "Forest", "Mountain"
+  hand A: "Shrink", "Reckless Charge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shrink" targeting "Phyrexian Ironfoot"
+  turn 1 A: wait
+  turn 1 A: cast "Reckless Charge" targeting "Phyrexian Ironfoot"
+  turn 1 A: attack "Phyrexian Ironfoot"
+  run_to turn 1 postcombat_main
+  assert pt "Phyrexian Ironfoot" 1 4
+  assert life B 19
+}
+
+# "Its total power and toughness is 2": a negative power is used in the sum. Here -5 + 10 = 5.
+scenario "R31 107.1b Cut Down: -5/10 has total power and toughness 5" {
+  battlefield B: "Indomitable Ancients"
+  battlefield A: 4 "Island", "Swamp"
+  hand A: "Disorient", "Cut Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disorient" targeting "Indomitable Ancients"
+  turn 1 A: wait
+  turn 1 A: check pt "Indomitable Ancients" -5 10
+  turn 1 A: cast "Cut Down" targeting "Indomitable Ancients"
+  run_to turn 1 end
+  assert graveyard B contains "Indomitable Ancients"
+}
+
+scenario "R31 107.1b Cut Down: -3/10 has total power and toughness 7" {
+  battlefield B: "Indomitable Ancients"
+  battlefield A: "Forest", "Swamp"
+  hand A: "Shrink", "Cut Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shrink" targeting "Indomitable Ancients"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Cut Down" targeting "Indomitable Ancients"
+  run_to turn 1 end
+  assert battlefield B contains "Indomitable Ancients"
+}
+
+# "zero is used instead, unless that effect doubles, triples, or sets to a specific value ... the
+# power and/or toughness of a creature". 701.10b: -3 doubled is another -3.
+scenario "R31 107.1b Unleash Fury doubles -3 to -6, and Giant Growth adds to that" {
+  battlefield A: "Grizzly Bears", 3 "Forest", "Mountain"
+  hand A: "Shrink", "Unleash Fury", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shrink" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unleash Fury" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" -6 2
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" -3 5
+}
+
+scenario "R31 107.1b Final Heaven triples -3/2 to -9/6" {
+  battlefield A: "Grizzly Bears", 9 "Forest"
+  hand A: "Shrink", "Tifa's Limit Break"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shrink" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Tifa's Limit Break" mode 3 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" -9 6
+}
+
+scenario "R31 107.1b Unnatural Growth doubles Char-Rumbler's -1 to -2, each combat" {
+  battlefield A: "Unnatural Growth", "Char-Rumbler"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Char-Rumbler" -2 6
+}
+
+# Setting a power to a specific value uses the negative number.
+scenario "R31 107.1b Amplifire: twice Char-Rumbler's -1 is a base power of -2" {
+  battlefield A: "Amplifire"
+  library A: "Forest", "Char-Rumbler", 5 "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert pt "Amplifire" -2 6
+}
+
+scenario "R31 107.1b Halfdane's base power becomes -1" {
+  battlefield A: "Halfdane", "Grizzly Bears", "Sensory Deprivation" on "Grizzly Bears"
+  start turn 3 A upkeep
+  turn 3 upkeep A: trigger "Halfdane" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert pt "Halfdane" -1 2
+}
+
+scenario "R31 107.1b Evra: a life total of -3 becomes its power" {
+  battlefield A: "Evra, Halcyon Witness", "Platinum Angel", 4 "Plains"
+  life A -3
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evra, Halcyon Witness"
+  run_to turn 1 end
+  assert life A 4
+  assert pt "Evra, Halcyon Witness" -3 4
+}
+
+# Ruling: "Evra's power will become your former life total and you will gain or lose an amount of
+# life such that your life total equals Evra's former power", here -1; the -5/-0 still applies.
+scenario "R31 107.1b Evra: a power of -1 becomes the life total" {
+  battlefield A: "Evra, Halcyon Witness", "Platinum Angel", 4 "Plains", "Forest"
+  hand A: "Shrink"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shrink" targeting "Evra, Halcyon Witness"
+  turn 1 A: wait
+  turn 1 A: activate "Evra, Halcyon Witness"
+  run_to turn 1 end
+  assert life A -1
+  assert pt "Evra, Halcyon Witness" 15 4
+}
+
+scenario "R31 107.1b Tree of Redemption: a life total of -3 becomes its toughness and it dies" {
+  battlefield A: "Tree of Redemption", "Platinum Angel"
+  life A -3
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tree of Redemption"
+  run_to turn 1 end
+  assert life A 13
+  assert graveyard A contains "Tree of Redemption"
+}
+
+scenario "R31 107.1b Repay in Kind: the lowest life total is -3" {
+  battlefield A: "Platinum Angel", 7 "Swamp"
+  hand A: "Repay in Kind"
+  life A -3
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repay in Kind"
+  run_to end
+  assert winner A
+  assert life B -3
+}
+
+scenario "R31 107.1b Magister Sphinx: a life total of -3 becomes 10" {
+  battlefield A: "Platinum Angel", 5 "Plains", "Island", "Swamp"
+  hand A: "Magister Sphinx"
+  life A -3
+  start turn 1 A precombat_main
+  turn 1 A: cast "Magister Sphinx"
+  turn 1 A: trigger "Magister Sphinx" targeting player A
+  run_to turn 1 end
+  assert life A 10
+}
+
+# Half of -5 is negative, so 0 is lost.
+scenario "R31 107.1b Blood Tribute: half of a negative life total is no loss" {
+  battlefield B: "Platinum Angel"
+  battlefield A: 6 "Swamp"
+  hand A: "Blood Tribute"
+  life B -5
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Tribute" targeting player B
+  run_to turn 1 end
+  assert life B -5
+}
+
+# Serra Avatar's */* is set to the life total itself: -3/-3.
+scenario "R31 107.1b Serra Avatar at -3 life has toughness -3 and is shuffled away" {
+  battlefield A: "Platinum Angel", "Serra Avatar"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  life A 3
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A -3
+  assert battlefield A lacks "Serra Avatar"
+  assert library A contains "Serra Avatar"
+}
+
+# A comparison uses the negative value: -1 is less than 0. The "if" is judged on resolution.
+scenario "R31 107.1b Wretched Banquet: power -1 is the least" {
+  battlefield B: "Char-Rumbler", "Ornithopter"
+  battlefield A: "Swamp"
+  hand A: "Wretched Banquet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wretched Banquet" targeting "Char-Rumbler"
+  run_to turn 1 end
+  assert graveyard B contains "Char-Rumbler"
+}
+
+scenario "R31 107.1b Wretched Banquet: power 0 isn't the least beside power -1" {
+  battlefield B: "Char-Rumbler", "Ornithopter"
+  battlefield A: "Swamp"
+  hand A: "Wretched Banquet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wretched Banquet" targeting "Ornithopter"
+  run_to turn 1 end
+  assert graveyard A contains "Wretched Banquet"
+  assert battlefield B contains "Ornithopter"
+}
+
+# -2/4 switched is 4/-2 (613.4d), and toughness below 0 is lethal (704.5f).
+scenario "R31 107.1b Inside Out on a creature with power -2: toughness -2, it dies" {
+  battlefield B: "Phyrexian Ironfoot"
+  battlefield A: "Forest", 2 "Island"
+  hand A: "Shrink", "Inside Out"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shrink" targeting "Phyrexian Ironfoot"
+  turn 1 A: wait
+  turn 1 A: cast "Inside Out" targeting "Phyrexian Ironfoot"
+  run_to turn 1 end
+  assert graveyard B contains "Phyrexian Ironfoot"
+}
+
+# 107.1a: "You can't ... gain fractional life"; the card says to round down.
+scenario "R31 107.1a Hydroid Krasis for X 3: 1 life and 1 card" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "Hydroid Krasis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hydroid Krasis" x 3
+  run_to turn 1 end
+  assert life A 21
+  assert hand A count 1
+  assert pt "Hydroid Krasis" 3 3
+}
+
+scenario "R31 107.1a Hydroid Krasis for X 1: no life and no card" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "Hydroid Krasis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hydroid Krasis" x 1
+  run_to turn 1 end
+  assert life A 20
+  assert hand A count 0
+  assert pt "Hydroid Krasis" 1 1
+}
+
+scenario "R31 107.1a Quietus Spike: half of 7 less 2, rounded up, is 3" {
+  battlefield A: "Grizzly Bears", "Quietus Spike" on "Grizzly Bears"
+  life B 7
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 2
+}
+
+# 107.1c / 107.1: a chosen number may be 0.
+scenario "R31 107.1c By Invitation Only: 0 may be chosen" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "By Invitation Only"
+  start turn 1 A precombat_main
+  turn 1 A: cast "By Invitation Only"
+  turn 1 A: choose "0"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+# 107.2: no card was exiled with the copy, so X and Y can't be determined: +0/+0.
+scenario "R31 107.2 Cytoshape into Phyrexian Ingester: no exiled card, 3/3" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Forest", 2 "Island"
+  battlefield B: 7 "Island"
+  hand B: "Phyrexian Ingester"
+  hand A: "Cytoshape"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Phyrexian Ingester"
+  turn 2 B: trigger "Phyrexian Ingester" targeting "Hill Giant"
+  turn 2 end A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 2 end A: choose "Phyrexian Ingester"
+  turn 2 end A: wait
+  turn 2 end A: check pt A "Phyrexian Ingester" 3 3
+  turn 2 end A: check pt B "Phyrexian Ingester" 6 6
+  run_to turn 3 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+# 107.3a: X is announced, then the total cost is worked out: {4}{R} less {1} is four mana.
+scenario "R31 107.3a Blaze with Helm of Awakening: X 4 for four Mountains" {
+  battlefield A: "Helm of Awakening", 4 "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 4 targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "R31 107.3a Blaze with Helm of Awakening: not X 5 for four Mountains" {
+  battlefield A: "Helm of Awakening", 4 "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Blaze" x 5 targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+# {X}{X} for X 2 is {4}; Foundry Inspector takes {1} off, whatever X is.
+scenario "R31 107.3a Walking Ballista with Foundry Inspector: X 2 for three lands" {
+  battlefield A: "Foundry Inspector", 3 "Mountain"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 2
+  run_to turn 1 end
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "R31 107.3a Walking Ballista with Foundry Inspector: not X 2 for two lands" {
+  battlefield A: "Foundry Inspector", 2 "Mountain"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Walking Ballista" x 2
+  run_to turn 1 end
+  assert battlefield A lacks "Walking Ballista"
+}
+
+# 107.3a: "any X in its mana cost ... equals the announced value": {X}{X} with X 2 is mana value 4.
+scenario "R31 107.3a Disdainful Stroke counters Walking Ballista cast for X 2" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Walking Ballista"
+  hand B: "Disdainful Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 2
+  turn 1 B: cast "Disdainful Stroke" targeting "Walking Ballista"
+  run_to turn 1 end
+  assert graveyard A contains "Walking Ballista"
+}
+
+scenario "R31 107.3a Disdainful Stroke can't target Walking Ballista cast for X 1" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Walking Ballista"
+  hand B: "Disdainful Stroke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 1
+  illegal turn 1 B: cast "Disdainful Stroke" targeting "Walking Ballista"
+  run_to turn 1 end
+  assert battlefield A contains "Walking Ballista"
+}
+
+# 107.3b: "paying neither its mana cost nor an alternative cost that includes X, ... the only legal
+# choice for X is 0."
+scenario "R31 107.3b Fist of Suns: Blaze for {W}{U}{B}{R}{G} has X 0" {
+  battlefield A: "Fist of Suns", 2 "Plains", 2 "Island", 2 "Swamp", 2 "Mountain", 2 "Forest"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Blaze" alternative x 1 targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "R31 107.3b Fist of Suns: Defenders of Humanity makes no tokens" {
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Defenders of Humanity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defenders of Humanity" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Defenders of Humanity"
+  assert battlefield A lacks "Astartes Warrior"
+  assert tapped all "Forest"
+}
+
+# 107.3b: "This doesn't apply to effects that only reduce a cost, even if they reduce it to zero."
+scenario "R31 107.3b Endless One for X 2, reduced to nothing by two Heralds" {
+  battlefield A: 2 "Herald of Kozilek"
+  hand A: "Endless One"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Endless One" x 2
+  run_to turn 1 end
+  assert pt "Endless One" 2 2
+}
+
+scenario "R31 107.3b Endless One for X 3 with two Heralds needs one mana" {
+  battlefield A: 2 "Herald of Kozilek"
+  hand A: "Endless One"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Endless One" x 3
+  run_to turn 1 end
+  assert battlefield A lacks "Endless One"
+}
+
+# 107.3e, 107.3k: the copy of an activated ability has the X chosen for the original.
+scenario "R31 107.3 Rings of Brighthearth: the copy of Puffer Extract's ability has the same X" {
+  battlefield A: "Rings of Brighthearth", "Puffer Extract", "Grizzly Bears", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Puffer Extract" x 2 targeting "Grizzly Bears"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 6 6
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# 107.3g: off the stack {X} is 0.
+scenario "R31 107.3g Dark Confidant reveals Blaze: 1 life" {
+  battlefield A: "Dark Confidant"
+  library A: "Blaze", 3 "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert life A 19
+  assert hand A contains "Blaze"
+}
+
+scenario "R31 107.3g Ratchet Bomb with no counters destroys a 3/3 Walking Ballista and a 5/5 Endless One" {
+  battlefield A: "Ratchet Bomb"
+  battlefield B: "Walking Ballista" with 3 +1/+1, "Endless One" with 5 +1/+1, "Wren's Run Hydra" with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert battlefield B lacks "Walking Ballista"
+  assert battlefield B lacks "Endless One"
+  assert battlefield B contains "Wren's Run Hydra"
+}
+
+scenario "R31 107.3g Inquisition of Kozilek: Martial Coup in hand has mana value 2" {
+  battlefield A: "Swamp"
+  hand A: "Inquisition of Kozilek"
+  hand B: "Martial Coup", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inquisition of Kozilek" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Martial Coup"
+}
+
+# Varolz's ruling: "If the creature card you scavenge has {X} in its mana cost, X is 0."
+scenario "R31 107.3h Varolz: Slumbering Trudge is scavenged for {G}" {
+  battlefield A: "Varolz, the Scar-Striped", "Forest"
+  graveyard A: "Slumbering Trudge"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Slumbering Trudge" targeting "Varolz, the Scar-Striped"
+  run_to turn 1 end
+  assert counters "Varolz, the Scar-Striped" +1/+1 6
+  assert exile A contains "Slumbering Trudge"
+}
+
+# 107.3h: turned face up for its mana cost, {X} is 0. It is not entering, so no stun counters.
+scenario "R31 107.3h a manifested Slumbering Trudge is turned face up for {G}" {
+  battlefield A: "Whisperwood Elemental", "Forest"
+  library A: "Slumbering Trudge", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 2 A: unmorph "Slumbering Trudge"
+  run_to turn 2 end
+  assert pt "Slumbering Trudge" 6 6
+  assert untapped "Slumbering Trudge"
+  assert tapped "Forest"
+}
+
+scenario "R31 107.3h a manifested Endless One turned face up for {0} is 0/0 and dies" {
+  battlefield A: "Whisperwood Elemental"
+  library A: "Endless One", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 2 A: unmorph "Endless One"
+  run_to turn 2 end
+  assert graveyard A contains "Endless One"
+}
+
+# 107.3k: the X of the ability is independent of the X the spell was cast for.
+scenario "R31 107.3k Chamber Sentry cast for X 3, its ability activated for X 2, then 1" {
+  battlefield A: "Plains", "Island", "Swamp"
+  hand A: "Chamber Sentry"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chamber Sentry" x 3
+  turn 1 end A: check counters "Chamber Sentry" +1/+1 3
+  turn 3 A: activate "Chamber Sentry" x 2 targeting player B
+  turn 3 end A: check counters "Chamber Sentry" +1/+1 1
+  turn 5 A: activate "Chamber Sentry" x 1 targeting player B
+  run_to turn 5 end
+  assert life B 17
+  assert graveyard A contains "Chamber Sentry"
+}
+
+scenario "R31 107.3k Chamber Sentry can't remove more counters than it has" {
+  battlefield A: 4 "Plains", "Chamber Sentry" with 1 +1/+1
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Chamber Sentry" x 2 targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+# 107.3k and 107.3m: the trigger uses the spell's X, the activated ability its own.
+scenario "R31 107.3k Defenders of Humanity: cast for X 1, activated for X 2" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Defenders of Humanity"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defenders of Humanity" x 1
+  turn 2 B: cast "Shock" targeting "Astartes Warrior"
+  turn 3 A: activate "Defenders of Humanity" x 2
+  run_to turn 3 end
+  assert battlefield A contains 2 "Astartes Warrior"
+  assert exile A contains "Defenders of Humanity"
+}
+
+# 107.3m: the copy of the enters trigger has the X of the spell too.
+scenario "R31 107.3m Strionic Resonator copies Defenders of Humanity's trigger, X 2 each" {
+  battlefield A: 7 "Plains", "Strionic Resonator"
+  hand A: "Defenders of Humanity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defenders of Humanity" x 2
+  turn 1 A: activate "Strionic Resonator" targeting "Defenders of Humanity"
+  run_to turn 1 end
+  assert battlefield A contains 4 "Astartes Warrior"
+}
+
+# 107.3m: "although the value of X for that permanent is 0": Defenders is mana value 3 on the
+# battlefield, and the trigger keeps X with the enchantment destroyed.
+scenario "R31 107.3m Defenders of Humanity cast for X 3 is mana value 3, its trigger still makes three" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Swamp", 2 "Forest"
+  hand A: "Defenders of Humanity"
+  hand B: "Abrupt Decay"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Defenders of Humanity" x 3
+  turn 1 B: cast "Abrupt Decay" targeting "Defenders of Humanity" in response to trigger "Defenders of Humanity"
+  run_to turn 1 end
+  assert graveyard A contains "Defenders of Humanity"
+  assert battlefield A contains 3 "Astartes Warrior"
+}
+
+# 107.3m with a replacement: three minus X counters, X 1.
+scenario "R31 107.3m Slumbering Trudge for X 1: two stun counters, tapped" {
+  battlefield A: 2 "Forest"
+  hand A: "Slumbering Trudge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Slumbering Trudge" x 1
+  run_to turn 1 end
+  assert counters "Slumbering Trudge" stun 2
+  assert tapped "Slumbering Trudge"
+}
+
+# 107.1b: three minus five is negative, so no counters.
+scenario "R31 107.3m Slumbering Trudge for X 5: no stun counters, untapped" {
+  battlefield A: 6 "Forest"
+  hand A: "Slumbering Trudge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Slumbering Trudge" x 5
+  run_to turn 1 end
+  assert counters "Slumbering Trudge" stun 0
+  assert untapped "Slumbering Trudge"
+}
+
+# 107.3m, 107.3g: put onto the battlefield without being cast, X is 0: three counters.
+scenario "R31 107.3m Slumbering Trudge returned from the graveyard: X 0, three stun counters" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Slumbering Trudge"
+  hand A: "Zombify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zombify" targeting "Slumbering Trudge"
+  run_to turn 1 end
+  assert counters "Slumbering Trudge" stun 3
+  assert tapped "Slumbering Trudge"
+}
+
+# 107.3f: X isn't in a cost, so it is chosen as the ability resolves; 0 may be chosen.
+scenario "R31 107.3f Wildborn Preserver: {X} paid as the trigger resolves" {
+  battlefield A: "Wildborn Preserver", 5 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: accept "Wildborn Preserver"
+  turn 1 A: choose "3"
+  run_to turn 1 end
+  assert counters "Wildborn Preserver" +1/+1 3
+}
+
+# 107.3d: the X of a suspend cost is chosen and paid as the special action is taken.
+scenario "R31 107.3d Fungal Behemoth: suspend X 2 with four Forests" {
+  battlefield A: 4 "Forest"
+  hand A: "Fungal Behemoth"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Fungal Behemoth" x 2
+  run_to turn 1 end
+  assert counters "Fungal Behemoth" time 2
+}
+
+# 107.4e, Example: "{G/W}{G/W} can be paid by spending {G}{G}, {G}{W}, or {W}{W}."
+scenario "R31 107.4e Selesnya Guildmage for {G}{G}" {
+  battlefield A: 2 "Forest"
+  hand A: "Selesnya Guildmage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Selesnya Guildmage"
+  run_to turn 1 end
+  assert battlefield A contains "Selesnya Guildmage"
+}
+
+scenario "R31 107.4e Selesnya Guildmage for {G}{W}" {
+  battlefield A: "Forest", "Plains"
+  hand A: "Selesnya Guildmage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Selesnya Guildmage"
+  run_to turn 1 end
+  assert battlefield A contains "Selesnya Guildmage"
+}
+
+scenario "R31 107.4e Selesnya Guildmage for {W}{W}" {
+  battlefield A: 2 "Plains"
+  hand A: "Selesnya Guildmage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Selesnya Guildmage"
+  run_to turn 1 end
+  assert battlefield A contains "Selesnya Guildmage"
+}
+
+scenario "R31 107.4e Selesnya Guildmage not for {G}{U}" {
+  battlefield A: "Forest", "Island"
+  hand A: "Selesnya Guildmage"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Selesnya Guildmage"
+  run_to turn 1 end
+  assert battlefield A lacks "Selesnya Guildmage"
+}
+
+# 107.4e: {2/W} is paid with one white mana or two mana of any type.
+scenario "R31 107.4e Spectral Procession with 2 Plains and 2 Islands: cast" {
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Spirit"
+  assert untapped_count "Island" 0
+}
+
+scenario "R31 107.4e Spectral Procession with 2 Plains and 1 Islands: not castable" {
+  battlefield A: 2 "Plains", 1 "Island"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Spectral Procession"
+  run_to turn 1 end
+  assert hand A contains "Spectral Procession"
+}
+
+scenario "R31 107.4e Spectral Procession with 1 Plains and 4 Islands: cast" {
+  battlefield A: 1 "Plains", 4 "Island"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Spirit"
+  assert untapped_count "Island" 0
+}
+
+scenario "R31 107.4e Spectral Procession with 1 Plains and 3 Islands: not castable" {
+  battlefield A: 1 "Plains", 3 "Island"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Spectral Procession"
+  run_to turn 1 end
+  assert hand A contains "Spectral Procession"
+}
+
+scenario "R31 107.4e Spectral Procession with 0 Plains and 6 Islands: cast" {
+  battlefield A: 6 "Island"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Spirit"
+  assert untapped_count "Island" 0
+}
+
+scenario "R31 107.4e Spectral Procession with 0 Plains and 5 Islands: not castable" {
+  battlefield A: 5 "Island"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Spectral Procession"
+  run_to turn 1 end
+  assert hand A contains "Spectral Procession"
+}
+
+# 107.4f, Example: "{W/P}{W/P} can be paid by spending {W}{W}, by spending {W} and paying 2 life, or by paying 4 life."
+scenario "R31 107.4f Norn's Annex: 2 white mana and 0 life" {
+  battlefield A: 3 "Island", 2 "Plains"
+  hand A: "Norn's Annex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Norn's Annex"
+  run_to turn 1 end
+  assert battlefield A contains "Norn's Annex"
+  assert life A 20
+}
+
+scenario "R31 107.4f Norn's Annex: 1 white mana and 2 life" {
+  battlefield A: 3 "Island", 1 "Plains"
+  hand A: "Norn's Annex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Norn's Annex" paying_life 1
+  run_to turn 1 end
+  assert battlefield A contains "Norn's Annex"
+  assert life A 18
+}
+
+scenario "R31 107.4f Norn's Annex: 0 white mana and 4 life" {
+  battlefield A: 3 "Island"
+  hand A: "Norn's Annex"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Norn's Annex" paying_life 2
+  run_to turn 1 end
+  assert battlefield A contains "Norn's Annex"
+  assert life A 16
+}
+
+# 119.4: a player may pay life only if their total is at least that much; 2 is enough, and 0 life loses.
+scenario "R31 107.4f Mutagenic Growth at 2 life: the life can be paid, and the game is lost" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Mutagenic Growth"
+  life A 2
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mutagenic Growth" paying_life 1 targeting "Grizzly Bears"
+  run_to end
+  assert winner B
+  assert life A 0
+}
+
+# 107.4f: a hybrid Phyrexian symbol is paid with either of its colors or 2 life.
+scenario "R31 107.4f Ajani, Sleeper Agent: {G/W/P} for 2 life beside {U}{G}{W}" {
+  battlefield A: "Island", "Forest", "Plains"
+  hand A: "Ajani, Sleeper Agent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani, Sleeper Agent" paying_life 1
+  run_to turn 1 end
+  assert life A 18
+  assert counters "Ajani, Sleeper Agent" loyalty 2
+}
+
+scenario "R31 107.4f Ajani, Sleeper Agent: {U} doesn't pay {G/W/P}, and 1 life isn't enough" {
+  battlefield A: 2 "Island", "Forest", "Plains"
+  hand A: "Ajani, Sleeper Agent"
+  life A 1
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Ajani, Sleeper Agent"
+  run_to turn 1 end
+  assert hand A contains "Ajani, Sleeper Agent"
+}
+
+# 107.4g: {H} means any of the fifteen Phyrexian symbols, the hybrid ones included.
+scenario "R31 107.4g Rage Extractor: {G/W/P} is a Phyrexian mana symbol" {
+  battlefield A: "Rage Extractor", 2 "Forest", 2 "Plains"
+  hand A: "Ajani, Sleeper Agent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ajani, Sleeper Agent"
+  turn 1 A: trigger "Rage Extractor" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+# 107.4h: "Effects that reduce the amount of generic mana you pay don't affect {S} costs."
+scenario "R31 107.4h Icehide Golem with Foundry Inspector still costs {S}" {
+  battlefield A: "Foundry Inspector", "Forest"
+  hand A: "Icehide Golem"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Icehide Golem"
+  run_to turn 1 end
+  assert hand A contains "Icehide Golem"
+}
+
+scenario "R31 107.4h Training Grounds takes the {1} of {1}{S}: one snow mana is enough" {
+  battlefield A: "Training Grounds", "Phyrexian Ironfoot" tapped, "Snow-Covered Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Ironfoot"
+  run_to turn 1 end
+  assert untapped "Phyrexian Ironfoot"
+  assert tapped "Snow-Covered Mountain"
+}
+
+scenario "R31 107.4h Training Grounds leaves the {S} of {1}{S}: an Island doesn't pay it" {
+  battlefield A: "Training Grounds", "Phyrexian Ironfoot" tapped, 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Phyrexian Ironfoot"
+  run_to turn 1 end
+  assert tapped "Phyrexian Ironfoot"
+}
+
+# 107.4h: "one mana of any type produced by a snow source": a snow creature's {C}.
+scenario "R31 107.4h Boreal Druid's {C} pays Chilling Shade's {S}" {
+  battlefield A: "Boreal Druid", "Chilling Shade"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chilling Shade"
+  run_to turn 1 end
+  assert pt "Chilling Shade" 2 2
+  assert tapped "Boreal Druid"
+}
+
+# 107.4d: {0} is paid with no resources.
+scenario "R31 107.4d Lightning Greaves: equip {0} without mana" {
+  battlefield A: "Lightning Greaves", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lightning Greaves" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Lightning Greaves" to "Grizzly Bears"
+}
+
+# 601.2f: an increase applies to {0} too.
+scenario "R31 107.4d Lightning Greaves under Suppression Field: equip costs {2}" {
+  battlefield A: "Lightning Greaves", "Grizzly Bears", "Suppression Field", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Lightning Greaves" targeting "Grizzly Bears"
+  run_to turn 1 end
+}
+
+# 107.5, 302.6: a land creature is summoning sick too.
+scenario "R31 107.5 Dryad Arbor can't be tapped for mana the turn it is played" {
+  hand A: "Dryad Arbor", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 end
+  assert untapped "Dryad Arbor"
+  assert hand A contains "Llanowar Elves"
+}
+
+scenario "R31 107.5 Dryad Arbor played last turn taps for mana" {
+  hand A: "Dryad Arbor", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 end
+  assert tapped "Dryad Arbor"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+# 107.5: blinked, it hasn't been under your control continuously since the turn began.
+scenario "R31 107.5 Prodigal Sorcerer blinked by Cloudshift can't pay {T}" {
+  battlefield A: "Prodigal Sorcerer", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cloudshift" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert untapped "Prodigal Sorcerer"
+}
+
+# 107.5: only the {T} symbol is restricted; "Tap an untapped creature you control" isn't it.
+scenario "R31 107.5 Glare of Subdual taps a creature that came this turn" {
+  battlefield A: "Glare of Subdual", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Glare of Subdual" targeting "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+
+scenario "R31 107.5 Cryptolith Rite: a creature that came this turn can't use the granted {T} ability" {
+  battlefield A: "Cryptolith Rite", 2 "Forest"
+  hand A: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 end
+  assert hand A contains "Shock"
+}
+
+scenario "R31 107.5 Threaten: the stolen Prodigal Sorcerer has haste and may be tapped" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Threaten"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Threaten" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+# 107.6: haste lets a creature that came this turn pay {Q}, once it is tapped.
+scenario "R31 107.6 Fervor: Patrol Signaler attacks and pays {Q} the turn it comes" {
+  battlefield A: "Fervor", 4 "Plains"
+  hand A: "Patrol Signaler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patrol Signaler"
+  turn 1 A: attack "Patrol Signaler"
+  turn 1 postcombat_main A: activate "Patrol Signaler"
+  run_to turn 1 end
+  assert untapped "Patrol Signaler"
+  assert battlefield A contains "Kithkin Soldier"
+}
+
+scenario "R31 107.6 Safehold Sentry: untapped by its own cost, {Q} can't be paid a second time" {
+  battlefield A: "Safehold Sentry" tapped, 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Safehold Sentry"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Safehold Sentry"
+  run_to turn 1 end
+  assert pt "Safehold Sentry" 2 4
+}
+
+# 107.7: [+N] puts N counters as a cost; under an opponent's Vorinclex half of 1, rounded down, is none.
+scenario "R31 107.7 Liliana of the Veil +1 under an opponent's Vorinclex: no counter, the ability resolves" {
+  battlefield A: "Liliana of the Veil"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 1
+  run_to turn 1 end
+  assert counters "Liliana of the Veil" loyalty 3
+  assert graveyard B contains "Shock"
+}
+
+# Doubling Season's ruling: a cost isn't an effect, so its counters aren't doubled.
+scenario "R31 107.7 Jace Beleren +2 with Doubling Season: two counters" {
+  battlefield A: "Jace Beleren", "Doubling Season"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R31 107.7 Solemnity: Gideon Blackblade can still pay [-6]" {
+  battlefield A: "Gideon Blackblade" with 7 loyalty, "Solemnity"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gideon Blackblade" ability 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+}
+
+# Carth's ruling: "A cost of [0] would become [+1], and a cost of [-6] would become [-5]."
+scenario "R31 107.7 Carth the Lion: Gideon's [0] puts a counter on" {
+  battlefield A: "Gideon, Ally of Zendikar", "Carth the Lion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gideon, Ally of Zendikar" ability 2
+  run_to turn 1 end
+  assert counters "Gideon, Ally of Zendikar" loyalty 5
+  assert battlefield A contains "Knight Ally"
+}
+
+scenario "R31 107.7 Liliana of the Veil at 2: [-2] is paid with her last counters and still resolves" {
+  battlefield A: "Liliana of the Veil" with 2 loyalty
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 2 targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Liliana of the Veil"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R31 107.7 Suppression Field: a loyalty ability costs {2} more" {
+  battlefield A: "Liliana of the Veil", "Suppression Field", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Liliana of the Veil"
+  run_to turn 1 end
+}
+
+# 107.8a: the power and toughness are part of the level symbol's static ability; without the ability (613.8) it is the printed 1/1.
+scenario "R31 107.8a Dress Down: Student of Warfare at level 7 is 1/1" {
+  battlefield A: "Student of Warfare" with 7 level, 2 "Island"
+  hand A: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: check pt "Student of Warfare" 1 1
+  turn 1 A: check has not "Student of Warfare" double_strike
+  run_to turn 1 end
+}
+
+scenario "R31 107.8 Dress Down: a leveler has no level up either" {
+  battlefield A: "Student of Warfare" with 1 level, 4 "Island", 2 "Plains"
+  hand A: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Student of Warfare"
+  run_to turn 1 end
+}
+
+scenario "R31 107.8a Doubling Season: one level up activation makes Student of Warfare level 2" {
+  battlefield A: "Student of Warfare", "Doubling Season", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Student of Warfare"
+  run_to turn 1 end
+  assert counters "Student of Warfare" level 2
+  assert pt "Student of Warfare" 3 3
+  assert has "Student of Warfare" first_strike
+}
+
+scenario "R31 107.8 Contentious Plan: proliferating level counters crosses into the next level" {
+  battlefield A: "Student of Warfare" with 6 level, 2 "Island"
+  hand A: "Contentious Plan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Contentious Plan"
+  answer A: "Student of Warfare"
+  run_to turn 1 end
+  assert pt "Student of Warfare" 4 4
+  assert has "Student of Warfare" double_strike
+  assert has not "Student of Warfare" first_strike
+}
+
+# 107.13, 202.2e: a color indicator gives the color, and it isn't an ability.
+scenario "R31 107.13 Hibernation returns Dryad Arbor, green by its color indicator" {
+  battlefield A: 3 "Island"
+  battlefield B: "Dryad Arbor", "Forest"
+  hand A: "Hibernation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hibernation"
+  run_to turn 1 end
+  assert hand B contains "Dryad Arbor"
+  assert battlefield B contains "Forest"
+}
+
+scenario "R31 107.13 Crimson Kobolds: {0}, red, also under Dress Down" {
+  battlefield A: 2 "Island"
+  hand A: "Crimson Kobolds", "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crimson Kobolds"
+  turn 1 A: wait
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: check is "Crimson Kobolds" red
+  run_to turn 1 end
+}
+
+# 107.14: "To pay {E}, a player removes one energy counter from themselves."
+scenario "R31 107.14 Longtusk Cub with three energy: one activation, one energy left" {
+  battlefield A: "Longtusk Cub"
+  energy A: 3
+  start turn 1 A precombat_main
+  turn 1 A: activate "Longtusk Cub"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Longtusk Cub"
+  run_to turn 1 end
+  assert energy A 1
+  assert pt "Longtusk Cub" 3 3
+}
+
+scenario "R31 107.14 Solemnity: energy already there can still be paid, none can be got" {
+  battlefield A: "Solemnity", "Aether Hub", "Forest"
+  energy A: 1
+  hand A: "Attune with Aether", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Attune with Aether"
+  turn 1 A: wait
+  turn 1 A: check energy A 1
+  turn 1 A: activate "Aether Hub"
+  turn 1 A: choose red
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert energy A 0
+}
+
+# 107.15a: "if the number of lore counters on it was less than N and became at least N": two at once pass I and II.
+scenario "R31 107.15a Vorinclex: History of Benalia enters with two lore counters, two Knights; then chapter III" {
+  battlefield A: "Vorinclex, Monstrous Raider", 3 "Plains"
+  hand A: "History of Benalia"
+  start turn 1 A precombat_main
+  turn 1 A: cast "History of Benalia"
+  turn 1 end A: check battlefield A contains 2 "Knight"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Knight"
+  assert pt all "Knight" 4 3
+  assert graveyard A contains "History of Benalia"
+}
+
+# 107.15b: "{rN1}, {rN2}" is each chapter by itself.
+scenario "R31 107.15b Contentious Plan: History of Benalia goes to chapter II at once" {
+  battlefield A: 3 "Plains", 2 "Island"
+  hand A: "History of Benalia", "Contentious Plan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "History of Benalia"
+  turn 1 A: wait
+  turn 1 A: cast "Contentious Plan"
+  answer A: "History of Benalia"
+  run_to turn 1 end
+  assert counters "History of Benalia" lore 2
+  assert battlefield A contains 2 "Knight"
+}
+
+# 107.15a: removing a counter triggers nothing; put back, the number becomes 2 again.
+scenario "R31 107.15a Clash of the Eikons: a lore counter removed, chapter II comes twice" {
+  battlefield A: "History of Benalia" with 1 lore, "Forest"
+  hand A: "Clash of the Eikons"
+  start turn 1 A precombat_main
+  turn 1 A: wait
+  turn 1 A: check counters "History of Benalia" lore 2
+  turn 1 A: cast "Clash of the Eikons" mode 2 targeting "History of Benalia"
+  turn 1 end A: check counters "History of Benalia" lore 1
+  turn 1 end A: check battlefield A contains 1 "Knight"
+  run_to turn 3 begin_combat
+  assert counters "History of Benalia" lore 2
+  assert battlefield A contains 2 "Knight"
+}
+
+# A chapter ability on the stack is independent of its Saga (113.7a).
+scenario "R31 107.15a Vampire Hexmage in response: chapter I still resolves, and comes again next turn" {
+  battlefield A: 3 "Plains", "Vampire Hexmage"
+  hand A: "History of Benalia"
+  start turn 1 A precombat_main
+  turn 1 A: cast "History of Benalia"
+  turn 1 A: wait one
+  turn 1 A: activate "Vampire Hexmage" targeting "History of Benalia"
+  turn 1 end A: check counters "History of Benalia" lore 0
+  turn 1 end A: check battlefield A contains 1 "Knight"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Knight"
+  assert counters "History of Benalia" lore 1
+}
+
+# 107.16a: "Activate only if this Class is level N-1 and only as a sorcery."
+scenario "R31 107.16a Wizard Class: level 2, then level 3, and not level 2 again" {
+  battlefield A: "Wizard Class", "Grizzly Bears", 8 "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check hand A count 3
+  turn 1 A: check untapped_count "Island" 5
+  turn 1 A: check counters "Grizzly Bears" +1/+1 0
+  # its only level ability now is level 3's, for {4}{U}
+  turn 1 A: activate "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check untapped_count "Island" 0
+  turn 3 upkeep A: check cannot_activate "Wizard Class"
+  turn 3 A: cast "Divination"
+  run_to turn 3 end
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+# 107.18, 700.2i: pawprints only count modes: five of the {P} mode for the one mana cost.
+scenario "R31 107.18 Season of the Burrow: five Rabbits for {3}{W}{W}" {
+  battlefield A: 5 "Plains"
+  hand A: "Season of the Burrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Season of the Burrow" mode 5
+  run_to turn 1 end
+  assert battlefield A contains 5 "Rabbit"
+}
+
+# 107.1a: each halving is rounded by itself: 3 is 1, and 1 is 0.
+scenario "R31 107.1a Ghosts of the Innocent: 3 damage is 1, 1 damage is none" {
+  battlefield A: "Ghosts of the Innocent", "Mountain", "Prodigal Sorcerer"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 19
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+# 5 is halved to 2, then to 1.
+scenario "R31 107.1a two Ghosts of the Innocent round down twice: Lava Axe deals 1" {
+  battlefield B: 2 "Ghosts of the Innocent"
+  battlefield A: 5 "Mountain"
+  hand A: "Lava Axe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Axe" targeting player B
+  run_to turn 1 end
+  assert life B 19
+}
+
+# Vorinclex: "half that many ... rounded down".
+scenario "R31 107.1a an opponent's Vorinclex: Increasing Savagery puts two counters, not two and a half" {
+  battlefield B: "Vorinclex, Monstrous Raider"
+  battlefield A: "Grizzly Bears", 4 "Forest"
+  hand A: "Increasing Savagery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Increasing Savagery" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+# 107.1b: half of -3 is negative, so 0 life is paid, and 119.4b: "Players can always pay 0 life, no matter what their ... life total is".
+scenario "R31 107.1b Murderous Betrayal at -3 life costs no life" {
+  battlefield A: "Murderous Betrayal", "Platinum Angel", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  life A -3
+  start turn 1 A precombat_main
+  turn 1 A: activate "Murderous Betrayal" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert life A -3
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# 702.118b: "can't be blocked by creatures with greater power": -2 against -1.
+scenario "R31 107.1b skulk: power -1 is greater than power -2, so Char-Rumbler can't block" {
+  battlefield A: "Gregor, Shrewd Magistrate", "Sensory Deprivation" on "Gregor, Shrewd Magistrate"
+  battlefield B: "Char-Rumbler"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gregor, Shrewd Magistrate"
+  illegal turn 1 B: block "Gregor, Shrewd Magistrate" with "Char-Rumbler"
+  run_to turn 1 postcombat_main
+  assert pt "Gregor, Shrewd Magistrate" -2 3
+}
+
+scenario "R31 107.1b skulk: two -1 powers are equal, so Char-Rumbler may block" {
+  battlefield A: "Gregor, Shrewd Magistrate" with 2 -1/-0
+  battlefield B: "Char-Rumbler"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gregor, Shrewd Magistrate"
+  turn 1 B: block "Gregor, Shrewd Magistrate" with "Char-Rumbler"
+  run_to turn 1 postcombat_main
+  assert pt "Gregor, Shrewd Magistrate" -1 3
+  assert damage "Char-Rumbler" 0
+}
+
+# 107.1b: the bonus X is an effect's result, not a life total set, so 0 is used.
+scenario "R31 107.1b Loxodon Lifechanter at -3 life gets +0/+0" {
+  battlefield A: "Loxodon Lifechanter", "Platinum Angel", 6 "Plains"
+  life A -3
+  start turn 1 A precombat_main
+  turn 1 A: activate "Loxodon Lifechanter"
+  run_to turn 1 end
+  assert pt "Loxodon Lifechanter" 4 6
+}
+
+# 107.3a, 601.2f: X is chosen first, then the increase is added.
+scenario "R31 107.3a Thalia: Blaze for X 2 costs four mana" {
+  battlefield B: "Thalia, Guardian of Thraben"
+  battlefield A: 3 "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Blaze" x 2 targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "R31 107.3a Thalia: Blaze for X 1 with three Mountains" {
+  battlefield B: "Thalia, Guardian of Thraben"
+  battlefield A: 3 "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 1 targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert tapped all "Mountain"
+}
+
+# 107.3c: Soul Tithe defines X as the mana value; 107.3g: Endless One's is 0.
+scenario "R31 107.3c Soul Tithe on a 5/5 Endless One: {0} keeps it" {
+  battlefield A: "Endless One" with 5 +1/+1, "Soul Tithe" on "Endless One"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Endless One"
+}
+
+scenario "R31 107.3c Soul Tithe on Grizzly Bears: X is 2, one Forest isn't enough" {
+  battlefield A: "Grizzly Bears", "Forest", "Soul Tithe" on "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# 107.3j, 107.3k: X of a borrowed ability is chosen for its own cost.
+scenario "R31 107.3k Necrotic Ooze uses Chamber Sentry's {X} ability for X 2" {
+  battlefield A: "Necrotic Ooze" with 3 +1/+1, 2 "Swamp"
+  graveyard A: "Chamber Sentry"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Necrotic Ooze" x 2 targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert counters "Necrotic Ooze" +1/+1 1
+}
+
+# Two activations on the stack each keep their own X.
+scenario "R31 107.3k Puffer Extract twice with different X" {
+  battlefield A: 2 "Puffer Extract", "Grizzly Bears", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Puffer Extract" x 1 targeting "Grizzly Bears"
+  turn 1 A: activate "Puffer Extract" x 3 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 6 6
+}
+
+# 107.3m, 707.10: Reinforce X is an X in an activation cost; the Hydra itself is discarded.
+scenario "R31 107.3a Wren's Run Hydra: reinforce X for {X}{G}{G}" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  hand A: "Wren's Run Hydra"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wren's Run Hydra" x 3 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 3
+  assert graveyard A contains "Wren's Run Hydra"
+}
+
+# 107.4h, 305.7: Blood Moon changes the land types, not the snow supertype.
+scenario "R31 107.4h Volatile Fjord under Blood Moon still pays {S}" {
+  battlefield A: "Volatile Fjord", "Chilling Shade", "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chilling Shade"
+  run_to turn 1 end
+  assert pt "Chilling Shade" 2 2
+}
+
+# 107.4h: a snow source's mana of the chosen color, from an artifact.
+scenario "R31 107.4h Coldsteel Heart pays {S} for Icehide Golem" {
+  battlefield A: 2 "Forest"
+  hand A: "Coldsteel Heart", "Icehide Golem"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coldsteel Heart"
+  turn 1 A: choose red
+  turn 3 A: cast "Icehide Golem"
+  run_to turn 3 end
+  assert battlefield A contains "Icehide Golem"
+  assert tapped "Coldsteel Heart"
+  assert untapped all "Forest"
+}
+
+# 107.4f: an activation cost's Phyrexian symbol.
+scenario "R31 107.4f Trespassing Souleater: {U/P} for 2 life, and not at 1 life" {
+  battlefield A: "Trespassing Souleater"
+  life A 3
+  start turn 1 A precombat_main
+  turn 1 A: activate "Trespassing Souleater" paying_life 1
+  turn 1 A: wait
+  turn 1 A: check life A 1
+  turn 1 A: check cannot_activate "Trespassing Souleater"
+  run_to turn 1 end
+}
+
+# 107.5, 302.6: on turn 2 your most recent turn is still turn 1, which began before it came.
+scenario "R31 107.5 a creature cast on your turn can't pay {T} on the opponent's next turn" {
+  battlefield A: 3 "Island"
+  hand A: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 2 A: check cannot_activate "Prodigal Sorcerer"
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 end
+  assert life B 19
+}
+
+# 107.5: only a creature's ability is restricted: made a land, it isn't one.
+scenario "R31 107.5 Imprisoned in the Moon: Grizzly Bears that came this turn taps for {C}" {
+  battlefield A: 2 "Forest", 3 "Island"
+  hand A: "Grizzly Bears", "Imprisoned in the Moon", "Ornithopter", "Jawbone Skulkin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Jawbone Skulkin"
+  run_to turn 1 end
+  assert battlefield A contains "Jawbone Skulkin"
+  assert tapped "Grizzly Bears"
+}
+
+# Carth: [-X] costs an additional [+1]: four counters off for X 5.
+scenario "R31 107.7 Carth the Lion: Tamiyo at 4 loyalty uses -X for X 5" {
+  battlefield A: "Carth the Lion", "Tamiyo, Compleated Sage" with 4 loyalty
+  graveyard A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tamiyo, Compleated Sage" ability 2 x 5 targeting "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert graveyard A contains "Tamiyo, Compleated Sage"
+}
+
+scenario "R31 107.7 without Carth, Tamiyo at 4 loyalty can't use -X for X 5" {
+  battlefield A: "Tamiyo, Compleated Sage" with 4 loyalty
+  graveyard A: "Serra Angel"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Tamiyo, Compleated Sage" ability 2 x 5 targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "R31 107.7 Carth the Lion: Jace Beleren at 9 loyalty can use [-10]" {
+  battlefield A: "Carth the Lion", "Jace Beleren" with 9 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 3 targeting player B
+  run_to turn 1 end
+  assert graveyard B count 20
+  assert graveyard A contains "Jace Beleren"
+}
+
+# 107.8: the level is the number of level counters on it, wherever they came from.
+scenario "R31 107.8 Leech Bonder moves a level counter from one leveler to another" {
+  battlefield A: "Leech Bonder" tapped, "Student of Warfare" with 2 level, "Caravan Escort" with 4 level, "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Caravan Escort" 2 2
+  turn 1 A: activate "Leech Bonder" targeting "Student of Warfare", "Caravan Escort"
+  run_to turn 1 end
+  assert pt "Student of Warfare" 1 1
+  assert has not "Student of Warfare" first_strike
+  assert pt "Caravan Escort" 5 5
+  assert has "Caravan Escort" first_strike
+}
+
+# 113.7a: the ability on the stack is independent of its source's level.
+scenario "R31 107.8 Guul Draz Assassin's level 2 ability resolves though its counters were removed" {
+  battlefield A: "Guul Draz Assassin" with 2 level, "Swamp"
+  battlefield B: "Vampire Hexmage", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Guul Draz Assassin" targeting "Grizzly Bears"
+  turn 1 B: activate "Vampire Hexmage" targeting "Guul Draz Assassin"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Guul Draz Assassin" 1 1
+}
+
+# 107.15a: from 0 to 4 counters at once passes all three chapters; the Knights are doubled too.
+scenario "R31 107.15a Vorinclex and Doubling Season: History of Benalia triggers I, II and III as it enters" {
+  battlefield A: "Vorinclex, Monstrous Raider", "Doubling Season", 3 "Plains"
+  hand A: "History of Benalia"
+  start turn 1 A precombat_main
+  turn 1 A: cast "History of Benalia"
+  run_to turn 1 end
+  assert battlefield A contains 4 "Knight"
+  assert graveyard A contains "History of Benalia"
+}
+
+# 107.15a: "was less than N and became at least N": a counter past III triggers nothing.
+scenario "R31 107.15a Contentious Plan twice: History of Benalia goes to III, chapter I triggers once" {
+  battlefield A: 3 "Plains", 4 "Island", "Hill Giant"
+  hand A: "History of Benalia", 2 "Contentious Plan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "History of Benalia"
+  turn 1 A: wait
+  turn 1 A: cast "Contentious Plan"
+  answer A: "History of Benalia"
+  turn 1 A: wait
+  turn 1 A: cast "Contentious Plan"
+  answer A: "History of Benalia"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Knight"
+  turn 1 A: check pt all "Knight" 4 3
+  run_to turn 1 end
+  assert graveyard A contains "History of Benalia"
+}
+
+# 107.16a: "As long as this Class is level N or greater": level 2's ability stays at level 3.
+scenario "R31 107.16a Rogue Class at level 3 still gives menace" {
+  battlefield A: "Rogue Class", 3 "Island", 6 "Swamp", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check has not "Grizzly Bears" menace
+  turn 1 A: activate "Rogue Class"
+  turn 1 A: wait
+  turn 1 A: check has "Grizzly Bears" menace
+  turn 1 A: activate "Rogue Class"
+  turn 1 A: wait
+  turn 1 A: check has "Grizzly Bears" menace
+  run_to turn 1 end
+  assert untapped_count "Swamp" 2
+}
+
+# 107.14: energy pays only with counters the player has: five for a cost of three, once.
+scenario "R31 107.14 Whirler Virtuoso with five energy makes one Thopter" {
+  battlefield A: "Whirler Virtuoso"
+  energy A: 5
+  start turn 1 A precombat_main
+  turn 1 A: activate "Whirler Virtuoso"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Whirler Virtuoso"
+  run_to turn 1 end
+  assert energy A 2
+  assert battlefield A contains 1 "Thopter"
+}
+
+# 107.3m, 107.3g: the Clone wasn't cast for an X, so X is 0: three stun counters.
+scenario "R31 107.3m Clone of a Slumbering Trudge cast for X 3: X 0 for the Clone" {
+  battlefield A: 4 "Forest", 4 "Island"
+  hand A: "Slumbering Trudge", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Slumbering Trudge" x 3
+  turn 1 A: wait
+  turn 1 A: check counters "Slumbering Trudge" stun 0
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Slumbering Trudge"
+  run_to turn 1 end
+  assert counters newest A "Slumbering Trudge" stun 3
+  assert tapped_count "Slumbering Trudge" 1
+}
+
+# 107.3c: the {X} of the alternative cost is the spell's mana value, generic mana.
+scenario "R31 107.3c Kentaro: a Samurai for {X}, X its mana value, paid with Forests" {
+  battlefield A: "Kentaro, the Smiling Cat", 2 "Forest"
+  hand A: "Samurai of the Pale Curtain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Samurai of the Pale Curtain" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Samurai of the Pale Curtain"
+  assert tapped all "Forest"
+}
+
+scenario "R31 107.3c Kentaro: one Forest doesn't pay {X} for a mana value of 2" {
+  battlefield A: "Kentaro, the Smiling Cat", "Forest"
+  hand A: "Samurai of the Pale Curtain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Samurai of the Pale Curtain" alternative
+  run_to turn 1 end
+  assert hand A contains "Samurai of the Pale Curtain"
+}
+
+# 107.1b, first example: a -1/3 creature has total power and toughness 2.
+scenario "R31 107.1b Wild Pair: Char-Rumbler's total is 2, which finds a 1/1" {
+  battlefield A: "Wild Pair", 4 "Mountain"
+  hand A: "Char-Rumbler"
+  library A: "Ornithopter", "Hill Giant", "Llanowar Elves", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Char-Rumbler"
+  turn 1 A: accept "Wild Pair"
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}

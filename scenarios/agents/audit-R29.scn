@@ -1,0 +1,1046 @@
+# R29: sneak, increment, paradigm, power-up, teamwork, storied (CR 702.190
+# to 702.195), from the rules side: the corners the card scenarios leave.
+
+# ---------------------------------------------------------------- sneak
+
+# 702.190a "Any time you could cast an instant": with split second on the
+# stack no spell can be cast (702.61a).
+scenario "R29 702.190a sneak: not while a spell with split second is on the stack" {
+  battlefield A: "Grizzly Bears", "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Leonardo, Cutting Edge"
+  hand B: "Sudden Shock"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Sudden Shock" targeting player A
+  illegal turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears" in response to "Sudden Shock"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+  assert hand A contains "Leonardo, Cutting Edge"
+}
+
+# Teferi: "Each opponent can cast spells only any time they could cast a
+# sorcery", so A couldn't cast an instant then.
+scenario "R29 702.190a sneak: not under an opponent's Teferi, Time Raveler" {
+  battlefield A: "Grizzly Bears", "Plains"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Leonardo, Cutting Edge"
+  turn 1 A: attack "Grizzly Bears" at player B
+  illegal turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Leonardo, Cutting Edge"
+}
+
+# "returning an unblocked creature you control to its owner's hand"
+scenario "R29 702.190a sneak: a stolen attacker goes to its owner's hand" {
+  battlefield A: 3 "Mountain", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Leonardo, Cutting Edge", "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand A count 0
+  assert battlefield A contains "Leonardo, Cutting Edge"
+  assert life B 19
+}
+
+# A token returned to a hand ceases to exist (CR 111.7); the cost is paid.
+scenario "R29 702.190a sneak: an attacking token pays the cost" {
+  battlefield A: "Goblin", "Plains"
+  hand A: "Leonardo, Cutting Edge"
+  turn 1 A: attack "Goblin"
+  turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Goblin"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert battlefield A lacks "Goblin"
+  assert tapped "Leonardo, Cutting Edge"
+  assert life B 19
+}
+
+# 702.190b, 506.3a: "If an effect would put a noncreature permanent onto the
+# battlefield attacking ..., the permanent does enter the battlefield but
+# it's never considered to be an attacking ... permanent." Erebos, with
+# devotion 2, isn't a creature. Ninja Teen: "Creature cards in your
+# graveyard have sneak {3}{B}"; the Bears leaving cost B 1 life.
+scenario "R29 702.190b/506.3a sneak: a God that isn't a creature enters tapped, not attacking" {
+  battlefield A: "Ninja Teen", 7 "Swamp", "Grizzly Bears"
+  graveyard A: "Erebos, God of the Dead"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ninja Teen"
+  turn 1 A: wait
+  turn 1 A: activate "Ninja Teen"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Erebos, God of the Dead" from graveyard sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Erebos, God of the Dead"
+  assert is not "Erebos, God of the Dead" creature
+  assert tapped "Erebos, God of the Dead"
+  assert life B 19
+}
+
+# 506.4c: removed after he has entered, Splinter is still attacking, though
+# not attacking anything, and deals no combat damage.
+scenario "R29 702.190b/506.4c sneak: the planeswalker gone afterwards, it still is attacking" {
+  battlefield A: "Grizzly Bears", 4 "Swamp", "Plains"
+  battlefield B: "Jace Beleren"
+  hand A: "Splinter, Hamato Yoshi", "Hero's Downfall", "Helicarrier Strike"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_blockers A: cast "Splinter, Hamato Yoshi" sneaked sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: cast "Hero's Downfall" targeting "Jace Beleren"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: cast "Helicarrier Strike" targeting "Splinter, Hamato Yoshi"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Splinter, Hamato Yoshi" 2
+}
+
+# 702.190b: "attacking the same player, planeswalker, or battle".
+scenario "R29 702.190b sneak: attacks the battle the returned creature attacked" {
+  battlefield A: "Grizzly Bears", "Swamp", "Invasion of Zendikar"
+  hand A: "Splinter, Hamato Yoshi"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Zendikar"
+  turn 1 declare_blockers A: cast "Splinter, Hamato Yoshi" sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Zendikar" defense 2
+  assert life B 20
+}
+
+# 506.3d: a creature that enters attacking during the declare blockers step
+# enters unblocked, so it can be returned for the next sneak cost.
+scenario "R29 702.190a/506.3d sneak: a creature that sneaked in pays for the next" {
+  battlefield A: "Grizzly Bears", "Plains", "Swamp"
+  hand A: "Leonardo, Cutting Edge", "Splinter, Hamato Yoshi"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: cast "Splinter, Hamato Yoshi" sneaked sacrificing "Leonardo, Cutting Edge"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Leonardo, Cutting Edge"
+  assert tapped "Splinter, Hamato Yoshi"
+  assert life B 19
+  assert life A 20
+}
+
+scenario "R29 702.190a sneak: cast in response, the returned attacker is no longer a target" {
+  battlefield A: "Grizzly Bears", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Leonardo, Cutting Edge"
+  hand B: "Shock"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert life B 19
+}
+
+# CR 601.2f: Trinisphere applies to the total cost, an alternative cost's too.
+scenario "R29 702.190a sneak: Trinisphere makes the sneak cost three mana" {
+  battlefield A: "Grizzly Bears", 2 "Plains", "Trinisphere"
+  hand A: "Leonardo, Cutting Edge"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R29 702.190a sneak: in the second combat phase of the turn" {
+  battlefield A: "Grizzly Bears", 4 "Mountain", "Plains"
+  hand A: "Leonardo, Cutting Edge", "Relentless Assault"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  turn 1 declare_blockers combat 2 A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A contains "Grizzly Bears"
+}
+
+# Cast for its mana cost at instant speed in the same step, the sneak cost
+# wasn't paid: it enters untapped, isn't attacking, and pumps nothing.
+scenario "R29 702.190b sneak: cast for its mana cost during declare blockers, not attacking" {
+  battlefield A: "Grizzly Bears", "Plains", "Leyline of Anticipation"
+  hand A: "Leonardo, Leader in Blue"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Leonardo, Leader in Blue"
+  run_to turn 1 postcombat_main
+  assert untapped "Leonardo, Leader in Blue"
+  assert life B 18
+}
+
+# The cost is paid before the spell resolves: no legend rule.
+scenario "R29 702.190a sneak: one copy of a legendary creature returned for another" {
+  battlefield A: "Leonardo, Cutting Edge", "Plains"
+  hand A: "Leonardo, Cutting Edge"
+  turn 1 A: attack "Leonardo, Cutting Edge"
+  turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Leonardo, Cutting Edge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Leonardo, Cutting Edge"
+  assert hand A contains 1 "Leonardo, Cutting Edge"
+  assert graveyard A count 0
+  assert life B 19
+}
+
+# CR 118.9c: an alternative cost doesn't change the mana cost: Disdainful Stroke
+# ("mana value 4 or greater") counters Kitsune's Technique cast for {1}{U}.
+scenario "R29 702.190a sneak: the mana value stays that of the mana cost" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Kitsune's Technique"
+  hand B: "Disdainful Stroke"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Kitsune's Technique" sneaked sacrificing "Grizzly Bears" targeting player B
+  turn 1 declare_blockers B: cast "Disdainful Stroke" targeting "Kitsune's Technique"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kitsune's Technique"
+  assert library B count 40
+}
+
+# 509.1h: "unless ... an effect says that it becomes blocked".
+scenario "R29 702.190a/509.1h sneak: an attacker made blocked by an effect can't be returned" {
+  battlefield A: "Grizzly Bears", 4 "Plains"
+  hand A: "Leonardo, Cutting Edge", "Dazzling Beauty"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Dazzling Beauty" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  illegal turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A contains "Leonardo, Cutting Edge"
+}
+
+# 509.1h: "A creature remains blocked even if all the creatures blocking it
+# are removed from combat."
+scenario "R29 702.190a/509.1h sneak: its blocker killed, the attacker is still blocked" {
+  battlefield A: "Hill Giant", "Mountain", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Leonardo, Cutting Edge", "Shock"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  illegal turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+# 509.1h: unblocked "until the creature is removed from combat".
+scenario "R29 702.190a/509.1h sneak: a creature removed from combat can't be returned" {
+  battlefield A: "Grizzly Bears", "Plains", "Reconnaissance"
+  hand A: "Leonardo, Cutting Edge"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Reconnaissance" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  illegal turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A contains "Leonardo, Cutting Edge"
+}
+
+# 508.4c: a creature put onto the battlefield attacking isn't affected by
+# requirements or restrictions on the declaration, nor by its costs.
+scenario "R29 702.190b/508.4c sneak: no Propaganda tax for the creature that sneaks in" {
+  battlefield A: "Grizzly Bears", 2 "Swamp", "Plains"
+  battlefield B: "Propaganda"
+  hand A: "Leonardo, Cutting Edge"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Swamp"
+  turn 1 declare_attackers A: choose "Swamp"
+  turn 1 declare_blockers A: cast "Leonardo, Cutting Edge" sneaked sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped all "Swamp"
+}
+
+# "You may have this creature enter as a copy": asked as it sneaks in, and
+# the copy is tapped and attacking (Angel 4/4, +1/+0 from Ninja Teen).
+scenario "R29 702.190b sneak: a Clone sneaked from the graveyard may copy any creature" {
+  battlefield A: "Ninja Teen", 7 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant" tapped, "Serra Angel" tapped
+  graveyard A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ninja Teen"
+  turn 1 A: wait
+  turn 1 A: activate "Ninja Teen"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Clone" from graveyard sneaked sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: copy B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert tapped A "Serra Angel"
+  assert life B 14
+}
+
+# ------------------------------------------------------------ increment
+
+# 702.191a "greater than this creature's power": 0 is greater than -1.
+scenario "R29 702.191a increment: no mana spent is more than a negative power" {
+  battlefield A: "Textbook Tabulator" with 1 -1/-1
+  hand A: "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert counters "Textbook Tabulator" -1/-1 0
+  assert power "Textbook Tabulator" 0
+}
+
+# 702.191b: each instance is its own trigger, judged as it resolves. (Two
+# triggers come from Roaming Throne here, no card having two instances.)
+# Roaming Throne {4}: 4 > 0, a 1/4. Hill Giant {3}{R}: 4 > 1 gives 2/5, then
+# 4 > 2 gives 3/6.
+scenario "R29 702.191b increment: two triggers, two counters" {
+  battlefield A: "Textbook Tabulator", 8 "Mountain"
+  hand A: "Roaming Throne", "Hill Giant"
+  turn 1 A: cast "Roaming Throne"
+  turn 1 A: choose Wizard
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Textbook Tabulator" +1/+1 3
+}
+
+# Two mana: 2 > 1 makes it 2/5; then 2 isn't greater than 2 or 5.
+scenario "R29 702.191b increment: the second trigger is judged after the first" {
+  battlefield A: "Textbook Tabulator", 6 "Mountain"
+  hand A: "Roaming Throne", "Goblin Piker"
+  turn 1 A: cast "Roaming Throne"
+  turn 1 A: choose Wizard
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert counters "Textbook Tabulator" +1/+1 2
+}
+
+# 702.191a "if this permanent is a creature": under One with the Stars it
+# is an enchantment, no creature, with its abilities.
+scenario "R29 702.191a increment: an enchantment that isn't a creature gets nothing" {
+  battlefield A: "Textbook Tabulator", "One with the Stars" on "Textbook Tabulator", 4 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is not "Textbook Tabulator" creature
+  assert counters "Textbook Tabulator" +1/+1 0
+}
+
+scenario "R29 702.191a increment: a kicker cost is mana spent to cast it" {
+  battlefield A: "Hungry Graffalon", 5 "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Hungry Graffalon" +1/+1 1
+}
+
+# CR 702.66a: cards exiled for delve aren't mana.
+scenario "R29 702.191a increment: cards exiled with delve aren't mana spent" {
+  battlefield A: "Hungry Graffalon", "Island"
+  graveyard A: 7 "Shock"
+  hand A: "Treasure Cruise"
+  turn 1 A: cast "Treasure Cruise"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert counters "Hungry Graffalon" +1/+1 0
+}
+
+# CR 107.4f: 2 life for a Phyrexian symbol isn't mana.
+scenario "R29 702.191a increment: life paid for Phyrexian mana isn't mana spent" {
+  battlefield A: "Textbook Tabulator"
+  hand A: "Gut Shot"
+  turn 1 A: cast "Gut Shot" paying_life 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 19
+  assert counters "Textbook Tabulator" +1/+1 0
+}
+
+scenario "R29 702.191a increment: three mana for a face-down spell" {
+  battlefield A: "Pensive Professor", 3 "Island"
+  hand A: "Master of the Veil"
+  turn 1 A: cast "Master of the Veil" face_down
+  run_to turn 1 postcombat_main
+  assert counters "Pensive Professor" +1/+1 1
+}
+
+# On the stack as it is cast, not a permanent: 4 mana > 3 doesn't count.
+scenario "R29 702.191a increment: not for the spell that becomes the creature itself" {
+  battlefield A: 4 "Forest"
+  hand A: "Hungry Graffalon"
+  turn 1 A: cast "Hungry Graffalon"
+  run_to turn 1 postcombat_main
+  assert counters "Hungry Graffalon" +1/+1 0
+}
+
+scenario "R29 702.191a increment: a flashback cost's mana counts" {
+  battlefield A: "Hungry Graffalon", 5 "Mountain"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Hungry Graffalon" +1/+1 1
+}
+
+# "the amount of mana spent", not the mana value: Shock costs three.
+scenario "R29 702.191a increment: the extra mana Trinisphere asks counts" {
+  battlefield A: "Ambitious Augmenter", "Trinisphere", 3 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Ambitious Augmenter" +1/+1 1
+}
+
+# CR 400.7: the returned Tabulator is a new object the triggers aren't about.
+scenario "R29 702.191a increment: blinked in response, the new creature gets no counter" {
+  battlefield A: "Textbook Tabulator", 4 "Mountain", "Plains"
+  hand A: "Hill Giant", "Cloudshift"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: cast "Cloudshift" targeting "Textbook Tabulator" in response to "Hill Giant"
+  turn 1 A: wait one
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters "Textbook Tabulator" +1/+1 0
+}
+
+# The copy resolves first and is the first time; the card resolves second.
+# One trigger in all, and the card is exiled ("Exile this spell").
+scenario "R29 702.192a paradigm: your own copy and the card make one trigger" {
+  battlefield A: 5 "Forest", 2 "Island", "Grizzly Bears"
+  hand A: "Germination Practicum", "Twincast"
+  turn 1 A: cast "Germination Practicum"
+  turn 1 A: cast "Twincast" targeting "Germination Practicum"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 4
+  assert exile A contains "Germination Practicum"
+  run_to turn 3 begin_combat
+  assert counters "Grizzly Bears" +1/+1 6
+}
+
+# "a spell you control": its controller as it resolves, not its owner.
+scenario "R29 702.192a paradigm: a stolen spell gives paradigm to who controls it" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: 7 "Island", "Hill Giant"
+  hand A: "Germination Practicum"
+  hand B: "Commandeer"
+  turn 1 A: cast "Germination Practicum"
+  turn 1 B: cast "Commandeer" targeting "Germination Practicum"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 0
+  assert exile A contains "Germination Practicum"
+  run_to turn 2 begin_combat
+  assert counters "Hill Giant" +1/+1 4
+  run_to turn 3 begin_combat
+  assert counters "Grizzly Bears" +1/+1 0
+  run_to turn 4 begin_combat
+  assert counters "Hill Giant" +1/+1 6
+}
+
+# A countered spell didn't resolve; the next one is the first that does.
+scenario "R29 702.192a paradigm: the first countered, the second is the first to resolve" {
+  battlefield A: 10 "Forest", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: 2 "Germination Practicum"
+  hand B: "Counterspell"
+  turn 1 A: cast "Germination Practicum"
+  turn 1 B: cast "Counterspell" targeting "Germination Practicum"
+  turn 1 A: wait
+  turn 1 A: cast "Germination Practicum"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert graveyard A contains 1 "Germination Practicum"
+  assert exile A contains 1 "Germination Practicum"
+  run_to turn 3 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+# "at the beginning of each of your precombat main phases for the rest of
+# the game": countering one trigger leaves the next turn's.
+scenario "R29 702.192a paradigm: one turn's trigger countered, the next still comes" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Germination Practicum"
+  hand B: "Stifle"
+  turn 1 A: cast "Germination Practicum"
+  turn 3 precombat_main B: cast "Stifle" targeting "Germination Practicum"
+  run_to turn 3 end
+  assert graveyard B contains "Stifle"
+  assert counters "Grizzly Bears" +1/+1 2
+  run_to turn 5 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "R29 702.192a paradigm: a copy countered, the next turn's still comes" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Germination Practicum"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Germination Practicum"
+  turn 3 precombat_main A: cast "Germination Practicum"
+  turn 3 precombat_main B: wait one
+  turn 3 precombat_main B: cast "Disdainful Stroke" targeting "Germination Practicum"
+  run_to turn 3 end
+  assert graveyard B contains "Disdainful Stroke"
+  assert counters "Grizzly Bears" +1/+1 2
+  assert graveyard A count 0
+  run_to turn 5 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+# "Your opponents can't cast spells from anywhere other than their hands":
+# the copy is cast from exile (707.12).
+scenario "R29 702.192a paradigm: the copy can't be cast under Drannith Magistrate" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Germination Practicum"
+  turn 1 A: cast "Germination Practicum"
+  run_to turn 3 begin_combat
+  assert counters "Grizzly Bears" +1/+1 2
+  assert exile A contains 1 "Germination Practicum"
+}
+
+# CR 505.1a: only the first main phase of a turn is a precombat main phase.
+scenario "R29 702.192a/505.1a paradigm: not in an additional main phase" {
+  battlefield A: 5 "Forest", 4 "Mountain", "Grizzly Bears"
+  hand A: "Germination Practicum", "Relentless Assault"
+  turn 1 A: cast "Germination Practicum"
+  turn 3 A: cast "Relentless Assault"
+  run_to turn 3 end
+  assert graveyard A contains "Relentless Assault"
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "R29 702.192a paradigm: an extra turn has a precombat main phase too" {
+  battlefield A: 5 "Forest", 5 "Island", "Grizzly Bears"
+  hand A: "Germination Practicum", "Time Warp"
+  turn 1 A: cast "Germination Practicum"
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  run_to turn 2 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+  run_to turn 3 end
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "R29 702.192a paradigm: spells of two names, each with its own trigger" {
+  battlefield A: 5 "Forest", 5 "Swamp", "Grizzly Bears"
+  hand A: "Germination Practicum", "Decorum Dissertation"
+  turn 1 A: cast "Germination Practicum"
+  turn 1 A: wait
+  turn 1 A: cast "Decorum Dissertation" targeting player B
+  turn 3 A: cast "Decorum Dissertation" targeting player B
+  run_to turn 3 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+  assert life B 16
+}
+
+# "a spell you control": each player has a first time of their own.
+scenario "R29 702.192a paradigm: each player's own first time" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: 5 "Forest", "Hill Giant"
+  hand A: "Germination Practicum"
+  hand B: "Germination Practicum"
+  turn 1 A: cast "Germination Practicum"
+  turn 2 B: cast "Germination Practicum"
+  run_to turn 4 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+  assert counters "Hill Giant" +1/+1 4
+}
+
+# Cast with flashback: exiled either way, and the first to resolve.
+scenario "R29 702.192a paradigm: cast with flashback after being countered" {
+  battlefield A: 5 "Forest", 4 "Mountain", "Grizzly Bears"
+  graveyard A: "Germination Practicum"
+  hand A: "Past in Flames"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Germination Practicum" from graveyard
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert exile A contains "Germination Practicum"
+  run_to turn 3 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+# 707.12: the copy is cast, so "whenever you cast" triggers.
+scenario "R29 702.192a/707.12 paradigm: the copy is cast" {
+  battlefield A: 5 "Forest", "Young Pyromancer"
+  hand A: "Germination Practicum"
+  turn 1 A: cast "Germination Practicum"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Elemental"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Elemental"
+}
+
+# Improvisation Capstone casts Germination Practicum from among the exiled
+# cards: that one resolves with paradigm of its own.
+scenario "R29 702.192a paradigm: a paradigm spell cast by another's effect" {
+  battlefield A: 7 "Mountain", "Grizzly Bears"
+  hand A: "Improvisation Capstone"
+  library A: "Germination Practicum", "Mountain", "Mountain", "Craw Wurm", 10 "Mountain"
+  turn 1 A: cast "Improvisation Capstone"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert exile A contains "Germination Practicum"
+  assert exile A contains "Improvisation Capstone"
+  run_to turn 3 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+  assert battlefield A contains "Craw Wurm"
+}
+
+# ------------------------------------------------------------- power-up
+
+# 702.193a: "this permanent's mana cost": Necrotic Ooze's {2}{B}{B}, not
+# that of the card the ability is from. 702.193b, 118.7: {5}{R} less {2}, and
+# the {B}{B} that finds no black takes two generic more: {1}{R}.
+scenario "R29 702.193b power-up: a borrowed one is reduced by its bearer's mana cost" {
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  graveyard A: "Volcanic Villain"
+  hand A: "Necrotic Ooze"
+  turn 1 A: cast "Necrotic Ooze"
+  turn 1 A: wait
+  turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 end
+  assert counters "Necrotic Ooze" +1/+1 2
+}
+
+scenario "R29 702.193b power-up: a borrowed one, one mana short" {
+  battlefield A: 4 "Swamp", "Mountain"
+  graveyard A: "Volcanic Villain"
+  hand A: "Necrotic Ooze"
+  turn 1 A: cast "Necrotic Ooze"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 end
+  assert battlefield A contains "Necrotic Ooze"
+}
+
+# 702.193b: excess coloured mana reduces only generic mana: Serpent
+# Specialist's {3}{G} less {2}{B}{B} is {G}, not nothing.
+scenario "R29 702.193b power-up: the reduction leaves the ability's coloured mana" {
+  battlefield A: 4 "Swamp", "Forest"
+  graveyard A: "Serpent Specialist"
+  hand A: "Necrotic Ooze"
+  turn 1 A: cast "Necrotic Ooze"
+  turn 1 A: wait
+  turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 end
+  assert counters "Necrotic Ooze" +1/+1 2
+  assert tapped "Forest"
+}
+
+scenario "R29 702.193b power-up: other mana doesn't pay the coloured mana left" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Serpent Specialist"
+  hand A: "Necrotic Ooze"
+  turn 1 A: cast "Necrotic Ooze"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 end
+  assert battlefield A contains "Necrotic Ooze"
+}
+
+# "Activate this ability only once" is about each ability.
+scenario "R29 702.193a power-up: two different ones on one permanent, once each" {
+  battlefield A: "Necrotic Ooze", 14 "Mountain", 2 "Forest"
+  graveyard A: "Volcanic Villain", "Serpent Specialist"
+  turn 1 A: activate "Necrotic Ooze" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Necrotic Ooze" ability 2
+  turn 1 A: wait
+  illegal turn 1 A: activate "Necrotic Ooze" ability 1
+  illegal turn 1 A: activate "Necrotic Ooze" ability 2
+  run_to turn 1 end
+  assert counters "Necrotic Ooze" +1/+1 4
+}
+
+# CR 113.2c: two instances of an ability function independently.
+scenario "R29 702.193a/113.2c power-up: two instances of the same one, once each" {
+  battlefield A: "Necrotic Ooze", 18 "Mountain"
+  graveyard A: 2 "Volcanic Villain"
+  turn 1 A: activate "Necrotic Ooze"
+  turn 1 A: wait
+  turn 1 A: activate "Necrotic Ooze"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 end
+  assert counters "Necrotic Ooze" +1/+1 4
+}
+
+# CR 730.2: the merged permanent has the top card's mana cost, Dreamtail
+# Heron's {4}{U}; it is still the Villain that entered this turn. {5}{R} less
+# {4} and one more for the {U} is {R}.
+scenario "R29 702.193b power-up: mutated, the merged permanent's mana cost counts" {
+  battlefield A: 7 "Mountain", "Island"
+  hand A: "Volcanic Villain", "Dreamtail Heron"
+  turn 1 A: cast "Volcanic Villain"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Volcanic Villain"
+  turn 1 A: wait
+  turn 1 A: activate "Dreamtail Heron"
+  run_to turn 1 end
+  assert counters "Dreamtail Heron" +1/+1 2
+}
+
+# Under the Villain its own cost, {2}{R}, counts: {3}, and one land is left.
+scenario "R29 702.193b power-up: mutated under it, its own mana cost counts" {
+  battlefield A: 7 "Mountain", "Island"
+  hand A: "Volcanic Villain", "Dreamtail Heron"
+  turn 1 A: cast "Volcanic Villain"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Volcanic Villain"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Volcanic Villain"
+  run_to turn 1 end
+  assert battlefield A contains "Volcanic Villain"
+}
+
+# CR 730.2c: the merged permanent is the same object: once is once.
+scenario "R29 702.193a power-up: used before it was mutated over, it stays used" {
+  battlefield A: "Volcanic Villain", 15 "Mountain", "Island"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Volcanic Villain"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Volcanic Villain"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Dreamtail Heron"
+  run_to turn 1 end
+  assert counters "Dreamtail Heron" +1/+1 2
+}
+
+# 702.193a "entered this turn": turned face up it gets a new timestamp
+# (613.7f) but entered two turns ago.
+scenario "R29 702.193a power-up: turned face up on a later turn, no reduction" {
+  battlefield A: 3 "Island", 5 "Mountain"
+  hand A: "Cryptic Coat"
+  library A: "Volcanic Villain", "Shock", "Shock"
+  turn 1 A: cast "Cryptic Coat"
+  turn 3 A: unmorph "Volcanic Villain"
+  illegal turn 3 postcombat_main A: activate "Volcanic Villain"
+  run_to turn 3 end
+  assert battlefield A contains "Volcanic Villain"
+}
+
+# Face down it entered this turn, so face up the reduction applies: three
+# lands for the Coat, three to turn it up, three for {5}{R} less {2}{R}.
+scenario "R29 702.193a power-up: entered face down this turn and turned up, the reduction applies" {
+  battlefield A: 3 "Island", 6 "Mountain"
+  hand A: "Cryptic Coat"
+  library A: "Volcanic Villain", "Shock"
+  turn 1 A: cast "Cryptic Coat"
+  turn 1 A: wait
+  turn 1 A: unmorph "Volcanic Villain"
+  turn 1 postcombat_main A: activate "Volcanic Villain"
+  run_to turn 1 end
+  assert counters "Volcanic Villain" +1/+1 2
+}
+
+# CR 702.26d: a permanent that phases in doesn't enter the battlefield.
+scenario "R29 702.193a power-up: phasing in isn't entering, no reduction" {
+  battlefield A: "Volcanic Villain", 4 "Mountain", "Island"
+  hand A: "Reality Ripple"
+  turn 2 A: cast "Reality Ripple" targeting "Volcanic Villain"
+  illegal turn 3 A: activate "Volcanic Villain"
+  run_to turn 3 end
+  assert battlefield A contains "Volcanic Villain"
+}
+
+# 702.26f-style memory: phased out and in it is the same object.
+scenario "R29 702.193a power-up: used, then phased out and in, it stays used" {
+  battlefield A: "Volcanic Villain", 7 "Mountain", "Island"
+  hand A: "Slip Out the Back"
+  turn 1 A: activate "Volcanic Villain"
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting "Volcanic Villain"
+  illegal turn 3 A: activate "Volcanic Villain"
+  run_to turn 3 end
+  assert counters "Volcanic Villain" +1/+1 3
+}
+
+# A creature that entered this turn and becomes a copy: "this permanent
+# entered this turn", and its mana cost is the copied {2}{R} (707.2).
+scenario "R29 702.193a power-up: became a copy the turn it entered, reduced by the copied cost" {
+  battlefield A: 7 "Forest", "Island"
+  battlefield B: "Volcanic Villain"
+  hand A: "Grizzly Bears", "Cytoshape"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Volcanic Villain"
+  turn 1 A: wait
+  turn 1 A: activate "Volcanic Villain"
+  run_to turn 1 postcombat_main
+  assert counters A "Volcanic Villain" +1/+1 2
+}
+
+scenario "R29 702.193a power-up: became a copy on a later turn, no reduction" {
+  battlefield A: "Grizzly Bears", 6 "Mountain", "Island", "Forest"
+  battlefield B: "Volcanic Villain"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Volcanic Villain"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Volcanic Villain"
+  run_to turn 1 postcombat_main
+  assert power A "Volcanic Villain" 3
+  assert untapped_count "Mountain" 5
+}
+
+# "If this permanent entered this turn", under whoever's control: Captain
+# Marvel flashed in by B this turn and taken by A: {5}{W}{W} less {3}{W}{W}.
+scenario "R29 702.193a power-up: entered this turn under another player's control" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 5 "Plains"
+  hand A: "Act of Treason"
+  hand B: "Captain Marvel, Earth's Protector"
+  turn 1 upkeep B: cast "Captain Marvel, Earth's Protector"
+  turn 1 A: cast "Act of Treason" targeting "Captain Marvel, Earth's Protector"
+  turn 1 A: wait
+  turn 1 A: activate "Captain Marvel, Earth's Protector"
+  run_to turn 1 end
+  assert counters "Captain Marvel, Earth's Protector" +1/+1 1
+}
+
+# CR 707.10: copying the ability isn't activating it.
+scenario "R29 702.193a power-up: a copy of the ability isn't another activation" {
+  battlefield A: "Volcanic Villain", "Rings of Brighthearth", 14 "Mountain"
+  turn 1 A: activate "Volcanic Villain"
+  turn 1 A: accept "Rings of Brighthearth"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Volcanic Villain"
+  run_to turn 1 end
+  assert counters "Volcanic Villain" +1/+1 4
+}
+
+# No timing restriction: at instant speed, on an opponent's turn, by a
+# creature that entered that turn.
+scenario "R29 702.193a power-up: on the opponent's turn, the turn it entered" {
+  battlefield A: "Leyline of Anticipation", 5 "Plains"
+  hand A: "Brave Brawler"
+  turn 2 upkeep A: cast "Brave Brawler"
+  turn 2 precombat_main A: activate "Brave Brawler"
+  run_to turn 2 end
+  assert counters "Brave Brawler" +1/+1 2
+}
+
+# ------------------------------------------------------------- teamwork
+
+# "you may tap any number of creatures you control": tapped ones can't be.
+scenario "R29 702.194a teamwork: a tapped creature can't pay it" {
+  battlefield A: "Forest", 2 "Forest", "Grizzly Bears", "Hill Giant" tapped
+  battlefield B: "Craw Wurm"
+  hand A: "Beast Mode"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Beast Mode" teamwork targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# CR 506.4b: tapping an attacker doesn't prevent its combat damage.
+scenario "R29 702.194a/506.4b teamwork: an attacker with vigilance tapped for it deals its damage" {
+  battlefield A: 3 "Plains", "Serra Angel"
+  hand A: "Heroic Teamwork"
+  turn 1 A: attack "Serra Angel"
+  turn 1 declare_blockers A: cast "Heroic Teamwork" teamwork targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert tapped "Serra Angel"
+  assert life B 14
+  assert hand A count 1
+}
+
+# A creature tapped as a cost becomes tapped.
+scenario "R29 702.194a teamwork: tapping for it triggers 'becomes tapped'" {
+  battlefield A: 2 "Forest", "Judge of Currents"
+  hand A: "Beast Mode"
+  turn 1 A: cast "Beast Mode" teamwork targeting "Judge of Currents"
+  run_to turn 1 end
+  assert life A 21
+  assert counters "Judge of Currents" +1/+1 1
+}
+
+# CR 702.34a, 601.2f: flashback is an alternative cost; the additional cost
+# may still be paid.
+scenario "R29 702.194a teamwork: with flashback from Snapcaster Mage" {
+  battlefield A: 2 "Island", 2 "Forest", "Grizzly Bears"
+  graveyard A: "Beast Mode"
+  hand A: "Snapcaster Mage"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Beast Mode" from graveyard teamwork targeting "Snapcaster Mage"
+  run_to turn 1 postcombat_main
+  assert counters "Snapcaster Mage" +1/+1 1
+  assert exile A contains "Beast Mode"
+}
+
+# Virtual Assistant: "Whenever you cast a spell using teamwork": a copy was
+# "cast using teamwork" for its own effects but isn't cast (707.10).
+scenario "R29 702.194b teamwork: a copy isn't a spell you cast" {
+  battlefield A: 2 "Forest", 2 "Island", "Virtual Assistant", "Grizzly Bears"
+  hand A: "Beast Mode", "Twincast"
+  turn 1 A: cast "Beast Mode" teamwork targeting "Grizzly Bears"
+  turn 1 A: cast "Twincast" targeting "Beast Mode"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert battlefield A contains 1 "Robot Hero"
+}
+
+# CR 601.2h: a creature tapped for convoke can't be tapped for teamwork too.
+scenario "R29 702.194a teamwork: convoke and teamwork tap different creatures" {
+  battlefield A: "Wand of the Worldsoul", "Grizzly Bears", "Hill Giant", "Raging Goblin"
+  hand A: "Beast Mode"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wand of the Worldsoul"
+  turn 1 A: wait
+  turn 1 A: cast "Beast Mode" teamwork targeting "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert counters "Raging Goblin" +1/+1 1
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert tapped "Raging Goblin"
+}
+
+scenario "R29 702.194a teamwork: every creature needed for convoke, none left for teamwork" {
+  battlefield A: "Wand of the Worldsoul", "Grizzly Bears", "Hill Giant"
+  hand A: "Beast Mode"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wand of the Worldsoul"
+  turn 1 A: wait
+  turn 1 A: cast "Beast Mode" teamwork targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# "total power N or more": the power they have, Glorious Anthem's included.
+scenario "R29 702.194a teamwork: power is counted with its bonuses" {
+  battlefield A: 4 "Island", "Raging Goblin", "Glorious Anthem"
+  hand A: "Timeline Inquiry"
+  turn 1 A: cast "Timeline Inquiry" teamwork
+  run_to turn 1 postcombat_main
+  assert tapped "Raging Goblin"
+  assert hand A count 3
+}
+
+scenario "R29 702.194a teamwork: only creatures you control" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Timeline Inquiry"
+  turn 1 A: cast "Timeline Inquiry" teamwork
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+  assert hand A count 2
+}
+
+# "you control ... you have": the permanent's controller at that moment.
+scenario "R29 702.195a storied: a storied creature taken for a turn gives its taker the story" {
+  battlefield A: 2 "Ornithopter", 3 "Mountain"
+  battlefield B: "Ori, Keeper of Songs"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Ori, Keeper of Songs"
+  run_to turn 1 postcombat_main
+  assert story A yes
+  assert power "Ori, Keeper of Songs" 4
+  run_to turn 2 upkeep
+  assert story A yes
+  assert story B no
+  assert power "Ori, Keeper of Songs" 3
+}
+
+scenario "R29 702.195a storied: a land made an artifact counts, for the rest of the game" {
+  battlefield A: "Ori, Keeper of Songs", "Liquimetal Coating", "Plains"
+  run_to turn 1 precombat_main
+  assert story A no
+  turn 1 A: activate "Liquimetal Coating" targeting "Plains"
+  run_to turn 1 postcombat_main
+  assert story A yes
+  run_to turn 2 upkeep
+  assert is not "Plains" artifact
+  assert story A yes
+}
+
+# 702.195c: "continuous effects are reapplied before the game checks to see
+# if the game state or preceding events have matched any trigger conditions":
+# Bronze Sable (2/1) enters as the third; with the story Fíli makes it 3/2,
+# so Elemental Bond ("with power 3 or greater enters") triggers.
+scenario "R29 702.195c storied: the third permanent is judged with the story's bonus as it enters" {
+  battlefield A: "Fíli the Pathfinder", "Ornithopter", "Elemental Bond", 2 "Plains"
+  hand A: "Bronze Sable"
+  turn 1 A: cast "Bronze Sable"
+  run_to turn 1 postcombat_main
+  assert story A yes
+  assert hand A count 1
+}
+
+# CR 702.26b: a phased-out permanent is treated as though it doesn't exist.
+scenario "R29 702.195a storied: a phased-out artifact doesn't count until it phases in" {
+  battlefield A: "Ori, Keeper of Songs", "Ornithopter", 2 "Island"
+  hand A: "Reality Ripple", "Ornithopter"
+  turn 1 A: cast "Reality Ripple" targeting "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  run_to turn 2 end
+  assert story A no
+  run_to turn 3 upkeep
+  assert battlefield A contains 2 "Ornithopter"
+  assert story A yes
+}
+
+# CR 708.2a: face down it has no abilities and isn't legendary.
+scenario "R29 702.195a storied: a face-down storied creature gives it as it is turned face up" {
+  battlefield A: 2 "Ornithopter", 3 "Island", 3 "Plains"
+  hand A: "Cryptic Coat"
+  library A: "Ori, Keeper of Songs", "Island"
+  turn 1 A: cast "Cryptic Coat"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "face-down creature"
+  assert story A no
+  turn 1 postcombat_main A: unmorph "Ori, Keeper of Songs"
+  run_to turn 1 end
+  assert story A yes
+}
+
+# 702.195b: "Any number of players may have the enduring story designation
+# at the same time."
+scenario "R29 702.195b storied: both players may have an enduring story" {
+  battlefield A: "Ori, Keeper of Songs", 2 "Ornithopter"
+  battlefield B: "Ori, Keeper of Songs", 2 "Ornithopter"
+  run_to turn 1 precombat_main
+  assert story A yes
+  assert story B yes
+  assert power A "Ori, Keeper of Songs" 4
+  assert power B "Ori, Keeper of Songs" 4
+}
+
+# Spark Double "isn't legendary": Ori and Ornithopter make two.
+scenario "R29 702.195a storied: a copy that isn't legendary doesn't count" {
+  battlefield A: "Ori, Keeper of Songs", "Ornithopter", 4 "Island"
+  hand A: "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Ori, Keeper of Songs"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ori, Keeper of Songs"
+  assert story A no
+}
+
+# 707.2: a Clone of an opponent's storied creature has storied and is
+# legendary: the third.
+scenario "R29 702.195a storied: a Clone of a storied creature gives its controller the story" {
+  battlefield A: 2 "Ornithopter", 4 "Island"
+  battlefield B: "Ori, Keeper of Songs"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Ori, Keeper of Songs"
+  run_to turn 1 postcombat_main
+  assert story A yes
+  assert story B no
+  assert power A "Ori, Keeper of Songs" 4
+  assert power B "Ori, Keeper of Songs" 3
+}

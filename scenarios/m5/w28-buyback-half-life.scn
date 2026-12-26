@@ -62,3 +62,17 @@ scenario "Temporal Extortion: nobody pays, an extra turn" {
   assert life B 18
   assert life A 20
 }
+
+scenario "Temporal Extortion: a player whose life can't change can't pay" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  battlefield B: "Platinum Emperion"
+  hand A: "Temporal Extortion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Temporal Extortion"
+  turn 1 A: decline "Temporal Extortion"
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert graveyard A contains "Temporal Extortion"
+  assert life B 20
+}
