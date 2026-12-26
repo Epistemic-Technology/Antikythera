@@ -554,7 +554,10 @@ impl GameState {
                 // (Mizzium Mortars overloaded, exiled by Chandra,
                 // Pyromaster; Mulldrifter evoked, by Ragavan; a graveyard
                 // Fleshgorger prototyped, by Emry's ruling).
-                if def.other_casts && !pe.adventure && pe.allows_face(None) {
+                // A prototyped spell is allowed apart from the card cast
+                // normally (`permitted_faces`).
+                let way = def.prototype_face.map(|_| 0);
+                if def.other_casts && !pe.adventure && pe.allows_face(way) {
                     self.own_way_options(
                         p,
                         pe.card,

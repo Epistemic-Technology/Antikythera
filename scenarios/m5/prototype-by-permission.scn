@@ -1,0 +1,23 @@
+# A permission for "red spells" is judged for the prototyped spell by the
+# prototype's color (CR 718.3a-b), apart from the card cast normally.
+
+scenario "prototype by permission: Frogmyr Enforcer is a red spell only prototyped" {
+  # "you would be able to cast it for {3}{R} (because it's a red spell), even though you wouldn't be able to cast it as a colorless spell for its normal cost"
+  battlefield A: "Chandra, Dressed to Kill" with 7 loyalty, 7 "Mountain"
+  library A: "Frogmyr Enforcer", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Chandra, Dressed to Kill" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Frogmyr Enforcer" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Frogmyr Enforcer" 2 2
+  assert tapped_count "Mountain" 4
+}
+
+scenario "prototype by permission: not cast normally as a red spell" {
+  battlefield A: "Chandra, Dressed to Kill" with 7 loyalty, 7 "Mountain"
+  library A: "Frogmyr Enforcer", 5 "Forest"
+  turn 1 A: activate "Chandra, Dressed to Kill" ability 3
+  turn 1 A: wait
+  illegal turn 1 A: cast "Frogmyr Enforcer"
+  run_to turn 1 postcombat_main
+}
