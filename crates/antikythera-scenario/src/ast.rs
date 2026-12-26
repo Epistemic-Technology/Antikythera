@@ -382,6 +382,14 @@ pub enum Action {
     /// `choose red`, `choose Island`, `choose "Merfolk"`: a color or type
     /// chosen as a permanent enters or an effect resolves.
     Choose(String),
+    /// `loop 40`: how many more times to repeat the loop the player has
+    /// gone round (CR 732.2a); or, for the opponent, after how many of
+    /// them to get priority, `at 2` the second place in the cycle where
+    /// they have it.
+    Loop {
+        times: u32,
+        at: usize,
+    },
     /// `surveil "Forest", "Island"` / `scry "Forest"` / `surveil none`:
     /// the cards of the top ones looked at that go to the graveyard (or
     /// the bottom); the rest stay on top (CR 701.42a, 701.18a). With
@@ -415,6 +423,7 @@ impl Action {
             Action::YouMay { accept: false, .. } => "decline",
             Action::Copy(_) => "copy",
             Action::Choose(_) => "choose",
+            Action::Loop { .. } => "loop",
             Action::Down { surveil: true, .. } => "surveil",
             Action::Down { surveil: false, .. } => "scry",
             Action::Wait | Action::WaitOne => "wait",

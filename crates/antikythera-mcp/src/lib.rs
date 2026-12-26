@@ -399,12 +399,7 @@ struct OptionInfo {
 
 /// The line that follows a list cut short (`Decision::listed`).
 fn more_options(d: &antikythera_core::decision::Decision) -> Option<String> {
-    let n = d.options.len() - d.listed();
-    (n > 0).then(|| {
-        format!(
-            "  ... and {n} more: any other card name is legal; give it as \"name <card name>\"."
-        )
-    })
+    d.unlisted_note().map(|n| format!("  {n}"))
 }
 
 #[derive(Serialize)]

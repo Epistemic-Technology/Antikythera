@@ -2045,12 +2045,12 @@ pub struct AfterDamage {
 }
 
 /// A turn in which this many spells and abilities resolve is a loop, and
-/// the game is a draw. CR 104.4b makes a loop of mandatory actions a
-/// draw; a loop a player could leave must be given a finite count instead
-/// (CR 732.2a), which the engine does not model, so a player who never
-/// stops draws too. No turn of ordinary play comes near this, and each
-/// repetition may add an until-end-of-turn effect, so the cap also bounds
-/// how long one turn can take.
+/// the game is a draw. The backstop behind `engine::loops`, which finds a
+/// loop of mandatory actions (CR 104.4b) long before if it repeats exactly,
+/// and has an optional one repeated as often as its player says (CR 732.2):
+/// those repetitions aren't counted here. No turn of ordinary play comes
+/// near this, and each repetition may add an until-end-of-turn effect, so
+/// the cap also bounds how long one turn can take.
 pub const MAX_RESOLUTIONS_PER_TURN: u32 = 1000;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]

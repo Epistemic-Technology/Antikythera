@@ -526,18 +526,15 @@ touch the most played cards come first.
 
 ### Turn structure
 
-- **An optional loop ends the game in a draw instead of stopping after a
-  chosen number of repetitions.** The game is drawn once 1,000 spells and
-  abilities have resolved in one turn (`MAX_RESOLUTIONS_PER_TURN`), which is
-  right for a loop of mandatory actions (CR 104.4b). A loop a player could
-  leave should be given a number of repetitions and then stop (CR 732.2a); the
-  engine has no shortcuts, so a player who never stops draws too. (Two effects
-  that each may deal back the damage they prevent, as two Channel Harms do,
-  stop by themselves after about 50 repetitions.) The baseline
-  agents stop themselves first (`ActivationGuard`: any one ability at most 50
-  times a turn). Planned for v1 as loop
-  shortcuts (docs/v1-requirements.md): the player names a number of
-  repetitions up to 1,000 and each opponent may shorten it.
+- **A loop repeated by hand to the end of the cap is a draw.** A player who
+  has gone round a loop twice is asked how many more times to repeat it (CR
+  732.2, [docs/decisions/loops.md](docs/decisions/loops.md)). One who declines
+  and goes on by hand, and two players who each keep a loop going (CR 732.3:
+  one of them would have to stop), reach 1,000 resolutions in the turn
+  (`MAX_RESOLUTIONS_PER_TURN`), and the game is drawn. Two effects that each
+  may deal back the damage they prevent, as two Channel Harms do, loop inside
+  one event: nobody is asked for a number, and they stop after about 50
+  repetitions.
 
 ### Players and life
 
