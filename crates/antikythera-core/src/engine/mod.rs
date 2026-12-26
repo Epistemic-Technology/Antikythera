@@ -2253,10 +2253,7 @@ impl GameState {
                     // CR 115.3: one "target" word names different objects
                     // ("two target lands"); a spliced card's targets are
                     // its own words (CR 702.47a).
-                    let seg_of = |i| {
-                        self.splice_segment(spell, i)
-                            .max(self.mode_segment(spell, i))
-                    };
+                    let seg_of = |i| self.target_part(spell, i);
                     let seg = seg_of(next_target);
                     // Separate "target" words of a spell may name the same
                     // object (`CardDef::free_targets`).
@@ -4562,7 +4559,12 @@ impl GameState {
     }
 
     /// Where the part of `spell`'s targets that target `index` belongs to
-    /// begins: the spell's own (0), or a spliced card's (CR 702.47a).
+    /// begins: a chosen mode's, or a spliced card's.
+    pub(in crate::engine) fn target_part(&self, spell: ObjId, index: usize) -> usize {
+        self.splice_segment(spell, index)
+            .max(self.mode_segment(spell, index))
+    }
+
     /// Where the part of a combined mode ("choose two") holding target
     /// `index` begins: each mode's "target" words are its own (CR 115.3).
     fn mode_segment(&self, spell: ObjId, index: usize) -> usize {
@@ -4592,6 +4594,8 @@ impl GameState {
         let mut start = crate::state::targets_in(&self.pool, &self.objects[spell]).len();
         let mut seg = 0;
         for (_, d) in &sp.cards {
+    /// Where the part of `spell`'s targets that target `index` belongs to
+    /// begins: the spell's own (0), or a spliced card's (CR 702.47a).
             if index < start {
                 break;
             }

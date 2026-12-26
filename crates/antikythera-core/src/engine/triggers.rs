@@ -5605,6 +5605,7 @@ impl GameState {
         // A modal ability's targets and effects are its chosen mode's.
         let pool = std::sync::Arc::clone(&self.pool);
         let targets = crate::state::targets_in(&pool, &obj);
+            &|i| self.target_part(id, i),
         let effects = crate::state::effects_in(&pool, &obj);
         let split = self.mode_splits_of(id);
         if let Some(cond) = condition

@@ -11021,6 +11021,7 @@ impl GameState {
                 }
             });
             if (unpreventable_if || effects.contains(&Effect::DamageUnpreventable))
+                &|i| self.target_part(spell, i),
                 && let Some(log) = &mut self.this_way
             {
                 log.unpreventable = true;
