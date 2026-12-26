@@ -1,0 +1,13 @@
+scenario "Brothers Yamazaki: one of them without abilities is still covered by the other's" {
+  # "the legend rule doesn't apply to them": the other's ability names both permanents.
+  battlefield A: 2 "Brothers Yamazaki"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Turn to Frog" targeting newest A "Brothers Yamazaki"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Brothers Yamazaki"
+  # The Frog 1/1 still gets +2/+2 from the other; the other gets nothing from it.
+  assert pt newest A "Brothers Yamazaki" 3 3
+  assert pt oldest A "Brothers Yamazaki" 2 1
+}

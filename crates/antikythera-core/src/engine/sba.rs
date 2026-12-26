@@ -819,9 +819,10 @@ impl GameState {
             for group in groups {
                 // "If there are exactly two permanents named Brothers
                 // Yamazaki on the battlefield, the legend rule doesn't apply
-                // to them."
+                // to them.": them, so one of the two having the ability is
+                // enough.
                 if group.len() == 2
-                    && group.iter().all(|id| {
+                    && group.iter().any(|id| {
                         self.characteristics(*id)
                             .is_some_and(|c| c.has(crate::card::Keyword::LegendPair))
                     })
