@@ -2336,6 +2336,9 @@ pub struct GameState {
     /// zone on top of a library, and whose library: another card it puts
     /// there is in an order only that library's owner knows (CR 401.4).
     pub put_on_top: Option<(ObjId, PlayerId)>,
+    /// `put_on_top`, for the bottom of a library, where a random order may
+    /// hide it from the owner too.
+    pub put_on_bottom: Option<(ObjId, PlayerId)>,
     /// While a `TurnLimit::Do` ability resolves: its source and ability,
     /// for its first "you may".
     pub doing_once: Option<(ObjId, crate::card::AbilityId)>,

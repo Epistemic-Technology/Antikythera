@@ -262,6 +262,9 @@ impl GameState {
             // Control-changing effects are continuous (CR 611.1); their
             // consequences are settled before anything else is checked.
             self.sync_control();
+            if self.top_play_sources > 0 {
+                self.note_shown_hands();
+            }
             let mut acted = false;
             // CR 611.2b: "for as long as ..." effects whose object left,
             // untapped, or changed control have ended.

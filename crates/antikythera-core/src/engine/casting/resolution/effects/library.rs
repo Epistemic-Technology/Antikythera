@@ -2931,8 +2931,12 @@ impl GameState {
         p: PlayerId,
         cards: Vec<ObjId>,
     ) {
-        for id in self.order_for_bottom(p, cards) {
-            let new = self.move_object(id, Zone::Library, false);
+        let ordered = self.order_for_bottom(p, cards);
+        let placed: Vec<ObjId> = ordered
+            .into_iter()
+            .map(|id| self.move_object(id, Zone::Library, false))
+            .collect();
+        for new in placed {
             // The player who ordered them knows them there.
             if let Some(o) = self.objects.get_mut(new)
                 && o.zone == Zone::Library

@@ -17684,7 +17684,11 @@ impl GameState {
         let mut on_top: Vec<ObjId> = Vec::new();
         let put = |s: &mut Self, id: ObjId, d: SplitDest, on_top: &mut Vec<ObjId>| match d {
             SplitDest::Hand => {
-                s.move_object(id, Zone::Hand, false);
+                let new = s.move_object(id, Zone::Hand, false);
+                // Revealed (CR 701.20a), every player knows it there.
+                if reveal {
+                    s.keep_known(new);
+                }
             }
             SplitDest::Graveyard => {
                 s.move_object(id, Zone::Graveyard, false);

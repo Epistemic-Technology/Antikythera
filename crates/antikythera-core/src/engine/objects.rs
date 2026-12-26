@@ -316,8 +316,12 @@ impl GameState {
         }
         order.extend(left);
         let list = self.player_mut(owner).zone_mut(zone);
-        for (i, c) in places.iter().zip(order) {
-            list[*i] = c;
+        for (i, c) in places.iter().zip(&order) {
+            list[*i] = *c;
+        }
+        // Which is where, only their owner knows (CR 401.4).
+        if zone == Zone::Library {
+            self.known_only_to(owner, &order);
         }
         self.cbump();
     }
@@ -887,8 +891,10 @@ impl GameState {
     /// spell is revealed as it leaves, CR 708.9), into a hand or onto the
     /// top of a library. Of several one resolution puts on top, their
     /// owner doesn't reveal the order (CR 401.4), so only the owner knows
-    /// each one's place. On the bottom, where most effects put cards in a
-    /// random order, nobody is taken to know.
+    /// each one's place. On the bottom of a library a single card's place
+    /// is known to all; of several, which most effects put there in a
+    /// random order, nobody is taken to know (who orders them is told by
+    /// `put_on_bottom_in_order`).
     fn seen_moving(&mut self, old: &GameObject, to: Zone, to_top: bool) -> u8 {
         let public = match old.zone {
             Zone::Battlefield | Zone::Graveyard | Zone::Stack => true,
@@ -901,15 +907,21 @@ impl GameState {
         if to == Zone::Hand {
             return u8::MAX;
         }
-        if !to_top {
-            return 0;
-        }
         let owner = 1u8 << old.owner.index().min(7);
         let now = self
             .this_way
             .as_ref()
             .and_then(|w| w.resolving)
             .map(|r| (r, old.owner));
+        if !to_top {
+            if std::mem::replace(&mut self.put_on_bottom, now) == now && now.is_some() {
+                if let Some(&under) = self.player(old.owner).library.first() {
+                    self.objects[under].revealed = 0;
+                }
+                return 0;
+            }
+            return u8::MAX;
+        }
         if std::mem::replace(&mut self.put_on_top, now) == now && now.is_some() {
             if let Some(&top) = self.player(old.owner).library.last() {
                 self.objects[top].revealed &= owner;
@@ -1060,6 +1072,13 @@ impl GameState {
             && self.top_hidden != Some(id)
             && self.player(self.objects[id].owner).library.last() == Some(&id)
             && self.top_revealed(self.objects[id].owner);
+        // "Players play with their hands revealed.": every player sees a card
+        // that goes there, and knows it there once the hand is hidden again
+        // (CR 701.20a; `note_shown_hands`).
+        let shown = shown
+            || (to == Zone::Hand
+                && self.top_play_sources > 0
+                && self.hands_revealed(self.objects[id].owner));
         // A spell's keywords from a static ability or an effect, too: a
         // countered spell with lifelink given so still has it for "that
         // spell deals damage" (Sorcerer Class's ruling, CR 608.2h).
@@ -3540,6 +3559,22 @@ impl GameState {
         }
         let def = o.def;
         self.emit(Event::Revealed { obj: id, def });
+    }
+
+    /// The cards in a hand an ability keeps revealed (Telepathy) have been
+    /// seen: they stay known in it when the ability is gone.
+    #[cold]
+    pub(super) fn note_shown_hands(&mut self) {
+        let shown: SmallVec<[PlayerId; 4]> = self
+            .players_in_game()
+            .filter(|p| self.hands_revealed(*p))
+            .collect();
+        for p in shown {
+            for i in 0..self.player(p).hand.len() {
+                let id = self.player(p).hand[i];
+                self.objects[id].revealed = u8::MAX;
+            }
+        }
     }
 
     /// "Target player reveals their hand" (CR 701.20a): every card in it

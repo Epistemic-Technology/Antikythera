@@ -126,9 +126,8 @@ impl GameState {
             }
             C::BottomThree => {
                 let cands = self.player(p).graveyard.clone();
-                for c in self.choose_cost_picks(p, cands, 3 * times as usize, None, false) {
-                    self.move_object(c, Zone::Library, false);
-                }
+                let picks = self.choose_cost_picks(p, cands, 3 * times as usize, None, false);
+                self.bottom_for_cost(p, &picks);
             }
             // CR 702.24a: each age counter's two from a graveyard of its
             // own choosing.
@@ -139,9 +138,8 @@ impl GameState {
                         .map(|q| self.player(q).graveyard.clone())
                         .filter(|g| g.len() >= 2)
                         .collect();
-                    for c in self.pick_two_of_one(p, &piles) {
-                        self.move_object(c, Zone::Library, false);
-                    }
+                    let picks = self.pick_two_of_one(p, &piles);
+                    self.bottom_for_cost(p, &picks);
                 }
             }
             C::ExileTwoOfOne => {
@@ -340,6 +338,18 @@ impl GameState {
             }
             Some(_) => self.pay_life(p, 4),
             None => {}
+        }
+    }
+
+    /// Puts `cards` on the bottom of a library for a cost. Of several, their
+    /// places aren't known (`put_on_bottom`).
+    fn bottom_for_cost(&mut self, p: PlayerId, cards: &[ObjId]) {
+        let placed: Vec<ObjId> = cards
+            .iter()
+            .map(|c| self.move_object(*c, Zone::Library, false))
+            .collect();
+        if placed.len() > 1 {
+            self.known_only_to(p, &placed);
         }
     }
 
