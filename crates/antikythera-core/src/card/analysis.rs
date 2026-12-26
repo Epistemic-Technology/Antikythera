@@ -1546,6 +1546,12 @@ impl CardPool {
             || sa.affected.status.attacking_enchanted_player
             || sa.affected.blocking
             || sa.affected.combat_with.is_some()
+            // "for each point of bushido it has", bushido X among it
+            // (Fumiko the Lowblood: the number of attacking creatures).
+            || sa.parts.iter().any(|m| matches!(m, Modification::ModifyPtPer {
+                count: CountExpr::ItsBushido,
+                ..
+            }))
             || matches!(sa.condition, Some(
                 StaticCondition::SourceAttacking
                     | StaticCondition::SourceNotInCombat

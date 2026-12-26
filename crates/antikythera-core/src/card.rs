@@ -20997,8 +20997,13 @@ impl CardPool {
     /// The points of bushido among these abilities (CR 702.45b): each
     /// bushido N is a blocks-or-becomes-blocked trigger pumping its source
     /// +1/+1 N times (`Mechanic::Bushido` compiles so; a printed "it gets
-    /// +1/+1", Jukai Trainee, is a plain pump and no bushido).
-    pub fn bushido_points(&self, abilities: impl IntoIterator<Item = AbilityId>) -> u32 {
+    /// +1/+1", Jukai Trainee, is a plain pump and no bushido). `count` gives
+    /// the X of a "bushido X": the value of the source's count of an index.
+    pub fn bushido_points(
+        &self,
+        abilities: impl IntoIterator<Item = AbilityId>,
+        count: impl Fn(u8) -> u32,
+    ) -> u32 {
         abilities
             .into_iter()
             .map(|a| match self.ability(a) {
@@ -21011,10 +21016,14 @@ impl CardPool {
                             Effect::PumpVar {
                                 power: 1,
                                 toughness: 1,
-                                times: Num::N(n),
+                                times,
                                 to: Recipient::Source,
                             },
-                        ] => *n,
+                        ] => match times {
+                            Num::N(n) => *n,
+                            Num::Count(i) => count(*i),
+                            _ => 0,
+                        },
                         _ => 0,
                     }
                 }

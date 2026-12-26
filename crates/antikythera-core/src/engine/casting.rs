@@ -1913,9 +1913,14 @@ impl GameState {
                     .map_or(0, |o| o.counters(*kind));
             }
             CountExpr::ItsBushido => {
-                return self
-                    .characteristics(ctx.source)
-                    .map_or(0, |c| self.pool.bushido_points(c.abilities.iter().copied()));
+                return self.characteristics(ctx.source).map_or(0, |c| {
+                    let counts = &self.pool.get(c.def).counts;
+                    self.pool.bushido_points(c.abilities.iter().copied(), |i| {
+                        counts
+                            .get(usize::from(i))
+                            .map_or(0, |n| self.eval_count(n, ctx))
+                    })
+                });
             }
             CountExpr::ItsSymbols(colors) => self
                 .objects

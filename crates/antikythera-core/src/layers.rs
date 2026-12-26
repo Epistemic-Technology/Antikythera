@@ -3228,9 +3228,17 @@ fn per_count(
         // "for each point of bushido it has": its abilities as layer 6
         // left them.
         CountExpr::ItsBushido => source.and_then(|s| work.index.get(&s)).map_or(0, |wi| {
+            let c = &work.chars[*wi];
+            let counts = &state.pool.get(c.def).counts;
+            // "Bushido X, where X is ..." (Fumiko the Lowblood): as it
+            // stands now.
             state
                 .pool
-                .bushido_points(work.chars[*wi].abilities.iter().copied()) as usize
+                .bushido_points(c.abilities.iter().copied(), |i| {
+                    counts.get(usize::from(i)).map_or(0, |n| {
+                        u32::try_from(per_count(work, source, controller, n)).unwrap_or(0)
+                    })
+                }) as usize
         }),
         CountExpr::ItsSymbols(colors) => source
             .and_then(|s| state.objects.get(s))
