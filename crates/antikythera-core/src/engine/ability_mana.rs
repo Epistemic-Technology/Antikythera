@@ -197,10 +197,11 @@ impl CouldLand {
 }
 
 /// How the mana one activation adds relates.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Default, Eq, PartialEq, Debug)]
 enum Tie {
     /// Each mana's kind is its own ("Add {B}{R}", "Add one mana of any
     /// color").
+    #[default]
     Free,
     /// "Two mana of any one color": all the same color.
     Same,
@@ -353,6 +354,9 @@ impl GameState {
                 }
                 if let Some(m) = self.usable_mana_ability(p, id, *a, ab) {
                     let other_colors = self.devotion_colors(p, id, ab, &m);
+                    if self.mana_trigger_sources > 0 {
+                        self.one_kind_boosts(p, &m, &mut out);
+                    }
                     out.push(m);
                     out.extend(other_colors);
                 }
@@ -441,6 +445,39 @@ impl GameState {
         out
     }
 
+    /// `m`, one mana of a choice of kinds that nothing `boost_outs` foresees
+    /// is added to, as the same activation for each kind something is added
+    /// to: under Caged Sun naming green, Karplusan Forest tapped for {G}
+    /// makes {G}{G}. The planner activates only one of them, as they share a
+    /// {T}.
+    #[cold]
+    #[inline(never)]
+    fn one_kind_boosts(&self, p: PlayerId, m: &AbilityMana, out: &mut Vec<AbilityMana>) {
+        let [own] = m.out.as_slice() else {
+            return;
+        };
+        if !m.tap
+            || m.boosted
+            || own.n != 1
+            || own.kinds.is_power_of_two()
+            || !self.mana_boosted(m.id)
+        {
+            return;
+        }
+        for bit in (0..6).map(|k| 1 << k).filter(|bit| own.kinds & bit != 0) {
+            let one = Run { kinds: bit, ..*own };
+            let Some((extra, tie)) = self.boost_outs(p, m.id, &[one]) else {
+                continue;
+            };
+            let mut made = m.clone();
+            made.out = smallvec::smallvec![one];
+            made.out.extend(extra);
+            made.tie = tie;
+            made.boosted = true;
+            out.push(made);
+        }
+    }
+
     /// Plain sources (`mana_sources`) whose mana triggered mana abilities
     /// add to (CR 605.1b: Wild Growth's {G} as the land is tapped), as
     /// activations making both: the planner may then count a land as two
@@ -468,12 +505,12 @@ impl GameState {
                 n: 1,
                 snow: false,
             };
-            let Some((extra, tie)) = self.boost_outs(p, *id, &[own]) else {
-                continue;
-            };
+            let extra = self.boost_outs(p, *id, &[own]);
+            let foreseen = extra.is_some();
+            let (extra, tie) = extra.unwrap_or_default();
             let mut made: Outs = smallvec::smallvec![own];
             made.extend(extra);
-            out.push(AbilityMana {
+            let tap = AbilityMana {
                 id: *id,
                 ability: BOOSTED_TAP,
                 cost: ManaRequirement::default(),
@@ -491,11 +528,16 @@ impl GameState {
                 times: 1,
                 out: made,
                 tie,
-                boosted: true,
+                boosted: foreseen,
                 own: 1,
                 ask_from: None,
                 weight: 1,
-            });
+            };
+            if foreseen {
+                out.push(tap);
+            } else {
+                self.one_kind_boosts(p, &tap, out);
+            }
         }
     }
 
@@ -933,12 +975,14 @@ impl GameState {
         }
         for b in triggers {
             // "Whenever you tap a land for {C}": only if it makes that
-            // kind (a permanent that may make others isn't foreseen).
+            // kind, whatever else it makes (Gruul Turf's {R}{G} for green).
+            // One that may make others is planned as each of its kinds
+            // (`one_kind_boosts`).
             if let Some(need) = b.made {
                 if all & need == 0 {
                     continue;
                 }
-                if all != need {
+                if !own.iter().any(|r| r.kinds & !need == 0) {
                     return None;
                 }
             }
@@ -1807,7 +1851,13 @@ impl GameState {
     ) -> Option<AbilityPlan> {
         let mut boosted = Vec::new();
         self.boosted_taps(p, Barred::default(), &mut boosted);
-        boosted.retain(|a| plan.iter().any(|(id, _)| *id == a.id));
+        // One whose extra mana depends on the kind it is tapped for is
+        // listed once for each (`one_kind_boosts`): counted as one mana.
+        let ids: SmallVec<[ObjId; 8]> = boosted.iter().map(|a| a.id).collect();
+        boosted.retain(|a| {
+            plan.iter().any(|(id, _)| *id == a.id)
+                && ids.iter().filter(|i| **i == a.id).count() == 1
+        });
         if boosted.is_empty() {
             return None;
         }

@@ -76,3 +76,64 @@ scenario "Mana Reflection makes no two colors of one land" {
   run_to turn 1 begin_combat
   assert battlefield A contains "Burning-Tree Emissary"
 }
+
+scenario "Caged Sun naming green: Gruul Turf makes {R}{G}{G}" {
+  # CR 605.4a: the triggered mana ability adds {G} as the land is tapped.
+  battlefield A: 6 "Wastes", "Gruul Turf"
+  hand A: "Caged Sun", "Centaur Courser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Centaur Courser"
+  assert pt "Centaur Courser" 4 4
+}
+
+scenario "Caged Sun naming green: a painland tapped for green makes two" {
+  battlefield A: 6 "Wastes", "Karplusan Forest"
+  hand A: "Caged Sun", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 19
+}
+
+scenario "Caged Sun naming green: a painland tapped for red makes one" {
+  battlefield A: 6 "Wastes", "Karplusan Forest"
+  hand A: "Caged Sun", "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Caged Sun naming green: a dual land tapped for green makes two" {
+  battlefield A: 6 "Wastes", "Taiga"
+  hand A: "Caged Sun", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Caged Sun"
+  turn 1 A: choose green
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Forsaken Monument: a painland tapped for {C} makes two" {
+  battlefield A: "Forsaken Monument", "Karplusan Forest"
+  hand A: "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mind Stone"
+  assert life A 22
+}
