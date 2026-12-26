@@ -1,0 +1,131 @@
+# "You may cast spells from among cards exiled with this": a split card as
+# either half (CR 709.3), not fused (CR 702.102a) nor its aftermath half (CR
+# 702.127a), an Adventure or Omen card as either spell (CR 715.3, 720.3a), a
+# modal double-faced card as either face (CR 712.11b).
+
+scenario "Rona and Grind // Dust: only Grind from exile" {
+  # "If another effect allows you to cast a split card with aftermath from any zone other
+  # than a graveyard, you can't cast the half with aftermath."
+  battlefield A: "Rona, Disciple of Gix", 4 "Plains", 6 "Swamp"
+  battlefield B: "Hill Giant" with 1 -1/-1
+  library A: "Grind // Dust", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Disciple of Gix"
+  turn 3 A: check cannot_cast "Dust"
+  turn 3 A: cast "Grind" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert counters "Hill Giant" -1/-1 2
+  assert graveyard A contains "Grind // Dust"
+}
+
+scenario "Rona and Ready // Willing: one half only from exile" {
+  # "If you're casting a split card with fuse from any zone other than your hand, you can't
+  # cast both halves."
+  battlefield A: "Rona, Disciple of Gix", 4 "Plains", 2 "Swamp", 2 "Forest"
+  library A: "Ready // Willing", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Disciple of Gix"
+  turn 3 A: check cannot_cast "Ready // Willing"
+  turn 3 A: cast "Willing"
+  turn 3 A: wait
+  turn 3 A: check has "Rona, Disciple of Gix" deathtouch
+  turn 3 A: check has not "Rona, Disciple of Gix" indestructible
+  run_to turn 3 postcombat_main
+}
+
+scenario "Rona: a plain split card's second half from exile" {
+  battlefield A: "Rona, Disciple of Gix", 6 "Island"
+  battlefield B: "Hill Giant"
+  library A: "Fire // Ice", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Disciple of Gix"
+  turn 3 A: cast "Ice" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped "Hill Giant"
+}
+
+scenario "Rona: an Adventure from exile, then the creature" {
+  battlefield A: "Rona, Disciple of Gix", 4 "Swamp"
+  library A: "Foulmire Knight // Profane Insight", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Disciple of Gix"
+  turn 3 A: cast "Profane Insight"
+  turn 3 A: wait
+  turn 3 A: cast "Foulmire Knight"
+  run_to turn 3 postcombat_main
+  assert life A 19
+  assert battlefield A contains "Foulmire Knight"
+}
+
+scenario "Rona: an Omen from exile" {
+  battlefield A: "Rona, Disciple of Gix", 4 "Island"
+  library A: "Marang River Regent // Coil and Catch", 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Disciple of Gix"
+  turn 3 A: cast "Coil and Catch"
+  run_to turn 3 postcombat_main
+  # The draw step's card, three drawn, one discarded.
+  assert hand A count 3
+}
+
+scenario "Rona: a modal double-faced card's back spell" {
+  battlefield A: "Rona, Disciple of Gix", "Forest", "Island", "Swamp", "Mountain", "Plains"
+  library A: "Esika, God of the Tree // The Prismatic Bridge", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Disciple of Gix"
+  turn 3 A: cast "The Prismatic Bridge"
+  run_to turn 3 end
+  assert battlefield A contains "The Prismatic Bridge"
+}
+
+scenario "Rona: a land face isn't a spell" {
+  battlefield A: "Rona, Disciple of Gix", 6 "Mountain"
+  library A: "Akoum Warrior // Akoum Teeth", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rona, Disciple of Gix"
+  turn 3 A: check cannot_play "Akoum Teeth"
+  turn 3 A: cast "Akoum Warrior"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Akoum Warrior"
+}
+
+scenario "Nightveil Specter: a half, and a land face, of another player's cards" {
+  battlefield A: "Nightveil Specter", "Mountain"
+  library B: "Assault // Battery", "Plains", "Akoum Warrior // Akoum Teeth"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Nightveil Specter"
+  turn 1 postcombat_main A: cast "Assault" targeting player B
+  turn 3 A: attack "Nightveil Specter"
+  turn 3 postcombat_main A: play "Akoum Teeth"
+  run_to turn 3 end
+  assert life B 14
+  assert battlefield A contains "Akoum Teeth"
+}
+
+scenario "Valgavoth, Terror Eater: a half for life equal to its own mana value" {
+  battlefield A: "Valgavoth, Terror Eater"
+  battlefield B: "Mountain"
+  hand B: "Assault // Battery"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Assault" targeting player A
+  turn 3 A: cast "Battery"
+  run_to turn 3 postcombat_main
+  # Assault dealt 2; Battery costs 4 life.
+  assert life A 14
+  assert battlefield A contains "Elephant"
+}
+
+scenario "Maralen, Fae Ascendant: one half within the mana value, once each turn" {
+  battlefield A: 2 "Swamp", 2 "Forest", "Island"
+  library B: 2 "Assault // Battery"
+  hand A: "Maralen, Fae Ascendant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Maralen, Fae Ascendant"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Battery"
+  turn 1 A: cast "Assault" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Assault"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

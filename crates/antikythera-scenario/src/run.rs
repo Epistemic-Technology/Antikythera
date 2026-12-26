@@ -3278,7 +3278,8 @@ impl Runner {
                             // `can_play`: a land face only.
                             if verbs[0] != "activate"
                                 && let Choice::CastFace { card, face }
-                                | Choice::CastFaceAlt { card, face } = c
+                                | Choice::CastFaceAlt { card, face }
+                                | Choice::CastFaceFree { card, face } = c
                             {
                                 let st = self.state();
                                 let def = st.pool.get(st.objects[*card].def);
@@ -3496,6 +3497,14 @@ impl Runner {
                         } else {
                             Choice::CastPermitted(id)
                         }
+                    } else if *free
+                        && !*alternative
+                        && let Some(Choice::CastFace { card, face }) =
+                            self.face_in_hand(whose, name)
+                    {
+                        // A half, both fused, or an Adventure, by its own
+                        // name.
+                        Choice::CastFaceFree { card, face }
                     } else if *free {
                         // "... from your hand or the top of your library"
                         // (One with the Multiverse); or an exiled card
@@ -3652,6 +3661,9 @@ impl Runner {
                             Err(e) => match self
                                 .offered_graveyard_face(d, name)
                                 .or_else(|| self.prepared_face(whose, name))
+                                // Another player's exiled card, by a
+                                // permission (Valgavoth, Terror Eater).
+                                .or_else(|| self.offered_face(d, name))
                             {
                                 Some(c) => c,
                                 None => Choice::Cast(
@@ -3677,6 +3689,7 @@ impl Runner {
             | Choice::Cast(id)
             | Choice::CastFace { card: id, .. }
             | Choice::CastFaceAlt { card: id, .. }
+            | Choice::CastFaceFree { card: id, .. }
             | Choice::CastFaceDown(id)
             | Choice::CastEvoke(id)
             | Choice::CastDash(id)
@@ -3705,6 +3718,7 @@ impl Runner {
             let face_alt = match option {
                 Choice::CastFace { card, face } if any_cost => {
                     index_of(d, &Choice::CastFaceAlt { card, face })
+                        .or_else(|| index_of(d, &Choice::CastFaceFree { card, face }))
                 }
                 _ => None,
             };
@@ -4068,6 +4082,15 @@ impl Runner {
         // `cast "Stomp"`: the named face of the card.
         if def.name != name
             && let Some(f) = def.faces.iter().find(|f| st.pool.get(**f).name == name)
+        {
+            def = st.pool.get(*f);
+        }
+        // `cast "Turn // Burn" targeting ...`: both halves fused, the face
+        // named as the whole card is (CR 702.102a).
+        if let Some(f) = def
+            .faces
+            .iter()
+            .find(|f| st.pool.get(**f).fused.is_some() && st.pool.get(**f).name == name)
         {
             def = st.pool.get(*f);
         }
@@ -6499,6 +6522,9 @@ impl Runner {
                     "cast face {face} of {} alternative",
                     self.describe_ids(&[*card])
                 )
+            }
+            Choice::CastFaceFree { card, face } => {
+                format!("cast face {face} of {} free", self.describe_ids(&[*card]))
             }
             Choice::CastFaceDown(id) => format!("cast {} face down", self.describe_ids(&[*id])),
             Choice::Unlock { .. } | Choice::IgnoreSearchBan(_) => c.describe(self.state()),

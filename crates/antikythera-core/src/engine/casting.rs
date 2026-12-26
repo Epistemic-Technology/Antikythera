@@ -80,6 +80,11 @@ impl GameState {
                     }
                 }
             }
+            // "You may cast spells from your hand without paying their
+            // mana costs." (Omniscience): the card's other faces.
+            if free_from_hand && !def.faces.is_empty() {
+                self.free_face_options(p, *id, sorcery_timing, &mut options);
+            }
             // CR 712.11b, 712.12: a modal double-faced card's back face is
             // played or cast instead.
             if def.layout == Layout::ModalDfc
@@ -583,61 +588,73 @@ impl GameState {
         // lets its controller play them ("You may cast spells from among
         // cards exiled with this creature").
         if !self.linked_exiles.is_empty() || self.counter_play_sources > 0 {
-            for (card, land_ok, spell_ok, flash) in self.exiled_permissions(p) {
-                let def = self.pool.get(self.objects[card].def);
-                if land_ok && sorcery_timing && self.may_play_another_land(p) {
+            for perm in self.exiled_permissions(p) {
+                let card = perm.card;
+                if perm.land && sorcery_timing && self.may_play_another_land(p) {
                     self.land_plays_of(card, &mut options);
                 }
-                if def.is_land() {
+                if perm.faces.is_empty() {
                     continue;
                 }
-                if spell_ok && !options.contains(&Choice::Cast(card)) {
-                    // "If you cast a spell this way, pay life equal to its
-                    // mana value rather than pay its mana cost." (CR 118.9,
-                    // 119.4: with that much life).
-                    let more = self.linked_permission(p, card);
-                    // "... by removing three counters from among creatures
-                    // you control" (CR 601.2b): payable only with them.
-                    let counters_ok = more.remove == 0
-                        || self
-                            .counters_among(
-                                p,
-                                &crate::card::ObjFilter::creatures().who(crate::card::Who::You),
-                                CounterKind::Any,
-                                u32::from(more.remove),
-                                card,
-                            )
-                            .is_some();
-                    let ok = counters_ok
-                        && if more.free {
-                            // "... without paying its mana cost" (CR 118.9).
-                            self.timing_ok(p, def, card, sorcery_timing || flash)
-                                && self.exile_castable(p, card, AltCast::Free)
-                        } else if more.life {
-                            let mv = def.mana_cost.mana_value();
-                            self.timing_ok(p, def, card, sorcery_timing || flash)
-                                && self.payable_cost_life(p)
-                                    >= i32::try_from(mv).unwrap_or(i32::MAX)
-                                && self.exile_castable(p, card, AltCast::PayLife)
-                        } else {
-                            self.castable(
-                                p,
-                                def,
-                                card,
-                                sorcery_timing || flash,
-                                &sources,
-                                &changers,
-                            )
-                        };
-                    if ok {
-                        options.push(Choice::Cast(card));
+                let main = self.objects[card].def;
+                let timing = sorcery_timing || perm.flash;
+                // "... by removing three counters from among creatures
+                // you control" (CR 601.2b): payable only with them.
+                let more = self.linked_permission(p, card);
+                let counters_ok = more.remove == 0
+                    || self
+                        .counters_among(
+                            p,
+                            &crate::card::ObjFilter::creatures().who(crate::card::Who::You),
+                            CounterKind::Any,
+                            u32::from(more.remove),
+                            card,
+                        )
+                        .is_some();
+                if !counters_ok {
+                    continue;
+                }
+                // CR 709.3, 712.11b, 715.3, 720.3a: as the card itself, or
+                // as another face that is a spell of its own.
+                for face in perm.faces {
+                    let choice = if face == main {
+                        Choice::Cast(card)
+                    } else {
+                        let faces = &self.pool.get(main).faces;
+                        let i = faces.iter().position(|f| *f == face).unwrap_or(0);
+                        Choice::CastFace {
+                            card,
+                            face: u8::try_from(i).unwrap_or(0),
+                        }
+                    };
+                    if options.contains(&choice) {
+                        continue;
                     }
-                    if !more.free && !more.life && counters_ok {
+                    let d = self.pool.get(face);
+                    // "... without paying its mana cost"; "If you cast a
+                    // spell this way, pay life equal to its mana value
+                    // rather than pay its mana cost." (CR 118.9, 119.4:
+                    // with that much life).
+                    let alt = more.alternative();
+                    let ok = if alt != AltCast::None {
+                        self.timing_ok(p, d, card, timing)
+                            && self.exile_castable_as(p, card, alt, face)
+                    } else if face == main {
+                        self.castable(p, d, card, timing, &sources, &changers)
+                    } else {
+                        self.as_face(card, face, || {
+                            self.castable(p, d, card, timing, &sources, &changers)
+                        })
+                    };
+                    if ok {
+                        options.push(choice);
+                    }
+                    if face == main && alt == AltCast::None {
                         self.own_way_options(
                             p,
                             card,
                             false,
-                            sorcery_timing || flash,
+                            timing,
                             &sources,
                             &changers,
                             &mut options,
@@ -803,12 +820,17 @@ impl GameState {
         // "Once during each of your turns, you may cast a spell from your
         // hand or the top of your library without paying its mana cost."
         // (One with the Multiverse), with the usual timing.
-        if free_from_hand
-            && let Some(&top) = ps.library.last()
-            && !self.pool.get(self.objects[top].def).is_land()
-            && self.timing_ok(p, self.pool.get(self.objects[top].def), top, sorcery_timing)
-        {
-            self.free_cast_options(p, top, &mut options);
+        if free_from_hand && let Some(&top) = ps.library.last() {
+            let def = self.pool.get(self.objects[top].def);
+            if !def.faces.is_empty() {
+                self.free_face_options(p, top, sorcery_timing, &mut options);
+            }
+            if !def.is_land()
+                && def.layout != Layout::Split
+                && self.timing_ok(p, def, top, sorcery_timing)
+            {
+                self.free_cast_options(p, top, &mut options);
+            }
         }
         // CR 702.34a: a card given flashback ("The flashback cost is
         // equal to its mana cost"), with its usual timing.
@@ -1964,20 +1986,6 @@ impl GameState {
                 let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
                 self.graveyard_count(&players, f.as_deref(), you)
             }
-            CountExpr::SourcePower => {
-                return self
-                    .characteristics_or_lki(ctx.source)
-                    .map_or(0, |c| u32::try_from(c.power().max(0)).unwrap_or(0));
-            }
-            CountExpr::TargetStat { n, toughness } => {
-                return match ctx.targets.get(*n) {
-                    Some(Target::Object(id)) => self.characteristics_or_lki(*id).map_or(0, |c| {
-                        let v = if *toughness { c.toughness() } else { c.power() };
-                        u32::try_from(v.max(0)).unwrap_or(0)
-                    }),
-                    _ => 0,
-                };
-            }
             CountExpr::TargetLoyalty(n) => {
                 use crate::card::CounterKind;
                 let Some(Target::Object(id)) = ctx.targets.get(*n) else {
@@ -2561,11 +2569,6 @@ impl GameState {
                 };
                 return u32::try_from(n).unwrap_or(u32::MAX);
             }
-            CountExpr::SourceToughness => {
-                return self
-                    .characteristics_or_lki(ctx.source)
-                    .map_or(0, |c| u32::try_from(c.toughness().max(0)).unwrap_or(0));
-            }
             CountExpr::ColorsAmongPermanents => {
                 let mut seen = crate::mana::ColorSet::default();
                 for id in self.permanents_of(you) {
@@ -2747,10 +2750,13 @@ impl GameState {
                     .unwrap_or(0);
                 return u32::try_from(best.max(0)).unwrap_or(0);
             }
-            CountExpr::Sum(a, b) => {
-                return self
-                    .eval_count(a, ctx)
-                    .saturating_add(self.eval_count(b, ctx));
+            // CR 107.1b: a negative power or toughness counts as it is, and
+            // only the total can't be below 0 (Phthisis's ruling).
+            CountExpr::Sum(..)
+            | CountExpr::SourcePower
+            | CountExpr::SourceToughness
+            | CountExpr::TargetStat { .. } => {
+                return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
             }
             CountExpr::Happened(c) => return self.turn_count(c, you, ctx.source),
             // CR 608.2h: once the source has left the battlefield, the
@@ -2999,9 +3005,7 @@ impl GameState {
                 if self.count_undetermined(a, ctx) || self.count_undetermined(b, ctx) {
                     return 0;
                 }
-                return self
-                    .eval_count(a, ctx)
-                    .saturating_sub(self.eval_count(b, ctx));
+                return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
             }
             CountExpr::Const(n) => return *n,
             CountExpr::HighestLife => {
@@ -3125,11 +3129,49 @@ impl GameState {
         u32::try_from(self.signed_stat(id, stat).max(0)).unwrap_or(u32::MAX)
     }
 
+    /// `eval_count` as a term of a sum or difference: one object's power or
+    /// toughness is negative where it is (CR 107.1b).
+    fn signed_count(&self, expr: &crate::card::CountExpr, ctx: &EffectCtx) -> i64 {
+        use crate::card::{CountExpr, Stat};
+        let of = |id: Option<ObjId>, stat| id.map_or(0, |id| self.signed_stat(id, stat));
+        match expr {
+            CountExpr::Sum(a, b) => self.signed_count(a, ctx) + self.signed_count(b, ctx),
+            CountExpr::Minus(a, b) => self.signed_count(a, ctx) - self.signed_count(b, ctx),
+            CountExpr::SourcePower => self.signed_stat(ctx.source, Stat::Power),
+            CountExpr::SourceToughness => self.signed_stat(ctx.source, Stat::Toughness),
+            CountExpr::TargetStat { n, toughness } => match ctx.targets.get(*n) {
+                Some(Target::Object(id)) if *toughness => self.signed_stat(*id, Stat::Toughness),
+                Some(Target::Object(id)) => self.signed_stat(*id, Stat::Power),
+                _ => 0,
+            },
+            CountExpr::TriggerStat(stat) => of(ctx.trigger_obj, *stat),
+            CountExpr::CreatedStat(stat) => of(ctx.created.or(ctx.trigger_obj), *stat),
+            CountExpr::CardStat(stat) => of(ctx.created, *stat),
+            CountExpr::AttachedStat(stat) => of(self.attached_or_was(ctx.source), *stat),
+            _ => i64::from(self.eval_count(expr, ctx)),
+        }
+    }
+
+    /// Whether `id` is a noncreature permanent, or was as it last existed:
+    /// it has no power or toughness, whatever is printed on it (CR 208.3).
+    /// A noncreature card or spell elsewhere has the printed ones.
+    fn permanent_without_pt(&self, id: ObjId, c: &crate::state::Characteristics) -> bool {
+        !c.is_creature()
+            && self
+                .objects
+                .get(id)
+                .or_else(|| self.lki.get(&id).map(|l| &l.object))
+                .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
+    }
+
     /// `stat_value`, a negative power or toughness as it is.
     fn signed_stat(&self, id: ObjId, stat: crate::card::Stat) -> i64 {
         use crate::card::Stat;
         match stat {
             Stat::Power | Stat::Toughness => self.characteristics_or_lki(id).map_or(0, |c| {
+                if self.permanent_without_pt(id, &c) {
+                    return 0;
+                }
                 i64::from(if stat == Stat::Power {
                     c.power()
                 } else {
@@ -6433,9 +6475,11 @@ impl GameState {
     /// printed on its front, as its Adventure or Omen (CR 715.3, 720.3a),
     /// as a modal double-faced card's back that isn't a land (CR 712.11b),
     /// or, a split card, as either half (CR 709.3; never the whole card,
-    /// and not an aftermath half, which is cast only from a graveyard).
+    /// and not an aftermath half, which is cast only from a graveyard),
+    /// and from a hand as both halves fused (CR 702.102a).
     pub(super) fn effect_cast_faces(&self, card: ObjId) -> SmallVec<[crate::card::CardRef; 3]> {
         let main = self.objects[card].def;
+        let in_hand = self.objects[card].zone == Zone::Hand;
         let d = self.pool.get(main);
         let mut out = SmallVec::new();
         if d.layout != Layout::Split || d.faces.is_empty() {
@@ -6443,7 +6487,7 @@ impl GameState {
         }
         if matches!(d.layout, Layout::Adventure | Layout::Omen | Layout::Split) {
             for (i, f) in d.faces.iter().enumerate() {
-                if (d.layout == Layout::Split && i >= 2)
+                if (d.layout == Layout::Split && i >= 2 && !in_hand)
                     || self.pool.get(*f).keywords.contains(Keyword::Aftermath)
                 {
                     continue;
@@ -9539,7 +9583,14 @@ impl GameState {
         self.helped = (Keyword::helps_pay(self.spell_keywords(caster, def, spell).0)
             || Self::bend_cap(def, self.objects[spell].cast, x, self.objects[spell].alt) > 0)
             .then(crate::mana::ManaPool::default);
-        if def.spent.record || self.spent_watchers > 0 {
+        // "The next time one or more creatures ... enter this turn, they
+        // enter as copies of the chosen creature." (Mystic Reflection): of
+        // one that may ask about the mana spent (Verazol).
+        let as_chosen = self
+            .replacements
+            .iter()
+            .any(|r| r.ability.replacement == crate::card::Replacement::EnterAsCopyOfChosen);
+        if def.spent.record || self.spent_watchers > 0 || as_chosen {
             let want = if self.spent_watchers > 0 {
                 self.watched_spent_use(caster, spell, def.spent)
             } else {

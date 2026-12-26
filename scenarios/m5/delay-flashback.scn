@@ -1,0 +1,30 @@
+# Delay's ruling: a spell cast with flashback is exiled by Delay's effect,
+# not by flashback, with its time counters and suspend.
+
+scenario "Delay: a flashed-back spell gets its time counters" {
+  battlefield A: 2 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Delay"
+  graveyard B: "Firebolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Firebolt" from graveyard targeting player A
+  turn 2 A: cast "Delay" targeting "Firebolt"
+  run_to turn 3 precombat_main
+  assert counters "Firebolt" time 3
+  turn 8 upkeep B: cast "Firebolt" targeting player A
+  run_to turn 8 precombat_main
+  assert life A 18
+  assert graveyard B contains "Firebolt"
+}
+
+scenario "Delay: an aftermath spell gets its time counters" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Plains"
+  hand A: "Delay"
+  graveyard B: "Appeal // Authority"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Authority" from graveyard targeting none
+  turn 2 A: cast "Delay" targeting "Authority"
+  run_to turn 3 precombat_main
+  assert counters "Appeal // Authority" time 3
+}
