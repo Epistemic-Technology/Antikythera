@@ -1273,13 +1273,19 @@ scenario "Sanctum Prelate: on 0, a suspended Ancestral Vision can't be cast and 
   battlefield A: 3 "Plains"
   hand A: "Sanctum Prelate"
   battlefield B: "Island"
-  hand B: "Ancestral Vision"
-  start turn 1 A precombat_main
-  turn 1 A: cast "Sanctum Prelate"
-  turn 1 A: choose "0"
-  turn 2 B: suspend "Ancestral Vision"
+  hand B: 2 "Ancestral Vision"
+  start turn 2 B precombat_main
+  turn 2 precombat_main B: suspend "Ancestral Vision"
+  turn 3 A: cast "Sanctum Prelate"
+  turn 3 A: choose "0"
+  # Ruling: "A player who can't cast a spell can't suspend a card." (CR 702.62c)
+  illegal turn 4 precombat_main B: suspend "Ancestral Vision"
+  run_to turn 9 postcombat_main
+  assert counters "Ancestral Vision" time 1
   run_to turn 10 precombat_main
-  assert exile B contains "Ancestral Vision"
+  assert exile B contains 1 "Ancestral Vision"
+  assert counters "Ancestral Vision" time 0
+  assert hand B contains "Ancestral Vision"
 }
 
 # From the graveyard too: flashback is casting (CR 702.34a), and Lava Dart is mana value 1.

@@ -737,6 +737,19 @@ pub struct ManaPool {
 }
 
 impl ManaPool {
+    /// The most mana of one kind a pool counts: far past any use, and six
+    /// kinds of it still add up in a `u32`.
+    const MOST: u32 = u32::MAX / 8;
+
+    /// Add `n` mana of one kind (`add`).
+    pub fn add_n(&mut self, mana: Mana, n: u32) {
+        let have = match mana {
+            Mana::Colored(c) => &mut self.colored[c as usize],
+            Mana::Colorless | Mana::Any | Mana::Chosen => &mut self.colorless,
+        };
+        *have = have.saturating_add(n).min(Self::MOST);
+    }
+
     pub fn add(&mut self, mana: Mana) {
         match mana {
             Mana::Colored(c) => self.colored[c as usize] += 1,

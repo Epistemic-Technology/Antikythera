@@ -1,0 +1,101 @@
+# CR 701.44c, 701.50b: a permanent that has left the battlefield as an effect
+# has it explore or connive does so as it last existed there, for its last
+# controller; there is nothing to put a counter on.
+
+scenario "Jadelight Spelunker: killed with the trigger on the stack, it still explores" {
+  # Ruling: "that creature has left the battlefield, the creature still explores. ... you won't put a +1/+1 counter on
+  # anything, but you may put the revealed card into your graveyard. Effects that trigger "whenever a creature explores"
+  # trigger as appropriate."
+  battlefield A: 3 "Forest", "Wildgrowth Walker"
+  battlefield B: "Mountain"
+  hand A: "Jadelight Spelunker"
+  hand B: "Shock"
+  library A: "Forest", "Hill Giant", "Island"
+  turn 1 A: cast "Jadelight Spelunker" x 2
+  turn 1 B: cast "Shock" targeting "Jadelight Spelunker" in response to trigger "Jadelight Spelunker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Jadelight Spelunker"
+  assert hand A contains "Forest"
+  assert graveyard A contains "Hill Giant"
+  assert counters "Wildgrowth Walker" +1/+1 2
+  assert life A 26
+}
+
+scenario "Path of Discovery: a creature killed in response still explores" {
+  battlefield A: 2 "Forest", "Path of Discovery", "Wildgrowth Walker"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  library A: "Forest", "Hill Giant", "Island"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Path of Discovery"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+  # "Effects that trigger 'whenever a creature you control explores' trigger if appropriate."
+  assert counters "Wildgrowth Walker" +1/+1 1
+}
+
+scenario "Path of Discovery: a nonland card revealed for a dead creature gives no counter" {
+  battlefield A: 2 "Forest", "Path of Discovery"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Path of Discovery"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A count 3
+}
+
+scenario "Path of Discovery: a creature still there gets the counter" {
+  battlefield A: 2 "Forest", "Path of Discovery"
+  hand A: "Grizzly Bears"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Captain Kathryn Janeway: a creature killed in response still explores" {
+  battlefield A: 2 "Forest", "Captain Kathryn Janeway"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  library A: "Forest", "Hill Giant", "Island"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Captain Kathryn Janeway"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+}
+
+scenario "Swordsman, Sharp Scoundrel: the attacker killed in response still connives" {
+  battlefield A: "Swordsman, Sharp Scoundrel", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: "Forest", "Hill Giant", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_attackers B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A count 2
+  assert library A count 2
+}
+
+scenario "Psychic Pickpocket: killed in response it still connives" {
+  # Ruling: "that creature has left the battlefield, the creature still connives."
+  battlefield A: 5 "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Psychic Pickpocket"
+  hand B: "Murder"
+  library A: "Forest", "Hill Giant", "Island"
+  turn 1 A: cast "Psychic Pickpocket"
+  turn 1 B: cast "Murder" targeting "Psychic Pickpocket" in response to trigger "Psychic Pickpocket"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Psychic Pickpocket"
+  assert library A count 2
+}

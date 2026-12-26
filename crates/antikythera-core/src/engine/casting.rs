@@ -840,7 +840,48 @@ impl GameState {
             if o.zone != Zone::Graveyard || o.owner != p || def.is_land() {
                 continue;
             }
-            if !options.contains(&Choice::Cast(*id))
+            // CR 715.3, 709.3, 712.11: the permission is to cast the card,
+            // so also as its Adventure, a half, or its back face: only that
+            // face's characteristics say whether it can be cast (715.3a).
+            if matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split) {
+                for (i, f) in def.faces.iter().enumerate() {
+                    let face = self.pool.get(*f);
+                    let way = Choice::CastFace {
+                        card: *id,
+                        face: u8::try_from(i).unwrap_or(0),
+                    };
+                    // An aftermath half has its own way (CR 702.127a);
+                    // fused halves only from a hand (CR 702.102a).
+                    if face.keywords.contains(Keyword::Aftermath)
+                        || (def.layout == Layout::Split && i >= 2)
+                        || options.contains(&way)
+                    {
+                        continue;
+                    }
+                    if self.as_face(*id, *f, || {
+                        self.castable(p, face, *id, sorcery_timing, &sources, &changers)
+                    }) {
+                        options.push(way);
+                    }
+                }
+            }
+            if def.layout == Layout::ModalDfc
+                && let Some(&back) = def.faces.first()
+                && !self.pool.get(back).is_land()
+                && !options.contains(&Choice::CastFace { card: *id, face: 0 })
+            {
+                self.back_face_option(
+                    p,
+                    *id,
+                    back,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    &mut options,
+                );
+            }
+            if def.layout != Layout::Split
+                && !options.contains(&Choice::Cast(*id))
                 && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
             {
                 options.push(Choice::Cast(*id));
@@ -7622,6 +7663,17 @@ impl GameState {
             source: ability.map(|(source, _)| source),
             leaving: leaving.as_slice(),
         };
+        // Mana for "spells with mana value 4 or greater" pays only for an X
+        // that makes it so great (CR 202.3e, 601.2b): the sources for each
+        // X, the last for any greater one too.
+        let by_x: Vec<Sources> = match ability {
+            None if !self.additional_of(spell).waterbend => {
+                self.at_each_x(spell, caster, |s, _| {
+                    s.without_leaving(&s.spell_sources(spell), leaving.as_slice())
+                })
+            }
+            _ => Vec::new(),
+        };
         let pool = self.player(caster).mana_pool;
         // "X target creatures": X can't exceed the creatures there are to
         // target (CR 601.2c).
@@ -7907,6 +7959,7 @@ impl GameState {
             _ => None,
         };
         let pays_at = |x: u32| {
+            let sources = by_x.get(x as usize).or(by_x.last()).unwrap_or(&sources);
             let mut req = match ability {
                 Some((source, a)) => self.activation_mana_x(source, a, x, caster),
                 None => self.spell_requirements(spell, x),
@@ -7921,7 +7974,7 @@ impl GameState {
                         &crate::card::ObjFilter::creatures(),
                         spell,
                         &req,
-                        &sources,
+                        sources,
                         Spend::Spell(printed, spell),
                     )
                     .is_empty();
@@ -7948,17 +8001,17 @@ impl GameState {
             {
                 let (src, skip) = ability.map_or((spell, false), |(s, a)| (s, a.cost.tap));
                 let pays = |picks: &SmallVec<[ObjId; 4]>| match ability {
-                    Some((s, a)) => self.tap_cost_pays(caster, a, s, &sources, &req, picks),
+                    Some((s, a)) => self.tap_cost_pays(caster, a, s, sources, &req, picks),
                     None => {
-                        self.payable_tapping(caster, &without(&sources, picks), &req, None, picks)
+                        self.payable_tapping(caster, &without(sources, picks), &req, None, picks)
                     }
                 };
                 return self
-                    .tap_picks_where(caster, f, src, skip, x as usize, None, &sources, pays)
+                    .tap_picks_where(caster, f, src, skip, x as usize, None, sources, pays)
                     .is_some_and(|picks| picks.len() == x as usize && pays(&picks));
             }
             let life = self.player(caster).life;
-            self.payable_barred(caster, &sources, &pool, &req, life, barred)
+            self.payable_barred(caster, sources, &pool, &req, life, barred)
         };
         let mut blocked = false;
         // A cost that a greater X makes cheaper ("costs {1} less for each
@@ -7976,7 +8029,8 @@ impl GameState {
                     return false;
                 }
                 let ok = pays_at(*x);
-                if !ok && !reduces {
+                // A greater X may let more mana pay (`by_x`).
+                if !ok && !reduces && *x as usize + 1 >= by_x.len() {
                     blocked = true;
                 }
                 ok
@@ -8930,15 +8984,13 @@ impl GameState {
             self.resolve_top();
             if treasure {
                 let now = self.player(controller).mana_pool;
-                let mut made: SmallVec<[crate::mana::Mana; 4]> = SmallVec::new();
+                let mut made: SmallVec<[(crate::mana::Mana, u32); 6]> = SmallVec::new();
                 for (c, color) in Color::ALL.into_iter().enumerate() {
-                    for _ in had.colored[c]..now.colored[c] {
-                        made.push(crate::mana::Mana::Colored(color));
-                    }
+                    let n = now.colored[c].saturating_sub(had.colored[c]);
+                    made.push((crate::mana::Mana::Colored(color), n));
                 }
-                for _ in had.colorless..now.colorless {
-                    made.push(crate::mana::Mana::Colorless);
-                }
+                let n = now.colorless.saturating_sub(had.colorless);
+                made.push((crate::mana::Mana::Colorless, n));
                 self.mark_treasure_mana(controller, &made);
             }
             // CR 605.4a: mana abilities it triggered by tapping its source
@@ -12505,6 +12557,12 @@ impl GameState {
                     }
                 }
             }
+            // CR 608.2b: "If part of the effect requires information about
+            // an illegal target, it fails to determine any such
+            // information." One that was legal as the resolution began
+            // still has its controller once the resolution has moved it.
+            Recipient::ControllerOf(i) | Recipient::OwnerOf(i)
+                if ctx.legal.get(i) == Some(&false) => {}
             Recipient::ControllerOf(i) | Recipient::OwnerOf(i) => {
                 // "that player or that permanent's controller" (Chain
                 // Lightning): a player target is that player.

@@ -257,8 +257,8 @@ scenario "G06 Fugitive Codebreaker: under Dress Down it can't be turned face up"
   start turn 1 A precombat_main
   turn 1 A: cast "Fugitive Codebreaker" face_down
   turn 1 A: wait
-  illegal turn 1 A: unmorph "Fugitive Codebreaker"
-  run_to turn 1 postcombat_main
+  illegal turn 1 postcombat_main A: unmorph "Fugitive Codebreaker"
+  run_to turn 1 end
   assert battlefield A contains "face-down creature"
 }
 # A face-down permanent that leaves is revealed; countered, the card goes to the graveyard.

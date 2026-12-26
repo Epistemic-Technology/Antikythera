@@ -1,0 +1,49 @@
+# "Creature cards in your graveyard gain 'You may cast this card from your
+# graveyard' until end of turn.": the permission is to cast the card, not a
+# creature spell, so its Adventure too (CR 715.3); as the Adventure only the
+# alternative characteristics say whether it can be cast (CR 715.3a).
+
+scenario "Case of the Uneaten Feast: an adventurer card may be cast as its Adventure" {
+  battlefield A: "Case of the Uneaten Feast", 3 "Plains", 2 "Forest"
+  hand A: "Renewed Faith"
+  graveyard A: "Beanstalk Wurm"
+  turn 1 A: cast "Renewed Faith"
+  turn 3 A: activate "Case of the Uneaten Feast"
+  turn 3 A: wait
+  turn 3 A: cast "Plant Beans" from graveyard
+  run_to turn 3 postcombat_main
+  assert exile A contains "Beanstalk Wurm"
+}
+
+scenario "Case of the Uneaten Feast: or as the creature" {
+  battlefield A: "Case of the Uneaten Feast", 3 "Plains", 2 "Forest"
+  hand A: "Renewed Faith"
+  graveyard A: "Beanstalk Wurm"
+  turn 1 A: cast "Renewed Faith"
+  turn 3 A: activate "Case of the Uneaten Feast"
+  turn 3 A: wait
+  turn 3 A: cast "Beanstalk Wurm" from graveyard
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Beanstalk Wurm"
+}
+
+scenario "Case of the Uneaten Feast: before it is sacrificed, nothing may be cast from the graveyard" {
+  battlefield A: "Case of the Uneaten Feast", 3 "Plains", 2 "Forest"
+  graveyard A: "Beanstalk Wurm"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Plant Beans" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Beanstalk Wurm"
+}
+
+scenario "Muldrotha, the Gravetide: a permission for creature spells doesn't cover the Adventure" {
+  # "you may ... cast a permanent spell of each permanent type from your
+  # graveyard": the sorcery Plant Beans is no permanent spell (CR 715.3a).
+  battlefield A: "Muldrotha, the Gravetide", 5 "Forest"
+  graveyard A: "Beanstalk Wurm"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Plant Beans" from graveyard
+  turn 1 A: cast "Beanstalk Wurm" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Beanstalk Wurm"
+}
