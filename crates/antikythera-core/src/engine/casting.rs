@@ -5539,8 +5539,10 @@ impl GameState {
     }
 
     /// `grants_exist` for trigger detection: only grants that could give
-    /// a triggered ability (`DefFlags::grants_triggers`).
-    pub(super) fn trigger_grants_exist(&self) -> bool {
+    /// a triggered ability (`DefFlags::grants_triggers`), and a counter of a
+    /// triggered keyword. `GameState::emit` asks it before detection, too.
+    #[inline]
+    pub(crate) fn trigger_grants_exist(&self) -> bool {
         self.trigger_grant_sources > 0
             || self.eot_grants > 0
             || self.trigger_counters

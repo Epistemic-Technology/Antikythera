@@ -4094,9 +4094,7 @@ impl GameState {
                 || self.graveyard_trigger_cards > 0
                 || self.exile_works_cards > 0
                 || self.lookback.is_some()
-                || self.merged_leaving
-                || self.trigger_grant_sources > 0
-                || self.eot_grants > 0)
+                || self.trigger_grants_exist())
             || ((!self.delayed_triggers.is_empty() || self.suspended_count > 0)
                 && matches!(event, Event::StepBegin { .. }))
             // "Whenever a creature blocks this turn": a delayed trigger
