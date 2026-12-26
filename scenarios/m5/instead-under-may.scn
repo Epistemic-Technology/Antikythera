@@ -1,0 +1,40 @@
+# CR 608.2c: "put that card onto the battlefield tapped instead" changes the
+# one search's destination.
+
+scenario "Embermouth Sentinel: with a Dragon there is one search and one shuffle" {
+  battlefield A: 2 "Mountain", "Shivan Dragon"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Embermouth Sentinel"
+  library A: "Shock", "Forest", "Grizzly Bears", "Swamp"
+  turn 1 A: cast "Embermouth Sentinel"
+  turn 1 A: accept "Embermouth Sentinel"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Forest"
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "Embermouth Sentinel: declined, nothing is found though you control a Dragon" {
+  battlefield A: 2 "Mountain", "Shivan Dragon"
+  hand A: "Embermouth Sentinel"
+  library A: "Shock", "Forest", "Grizzly Bears"
+  turn 1 A: cast "Embermouth Sentinel"
+  turn 1 A: decline "Embermouth Sentinel"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Forest"
+  assert library A count 3
+}
+
+scenario "Embermouth Sentinel: without a Dragon the card goes on top" {
+  battlefield A: 2 "Mountain"
+  hand A: "Embermouth Sentinel"
+  library A: "Shock", "Forest", "Grizzly Bears"
+  turn 1 A: cast "Embermouth Sentinel"
+  turn 1 A: accept "Embermouth Sentinel"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Forest"
+  assert library A count 3
+  assert known A "Forest"
+  assert known B "Forest"
+}
