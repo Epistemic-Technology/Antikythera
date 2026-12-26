@@ -835,11 +835,12 @@ scenario "Z58 Honden of Infinite Rage: it can hit a planeswalker; the opponent's
 scenario "Z58 Honden of Infinite Rage: stolen, it triggers in its controller's upkeep and counts that player's Shrines" {
   battlefield A: "Confiscate" on "Honden of Infinite Rage"
   battlefield B: "Honden of Infinite Rage", "Honden of Cleansing Fire"
+  turn 1 upkeep A: trigger "Honden of Infinite Rage" targeting player B
   run_to turn 2 precombat_main
   assert life A 20
   turn 3 upkeep A: trigger "Honden of Infinite Rage" targeting player B
   run_to turn 3 precombat_main
-  assert life B 21
+  assert life B 20
 }
 
 # Identity Crisis

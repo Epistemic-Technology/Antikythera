@@ -1013,7 +1013,8 @@ scenario "R07 701.67b Trinisphere's extra {1} isn't part of the waterbend cost" 
   battlefield A: 2 "Island", "Hill Giant", "Trinisphere"
   hand A: "Crashing Wave"
   start turn 1 A precombat_main
-  illegal turn 1 A: cast "Crashing Wave"
+  # (With X 1 the creature pays for the waterbend and the total is three.)
+  illegal turn 1 A: cast "Crashing Wave" x 0
   run_to turn 1 postcombat_main
   assert untapped "Hill Giant"
 }
