@@ -389,6 +389,7 @@ struct Lock {
 }
 
 /// A replacement effect that applies to the event under consideration.
+#[derive(Clone)]
 struct Candidate {
     key: Key,
     def: CardRef,
@@ -565,11 +566,15 @@ impl GameState {
         let mut link: Option<ObjId> = None;
         // Put on the bottom by Wheel of Sun and Moon (`order_bottomed`).
         let mut bottomed = false;
+        // What else applied to a permanent entering when one replacement
+        // was chosen: that one may take its source off the battlefield.
+        let mut others: Vec<Candidate> = Vec::new();
         loop {
             if ev.is_nothing() {
                 return None;
             }
-            let candidates = self.candidates_in_order(&ev, applied);
+            let mut candidates = self.candidates_in_order(&ev, applied);
+            self.add_departed(&mut candidates, &mut others, applied);
             if candidates.is_empty() {
                 let new = self.perform(ev);
                 if let (Some(src), Some(new)) = (link, new)
@@ -592,6 +597,7 @@ impl GameState {
                 let player = ev.affected_player(self);
                 self.choose_replacement(player, &candidates)
             };
+            self.note_others(&ev, &candidates, i, &mut others);
             let chosen = &candidates[i];
             applied.push(chosen.key);
             // "you may ... instead": declined, the effect doesn't apply to
@@ -665,6 +671,63 @@ impl GameState {
 }
 
 impl GameState {
+    /// The `candidates` besides the `i`th, chosen to apply to a permanent
+    /// entering, that are abilities of other permanents: applying it may
+    /// take them off the battlefield (`add_departed`).
+    fn note_others(
+        &self,
+        ev: &Proposed,
+        candidates: &[Candidate],
+        i: usize,
+        others: &mut Vec<Candidate>,
+    ) {
+        let Proposed::ZoneChange {
+            obj,
+            to: Zone::Battlefield,
+            ..
+        } = ev
+        else {
+            return;
+        };
+        if candidates.len() < 2 {
+            return;
+        }
+        others.extend(
+            candidates
+                .iter()
+                .enumerate()
+                .filter(|(k, c)| {
+                    *k != i
+                        && c.source != *obj
+                        && matches!(c.key, Key::Ability { .. })
+                        && self
+                            .objects
+                            .get(c.source)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                })
+                .map(|(_, c)| c.clone()),
+        );
+    }
+
+    /// Those of `others` whose source has left the battlefield as the
+    /// permanent enters still apply: Rhythm of the Wild returned to hand by
+    /// Rescuer Sphinx, or a creature devoured, leaves at the same time as
+    /// the other enters, which still gets what it gives (Rhythm's ruling).
+    fn add_departed(
+        &self,
+        candidates: &mut Vec<Candidate>,
+        others: &mut Vec<Candidate>,
+        applied: &Applied,
+    ) {
+        candidates.extend(others.drain(..).filter(|c| {
+            !applied.contains(&c.key)
+                && self
+                    .objects
+                    .get(c.source)
+                    .is_none_or(|o| o.zone != Zone::Battlefield)
+        }));
+    }
+
     /// Dredge (CR 702.52a), asked before a draw's other replacements
     /// (`draw`), may still replace a draw one of them left or made
     /// (Thought Reflection; CR 616.1f, 616.2). Whether it did.
@@ -4348,25 +4411,34 @@ impl GameState {
             // (Essence of the Wild), "... of enchanted creature" (Infinite
             // Reflection): its copiable values, as a Clone's (CR 707.2).
             (Replacement::EnterAsCopy { .. } | Replacement::EnterAsCopyOfChosen, ev) => {
+                let there = |id: ObjId| {
+                    self.objects
+                        .get(id)
+                        .filter(|o| o.zone == Zone::Battlefield)
+                        .map(|o| (id, o))
+                };
                 let of = match c.ability.replacement {
                     Replacement::EnterAsCopy { attached: true } => {
-                        self.objects.get(c.source).and_then(|o| o.attached_to)
+                        let host = self.objects.get(c.source).and_then(|o| o.attached_to);
+                        host.and_then(there)
                     }
-                    // The spell's chosen creature (Mystic Reflection).
+                    // The spell's chosen creature (Mystic Reflection), or
+                    // once it has left "the copiable values of the target
+                    // creature as it last existed on the battlefield" (its
+                    // ruling), not those of an object it has become since.
                     Replacement::EnterAsCopyOfChosen => match c.key {
                         Key::Stored(k) => match self.replacements.get(k).and_then(|e| e.redirect) {
-                            Some(Target::Object(id)) => self.current_object(id),
+                            Some(Target::Object(id)) => there(id)
+                                .or_else(|| self.lki.get(&id).map(|l| (id, &l.object))),
                             _ => None,
                         },
                         _ => None,
                     },
-                    _ => Some(c.source),
+                    _ => there(c.source),
                 };
                 if let Proposed::ZoneChange { obj, .. } = ev
-                    && let Some(of) = of
+                    && let Some((of, t)) = of
                     && of != obj
-                    && let Some(t) = self.objects.get(of)
-                    && t.zone == Zone::Battlefield
                 {
                     let (def, except, sized) = (t.def, t.except, t.sized);
                     let def = self.undesignated_def(def, Some(self.objects[obj].def));
@@ -4654,6 +4726,15 @@ impl GameState {
             {
                 self.replacements[i].remaining = 0;
             }
+            // While damage is dealt at once: what these effects sacrifice
+            // (`GameState::damage_sacrificed`).
+            let there: Vec<ObjId> = if c.ability.replacement == Replacement::DamageInstead
+                && self.lifelink_batch.is_some()
+            {
+                self.battlefield.clone()
+            } else {
+                Vec::new()
+            };
             for effect in &c.ability.then {
                 // "... remove that many +1/+1 counters from it. When one or
                 // more counters are removed from this creature this way,
@@ -4682,6 +4763,9 @@ impl GameState {
             // of combat damage: what the effects changed is read afresh.
             if c.ability.replacement == Replacement::DamageInstead {
                 self.cbump();
+                let objects = &self.objects;
+                self.damage_sacrificed
+                    .extend(there.into_iter().filter(|id| !objects.contains_key(*id)));
             }
         }
         if let Some(k) = fixed_rider {
@@ -5125,8 +5209,19 @@ impl GameState {
     /// battlefield, so without what enters at the same time (CR 614.12).
     fn enter_condition(&self, k: u16, controller: PlayerId, obj: ObjId) -> bool {
         let cond = self.pool.condition(k);
+        // "if it's a creature" (Spark Double): the permanent as it would
+        // exist on the battlefield, its own static abilities applied (a
+        // copy of Gideon Blackblade in its controller's turn).
+        let holds = |st: &Self| {
+            if let crate::card::StaticCondition::SourceIs(filter) = cond {
+                let c = crate::layers::compute_entering(st, obj, controller);
+                return filter.matches(obj, controller, &c, Some(obj), Some(controller))
+                    && st.status_ok(filter, obj);
+            }
+            st.condition_now(cond, controller, obj)
+        };
         if !self.entering_together() {
-            return self.condition_now(cond, controller, obj);
+            return holds(self);
         }
         let mut before = self.clone();
         let there: Vec<ObjId> = before
@@ -5136,11 +5231,11 @@ impl GameState {
             .filter(|id| !self.entered_together(*id))
             .collect();
         if there.len() == before.battlefield.len() {
-            return self.condition_now(cond, controller, obj);
+            return holds(self);
         }
         before.battlefield = there;
         before.cbump();
-        before.condition_now(cond, controller, obj)
+        holds(&before)
     }
 
     /// The source of "Lands you control enter untapped." (Spelunking)

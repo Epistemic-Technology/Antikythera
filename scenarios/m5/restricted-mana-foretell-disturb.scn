@@ -1,0 +1,45 @@
+# "Spend this mana only to ...": every part of the restriction is judged (CR
+# 106.6).
+
+scenario "Niko Defies Destiny: chapter II's mana can't cast a spell without foretell" {
+  # "Spend this mana only to foretell cards or cast spells that have foretell."
+  battlefield A: "Niko Defies Destiny" with 1 lore
+  hand A: "Mind Stone"
+  start turn 3 A draw
+  turn 3 A: wait
+  turn 3 A: check stack count 0
+  turn 3 A: check cannot_cast "Mind Stone"
+  run_to turn 3 begin_combat
+  assert hand A contains "Mind Stone"
+}
+
+scenario "Niko Defies Destiny: chapter II's mana foretells a card" {
+  battlefield A: "Niko Defies Destiny" with 1 lore
+  hand A: "Augury Raven"
+  start turn 3 A draw
+  turn 3 A: wait
+  turn 3 A: check stack count 0
+  turn 3 A: foretell "Augury Raven"
+  run_to turn 3 begin_combat
+  assert exile A contains "Augury Raven"
+}
+
+scenario "Unblinking Observer: its mana pays a disturb cost" {
+  # "Spend this mana only to pay a disturb cost or cast an instant or sorcery
+  # spell." Disturb {2}{U}: two Islands and the Observer.
+  battlefield A: "Unblinking Observer", 2 "Island"
+  graveyard A: "Lantern Bearer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lantern Bearer" disturbed targeting "Unblinking Observer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Lanterns' Lift"
+}
+
+scenario "Unblinking Observer: its mana can't cast the card with disturb from the hand" {
+  battlefield A: "Unblinking Observer"
+  hand A: "Lantern Bearer", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lantern Bearer"
+  turn 1 A: check can_cast "Opt"
+  run_to turn 1 begin_combat
+}

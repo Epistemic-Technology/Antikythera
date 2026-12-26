@@ -353,6 +353,13 @@ pub enum Choice {
         card: ObjId,
         face: u8,
     },
+    /// Cast one of a card's other faces (`CastFace`) without paying its
+    /// mana cost, by a static permission, as `CastFree` does the card
+    /// itself (Omniscience).
+    CastFaceFree {
+        card: ObjId,
+        face: u8,
+    },
 }
 
 impl Choice {
@@ -381,6 +388,7 @@ impl Choice {
             | Choice::CastFaceDown(id)
             | Choice::CastFace { card: id, .. }
             | Choice::CastFaceAlt { card: id, .. }
+            | Choice::CastFaceFree { card: id, .. }
             | Choice::CastHarmonize { card: id, .. } => Some(id),
             _ => None,
         }
@@ -589,6 +597,13 @@ impl Choice {
                     face: *face,
                 };
                 format!("{} for an alternative cost", face.describe(state))
+            }
+            Choice::CastFaceFree { card, face } => {
+                let face = Choice::CastFace {
+                    card: *card,
+                    face: *face,
+                };
+                format!("{} without paying its mana cost", face.describe(state))
             }
             Choice::AttackTarget(t) => format!("attack {}", target(t)),
             Choice::Sacrifice(id) => format!("sacrifice {}", name(id)),

@@ -1,0 +1,58 @@
+# "If Rhythm of the Wild leaves the battlefield at the same time that a
+# nontoken creature enters the battlefield (most likely because that creature
+# has a replacement effect, such as that of Rescuer Sphinx), that creature still
+# gets a +1/+1 counter or haste." (its ruling; CR 614.12, 616.1).
+
+scenario "Rhythm of the Wild: returned as Rescuer Sphinx enters, riot is still given" {
+  battlefield A: "Rhythm of the Wild", 4 "Island"
+  hand A: "Rescuer Sphinx"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rescuer Sphinx"
+  turn 1 A: apply "Rescuer Sphinx"
+  answer A: yes
+  answer A: "Rhythm of the Wild"
+  run_to turn 1 begin_combat
+  assert hand A contains "Rhythm of the Wild"
+  assert counters "Rescuer Sphinx" +1/+1 2
+}
+
+scenario "Rhythm of the Wild: its riot applied first, then returned: once only" {
+  battlefield A: "Rhythm of the Wild", 4 "Island"
+  hand A: "Rescuer Sphinx"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rescuer Sphinx"
+  turn 1 A: apply "Rhythm of the Wild"
+  answer A: yes
+  answer A: yes
+  answer A: "Rhythm of the Wild"
+  run_to turn 1 begin_combat
+  assert hand A contains "Rhythm of the Wild"
+  assert counters "Rescuer Sphinx" +1/+1 2
+}
+
+scenario "Grumgully: devoured as Mycoloth enters, its counter is still given" {
+  battlefield A: "Grumgully, the Generous", 5 "Forest"
+  hand A: "Mycoloth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mycoloth"
+  turn 1 A: apply "Mycoloth"
+  turn 1 A: choose "Grumgully, the Generous"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grumgully, the Generous"
+  assert counters "Mycoloth" +1/+1 3
+}
+
+scenario "Rhythm of the Wild: returned as Rescuer Sphinx enters, haste may be chosen" {
+  battlefield A: "Rhythm of the Wild", 4 "Island"
+  hand A: "Rescuer Sphinx"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rescuer Sphinx"
+  turn 1 A: apply "Rescuer Sphinx"
+  answer A: yes
+  answer A: no
+  turn 1 A: attack "Rescuer Sphinx"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rhythm of the Wild"
+  assert counters "Rescuer Sphinx" +1/+1 1
+  assert life B 16
+}

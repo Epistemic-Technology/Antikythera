@@ -1,0 +1,53 @@
+# Mystic Reflection's ruling: if the chosen creature has left the
+# battlefield, its copiable values as it last existed there are used.
+
+scenario "Mystic Reflection: the creature gone, its last copiable values are used" {
+  # Ruling: "use the copiable values of the target creature as it last existed on
+  # the battlefield". Counters aren't copied.
+  battlefield A: 2 "Island", "Mountain", "Hill Giant" with 1 -1/-1
+  hand A: "Mystic Reflection", "Shock", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mystic Reflection" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert pt "Hill Giant" 3 3
+  assert battlefield A lacks "Memnite"
+}
+
+scenario "Mystic Reflection: foretold, the chosen creature gone" {
+  battlefield A: 5 "Island", 2 "Mountain", "Hill Giant"
+  hand A: "Mystic Reflection", 2 "Shock", "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Mystic Reflection"
+  turn 3 A: cast "Mystic Reflection" targeting "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting "Hill Giant"
+  turn 3 A: cast "Shock" targeting "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: cast "Memnite"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Memnite"
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "Mystic Reflection: a copy that has left is copied as the copy it was" {
+  # The Clone was a Hill Giant as it last existed; the card it became isn't.
+  battlefield A: 6 "Island", "Mountain", 2 "Plains", "Hill Giant"
+  hand A: "Clone", "Mystic Reflection", "Memnite", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 3 A: cast "Mystic Reflection" targeting newest A "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: cast "Unsummon" targeting newest A "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: cast "Memnite"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Clone"
+  assert battlefield A lacks "Memnite"
+  assert battlefield A contains 2 "Hill Giant"
+}

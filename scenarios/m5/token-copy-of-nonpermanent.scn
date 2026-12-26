@@ -1,0 +1,17 @@
+# "You can't create a token that's a copy of a nonpermanent card. No token is
+# created in this case." (Mimic Vat's ruling; CR 304.4, 307.4).
+
+scenario "Mimic Vat: a manifested instant exiled makes no token" {
+  battlefield A: "Mimic Vat", 4 "Mountain", 2 "Plains"
+  hand A: "Soul Summons", "Shock"
+  library A: "Lightning Bolt", "Forest", "Forest"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Lightning Bolt"
+  turn 1 A: activate "Mimic Vat"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 7
+  assert exile A contains "Lightning Bolt"
+}
