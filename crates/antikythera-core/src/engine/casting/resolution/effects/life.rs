@@ -87,7 +87,7 @@ impl GameState {
     }
 
     /// An effect says `p` loses the game (CR 104.3e).
-    pub(super) fn lose_by_effect(&mut self, p: PlayerId) {
+    pub(in crate::engine) fn lose_by_effect(&mut self, p: PlayerId) {
         if self.player(p).lost.is_none() && !self.cant_lose(p) && !self.lose_instead(p) {
             let reason = crate::state::LossReason::Effect;
             self.player_mut(p).lost = Some(reason);
