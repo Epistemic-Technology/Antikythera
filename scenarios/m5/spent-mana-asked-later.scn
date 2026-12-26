@@ -1,0 +1,49 @@
+# The mana spent to cast a spell (CR 601.2h) is a fact about the spell,
+# whatever asks about it: an emblem, or a permanent that wasn't there yet as
+# the spell was cast.
+
+scenario "Chandra, Dressed to Kill: the emblem's X is the mana actually spent" {
+  # Ruling: "If an effect caused you to pay more or less mana for that spell as you cast it, that will be taken into account when determining the value of X."
+  battlefield A: "Chandra, Dressed to Kill" with 7 loyalty, "Ruby Medallion", 3 "Mountain"
+  hand A: "Hill Giant"
+  library A: 7 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Dressed to Kill" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Chandra, Dressed to Kill: mana paid for Mana Leak isn't counted" {
+  # Ruling: "If an effect would counter that spell unless you pay some amount of mana, that mana doesn't count as mana spent to cast it."
+  battlefield A: "Chandra, Dressed to Kill" with 7 loyalty, 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Mana Leak"
+  library A: 7 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Dressed to Kill" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  target A: player B
+  turn 1 B: cast "Mana Leak" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped all "Mountain"
+}
+
+scenario "Satoru, the Infiltrator: cast in response to a creature spell mana was spent on" {
+  # Satoru's own entering draws nothing either: {U}{B} was spent.
+  battlefield A: "Vedalken Orrery", 2 "Forest", "Island", "Swamp"
+  hand A: "Grizzly Bears", "Satoru, the Infiltrator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Satoru, the Infiltrator" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Satoru, the Infiltrator"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}

@@ -6800,6 +6800,11 @@ impl Compiler<'_> {
             shared_color: c.wording == crate::ast::ThisWayWording::TwoShareColor,
             shared_name: c.wording == crate::ast::ThisWayWording::SameName,
             last: matches!(c.wording, crate::ast::ThisWayWording::TheLast(_)),
+            as_put: c.verb == antikythera_core::card::ThisWay::PutOntoBattlefield
+                && matches!(
+                    c.wording,
+                    crate::ast::ThisWayWording::ItIs | crate::ast::ThisWayWording::ThatCreatureIs
+                ),
         }
     }
 
@@ -7714,10 +7719,14 @@ impl Compiler<'_> {
                     what: r(*what),
                 });
             }
-            // "that player sacrifices that creature" (Lingering Death):
-            // theirs, not the ability's controller's.
+            // "that player sacrifices that creature" (Lingering Death),
+            // "that player sacrifices it" (Soul Tithe): theirs, not the
+            // ability's controller's.
             Effect::SacrificeBy { who, what }
-                if matches!(r(*what), CoreRecipient::TriggeringObject) =>
+                if matches!(
+                    r(*what),
+                    CoreRecipient::TriggeringObject | CoreRecipient::Attached
+                ) =>
             {
                 out.push(CoreEffect::SacrificeBy {
                     who: r(*who),
@@ -10192,6 +10201,7 @@ impl Compiler<'_> {
                             shared_color: false,
                             shared_name: false,
                             last: false,
+                            as_put: false,
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
@@ -10250,6 +10260,7 @@ impl Compiler<'_> {
                             shared_color: false,
                             shared_name: false,
                             last: false,
+                            as_put: false,
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
@@ -11670,6 +11681,7 @@ impl Compiler<'_> {
                         shared_color: false,
                         shared_name: false,
                         last: false,
+                        as_put: false,
                     },
                     then,
                 });
@@ -19507,7 +19519,7 @@ fn last_flip(out: &mut [CoreEffect]) -> Option<&mut CoreEffect> {
 /// has five or more bloodstain counters on it").
 fn must_sacrifice(e: &CoreEffect) -> bool {
     match e {
-        CoreEffect::Sacrifice { .. } => true,
+        CoreEffect::Sacrifice { .. } | CoreEffect::SacrificeBy { .. } => true,
         CoreEffect::IfCondition(_, inner) => inner.last().is_some_and(must_sacrifice),
         _ => false,
     }

@@ -1283,6 +1283,12 @@ pub struct ThisWayCond {
     /// the last object moved so is judged.
     #[serde(default)]
     pub last: bool,
+    /// "Return target creature card from your graveyard to the
+    /// battlefield. If it's an Elf, ..." (Return Upon the Tide): judged as
+    /// the permanent it became, not as the card it was ("if that card is an
+    /// enchantment card", Summoner's Grimoire).
+    #[serde(default)]
+    pub as_put: bool,
 }
 
 /// An intervening "if" clause (CR 603.4), checked when the ability would

@@ -79,11 +79,8 @@ impl GameState {
             // "If any of those results was 10 or higher" (Farideh).
             Event::RolledDie { result, .. } => u32::from(*result),
             // "If eight or more mana was spent to cast that spell, ... that
-            // much damage": the mana spent to cast it (CR 601.2h), recorded
-            // only while something watches it.
-            Event::Cast { spell, .. } if self.spent_watchers > 0 => {
-                self.spent_on(*spell).count(crate::card::SpentKind::Total)
-            }
+            // much damage": the mana spent to cast it (CR 601.2h).
+            Event::Cast { spell, .. } => self.spent_on(*spell).count(crate::card::SpentKind::Total),
             _ => 0,
         };
         let mut fired: SmallVec<[PendingTrigger; 2]> = SmallVec::new();
@@ -5951,8 +5948,7 @@ impl GameState {
             Condition::NotPrepared => self.objects.get(source).is_some_and(|o| !o.prepared()),
 
             Condition::Harnessed => self
-                .objects
-                .get(source)
+                .object_or_lki(source)
                 .is_some_and(|o| o.marks & crate::state::OBJ_HARNESSED != 0),
             Condition::Evolves => {
                 let this = self.characteristics_or_lki(source);
@@ -6020,6 +6016,12 @@ impl GameState {
                     .map(|o| o.controller)
                     .or_else(|| self.lki.get(&source).map(|l| l.object.controller));
                 you.is_some_and(|p| {
+                    if let crate::card::StaticCondition::OnBattlefield { filter, at_least } =
+                        self.pool.condition(i)
+                        && filter.status.attacking_you
+                    {
+                        return self.those_attacking_you(filter, p, source) >= *at_least as usize;
+                    }
                     self.condition_about(
                         self.pool.condition(i),
                         p,

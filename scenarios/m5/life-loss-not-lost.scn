@@ -1,0 +1,61 @@
+# A player whose life total can't change loses no life (CR 119.8): "if you
+# do" after it is false (CR 608.2c, 608.2d), and "that much life" is what was
+# lost (the rulings of extort: "if your opponent's life total can't change ...,
+# you won't gain any life").
+
+scenario "Bloodchief Ascension: a player whose life can't change loses none, and you gain none" {
+  battlefield A: "Bloodchief Ascension" with 3 quest, "Island"
+  battlefield B: "Platinum Emperion"
+  library B: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  hand A: "Tome Scour"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tome Scour" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 5
+  assert life B 20
+  assert life A 20
+}
+
+scenario "Ob Nixilis, the Fallen: no life lost, no counters" {
+  battlefield A: "Ob Nixilis, the Fallen"
+  battlefield B: "Platinum Emperion"
+  hand A: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Swamp"
+  turn 1 A: trigger "Ob Nixilis, the Fallen" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Ob Nixilis, the Fallen" +1/+1 0
+}
+
+scenario "Ob Nixilis, the Fallen: life lost, three counters" {
+  battlefield A: "Ob Nixilis, the Fallen"
+  hand A: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Swamp"
+  turn 1 A: trigger "Ob Nixilis, the Fallen" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert counters "Ob Nixilis, the Fallen" +1/+1 3
+}
+
+scenario "Foul-Tongue Shriek: you gain only the life lost" {
+  battlefield A: "Grizzly Bears", "Swamp"
+  battlefield B: "Platinum Emperion"
+  hand A: "Foul-Tongue Shriek"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Foul-Tongue Shriek" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert life A 20
+}
+
+scenario "Foul-Tongue Shriek: Bloodletter of Aclazotz doubles the loss, and so the gain" {
+  battlefield A: "Bloodletter of Aclazotz", "Grizzly Bears", "Swamp"
+  hand A: "Foul-Tongue Shriek"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Foul-Tongue Shriek" targeting player B
+  run_to turn 1 declare_blockers
+  assert life B 18
+  assert life A 22
+}

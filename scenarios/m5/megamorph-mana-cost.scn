@@ -1,0 +1,41 @@
+# A manifested card with megamorph may be turned face up for its mana cost
+# (CR 701.40b) or its megamorph cost (CR 701.40c); only the megamorph cost
+# puts a +1/+1 counter on it (CR 702.37b).
+
+scenario "Shorecrasher Elemental: manifested and turned up for its mana cost, no counter" {
+  # Ruling: "if you manifest a card with megamorph and then pay its mana cost ..., you won't put a +1/+1 counter on it."
+  battlefield A: 2 "Plains", 3 "Island"
+  hand A: "Soul Summons"
+  library A: "Shorecrasher Elemental", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: unmorph "Shorecrasher Elemental"
+  run_to turn 1 end
+  assert pt "Shorecrasher Elemental" 3 3
+  assert counters "Shorecrasher Elemental" +1/+1 0
+}
+
+scenario "Ire Shaman: manifested, both costs payable, the megamorph cost gives the counter" {
+  battlefield A: 2 "Plains", 2 "Mountain"
+  hand A: "Soul Summons"
+  library A: "Ire Shaman", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: unmorph "Ire Shaman"
+  turn 1 postcombat_main A: choose "1"
+  run_to turn 1 end
+  assert counters "Ire Shaman" +1/+1 1
+}
+
+scenario "Ire Shaman: manifested, both costs payable, the mana cost gives none" {
+  battlefield A: 2 "Plains", 2 "Mountain"
+  hand A: "Soul Summons"
+  library A: "Ire Shaman", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: unmorph "Ire Shaman"
+  turn 1 postcombat_main A: choose "2"
+  run_to turn 1 end
+  assert battlefield A contains "Ire Shaman"
+  assert counters "Ire Shaman" +1/+1 0
+}

@@ -6383,10 +6383,9 @@ impl TurnCount {
 }
 
 /// What a definition's own text asks about the mana spent to cast it
-/// (filled in by `CardPool::add`): whether casting it records what was
-/// spent, and what the canonical payment then prefers to spend, so the
-/// rider happens when the player can afford it. All zero for ordinary
-/// cards, whose casts record nothing.
+/// (filled in by `CardPool::add`): what the canonical payment prefers to
+/// spend, so the rider happens when the player can afford it. All zero for
+/// ordinary cards.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // one per kind of rider
 pub struct SpentUse {
@@ -6405,7 +6404,8 @@ pub struct SpentUse {
     /// "If three or more mana from creatures was spent" (Inga and Esika,
     /// of the spell that triggered it): creatures first.
     pub creature: bool,
-    /// Anything is read, so the cast records what was spent.
+    /// Anything is read. (Every cast records what was spent: another
+    /// object may ask, `GameState::spent_mana`.)
     pub record: bool,
 }
 
@@ -18438,8 +18438,8 @@ impl DefFlags {
     /// then looks for such abilities when plain sources fall short.
     const MANA_ABILITY: u64 = 65536;
     /// A condition on the mana spent to cast the spell that triggered an
-    /// ability (`StaticCondition::ManaSpent` with `that`): casts then
-    /// record what was spent.
+    /// ability (`StaticCondition::ManaSpent` with `that`): payment then
+    /// spends what such a condition wants (`watched_spent_use`).
     const SPENT_WATCH: u64 = 131_072;
     /// Valiant (`TriggerSpec::TargetedByYouFirstTime`): targeting then
     /// records which permanents their controllers targeted this turn.
@@ -18502,12 +18502,6 @@ impl DefFlags {
     /// ManaFromThis`): payment then records the permanents it taps
     /// (`GameState::cast_sources`), and casts record what was spent.
     const MANA_FROM_WATCH: u64 = 1 << 42;
-    /// A check that the mana spent to cast a spell was less than its mana
-    /// value (`StatusQuals::underpaid`, Unravel): the spell checked was
-    /// cast before the card that checks it, so while such a card is in
-    /// the game (`GameState::spent_watchers`, counted as it is made) every
-    /// cast records what was spent.
-    const UNDERPAID_WATCH: u64 = 1 << 44;
     /// A triggered ability with `Condition::FirstTime`: while one is on the
     /// battlefield, taps and counters put are counted per object
     /// (`GameState::object_events`).
@@ -18688,10 +18682,6 @@ impl DefFlags {
 
     pub const fn watches_mana_from(self) -> bool {
         self.has(DefFlags::MANA_FROM_WATCH)
-    }
-
-    pub const fn watches_underpaid(self) -> bool {
-        self.has(DefFlags::UNDERPAID_WATCH)
     }
 
     pub const fn has_object_firsts(self) -> bool {
@@ -19488,7 +19478,8 @@ impl CardPool {
             trigger: TriggerSpec::Enters(TriggerObj::This),
             condition: Some(Condition::Evoked),
             targets: Vec::new(),
-            effects: vec![Effect::Sacrifice {
+            effects: vec![Effect::SacrificeBy {
+                who: Recipient::EachPlayer,
                 what: Recipient::Source,
             }],
         }));

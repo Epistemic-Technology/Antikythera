@@ -412,6 +412,7 @@ impl GameState {
                     shared_color: false,
                     shared_name: false,
                     last: false,
+                    as_put: false,
                 },
                 then: vec![Effect::CreateToken {
                     token,

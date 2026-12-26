@@ -209,25 +209,6 @@ impl GameState {
             self.attack_option_cards += option;
             self.hand_mana_cards += hand;
         }
-        // "If the amount of mana spent to cast that spell was less than its
-        // mana value" (Unravel): from now on every cast records what was
-        // spent, the spell it checks being cast before it.
-        if self.pool.get(def).flags().watches_underpaid() {
-            self.spent_watchers += 1;
-        }
-        // "Counter target spell if no mana was spent to cast it." (Nix):
-        // an instant or sorcery asking about another spell's mana, cast
-        // from wherever it is, never on the battlefield to be counted
-        // there.
-        {
-            let d = self.pool.get(def);
-            if d.flags().watches_spent()
-                && (d.types.contains(crate::card::CardType::Instant)
-                    || d.types.contains(crate::card::CardType::Sorcery))
-            {
-                self.spent_watchers += 1;
-            }
-        }
         // A Saga with read ahead chooses its chapter as it enters (CR
         // 702.155b), however it gets there.
         // So does an Aura put onto the battlefield other than by resolving
@@ -4817,15 +4798,7 @@ impl GameState {
 
     /// Discard a card from hand (CR 701.8).
     pub(super) fn discard_card(&mut self, p: PlayerId, card: ObjId) {
-        // "Spells and abilities your opponents control can't cause you to
-        // discard cards ..." (Tamiyo, Collector of Tales; CR 701.9).
-        if self.player_static_sources > 0
-            && self.discard_by_opponent(p)
-            && self.has_player_static(
-                p,
-                crate::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
-            )
-        {
+        if self.discard_barred(p) {
             return;
         }
         self.log_event(TurnEvent::Discarded, p, 1);
@@ -5011,6 +4984,25 @@ impl GameState {
             self.reveal_in_library(new);
         }
         true
+    }
+
+    /// "Spells and abilities your opponents control can't cause you to
+    /// discard cards ..." (Tamiyo, Collector of Tales; CR 701.9): whether
+    /// what is resolving is an opponent's and `p` has that. Not even by
+    /// choice ("unless you discard a card"), as `sacrifice_barred`.
+    pub(super) fn discard_barred(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.discard_by_opponent(p)
+            && self.has_player_static(
+                p,
+                crate::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
+            )
+    }
+
+    /// Whether `p` can discard `n` cards for what is resolving: an action
+    /// that can't be taken in full can't be chosen (CR 608.2d, 118.3).
+    pub(super) fn can_discard(&self, p: PlayerId, n: usize) -> bool {
+        n == 0 || (self.player(p).hand.len() >= n && !self.discard_barred(p))
     }
 
     pub(super) fn discard_by_opponent(&self, p: PlayerId) -> bool {

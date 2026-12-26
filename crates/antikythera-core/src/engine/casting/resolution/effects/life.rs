@@ -46,7 +46,7 @@ impl GameState {
         amount: Num,
         who: Recipient,
     ) {
-        let mut lost = 0u32;
+        let (mut due, mut lost) = (0u32, 0u32);
         for t in self.recipients(ctx, who) {
             if let Target::Player(p) = t {
                 self.set_acting(Some(p));
@@ -54,14 +54,26 @@ impl GameState {
                     Some((q, drew, n)) if q == p && self.same_num(amount, drew, ctx) => n,
                     _ => self.eval_num(amount, ctx),
                 };
-                lost = lost.saturating_add(n);
-                self.lose_life(p, n);
+                due = due.saturating_add(n);
+                lost = lost.saturating_add(self.lose_life_counted(p, n));
             }
         }
         self.set_acting(None);
         // "Target opponent loses 1 life for each attacking creature
         // you control. You gain that much life."
         ctx.trigger_amount = lost;
+        if due > 0 && lost == 0 {
+            ctx.nothing_done();
+        }
+    }
+
+    /// `p` loses `n` life; how much was lost, which "that much life" and
+    /// "if you do" after it are about (CR 608.2c, 119.8; the rulings of
+    /// extort): none if `p`'s life total can't change.
+    fn lose_life_counted(&mut self, p: PlayerId, n: u32) -> u32 {
+        let was = self.player(p).life;
+        self.lose_life(p, n);
+        u32::try_from(was - self.player(p).life).unwrap_or(0)
     }
 
     /// `Effect::LoseGame`.
@@ -96,8 +108,7 @@ impl GameState {
             if let Target::Player(p) = t {
                 let life = self.player(p).life.max(0);
                 let n = life - life / 2;
-                lost = lost.saturating_add(n.unsigned_abs());
-                self.lose_life(p, n.unsigned_abs());
+                lost = lost.saturating_add(self.lose_life_counted(p, n.unsigned_abs()));
             }
         }
         ctx.trigger_amount = lost;

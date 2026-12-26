@@ -56,7 +56,7 @@ Two things about an ability need the pool, so they are in `CardPool::ability_fac
 
 | What | Reads | Default for something new |
 |---|---|---|
-| `DefFlags`, 46 bits ([`card.rs`](../../crates/antikythera-core/src/card.rs) documents each) | Kinds of ability, replacement and trigger; parts of static abilities; conditions | Not flagged. Most flags turn a check on, so the new thing is ignored until someone adds it |
+| `DefFlags`, 45 bits ([`card.rs`](../../crates/antikythera-core/src/card.rs) documents each) | Kinds of ability, replacement and trigger; parts of static abilities; conditions | Not flagged. Most flags turn a check on, so the new thing is ignored until someone adds it |
 | `watch_mask`, `except_watch_mask` | `TriggerSpec::watch_mask`: which of 20 kinds of event each trigger can fire on | Doesn't compile: the match names every trigger |
 | `static_layers` (for each ability) | `Modification::layer` | Doesn't compile: the match names every modification |
 | `combat_static`, `hand_static`, `step_static`, `history_static`, `any_static`, `graveyard_statics` | A static ability's affected filter, condition and counts | Not flagged: the static ability isn't refreshed when that changes |

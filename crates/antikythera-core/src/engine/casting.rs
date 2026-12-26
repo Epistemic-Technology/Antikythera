@@ -3292,7 +3292,9 @@ impl GameState {
         let p = ctx.controller;
         // "Any opponent may sacrifice a creature" (Desecration Demon): not
         // Sigarda's controller (its ruling).
-        if act == ChooseAct::Sacrifice && self.sacrifice_barred(p) {
+        if (act == ChooseAct::Sacrifice && self.sacrifice_barred(p))
+            || (act == ChooseAct::Discard && self.discard_barred(p))
+        {
             return Vec::new();
         }
         // "Then return a creature card with lesser mana value than the
@@ -3461,6 +3463,7 @@ impl GameState {
                 .filter(|id| !filter.not_attached || self.attached_or_was(ctx.source) != Some(*id))
                 .filter(|id| {
                     (act != ChooseAct::Tap || !self.objects[*id].tapped)
+                        && (act != ChooseAct::Sacrifice || self.can_be_sacrificed(*id))
                         && (act != ChooseAct::Untap || self.objects[*id].tapped)
                         // "attach an Equipment that was attached to Zack
                         // Fair": attached to the source, or until the
@@ -4527,16 +4530,16 @@ impl GameState {
                 count,
             } => {
                 let n = self.eval_num(*count, ctx) as usize;
-                self.player(ctx.controller).hand.len() >= n.max(1)
+                self.can_discard(ctx.controller, n.max(1))
             }
             Effect::HandToLibrary {
                 who: crate::card::Recipient::You,
                 ..
-            }
-            | Effect::DiscardRandom {
+            } => !self.player(ctx.controller).hand.is_empty(),
+            Effect::DiscardRandom {
                 who: crate::card::Recipient::You,
                 ..
-            } => !self.player(ctx.controller).hand.is_empty(),
+            } => self.can_discard(ctx.controller, 1),
             Effect::Behold(b) => {
                 self.behold_candidates(ctx.controller, b, ctx.source).len() >= b.n as usize
             }
@@ -4598,6 +4601,10 @@ impl GameState {
     /// once (CR 701.9a).
     fn discard_picks(&mut self, p: PlayerId, n: u32) -> SmallVec<[ObjId; 2]> {
         let mut picks: SmallVec<[ObjId; 2]> = SmallVec::new();
+        // Nothing is chosen for a discard that can't be made.
+        if self.discard_barred(p) {
+            return picks;
+        }
         for _ in 0..n {
             let options: Vec<Choice> = self
                 .player(p)
@@ -4618,6 +4625,23 @@ impl GameState {
             }
         }
         picks
+    }
+
+    /// Whether a card the resolution put onto the battlefield matches `f`
+    /// as the permanent it became, or as that last existed (CR 608.2h).
+    fn put_matches(&self, ctx: &EffectCtx, id: ObjId, f: &crate::card::ObjFilter) -> bool {
+        let here = self.objects.get(id);
+        let Some(o) = here.or_else(|| self.lki.get(&id).map(|l| &l.object)) else {
+            return false;
+        };
+        o.zone == Zone::Battlefield
+            && self.characteristics_or_lki(id).is_some_and(|c| {
+                f.matches(id, o.controller, &c, Some(ctx.source), Some(ctx.controller))
+            })
+            && match self.lki.get(&id) {
+                Some(l) if here.is_none() => self.lki_status_ok(f, id, l),
+                _ => self.status_ok(f, id),
+            }
     }
 
     /// Whether an object the resolution moved matches `f`, as it last
@@ -5238,7 +5262,13 @@ impl GameState {
                     // amount of life you gained this turn" (Enlightened
                     // Confidant): a bound by a count is filled in.
                     .is_none_or(|f| {
-                        self.moved_matches(ctx, m, &self.chosen_filter(f, ctx)) != cond.negated
+                        let f = self.chosen_filter(f, ctx);
+                        let matches = if cond.as_put {
+                            self.put_matches(ctx, m.new, &f)
+                        } else {
+                            self.moved_matches(ctx, m, &f)
+                        };
+                        matches != cond.negated
                     })
         };
         // "If you exiled four or more cards this way" (Portent of
@@ -9714,23 +9744,15 @@ impl GameState {
         self.helped = (Keyword::helps_pay(self.spell_keywords(caster, def, spell).0)
             || Self::bend_cap(def, self.objects[spell].cast, x, self.objects[spell].alt) > 0)
             .then(crate::mana::ManaPool::default);
-        // "The next time one or more creatures ... enter this turn, they
-        // enter as copies of the chosen creature." (Mystic Reflection): of
-        // one that may ask about the mana spent (Verazol).
-        let as_chosen = self
-            .replacements
-            .iter()
-            .any(|r| r.ability.replacement == crate::card::Replacement::EnterAsCopyOfChosen);
-        if def.spent.record || self.spent_watchers > 0 || as_chosen {
-            let want = if self.spent_watchers > 0 {
-                self.watched_spent_use(caster, spell, def.spent)
-            } else {
-                def.spent
-            };
-            self.pay_recorded(spell, caster, &req, &sources, want, barred);
+        // What was spent is always recorded: whatever may ask about it (an
+        // emblem, a permanent that enters or a spell cast in response, what
+        // a copy effect makes of this one) needn't be there yet.
+        let want = if self.spent_watchers > 0 {
+            self.watched_spent_use(caster, spell, def.spent)
         } else {
-            self.pay_from_barred(caster, &req, &sources, barred);
-        }
+            def.spent
+        };
+        self.pay_recorded(spell, caster, &req, &sources, want, barred);
         // Expend (CR 700.14): the mana spent to cast spells this turn: the
         // cost's mana symbols, less those paid with life (CR 107.4f) or by
         // what helped pay.
@@ -14902,11 +14924,16 @@ impl GameState {
                 continue;
             }
             let can = match unless {
-                None => !self.player(p).hand.is_empty(),
-                Some(f) => self.permanents_of(p).any(|id| {
-                    self.characteristics(id)
-                        .is_some_and(|c| f.matches_characteristics(&c))
-                }),
+                None => self.can_discard(p, 1),
+                Some(f) => {
+                    !self.sacrifice_barred(p)
+                        && self.permanents_of(p).any(|id| {
+                            self.can_be_sacrificed(id)
+                                && self
+                                    .characteristics(id)
+                                    .is_some_and(|c| f.matches_characteristics(&c))
+                        })
+                }
             };
             // `Mode(0)` avoids the life loss, `Mode(1)` takes it.
             let avoid = can
@@ -17904,6 +17931,12 @@ impl GameState {
                 // "Whenever this Equipment becomes unattached from a
                 // permanent, sacrifice that permanent." (Grafted Wargear)
                 | Recipient::TriggeringObject
+                // "sacrifice the chosen creature" (Tyrannical Pitlord),
+                // "sacrifice equipped creature" (Thirsting Axe), "sacrifice
+                // this creature" once another player controls it.
+                | Recipient::ChosenLinked
+                | Recipient::Attached
+                | Recipient::Source
         )
             // The Ring's "its controller sacrifices it" (CR
             // 701.54c) is written the same way.

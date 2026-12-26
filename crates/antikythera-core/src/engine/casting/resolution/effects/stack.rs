@@ -147,8 +147,8 @@ impl GameState {
             // cards in hand (their hand: any, CR 701.9).
             let can_pay = match discard {
                 0 => self.can_pay(ctl, &req),
-                u8::MAX => true,
-                n => self.player(ctl).hand.len() >= usize::from(n),
+                u8::MAX => self.player(ctl).hand.is_empty() || !self.discard_barred(ctl),
+                n => self.can_discard(ctl, usize::from(n)),
             };
             let pays = can_pay
                 && self.choose_mid(
