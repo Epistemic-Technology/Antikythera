@@ -19789,9 +19789,9 @@ impl CardPool {
     /// `spec`, a target of a granted ability: a bound of its filter reads
     /// the granting card's counts (`StatBound::granted`).
     pub fn granted_spec(&mut self, spec: TargetSpec) -> TargetSpec {
-        if !self
+        if self
             .spec_filter(spec)
-            .is_some_and(|f| f.status.bound.is_some())
+            .is_none_or(|f| f.status.bound.is_none())
         {
             return spec;
         }

@@ -16072,7 +16072,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "... if the two spells have the same mana value"
                 // (Powerbalance).
                 _ if same_mv.is_some() => {
-                    let n = same_mv.map_or(String::new(), |b| count_of(&b.n));
+                    let n = same_mv.map_or_else(String::new, |b| count_of(&b.n));
                     if n == "that spell's mana value" {
                         " if the two spells have the same mana value".to_string()
                     } else {
