@@ -694,6 +694,20 @@ hand first.
   to activate (CR 601.2g, 605.3a). Nor can a land be tapped for its own
   sake: Pooling Venom's land can't be tapped to make its controller lose
   life. Only an attack or block tax asks which lands.
+- **Which mana already in the pool pays a generic cost is chosen for the
+  player.** It is spent in a fixed order, colorless, then white, blue, black,
+  red, green (`ManaPool::payment_plan`, mana.rs): with Savage Ventmaw's
+  {R}{R}{R}{G}{G}{G} floating, Hill Giant takes all three red and a green,
+  and Lightning Bolt can't follow, though {R}{G}{G}{G} would have left it
+  {R}{R}. The player chooses which mana pays (CR 601.2g-h). It meets every
+  card that floats mana of several colors. A fix could ask when the mana
+  left over would differ.
+- **Payment never uses a mana ability that sacrifices another permanent.**
+  With Ashnod's Altar or Phyrexian Altar, a spell that needs its mana isn't
+  offered; the altar must be activated first, at priority (CR 601.2g,
+  605.3a). So Colossal Rattlewurm can't be cast with flash while the player's
+  last Desert is sacrificed for its mana, which its ruling allows: once the
+  Desert is gone, so is the flash.
 - **Life for colored mana is paid only when the mana falls short.** With
   Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
   player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A
