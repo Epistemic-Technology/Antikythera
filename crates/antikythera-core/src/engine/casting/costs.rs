@@ -936,13 +936,7 @@ impl GameState {
         // "Instant and sorcery spells you cast from your hand have
         // cascade", "Spells you cast from your graveyard cost {2} less":
         // from there, or cast from it.
-        let from_ok = cc.from == crate::card::SpellFrom::Anywhere
-            || cc
-                .from
-                .allows(self.objects.get(id).and_then(|c| match c.zone {
-                    Zone::Stack => c.cast.cast_from(),
-                    z => Some(z),
-                }));
+        let from_ok = self.from_ok(cc.from, id, p);
         // "Creature spells you cast with mana value 6 or greater": the
         // mana value isn't a characteristic `matches` sees.
         let mv_ok = cc

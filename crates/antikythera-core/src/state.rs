@@ -9324,6 +9324,25 @@ impl GameState {
             .reduce(|a, b| a || b)
     }
 
+    /// Whether the spell or card `id`, cast by `p`, is from where `from`
+    /// says: "your hand" isn't an opponent's (Silent-Blade Oni), which is
+    /// "anywhere other than your hand".
+    pub(crate) fn from_ok(&self, from: crate::card::SpellFrom, id: ObjId, p: PlayerId) -> bool {
+        use crate::card::SpellFrom;
+        if from == SpellFrom::Anywhere {
+            return true;
+        }
+        let o = self.objects.get(id);
+        let zone = o.and_then(|o| match o.zone {
+            Zone::Stack => o.cast.cast_from(),
+            z => Some(z),
+        });
+        if zone == Some(Zone::Hand) && o.is_some_and(|o| o.owner != p) {
+            return from != SpellFrom::Hand && (from == SpellFrom::NotHand || from.allows(zone));
+        }
+        from.allows(zone)
+    }
+
     /// `protected_attachment` for an Aura or Equipment with the
     /// characteristics `a` that `controller` controls or will control;
     /// `id` is the object, if it exists yet.
@@ -11472,11 +11491,13 @@ impl GameState {
                     .count()
                     >= 2
             }
-            // "from your hand": only the player whose hand it is casts it.
+            // "from your hand": cast by you, and the hand was yours.
             C::CastFrom(zone) => {
-                self.object_or_lki(source)
-                    .is_some_and(|o| o.cast.cast_from() == Some(*zone))
-                    && (*zone != Zone::Hand || self.cast_by(source) == Some(you))
+                self.object_or_lki(source).is_some_and(|o| {
+                    o.cast.cast_from() == Some(*zone)
+                            // Not an opponent's hand (Silent-Blade Oni).
+                            && (*zone != Zone::Hand || o.owner == you)
+                }) && (*zone != Zone::Hand || self.cast_by(source) == Some(you))
             }
             C::Happened { count, cmp, n } => self.turn_count_holds(count, *cmp, *n, you, source),
             C::CountAtLeast(c, n) => self.eval_count_of(c, source, you) >= *n,
@@ -11614,15 +11635,22 @@ impl GameState {
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
                 .is_some_and(|o| {
+                    // A card in a hand is in its owner's: cast from an
+                    // opponent's (Silent-Blade Oni), it isn't from yours.
                     (o.cast.cast_from() == Some(*zone) || o.cast.entered_from() == Some(*zone))
-                        && (*wording < 3 || o.owner == you)
+                        && (*wording < 3 && *zone != Zone::Hand || o.owner == you)
                 }),
             C::NotCastFrom(zone) => self
                 .objects
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                .and_then(|o| o.cast.cast_from())
-                .is_some_and(|z| z != *zone),
+                .is_some_and(|o| {
+                    o.cast.cast_from().is_some_and(|z| {
+                        // "from anywhere other than your hand": an
+                        // opponent's hand is.
+                        z != *zone || *zone == Zone::Hand && o.owner != you
+                    })
+                }),
             // The layer system and `condition_now` judge both parts their
             // own way.
             C::And(a, b) => {

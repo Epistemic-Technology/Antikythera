@@ -1,0 +1,36 @@
+# A spell cast from an opponent's hand (Silent-Blade Oni) isn't cast from yours.
+
+# "Whenever you cast a spell from anywhere other than your hand": Oni 6 + Nico 2.
+scenario "Nico Minoru: a spell cast from an opponent's hand isn't from yours" {
+  battlefield A: "Nico Minoru, Runaway", "Silent-Blade Oni"
+  hand B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Silent-Blade Oni"
+  turn 1 combat_damage A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  # Oni 6 + Nico 2
+  assert life B 12
+}
+
+# "if you cast it from your hand" is false.
+scenario "Dread Cacodemon cast from an opponent's hand wasn't cast from yours" {
+  # "When this creature enters, if you cast it from your hand, destroy ..."
+  battlefield A: "Silent-Blade Oni"
+  battlefield B: "Grizzly Bears"
+  hand B: "Dread Cacodemon"
+  turn 1 A: attack "Silent-Blade Oni"
+  turn 1 combat_damage A: choose "Dread Cacodemon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dread Cacodemon"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# "If you didn't cast this creature from your hand, it enters with three +1/+1
+# counters on it."
+scenario "Epochrasite cast from an opponent's hand enters with its counters" {
+  battlefield A: "Silent-Blade Oni"
+  hand B: "Epochrasite"
+  turn 1 A: attack "Silent-Blade Oni"
+  turn 1 combat_damage A: choose "Epochrasite"
+  run_to turn 1 postcombat_main
+  assert counters "Epochrasite" +1/+1 3
+}

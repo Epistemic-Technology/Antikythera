@@ -7281,6 +7281,8 @@ impl GameState {
         // CR 702.88a: cast from the hand, however it was paid for (free,
         // Omniscience; an alternative cost).
         let rebound = (o.alt == AltCast::Hand || o.cast.cast_from() == Some(Zone::Hand))
+            // "from your hand": not an opponent's.
+            && o.owner == o.controller
             && (def.keywords.contains(Keyword::Rebound)
                 || o.marks & crate::state::OBJ_REBOUND != 0
                 // "Instant and sorcery spells you control have rebound."
@@ -10748,7 +10750,9 @@ impl GameState {
                 self.note_bend(caster, crate::card::KeywordAction::Waterbend);
             }
         }
-        if self.objects[spell].cast.cast_from() == Some(Zone::Hand) {
+        if self.objects[spell].cast.cast_from() == Some(Zone::Hand)
+            && self.objects[spell].owner == caster
+        {
             self.log_event(crate::card::TurnEvent::CastFromHand, caster, 1);
         } else {
             self.log_event(crate::card::TurnEvent::PlayedNotFromHand, caster, 1);

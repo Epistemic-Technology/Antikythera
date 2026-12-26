@@ -3687,9 +3687,7 @@ impl GameState {
                 if !whose_ok(*whose, *player) {
                     return None;
                 }
-                if *from != crate::card::SpellFrom::Anywhere
-                    && !from.allows(self.objects.get(*spell).and_then(|o| o.cast.cast_from()))
-                {
+                if !self.from_ok(*from, *spell, *player) {
                     return None;
                 }
                 // "Whenever you cast a permanent spell using mana produced
@@ -4105,7 +4103,8 @@ impl GameState {
                 let o = self.objects.get(*spell)?;
                 let from = o.cast.cast_from();
                 let ok = if *nth == crate::card::SpellOrdinal::NotFromHand {
-                    from != Some(Zone::Hand)
+                    // An opponent's hand isn't yours (Silent-Blade Oni).
+                    from != Some(Zone::Hand) || o.owner != *player
                 } else {
                     from == Some(Zone::Graveyard) && o.owner == *player
                 };
