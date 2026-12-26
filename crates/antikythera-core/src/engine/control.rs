@@ -309,9 +309,7 @@ impl GameState {
             return;
         };
         let gone: SmallVec<[ObjId; 4]> = c
-            .attackers
-            .iter()
-            .flat_map(|a| std::iter::once(a.id).chain(a.blockers.iter().copied()))
+            .creatures()
             .filter(|id| {
                 self.objects
                     .get(*id)
@@ -364,7 +362,8 @@ impl GameState {
     }
 
     /// CR 506.4: remove a creature from combat. An attacker it was blocking
-    /// stays blocked (CR 509.1h).
+    /// stays blocked (CR 509.1h), and what blocked it stays a blocking
+    /// creature (CR 509.1g).
     pub(super) fn remove_from_combat(&mut self, id: ObjId) {
         let Some(c) = self.combat.as_mut() else {
             return;
@@ -374,6 +373,11 @@ impl GameState {
             let a = c.attackers.remove(i);
             c.left.push(id);
             c.left.extend(a.blockers.iter().copied());
+            for b in &a.blockers {
+                if !c.still_blocking.contains(b) {
+                    c.still_blocking.push(*b);
+                }
+            }
             c.left_attackers.push(a);
         } else if c.attackers.iter().any(|a| a.blockers.contains(&id)) {
             c.left.push(id);
@@ -381,6 +385,7 @@ impl GameState {
         for a in &mut c.attackers {
             a.blockers.retain(|b| *b != id);
         }
+        c.still_blocking.retain(|b| *b != id);
         // Filters on attacking and blocking creatures see the change (a
         // regenerated attacker is no longer attacking).
         self.combat_bump();

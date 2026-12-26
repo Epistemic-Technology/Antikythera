@@ -1,0 +1,18 @@
+# Master Warcraft's ruling: "the person who cast Master Warcraft first
+# chooses the complete group of creatures that are going to attack. Then,
+# for each of those creatures, the active player chooses who or what it's
+# going to attack." A queued answer is used only by the player asked.
+
+scenario "Master Warcraft: the active player chooses what the chosen creatures attack" {
+  battlefield A: 2 "Mountain", 2 "Plains", "Jace Beleren"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Master Warcraft"
+  answer B: "Jace Beleren"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Master Warcraft"
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert life A 20
+  assert untapped "Hill Giant"
+}

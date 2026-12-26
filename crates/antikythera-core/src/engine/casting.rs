@@ -1529,10 +1529,20 @@ impl GameState {
                         SmallVec::new()
                     };
                 let all_targets = f.that_player == Some(crate::card::ThatPlayer::Targets);
-                self.battlefield
+                // The host has left: what was attached to it then, the Auras
+                // gone to the graveyard since included (CR 608.2h; Valduk's
+                // ruling).
+                let among: &[ObjId] = was.unwrap_or(&self.battlefield);
+                among
                     .iter()
                     .filter(|id| {
-                        let o = &self.objects[**id];
+                        let Some(o) = self.object_or_lki(**id) else {
+                            return false;
+                        };
+                        let gone = self
+                            .lki
+                            .get(id)
+                            .filter(|_| !self.objects.contains_key(**id));
                         let side = if f.status.that_owns {
                             o.owner
                         } else {
@@ -1542,15 +1552,16 @@ impl GameState {
                             && (!all_targets || players.contains(&o.controller))
                             && (!f.status.you_own || o.owner == you)
                             && (!f.status.not_own || o.owner != you)
-                            && match was {
-                                Some(w) => w.contains(*id),
-                                None => host.is_none_or(|h| h.is_some() && o.attached_to == h),
-                            }
+                            && (was.is_some()
+                                || host.is_none_or(|h| h.is_some() && o.attached_to == h))
                             && (!to_you || o.attached_player() == Some(you))
-                            && self.characteristics(**id).is_some_and(|c| {
+                            && self.characteristics_or_lki(**id).is_some_and(|c| {
                                 f.matches(**id, o.controller, &c, Some(ctx.source), Some(you))
                             })
-                            && self.status_ok(f, **id)
+                            && match gone {
+                                Some(l) => self.lki_status_ok(f, **id, l),
+                                None => self.status_ok(f, **id),
+                            }
                             // "for each creature blocked by it" (Guardian
                             // of the Gateless, CR 509.1g).
                             && self.combat_with_ok(f.combat_with, Some(ctx.source), **id)
@@ -10320,7 +10331,8 @@ impl GameState {
         });
         // "If you revealed a Dragon card or controlled a Dragon as you
         // cast this spell": a reveal-from-hand cost counts as paid when the
-        // caster controls a matching permanent.
+        // caster controls a matching permanent. A copy of the spell has only
+        // what was revealed (CR 707.10; Draconic Roar's ruling).
         if let Some(b) = def.additional.behold.as_deref()
             && b.hand
             && !self.objects[spell].cast.beheld()
@@ -10337,7 +10349,7 @@ impl GameState {
                     })
             })
         {
-            self.objects[spell].cast.set_beheld();
+            self.objects[spell].cast.set_beheld_controlled();
         }
         // CR 702.166a: bargain's sacrifice (and buyback's, "Buyback—
         // Sacrifice a land.", kept in the same list).
@@ -14385,9 +14397,11 @@ impl GameState {
     /// 701.3b).
     fn equipment_could_attach(&self, obj: ObjId, host: ObjId) -> bool {
         // CR 702.151b: an Equipment with reconfigure attaches, and stops
-        // being a creature while attached.
+        // being a creature while attached; not once it has lost the ability
+        // (Tamiyo's Compleation's ruling).
         (self.characteristics(obj).is_some_and(|c| !c.is_creature())
-            || self.pool.get(self.objects[obj].def).reconfigure)
+            || self.pool.get(self.objects[obj].def).reconfigure
+                && !self.printed_abilities_lost(obj))
             && (self.is_legal_attachment(TargetSpec::Creature, host)
                 || self.equips_planeswalker(obj, host))
             && self.can_be_equipped(host)
@@ -14407,8 +14421,8 @@ impl GameState {
         {
             return false;
         }
-        self.pool.get(self.objects[obj].def).abilities.iter().any(|a| {
-            matches!(a, AbilityDef::Activated(ab)
+        self.printed_in_force(obj).iter().any(|a| {
+            matches!(self.pool.ability(*a), AbilityDef::Activated(ab)
                 if ab.is_equip()
                     && matches!(ab.targets.first(), Some(TargetSpec::Filtered(f))
                         if self.pool.filter(*f).types.contains(crate::card::CardType::Planeswalker)))
@@ -15697,6 +15711,7 @@ impl GameState {
                 parts,
             });
             self.cbump();
+            self.deny_keywords(new);
         }
     }
 
@@ -15749,6 +15764,53 @@ impl GameState {
             affected: Affected::Objects(smallvec::smallvec![id]),
             parts,
         });
+        self.cbump();
+        self.deny_keywords(id);
+    }
+
+    /// The effect just stored on `id` doesn't give it a keyword it "can't
+    /// have or gain": that part isn't created, so `id` doesn't have it once
+    /// the Archetype has left either (the Archetypes' ruling). Static
+    /// abilities' effects and keyword counters are only held back, in the
+    /// layers. Asked with the effect in place: it may have made `id` a
+    /// creature.
+    fn deny_keywords(&mut self, id: ObjId) {
+        let gives = |m: &Modification| match m {
+            Modification::AddKeywords(_) => true,
+            Modification::AddAbility(a) => {
+                matches!(self.pool.ability(*a), AbilityDef::HexproofFrom(_))
+            }
+            _ => false,
+        };
+        if !self
+            .effects
+            .last()
+            .is_some_and(|e| e.parts.iter().any(gives))
+        {
+            return;
+        }
+        let denied = self.keywords_denied(id);
+        if denied.is_empty() {
+            return;
+        }
+        let pool = &self.pool;
+        if let Some(e) = self.effects.last_mut() {
+            e.parts.retain(|m| match m {
+                Modification::AddKeywords(ks) => {
+                    *ks = ks.difference(denied);
+                    !ks.is_empty()
+                }
+                // CR 702.11e: "hexproof from" is hexproof.
+                Modification::AddAbility(a) => {
+                    !(denied.contains(Keyword::Hexproof)
+                        && matches!(pool.ability(*a), AbilityDef::HexproofFrom(_)))
+                }
+                _ => true,
+            });
+            if e.parts.is_empty() {
+                self.effects.pop();
+            }
+        }
         self.cbump();
     }
 

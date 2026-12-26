@@ -1,0 +1,49 @@
+# "For each Aura and Equipment attached to it", the creature gone before
+# the ability resolves: as many as were attached as it last existed on the
+# battlefield, the Auras in the graveyard since included (CR 608.2h).
+
+scenario "Valduk: dead before the ability resolves, two attachments still count" {
+  battlefield A: "Valduk, Keeper of the Flame", "Bonesplitter" on "Valduk, Keeper of the Flame", "Holy Strength" on "Valduk, Keeper of the Flame"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 begin_combat B: cast "Murder" targeting "Valduk, Keeper of the Flame" in response to trigger "Valduk, Keeper of the Flame"
+  run_to turn 1 declare_attackers
+  assert graveyard A contains "Valduk, Keeper of the Flame"
+  assert battlefield A contains 2 "Elemental"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Elemental"
+}
+
+scenario "Valduk: dead before the ability resolves, a single Aura still counts" {
+  battlefield A: "Valduk, Keeper of the Flame", "Holy Strength" on "Valduk, Keeper of the Flame"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 begin_combat B: cast "Murder" targeting "Valduk, Keeper of the Flame" in response to trigger "Valduk, Keeper of the Flame"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 1 "Elemental"
+}
+
+scenario "Wyleth, Soul of Steel: dead in response, its Aura still counts" {
+  battlefield A: "Wyleth, Soul of Steel", "Holy Strength" on "Wyleth, Soul of Steel", "Bonesplitter" on "Wyleth, Soul of Steel"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Wyleth, Soul of Steel"
+  turn 1 declare_attackers B: cast "Murder" targeting "Wyleth, Soul of Steel" in response to trigger "Wyleth, Soul of Steel"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Captain America, Liberator: he and then his Equipment gone, it still counts" {
+  # The Holy Strength is no Equipment.
+  battlefield A: "Captain America, Liberator", "Bonesplitter" on "Captain America, Liberator", "Holy Strength" on "Captain America, Liberator"
+  battlefield B: 3 "Swamp", 2 "Mountain"
+  hand B: "Murder", "Shatter"
+  turn 1 A: attack "Captain America, Liberator"
+  turn 1 declare_attackers B: cast "Murder" targeting "Captain America, Liberator" in response to trigger "Captain America, Liberator"
+  turn 1 declare_attackers B: wait one
+  turn 1 declare_attackers B: cast "Shatter" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Captain America, Liberator"
+  assert graveyard A contains "Bonesplitter"
+  assert battlefield A contains 1 "Soldier"
+}

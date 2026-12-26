@@ -1,0 +1,113 @@
+# CR 506.4, 509.1g: a blocking creature stays one until it leaves combat
+# itself or combat ends, whatever becomes of the attackers it blocks; an
+# attacker stays blocked likewise (CR 509.1h). Fight to the Death's and
+# Divine Verdict's rulings.
+
+scenario "Fight to the Death: the blocker stays blocking after the attacker is gone" {
+  battlefield A: 2 "Mountain", "Plains"
+  battlefield A: "Hill Giant"
+  battlefield B: "Goblin Piker"
+  hand A: "Shock", "Fight to the Death"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Goblin Piker"
+  turn 2 A: block "Goblin Piker" with "Hill Giant"
+  turn 2 declare_blockers A: cast "Shock" targeting "Goblin Piker"
+  turn 2 end_combat A: cast "Fight to the Death"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Goblin Piker"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Fight to the Death: the attacker stays blocked after the blocker is gone" {
+  battlefield A: 2 "Mountain", "Plains"
+  battlefield A: "Goblin Piker"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Shock", "Fight to the Death"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Craw Wurm"
+  turn 2 A: block "Hill Giant" with "Goblin Piker"
+  turn 2 declare_blockers A: cast "Shock" targeting "Goblin Piker"
+  turn 2 end_combat A: cast "Fight to the Death"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+  assert life A 14
+}
+
+scenario "Divine Verdict: a blocker whose attacker has left is still a blocking creature" {
+  battlefield A: 1 "Mountain", 2 "Plains"
+  battlefield A: "Hill Giant"
+  battlefield B: "Goblin Piker", "Mountain", 3 "Plains"
+  hand A: "Shock"
+  hand B: "Divine Verdict"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Goblin Piker"
+  turn 2 A: block "Goblin Piker" with "Hill Giant"
+  turn 2 declare_blockers A: cast "Shock" targeting "Goblin Piker"
+  turn 2 end_combat B: cast "Divine Verdict" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Divine Verdict: a blocker that has left combat itself is no longer blocking" {
+  # Regenerated, it is removed from combat (CR 701.19a).
+  battlefield A: "Mountain", "Swamp", "Drudge Skeletons"
+  battlefield B: "Goblin Piker", "Mountain", 4 "Plains"
+  hand A: "Shock"
+  hand B: "Divine Verdict", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Goblin Piker"
+  turn 2 A: block "Goblin Piker" with "Drudge Skeletons"
+  turn 2 declare_blockers A: cast "Shock" targeting "Goblin Piker"
+  turn 2 combat_damage B: cast "Shock" targeting "Drudge Skeletons"
+  turn 2 combat_damage A: activate "Drudge Skeletons"
+  illegal turn 2 end_combat B: cast "Divine Verdict" targeting "Drudge Skeletons"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Drudge Skeletons"
+}
+
+scenario "Warpath: a blocker whose attacker has left is dealt damage" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Goblin Piker", 4 "Mountain"
+  hand A: "Shock"
+  hand B: "Warpath"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Goblin Piker"
+  turn 2 A: block "Goblin Piker" with "Hill Giant"
+  turn 2 declare_blockers A: cast "Shock" targeting "Goblin Piker"
+  turn 2 end_combat B: cast "Warpath"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Tromokratis: still blocking after its attacker is gone, it has no hexproof" {
+  battlefield A: "Tromokratis", "Mountain"
+  battlefield B: "Goblin Piker"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  assert has "Tromokratis" hexproof
+  turn 2 B: attack "Goblin Piker"
+  turn 2 A: block "Goblin Piker" with "Tromokratis"
+  turn 2 declare_blockers A: cast "Shock" targeting "Goblin Piker"
+  run_to turn 2 end_combat
+  assert graveyard B contains "Goblin Piker"
+  assert has not "Tromokratis" hexproof
+  run_to turn 2 postcombat_main
+  assert has "Tromokratis" hexproof
+}
+
+scenario "A first striker still blocking makes a first-strike damage step" {
+  # CR 510.4: an attacking or blocking creature with first strike as the
+  # step begins, though what the White Knight blocked is gone.
+  battlefield A: "White Knight", "Mountain"
+  battlefield B: "Goblin Piker", "Hill Giant"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Goblin Piker", "Hill Giant"
+  turn 2 A: block "Goblin Piker" with "White Knight"
+  turn 2 declare_blockers A: cast "Shock" targeting "Goblin Piker"
+  run_to turn 2 first_strike_damage
+  assert life A 20
+  run_to turn 2 postcombat_main
+  assert life A 17
+}

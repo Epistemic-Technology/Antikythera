@@ -857,20 +857,19 @@ scenario "M04 Ogre-Head Helm: the equipped creature gone in response, nothing to
   assert graveyard A count 0
 }
 
-scenario "M04 Ogre-Head Helm: losing its abilities as it attaches, it still isn't a creature, even after the abilities return" {
+scenario "M04 Ogre-Head Helm: losing its abilities while attached, it still isn't a creature, even after the abilities return" {
   # Ruling: "If an Equipment with reconfigure somehow loses its abilities while it is attached, the effect causing it to not be a creature continues to apply until it becomes unattached."
   battlefield A: "Ogre-Head Helm", "Grizzly Bears", 3 "Mountain"
-  battlefield B: 2 "Island"
-  hand B: "Merfolk Trickster"
+  battlefield B: "Azure Beastbinder"
   turn 1 A: activate "Ogre-Head Helm" targeting "Grizzly Bears"
-  turn 1 B: cast "Merfolk Trickster"
-  turn 1 B: trigger "Merfolk Trickster" targeting "Ogre-Head Helm"
-  run_to turn 1 postcombat_main
+  turn 2 B: attack "Azure Beastbinder"
+  turn 2 declare_attackers B: trigger "Azure Beastbinder" targeting "Ogre-Head Helm"
+  run_to turn 2 postcombat_main
   assert attached "Ogre-Head Helm" to "Grizzly Bears"
   assert is not "Ogre-Head Helm" creature
   assert is not "Ogre-Head Helm" ogre
   assert pt "Grizzly Bears" 2 2
-  run_to turn 2 precombat_main
+  run_to turn 4 precombat_main
   assert pt "Grizzly Bears" 4 4
   assert is not "Ogre-Head Helm" creature
 }

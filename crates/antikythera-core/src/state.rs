@@ -800,6 +800,10 @@ pub struct CombatState {
     /// Goblin Tactician) reads its blockers as it last existed (CR
     /// 608.2h).
     pub left_attackers: Vec<Attacker>,
+    /// Blocking creatures of which an attacker they blocked has left
+    /// combat: each goes on being a blocking creature until it leaves
+    /// combat itself (CR 506.4, 509.1g).
+    pub still_blocking: Vec<ObjId>,
     /// Creatures that left the battlefield while in combat.
     pub gone: Vec<GoneFromCombat>,
     /// The total power of the creatures declared as attackers this
@@ -831,10 +835,24 @@ impl CombatState {
             .map(|a| a.id)
     }
 
+    /// Whether `id` is a blocking creature (CR 509.1g), also once what it
+    /// blocked has left combat.
+    pub fn is_blocking(&self, id: ObjId) -> bool {
+        self.still_blocking.contains(&id) || self.blocked_by(id).is_some()
+    }
+
+    /// Whether `id` is an attacking or a blocking creature.
     pub fn is_in_combat(&self, id: ObjId) -> bool {
+        self.attacker(id).is_some() || self.is_blocking(id)
+    }
+
+    /// The attacking and the blocking creatures; a blocker may come up more
+    /// than once.
+    pub fn creatures(&self) -> impl Iterator<Item = ObjId> + '_ {
         self.attackers
             .iter()
-            .any(|a| a.id == id || a.blockers.contains(&id))
+            .flat_map(|a| std::iter::once(a.id).chain(a.blockers.iter().copied()))
+            .chain(self.still_blocking.iter().copied())
     }
 }
 
@@ -8164,6 +8182,49 @@ impl GameState {
         }) && self.status_ok(f, id)
     }
 
+    /// The keywords that permanent `id` "can't have or gain" now (the
+    /// Archetypes).
+    pub(crate) fn keywords_denied(&self, id: ObjId) -> crate::card::KeywordSet {
+        use crate::card::{AbilityDef, KeywordSet, Modification};
+        let denies = |a: crate::card::AbilityId| match self.pool.ability(a) {
+            AbilityDef::Static(sa) => sa
+                .parts
+                .iter()
+                .any(|p| matches!(p, Modification::CantHaveKeywords(_)))
+                .then_some(sa),
+            _ => None,
+        };
+        let mut out = KeywordSet::NONE;
+        for b in &self.battlefield {
+            let o = &self.objects[*b];
+            // A merged permanent has the abilities of all its cards.
+            let may = o.marks & OBJ_MERGED != 0
+                || self
+                    .pool
+                    .get(o.def)
+                    .ability_ids
+                    .iter()
+                    .any(|a| denies(*a).is_some());
+            if !may {
+                continue;
+            }
+            let Some(c) = self.characteristics(*b) else {
+                continue;
+            };
+            for sa in c.abilities.iter().filter_map(|a| denies(*a)) {
+                if !self.fits_now(&sa.affected, *b, o.controller, id) {
+                    continue;
+                }
+                for p in &sa.parts {
+                    if let Modification::CantHaveKeywords(k) = p {
+                        out = out.union(*k);
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// Whether an Aura with enchant `spec`, or an Equipment (CR 301.5c,
     /// `TargetSpec::Creature`), may be attached to `target` (CR 303.4c,
     /// 704.5n). Unlike targeting, hexproof and the "you control" of equip
@@ -8219,12 +8280,7 @@ impl GameState {
         {
             return false;
         }
-        if f.blocking
-            && self
-                .combat
-                .as_ref()
-                .is_none_or(|cb| cb.blocked_by(id).is_none())
-        {
+        if f.blocking && self.combat.as_ref().is_none_or(|cb| !cb.is_blocking(id)) {
             return false;
         }
         // "that blocked or was blocked by a Zombie this turn" (Time to
@@ -10595,11 +10651,7 @@ impl GameState {
                     || (!self.objects.contains_key(source)
                         && self.lki.get(&source).is_some_and(|l| l.attacking))
             }
-            C::SourceNotInCombat => !self.combat.as_ref().is_some_and(|c| {
-                c.attackers
-                    .iter()
-                    .any(|a| a.id == source || a.blockers.contains(&source))
-            }),
+            C::SourceNotInCombat => !self.combat.as_ref().is_some_and(|c| c.is_in_combat(source)),
             // An intervening "if" about a source that has left asks about it
             // as it last existed (CR 603.4, 608.2h).
             C::SourceMonstrous => self
@@ -13495,11 +13547,7 @@ impl GameState {
                     }
                     TargetSpec::AttackingOrBlockingCreature => {
                         c.is_creature()
-                            && self.combat.as_ref().is_some_and(|cb| {
-                                cb.attackers
-                                    .iter()
-                                    .any(|a| a.id == id || a.blockers.contains(&id))
-                            })
+                            && self.combat.as_ref().is_some_and(|cb| cb.is_in_combat(id))
                     }
                     TargetSpec::AttackingCreature => {
                         c.is_creature()
@@ -13509,11 +13557,7 @@ impl GameState {
                                 .is_some_and(|cb| cb.attackers.iter().any(|a| a.id == id))
                     }
                     TargetSpec::BlockingCreature => {
-                        c.is_creature()
-                            && self
-                                .combat
-                                .as_ref()
-                                .is_some_and(|cb| cb.blocked_by(id).is_some())
+                        c.is_creature() && self.combat.as_ref().is_some_and(|cb| cb.is_blocking(id))
                     }
                     TargetSpec::Filtered(f) | TargetSpec::SpellOr(f) => {
                         let f = self.source_filter(self.pool.filter(f), source, x);

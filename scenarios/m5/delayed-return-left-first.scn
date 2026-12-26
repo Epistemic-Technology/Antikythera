@@ -1,0 +1,104 @@
+# "Exile this creature. Return it to the battlefield ... at the beginning
+# of ...": if the creature left in response, the ability exiled nothing
+# and "it" is no card the delayed trigger can find (CR 400.7, 603.7c).
+# Aetherling's ruling: "will return it to the battlefield only if that
+# ability also exiled it".
+
+scenario "Meandering Towershell: killed in response, it stays in the graveyard" {
+  battlefield A: "Meandering Towershell"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Meandering Towershell"
+  turn 1 declare_attackers B: cast "Murder" targeting "Meandering Towershell" in response to trigger "Meandering Towershell"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Meandering Towershell"
+  assert life B 20
+}
+
+scenario "Meandering Towershell: exiled by its own trigger, it comes back attacking" {
+  battlefield A: "Meandering Towershell"
+  turn 1 A: attack "Meandering Towershell"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Meandering Towershell"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Meandering Towershell"
+  assert life B 15
+}
+
+scenario "Aetherling: killed in response to {U}, it stays in the graveyard" {
+  battlefield A: "Aetherling", "Island"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Aetherling" ability 1
+  turn 1 B: cast "Murder" targeting "Aetherling"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Aetherling"
+}
+
+scenario "Aetherling: exiled by another spell in response, it doesn't return" {
+  battlefield A: "Aetherling", "Island"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  turn 1 A: activate "Aetherling" ability 1
+  turn 1 B: cast "Swords to Plowshares" targeting "Aetherling"
+  run_to turn 2 upkeep
+  assert exile A contains "Aetherling"
+}
+
+scenario "Saltskitter: killed in response, it stays in the graveyard" {
+  battlefield A: "Saltskitter", "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Llanowar Elves"
+  hand B: "Murder"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 precombat_main B: cast "Murder" targeting "Saltskitter" in response to trigger "Saltskitter"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Saltskitter"
+}
+
+scenario "Norin the Wary: killed in response, it stays in the graveyard" {
+  battlefield A: "Norin the Wary", "Forest"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Llanowar Elves"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 precombat_main B: activate "Prodigal Sorcerer" targeting "Norin the Wary"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Norin the Wary"
+}
+
+scenario "Norin the Wary: exiled by a later trigger first, it returns once" {
+  # Casting Shock triggers it again; that trigger exiles it and returns it,
+  # and the first finds nothing.
+  battlefield A: "Norin the Wary", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Llanowar Elves"
+  hand B: "Shock"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 precombat_main B: cast "Shock" targeting "Norin the Wary" in response to trigger "Norin the Wary"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Norin the Wary"
+}
+
+scenario "Argent Sphinx: killed in response, it stays in the graveyard" {
+  battlefield A: "Argent Sphinx", "Island", 3 "Ornithopter"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Argent Sphinx"
+  turn 1 B: cast "Murder" targeting "Argent Sphinx"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Argent Sphinx"
+}
+
+scenario "The Locust God: exiled from the graveyard in response, it doesn't return" {
+  # The card it became as it died is found (CR 400.7e), but not once that
+  # card has moved again.
+  battlefield A: "The Locust God"
+  battlefield B: 4 "Swamp"
+  hand B: "Murder", "Cremate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "The Locust God"
+  turn 2 B: cast "Cremate" targeting "The Locust God" in response to trigger "The Locust God"
+  run_to turn 3 upkeep
+  assert exile A contains "The Locust God"
+  assert hand A lacks "The Locust God"
+}

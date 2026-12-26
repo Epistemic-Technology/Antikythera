@@ -1,0 +1,36 @@
+# CR 301.5c, 702.151b: an Equipment that is also a creature can be attached
+# only while it has reconfigure. Tamiyo's Compleation's ruling: "An
+# Equipment creature that loses its reconfigure ability cannot be attached
+# to a creature by any effect."
+
+scenario "Tamiyo's Compleation: a creature Equipment without reconfigure can't be attached" {
+  battlefield A: "Tamiyo's Compleation" on "Lizard Blades", "Lizard Blades", "Grizzly Bears", "Brass Squire"
+  start turn 1 A precombat_main
+  assert is "Lizard Blades" creature
+  turn 1 A: activate "Brass Squire" targeting "Lizard Blades", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Lizard Blades" creature
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" double_strike
+}
+
+scenario "Brass Squire attaches a creature Equipment that has reconfigure" {
+  battlefield A: "Lizard Blades", "Grizzly Bears", "Brass Squire"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Brass Squire" targeting "Lizard Blades", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is not "Lizard Blades" creature
+  assert has "Grizzly Bears" double_strike
+}
+
+scenario "Ogre-Head Helm: its abilities lost in response to reconfigure, it stays unattached" {
+  battlefield A: "Ogre-Head Helm", "Grizzly Bears", 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand B: "Merfolk Trickster"
+  turn 1 A: activate "Ogre-Head Helm" targeting "Grizzly Bears"
+  turn 1 B: cast "Merfolk Trickster"
+  turn 1 B: trigger "Merfolk Trickster" targeting "Ogre-Head Helm"
+  run_to turn 1 postcombat_main
+  assert is "Ogre-Head Helm" creature
+  assert pt "Grizzly Bears" 2 2
+}

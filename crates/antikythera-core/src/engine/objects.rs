@@ -1114,10 +1114,9 @@ impl GameState {
             old_flags = old_flags.union(self.merged_flags(id));
         }
         let (attacking, blocking) = match &self.combat {
-            Some(c) if old.zone == Zone::Battlefield => (
-                c.attackers.iter().any(|a| a.id == id),
-                c.blocked_by(id).is_some(),
-            ),
+            Some(c) if old.zone == Zone::Battlefield => {
+                (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
+            }
             _ => (false, false),
         };
         let attached: SmallVec<[ObjId; 2]> = if old.zone == Zone::Battlefield {
@@ -5316,10 +5315,7 @@ impl GameState {
         // Its abilities on the stack use it as it last existed (CR 608.2h).
         if let Some(characteristics) = self.characteristics(id) {
             let (attacking, blocking) = self.combat.as_ref().map_or((false, false), |c| {
-                (
-                    c.attackers.iter().any(|a| a.id == id),
-                    c.blocked_by(id).is_some(),
-                )
+                (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
             });
             let object = self.objects[id].clone();
             self.lki.insert(

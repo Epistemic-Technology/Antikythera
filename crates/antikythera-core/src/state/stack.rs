@@ -340,6 +340,10 @@ impl CastInfo {
     const REPLICATE_SHIFT: u32 = 20;
     /// Its behold cost was paid ("If a Dragon was beheld", CR 701.69).
     const BEHELD: u32 = 0x2000_0000;
+    /// `BEHELD` only because its caster controlled such a permanent as it
+    /// was cast ("if you revealed a Dragon card or controlled a Dragon as
+    /// you cast this spell"): not so of a copy.
+    const CONTROLLED: u32 = 0x4_0000;
     /// How many times its multikicker cost was paid (CR 702.33c), up to
     /// 15; kept by the permanent ("for each time it was kicked").
     const KICKS_MASK: u32 = 0x0F00_0000;
@@ -602,7 +606,15 @@ impl CastInfo {
         // (Also marks a copy of a card cast from exile, cipher's.)
         // It wasn't cast, so what was so "as you cast this spell" is not
         // so of it (CR 707.10).
-        CastInfo((self.0 & !(Self::CAST_MASK | Self::CONSPIRED | Self::AS_CAST)) | Self::COPY)
+        let controlled = if self.0 & Self::CONTROLLED != 0 {
+            Self::CONTROLLED | Self::BEHELD
+        } else {
+            0
+        };
+        CastInfo(
+            (self.0 & !(Self::CAST_MASK | Self::CONSPIRED | Self::AS_CAST | controlled))
+                | Self::COPY,
+        )
     }
 
     pub const fn evoked(self) -> bool {
@@ -652,6 +664,11 @@ impl CastInfo {
 
     pub fn set_beheld(&mut self) {
         self.0 |= Self::BEHELD;
+    }
+
+    /// Nothing was revealed, but its caster controlled such a permanent.
+    pub fn set_beheld_controlled(&mut self) {
+        self.0 |= Self::BEHELD | Self::CONTROLLED;
     }
 
     pub const fn kicked(self) -> bool {

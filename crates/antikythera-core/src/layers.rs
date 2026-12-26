@@ -1545,11 +1545,10 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             .combat
             .as_ref()
             .is_some_and(|c| c.attackers.iter().any(|a| a.id == source)),
-        StaticCondition::SourceNotInCombat => !state.combat.as_ref().is_some_and(|c| {
-            c.attackers
-                .iter()
-                .any(|a| a.id == source || a.blockers.contains(&source))
-        }),
+        StaticCondition::SourceNotInCombat => !state
+            .combat
+            .as_ref()
+            .is_some_and(|c| c.is_in_combat(source)),
         StaticCondition::SourceMonstrous => state
             .objects
             .get(source)
