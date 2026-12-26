@@ -329,6 +329,8 @@ struct Runner {
     wait_from: std::collections::HashMap<usize, usize>,
     /// `lenient combat`.
     lenient_combat: bool,
+    /// Where the scenario began.
+    began: Position,
     /// `lenient targets`.
     lenient_targets: bool,
     /// `lenient targets own`.
@@ -496,6 +498,10 @@ impl Runner {
             lenient_own: sc.setup.lenient_own,
             targeting: None,
             picking: [false; 2],
+            began: Position {
+                turn: setup.turn_number,
+                step: setup.step,
+            },
             engine: Engine::from_setup(pool.clone(), &setup),
             fired: vec![false; actions.len()],
             held: std::collections::HashSet::new(),
@@ -1759,6 +1765,27 @@ impl Runner {
     /// action whose decision was never offered at all (for example a block
     /// when the player has no untapped creature) counts as satisfied.
     fn check_overdue(&mut self, pos: Position) -> Res<()> {
+        // An `illegal` line for the upkeep, which was over as the scenario
+        // began, when an additional upkeep step has begun after all: it
+        // would pass without being judged there.
+        if pos.step == Step::Upkeep
+            && self.began.turn == pos.turn
+            && self.began.step > Step::Upkeep
+            && let Some(a) = self.actions.iter().find(|a| {
+                a.illegal
+                    && a.turn == pos.turn
+                    && a.step == Some(Step::Upkeep)
+                    && a.upkeep.is_none()
+            })
+        {
+            return fail(
+                a.line,
+                format!(
+                    "illegal {} is for an upkeep step that was over when the scenario began; for an additional one give its number (`upkeep 2`)",
+                    a.action.kind_name()
+                ),
+            );
+        }
         for i in 0..self.actions.len() {
             if self.fired[i] {
                 continue;
@@ -1776,6 +1803,16 @@ impl Runner {
                 let combats = self.state().combats_this_turn;
                 overdue = combats > n
                     || (combats == n && overdue)
+                    || pos.step >= antikythera_core::turn::Step::End;
+            }
+            // `upkeep N`: the same, for an upkeep step that may come after
+            // the main phases.
+            if let Some(n) = a.upkeep
+                && a.turn == pos.turn
+            {
+                let upkeeps = self.state().upkeeps_this_turn;
+                overdue = upkeeps > n
+                    || (upkeeps == n && overdue)
                     || pos.step >= antikythera_core::turn::Step::End;
             }
             // Lenient: an attack or block there was no legal way to make is
@@ -1833,6 +1870,7 @@ impl Runner {
                     && a.player == player
                     && a.turn == pos.turn
                     && a.combat.is_none_or(|n| self.state().combats_this_turn == n)
+                    && a.upkeep.is_none_or(|n| self.state().upkeeps_this_turn == n)
                     && (if any_step {
                         a.step.is_none() || a.step == Some(pos.step)
                     } else {
@@ -2374,6 +2412,7 @@ impl Runner {
             !*fired
                 && b.turn == a.turn
                 && b.combat == a.combat
+                && b.upkeep == a.upkeep
                 && (b.player == a.player || a.illegal)
                 && b.step.is_some_and(|s| {
                     a.step.is_none_or(|t| s == t)

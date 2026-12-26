@@ -412,6 +412,8 @@ impl Engine {
         state.cbump();
         state.turn_number = setup.turn_number;
         state.step = setup.step;
+        // The turn's own upkeep is over: one added now isn't its first.
+        state.upkeeps_this_turn = u8::from(setup.step > Step::Upkeep);
         state.set_up_in_first_draw = setup.step == Step::Draw && setup.turn_number == 1;
         // The turns each player has begun, taking turns in order with the
         // active player's being this one ("your first, second, or third
