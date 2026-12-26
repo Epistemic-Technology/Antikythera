@@ -680,6 +680,8 @@ pub enum PhaseLock {
 #[derive(Clone, Debug)]
 pub struct Attacker {
     pub id: ObjId,
+    /// The null object once the planeswalker or battle it attacked was
+    /// removed from combat: it attacks nothing (CR 506.4c).
     pub attacking: Target,
     pub blockers: SmallVec<[ObjId; 4]>,
     /// Set once blockers are declared; stays true even if blockers leave
