@@ -1,0 +1,15 @@
+# "Destroy all creatures target opponent controls. Angrath deals damage to
+# that player equal to their total power.": every creature the player
+# controlled, destroyed or not (CR 608.2h).
+
+scenario "Angrath: an indestructible creature's power counts for the damage" {
+  # Ruling: "If a creature controlled by the target opponent isn't destroyed ... (most likely because it has indestructible), its power still contributes to the amount of damage dealt."
+  battlefield A: "Angrath, Minotaur Pirate" with 11 loyalty
+  battlefield B: "Hill Giant", "Darksteel Myr" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angrath, Minotaur Pirate" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+  assert graveyard B contains "Hill Giant"
+  assert life B 15
+}

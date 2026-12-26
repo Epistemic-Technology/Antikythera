@@ -5,5 +5,5 @@ card "Angrath, Minotaur Pirate" {
   loyalty 5
   loyalty +2: deal 1 damage to target opponent or planeswalker and each creature that player or planeswalker 1 controls
   loyalty -3: return target Pirate card from your graveyard to battlefield
-  loyalty -11: destroy all creature target opponent controls; deal count equal total power destroyed this way damage to that target 1
+  loyalty -11: destroy all creature target opponent controls; deal count equal their total power damage to that target 1
 }

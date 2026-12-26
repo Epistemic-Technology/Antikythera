@@ -10467,6 +10467,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         | CountExpr::PowerOverBase => return "the difference".to_string(),
         CountExpr::BatchPower => return "the total power of those creatures".to_string(),
+        CountExpr::GroupPower => return "their total power".to_string(),
         CountExpr::TargetsManaValue => return "the total mana value of those cards".to_string(),
         CountExpr::SourcePower => {
             return if each {

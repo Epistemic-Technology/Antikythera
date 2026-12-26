@@ -8,13 +8,16 @@ scenario "Angrath's ultimate deals the destroyed creatures' total power" {
   assert battlefield A contains "Grizzly Bears"
   assert life B 13
 }
-scenario "an indestructible creature isn't counted" {
+scenario "an indestructible creature is counted too" {
+  # Ruling: "If a creature controlled by the target opponent isn't destroyed
+  # as Angrath's last ability resolves (most likely because it has
+  # indestructible), its power still contributes to the amount of damage dealt."
   battlefield A: "Angrath, Minotaur Pirate" with 11 loyalty
   battlefield B: "Hill Giant", "Darksteel Myr" with 2 +1/+1
   turn 1 A: activate "Angrath, Minotaur Pirate" ability 3 targeting player B
   run_to turn 1 postcombat_main
   assert battlefield B contains "Darksteel Myr"
-  assert life B 17
+  assert life B 15
 }
 scenario "Angrath's +2 pings the opponent and each of their creatures" {
   battlefield A: "Angrath, Minotaur Pirate", "Grizzly Bears"

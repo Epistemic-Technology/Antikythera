@@ -848,7 +848,10 @@ X fixed as the effect resolves, for any `unless ... pays {X}`.
 of Urami; `additional cost sacrifice all creature you control`, Soulblast,
 CR 701.21): every permanent the payer controls matching the filter as the
 cost is paid, the source too if it matches, none chosen; payable with none
-(`total power sacrificed this way` then counts them).
+(`total power sacrificed this way` then counts them). `their total power`
+after an instruction on a group ("Destroy all creatures target opponent
+controls. Angrath deals damage to that player equal to their total power."):
+every creature the instruction was about, destroyed or not.
 `untap tapped creature you control`, `untap 2 tapped blue creature you
 control` ("Untap a tapped creature you control", "Untap two tapped blue
 creatures you control", Halo Fountain, Crackleburr): chosen like a tap

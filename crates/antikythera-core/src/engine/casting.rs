@@ -2641,6 +2641,16 @@ impl GameState {
                 }
                 .map_or(0, |id| self.stat_value(id, *stat));
             }
+            CountExpr::GroupPower => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    let total: i64 = log
+                        .group
+                        .iter()
+                        .map(|id| self.signed_stat(*id, crate::card::Stat::Power))
+                        .sum();
+                    u32::try_from(total.max(0)).unwrap_or(u32::MAX)
+                });
+            }
             // CR 608.2h: the moved object as it last existed.
             CountExpr::MovedStat {
                 verb,

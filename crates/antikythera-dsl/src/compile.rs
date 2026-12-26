@@ -5132,6 +5132,7 @@ impl Compiler<'_> {
             A::SourcePower => C::SourcePower,
             // Read only as `sized` (`Num::ThatMuch`, the batch's power).
             A::BatchPower => C::TriggerStat(antikythera_core::card::Stat::Power),
+            A::GroupPower => C::GroupPower,
             A::TargetsManaValue => C::TargetsManaValue,
             A::TargetStat { n, toughness, .. } if self.tmap.delayed_about == Some(*n) => {
                 C::TriggerStat(if *toughness {

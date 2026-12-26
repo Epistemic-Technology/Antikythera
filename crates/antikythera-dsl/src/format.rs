@@ -8781,6 +8781,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::CardsInGraveyard(Some(f)) => format!("graveyard {}", card_filter(f)),
         CountExpr::SourcePower => "power".to_string(),
         CountExpr::BatchPower => "total power those creatures".to_string(),
+        CountExpr::GroupPower => "their total power".to_string(),
         CountExpr::TargetsManaValue => "total mana value those targets".to_string(),
         CountExpr::TargetStat { n, toughness, that } => format!(
             "{} of {}target {}",
