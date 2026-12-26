@@ -138,6 +138,7 @@ impl GameState {
                                 self.cbump();
                             }
                             ctx.created = Some(id);
+                            self.note_maker(id, ctx.source);
                             ctx.created_tokens.push(id);
                         }
                     }
@@ -538,6 +539,7 @@ impl GameState {
                             self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
+                        self.note_maker(new, ctx.source);
                         ctx.created_tokens.push(new);
                     }
                 }
@@ -578,6 +580,7 @@ impl GameState {
                             self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
+                        self.note_maker(new, ctx.source);
                         ctx.created_tokens.push(new);
                     }
                 }
@@ -601,6 +604,7 @@ impl GameState {
                             self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
+                        self.note_maker(new, ctx.source);
                         ctx.created_tokens.push(new);
                     }
                 }

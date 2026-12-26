@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 580
+- A card that waits on two features is listed under each. About 570
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -33,20 +33,20 @@ what to build next.
 | Casting and costs | 27 | 76 |
 | Mana and payment | 12 | 17 |
 | Targets and filters | 25 | 53 |
-| Triggered abilities | 39 | 83 |
+| Triggered abilities | 38 | 82 |
 | Replacement and prevention | 16 | 33 |
-| Continuous effects and characteristics | 27 | 36 |
+| Continuous effects and characteristics | 25 | 28 |
 | Copying | 11 | 19 |
 | Zones, digs and searches | 26 | 35 |
 | Combat | 20 | 33 |
 | Counters and tokens | 15 | 34 |
-| Card faces, face-down and merged permanents | 9 | 10 |
+| Card faces, face-down and merged permanents | 7 | 8 |
 | Turn structure | 5 | 6 |
 | Players, life and multiplayer | 16 | 37 |
 | Keyword mechanics | 27 | 67 |
-| Choices and randomness | 11 | 33 |
-| Counts, conditions and one-off effects | 12 | 27 |
-| Wording families and the rest | 20 | 58 |
+| Choices and randomness | 11 | 32 |
+| Counts, conditions and one-off effects | 11 | 25 |
+| Wording families and the rest | 19 | 55 |
 
 ## The features with the most cards waiting
 
@@ -490,12 +490,6 @@ what to build next.
   Cards: Tyvar the Bellicose.
 - **A trigger at an enchanted player's postcombat main phase.** [1] "Each of
   enchanted player's postcombat main phases." Cards: Shadow of the Second Sun.
-- **A modal trigger with a common effect and "can't be blocked by more than
-  one creature".** [1] Needs a "choose one and <common effect>" modal head
-  (the common +1/+1 counter before the modes), the "must be blocked this
-  turn if able" mode and "can't be blocked by more than one creature each
-  combat this turn" (no until-end-of-turn form of either). Cards: Glorfindel,
-  Dauntless Rescuer.
 - **A spell gaining a quoted trigger.** [1] Cards: Cherished Hatchling.
 - **A counter threshold and half the counters.** [1] The threshold is in
   (`triggered when this dies if this has 2 or more +1/+1 counters had`), and
@@ -615,28 +609,33 @@ what to build next.
 
 ## Continuous effects and characteristics
 
-- **Text-changing effects.** [8] Changing color words or basic land types in
-  an object's text. Cards: Spectral Shift; Crystal Spray; Magical Hack; Alter
-  Reality; Glamerdye; Mind Bend; Swirl the Mists; Trait Doctoring.
+- **Text-changing effects.** [3] `change text of <object>: color word or land
+  type` exists (Mind Bend). Cards: Crystal Spray; Magical Hack; Alter Reality.
 - **Variable power and toughness forms.** [5] Power and toughness from an
   exiled, revealed or linked card (the last exiled creature's power, toughness
   and types; a card exiled as the permanent enters; twice a revealed card's);
   "+X/+Y" or a create or becomes with two different amounts; "becomes an X/X"
   with a count; base toughness alone; base power and toughness from another
   creature. Cards: Soul Separator; Aspect of Wolf; Veiled Sentry; Obuun, Mul
-  Daya Ancestor; Duplicant (last exiled creature's power, toughness and types;
-  the layers read an exiled card's characteristic-defining power and toughness
+  Daya Ancestor; Duplicant (last exiled creature's power, toughness and types:
+  one static with a part in layer 4 and one in 7b, both read from the last
+  entry of `linked_exiles` in `layers.rs` `apply_to`, and a `Mod` that lowers
+  to both; the layers read an exiled card's characteristic-defining power and toughness
   as printed inside a pass, `GameState::cda_off_battlefield`, so an exiled
   Tarmogoyf would give 0/1).
-- **Conditions on colors, names and types on the battlefield.** [4] A permanent
+- **Conditions on colors, names and types on the battlefield.** [3] A permanent
   of each color; same name; six card types; all colors; {W}{U} spent. Cards:
-  Spirit of Resistance; Sceptre of Eternal Glory; Happily Ever After; Jenson
-  Carthalion, Druid Exile.
-- **Statics and grants for cards in graveyards.** [3] Abilities removed from
-  or granted to cards in graveyards, characteristics read from them, and
+  Spirit of Resistance; Sceptre of Eternal Glory; Jenson Carthalion, Druid
+  Exile.
+- **Statics and grants for cards in graveyards.** [2] Abilities granted to
+  cards in graveyards, characteristics read from them, and
   "enchant card in a graveyard" (a type added in your graveyard only exists:
-  `only in your graveyard`). Cards: Yixlid Jailer; Maestros Ascendancy;
-  Spellweaver Volute (enchant card in a graveyard).
+  `only in your graveyard`). Cards: Maestros Ascendancy
+  (`has cast once exile instead`, as Kess has, with a creature sacrificed as
+  an additional cost: a field of `GraveRider`, read where `casting/costs.rs`
+  adds up a graveyard cast's costs); Spellweaver Volute (enchant card in a
+  graveyard: `attached_to` and the Aura check of `sba.rs` know permanents and
+  players only).
 - **Granted abilities that name the Aura or Equipment.** [2] An ability
   granted to the enchanted or equipped creature whose text refers back to the
   Aura or Equipment that grants it. Cards: Heliod's Punishment; Hankyu.
@@ -652,9 +651,6 @@ what to build next.
   activated abilities of opponents' permanents, of creature cards exiled with
   a permanent, or of another card. Cards: Havengul Lich; Quicksilver
   Elemental.
-- **Cards in graveyards losing abilities.** [1] "Cards in graveyards lose all
-  abilities" needs a layer-6 effect on graveyard cards; characteristics are
-  derived for the battlefield only. Cards: Yixlid Jailer.
 - **Conditions on attachments.** [1] Conditions that read what is or was
   attached to an object: Auras attached (`if it was enchanted or equipped` and
   `if count 2 each Aura attached to this`, "if this creature is enchanted by
@@ -673,12 +669,9 @@ what to build next.
   state.** [1] "For as long as it has a flood counter on it", "for as long as
   this Equipment remains attached to it", "for as long as this remains
   tapped", "for as long as you control this Saga". Cards: Giant Oyster
-  (remains tapped).
-- **Conditional or new-count characteristic-defining power and toughness.**
-  [1] New counts ("as long as attacking" switching the count exists; `base
-  <kind> counters` sets base power and toughness from the affected
-  permanent's own counters). Cards: Gutter Grime (the token's power and
-  toughness count the slime counters on the enchantment that made it).
+  (`for as long as this remains tapped` exists; missing are a delayed trigger
+  at each of your draw steps for as long as that lasts, and the one that
+  removes its -1/-1 counters when this leaves or becomes untapped).
 - **A turn tally of a named creature having attacked.** [1] A condition on
   whether the enchanted creature attacked this turn. Cards: Insubordination.
 - **A count of one object's base power.** [1] Cards: Curie, Emergent
@@ -987,23 +980,22 @@ what to build next.
   form a pile; Shared Fate's draw replacement. Cards: Apple of Eden, Isu
   Relic; The Dragon-Kami
   Reborn // Dragon-Kami's Egg; Shared Fate (draw replacement).
-- **Meld with an attacking partner.** [1] A meld condition where both are
-  attacking ("If Mishra and a creature named Phyrexian Dragon Engine are
-  attacking, and you both own and control them"), the result entering tapped
-  and attacking; the back face, Mishra, Lost to Phyrexia, has no card file.
-  Artifact and land partners (`meld with artifact "..."`) are done. Cards:
-  Mishra, Claimed by Gix.
 - **Choices "as this is turned face up".** [1] A copy made as the permanent is
   turned face up, until it is turned face down again, with a granted upkeep
   trigger ("you may turn this creature face down"). A named choice made as it
   enters or turns face up (`as this enters or turned face up becomes choice`)
   is done. Cards: Vesuvan Shapeshifter.
 - **A card returned to the battlefield as an Aura.** [1] A creature that dies
-  and returns as an Aura with new abilities. Cards: Bronzehide Lion.
-- **Transform as a lose-the-game replacement.** [1] Losing the game replaced
-  by transforming the permanent. Cards: Enduring Angel // Angelic Enforcer.
-- **Seven land cards in hand.** [1] A flip condition revealing seven land
-  cards from hand. Cards: Sasaya, Orochi Ascendant // Sasaya's Essence.
+  and returns as an Aura with new abilities. Cards: Bronzehide Lion
+  (not tried: a definition of its own for the returned object, as
+  `CardPool::with_text` makes one for changed text, would give it the Aura's
+  type, `enchant creature you control` and abilities).
+- **Seven land cards in hand.** [1] A cost of revealing the hand (a new `part`
+  in `card/cost_parts.rs`) and a condition on seven land cards in it. The back
+  face needs `Effect::AddManaProduced` once for each other land with the
+  tapped land's name; `engine/ability_mana.rs` matches that effect alone when
+  it works out what a payment can use, and has to count the same number.
+  Cards: Sasaya, Orochi Ascendant // Sasaya's Essence.
 - **A granted cast ability.** [1] Cards: Monk Class.
 - **Turning a permanent face up as one of two effects.** [1] "Turn that
   creature face up or put a +1/+1 counter on it". Cards: Experimental Lab //
@@ -1202,9 +1194,8 @@ what to build next.
 - **Choice and name one-offs.** [2] Each needs a choice or naming rule of its
   own; the backlog names the cards without describing it. Cards: Deification;
   Teferi, Who Slows the Sunset.
-- **Modal heads beyond "choose one" and "choose two".** [2] "Choose one and",
-  and heads over the current limit on modes. Cards: Glorfindel, Dauntless
-  Rescuer ("choose one and"); Planewide Celebration ("Choose four. You may
+- **Modal heads beyond "choose one" and "choose two".** [1] Heads over the
+  current limit on modes. Cards: Planewide Celebration ("Choose four. You may
   choose the same mode more than once." over four modes is 35 sets: a spell's
   chosen set is kept in five bits of `CastInfo`, and every bit of its `u32` is
   taken, so `choose 4 repeat` stops at thirty-two).
@@ -1244,10 +1235,9 @@ what to build next.
   earlier in the effect or as a cost. Cards: Thought Prison; Cemetery
   Illuminator; Resplendent Marshal (a creature type shared with a card exiled
   this way, not linked).
-- **Conditions the language lacks, one per card.** [3] Also named without a
+- **Conditions the language lacks, one per card.** [2] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
-  ("nine or more lands with different names"); Happily Ever After (six card
-  types among permanents and graveyard); Equinox (an "if it ..." check on the
+  ("nine or more lands with different names"); Equinox (an "if it ..." check on the
   spell to be countered).
 - **Counts and amounts the language lacks, one per card.** [2] Each card needs
   a count or variable amount of its own. Also named without a card: "the number
@@ -1276,9 +1266,10 @@ what to build next.
   player` prints "they control" before the comparison, and the damage equal to
   the exiled creature's power is missing. Cards: Olórin's Searing Light.
 - **An ability of a spell activated while it is on the stack.** [1] Cards:
-  Lightning Storm.
-- **Doubling X on the stack.** [1] Doubling the value of X of a spell or
-  ability. Cards: Unbound Flourishing.
+  Lightning Storm (not tried: the activated abilities offered in
+  `engine/casting.rs` are those of permanents and of cards in hand, graveyard
+  and exile; the ability also adds charge counters to a spell and lets its
+  controller choose a new target).
 
 ## Wording families and the rest
 
@@ -1308,7 +1299,7 @@ what to build next.
   Ancestral Communion ("your commander"); Jocasta, Automaton Avenger (the
   same); Cultist of the Absolute (difference not recorded); Sanctum of
   Eternity (difference not recorded).
-- **One-off wordings.** [3] *(wording)* Each card needs its own renderer rule
+- **One-off wordings.** [2] *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Defect: "'That created token' in a
   reflexive ability after a return is the returned card" in [section
   6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Curse of Leeches //
@@ -1317,21 +1308,16 @@ what to build next.
   the leading condition says "it" for the name; the reflexive "When you do,
   return target Equipment card ..., then attach it to that token" has no way
   to name the token the trigger created: after the return, `that token` and
-  `it` are both the returned card); Roar of Jukai (a splice cost paid by an
-  opponent).
-- **Two statics, effects or durations in one sentence, or the reverse.** [2]
+  `it` are both the returned card).
+- **Two statics, effects or durations in one sentence, or the reverse.** [1]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
-  Glorfindel, Dauntless Rescuer ("choose one and"); Tsagan, Raider Warlord.
+  Tsagan, Raider Warlord.
 - **Cards listed without a description of what is missing.** [2] Cards:
   Chandra's Regulator (its discard clause is not expressible); Apple of Eden,
   Isu Relic.
 - **Names not in the card data snapshot.** [2] The names are
   ambiguous and no blocking feature is recorded. Cards: Summon; Sidequest.
-- **Pronouns and possessives.** [1] *(wording)* "him", "she", "they" in place
-  of the self-reference the renderer prints, "he"/"she" not reaching
-  possessives and counts, and other possessives that differ from Oracle.
-  Cards: Mishra, Claimed by Gix.
 - **"All" against "each" and plural groups.** [1] *(wording)* The renderer's
   quantifier or plural differs from Oracle. Cards: Jorn, God of Winter.
 - **Amount wordings.** [1] *(wording)* How an amount is phrased or where it is

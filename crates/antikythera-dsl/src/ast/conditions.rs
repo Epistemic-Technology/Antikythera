@@ -958,6 +958,8 @@ pub enum StaticCond {
     /// `this on battlefield`: "this creature is on the battlefield" (Myr
     /// Servitor's intervening "if").
     SourceOnBattlefield,
+    /// `five colors six types and starting life` (Happily Ever After).
+    HappilyEverAfter,
     /// `most common color green` (`StaticCondition::MostCommonColor`).
     MostCommonColor(antikythera_core::mana::Color),
     /// `a player other than this owner controls this`: "a player other

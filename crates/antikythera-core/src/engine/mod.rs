@@ -15,6 +15,7 @@ mod objects;
 mod replace;
 mod sba;
 mod seats;
+mod text;
 mod triggers;
 
 use combat::{block_assignments, block_choices, subsets};
@@ -362,6 +363,7 @@ impl Engine {
                 state.banding_sources += u32::from(def.flags().has_banding());
                 state.room_count += u32::from(def.flags().has_room());
                 state.saga_count += u32::from(def.flags().has_saga());
+                state.text_active |= def.flags().has_player_static();
                 state.player_static_sources += u32::from(def.flags().has_player_static());
                 state.top_play_sources += u32::from(def.flags().has_top_play());
                 state.top_static_sources += u32::from(def.flags().has_top_static());
@@ -395,6 +397,8 @@ impl Engine {
                 .unwrap_or_else(|| panic!("setup: no \"{name}\" on the battlefield to attach to"));
             state.objects[aura].attached_to = Some(target);
         }
+        // Yixlid Jailer, Swirl the Mists.
+        state.sync_text();
         state.cbump();
         state.turn_number = setup.turn_number;
         state.step = setup.step;
@@ -926,6 +930,10 @@ impl GameState {
             entered_under: Vec::new(),
             cast_by_other: Vec::new(),
             spell_colors: Vec::new(),
+            text_changes: Vec::new(),
+            text_active: false,
+            kept_at_three: None,
+            token_makers: Vec::new(),
             control_dirty: false,
             legendary_count: 0,
             renamed: false,
@@ -5956,6 +5964,8 @@ impl GameState {
         self.effects
             .retain(|e| !e.duration.ends_at_cleanup(p, turn));
         let effects_ended = self.effects.len() != effects_before;
+        self.text_changes
+            .retain(|t| !t.duration.ends_at_cleanup(p, turn));
         self.replacements.retain(|e| !e.duration.ends_with_turn());
         self.rules.retain(|e| !e.duration.ends_with_turn());
         // "for the rest of the game" (Stigma Lasher) stays.

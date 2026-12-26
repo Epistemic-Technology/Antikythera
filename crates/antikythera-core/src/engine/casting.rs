@@ -1881,6 +1881,7 @@ impl GameState {
                     .get(ctx.source)
                     .map_or(0, |o| o.counters(*kind));
             }
+            CountExpr::MakerCounters(kind) => return self.maker_counters(ctx.source, *kind),
             CountExpr::ItsBushido => {
                 return self
                     .characteristics(ctx.source)
@@ -4497,6 +4498,7 @@ impl GameState {
                 };
                 if self.objects.contains_key(new) {
                     ctx.created = Some(new);
+                    self.note_maker(new, ctx.source);
                     ctx.created_tokens.push(new);
                 }
             }
@@ -6497,10 +6499,21 @@ impl GameState {
     /// both are still the pair's cards in exile (CR 701.42b-c: a token, or
     /// a card a replacement moved elsewhere, isn't melded; the cards stay
     /// where they are).
-    fn meld(&mut self, source: ObjId, you: PlayerId, partner: &str, into: &str) {
+    /// `attacking`: only if both are attacking, and what they become
+    /// attacks too (CR 508.4), the player, planeswalker or battle its
+    /// controller chooses.
+    fn meld(&mut self, source: ObjId, you: PlayerId, partner: &str, into: &str, attacking: bool) {
         let Some(other) = self.meld_partner(source, you) else {
             return;
         };
+        let at = self
+            .combat
+            .as_ref()
+            .and_then(|c| c.attacker(other).and(c.attacker(source)))
+            .map(|a| a.attacking);
+        if attacking && at.is_none() {
+            return;
+        }
         let Some(into) = self.pool.lookup(into) else {
             return;
         };
@@ -6526,7 +6539,17 @@ impl GameState {
             return;
         }
         self.objects[a].def = into;
-        let new = self.put_onto_battlefield(a, you);
+        let at = at.filter(|_| attacking && you == self.active_player);
+        let at = at.map(|d| self.choose_entering_defender(you, d));
+        let new = self.put_onto_battlefield_with(
+            a,
+            you,
+            crate::engine::replace::Enter {
+                tapped: attacking,
+                attacking_at: at,
+                ..crate::engine::replace::Enter::default()
+            },
+        );
         if self
             .objects
             .get(new)
@@ -12765,7 +12788,7 @@ impl GameState {
                     self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
                 return Chosen::CardType(types[k.min(types.len() - 1)]);
             }
-            ChoiceKind::Colors => (
+            ChoiceKind::Colors | ChoiceKind::ColorWord => (
                 DecisionKind::ChooseColor,
                 Color::ALL.into_iter().map(Choice::Color).collect(),
             ),
@@ -13179,7 +13202,7 @@ impl GameState {
         let of = candidates.get(k).copied()?;
         let (def, except, sized) = {
             let t = &self.objects[of];
-            (t.def, t.except, t.sized)
+            (self.pool.unchanged_text(t.def), t.except, t.sized)
         };
         let def = self.undesignated_def(def, Some(self.objects[obj].def));
         // "If you do, it enters with additional counters on it equal to
@@ -16253,8 +16276,12 @@ impl GameState {
             }
             Effect::Scry { count, who } => self.scry_effect(ctx, *count, *who),
             Effect::Search { .. } => self.search_effect(ctx, effect),
-            Effect::Meld { partner, into } => {
-                self.meld(ctx.source, ctx.controller, partner, into);
+            Effect::Meld {
+                partner,
+                into,
+                attacking,
+            } => {
+                self.meld(ctx.source, ctx.controller, partner, into, *attacking);
             }
             Effect::Flip { what } => self.flip_effect(ctx, *what),
             Effect::Transform { what } => self.transform_effect(ctx, *what),
@@ -16661,6 +16688,12 @@ impl GameState {
             Effect::Unattach { what } => self.unattach_effect(ctx, *what),
             Effect::Animate { .. } => self.animate_effect(ctx, effect),
             Effect::Assimilated { to, borg } => self.assimilated_effect(ctx, *to, *borg),
+            Effect::ChangeText {
+                to,
+                colors,
+                lands,
+                until_eot,
+            } => self.change_text_effect(ctx, *to, *colors, *lands, *until_eot),
             Effect::BecomeColor {
                 to,
                 colors,

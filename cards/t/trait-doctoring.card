@@ -1,0 +1,7 @@
+card "Trait Doctoring" {
+  oracle_id 3b5b926b-ee8f-4c7a-8737-1de7d18ca60d
+  cost {U}
+  type Sorcery
+  keywords cipher
+  spell: change text of target permanent: color word or land type this turn
+}

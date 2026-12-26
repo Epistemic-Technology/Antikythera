@@ -1947,6 +1947,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             matches!(state.pool.ability(*a), AbilityDef::Toxic(_))
                         }))
             }),
+        StaticCondition::HappilyEverAfter => false,
         StaticCondition::MostCommonColor(color) => {
             let mut n = [0u32; 5];
             for id in &state.battlefield {
@@ -3188,6 +3189,7 @@ fn per_count(
             .map_or(0, |o| o.counters(*kind) as usize),
         // "for each point of bushido it has": its abilities as layer 6
         // left them.
+        CountExpr::MakerCounters(kind) => source.map_or(0, |s| state.maker_counters(s, *kind) as usize),
         CountExpr::ItsBushido => source.and_then(|s| work.index.get(&s)).map_or(0, |wi| {
             state
                 .pool
