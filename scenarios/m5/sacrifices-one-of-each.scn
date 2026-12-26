@@ -1,0 +1,69 @@
+# "Sacrifices an artifact and a land": one permanent can't be both. "If
+# that's the only artifact the player controls, they must sacrifice another
+# land. If it's the only land the player controls, they must sacrifice
+# another artifact. If it's the only artifact and the only land the player
+# controls, they sacrifice just that permanent." (Structural Collapse; To the
+# Slaughter's ruling says the same of a creature that is a planeswalker.)
+
+scenario "Structural Collapse: Seat of the Synod and Sol Ring both go" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Seat of the Synod", "Sol Ring"
+  hand A: "Structural Collapse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Structural Collapse" targeting player B
+  turn 1 B: choose "Seat of the Synod"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 0
+}
+
+scenario "Structural Collapse: an artifact land and another land, no other artifact" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Seat of the Synod", "Forest"
+  hand A: "Structural Collapse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Structural Collapse" targeting player B
+  turn 1 B: choose "Seat of the Synod"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 0
+}
+
+scenario "Structural Collapse: an artifact land alone is sacrificed once" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Seat of the Synod", "Grizzly Bears"
+  hand A: "Structural Collapse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Structural Collapse" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Seat of the Synod"
+  assert battlefield B count 1
+  assert life B 18
+}
+
+scenario "Structural Collapse: one artifact and one land, not two of a kind" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Sol Ring", "Mind Stone", "Forest", "Island"
+  hand A: "Structural Collapse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Structural Collapse" targeting player B
+  turn 1 B: choose "Mind Stone"
+  turn 1 B: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+  assert graveyard B contains "Island"
+  assert battlefield B contains "Sol Ring"
+  assert battlefield B contains "Forest"
+}
+
+scenario "To the Slaughter: Gideon Jura as a creature and Grizzly Bears both go" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Gideon Jura", "Grizzly Bears"
+  graveyard A: "Ornithopter", "Shock", "Divination"
+  hand A: "To the Slaughter"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Gideon Jura" ability 3
+  turn 2 postcombat_main A: cast "To the Slaughter" targeting player B
+  turn 2 postcombat_main B: choose "Gideon Jura"
+  run_to turn 2 end
+  assert graveyard B contains "Gideon Jura"
+  assert graveyard B contains "Grizzly Bears"
+}

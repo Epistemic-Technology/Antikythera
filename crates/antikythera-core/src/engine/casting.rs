@@ -16033,6 +16033,9 @@ impl GameState {
             Effect::SacrificeInOrder { who, types } => {
                 self.sacrifice_in_order_effect(ctx, *who, types);
             }
+            Effect::SacrificeBoth { who, first, second } => {
+                self.sacrifice_both_effect(ctx, *who, first, second);
+            }
             Effect::SacrificeChosen { who, filter, count }
             | Effect::ReturnChosen { who, filter, count }
             | Effect::ExileChosen { who, filter, count } => {

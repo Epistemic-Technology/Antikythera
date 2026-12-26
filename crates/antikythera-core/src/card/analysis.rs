@@ -312,6 +312,7 @@ impl Effect {
             | Effect::SpendOnly { .. }
             | Effect::SpendRider { .. }
             | Effect::SacrificeChosen { .. }
+            | Effect::SacrificeBoth { .. }
             | Effect::SacrificeInOrder { .. }
             | Effect::ReturnChosen { .. }
             | Effect::ExileChosen { .. }

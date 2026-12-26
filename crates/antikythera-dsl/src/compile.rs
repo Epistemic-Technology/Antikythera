@@ -8532,16 +8532,17 @@ impl Compiler<'_> {
                 ..
             } => {
                 let filter = self.filter(filter);
-                out.push(CoreEffect::SacrificeChosen {
-                    who: r(*who),
-                    filter,
-                    count: *count,
-                });
-                // "an artifact and a land of their choice": the second
-                // choice after the first (no permanent is both chosen).
+                // "an artifact and a land of their choice": one choice of
+                // both, no permanent being both.
                 if let Some(b) = and {
-                    let (count, filter) = &**b;
-                    let filter = self.filter(filter);
+                    let (n, f) = &**b;
+                    let second = self.filter(f);
+                    out.push(CoreEffect::SacrificeBoth {
+                        who: r(*who),
+                        first: (*count, filter),
+                        second: (*n, second),
+                    });
+                } else {
                     out.push(CoreEffect::SacrificeChosen {
                         who: r(*who),
                         filter,
