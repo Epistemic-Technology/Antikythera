@@ -1,0 +1,1769 @@
+# Rules audit R41: CR 205 Type Line.
+
+scenario "R41 205.1a loyalty counters stay on a planeswalker made a land, and it is one again with them" {
+  hand A: "Imprisoned in the Moon"
+  hand B: "Disenchant"
+  battlefield A: 3 "Island"
+  battlefield B: "Jace Beleren", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check is "Jace Beleren" land
+  turn 1 A: check is not "Jace Beleren" planeswalker
+  turn 1 A: check is not "Jace Beleren" Jace
+  turn 1 A: check is "Jace Beleren" legendary
+  turn 1 A: check counters "Jace Beleren" loyalty 3
+  turn 2 B: cast "Disenchant" targeting "Imprisoned in the Moon"
+  run_to turn 2 end
+  assert is "Jace Beleren" planeswalker
+  assert is "Jace Beleren" Jace
+  assert is not "Jace Beleren" land
+  assert counters "Jace Beleren" loyalty 3
+}
+
+# Turn to Frog sets the creature type only (its ruling: other card types stay).
+scenario "R41 205.1a a creature type set on a crewed Vehicle leaves its artifact type" {
+  hand A: "Turn to Frog"
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is "Smuggler's Copter" Vehicle
+  turn 1 A: check is "Smuggler's Copter" artifact
+  turn 1 A: check is "Smuggler's Copter" Frog
+  turn 1 A: check pt "Smuggler's Copter" 1 1
+  run_to turn 2 upkeep
+  assert is "Smuggler's Copter" Vehicle
+  assert is not "Smuggler's Copter" Frog
+}
+
+scenario "R41 205.1a a creature type set on Dryad Arbor leaves its land type" {
+  hand A: "Turn to Frog"
+  battlefield A: "Dryad Arbor", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check is "Dryad Arbor" Forest
+  turn 1 A: check is "Dryad Arbor" land
+  turn 1 A: check is "Dryad Arbor" Frog
+  turn 1 A: check is not "Dryad Arbor" Dryad
+  run_to turn 1 end
+}
+
+# Trickster's Elk's ruling (same words): "If the enchanted creature has any
+# subtypes other than creature types, such as Equipment, Vehicle, or Urza's, it
+# loses those as well."
+scenario "R41 205.1a set to creature: a crewed Vehicle made an Elk is no artifact and no Vehicle" {
+  hand A: "Kenrith's Transformation"
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Kenrith's Transformation" targeting "Smuggler's Copter"
+  run_to turn 2 upkeep
+  assert is "Smuggler's Copter" creature
+  assert is "Smuggler's Copter" Elk
+  assert is not "Smuggler's Copter" artifact
+  assert is not "Smuggler's Copter" Vehicle
+  assert pt "Smuggler's Copter" 3 3
+}
+
+scenario "R41 205.1a set to creature: Dryad Arbor made an Elk is no land and no Forest" {
+  hand A: "Kenrith's Transformation", "Llanowar Elves"
+  battlefield A: "Dryad Arbor", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kenrith's Transformation" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check is not "Dryad Arbor" land
+  turn 1 A: check is not "Dryad Arbor" Forest
+  turn 1 A: check is not "Dryad Arbor" Dryad
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 end
+}
+
+# Darksteel Mutation's ruling: "If it had any other artifact subtypes (such as
+# Equipment), it will retain those. If it had any subtypes other than artifact
+# types and creature types (such as Shrine), it won't retain those."
+scenario "R41 205.1a Darksteel Mutation: Equipment stays, Rabbit goes" {
+  hand A: "Darksteel Mutation"
+  battlefield A: 2 "Plains"
+  battlefield B: "Rabbit Battery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Darksteel Mutation" targeting "Rabbit Battery"
+  run_to turn 1 end
+  assert is "Rabbit Battery" Equipment
+  assert is "Rabbit Battery" Insect
+  assert is not "Rabbit Battery" Rabbit
+  assert is "Rabbit Battery" artifact
+  assert pt "Rabbit Battery" 0 1
+}
+
+# One with the Stars: "The enchanted permanent loses any subtypes associated
+# with the card types it lost." With no Forest type there is no intrinsic mana
+# ability (CR 305.6).
+scenario "R41 205.1a One with the Stars on Dryad Arbor: both sets of subtypes go, and the mana with them" {
+  hand A: "One with the Stars", "Llanowar Elves"
+  battlefield A: "Dryad Arbor", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Llanowar Elves"
+  turn 1 A: cast "One with the Stars" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check is "Dryad Arbor" enchantment
+  turn 1 A: check is not "Dryad Arbor" creature
+  turn 1 A: check is not "Dryad Arbor" land
+  turn 1 A: check is not "Dryad Arbor" Forest
+  turn 1 A: check is not "Dryad Arbor" Dryad
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 end
+}
+
+# Kindred is a card type: lost, its creature types go too (205.3d); it keeps
+# its abilities.
+scenario "R41 205.1a One with the Stars on Bitterblossom: no longer kindred, no longer a Faerie" {
+  hand A: "One with the Stars"
+  battlefield A: "Bitterblossom", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Bitterblossom" Faerie
+  turn 1 A: cast "One with the Stars" targeting "Bitterblossom"
+  run_to turn 3 draw
+  assert is "Bitterblossom" enchantment
+  assert is not "Bitterblossom" Faerie
+  assert battlefield A contains 1 "Faerie Rogue"
+  assert life A 19
+}
+
+# Its ruling: "If the enchanted permanent is a land and has land types, it
+# retains those types even though it loses any intrinsic mana abilities".
+scenario "R41 205.1a Imprisoned in the Moon on Dryad Arbor: still a land, so still a Forest, but no Dryad" {
+  hand A: "Imprisoned in the Moon", "Llanowar Elves"
+  battlefield A: "Dryad Arbor", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check is "Dryad Arbor" Forest
+  turn 1 A: check is not "Dryad Arbor" Dryad
+  turn 1 A: check is not "Dryad Arbor" creature
+  turn 1 A: check is not "Dryad Arbor" green
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 end
+}
+
+# "the subtypes correlated with that card type will remain if they are also the
+# subtypes of a card type the object currently has": Warrior is a creature type,
+# and Kindred shares that list. Neurok Transmuter takes the artifact type and
+# with it Equipment; Ensoul Artifact then has nothing to enchant.
+scenario "R41 205.1a Obsidian Battle-Axe stops being an artifact and then a creature: Warrior stays, with Kindred" {
+  battlefield A: "Neurok Transmuter", "Obsidian Battle-Axe", "Ensoul Artifact" on "Obsidian Battle-Axe", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Obsidian Battle-Axe" creature
+  turn 1 A: check is "Obsidian Battle-Axe" Warrior
+  turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Obsidian Battle-Axe"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Ensoul Artifact"
+  turn 1 A: check is not "Obsidian Battle-Axe" artifact
+  turn 1 A: check is not "Obsidian Battle-Axe" creature
+  turn 1 A: check is not "Obsidian Battle-Axe" Equipment
+  turn 1 A: check is "Obsidian Battle-Axe" Warrior
+  turn 1 A: check is "Obsidian Battle-Axe" blue
+  turn 1 A: check cannot_activate "Obsidian Battle-Axe"
+  run_to turn 2 upkeep
+  assert is "Obsidian Battle-Axe" artifact
+  assert is "Obsidian Battle-Axe" Equipment
+  assert is not "Obsidian Battle-Axe" creature
+}
+
+# Neurok Transmuter's ruling: "removes the type artifact - and any artifact
+# subtypes ... It doesn't remove any other types".
+scenario "R41 205.1a a crewed Vehicle that isn't an artifact isn't a Vehicle, and is one again in the next turn" {
+  battlefield A: "Neurok Transmuter", "Smuggler's Copter", "Grizzly Bears", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  answer A: "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is "Smuggler's Copter" creature
+  turn 1 A: check is not "Smuggler's Copter" artifact
+  turn 1 A: check is not "Smuggler's Copter" Vehicle
+  turn 1 A: check pt "Smuggler's Copter" 3 3
+  run_to turn 2 upkeep
+  assert is "Smuggler's Copter" artifact
+  assert is "Smuggler's Copter" Vehicle
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R41 205.1a Spreading Seas on Dryad Arbor replaces the land type only" {
+  hand A: "Spreading Seas", "Brainstorm"
+  battlefield A: "Dryad Arbor", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spreading Seas" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check is "Dryad Arbor" Island
+  turn 1 A: check is not "Dryad Arbor" Forest
+  turn 1 A: check is "Dryad Arbor" Dryad
+  turn 1 A: check is "Dryad Arbor" creature
+  turn 1 A: check is "Dryad Arbor" green
+  turn 1 A: check can_cast "Brainstorm"
+  run_to turn 1 end
+}
+
+scenario "R41 205.1a Imagecrafter: the new creature type replaces Rabbit, not Equipment" {
+  battlefield A: "Imagecrafter", "Rabbit Battery"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Imagecrafter" targeting "Rabbit Battery"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: check is "Rabbit Battery" Goblin
+  turn 1 A: check is not "Rabbit Battery" Rabbit
+  turn 1 A: check is "Rabbit Battery" Equipment
+  run_to turn 1 end
+}
+
+# Imprisoned in the Moon doesn't touch the name or the supertype (its ruling).
+scenario "R41 205.1a, 205.4b, 205.4d a legend made a land still meets the legend rule" {
+  hand A: "Isamaru, Hound of Konda"
+  battlefield A: "Isamaru, Hound of Konda", "Plains"
+  battlefield B: "Imprisoned in the Moon" on "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: keep newest "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert is "Isamaru, Hound of Konda" creature
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert graveyard B contains "Imprisoned in the Moon"
+}
+
+# Sarkhan's rulings: not a planeswalker while a creature; damage doesn't
+# remove loyalty counters, and they stay on him.
+scenario "R41 205.1a Sarkhan, the Dragonspeaker: a Dragon creature, not a planeswalker nor a Sarkhan, with his loyalty" {
+  hand B: "Lightning Bolt"
+  battlefield A: "Sarkhan, the Dragonspeaker"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sarkhan, the Dragonspeaker"
+  turn 1 A: wait
+  turn 1 A: check is "Sarkhan, the Dragonspeaker" creature
+  turn 1 A: check is "Sarkhan, the Dragonspeaker" Dragon
+  turn 1 A: check is "Sarkhan, the Dragonspeaker" legendary
+  turn 1 A: check is not "Sarkhan, the Dragonspeaker" planeswalker
+  turn 1 A: check is not "Sarkhan, the Dragonspeaker" Sarkhan
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Sarkhan, the Dragonspeaker"
+  run_to turn 2 upkeep
+  assert is "Sarkhan, the Dragonspeaker" planeswalker
+  assert is "Sarkhan, the Dragonspeaker" Sarkhan
+  assert is not "Sarkhan, the Dragonspeaker" Dragon
+  assert counters "Sarkhan, the Dragonspeaker" loyalty 5
+}
+
+scenario "R41 205.1a Luxior: a planeswalker that isn't one loses its planeswalker type and has no creature type" {
+  battlefield A: "Jace Beleren", "Luxior, Giada's Gift", "Coat of Arms", "Grizzly Bears", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Luxior, Giada's Gift" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert is "Jace Beleren" creature
+  assert is not "Jace Beleren" planeswalker
+  assert is not "Jace Beleren" Jace
+  assert is "Jace Beleren" legendary
+  assert pt "Jace Beleren" 3 3
+}
+
+# Heliod's ruling: "it loses the type creature and the creature type God. It
+# continues to be a legendary enchantment."
+scenario "R41 205.1a a God that isn't a creature isn't a God, and is both again with the devotion" {
+  hand A: "Knight of Meadowgrain", "Knight of Meadowgrain"
+  battlefield A: "Heliod, God of the Sun", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check is not "Heliod, God of the Sun" creature
+  turn 1 A: check is not "Heliod, God of the Sun" God
+  turn 1 A: check is "Heliod, God of the Sun" legendary
+  turn 1 A: check is "Heliod, God of the Sun" enchantment
+  turn 1 A: cast "Knight of Meadowgrain"
+  turn 1 A: wait
+  turn 1 A: check is not "Heliod, God of the Sun" God
+  turn 1 A: cast "Knight of Meadowgrain"
+  turn 1 A: wait
+  turn 1 A: check is "Heliod, God of the Sun" God
+  turn 1 A: check is "Heliod, God of the Sun" creature
+  run_to turn 1 end
+}
+
+scenario "R41 205.1a an effect in addition given before the type is set goes with it, and comes back" {
+  hand A: "Imprisoned in the Moon", "Disenchant", "Rise from the Grave"
+  graveyard A: "Grizzly Bears"
+  battlefield A: 8 "Plains", 3 "Island", 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise from the Grave" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is "Grizzly Bears" Zombie
+  turn 1 A: check is "Grizzly Bears" Bear
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is not "Grizzly Bears" Zombie
+  turn 1 A: check is not "Grizzly Bears" black
+  turn 1 A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  run_to turn 1 end
+  assert is "Grizzly Bears" Zombie
+  assert is "Grizzly Bears" Bear
+  assert is "Grizzly Bears" black
+}
+
+# CR 205.1b
+
+# First example: "All lands are 1/1 creatures that are still lands": artifact
+# lands become artifact land creatures; land types and supertypes stay.
+scenario "R41 205.1b example: Nature's Revolt: an artifact land is an artifact land creature, a basic is still basic" {
+  battlefield A: "Nature's Revolt", "Ancient Den", "Snow-Covered Forest", "Urborg, Tomb of Yawgmoth", "Dryad Arbor"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Ancient Den" artifact
+  assert is "Ancient Den" land
+  assert is "Ancient Den" creature
+  assert is "Snow-Covered Forest" basic
+  assert is "Snow-Covered Forest" snow
+  assert is "Snow-Covered Forest" Forest
+  assert is "Snow-Covered Forest" creature
+  assert is "Urborg, Tomb of Yawgmoth" legendary
+  assert is "Dryad Arbor" Dryad
+  assert is "Dryad Arbor" Forest
+  assert pt "Dryad Arbor" 2 2
+}
+
+# 205.4b example: "If any of the affected lands were legendary, they are still
+# legendary."
+scenario "R41 205.4b example: a legendary land made a creature is a legendary creature" {
+  hand A: "Hero's Demise"
+  battlefield A: 2 "Swamp"
+  battlefield B: "Nature's Revolt", "Urborg, Tomb of Yawgmoth", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hero's Demise" targeting B "Forest"
+  turn 1 A: cast "Hero's Demise" targeting "Urborg, Tomb of Yawgmoth"
+  run_to turn 1 end
+  assert graveyard B contains "Urborg, Tomb of Yawgmoth"
+}
+
+scenario "R41 205.1b becomes an artifact creature: Cloak and Dagger stays a kindred Rogue Equipment" {
+  battlefield A: "Karn, Silver Golem", "Cloak and Dagger", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, Silver Golem" targeting "Cloak and Dagger"
+  turn 1 A: wait
+  turn 1 A: check is "Cloak and Dagger" creature
+  turn 1 A: check is "Cloak and Dagger" Rogue
+  turn 1 A: check is "Cloak and Dagger" Equipment
+  turn 1 A: check pt "Cloak and Dagger" 2 2
+  run_to turn 2 upkeep
+  assert is "Cloak and Dagger" Rogue
+  assert is not "Cloak and Dagger" creature
+}
+
+# "becomes a [creature type] artifact creature": keeps card types and other
+# subtypes, "but replace any existing creature types".
+scenario "R41 205.1b becomes an Angel artifact creature: Warrior goes, Equipment stays" {
+  hand A: "Majestic Metamorphosis"
+  battlefield A: "Obsidian Battle-Axe", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Majestic Metamorphosis" targeting "Obsidian Battle-Axe"
+  turn 1 A: wait
+  turn 1 A: check is "Obsidian Battle-Axe" Angel
+  turn 1 A: check is not "Obsidian Battle-Axe" Warrior
+  turn 1 A: check is "Obsidian Battle-Axe" Equipment
+  turn 1 A: check is "Obsidian Battle-Axe" artifact
+  run_to turn 2 upkeep
+  assert is "Obsidian Battle-Axe" Warrior
+  assert is not "Obsidian Battle-Axe" Angel
+}
+
+scenario "R41 205.1b becomes an Angel artifact creature: Dryad Arbor is still a Forest land" {
+  hand A: "Majestic Metamorphosis"
+  battlefield A: "Dryad Arbor", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Majestic Metamorphosis" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check is "Dryad Arbor" Angel
+  turn 1 A: check is not "Dryad Arbor" Dryad
+  turn 1 A: check is "Dryad Arbor" land
+  turn 1 A: check is "Dryad Arbor" Forest
+  turn 1 A: check is "Dryad Arbor" artifact
+  turn 1 A: check pt "Dryad Arbor" 4 4
+  run_to turn 1 end
+}
+
+scenario "R41 205.1b becomes an Angel artifact creature: Gideon is still a planeswalker and a Gideon" {
+  hand A: "Majestic Metamorphosis"
+  battlefield A: "Gideon Jura", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gideon Jura" ability 3
+  turn 1 A: wait
+  turn 1 A: check is "Gideon Jura" Human
+  turn 1 A: check is "Gideon Jura" Gideon
+  turn 1 A: cast "Majestic Metamorphosis" targeting "Gideon Jura"
+  turn 1 A: wait
+  turn 1 A: check is "Gideon Jura" planeswalker
+  turn 1 A: check is "Gideon Jura" Gideon
+  turn 1 A: check is "Gideon Jura" Angel
+  turn 1 A: check is not "Gideon Jura" Human
+  turn 1 A: check is not "Gideon Jura" Soldier
+  turn 1 A: check is "Gideon Jura" artifact
+  run_to turn 1 end
+}
+
+scenario "R41 205.1b in addition to its other types: a Goblin Dinosaur, still an enchantment on a Shrine" {
+  hand A: "Relic's Roar", "Relic's Roar"
+  battlefield A: "Goblin Piker", "Go-Shintai of Shared Purpose", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Relic's Roar" targeting "Goblin Piker"
+  turn 1 A: wait
+  turn 1 A: cast "Relic's Roar" targeting "Go-Shintai of Shared Purpose"
+  turn 1 A: wait
+  turn 1 A: check is "Goblin Piker" Goblin
+  turn 1 A: check is "Goblin Piker" Warrior
+  turn 1 A: check is "Goblin Piker" Dinosaur
+  turn 1 A: check is "Goblin Piker" artifact
+  turn 1 A: check is "Go-Shintai of Shared Purpose" Shrine
+  turn 1 A: check is "Go-Shintai of Shared Purpose" enchantment
+  turn 1 A: check is "Go-Shintai of Shared Purpose" Dinosaur
+  turn 1 A: check pt "Go-Shintai of Shared Purpose" 4 3
+  run_to turn 1 end
+}
+
+# It becomes an artifact creature; the type set by One with the Stars is older,
+# and "artifact creature" keeps enchantment.
+scenario "R41 205.1b a Vehicle that is only an enchantment, crewed: an artifact enchantment creature" {
+  hand A: "One with the Stars"
+  battlefield A: "Smuggler's Copter", 2 "Memnite", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "One with the Stars" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is not "Smuggler's Copter" creature
+  turn 1 A: check is not "Smuggler's Copter" artifact
+  turn 1 A: check is not "Smuggler's Copter" Vehicle
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is "Smuggler's Copter" creature
+  turn 1 A: check is "Smuggler's Copter" artifact
+  turn 1 A: check is "Smuggler's Copter" enchantment
+  run_to turn 2 upkeep
+  assert is "Smuggler's Copter" enchantment
+  assert is not "Smuggler's Copter" artifact
+}
+
+scenario "R41 205.1b a creature without its artifact type given it by Suit Up keeps its creature types" {
+  hand A: "Suit Up"
+  battlefield A: "Goblin Piker", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suit Up" targeting "Goblin Piker"
+  turn 1 A: wait
+  turn 1 A: check is "Goblin Piker" Goblin
+  turn 1 A: check is "Goblin Piker" artifact
+  turn 1 A: check pt "Goblin Piker" 4 5
+  run_to turn 1 end
+}
+
+# "becomes a Rhino" says nothing of the card types (its ruling: "it will be both
+# an artifact and a Rhino creature").
+scenario "R41 205.1a, 205.1b Skinshifter made an artifact becomes a Rhino artifact" {
+  battlefield A: "Skinshifter", "Liquimetal Torque", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Torque" targeting "Skinshifter"
+  turn 1 A: wait
+  turn 1 A: activate "Skinshifter" mode 1
+  turn 1 A: wait
+  turn 1 A: check is "Skinshifter" artifact
+  turn 1 A: check is "Skinshifter" Rhino
+  turn 1 A: check is not "Skinshifter" Human
+  turn 1 A: check is not "Skinshifter" Shaman
+  run_to turn 1 end
+}
+
+# CR 205.2
+scenario "R41 205.2b an artifact creature spell gets the reductions for artifact spells and for creature spells" {
+  hand A: "Bottle Gnomes"
+  battlefield A: "Foundry Inspector", "Nylea, Keen-Eyed", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bottle Gnomes"
+  run_to turn 1 end
+  assert battlefield A contains "Bottle Gnomes"
+}
+
+scenario "R41 205.2b an artifact creature is destroyed as an artifact or as a creature, and isn't a noncreature spell" {
+  hand A: "Bottle Gnomes"
+  hand B: "Negate", "Shatter"
+  battlefield A: 3 "Wastes"
+  battlefield B: 2 "Island", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bottle Gnomes"
+  illegal turn 1 B: cast "Negate" targeting "Bottle Gnomes" in response to "Bottle Gnomes"
+  turn 1 begin_combat B: cast "Shatter" targeting "Bottle Gnomes"
+  run_to turn 1 end
+  assert graveyard A contains "Bottle Gnomes"
+  assert hand B contains "Negate"
+}
+
+# "The same is true of copies of spells and copies of cards."
+scenario "R41 205.2c a copy of an instant spell is an instant spell" {
+  hand A: "Lightning Bolt", "Twincast"
+  hand B: "Dispel"
+  battlefield A: "Mountain", 2 "Island"
+  battlefield B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Twincast" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 1 A: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Dispel" targeting newest "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert graveyard B contains "Dispel"
+  assert life B 17
+}
+
+scenario "R41 205.2c a copy of a card cast by Isochron Scepter is an instant spell" {
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  hand B: "Dispel"
+  battlefield A: 4 "Wastes", "Monastery Swiftspear"
+  battlefield B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Dispel" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 20
+  assert pt "Monastery Swiftspear" 3 4
+}
+
+scenario "R41 205.2c a Treasure token is an artifact and a Servo an artifact creature" {
+  hand B: "Shatter"
+  battlefield A: "Treasure", "Servo"
+  battlefield B: 2 "Mountain", "Goblin Piker"
+  start turn 1 B precombat_main
+  illegal turn 1 B: cast "Shatter" targeting "Goblin Piker"
+  turn 1 B: cast "Shatter" targeting "Treasure"
+  run_to turn 1 end
+  assert battlefield A lacks "Treasure"
+  assert is "Servo" artifact
+  assert is "Servo" creature
+}
+
+# CR 205.3
+
+# Diligent Zookeeper: "+1/+1 for each of its creature types".
+scenario "R41 205.3b Time Lord is one creature type, and each other word one" {
+  battlefield A: "Diligent Zookeeper", "The Third Doctor", "Goblin Piker", "Dryad Arbor", "Rabbit Battery"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "The Third Doctor" 4 4
+  assert pt "Goblin Piker" 4 3
+  # 205.3c: Forest is a land type, Equipment an artifact type.
+  assert pt "Dryad Arbor" 2 2
+  assert pt "Rabbit Battery" 2 2
+}
+
+scenario "R41 205.3b two Time Lords share a creature type" {
+  battlefield A: "Coat of Arms", "The Third Doctor", "Romana II", "Goblin Piker"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "The Third Doctor" 3 3
+  assert pt "Romana II" 4 4
+  assert pt "Goblin Piker" 2 1
+}
+
+scenario "R41 205.3c sharing a land type or an artifact type isn't sharing a creature type" {
+  battlefield A: "Coat of Arms", "Nature's Revolt", 3 "Forest", "Rabbit Battery", "Lizard Blades"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt all "Forest" 2 2
+  assert pt "Rabbit Battery" 1 1
+  assert pt "Lizard Blades" 1 1
+}
+
+scenario "R41 205.3c, 205.3m a kindred Equipment made a creature shares Warrior with a Warrior" {
+  battlefield A: "Coat of Arms", "March of the Machines", "Obsidian Battle-Axe", "Goblin Piker", "Veteran's Armaments"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Obsidian Battle-Axe" 4 4
+  assert pt "Goblin Piker" 3 2
+  # Soldier and Equipment: nothing in common but the artifact type.
+  assert pt "Veteran's Armaments" 2 2
+}
+
+scenario "R41 205.3c Dryad Arbor is a Forest card and a Dryad card, not a basic land card" {
+  hand A: "Nature's Lore", "Rampant Growth"
+  library A: "Dryad Arbor", "Forest", "Wastes", "Island"
+  battlefield A: 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rampant Growth"
+  illegal turn 1 A: choose "Dryad Arbor"
+  turn 1 A: choose "Wastes"
+  turn 1 A: wait
+  turn 1 A: cast "Nature's Lore"
+  turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 end
+  assert battlefield A contains "Dryad Arbor"
+  assert battlefield A contains "Wastes"
+}
+
+# 205.3d. Archangel Elspeth's ruling on the same rule: "it will also stop being
+# an Angel until it becomes a creature again, if applicable."
+scenario "R41 205.3d every creature type given to a reconfigure Equipment goes while it isn't a creature" {
+  battlefield A: "Amoeboid Changeling", "Rabbit Battery", "Grizzly Bears", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Amoeboid Changeling" ability 1 targeting "Rabbit Battery"
+  turn 1 A: wait
+  turn 1 A: check is "Rabbit Battery" Goblin
+  turn 1 A: activate "Rabbit Battery" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is not "Rabbit Battery" creature
+  turn 1 A: check is not "Rabbit Battery" Goblin
+  turn 1 A: check is not "Rabbit Battery" Rabbit
+  turn 1 A: check is "Rabbit Battery" Equipment
+  turn 1 A: activate "Rabbit Battery" ability 2
+  turn 1 A: wait
+  turn 1 A: check is "Rabbit Battery" creature
+  turn 1 A: check is "Rabbit Battery" Goblin
+  run_to turn 2 upkeep
+  assert is not "Rabbit Battery" Goblin
+  assert is "Rabbit Battery" Rabbit
+}
+
+scenario "R41 205.3d Prismatic Omen gives nothing to a land that is only an enchantment" {
+  hand A: "One with the Stars"
+  battlefield A: "Prismatic Omen", "Dryad Arbor", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Dryad Arbor" Swamp
+  turn 1 A: cast "One with the Stars" targeting "Dryad Arbor"
+  run_to turn 1 end
+  assert is not "Dryad Arbor" Swamp
+  assert is not "Dryad Arbor" Forest
+}
+
+scenario "R41 205.3d Xenograft reaches a Vehicle only while it is a creature" {
+  hand A: "Xenograft"
+  battlefield A: "Smuggler's Copter", "Memnite", "Bitterblossom", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: check is "Memnite" Goblin
+  turn 1 A: check is not "Smuggler's Copter" Goblin
+  # Kindred, but not a creature.
+  turn 1 A: check is not "Bitterblossom" Goblin
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is "Smuggler's Copter" Goblin
+  run_to turn 2 upkeep
+  assert is not "Smuggler's Copter" Goblin
+}
+
+scenario "R41 205.3d Ashaya's creatures are Forests, each new Aura type set keeps only what fits" {
+  hand A: "Kenrith's Transformation"
+  battlefield A: "Ashaya, Soul of the Wild", "Grizzly Bears", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Grizzly Bears" Forest
+  turn 1 A: check is "Grizzly Bears" Bear
+  turn 1 A: cast "Kenrith's Transformation" targeting "Grizzly Bears"
+  run_to turn 1 end
+  # The later effect makes it only a creature.
+  assert is not "Grizzly Bears" land
+  assert is not "Grizzly Bears" Forest
+  assert is "Grizzly Bears" Elk
+}
+
+# 205.3e: "that player must choose one, and only one, existing subtype, and
+# the subtype must be for the appropriate card type."
+scenario "R41 205.3e Swamp can't be chosen as a creature type (a land type)" {
+  hand A: "Adaptive Automaton"
+  battlefield A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Adaptive Automaton"
+  illegal turn 1 A: choose "Swamp"
+  run_to turn 1 end
+}
+
+scenario "R41 205.3e artifact can't be chosen as a creature type (a card type)" {
+  hand A: "Adaptive Automaton"
+  battlefield A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Adaptive Automaton"
+  illegal turn 1 A: choose "artifact"
+  run_to turn 1 end
+}
+
+scenario "R41 205.3e Merfolk Wizard can't be chosen as a creature type (two types at once)" {
+  hand A: "Adaptive Automaton"
+  battlefield A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Adaptive Automaton"
+  illegal turn 1 A: choose "Merfolk Wizard"
+  run_to turn 1 end
+}
+
+scenario "R41 205.3e Equipment can't be chosen as a creature type (an artifact type)" {
+  hand A: "Adaptive Automaton"
+  battlefield A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Adaptive Automaton"
+  illegal turn 1 A: choose "Equipment"
+  run_to turn 1 end
+}
+
+scenario "R41 205.3e Time can't be chosen as a creature type (half of Time Lord)" {
+  hand A: "Adaptive Automaton"
+  battlefield A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Adaptive Automaton"
+  illegal turn 1 A: choose "Time"
+  run_to turn 1 end
+}
+
+scenario "R41 205.3e, 205.3m Time Lord can be chosen as a creature type" {
+  hand A: "Adaptive Automaton"
+  battlefield A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Adaptive Automaton"
+  turn 1 A: choose "Time Lord"
+  run_to turn 1 end
+  assert is "Adaptive Automaton" "Time Lord"
+  assert is "Adaptive Automaton" Construct
+}
+
+scenario "R41 205.3e Dryad can't be chosen as a basic land type" {
+  hand A: "Convincing Mirage"
+  battlefield A: 3 "Island"
+  battlefield B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Convincing Mirage" targeting B "Forest"
+  illegal turn 1 A: choose "Dryad"
+  run_to turn 1 end
+  assert is not "Forest" Forest
+}
+
+scenario "R41 205.3e, 205.3i Vision Charm: any land type first, a basic one second" {
+  hand A: "Vision Charm"
+  battlefield A: "Island"
+  battlefield B: "Azorius Guildgate", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vision Charm" mode 2
+  turn 1 A: choose "Gate"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 end
+  assert is "Azorius Guildgate" Mountain
+  assert is not "Azorius Guildgate" Gate
+  assert is not "Forest" Mountain
+}
+
+scenario "R41 205.3e, 205.3i Vision Charm: Dryad is not a land type" {
+  hand A: "Vision Charm"
+  battlefield A: "Island"
+  battlefield B: "Azorius Guildgate", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vision Charm" mode 2
+  illegal turn 1 A: choose "Dryad"
+  run_to turn 1 end
+}
+
+scenario "R41 205.3e, 205.3i Vision Charm: Desert is not a basic land type" {
+  hand A: "Vision Charm"
+  battlefield A: "Island"
+  battlefield B: "Azorius Guildgate", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vision Charm" mode 2
+  turn 1 A: choose "Gate"
+  illegal turn 1 A: choose "Desert"
+  run_to turn 1 end
+}
+
+scenario "R41 205.3e, 205.3i March from Velis Vel: a nonbasic land type: Gate" {
+  hand A: "March from Velis Vel"
+  battlefield A: "Azorius Guildgate", 3 "Island", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March from Velis Vel" targeting "Grizzly Bears"
+  turn 1 A: choose "Gate"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield A contains 3 "Island"
+}
+
+scenario "R41 205.3e, 205.3i March from Velis Vel: not Island" {
+  hand A: "March from Velis Vel"
+  battlefield A: "Azorius Guildgate", 3 "Island", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March from Velis Vel" targeting "Grizzly Bears"
+  illegal turn 1 A: choose "Island"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Island"
+}
+
+scenario "R41 205.2a kindred is a card type to choose" {
+  hand A: "Blood Oath"
+  hand B: "Bitterblossom", "Obsidian Battle-Axe", "Goblin Piker"
+  battlefield A: 4 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Oath" targeting player B
+  turn 1 A: choose "kindred"
+  run_to turn 1 end
+  assert life B 14
+}
+
+scenario "R41 205.2a legendary is no card type to choose" {
+  hand A: "Blood Oath"
+  hand B: "Bitterblossom", "Obsidian Battle-Axe", "Goblin Piker"
+  battlefield A: 4 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Oath" targeting player B
+  illegal turn 1 A: choose "legendary"
+  run_to turn 1 end
+}
+
+scenario "R41 205.2a Equipment is no card type to choose" {
+  hand A: "Blood Oath"
+  hand B: "Bitterblossom", "Obsidian Battle-Axe", "Goblin Piker"
+  battlefield A: 4 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blood Oath" targeting player B
+  illegal turn 1 A: choose "Equipment"
+  run_to turn 1 end
+}
+
+# 205.3m: kindred cards have creature types; a noncreature Goblin card.
+scenario "R41 205.3m Tarfire is a Goblin card, but no creature card" {
+  hand A: "Goblin Matron"
+  library A: "Raging Goblin", "Tarfire", "Goblin War Drums"
+  battlefield A: 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Matron"
+  illegal turn 1 A: choose "Goblin War Drums"
+  turn 1 A: choose "Tarfire"
+  run_to turn 1 end
+  assert hand A contains "Tarfire"
+}
+
+scenario "R41 205.4b losing snow leaves the legendary supertype" {
+  hand A: "Thermal Flux"
+  battlefield A: "Island", "Marit Lage's Slumber"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thermal Flux" mode 2 targeting "Marit Lage's Slumber"
+  turn 1 A: wait
+  turn 1 A: check is not "Marit Lage's Slumber" snow
+  turn 1 A: check is "Marit Lage's Slumber" legendary
+  turn 1 A: check is "Marit Lage's Slumber" enchantment
+  run_to turn 2 upkeep
+  assert is "Marit Lage's Slumber" snow
+}
+
+# 205.4g: "regardless of its name".
+scenario "R41 205.4b, 205.4g a Snow-Covered Forest that isn't snow is a nonsnow basic Forest and makes no {S}" {
+  hand A: "Thermal Flux"
+  battlefield A: "Island", "Snow-Covered Forest", "Hallowed Ground", 2 "Plains", "Zombie Musher"
+  start turn 1 A precombat_main
+  turn 1 A: check can_activate "Zombie Musher"
+  turn 1 A: cast "Thermal Flux" mode 2 targeting "Snow-Covered Forest"
+  turn 1 A: wait
+  turn 1 A: check is "Snow-Covered Forest" basic
+  turn 1 A: check is "Snow-Covered Forest" Forest
+  turn 1 A: check cannot_activate "Zombie Musher"
+  turn 1 A: activate "Hallowed Ground" targeting "Snow-Covered Forest"
+  run_to turn 1 end
+  assert hand A contains "Snow-Covered Forest"
+}
+
+scenario "R41 205.4g a snow land can't be returned by Hallowed Ground" {
+  battlefield A: "Hallowed Ground", 2 "Plains", "Snow-Covered Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Hallowed Ground" targeting "Snow-Covered Plains"
+  run_to turn 1 end
+}
+
+scenario "R41 205.4g On Thin Ice enchants a snow land: no longer snow, the Aura goes and the exiled creature returns" {
+  hand A: "On Thin Ice", "Thermal Flux"
+  battlefield A: "Plains", "Snow-Covered Island", "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "On Thin Ice" targeting "Snow-Covered Island"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Grizzly Bears"
+  turn 1 A: cast "Thermal Flux" mode 2 targeting "Snow-Covered Island"
+  run_to turn 1 end
+  assert graveyard A contains "On Thin Ice"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R41 205.4g a creature that is snow counts as a snow permanent for Skred, and is no nonsnow creature" {
+  hand A: "Skred", "Chill to the Bone"
+  battlefield A: "Snow-Covered Mountain", 4 "Swamp"
+  battlefield B: "Sculptor of Winter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Chill to the Bone"
+  illegal turn 1 A: cast "Chill to the Bone" targeting "Sculptor of Winter"
+  turn 1 A: cast "Skred" targeting "Sculptor of Winter"
+  turn 1 A: wait
+  turn 1 A: cast "Chill to the Bone" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Sculptor of Winter" 1
+}
+
+scenario "R41 205.4b, 205.4g Glittering Frost: a Forest that is snow is still a basic Forest, and pays {S}" {
+  hand A: "Glittering Frost"
+  battlefield A: "Zombie Musher", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Zombie Musher"
+  turn 1 A: cast "Glittering Frost" targeting oldest "Forest"
+  turn 1 A: wait
+  turn 3 A: check is oldest "Forest" snow
+  turn 3 A: check is oldest "Forest" basic
+  turn 3 A: check is oldest "Forest" Forest
+  turn 3 A: check is not newest "Forest" snow
+  turn 3 A: check can_activate "Zombie Musher"
+  run_to turn 3 end
+}
+
+# Balduvian Frostwaker's ruling: "If an affected land later loses the supertype
+# snow, its effect doesn't end."
+scenario "R41 205.4b a snow land made a creature that loses snow stays a creature, a basic and a Forest" {
+  hand A: "Thermal Flux"
+  battlefield A: "Balduvian Frostwaker", "Snow-Covered Forest", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Balduvian Frostwaker" targeting "Snow-Covered Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Thermal Flux" mode 2 targeting "Snow-Covered Forest"
+  turn 1 A: wait
+  turn 1 A: check is not "Snow-Covered Forest" snow
+  turn 1 A: check is "Snow-Covered Forest" creature
+  turn 1 A: check is "Snow-Covered Forest" Elemental
+  turn 1 A: check is "Snow-Covered Forest" basic
+  turn 1 A: check is "Snow-Covered Forest" Forest
+  run_to turn 1 end
+}
+
+# CR 205.4c
+scenario "R41 205.4c a basic land type doesn't make a land basic, nor does another take it away" {
+  hand A: "Spreading Seas", "Spreading Seas"
+  battlefield A: 4 "Island", "Wasteland"
+  battlefield B: "Tropical Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spreading Seas" targeting "Tropical Island"
+  turn 1 A: wait
+  turn 1 A: cast "Spreading Seas" targeting B "Forest"
+  turn 1 A: wait
+  turn 1 A: check is not "Tropical Island" basic
+  turn 1 A: check is not "Tropical Island" Forest
+  turn 1 A: check is "Forest" basic
+  turn 1 A: check is "Forest" Island
+  illegal turn 1 A: activate "Wasteland" targeting "Forest"
+  turn 1 A: activate "Wasteland" targeting "Tropical Island"
+  run_to turn 1 end
+  assert graveyard B contains "Tropical Island"
+}
+
+scenario "R41 205.4c Price of Progress still counts nonbasic lands that Blood Moon made Mountains" {
+  hand A: "Price of Progress"
+  battlefield A: "Blood Moon", 2 "Mountain"
+  battlefield B: "Tropical Island", "Dryad Arbor", "Snow-Covered Forest", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Tropical Island" Mountain
+  turn 1 A: check is "Dryad Arbor" Mountain
+  turn 1 A: check is "Dryad Arbor" Dryad
+  turn 1 A: check is not "Snow-Covered Forest" Mountain
+  turn 1 A: check is not "Wastes" Mountain
+  turn 1 A: cast "Price of Progress"
+  run_to turn 1 end
+  assert life B 16
+  assert life A 20
+}
+
+# CR 205.4d
+scenario "R41 205.4d two nonbasic legendary lands made Mountains by Blood Moon still meet the legend rule" {
+  hand A: "Urborg, Tomb of Yawgmoth"
+  battlefield A: "Blood Moon", "Urborg, Tomb of Yawgmoth"
+  start turn 1 A precombat_main
+  turn 1 A: play "Urborg, Tomb of Yawgmoth"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Urborg, Tomb of Yawgmoth"
+  assert graveyard A contains "Urborg, Tomb of Yawgmoth"
+}
+
+scenario "R41 205.4d Leyline of Singularity: two Bears, two Food tokens, but not two Forests" {
+  hand A: "Leyline of Singularity"
+  battlefield A: 4 "Island", 2 "Grizzly Bears", 2 "Food"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline of Singularity"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Food"
+  assert battlefield A contains 4 "Island"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert is A "Grizzly Bears" legendary
+  assert is not any "Island" legendary
+}
+
+scenario "R41 205.4d a permanent taken and made legendary meets the legend rule with the thief's own legend" {
+  hand A: "In Bolas's Clutches"
+  battlefield A: 6 "Island", "Isamaru, Hound of Konda"
+  battlefield B: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "In Bolas's Clutches" targeting B "Isamaru, Hound of Konda"
+  turn 1 A: keep oldest "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+}
+
+# CR 205.4e: "unless that player controls a legendary creature or a legendary
+# planeswalker."
+scenario "R41 205.4e a legendary artifact and an opponent's legend don't allow a legendary sorcery" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Bident of Thassa", "Grizzly Bears", "Urborg, Tomb of Yawgmoth"
+  battlefield B: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+}
+
+scenario "R41 205.4e a legendary artifact that is a creature allows it" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Bident of Thassa", "March of the Machines"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+  assert exile A contains "March of the Machines"
+  assert battlefield A contains "Bident of Thassa"
+}
+
+scenario "R41 205.4e a legendary planeswalker allows it" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Jace Beleren"
+  battlefield B: "Grizzly Bears", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+  assert battlefield B contains "Isamaru, Hound of Konda"
+  assert battlefield A contains "Jace Beleren"
+}
+
+scenario "R41 205.4e a legendary creature made a land doesn't allow it" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Isamaru, Hound of Konda"
+  battlefield B: "Imprisoned in the Moon" on "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Isamaru, Hound of Konda" legendary
+  turn 1 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+}
+
+scenario "R41 205.4e a God that isn't a creature doesn't allow it" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Heliod, God of the Sun"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+}
+
+scenario "R41 205.4e a creature made legendary by Leyline of Singularity allows it" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  battlefield B: "Leyline of Singularity", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+  assert graveyard A contains "Urza's Ruinous Blast"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R41 205.4e a crewed legendary Vehicle allows it, an uncrewed one doesn't" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Parhelion II", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Urza's Ruinous Blast"
+  turn 1 A: activate "Parhelion II"
+  turn 1 A: wait
+  turn 1 A: cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+  assert exile A contains "Craw Wurm"
+  assert battlefield A contains "Parhelion II"
+}
+
+scenario "R41 205.4e Omniscience: free of cost, not of the restriction" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: "Omniscience"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+}
+
+scenario "R41 205.4e cast as Galvanoth's ability resolves: not without a legend" {
+  library A: "Urza's Ruinous Blast", "Forest"
+  battlefield A: "Galvanoth"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A contains "Urza's Ruinous Blast"
+}
+
+scenario "R41 205.4e cast as Galvanoth's ability resolves, with a legend" {
+  library A: "Urza's Ruinous Blast", "Forest"
+  battlefield A: "Galvanoth", "Isamaru, Hound of Konda"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert exile B contains "Grizzly Bears"
+  assert exile A contains "Galvanoth"
+}
+
+scenario "R41 205.4e rebound: with the legend gone, the legendary sorcery can't be cast again" {
+  hand A: "Jaya's Immolating Inferno"
+  battlefield A: 4 "Mountain", "Isamaru, Hound of Konda", "Cast Through Time"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jaya's Immolating Inferno" x 2 targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Jaya's Immolating Inferno"
+  turn 1 A: check graveyard A contains "Isamaru, Hound of Konda"
+  run_to turn 3 draw
+  assert exile A contains "Jaya's Immolating Inferno"
+  assert stack count 0
+}
+
+scenario "R41 205.4e rebound: with the legend still there it is cast again" {
+  hand A: "Jaya's Immolating Inferno"
+  battlefield A: 4 "Mountain", "Isamaru, Hound of Konda", "Cast Through Time"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jaya's Immolating Inferno" x 2 targeting player B
+  run_to turn 3 draw
+  assert life B 18
+  assert graveyard A contains "Jaya's Immolating Inferno"
+}
+
+scenario "R41 205.4e a legendary instant: the same restriction, at instant speed" {
+  hand A: "Isildur's Fateful Strike"
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Isildur's Fateful Strike"
+  run_to turn 1 end
+}
+
+scenario "R41 205.4e a legendary instant with a legend, in the opponent's turn" {
+  hand A: "Isildur's Fateful Strike"
+  battlefield A: 4 "Swamp", "Isamaru, Hound of Konda"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Isildur's Fateful Strike" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# The restriction is on casting: the legend may be gone by the time the spell
+# resolves.
+scenario "R41 205.4e the legend killed in response, the legendary sorcery still resolves" {
+  hand A: "Urza's Ruinous Blast"
+  hand B: "Lightning Bolt"
+  battlefield A: 5 "Plains", "Isamaru, Hound of Konda"
+  battlefield B: "Mountain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Urza's Ruinous Blast"
+  turn 1 B: cast "Lightning Bolt" targeting "Isamaru, Hound of Konda" in response to "Urza's Ruinous Blast"
+  run_to turn 1 end
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert exile B contains "Grizzly Bears"
+}
+
+# A copy isn't cast (CR 707.10).
+scenario "R41 205.4e a player without a legend may copy a legendary sorcery" {
+  hand A: "Jaya's Immolating Inferno"
+  hand B: "Twincast"
+  battlefield A: 5 "Mountain", "Isamaru, Hound of Konda"
+  battlefield B: 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jaya's Immolating Inferno" x 3 targeting player B
+  turn 1 B: cast "Twincast" targeting "Jaya's Immolating Inferno" in response to "Jaya's Immolating Inferno"
+  target B: player A
+  run_to turn 1 end
+  assert life A 17
+  assert life B 17
+}
+
+scenario "R41 205.4e a face-down legend is no legend" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 10 "Plains", "Isamaru, Hound of Konda"
+  hand B: "Ixidron"
+  battlefield B: 5 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ixidron"
+  turn 3 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 3 end
+}
+
+# CR 205.4f
+scenario "R41 205.4f the newer world permanent stays, whoever controls it" {
+  hand B: "Concordant Crossroads"
+  battlefield A: "Gravity Sphere"
+  battlefield B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Concordant Crossroads"
+  run_to turn 2 end
+  assert graveyard A contains "Gravity Sphere"
+  assert battlefield B contains "Concordant Crossroads"
+}
+
+scenario "R41 205.4f a copy of a world enchantment is world too" {
+  hand A: "Copy Enchantment"
+  battlefield A: 3 "Island"
+  battlefield B: "Gravity Sphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Gravity Sphere"
+  run_to turn 1 end
+  assert graveyard B contains "Gravity Sphere"
+  assert battlefield A contains "Gravity Sphere"
+}
+
+# 205.4b with 205.4f: world stays though the enchantment type went.
+scenario "R41 205.4b, 205.4f a world enchantment made an Elk is still world" {
+  hand A: "Kenrith's Transformation", "Concordant Crossroads"
+  battlefield A: 3 "Forest", "Opalescence"
+  battlefield B: "The Abyss"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kenrith's Transformation" targeting "The Abyss"
+  turn 1 A: wait
+  turn 1 A: check is not "The Abyss" enchantment
+  turn 1 A: check is "The Abyss" Elk
+  turn 1 A: cast "Concordant Crossroads"
+  run_to turn 1 end
+  assert graveyard B contains "The Abyss"
+  assert graveyard A contains "Kenrith's Transformation"
+  assert battlefield A contains "Concordant Crossroads"
+}
+
+# Combined checks of the lists in 205.3g-j: Enchanted Evening makes each
+# permanent an enchantment, One with the Stars then nothing else.
+scenario "R41 205.3g artifact types go with the artifact type" {
+  battlefield A: "Tamiyo's Journal", "Smuggler's Copter", "Obsidian Battle-Axe", "Clue", "Food", "Treasure", "Wedgelight Rammer", "Powerstone", "Intelligence Bobblehead"
+  battlefield B: "Enchanted Evening", "One with the Stars" on "Tamiyo's Journal", "One with the Stars" on "Smuggler's Copter", "One with the Stars" on "Obsidian Battle-Axe", "One with the Stars" on "Clue", "One with the Stars" on "Food", "One with the Stars" on "Treasure", "One with the Stars" on "Wedgelight Rammer", "One with the Stars" on "Powerstone", "One with the Stars" on "Intelligence Bobblehead"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is not "Tamiyo's Journal" Book
+  assert is "Tamiyo's Journal" legendary
+  assert is not "Smuggler's Copter" Vehicle
+  assert is not "Obsidian Battle-Axe" Equipment
+  assert is not "Obsidian Battle-Axe" Warrior
+  assert is not "Clue" Clue
+  assert is not "Food" Food
+  assert is not "Treasure" Treasure
+  assert is not "Wedgelight Rammer" Spacecraft
+  assert is not "Powerstone" Powerstone
+  assert is not "Intelligence Bobblehead" Bobblehead
+  assert is "Treasure" enchantment
+}
+
+scenario "R41 205.3i land types go with the land type, basic stays" {
+  battlefield A: "Azorius Guildgate", "Urza's Tower", "Secret Tunnel", "Snow-Covered Forest", "Cloudpost", "Crosis's Catacombs"
+  battlefield B: "Enchanted Evening", "One with the Stars" on "Azorius Guildgate", "One with the Stars" on "Urza's Tower", "One with the Stars" on "Secret Tunnel", "One with the Stars" on "Snow-Covered Forest", "One with the Stars" on "Cloudpost", "One with the Stars" on "Crosis's Catacombs"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is not "Azorius Guildgate" Gate
+  assert is not "Urza's Tower" Tower
+  assert is not "Urza's Tower" "Urza's"
+  assert is not "Secret Tunnel" Cave
+  assert is not "Snow-Covered Forest" Forest
+  assert is not "Snow-Covered Forest" land
+  assert is "Snow-Covered Forest" basic
+  assert is "Snow-Covered Forest" snow
+  assert is not "Cloudpost" Locus
+  assert is not "Crosis's Catacombs" Lair
+}
+
+# Its reminder: "They lose all other types and subtypes."
+scenario "R41 205.1a Supper for Spiders: only Food artifacts, still legendary, a changeling of no creature type" {
+  hand A: "Supper for Spiders", "Lightning Bolt", "Lightning Bolt", "Lightning Bolt"
+  battlefield A: 3 "Mountain", 2 "Swamp"
+  battlefield B: "Isamaru, Hound of Konda", "Dryad Arbor", "Woodland Changeling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Woodland Changeling"
+  turn 1 A: wait
+  turn 1 A: cast "Supper for Spiders"
+  run_to turn 1 end
+  assert is "Isamaru, Hound of Konda" Food
+  assert is "Isamaru, Hound of Konda" legendary
+  assert is not "Isamaru, Hound of Konda" Dog
+  assert is not "Isamaru, Hound of Konda" creature
+  assert is "Dryad Arbor" Food
+  assert is not "Dryad Arbor" land
+  assert is not "Dryad Arbor" Forest
+  assert is not "Dryad Arbor" Dryad
+  assert is "Woodland Changeling" artifact
+  assert is not "Woodland Changeling" Goblin
+}
+
+scenario "R41 205.1a Minimus Containment on an attached Equipment: a Treasure only, so it comes off" {
+  hand A: "Minimus Containment"
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Obsidian Battle-Axe" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Grizzly Bears" 4 3
+  turn 1 A: cast "Minimus Containment" targeting "Obsidian Battle-Axe"
+  run_to turn 1 end
+  assert is "Obsidian Battle-Axe" Treasure
+  assert is not "Obsidian Battle-Axe" Equipment
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R41 205.1a Vraska's Treasure: Dryad Arbor is an artifact only, neither a Forest nor a Dryad" {
+  battlefield A: "Vraska, Betrayal's Sting"
+  battlefield B: "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vraska, Betrayal's Sting" ability 2 targeting "Dryad Arbor"
+  run_to turn 2 begin_combat
+  assert is "Dryad Arbor" Treasure
+  assert is "Dryad Arbor" artifact
+  assert is not "Dryad Arbor" land
+  assert is not "Dryad Arbor" Forest
+  assert is not "Dryad Arbor" Dryad
+}
+
+scenario "R41 205.1a Sugar Coat on Gingerbrute: Food replaces Food and Golem" {
+  hand A: "Sugar Coat"
+  battlefield A: 3 "Island"
+  battlefield B: "Gingerbrute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sugar Coat" targeting "Gingerbrute"
+  run_to turn 1 end
+  assert is "Gingerbrute" Food
+  assert is not "Gingerbrute" Golem
+  assert is not "Gingerbrute" creature
+}
+
+# Lithoform Blight: "The enchanted land keeps any other card types (such as
+# artifact) and supertypes (such as basic or legendary) when it loses its land
+# types."
+scenario "R41 205.1a Lithoform Blight: no land type, but still basic, snow, and a Dryad creature" {
+  battlefield A: "Snow-Covered Forest", "Dryad Arbor"
+  battlefield B: "Lithoform Blight" on "Snow-Covered Forest", "Lithoform Blight" on "Dryad Arbor"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Snow-Covered Forest" basic
+  assert is "Snow-Covered Forest" snow
+  assert is not "Snow-Covered Forest" Forest
+  assert is not "Dryad Arbor" Forest
+  assert is "Dryad Arbor" Dryad
+  assert is "Dryad Arbor" creature
+  assert is "Dryad Arbor" land
+}
+
+# Nightcreep's ruling: an animated Blinkmoth Nexus "becomes ... " a Swamp, its
+# creature types unchanged.
+scenario "R41 205.1a Nightcreep: every land a Swamp, creature types and supertypes unchanged" {
+  hand A: "Nightcreep"
+  battlefield A: 5 "Swamp", "Wastes", "Blinkmoth Nexus", "Dryad Arbor", "Karakas", "Snow-Covered Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blinkmoth Nexus"
+  turn 1 A: wait
+  turn 1 A: cast "Nightcreep"
+  turn 1 A: wait
+  turn 1 A: check is "Blinkmoth Nexus" Swamp
+  turn 1 A: check is "Blinkmoth Nexus" Blinkmoth
+  turn 1 A: check is "Blinkmoth Nexus" artifact
+  turn 1 A: check has "Blinkmoth Nexus" flying
+  turn 1 A: check is "Dryad Arbor" Swamp
+  turn 1 A: check is not "Dryad Arbor" Forest
+  turn 1 A: check is "Dryad Arbor" Dryad
+  turn 1 A: check is "Karakas" legendary
+  turn 1 A: check is not "Karakas" basic
+  turn 1 A: check is "Snow-Covered Plains" snow
+  turn 1 A: check is "Snow-Covered Plains" basic
+  turn 1 A: check is not "Snow-Covered Plains" Plains
+  turn 1 A: check cannot_activate "Karakas"
+  run_to turn 1 end
+}
+
+# Its ruling: "Will not add or remove the supertype snow to or from a land."
+scenario "R41 205.4b Conversion: a Snow-Covered Mountain is a snow basic Plains" {
+  battlefield A: "Conversion", "Snow-Covered Mountain", "Taiga"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Snow-Covered Mountain" Plains
+  assert is not "Snow-Covered Mountain" Mountain
+  assert is "Snow-Covered Mountain" snow
+  assert is "Snow-Covered Mountain" basic
+  assert is "Taiga" Plains
+  assert is not "Taiga" Forest
+  assert is not "Taiga" basic
+}
+
+# "When an object gains or loses a supertype, it retains any other supertypes".
+scenario "R41 205.4b Spark Double copying a legendary snow creature: not legendary, still snow" {
+  hand A: "Spark Double"
+  battlefield A: 4 "Island", "Svella, Ice Shaper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Svella, Ice Shaper"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Svella, Ice Shaper"
+  assert is newest A "Svella, Ice Shaper" snow
+  assert is not newest A "Svella, Ice Shaper" legendary
+  assert is oldest A "Svella, Ice Shaper" legendary
+}
+
+scenario "R41 205.4c Phylath: a Plant for each basic, snow and Wastes included, not for a dual or Dryad Arbor" {
+  hand A: "Phylath, World Sculptor"
+  battlefield A: 3 "Mountain", "Forest", "Snow-Covered Forest", "Wastes", "Taiga", "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phylath, World Sculptor"
+  run_to turn 1 end
+  assert battlefield A contains 6 "Plant"
+}
+
+scenario "R41 205.2a Tarmogoyf counts card types only: kindred yes, legendary, snow and subtypes no" {
+  battlefield A: "Tarmogoyf"
+  graveyard A: "Tarfire", "Dryad Arbor"
+  graveyard B: "Marit Lage's Slumber", "Bident of Thassa"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Tarmogoyf" 6 7
+}
+
+scenario "R41 205.2b Aura of Silence: an artifact enchantment spell costs {2} more, once" {
+  hand A: "Bident of Thassa"
+  battlefield A: 6 "Island"
+  battlefield B: "Aura of Silence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bident of Thassa"
+  run_to turn 1 end
+  assert battlefield A contains "Bident of Thassa"
+}
+
+scenario "R41 205.2a protection from kindred: Tarfire can't target it, Shock can" {
+  hand A: "Serra's Emissary", "Memnite"
+  hand B: "Tarfire", "Shock"
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra's Emissary"
+  turn 1 A: choose "kindred"
+  illegal turn 2 B: cast "Tarfire" targeting "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R41 205.3m a kindred enchantment is no creature spell for Cavern of Souls" {
+  hand A: "Boggart Shenanigans"
+  battlefield A: "Cavern of Souls", 2 "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Boggart Shenanigans"
+  run_to turn 1 end
+}
+
+scenario "R41 205.3m Ashes of the Fallen gives a type to creature cards, not to kindred cards" {
+  hand A: "Ashes of the Fallen", "Boggart Birth Rite"
+  graveyard A: "Bitterblossom", "Grizzly Bears"
+  battlefield A: 2 "Wastes", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ashes of the Fallen"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  illegal turn 1 A: cast "Boggart Birth Rite" targeting "Bitterblossom"
+  turn 1 A: cast "Boggart Birth Rite" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+# CR 205.4e with 601.2: the restriction is checked as the spell is proposed;
+# an ability activated before leaves no legend.
+scenario "R41 205.4e the only legend sacrificed for mana before casting: no legendary sorcery" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 4 "Plains", "Isamaru, Hound of Konda", "Phyrexian Altar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Phyrexian Altar" sacrificing "Isamaru, Hound of Konda"
+  turn 1 A: choose white
+  turn 1 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+}
+
+scenario "R41 205.4e with flash from Vedalken Orrery the restriction still holds" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Vedalken Orrery"
+  battlefield B: "Isamaru, Hound of Konda"
+  start turn 2 B precombat_main
+  turn 2 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 2 end
+}
+
+# 205.4d: Day of Destiny asks for legendary creatures.
+scenario "R41 205.4d a legendary land that is a creature is a legendary creature for Day of Destiny" {
+  battlefield A: "Day of Destiny", "Nature's Revolt", "Karakas", "Forest", "Bident of Thassa"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Karakas" 4 4
+  assert pt "Forest" 2 2
+}
+
+scenario "R41 205.4g Rimefeather Owl: a permanent with an ice counter is snow, whatever its types" {
+  battlefield A: "Rimefeather Owl", "Snow-Covered Island", "Wastes"
+  battlefield B: "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Rimefeather Owl" 2 2
+  turn 1 A: activate "Rimefeather Owl" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert pt "Rimefeather Owl" 3 3
+  assert is "Isamaru, Hound of Konda" snow
+  assert is "Isamaru, Hound of Konda" legendary
+}
+
+scenario "R41 205.1a a continuous effect stays on an object that is no creature for a while: Giant Growth and damage" {
+  hand A: "Giant Growth", "Lightning Bolt", "Imprisoned in the Moon", "Disenchant"
+  battlefield A: "Forest", "Mountain", 5 "Island", 4 "Plains", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check is not "Craw Wurm" creature
+  turn 1 A: check damage "Craw Wurm" 3
+  turn 1 A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  turn 1 A: wait
+  turn 1 A: check pt "Craw Wurm" 9 7
+  turn 1 A: check damage "Craw Wurm" 3
+  run_to turn 1 end
+}
+
+scenario "R41 205.3d Mistform Ultimus and Planar Nexus made only enchantments: of no creature type, of no land type" {
+  battlefield A: "Mistform Ultimus", "Planar Nexus", "Enchanted Evening", "One with the Stars" on "Mistform Ultimus", "One with the Stars" on "Planar Nexus"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Mistform Ultimus" enchantment
+  assert is not "Mistform Ultimus" Goblin
+  assert is not "Mistform Ultimus" Illusion
+  assert is not "Planar Nexus" Gate
+  assert is not "Planar Nexus" land
+}
+
+scenario "R41 205.3e Wall can't be chosen for Unnatural Selection" {
+  battlefield A: "Unnatural Selection", "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unnatural Selection" targeting "Grizzly Bears"
+  illegal turn 1 A: choose "Wall"
+  run_to turn 1 end
+}
+
+scenario "R41 205.4a Captain Sisay finds any legendary card: a legendary sorcery, not a nonlegendary one" {
+  library A: "Grizzly Bears", "Urza's Ruinous Blast", "Karakas"
+  battlefield A: "Captain Sisay"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Captain Sisay"
+  illegal turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Urza's Ruinous Blast"
+  run_to turn 1 end
+  assert hand A contains "Urza's Ruinous Blast"
+}
+
+scenario "R41 205.4d Cast Down can't target a creature Leyline of Singularity makes legendary, Hero's Demise can" {
+  hand A: "Cast Down", "Hero's Demise"
+  battlefield A: 4 "Swamp", "Leyline of Singularity"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Cast Down" targeting "Grizzly Bears"
+  turn 1 A: cast "Hero's Demise" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R41 205.4e it is control that counts: a stolen legend allows the thief's legendary sorcery" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Control Magic" on "Isamaru, Hound of Konda"
+  battlefield B: "Isamaru, Hound of Konda", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: wait
+  turn 1 A: cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Control Magic"
+}
+
+scenario "R41 205.4e it is control that counts: the owner of a stolen legend can't cast one" {
+  hand A: "Urza's Ruinous Blast"
+  battlefield A: 5 "Plains", "Isamaru, Hound of Konda"
+  battlefield B: "Control Magic" on "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Urza's Ruinous Blast"
+  run_to turn 1 end
+}
+
+scenario "R41 205.1a an Aura and an Equipment on a creature made a land: the Aura goes, the Equipment comes off" {
+  hand A: "Imprisoned in the Moon"
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears", "Flight" on "Grizzly Bears", "Rabbit Battery", "Short Sword" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Flight"
+  assert battlefield B contains "Short Sword"
+  assert battlefield A contains "Imprisoned in the Moon"
+}
+
+scenario "R41 205.4g Winter's Rest: another snow permanent, itself not enough; one that loses snow doesn't count" {
+  battlefield A: "Winter's Rest" on "Grizzly Bears", "Forest"
+  battlefield B: "Grizzly Bears" tapped, "Snow-Covered Forest"
+  start turn 2 B untap
+  run_to turn 2 draw
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R41 205.4g Winter's Rest with a land made snow by Glittering Frost" {
+  battlefield A: "Forest", "Winter's Rest" on "Grizzly Bears", "Glittering Frost" on "Forest"
+  battlefield B: "Grizzly Bears" tapped
+  start turn 2 B untap
+  run_to turn 2 draw
+  assert tapped "Grizzly Bears"
+}
+
+# A type-changing effect over an attacking creature: only a creature attacks.
+scenario "R41 205.1a an attacking creature made only an enchantment is removed from combat" {
+  hand B: "One with the Stars"
+  battlefield A: "Craw Wurm"
+  battlefield B: 4 "Island", "Vedalken Orrery"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 declare_attackers B: cast "One with the Stars" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert is "Craw Wurm" enchantment
+}
+
+scenario "R41 205.1b a land that is an artifact by Liquimetal Coating stays every type it had" {
+  battlefield A: "Liquimetal Coating", "Dryad Arbor", "Neurok Transmuter", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check is "Dryad Arbor" artifact
+  turn 1 A: check is "Dryad Arbor" Forest
+  turn 1 A: check is "Dryad Arbor" Dryad
+  turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check is not "Dryad Arbor" artifact
+  turn 1 A: check is "Dryad Arbor" Forest
+  turn 1 A: check is "Dryad Arbor" Dryad
+  turn 1 A: check is "Dryad Arbor" blue
+  turn 1 A: check is not "Dryad Arbor" green
+  run_to turn 1 end
+}
+
+scenario "R41 205.2c a copy of a creature spell is a creature spell, then a creature token" {
+  hand A: "Grizzly Bears", "Double Major"
+  hand B: "Remove Soul"
+  battlefield A: 3 "Tropical Island", "Forest"
+  battlefield B: 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Double Major" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 B: wait one
+  turn 1 B: cast "Remove Soul" targeting newest "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "R41 205.3d Urborg gives Swamp to a creature Imprisoned in the Moon made a land, not to one that is none" {
+  battlefield A: "Urborg, Tomb of Yawgmoth", "Grizzly Bears", "Hill Giant", "Wastes"
+  battlefield B: "Imprisoned in the Moon" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Grizzly Bears" Swamp
+  assert is "Grizzly Bears" land
+  assert is not "Hill Giant" Swamp
+}
+
+scenario "R41 205.1b Doc Ock: a Robot Villain in addition: Warrior and Equipment stay" {
+  battlefield A: "Doc Ock, Evil Inventor", "Obsidian Battle-Axe"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Obsidian Battle-Axe" Robot
+  assert is "Obsidian Battle-Axe" Villain
+  assert is "Obsidian Battle-Axe" Warrior
+  assert is "Obsidian Battle-Axe" Equipment
+  assert pt "Obsidian Battle-Axe" 8 8
+}
+
+scenario "R41 205.1b Lifecraft Awakening: a Construct artifact creature, a Warrior no more, an Equipment still" {
+  hand A: "Lifecraft Awakening"
+  battlefield A: 3 "Forest", "Obsidian Battle-Axe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lifecraft Awakening" x 2 targeting "Obsidian Battle-Axe"
+  run_to turn 2 upkeep
+  assert is "Obsidian Battle-Axe" Construct
+  assert is "Obsidian Battle-Axe" creature
+  assert is not "Obsidian Battle-Axe" Warrior
+  assert is "Obsidian Battle-Axe" Equipment
+  assert pt "Obsidian Battle-Axe" 2 2
+}
+
+scenario "R41 205.1b Lifecraft Awakening on Firdoch Core: a Construct and no longer every creature type" {
+  hand A: "Lifecraft Awakening"
+  battlefield A: 3 "Forest", "Firdoch Core"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lifecraft Awakening" x 2 targeting "Firdoch Core"
+  run_to turn 1 end
+  assert is "Firdoch Core" Construct
+  assert is not "Firdoch Core" Goblin
+  assert is not "Firdoch Core" Shapeshifter
+}
+
+scenario "R41 205.1b Cyberdrive Awakener: Bident of Thassa a legendary enchantment artifact creature for the turn" {
+  hand A: "Cyberdrive Awakener"
+  battlefield A: 6 "Island", "Bident of Thassa", "Cloak and Dagger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cyberdrive Awakener"
+  turn 1 A: wait
+  turn 1 A: check is "Bident of Thassa" creature
+  turn 1 A: check is "Bident of Thassa" enchantment
+  turn 1 A: check is "Bident of Thassa" legendary
+  turn 1 A: check pt "Bident of Thassa" 4 4
+  turn 1 A: check is "Cloak and Dagger" Rogue
+  turn 1 A: check has "Cloak and Dagger" flying
+  run_to turn 2 upkeep
+  assert is not "Bident of Thassa" creature
+  assert is "Bident of Thassa" enchantment
+}
+
+scenario "R41 205.1a losing every creature type leaves the card types, and no type is shared" {
+  hand A: "Nameless Inversion"
+  battlefield A: 2 "Swamp", "Coat of Arms"
+  battlefield B: "Craw Wurm", "Yavimaya Wurm", "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Craw Wurm" 7 5
+  turn 1 A: cast "Nameless Inversion" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check pt "Craw Wurm" 9 1
+  turn 1 A: check is "Craw Wurm" creature
+  turn 1 A: check is not "Craw Wurm" Wurm
+  turn 1 A: check pt "Yavimaya Wurm" 6 4
+  run_to turn 1 end
+}
+
+scenario "R41 205.1a Amoeboid Changeling's second ability: a creature of no type, still an artifact creature and Equipment" {
+  battlefield A: "Amoeboid Changeling", "Coat of Arms"
+  battlefield B: "Rabbit Battery", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Rabbit Battery" 2 2
+  turn 1 A: activate "Amoeboid Changeling" ability 2 targeting "Rabbit Battery"
+  turn 1 A: wait
+  turn 1 A: check pt "Rabbit Battery" 1 1
+  turn 1 A: check is "Rabbit Battery" Equipment
+  turn 1 A: check is "Rabbit Battery" creature
+  turn 1 A: check is not "Rabbit Battery" Rabbit
+  run_to turn 1 end
+}

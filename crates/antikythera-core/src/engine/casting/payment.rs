@@ -1877,7 +1877,7 @@ impl GameState {
         };
         for src in self.cost_changers() {
             let o = &self.objects[src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && g.spend_abilities
@@ -1937,21 +1937,17 @@ impl GameState {
         let sources = self.spell_sources(spell);
         let req = self.spell_requirements(spell, self.x_of(spell));
         let printed = self.printed(self.objects[spell].def);
-        self.emerge_options(
-            p,
-            f,
-            spell,
-            &req,
-            &sources,
-            Spend::Spell(&printed, spell, crate::card::SpendWays::default()),
-        )
+        let spend = Spend::Spell(&printed, spell, crate::card::SpendWays::default());
+        if self.offered.contains(&spell) {
+            self.offering_options_for(p, f, spell, &req, &sources, spend)
+        } else {
+            self.emerge_options(p, f, spell, &req, &sources, spend)
+        }
     }
 
     /// The creatures an emerge cost `req` (before its reduction) could be
     /// paid with by sacrificing (CR 702.119a): each lowers the generic
-    /// part by its mana value. It may tap for mana first: mana abilities
-    /// are activated before costs are paid (CR 601.2g-h). One whose mana
-    /// ability sacrifices it pays one or the other, as `finish_cast` has it.
+    /// part by its mana value.
     pub(super) fn emerge_options(
         &self,
         p: PlayerId,
@@ -1961,26 +1957,61 @@ impl GameState {
         sources: &[(ObjId, Mana)],
         spend: Spend,
     ) -> Vec<ObjId> {
-        let spend = spend.paying(req);
-        self.sacrifice_candidates(p, f, spell, Some(PaidFor::CastOrActivate))
-            .into_iter()
-            .filter(|c| {
-                if self.characteristics(*c).is_none() {
-                    return false;
-                }
-                let mut r = *req;
-                self.reduce_for_sacrifice(spell, &mut r, *c);
-                if !self.makes_mana_once(*c) {
-                    return self.payable_for(p, sources, &r, spend);
-                }
-                let mut left = self
-                    .with_restricted(p, sources, spend)
-                    .unwrap_or_else(|| sources.iter().copied().collect());
-                left.retain(|(s, _)| !source_is(*s, *c));
-                let ps = self.player(p);
-                self.payable(p, &left, &ps.mana_pool, &r, ps.life, Some(*c))
-            })
-            .collect()
+        let mut cands = self.sacrifice_candidates(p, f, spell, Some(PaidFor::CastOrActivate));
+        cands.retain(|c| {
+            let mut less = *req;
+            self.characteristics(*c).is_some() && {
+                self.reduce_for_emerge(&mut less, *c);
+                self.payable_sacrificing(p, *c, &less, sources, spend.paying(req))
+            }
+        });
+        cands
+    }
+
+    /// The permanents matching `f` that `p` could sacrifice for the offering
+    /// of `spell`, whose total cost is `req` before that (CR 702.48a): each
+    /// lowers it by its mana cost.
+    pub(super) fn offering_options_for(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        spell: ObjId,
+        req: &ManaRequirement,
+        sources: &[(ObjId, Mana)],
+        spend: Spend,
+    ) -> Vec<ObjId> {
+        let mut cands = self.sacrifice_candidates(p, f, spell, Some(PaidFor::CastOrActivate));
+        cands.retain(|c| {
+            let mut less = *req;
+            self.characteristics(*c).is_some() && {
+                self.reduce_for_offering(&mut less, *c);
+                self.payable_sacrificing(p, *c, &less, sources, spend.paying(req))
+            }
+        });
+        cands
+    }
+
+    /// Whether `p` could pay `req` with `c` sacrificed beside it. It may tap
+    /// for mana first: mana abilities are activated before costs are paid
+    /// (CR 601.2g-h). One whose mana ability sacrifices it pays one or the
+    /// other, as `finish_cast` has it.
+    fn payable_sacrificing(
+        &self,
+        p: PlayerId,
+        c: ObjId,
+        req: &ManaRequirement,
+        sources: &[(ObjId, Mana)],
+        spend: Spend,
+    ) -> bool {
+        if !self.makes_mana_once(c) {
+            return self.payable_for(p, sources, req, spend);
+        }
+        let mut left = self
+            .with_restricted(p, sources, spend)
+            .unwrap_or_else(|| sources.iter().copied().collect());
+        left.retain(|(s, _)| !source_is(*s, c));
+        let ps = self.player(p);
+        self.payable(p, &left, &ps.mana_pool, req, ps.life, Some(c))
     }
 
     /// Permanents `p` could sacrifice for a "sacrifice a ..." cost of
@@ -3054,6 +3085,7 @@ impl GameState {
                                 | AltCast::Retrace
                                 | AltCast::BeamMeUp
                                 | AltCast::Harmonize
+                                | AltCast::GrantedHarmonize
                         )
                         && (def.flashback.is_none() || o.alt != AltCast::None))
                 {
@@ -3136,7 +3168,10 @@ impl GameState {
         };
         let caster = self.objects[spell].controller;
         for (p, r) in riders {
-            if r.spells.matches(spell, caster, &c, Some(r.source), Some(p)) {
+            // "with mana value 6 or greater" (Gilanra): X as chosen.
+            if r.spells.matches(spell, caster, &c, Some(r.source), Some(p))
+                && self.status_ok(&r.spells, spell)
+            {
                 // "that spell can't be countered" (Boseiju, Who Shelters
                 // All): as the spell becomes cast, not a trigger that could
                 // be answered.
@@ -3460,9 +3495,8 @@ impl GameState {
         // CR 701.43a: an exerted permanent won't untap during its
         // controller's next untap step.
         if cost.exert
-            && let Some(o) = self.objects.get_mut(this)
+            && let Some(o) = self.objects.get(this)
         {
-            o.marks |= crate::state::OBJ_SKIP_UNTAP;
             let by = o.controller;
             self.exerted.push((this, by));
             self.note_exert(this);
@@ -5030,6 +5064,8 @@ impl GameState {
                     for e in &ab.effects {
                         self.apply_effect(&mut ctx, e);
                     }
+                    // The mana's own event, whatever is being paid for.
+                    self.settle_damage();
                     if self.spending.is_some() {
                         self.note_spent_source(perm, self.restricted_pool.len() - base);
                     }
@@ -5217,6 +5253,8 @@ impl GameState {
         for e in ab.effects.iter().filter(|e| !e.adds_mana()) {
             self.apply_effect(&mut ctx, e);
         }
+        // The mana's own event, whatever is being paid for.
+        self.settle_damage();
     }
 
     /// Pay the "exile cards from your graveyard" cost of mana ability `a`

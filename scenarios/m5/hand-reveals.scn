@@ -1,0 +1,37 @@
+# A card revealed from a hand to pay a cost is known until it leaves the hand
+# (CR 701.20a): splice (CR 702.47a), ninjutsu (CR 702.49a-b).
+
+scenario "702.47a the spliced card is revealed to the opponent" {
+  battlefield A: 3 "Volcanic Island"
+  hand A: "Reach Through Mists", "Glacial Ray", "Shock"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  run_to turn 1 begin_combat
+  assert known B "Glacial Ray"
+  assert unknown B "Shock"
+}
+
+scenario "702.49b the Ninja is revealed while the ability is on the stack" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Island"
+  hand A: "Ninja of the Deep Hours", "Shock"
+  hand B: "Stifle"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  turn 1 declare_blockers B: check known B "Ninja of the Deep Hours"
+  turn 1 declare_blockers B: check unknown B "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ninja of the Deep Hours"
+}
+
+scenario "702.49b after a countered ninjutsu the opponent still knows the card" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Island"
+  hand A: "Ninja of the Deep Hours"
+  hand B: "Stifle"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Stifle" targeting auto in response to trigger "Ninja of the Deep Hours"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ninja of the Deep Hours"
+  assert known B "Ninja of the Deep Hours"
+}

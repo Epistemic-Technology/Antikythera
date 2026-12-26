@@ -1,0 +1,72 @@
+# Subtypes (CR 205.1a, 205.3): those of a card type an object loses are gone
+# only while it lacks that type, there is no limit to their number, and any
+# creature type on the rules' list may be chosen.
+
+scenario "205.1a a God made a creature again by a later Opalescence" {
+  battlefield A: "Heliod, God of the Sun", "Opalescence"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert is "Heliod, God of the Sun" creature
+  assert is "Heliod, God of the Sun" God
+  assert pt "Heliod, God of the Sun" 4 4
+}
+
+scenario "205.1a an Equipment that isn't an artifact for the turn, made one again by a later effect" {
+  battlefield A: "Neurok Transmuter", "Liquimetal Torque", "Rabbit Battery", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Rabbit Battery"
+  turn 1 A: wait
+  turn 1 A: check is not "Rabbit Battery" Equipment
+  turn 1 A: check is "Rabbit Battery" Rabbit
+  turn 1 A: activate "Liquimetal Torque" targeting "Rabbit Battery"
+  turn 1 A: wait
+  turn 1 A: check is "Rabbit Battery" artifact
+  turn 1 A: check is "Rabbit Battery" Equipment
+  run_to turn 1 end
+}
+
+scenario "205.3a a Mistform Sliver given five more creature types is of all seven" {
+  battlefield A: "Mistform Sliver", 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mistform Sliver"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: activate "Mistform Sliver"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: activate "Mistform Sliver"
+  turn 1 A: choose Wizard
+  turn 1 A: wait
+  turn 1 A: activate "Mistform Sliver"
+  turn 1 A: choose Merfolk
+  turn 1 A: wait
+  turn 1 A: activate "Mistform Sliver"
+  turn 1 A: choose Zombie
+  turn 1 A: wait
+  turn 1 A: check is "Mistform Sliver" Merfolk
+  turn 1 A: check is "Mistform Sliver" Illusion
+  turn 1 A: check is "Mistform Sliver" Zombie
+  run_to turn 1 end
+}
+
+scenario "205.3e, 205.3m Hedgehog can be chosen as a creature type" {
+  hand A: "Adaptive Automaton"
+  battlefield A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Adaptive Automaton"
+  turn 1 A: choose "Hedgehog"
+  run_to turn 1 end
+  assert is "Adaptive Automaton" Hedgehog
+}
+
+scenario "205.1a a changeling made only an enchantment, then a creature again, has every type again" {
+  # Opalescence doesn't affect an Aura's host by itself; One with the Stars makes it a non-Aura enchantment.
+  battlefield A: "Woodland Changeling", "One with the Stars" on "Woodland Changeling", 4 "Plains"
+  hand A: "Opalescence"
+  start turn 1 A precombat_main
+  turn 1 A: check is not "Woodland Changeling" Goblin
+  turn 1 A: cast "Opalescence"
+  run_to turn 1 end
+  assert is "Woodland Changeling" creature
+  assert is "Woodland Changeling" Goblin
+}

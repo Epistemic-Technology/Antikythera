@@ -1,0 +1,1591 @@
+# Audit R15: CR 702.64 absorb, 702.66 delve, 702.67 fortify, 702.68 frenzy, 702.69 gravestorm,
+# 702.70 poisonous, 702.71 transfigure, 702.72 champion. (702.65 aura swap: no card in the pool.)
+
+# ---- 702.64 Absorb
+scenario "R15 702.64b absorb: first-strike and regular damage are different times, 1 prevented each time" {
+  # CR 702.64b: "It will apply separately to ... damage dealt by the same source at a different time."
+  battlefield A: "Boros Swiftblade", "Leonin Scimitar" on "Boros Swiftblade"
+  battlefield B: "Lymph Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boros Swiftblade"
+  turn 1 B: block "Boros Swiftblade" with "Lymph Sliver"
+  run_to turn 1 postcombat_main
+  assert damage "Lymph Sliver" 2
+}
+
+scenario "R15 702.64a absorb: damage that can't be prevented is dealt in full" {
+  # CR 702.64a is a prevention effect; CR 615.12.
+  battlefield A: "Leyline of Punishment", "Mountain"
+  battlefield B: "Lymph Sliver"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Lymph Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lymph Sliver"
+}
+
+scenario "R15 702.64a absorb: Skullcrack turns it off for the turn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Lymph Sliver"
+  hand A: "Lightning Bolt", "Skullcrack"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skullcrack" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Lymph Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lymph Sliver"
+}
+
+scenario "R15 702.64a absorb: deathtouch damage wholly prevented destroys nothing" {
+  # CR 702.2b, 615.6: prevented damage never happens.
+  battlefield A: "Typhoid Rats"
+  battlefield B: "Lymph Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Typhoid Rats"
+  turn 1 B: block "Typhoid Rats" with "Lymph Sliver"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Lymph Sliver"
+  assert damage "Lymph Sliver" 0
+  assert graveyard A contains "Typhoid Rats"
+}
+
+scenario "R15 702.64a absorb: lifelink and deathtouch count the damage left" {
+  # CR 120.3f: lifelink gains the damage dealt: 2 less the 1 prevented.
+  battlefield A: "Vampire Nighthawk"
+  battlefield B: "Lymph Sliver", "Galerider Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Vampire Nighthawk"
+  turn 1 B: block "Vampire Nighthawk" with "Lymph Sliver"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert graveyard B contains "Lymph Sliver"
+}
+
+scenario "R15 702.64a absorb: an infect creature's single damage leaves no -1/-1 counter" {
+  battlefield A: "Glistener Elf"
+  battlefield B: "Lymph Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glistener Elf"
+  turn 1 B: block "Glistener Elf" with "Lymph Sliver"
+  run_to turn 1 postcombat_main
+  assert pt "Lymph Sliver" 3 3
+  assert counters "Lymph Sliver" -1/-1 0
+}
+
+scenario "R15 702.64a absorb: a trampler assigns lethal damage without counting absorb" {
+  # CR 702.19b: lethal damage doesn't take into account abilities that might change the damage dealt.
+  battlefield A: "Siege Wurm"
+  battlefield B: "Lymph Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Siege Wurm"
+  turn 1 B: block "Siege Wurm" with "Lymph Sliver"
+  turn 1 A: assign "Siege Wurm" to "Lymph Sliver" 3, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield B contains "Lymph Sliver"
+  assert damage "Lymph Sliver" 2
+}
+
+scenario "R15 702.64b absorb: one source hitting several Slivers, 1 prevented on each" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Lymph Sliver", "Galerider Sliver"
+  hand A: "Arc Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Lightning" targeting "Lymph Sliver", "Galerider Sliver", player B dividing 1, 1, 1
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Galerider Sliver"
+  assert damage "Lymph Sliver" 0
+  assert life B 19
+}
+
+scenario "R15 702.64a absorb: a changeling is a Sliver" {
+  battlefield A: "Mountain"
+  battlefield B: "Lymph Sliver", "Changeling Titan"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Changeling Titan"
+  run_to turn 1 postcombat_main
+  assert damage "Changeling Titan" 2
+}
+
+scenario "R15 702.64a absorb: Lymph Sliver without abilities grants it to nobody" {
+  battlefield A: 3 "Island", "Mountain"
+  battlefield B: "Lymph Sliver", "Spinneret Sliver"
+  hand A: "Turn to Frog", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Lymph Sliver"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Spinneret Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Spinneret Sliver"
+}
+
+scenario "R15 702.64b absorb: a copied spell is another source, 1 prevented from each" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Lymph Sliver", "Spinneret Sliver"
+  hand A: "Shock", "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Lymph Sliver"
+  turn 1 A: cast "Reverberate" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert damage "Lymph Sliver" 2
+}
+
+scenario "R15 702.64a absorb: damage redirected to a Sliver is absorbed source by source" {
+  # 2 and 3 redirected by Pariah, 1 prevented from each: 3 on a 4/4.
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Lymph Sliver", "Muscle Sliver", "Pariah" on "Lymph Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Lymph Sliver" 3
+}
+
+scenario "R15 702.64a absorb: Lymph Sliver killed in response, the damage comes in full" {
+  battlefield A: 3 "Swamp", "Mountain"
+  battlefield B: "Lymph Sliver", "Spinneret Sliver"
+  hand A: "Shock", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Spinneret Sliver"
+  turn 1 A: cast "Murder" targeting "Lymph Sliver" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lymph Sliver"
+  assert graveyard B contains "Spinneret Sliver"
+}
+
+scenario "R15 702.64c absorb: two instances and two blockers, each instance applies to each source" {
+  # Each attacker's 2 is wholly absorbed by the two instances.
+  battlefield A: 2 "Lymph Sliver"
+  battlefield B: "Grizzly Bears", "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Lymph Sliver"
+  turn 1 B: block "Lymph Sliver" with "Grizzly Bears"
+  turn 1 B: block "Lymph Sliver" with "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Lymph Sliver"
+  assert damage oldest A "Lymph Sliver" 0
+  assert damage newest A "Lymph Sliver" 0
+}
+
+# ---- 702.67 Fortify
+scenario "R15 702.67a Garrison: a land tapped and sacrificed for its own ability became tapped" {
+  # The {T} cost taps the fortified land while the Garrison is attached (CR 603.2).
+  battlefield A: "Evolving Wilds", "Darksteel Garrison" on "Evolving Wilds", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evolving Wilds"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Evolving Wilds"
+  assert battlefield A contains "Darksteel Garrison"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R15 702.67a fortify moves the Garrison from one land to another" {
+  battlefield A: 3 "Plains", "Forest", "Mountain", "Darksteel Garrison" on "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check has "Forest" indestructible
+  turn 1 A: activate "Darksteel Garrison" targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert attached "Darksteel Garrison" to "Mountain"
+  assert has not "Forest" indestructible
+  assert has "Mountain" indestructible
+}
+
+scenario "R15 702.67a fortify can't target an opponent's land" {
+  battlefield A: 3 "Plains", "Darksteel Garrison"
+  battlefield B: "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Darksteel Garrison" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert has not "Forest" indestructible
+}
+
+scenario "R15 702.67b the fortified land changes controller: the Garrison stays, its controller's trigger" {
+  # CR 301.6, 301.5d: the Fortification's controller is separate from the land's.
+  battlefield A: "Forest", "Darksteel Garrison" on "Forest", "Grizzly Bears"
+  battlefield B: 4 "Island", "Hill Giant"
+  hand B: "Annex", "Llanowar Elves"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Annex" targeting "Forest"
+  turn 2 B: wait
+  turn 2 B: cast "Llanowar Elves"
+  turn 2 A: trigger "Darksteel Garrison" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Forest"
+  assert attached "Darksteel Garrison" to "Forest"
+  assert has "Forest" indestructible
+  assert battlefield A contains "Darksteel Garrison"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R15 702.67a fortify: the target land no longer yours on resolution, nothing attaches" {
+  # CR 608.2b: "target land you control" is checked again.
+  battlefield A: 4 "Plains", "Mutavault", "Darksteel Garrison" on "Plains"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: activate "Darksteel Garrison" targeting "Mutavault"
+  turn 1 B: cast "Act of Aggression" targeting "Mutavault" in response to "Darksteel Garrison"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Mutavault"
+  assert has not "Mutavault" indestructible
+}
+
+scenario "R15 702.67b a fortified permanent that stops being a land loses the Fortification" {
+  # CR 704.5n (as 301.6): attached to an illegal permanent, it becomes unattached and stays.
+  battlefield A: 3 "Forest", "Mutavault", "Darksteel Garrison" on "Mutavault"
+  hand A: "Kenrith's Transformation"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Kenrith's Transformation" targeting "Mutavault"
+  run_to turn 1 postcombat_main
+  assert is not "Mutavault" land
+  assert has not "Mutavault" indestructible
+  assert battlefield A contains "Darksteel Garrison"
+}
+
+scenario "R15 702.67b a Fortification that becomes a creature comes off, and can't be attached" {
+  # CR 301.6 with 301.5c: one that's also a creature can't fortify a land.
+  battlefield A: 4 "Island", 3 "Plains", "Forest", "Darksteel Garrison" on "Forest"
+  hand A: "March of the Machines"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of the Machines"
+  turn 1 A: wait
+  turn 1 A: check pt "Darksteel Garrison" 2 2
+  turn 1 A: check has not "Forest" indestructible
+  turn 3 A: activate "Darksteel Garrison" targeting "Forest"
+  run_to turn 3 postcombat_main
+  assert has not "Forest" indestructible
+}
+
+scenario "R15 702.67a fortify isn't equip: Puresteel Paladin doesn't make it free" {
+  battlefield A: 2 "Plains", "Darksteel Garrison", 2 "Ornithopter", "Puresteel Paladin"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Darksteel Garrison" targeting any "Plains"
+  run_to turn 1 postcombat_main
+  assert has not any "Plains" indestructible
+}
+
+scenario "R15 702.67a fortify under Suppression Field costs {5}" {
+  battlefield A: 4 "Plains", "Darksteel Garrison"
+  battlefield B: "Suppression Field"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Darksteel Garrison" targeting any "Plains"
+  run_to turn 1 postcombat_main
+  assert untapped_count "Plains" 4
+}
+
+scenario "R15 702.67b two Fortifications on one land trigger separately" {
+  battlefield A: "Forest", 2 "Darksteel Garrison" on "Forest", "Grizzly Bears"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: trigger "Darksteel Garrison" targeting "Grizzly Bears"
+  turn 1 A: trigger "Darksteel Garrison" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R15 702.67b Garrison destroyed with its trigger on the stack: +1/+1 all the same" {
+  # CR 113.7a
+  battlefield A: "Forest", "Darksteel Garrison" on "Forest", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Llanowar Elves"
+  hand B: "Smash to Smithereens"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: trigger "Darksteel Garrison" targeting "Grizzly Bears"
+  turn 1 B: cast "Smash to Smithereens" targeting "Darksteel Garrison" in response to trigger "Darksteel Garrison"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Darksteel Garrison"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R15 702.67a fortify: the new land gone in response, the Garrison stays where it was" {
+  battlefield A: 3 "Plains", "Forest", "Mountain", "Darksteel Garrison" on "Forest"
+  battlefield B: 2 "Island"
+  hand B: "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Darksteel Garrison" targeting "Mountain"
+  turn 1 B: cast "Boomerang" targeting "Mountain" in response to "Darksteel Garrison"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mountain"
+  assert attached "Darksteel Garrison" to "Forest"
+}
+
+scenario "R15 702.67b a fortified creature land attacking becomes tapped" {
+  battlefield A: "Plains", "Mutavault", "Darksteel Garrison" on "Mutavault"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: attack "Mutavault"
+  turn 1 A: trigger "Darksteel Garrison" targeting "Mutavault"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R15 702.67b a stolen Garrison stays on the old land until its new controller fortifies one of theirs" {
+  battlefield A: "Forest", "Darksteel Garrison" on "Forest", "Grizzly Bears"
+  battlefield B: 11 "Mountain"
+  hand B: "Zealous Conscripts"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "Darksteel Garrison"
+  turn 2 B: wait
+  turn 2 B: check attached "Darksteel Garrison" to "Forest"
+  illegal turn 2 postcombat_main B: activate "Darksteel Garrison" targeting "Forest"
+  turn 2 end A: check battlefield B contains "Darksteel Garrison"
+  run_to turn 2 cleanup
+}
+
+scenario "R15 702.67a a stolen Garrison may fortify its new controller's land, and stays on it afterwards" {
+  battlefield A: "Forest", "Darksteel Garrison" on "Forest"
+  battlefield B: 8 "Mountain", "Island"
+  hand B: "Zealous Conscripts"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "Darksteel Garrison"
+  turn 2 B: wait
+  turn 2 B: activate "Darksteel Garrison" targeting "Island"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Darksteel Garrison"
+  assert attached "Darksteel Garrison" to "Island"
+  assert has "Island" indestructible
+}
+
+scenario "R15 702.67b an opponent's Icy Manipulator taps the land: it triggers" {
+  battlefield A: "Forest", "Darksteel Garrison" on "Forest", "Grizzly Bears"
+  battlefield B: "Plains", "Icy Manipulator"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Icy Manipulator" targeting "Forest"
+  turn 1 A: trigger "Darksteel Garrison" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R15 702.67b a fortified land already tapped doesn't become tapped again" {
+  # CR 701.26a: only untapped permanents can be tapped.
+  battlefield A: "Forest" tapped, "Darksteel Garrison" on "Forest", "Grizzly Bears"
+  battlefield B: "Plains", "Icy Manipulator"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Icy Manipulator" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+# ---- 702.68 Frenzy
+scenario "R15 702.68a frenzy: attacking a planeswalker unblocked counts" {
+  battlefield A: "Frenzy Sliver"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frenzy Sliver" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert life B 20
+}
+
+scenario "R15 702.68a frenzy: made blocked by Curtain of Light with the trigger waiting, it still grows" {
+  # The ability triggered as blockers were declared (CR 509.3g); it has no "if" to recheck.
+  battlefield A: "Frenzy Sliver"
+  battlefield B: 2 "Plains"
+  hand B: "Curtain of Light"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frenzy Sliver"
+  turn 1 declare_blockers B: cast "Curtain of Light" targeting "Frenzy Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert pt "Frenzy Sliver" 2 1
+}
+
+scenario "R15 702.68a frenzy: Frenzy Sliver killed with the triggers on the stack, the other Sliver still grows" {
+  battlefield A: "Frenzy Sliver", "Spinneret Sliver"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spinneret Sliver"
+  turn 1 declare_blockers B: cast "Murder" targeting "Frenzy Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Frenzy Sliver"
+  assert life B 17
+}
+
+scenario "R15 702.68a frenzy: its blocker removed, the creature is still blocked" {
+  # CR 509.1h
+  battlefield A: "Frenzy Sliver", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frenzy Sliver"
+  turn 1 B: block "Frenzy Sliver" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Swords to Plowshares" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 23
+  assert pt "Frenzy Sliver" 1 1
+}
+
+scenario "R15 702.68a frenzy gained after blocks doesn't trigger" {
+  battlefield A: "Spinneret Sliver", 2 "Swamp", "Vedalken Orrery"
+  hand A: "Frenzy Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spinneret Sliver"
+  turn 1 declare_blockers A: cast "Frenzy Sliver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Frenzy Sliver"
+  assert life B 18
+}
+
+scenario "R15 702.68a frenzy gained before blocks triggers" {
+  battlefield A: "Spinneret Sliver", 2 "Swamp", "Vedalken Orrery"
+  hand A: "Frenzy Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spinneret Sliver"
+  turn 1 declare_attackers A: cast "Frenzy Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R15 702.68a frenzy again in a second combat, and it wears off at end of turn" {
+  # 2 the first time, 3 the second.
+  battlefield A: "Frenzy Sliver", 4 "Mountain"
+  hand A: "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frenzy Sliver"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Frenzy Sliver"
+  run_to turn 1 end
+  assert life B 15
+  assert pt "Frenzy Sliver" 3 1
+  run_to turn 2 upkeep
+  assert pt "Frenzy Sliver" 1 1
+}
+
+scenario "R15 702.68a frenzy counts for both strikes of a double striker" {
+  battlefield A: "Frenzy Sliver", "Fury Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frenzy Sliver", "Fury Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 8
+}
+
+scenario "R15 702.68b frenzy: one of two instances countered, the other resolves" {
+  battlefield A: 2 "Frenzy Sliver"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frenzy Sliver"
+  turn 1 declare_blockers B: cast "Stifle" targeting auto
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R15 702.68a frenzy: the attacker loses its abilities in response and still gets +1/+0" {
+  battlefield A: "Spinneret Sliver", "Frenzy Sliver"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spinneret Sliver"
+  turn 1 declare_blockers B: cast "Turn to Frog" targeting "Spinneret Sliver"
+  run_to turn 1 postcombat_main
+  assert pt "Spinneret Sliver" 2 1
+  assert life B 18
+}
+
+scenario "R15 702.68a frenzy: an attacking Mutavault is a Sliver" {
+  battlefield A: "Frenzy Sliver", "Mutavault", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: attack "Mutavault"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R15 702.68a frenzy: the blocked Sliver gets nothing, the unblocked one does" {
+  battlefield A: "Frenzy Sliver", "Spinneret Sliver"
+  battlefield B: "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frenzy Sliver", "Spinneret Sliver"
+  turn 1 B: block "Spinneret Sliver" with "Memnite"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert pt "Spinneret Sliver" 2 2
+  assert pt "Frenzy Sliver" 2 1
+}
+
+scenario "R15 702.69a gravestorm: a merged permanent that died was one permanent" {
+  # CR 730.3: "one permanent leaves the battlefield".
+  battlefield A: "Grizzly Bears", 4 "Plains", 6 "Swamp"
+  hand A: "Cubwarden", "Murder", "Bitter Ordeal"
+  library B: "Island", "Forest", "Swamp", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cubwarden" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Cubwarden"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Grizzly Bears"
+  turn 1 A: cast "Bitter Ordeal" targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 3
+}
+
+scenario "R15 702.69a gravestorm: new targets may be chosen for the copy" {
+  battlefield A: "Grizzly Bears", 3 "Swamp", "Mountain"
+  hand A: "Bitter Ordeal", "Shock"
+  library A: "Island", "Forest", "Swamp"
+  library B: "Island", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Bitter Ordeal" targeting player B
+  target A: player A
+  run_to turn 1 postcombat_main
+  assert library A count 2
+  assert library B count 2
+}
+
+scenario "R15 702.69a gravestorm: last turn's deaths don't count" {
+  battlefield A: "Grizzly Bears", 3 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Bitter Ordeal"
+  hand B: "Shock"
+  library B: "Island", "Forest", "Swamp", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 3 A: cast "Bitter Ordeal" targeting player B
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert library B count 3
+}
+
+scenario "R15 702.69a gravestorm: a land, an artifact spent on the spell itself and an Aura all count" {
+  # Evolving Wilds, Lotus Petal (sacrificed while the spell is paid for) and Pacifism, put there as a
+  # state-based action with its creature: with the creature, four permanents, so five resolve.
+  battlefield A: 2 "Swamp", "Lotus Petal", "Evolving Wilds", "Mountain"
+  battlefield B: "Grizzly Bears", "Pacifism" on "Grizzly Bears"
+  hand A: "Bitter Ordeal", "Shock"
+  library A: "Forest", "Forest"
+  library B: 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evolving Wilds"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Bitter Ordeal" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lotus Petal"
+  assert library B count 3
+}
+
+scenario "R15 702.69a gravestorm countered: only the spell itself resolves" {
+  battlefield A: "Grizzly Bears", 3 "Swamp", "Mountain"
+  battlefield B: "Island"
+  hand A: "Bitter Ordeal", "Shock"
+  hand B: "Stifle"
+  library B: "Island", "Forest", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Bitter Ordeal" targeting player B
+  turn 1 B: cast "Stifle" targeting "Bitter Ordeal" in response to "Bitter Ordeal"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+  assert library B count 3
+}
+
+scenario "R15 702.69a gravestorm: a copy made by Reverberate wasn't cast and copies nothing more" {
+  # One death: the spell, its gravestorm copy and Reverberate's copy.
+  battlefield A: "Grizzly Bears", 3 "Swamp", 3 "Mountain"
+  hand A: "Bitter Ordeal", "Shock", "Reverberate"
+  library B: 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Bitter Ordeal" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Bitter Ordeal"
+  run_to turn 1 postcombat_main
+  assert library B count 3
+}
+
+scenario "R15 702.69a gravestorm: a creature that died and came back still counts" {
+  battlefield A: "Grizzly Bears", 4 "Swamp", "Mountain"
+  hand A: "Bitter Ordeal", "Shock", "Unearth"
+  library B: 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unearth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Bitter Ordeal" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert library B count 2
+}
+
+scenario "R15 702.69a gravestorm: a creature spell countered was no permanent" {
+  battlefield A: "Forest", 2 "Swamp", 2 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Bitter Ordeal", "Grizzly Bears"
+  hand B: "Counterspell"
+  library B: 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Bitter Ordeal" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert library B count 3
+}
+
+# ---- 702.70 Poisonous
+scenario "R15 702.70a poisonous: no counters under Solemnity" {
+  battlefield A: "Virulent Sliver"
+  battlefield B: "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Virulent Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert poison B 0
+}
+
+scenario "R15 702.70a poisonous: Winding Constrictor's controller gets one more" {
+  battlefield A: "Virulent Sliver"
+  battlefield B: "Winding Constrictor"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Virulent Sliver"
+  run_to turn 1 postcombat_main
+  assert poison B 2
+}
+
+scenario "R15 702.70a poisonous 3 on an infect creature: 1 for the damage and 3 more" {
+  # CR 120.3b, 702.70a
+  battlefield A: "Glistener Elf", "Snake Cult Initiation" on "Glistener Elf"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glistener Elf"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert poison B 4
+}
+
+scenario "R15 702.70a poisonous isn't toxic: both give their counters" {
+  battlefield A: "Pestilent Syphoner", "Snake Cult Initiation" on "Pestilent Syphoner"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Pestilent Syphoner"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert poison B 4
+}
+
+scenario "R15 702.70a poisonous: the creature gone with the trigger on the stack, the player still gets the counter" {
+  battlefield A: "Virulent Sliver"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Virulent Sliver"
+  turn 1 combat_damage B: cast "Shock" targeting "Virulent Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Virulent Sliver"
+  assert poison B 1
+}
+
+scenario "R15 702.70a poisonous: Virulent Sliver dying in that combat damage, the other Sliver still poisons" {
+  # The ability triggers on the damage, before state-based actions (CR 510.2-3, 704.3).
+  battlefield A: "Virulent Sliver", "Spinneret Sliver"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Virulent Sliver", "Spinneret Sliver"
+  turn 1 B: block "Virulent Sliver" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Virulent Sliver"
+  assert life B 18
+  assert poison B 1
+}
+
+scenario "R15 702.70a poisonous: damage redirected to a creature poisons nobody" {
+  battlefield A: "Virulent Sliver"
+  battlefield B: "Hill Giant", "Pariah" on "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Virulent Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Hill Giant" 1
+  assert poison B 0
+}
+
+scenario "R15 702.70a poisonous: noncombat damage doesn't count" {
+  battlefield A: "Virulent Sliver", "Bladeback Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Virulent Sliver" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert poison B 0
+}
+
+scenario "R15 702.70a poisonous: a player who can't get poison counters gets none" {
+  battlefield A: "Virulent Sliver"
+  battlefield B: "Melira, Sylvok Outcast"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Virulent Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert poison B 0
+}
+
+scenario "R15 702.70b poisonous: one of two instances countered" {
+  battlefield A: 2 "Virulent Sliver"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Virulent Sliver"
+  turn 1 combat_damage B: cast "Stifle" targeting auto
+  run_to turn 1 postcombat_main
+  assert poison B 1
+}
+
+scenario "R15 702.70b poisonous 3 and poisonous 1 on one Sliver: four counters" {
+  battlefield A: "Virulent Sliver", "Snake Cult Initiation" on "Virulent Sliver"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Virulent Sliver"
+  run_to turn 1 postcombat_main
+  assert poison B 4
+}
+
+scenario "R15 702.70a poisonous: Virulent Sliver without abilities before damage, no counter" {
+  battlefield A: "Virulent Sliver", "Spinneret Sliver"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spinneret Sliver"
+  turn 1 declare_blockers B: cast "Turn to Frog" targeting "Virulent Sliver"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert poison B 0
+}
+
+scenario "R15 702.70a poisonous: trample damage past a blocker is damage to the player" {
+  battlefield A: "Siege Wurm", "Snake Cult Initiation" on "Siege Wurm"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Siege Wurm"
+  turn 1 B: block "Siege Wurm" with "Grizzly Bears"
+  turn 1 A: assign "Siege Wurm" to "Grizzly Bears" 2, player B 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert poison B 3
+}
+
+scenario "R15 702.71a transfigure: Leyline of the Void exiles the sacrificed creature, the search goes on" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  battlefield B: "Leyline of the Void"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fleshwrither"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Fleshwrither"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R15 702.71a transfigure: only a creature card, and its finder may fail to find" {
+  # CR 701.23b
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  library A: "Wrath of God", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fleshwrither"
+  illegal turn 1 A: choose "Wrath of God"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fleshwrither"
+  assert library A count 2
+}
+
+scenario "R15 702.71a transfigure of a stolen Fleshwrither searches the activating player's library" {
+  battlefield A: 6 "Swamp", 7 "Mountain"
+  battlefield B: "Fleshwrither"
+  hand A: "Zealous Conscripts"
+  library A: "Hill Giant"
+  library B: "Giant Spider"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zealous Conscripts"
+  turn 1 A: trigger "Zealous Conscripts" targeting "Fleshwrither"
+  turn 1 postcombat_main A: activate "Fleshwrither"
+  run_to turn 1 end
+  assert graveyard B contains "Fleshwrither"
+  assert battlefield A contains "Hill Giant"
+  assert library B contains "Giant Spider"
+}
+
+scenario "R15 702.71a transfigure under Aven Mindcensor finds only in the top four" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  battlefield B: "Aven Mindcensor"
+  library A: 4 "Island", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fleshwrither"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fleshwrither"
+  assert library A contains "Hill Giant"
+}
+
+scenario "R15 702.71a transfigure under Leonin Arbiter: the sacrifice is made, nothing is found" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  battlefield B: "Leonin Arbiter"
+  library A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fleshwrither"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fleshwrither"
+  assert library A contains "Hill Giant"
+}
+
+scenario "R15 702.71a transfigure countered: the creature is gone and nothing is searched" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  library A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fleshwrither"
+  turn 1 B: cast "Stifle" targeting "Fleshwrither"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fleshwrither"
+  assert library A contains "Hill Giant"
+}
+
+scenario "R15 702.71a transfigure: an {X} creature card in the library has mana value 0 for its X" {
+  # CR 202.3e
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  library A: "Endless One", "Walking Ballista", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fleshwrither"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fleshwrither"
+  assert library A count 3
+}
+
+scenario "R15 702.71a transfigure: a token copy of Fleshwrither has mana value 4 too" {
+  battlefield A: "Fleshwrither", 4 "Island", 3 "Swamp"
+  hand A: "Rite of Replication"
+  library A: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rite of Replication" targeting "Fleshwrither"
+  turn 1 A: wait
+  turn 1 A: activate "Fleshwrither"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains 1 "Fleshwrither"
+}
+
+scenario "R15 702.71a transfigure: a Bears that is a copy of Fleshwrither for the turn has mana value 4" {
+  battlefield A: "Grizzly Bears", "Forest", "Island", 4 "Swamp"
+  battlefield B: "Fleshwrither"
+  hand A: "Cytoshape"
+  library A: "Runeclaw Bear", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Fleshwrither"
+  turn 1 A: wait
+  turn 1 A: activate "Fleshwrither"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R15 702.71a transfigure isn't available during combat" {
+  battlefield A: "Fleshwrither", 3 "Swamp"
+  library A: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat A: activate "Fleshwrither"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Fleshwrither"
+}
+
+scenario "R15 702.72a champion: stolen in response, its first controller may still champion, and the card returns later" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: 5 "Mountain", 3 "Swamp"
+  hand A: "Changeling Berserker"
+  hand B: "Act of Aggression", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 B: cast "Act of Aggression" targeting "Changeling Berserker" in response to trigger "Changeling Berserker"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield B contains "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Murder" targeting "Changeling Berserker"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Changeling Berserker"
+}
+
+scenario "R15 702.72a champion: without abilities as it dies, it returns nothing" {
+  # CR 603.10a: the leaves-the-battlefield ability is looked for as it last existed.
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Island", 3 "Swamp"
+  hand A: "Changeling Berserker"
+  hand B: "Turn to Frog", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Turn to Frog" targeting "Changeling Berserker"
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: cast "Murder" targeting "Changeling Berserker"
+  run_to turn 1 end
+  assert graveyard A contains "Changeling Berserker"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R15 702.72a champion: abilities lost for a turn and back again, the card still returns" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Island", 3 "Swamp"
+  hand A: "Changeling Berserker"
+  hand B: "Turn to Frog", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Turn to Frog" targeting "Changeling Berserker"
+  turn 2 B: cast "Murder" targeting "Changeling Berserker"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R15 702.72b champion: a copy of something else as it dies, it returns nothing" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Forest", 2 "Island", 3 "Swamp", "Hill Giant"
+  hand A: "Changeling Berserker"
+  hand B: "Cytoshape", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Cytoshape" targeting "Changeling Berserker"
+  turn 1 postcombat_main B: choose "Hill Giant"
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: cast "Murder" targeting A "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Changeling Berserker"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R15 702.72b champion: a creature made a copy of a championing one returns none of its cards" {
+  # CR 607.2k, 607.5: linked to its own first ability only.
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Forest", 2 "Island", 3 "Swamp", "Hill Giant"
+  hand A: "Changeling Berserker"
+  hand B: "Cytoshape", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 postcombat_main B: choose "Changeling Berserker"
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: cast "Murder" targeting B "Changeling Berserker"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R15 702.72a champion: a Clone entering as a champion creature champions too" {
+  # CR 707.5: the copied enters ability triggers.
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Changeling Titan"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Changeling Titan"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Changeling Titan"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R15 702.72a champion: a Clone of a champion with nothing to champion is sacrificed" {
+  battlefield A: 4 "Island"
+  battlefield B: "Changeling Titan"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Changeling Titan"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Clone"
+  assert battlefield B contains "Changeling Titan"
+}
+
+scenario "R15 702.72b champion doubled by Panharmonicon: both cards exiled, both return" {
+  # CR 607.3: "the ability refers to each of the exiled cards ... performs that action on each".
+  battlefield A: 4 "Mountain", "Grizzly Bears", "Hill Giant", "Panharmonicon"
+  battlefield B: 3 "Swamp"
+  hand A: "Changeling Berserker"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 postcombat_main B: cast "Murder" targeting "Changeling Berserker"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R15 702.72a champion doubled by Panharmonicon with one creature: sacrificed the second time, it comes back" {
+  battlefield A: 4 "Mountain", "Grizzly Bears", "Panharmonicon"
+  hand A: "Changeling Berserker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Changeling Berserker"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R15 702.72a champion: a merged creature championed, both cards return" {
+  # CR 730.3c: an effect that finds the object finds all of its components.
+  battlefield A: "Grizzly Bears", 4 "Plains", 4 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Cubwarden", "Changeling Berserker"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cubwarden" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 A: choose "Cubwarden"
+  turn 1 postcombat_main B: cast "Murder" targeting "Changeling Berserker"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Cubwarden"
+  assert exile A contains "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Cubwarden"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R15 702.72a champion: a face-down creature is championed as a creature and returns face up" {
+  battlefield A: 7 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Battering Craghorn", "Changeling Berserker"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Murder" targeting "Changeling Berserker"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Battering Craghorn"
+  assert face_up "Battering Craghorn"
+  run_to turn 1 end
+  assert pt "Battering Craghorn" 3 1
+}
+
+scenario "R15 702.72a champion: a face-down Goblin isn't a Goblin" {
+  # CR 708.2a: a face-down permanent has no subtypes.
+  battlefield A: 3 "Mountain", 4 "Swamp"
+  hand A: "Battering Craghorn", "Boggart Mob"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Boggart Mob"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Boggart Mob"
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R15 702.72a champion a Goblin: an animated Mutavault will do, and comes back a land" {
+  battlefield A: 5 "Swamp", "Mutavault"
+  battlefield B: 3 "Swamp"
+  hand A: "Boggart Mob"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Boggart Mob"
+  turn 1 A: choose "Mutavault"
+  turn 1 postcombat_main B: cast "Murder" targeting "Boggart Mob"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Mutavault"
+  run_to turn 1 end
+  assert battlefield A contains "Mutavault"
+  assert is not "Mutavault" creature
+}
+
+scenario "R15 702.72a champion: the championed creature's Aura and counters are gone when it returns" {
+  # CR 400.7, 704.5m
+  battlefield A: 4 "Mountain", "Grizzly Bears" with 2 +1/+1, "Pacifism" on "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand A: "Changeling Berserker"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Murder" targeting "Changeling Berserker"
+  run_to turn 1 end
+  assert graveyard A contains "Pacifism"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R15 702.72a champion: blinked, the first card returns and a new one must be championed" {
+  battlefield A: 5 "Forest", "Plains", "Grizzly Bears", "Memnite"
+  hand A: "Changeling Titan", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Titan"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Changeling Titan"
+  turn 1 postcombat_main A: choose "Memnite"
+  run_to turn 1 end
+  assert battlefield A contains "Changeling Titan"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Memnite"
+}
+
+scenario "R15 702.72a champion: under Humility it has no champion ability" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Humility"
+  hand A: "Changeling Titan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Titan"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Changeling Titan"
+  assert pt "Changeling Titan" 1 1
+}
+
+scenario "R15 702.72b champion: the exiled card gone from exile, nothing returns" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Plains", 3 "Swamp"
+  hand A: "Changeling Berserker"
+  hand B: "Pull from Eternity", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Pull from Eternity" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main B: cast "Murder" targeting "Changeling Berserker"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Changeling Berserker"
+}
+
+scenario "R15 702.72a champion: the return trigger countered, the card stays exiled" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Island", 3 "Swamp"
+  hand A: "Changeling Berserker"
+  hand B: "Stifle", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Murder" targeting "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Stifle" targeting "Changeling Berserker" in response to trigger "Changeling Berserker"
+  run_to turn 1 end
+  assert graveyard B contains "Stifle"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R15 702.72a champion: the enters trigger countered, nothing is exiled or sacrificed" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Changeling Berserker"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 B: cast "Stifle" targeting "Changeling Berserker" in response to trigger "Changeling Berserker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Changeling Berserker"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R15 702.72a champion: the championed creature returns after a Wrath, untouched, and its enters ability triggers" {
+  battlefield A: 4 "Mountain", "Elvish Visionary"
+  battlefield B: 4 "Plains", "Hill Giant"
+  hand A: "Changeling Berserker"
+  hand B: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Changeling Berserker"
+  assert battlefield A contains "Elvish Visionary"
+  assert hand A count 1
+}
+
+scenario "R15 702.72a champion: put onto the battlefield without being cast, it must champion as well" {
+  # "When this permanent enters"
+  battlefield A: 2 "Swamp", 4 "Mountain"
+  hand A: "Sneak Attack", "Changeling Titan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sneak Attack"
+  turn 1 A: wait
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: choose "Changeling Titan"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Changeling Titan"
+}
+
+scenario "R15 702.72a champion: a returned double-faced card has its front face up" {
+  battlefield A: 4 "Mountain", "Insectile Aberration"
+  battlefield B: 3 "Swamp"
+  hand A: "Changeling Berserker"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Berserker"
+  turn 1 postcombat_main B: cast "Murder" targeting "Changeling Berserker"
+  run_to turn 1 end
+  assert battlefield A contains "Delver of Secrets"
+}
+
+scenario "R15 702.72c championed: the Faerie token championed with Mistbind Clique counts" {
+  # The object is exiled and then ceases to exist (CR 111.7): it was championed.
+  battlefield A: 4 "Island", "Faerie Rogue"
+  battlefield B: 2 "Forest"
+  hand A: "Mistbind Clique"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mistbind Clique"
+  turn 1 A: trigger "Mistbind Clique" targeting player B
+  run_to turn 1 postcombat_main
+  assert tapped_count "Forest" 2
+  assert battlefield A contains "Mistbind Clique"
+  assert battlefield A lacks "Faerie Rogue"
+}
+
+scenario "R15 702.72c championed: Mistbind Clique copied by a Clone triggers for the Clone" {
+  battlefield A: 5 "Island", "Zephyr Sprite"
+  battlefield B: "Mistbind Clique", 2 "Forest"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Mistbind Clique"
+  turn 1 A: choose "Zephyr Sprite"
+  turn 1 A: trigger "Mistbind Clique" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A contains "Zephyr Sprite"
+  assert tapped_count "Forest" 2
+}
+
+scenario "R15 702.72a champion: Tajuru Preserver doesn't stop a sacrifice of your own ability" {
+  battlefield A: 4 "Mountain", "Tajuru Preserver"
+  hand A: "Nova Chaser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nova Chaser"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Nova Chaser"
+}
+
+# ---- 702.66 Delve (Teval, Arbiter of Virtue: "Spells you cast have delve"; its trigger costs life equal to the spell's mana value)
+scenario "R15 702.66a delve pays the {3} of a face-down spell" {
+  # CR 702.37c: cast for {3}, an alternative cost; CR 702.66b.
+  battlefield A: "Teval, Arbiter of Virtue"
+  graveyard A: 4 "Forest"
+  hand A: "Battering Craghorn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert graveyard A count 1
+  assert life A 20
+}
+
+scenario "R15 702.66a delve is for spells: foretelling can't be paid with cards" {
+  # CR 116.2h: a special action.
+  battlefield A: "Teval, Arbiter of Virtue"
+  graveyard A: 4 "Forest"
+  hand A: "Doomskar"
+  start turn 1 A precombat_main
+  illegal turn 1 A: foretell "Doomskar"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 4
+}
+
+scenario "R15 702.66a delve is for spells: an equip cost can't be paid with cards" {
+  battlefield A: "Teval, Arbiter of Virtue", "Bonesplitter"
+  graveyard A: 4 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Bonesplitter" targeting "Teval, Arbiter of Virtue"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 4
+}
+
+scenario "R15 702.66a delve is for the spell's cost: Mana Leak's {3} can't be paid with cards" {
+  battlefield A: "Teval, Arbiter of Virtue", 2 "Forest"
+  battlefield B: 2 "Island"
+  graveyard A: 6 "Forest"
+  hand A: "Grizzly Bears"
+  hand B: "Mana Leak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Mana Leak" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R15 702.66b delve with evoke" {
+  # {2}{U}: two cards and an Island; mana value 5.
+  battlefield A: "Teval, Arbiter of Virtue", "Island"
+  graveyard A: 2 "Forest"
+  hand A: "Mulldrifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert exile A count 2
+  assert hand A count 2
+  assert graveyard A contains "Mulldrifter"
+  assert life A 15
+}
+
+scenario "R15 702.66b delve with overload" {
+  battlefield A: "Teval, Arbiter of Virtue", "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  graveyard A: 6 "Forest"
+  hand A: "Cyclonic Rift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cyclonic Rift" overloaded
+  run_to turn 1 postcombat_main
+  assert exile A count 6
+  assert hand B count 2
+  assert life A 18
+}
+
+scenario "R15 702.66a delve pays the generic mana of a kicker" {
+  # CR 601.2f: the kicker is part of the total cost.
+  battlefield A: "Teval, Arbiter of Virtue", "Mountain"
+  graveyard A: 5 "Forest"
+  hand A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A count 4
+  assert life A 19
+}
+
+scenario "R15 702.66a delve pays the generic mana of a buyback" {
+  battlefield A: "Teval, Arbiter of Virtue", "Island"
+  graveyard A: 5 "Forest"
+  hand A: "Whispers of the Muse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whispers of the Muse" kicked
+  run_to turn 1 postcombat_main
+  assert exile A count 5
+  assert hand A contains "Whispers of the Muse"
+  assert hand A count 2
+}
+
+scenario "R15 702.66a delve pays a {2/W} symbol paid as {2}" {
+  # CR 107.4e, 601.2b: the nonhybrid equivalent cost is announced; {2/W} as {2} is generic mana in the total cost.
+  battlefield A: "Teval, Arbiter of Virtue"
+  graveyard A: 7 "Forest"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+  assert exile A count 6
+}
+
+scenario "R15 702.66a delve pays one {2/W} symbol as {2} and Plains the others" {
+  battlefield A: "Teval, Arbiter of Virtue", 2 "Plains"
+  graveyard A: 2 "Forest"
+  hand A: "Spectral Procession"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+  assert exile A count 2
+}
+
+scenario "R15 702.66a delve pays the {3} beside {C}" {
+  battlefield A: "Teval, Arbiter of Virtue", "Wastes"
+  graveyard A: 6 "Forest"
+  hand A: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+  assert graveyard A count 3
+}
+
+scenario "R15 702.66a delve and a Phyrexian symbol paid with life: no mana at all" {
+  battlefield A: "Teval, Arbiter of Virtue"
+  battlefield B: "Hill Giant"
+  graveyard A: 3 "Forest"
+  hand A: "Phyrexian Metamorph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Metamorph" paying_life 1
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert exile A count 3
+  assert life A 14
+}
+
+scenario "R15 702.66a delve with convoke: creatures pay the colored mana, cards the generic" {
+  # CR 702.51a: a green creature tapped pays {G}.
+  battlefield A: "Teval, Arbiter of Virtue" tapped, "Grizzly Bears", "Llanowar Elves"
+  graveyard A: 5 "Forest"
+  hand A: "Siege Wurm"
+  start turn 2 B postcombat_main
+  turn 3 upkeep A: check graveyard A count 5
+  turn 3 A: cast "Siege Wurm"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Siege Wurm"
+  assert exile A count 5
+}
+
+scenario "R15 702.66a delve with improvise" {
+  # X is 4: two artifacts and two cards; {B} from the Swamp.
+  battlefield A: "Teval, Arbiter of Virtue", "Swamp", 2 "Ornithopter"
+  battlefield B: "Siege Wurm"
+  graveyard A: 2 "Forest"
+  hand A: "Battle at the Bridge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battle at the Bridge" x 4 targeting "Siege Wurm"
+  run_to turn 1 postcombat_main
+  assert pt "Siege Wurm" 1 1
+  assert exile A count 2
+  assert tapped_count "Ornithopter" 2
+  assert life A 19
+}
+
+scenario "R15 702.66a delve may exile the spell's own target, which is then illegal" {
+  # CR 601.2c, 601.2h, 608.2b
+  battlefield A: "Teval, Arbiter of Virtue", "Swamp"
+  graveyard A: "Hill Giant", 2 "Forest"
+  hand A: "Zombify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zombify" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+  assert graveyard A contains "Zombify"
+}
+
+scenario "R15 702.66a delve pays a tax on a spell cast without paying its mana cost" {
+  # CR 118.9d, 601.2f: the total cost is Thalia's {1}.
+  battlefield A: "Omniscience"
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: 3 "Forest"
+  hand A: "Treasure Cruise"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Treasure Cruise" free
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert exile A count 1
+}
+
+scenario "R15 702.66c two instances of delve still pay only the generic mana, once" {
+  battlefield A: "Teval, Arbiter of Virtue", "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: 7 "Forest"
+  hand A: "Murderous Cut"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murderous Cut" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile A count 4
+  assert graveyard A count 4
+}
+
+scenario "R15 702.66c two instances of delve don't pay the colored mana" {
+  battlefield A: "Teval, Arbiter of Virtue", "Forest"
+  battlefield B: "Hill Giant"
+  graveyard A: 9 "Forest"
+  hand A: "Murderous Cut"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Murderous Cut" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 9
+}
+
+scenario "R15 702.66b delve after a cost reduction: no more cards than what is left" {
+  # Treasure Cruise costs {6}{U} with Goblin Electromancer.
+  battlefield A: "Goblin Electromancer", "Island"
+  graveyard A: 9 "Forest"
+  hand A: "Treasure Cruise"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Treasure Cruise"
+  run_to turn 1 postcombat_main
+  assert exile A count 6
+  assert hand A count 3
+}
+
+scenario "R15 702.66a delve with escape: three cards for the mana and five for the escape" {
+  battlefield A: "Teval, Arbiter of Virtue", "Swamp"
+  graveyard A: "Cling to Dust", 8 "Forest"
+  graveyard B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cling to Dust" from graveyard targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Mountain"
+  assert graveyard A count 1
+  assert exile A count 8
+}
+
+scenario "R15 702.66a delve with flashback: the card being cast isn't in the graveyard to pay" {
+  # CR 601.2a: it is on the stack.
+  battlefield A: "Teval, Arbiter of Virtue", "Swamp"
+  graveyard A: "Lingering Souls"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lingering Souls" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R15 702.66a delve with flashback: another card pays its {1}" {
+  battlefield A: "Teval, Arbiter of Virtue", "Swamp"
+  graveyard A: "Lingering Souls", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lingering Souls" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+  assert exile A contains "Forest"
+  assert exile A contains "Lingering Souls"
+}
+
+scenario "R15 702.66a delve: each creature card exiled leaves the graveyard, Syr Konrad sees them before the spell resolves" {
+  # CR 603.3: the triggers of cards leaving while a cost is paid go on the stack above the spell.
+  battlefield A: "Syr Konrad, the Grim", "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: 3 "Grizzly Bears", "Forest"
+  hand A: "Murderous Cut"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murderous Cut" targeting "Hill Giant"
+  turn 1 B: check life B 20
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R15 702.66a delve: creature cards exiled together are one event for Desecrated Tomb" {
+  battlefield A: "Desecrated Tomb", "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: 3 "Grizzly Bears", "Forest"
+  hand A: "Murderous Cut"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murderous Cut" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A count 4
+  assert battlefield A contains 1 "Bat"
+}
+
+scenario "R15 702.66a delve: with Rest in Peace there is nothing to exile" {
+  battlefield A: "Swamp"
+  battlefield B: "Rest in Peace", "Hill Giant"
+  hand A: "Murderous Cut"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Murderous Cut" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R15 702.66a delve with Underworld Breach: ten others are enough" {
+  battlefield A: "Underworld Breach", "Island"
+  graveyard A: "Treasure Cruise", 11 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Treasure Cruise" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert exile A count 10
+  assert graveyard A count 2
+}
+
+scenario "R15 702.66a delve is optional: with the mana to spare no card need be exiled" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: 5 "Forest"
+  hand A: "Murderous Cut"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murderous Cut" targeting "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile A count 0
+  assert tapped_count "Swamp" 5
+}

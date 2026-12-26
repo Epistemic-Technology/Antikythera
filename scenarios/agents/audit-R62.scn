@@ -1,0 +1,1345 @@
+# Audit R62: CR 511 End of Combat Step, 512 Ending Phase, 513 End Step.
+
+# ---- 511.1: the active player gets priority; no turn-based actions --------------------
+
+# Desert, "Activate only during the end of combat step", ruling: the end of combat
+# step happens after combat damage is dealt.
+scenario "R62 511.1 Desert: not in the combat damage step, but in the end of combat step, after the attacker's damage" {
+  battlefield A: "Raging Goblin"
+  battlefield B: "Desert"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 combat_damage B: check cannot_activate "Desert" ability 1
+  turn 1 end_combat B: check can_activate "Desert" ability 1
+  turn 1 end_combat B: activate "Desert" ability 1 targeting "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Raging Goblin"
+}
+
+# CR 508.8: with no attackers only the declare blockers and combat damage steps are
+# skipped; the end of combat step still comes, and both players get priority in it.
+scenario "R62 511.1 the end of combat step comes with no attack, for both players" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 end_combat A: cast "Shock" targeting player B
+  turn 1 end_combat B: wait
+  turn 1 end_combat B: check life B 18
+  turn 1 end_combat B: check step end_combat
+  turn 1 end_combat B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+}
+
+# "Cast this spell only during combat": the end of combat step is still combat.
+scenario "R62 511.1 Spinal Embrace: castable in the end of combat step, not in the postcombat main phase" {
+  battlefield A: 6 "Underground Sea"
+  battlefield B: "Hill Giant"
+  hand A: "Spinal Embrace"
+  turn 1 end_combat A: check can_cast "Spinal Embrace"
+  turn 1 postcombat_main A: check cannot_cast "Spinal Embrace"
+  turn 1 end A: check cannot_cast "Spinal Embrace"
+  run_to turn 2
+}
+
+# ---- 511.2: "at end of combat" triggers as the step begins -----------------------------
+
+# Heat Stroke entering during the step has missed its beginning (CR 603.2, 511.2); it
+# triggers in the turn's second end of combat step, though nothing attacked in that
+# combat, and "this turn" still covers the first combat's blocks.
+scenario "R62 511.2 Heat Stroke: cast during the step it waits for the next, which looks at the whole turn" {
+  battlefield A: 7 "Mountain", "Vedalken Orrery", "Grizzly Bears"
+  battlefield B: "Wall of Wood", "Hill Giant"
+  hand A: "Heat Stroke", "Relentless Assault"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Wood"
+  turn 1 end_combat A: cast "Heat Stroke"
+  turn 1 postcombat_main A: check battlefield A contains "Heat Stroke"
+  turn 1 postcombat_main A: check battlefield A contains "Grizzly Bears"
+  turn 1 postcombat_main A: check battlefield B contains "Wall of Wood"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Wall of Wood"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R62 511.2 Heat Stroke: creatures that blocked in an earlier turn are left alone" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Wall of Wood"
+  hand A: "Heat Stroke"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Wood"
+  turn 1 postcombat_main A: cast "Heat Stroke"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Heat Stroke"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Wall of Wood"
+}
+
+# "attacked this combat": the second combat's end of combat step finds no attack.
+scenario "R62 511.2 Kjeldoran Home Guard: attacked in the first combat only, one counter and one Deserter" {
+  battlefield A: 4 "Mountain", "Kjeldoran Home Guard"
+  hand A: "Relentless Assault"
+  turn 1 A: attack "Kjeldoran Home Guard"
+  turn 1 postcombat_main A: check counters "Kjeldoran Home Guard" -0/-1 1
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  run_to turn 1 end
+  assert counters "Kjeldoran Home Guard" -0/-1 1
+  assert battlefield A contains 1 "Deserter"
+}
+
+# Ruling: "You put the Deserter token onto the battlefield even if you can't put a
+# -0/-1 counter on Kjeldoran Home Guard (because it left the battlefield after its
+# ability triggered but before it resolved, for example)."
+scenario "R62 511.2 Kjeldoran Home Guard: killed with the trigger on the stack, the Deserter still comes" {
+  battlefield A: "Kjeldoran Home Guard"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Kjeldoran Home Guard"
+  turn 1 end_combat B: cast "Murder" targeting "Kjeldoran Home Guard" in response to trigger "Kjeldoran Home Guard"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kjeldoran Home Guard"
+  assert battlefield A contains 1 "Deserter"
+}
+
+# Ruling: it triggers only if still on the battlefield as the step begins.
+scenario "R62 511.2 Kjeldoran Home Guard: dead of combat damage before the step begins, no Deserter" {
+  battlefield A: "Kjeldoran Home Guard"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Kjeldoran Home Guard"
+  turn 1 B: block "Kjeldoran Home Guard" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kjeldoran Home Guard"
+  assert battlefield A lacks "Deserter"
+}
+
+# The delayed trigger (CR 603.7) doesn't need the creature still to be in combat.
+scenario "R62 511.2 Mardu Blazebringer: removed from combat, still sacrificed at end of combat" {
+  battlefield A: "Mardu Blazebringer", "Reconnaissance"
+  turn 1 A: attack "Mardu Blazebringer"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Mardu Blazebringer"
+  turn 1 combat_damage A: check battlefield A contains "Mardu Blazebringer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Mardu Blazebringer"
+}
+
+# The delayed trigger triggers only once (CR 603.7b): countered, it is over.
+scenario "R62 511.2 Fog Elemental: its sacrifice trigger countered by Stifle doesn't come back at later ends of combat" {
+  battlefield A: "Fog Elemental", "Island"
+  hand A: "Stifle"
+  turn 1 A: attack "Fog Elemental"
+  turn 1 end_combat A: cast "Stifle" targeting "Fog Elemental"
+  run_to turn 4
+  assert life B 16
+  assert graveyard A contains "Stifle"
+  assert battlefield A contains "Fog Elemental"
+}
+
+# Goblin Sappers' ruling: activated during the end of combat step, the creature is
+# destroyed at the beginning of the next end of combat step: here this turn's second.
+scenario "R62 511.2 Goblin Sappers: activated in the end of combat step, destroyed in the turn's second one" {
+  battlefield A: 6 "Mountain", "Goblin Sappers", "Grizzly Bears"
+  hand A: "Relentless Assault"
+  turn 1 end_combat A: activate "Goblin Sappers" ability 1 targeting "Grizzly Bears"
+  turn 1 postcombat_main A: check battlefield A contains "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Goblin Sappers"
+}
+
+# CR 614.10: a skipped combat phase has no end of combat step, so the delayed trigger
+# waits for the next one, the opponent's (CR 603.7b).
+scenario "R62 511.2 Goblin Sappers: the combat phase skipped, destroyed at the end of the opponent's combat" {
+  battlefield A: 2 "Mountain", "Plains", "Goblin Sappers", "Grizzly Bears"
+  hand A: "Moment of Silence"
+  turn 1 A: activate "Goblin Sappers" ability 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Moment of Silence" targeting player A
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Goblin Sappers"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Goblin Sappers"
+}
+
+# Both triggered as the step began (CR 603.3b): the nonactive player's Kaijin trigger
+# resolves first and returns the Medusa; the Medusa's still destroys the Kaijin.
+scenario "R62 511.2 two players' end of combat triggers go on the stack together, in APNAP order" {
+  battlefield A: "Infernal Medusa"
+  battlefield B: "Kaijin of the Vanishing Touch"
+  turn 1 A: attack "Infernal Medusa"
+  turn 1 B: block "Infernal Medusa" with "Kaijin of the Vanishing Touch"
+  turn 1 end_combat A: check stack count 2
+  turn 1 end_combat A: check stack top "Kaijin of the Vanishing Touch"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Infernal Medusa"
+  assert graveyard B contains "Kaijin of the Vanishing Touch"
+}
+
+# CR 511.2: "until end of combat" lasts through the end of combat step.
+scenario "R62 511.2 Murk Dwellers: the pump lasts through the end of combat step and expires with the phase" {
+  battlefield A: "Murk Dwellers"
+  turn 1 A: attack "Murk Dwellers"
+  turn 1 end_combat A: check pt "Murk Dwellers" 4 2
+  turn 1 end_combat B: check pt "Murk Dwellers" 4 2
+  turn 1 postcombat_main A: check pt "Murk Dwellers" 2 2
+  run_to turn 2
+}
+
+scenario "R62 511.2 Jade Statue: animated in the end of combat step, an artifact only in the main phase" {
+  battlefield A: 4 "Forest", "Jade Statue"
+  hand A: "Giant Growth"
+  turn 1 end_combat A: activate "Jade Statue"
+  turn 1 end_combat A: wait
+  turn 1 end_combat A: check pt "Jade Statue" 3 6
+  turn 1 postcombat_main A: check is not "Jade Statue" creature
+  turn 1 postcombat_main A: check cannot_activate "Jade Statue"
+  run_to turn 2
+}
+
+# Firebending's mana "lasts until end of combat" (CR 702.189, 500.5a).
+scenario "R62 511.2 Loyal Fire Sage: the firebending mana can be spent in the end of combat step" {
+  battlefield A: "Loyal Fire Sage"
+  hand A: "Shock"
+  turn 1 A: attack "Loyal Fire Sage"
+  turn 1 end_combat A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R62 511.2 Loyal Fire Sage: the firebending mana is gone in the postcombat main phase" {
+  battlefield A: "Loyal Fire Sage"
+  hand A: "Shock"
+  turn 1 A: attack "Loyal Fire Sage"
+  turn 1 end_combat A: check can_cast "Shock"
+  turn 1 postcombat_main A: check cannot_cast "Shock"
+  run_to turn 2
+}
+
+# ---- 511.3: removed from combat as the step ends ---------------------------------------
+
+scenario "R62 511.3 an attacker is attacking until the end of combat step ends" {
+  battlefield A: "Grizzly Bears", "Orcish Oriflamme"
+  battlefield B: 3 "Plains"
+  hand B: "Rebuke"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 end_combat B: check can_cast "Rebuke"
+  turn 1 end_combat B: check pt "Grizzly Bears" 3 2
+  turn 1 postcombat_main B: check cannot_cast "Rebuke"
+  turn 1 postcombat_main B: check pt "Grizzly Bears" 2 2
+  run_to turn 2
+}
+
+# CR 506.4: a blocker stays a blocking creature though what it blocked has died.
+scenario "R62 511.3 a blocker is blocking until the end of combat step ends, its attacker dead" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Hill Giant", "Plains"
+  hand B: "Righteousness"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 end_combat B: check graveyard A contains "Grizzly Bears"
+  turn 1 end_combat B: check can_cast "Righteousness"
+  turn 1 postcombat_main B: check cannot_cast "Righteousness"
+  run_to turn 2
+}
+
+scenario "R62 511.3 a creature that attacked in the first combat isn't attacking in the second" {
+  battlefield A: "Hill Giant", 4 "Mountain"
+  battlefield B: 3 "Plains"
+  hand A: "Relentless Assault"
+  hand B: "Rebuke"
+  turn 1 A: attack "Hill Giant"
+  turn 1 end_combat combat 1 B: check can_cast "Rebuke"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 begin_combat combat 2 B: check cannot_cast "Rebuke"
+  turn 1 end_combat combat 2 B: check cannot_cast "Rebuke"
+  run_to turn 2
+  assert life B 17
+}
+
+# Reconnaissance's reminder: "If you activate during end of combat, the creature will
+# untap after it deals combat damage."; no longer attacking, it can't be Desert's target.
+scenario "R62 511.3 Reconnaissance in the end of combat step: damage dealt, untapped, out of Desert's reach" {
+  battlefield A: "Raging Goblin", "Reconnaissance"
+  battlefield B: "Desert"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 end_combat A: activate "Reconnaissance" targeting "Raging Goblin"
+  turn 1 end_combat B: wait
+  turn 1 end_combat B: check cannot_activate "Desert" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert untapped "Raging Goblin"
+  assert battlefield A contains "Raging Goblin"
+}
+
+scenario "R62 511.3 Maze of Ith in the end of combat step: too late to prevent the damage, the attacker untaps" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Maze of Ith"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 end_combat B: activate "Maze of Ith" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: check cannot_activate "Maze of Ith"
+  run_to turn 1 end
+  assert life B 18
+  assert untapped "Grizzly Bears"
+}
+
+# CR 702.49a: ninjutsu is good while an unblocked attacker is; the Ninja enters
+# attacking, too late for damage, and leaves combat with the others.
+scenario "R62 511.3 Ninja of the Deep Hours by ninjutsu in the end of combat step: attacking, no damage" {
+  battlefield A: "Grizzly Bears", 4 "Island"
+  battlefield B: 3 "Plains"
+  hand A: "Ninja of the Deep Hours"
+  hand B: "Rebuke"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 end_combat A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  turn 1 end_combat B: wait
+  turn 1 end_combat B: check can_cast "Rebuke"
+  turn 1 postcombat_main B: check cannot_cast "Rebuke"
+  run_to turn 1 end
+  assert life B 18
+  assert hand A contains "Grizzly Bears"
+  assert tapped "Ninja of the Deep Hours"
+}
+
+# Ruling: control of all creatures blocking it as the ability resolves.
+scenario "R62 511.3 The Wretched: takes its blocker in the end of combat step" {
+  battlefield A: "The Wretched"
+  battlefield B: "Wall of Wood", "Hill Giant"
+  turn 1 A: attack "The Wretched"
+  turn 1 B: block "The Wretched" with "Wall of Wood"
+  run_to turn 3
+  assert battlefield A contains "Wall of Wood"
+  assert battlefield B contains "Hill Giant"
+}
+
+# Ruling: out of combat, no creatures are blocking it.
+scenario "R62 511.3 The Wretched: removed from combat with its trigger on the stack, takes nothing" {
+  battlefield A: "The Wretched", "Reconnaissance"
+  battlefield B: "Wall of Wood"
+  turn 1 A: attack "The Wretched"
+  turn 1 B: block "The Wretched" with "Wall of Wood"
+  turn 1 end_combat A: activate "Reconnaissance" targeting "The Wretched"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Wall of Wood"
+  assert battlefield A lacks "Wall of Wood"
+}
+
+# CR 608.2h: gone, the Frostbeast's last known information says what blocked it.
+scenario "R62 511.3 Kjeldoran Frostbeast: killed with its trigger on the stack, its blocker is still destroyed" {
+  battlefield A: "Kjeldoran Frostbeast"
+  battlefield B: "Wall of Wood", "Hill Giant", 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Kjeldoran Frostbeast"
+  turn 1 B: block "Kjeldoran Frostbeast" with "Wall of Wood"
+  turn 1 end_combat B: cast "Murder" targeting "Kjeldoran Frostbeast" in response to trigger "Kjeldoran Frostbeast"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kjeldoran Frostbeast"
+  assert graveyard B contains "Wall of Wood"
+  assert battlefield B contains "Hill Giant"
+}
+
+# Ruling: only creatures it's currently blocking or blocked by.
+scenario "R62 511.3 Kjeldoran Frostbeast: removed from combat with its trigger on the stack, destroys nothing" {
+  battlefield A: "Kjeldoran Frostbeast", "Reconnaissance"
+  battlefield B: "Wall of Wood"
+  turn 1 A: attack "Kjeldoran Frostbeast"
+  turn 1 B: block "Kjeldoran Frostbeast" with "Wall of Wood"
+  turn 1 end_combat A: activate "Reconnaissance" targeting "Kjeldoran Frostbeast"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Wall of Wood"
+  assert battlefield A contains "Kjeldoran Frostbeast"
+}
+
+# Each combat has its own end of combat step: the first Angel is gone before the second.
+scenario "R62 511.2 Geist of Saint Traft with Aurelia: each combat's Angel is exiled in its own end of combat step" {
+  battlefield A: "Geist of Saint Traft", "Aurelia, the Warleader"
+  turn 1 A: attack "Geist of Saint Traft", "Aurelia, the Warleader"
+  turn 1 end_combat combat 1 A: check battlefield A contains 1 "Angel"
+  turn 1 begin_combat combat 2 A: check battlefield A lacks "Angel"
+  turn 1 declare_attackers combat 2 A: attack "Geist of Saint Traft"
+  turn 1 end_combat combat 2 A: check battlefield A contains 1 "Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Angel"
+  assert life B 5
+}
+
+# ---- 512.1: the end step, then the cleanup step ------------------------------------------
+
+# Jin-Gitaxias: seven cards in the end step, then the discard to seven in the cleanup
+# step (CR 514.1), which comes after it.
+scenario "R62 512.1 Jin-Gitaxias, Core Augur: draws seven in the end step, discards to seven in the cleanup step after it" {
+  battlefield A: "Jin-Gitaxias, Core Augur"
+  hand A: 3 "Forest"
+  turn 1 end A: wait
+  turn 1 end A: check hand A count 10
+  turn 1 end A: check graveyard A count 0
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert graveyard A count 3
+}
+
+# The ending phase isn't a main phase: no lands, no sorcery-speed spells.
+scenario "R62 512.1 in the end step the active player plays no land and casts only at instant speed" {
+  battlefield A: 4 "Mountain"
+  hand A: "Mountain", "Hill Giant", "Shock"
+  turn 1 end A: check cannot_play "Mountain"
+  turn 1 end A: check cannot_cast "Hill Giant"
+  turn 1 end A: check can_cast "Shock"
+  run_to turn 2
+}
+
+# CR 724.1d-e: ending the turn skips straight to the cleanup step; no end step begins, so
+# the delayed trigger waits for the next one, the opponent's (CR 603.7b).
+scenario "R62 512.1 Sundial of the Infinite in the main phase: no end step, so Sneak Attack's sacrifice waits a turn" {
+  battlefield A: "Mountain", "Plains", "Sneak Attack", "Sundial of the Infinite"
+  hand A: "Craw Wurm"
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 postcombat_main A: activate "Sundial of the Infinite"
+  run_to turn 2 end
+  assert life B 14
+  assert turn 2
+  run_to turn 3
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R62 512.1 Sundial of the Infinite in the main phase: the creature is there through the opponent's main phases" {
+  battlefield A: "Mountain", "Plains", "Sneak Attack", "Sundial of the Infinite"
+  hand A: "Craw Wurm"
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 postcombat_main A: activate "Sundial of the Infinite"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+}
+
+# The delayed trigger triggered in this end step and was exiled: it never does again.
+scenario "R62 512.1 Sundial of the Infinite in the end step, Sneak Attack's trigger on the stack: the creature stays for good" {
+  battlefield A: "Mountain", "Plains", "Sneak Attack", "Sundial of the Infinite"
+  hand A: "Craw Wurm"
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 end A: activate "Sundial of the Infinite"
+  run_to turn 5
+  assert battlefield A contains "Craw Wurm"
+}
+
+# ---- 513.1: priority in the end step, the active player first --------------------------
+
+scenario "R62 513.1 the active player gets priority first, then the opponent, with nothing having triggered" {
+  battlefield A: "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 end A: check stack count 0
+  turn 1 end A: cast "Shock" targeting player B
+  turn 1 end B: check stack top "Shock"
+  turn 1 end B: cast "Shock" targeting player A
+  turn 1 end A: wait
+  turn 1 end A: check step end
+  run_to turn 2
+  assert life A 18
+  assert life B 18
+}
+
+# CR 603.3b: both players' abilities trigger as the step begins; the nonactive player's
+# resolves first. Dross Harvester is "your end step", so only A's; Boarded Window is
+# "each end step".
+scenario "R62 513.1 the beginning of the end step: each player's triggers wait together, APNAP" {
+  battlefield A: "Dross Harvester"
+  battlefield B: "Reaper from the Abyss", 2 "Mountain"
+  hand B: "Shock"
+  graveyard B: "Forest"
+  battlefield A: "Raging Goblin", "Hill Giant"
+  turn 1 A: wait
+  turn 1 precombat_main B: cast "Shock" targeting "Raging Goblin"
+  turn 1 end B: trigger "Reaper from the Abyss" targeting "Hill Giant"
+  turn 1 end A: check stack count 2
+  turn 1 end A: check stack top "Reaper from the Abyss"
+  run_to turn 2
+  assert graveyard A contains "Hill Giant"
+  # +2 for the Goblin, +2 for the Giant, -4 at the end step
+  assert life A 20
+}
+
+# ---- 513.2: the step doesn't back up ------------------------------------------------------
+
+scenario "R62 513.2 Ball Lightning cast in the end step lives until the next turn's end step" {
+  battlefield A: 3 "Mountain", "Vedalken Orrery"
+  hand A: "Ball Lightning"
+  turn 1 end A: cast "Ball Lightning"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ball Lightning"
+  run_to turn 3
+  assert graveyard A contains "Ball Lightning"
+}
+
+# Put in during the opponent's end step, it attacks in your turn first.
+scenario "R62 513.2 Sneak Attack in the opponent's end step: the creature attacks next turn, then is sacrificed" {
+  battlefield A: "Mountain", "Sneak Attack"
+  hand A: "Craw Wurm"
+  start turn 2 B
+  turn 2 end A: activate "Sneak Attack"
+  turn 2 end A: choose "Craw Wurm"
+  turn 3 A: attack "Craw Wurm"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Craw Wurm"
+  run_to turn 4
+  assert graveyard A contains "Craw Wurm"
+}
+
+# A token whose own ability is "at the beginning of the end step".
+scenario "R62 513.2 Electroduplicate in the end step: the token stays until the next turn's end step" {
+  battlefield A: 3 "Mountain", "Vedalken Orrery", "Hill Giant"
+  hand A: "Electroduplicate"
+  turn 1 end A: cast "Electroduplicate" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  run_to turn 3
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+# Dress Down is sacrificed in the end step; the abilities it gives back have missed the
+# step's beginning.
+scenario "R62 513.2 Dress Down: Ball Lightning gets its ability back during the end step, too late" {
+  battlefield A: "Ball Lightning", "Dross Harvester"
+  battlefield B: "Dress Down"
+  turn 1 end A: wait
+  turn 1 end A: check battlefield B lacks "Dress Down"
+  turn 1 end A: check has "Ball Lightning" trample
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Ball Lightning"
+  assert life A 20
+  run_to turn 3
+  assert graveyard A contains "Ball Lightning"
+}
+
+# "At the beginning of your end step": taken during it, the step has begun already. The
+# "until end of turn" control change does end this turn (513.2's last sentence).
+scenario "R62 513.2 Act of Aggression in the end step: no \"your end step\" trigger for the thief, and the creature goes back at cleanup" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Dross Harvester"
+  hand A: "Act of Aggression"
+  turn 1 end A: cast "Act of Aggression" targeting "Dross Harvester"
+  turn 1 end A: wait
+  turn 1 end A: check battlefield A contains "Dross Harvester"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Dross Harvester"
+  assert life A 20
+  assert life B 20
+  run_to turn 3
+  assert life B 16
+  assert life A 20
+}
+
+scenario "R62 513.2 Act of Aggression before the end step: the thief's end step it is" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Dross Harvester"
+  hand A: "Act of Aggression"
+  turn 1 postcombat_main A: cast "Act of Aggression" targeting "Dross Harvester"
+  run_to turn 2 upkeep
+  assert life A 16
+  assert life B 20
+}
+
+# CR 603.3a: once triggered, the ability is its controller's whoever has the creature.
+scenario "R62 513.1 Dross Harvester stolen with its end step trigger on the stack: its old controller loses the life" {
+  battlefield A: "Dross Harvester"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 end B: cast "Act of Aggression" targeting "Dross Harvester"
+  run_to turn 2 upkeep
+  assert life A 16
+  assert life B 20
+}
+
+# Returned by a trigger of the end step, Georgiou ("At the beginning of your end step,
+# you lose 3 life and draw a card") has missed the beginning.
+scenario "R62 513.2 Otherworldly Journey: Georgiou returns in her controller's end step without triggering" {
+  battlefield A: "Georgiou, Terran Emperor", 2 "Plains"
+  hand A: "Otherworldly Journey"
+  turn 1 A: cast "Otherworldly Journey" targeting "Georgiou, Terran Emperor"
+  run_to turn 2
+  assert counters "Georgiou, Terran Emperor" +1/+1 1
+  assert life A 20
+  assert hand A count 0
+  run_to turn 4
+  assert life A 17
+  assert hand A count 2
+}
+
+# The monarch's draw is an end step trigger too.
+scenario "R62 513.2 Palace Sentinels in the end step: a monarch crowned during it draws nothing until the next own one" {
+  battlefield A: 4 "Plains", "Vedalken Orrery"
+  hand A: "Palace Sentinels"
+  turn 1 end A: cast "Palace Sentinels"
+  run_to turn 2
+  assert monarch A
+  assert hand A count 0
+  run_to turn 3 upkeep
+  assert hand A count 0
+  run_to turn 4
+  assert hand A count 2
+}
+
+# "Until end of turn" isn't put off: the pump cast in the end step ends in its cleanup.
+scenario "R62 513.2 Giant Growth in the end step ends in this turn's cleanup step" {
+  battlefield A: "Forest", "Grizzly Bears"
+  hand A: "Giant Growth"
+  turn 1 end A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 end A: wait
+  turn 1 end A: check pt "Grizzly Bears" 5 5
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+# "at the beginning of the next cleanup step" is still to come in the end step.
+scenario "R62 513.2 Lightning Reflexes in the end step: sacrificed in this turn's cleanup step" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Lightning Reflexes"
+  turn 1 end A: cast "Lightning Reflexes" targeting "Grizzly Bears"
+  turn 1 end A: wait
+  turn 1 end A: check pt "Grizzly Bears" 3 2
+  run_to turn 2 upkeep
+  assert graveyard A contains "Lightning Reflexes"
+}
+
+# CR 603.4: the "if" is judged as the step begins. A creature that dies in the step is
+# too late, and next turn it hasn't died "this turn".
+scenario "R62 513.2 Reaper from the Abyss: a creature dying in the end step is too late for morbid" {
+  battlefield A: "Reaper from the Abyss", "Mountain"
+  battlefield B: "Raging Goblin", "Hill Giant"
+  hand A: "Shock"
+  turn 1 end A: cast "Shock" targeting "Raging Goblin"
+  run_to turn 3
+  assert graveyard B contains "Raging Goblin"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R62 513.2 Reaper from the Abyss: Ball Lightning sacrificed in the end step is too late for morbid" {
+  battlefield A: "Reaper from the Abyss", "Ball Lightning"
+  battlefield B: "Hill Giant"
+  run_to turn 3
+  assert graveyard A contains "Ball Lightning"
+  assert battlefield B contains "Hill Giant"
+}
+
+# Lone Rider's ruling: "You must have gained life before your end step begins."
+scenario "R62 513.2 Lone Rider: 3 life gained in the end step doesn't transform it, this turn or next" {
+  battlefield A: "Lone Rider", "Plains"
+  hand A: "Healing Salve"
+  turn 1 end A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 3
+  assert life A 23
+  assert battlefield A contains "Lone Rider"
+}
+
+# Promise of Tomorrow: a creature is there as the step begins, so no trigger; the
+# creature it exiles in the step comes back at the next turn's.
+scenario "R62 513.2 Promise of Tomorrow: the last creature sacrificed in the end step returns at the next one" {
+  battlefield A: "Promise of Tomorrow", "Ball Lightning"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Ball Lightning"
+  assert battlefield A contains "Promise of Tomorrow"
+  run_to turn 3 upkeep
+  # back in turn 2's end step, itself too late to be sacrificed there
+  assert battlefield A contains "Ball Lightning"
+  assert graveyard A contains "Promise of Tomorrow"
+  run_to turn 4
+  assert graveyard A contains "Ball Lightning"
+}
+
+# Ruling: of two, the first returns the cards, then the second finds a creature.
+scenario "R62 513.1 two Promises of Tomorrow: the second to resolve stays" {
+  battlefield A: 2 "Promise of Tomorrow", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 precombat_main B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 end A: check stack count 2
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Promise of Tomorrow"
+  assert graveyard A contains 1 "Promise of Tomorrow"
+}
+
+# "if you didn't cast a spell this turn" (CR 603.4) is checked again on resolution.
+scenario "R62 513.1 Edgar, Moonlit Sovereign: a spell cast in response in the end step undoes the condition" {
+  battlefield A: "Edgar, Moonlit Sovereign", "Mountain"
+  hand A: "Shock"
+  turn 1 end A: check stack top "Edgar, Moonlit Sovereign"
+  turn 1 end A: cast "Shock" targeting player B
+  run_to turn 2
+  assert counters "Edgar, Moonlit Sovereign" +1/+1 0
+  assert life B 18
+}
+
+scenario "R62 513.1a Ball Lightning: \"the end step\" is any player's, the opponent's turn included" {
+  battlefield A: 3 "Mountain", "Vedalken Orrery"
+  hand A: "Ball Lightning"
+  start turn 2 B
+  turn 2 A: cast "Ball Lightning"
+  run_to turn 2 end
+  assert turn 2
+  run_to turn 3
+  assert graveyard A contains "Ball Lightning"
+}
+
+# "At the beginning of the next end step", though the one who made it isn't active.
+scenario "R62 513.1a Sneak Attack in the opponent's main phase: sacrificed in the opponent's end step" {
+  battlefield A: "Mountain", "Sneak Attack"
+  hand A: "Craw Wurm"
+  start turn 2 B
+  turn 2 precombat_main A: activate "Sneak Attack"
+  turn 2 precombat_main A: choose "Craw Wurm"
+  turn 2 postcombat_main A: check battlefield A contains "Craw Wurm"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Craw Wurm"
+}
+
+# ---- more of 511 ---------------------------------------------------------------------------
+
+# Tolarian Entrancer's ruling: the control change
+# comes though the Entrancer has left the battlefield.
+scenario "R62 511.2 Tolarian Entrancer: dead in combat, it still takes the blocker, for good" {
+  battlefield A: "Tolarian Entrancer"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Tolarian Entrancer"
+  turn 1 B: block "Tolarian Entrancer" with "Hill Giant"
+  turn 1 combat_damage A: check battlefield B contains "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tolarian Entrancer"
+  assert battlefield A contains "Hill Giant"
+  run_to turn 4
+  assert battlefield A contains "Hill Giant"
+}
+
+# CR 506.4: a creature that changes controller leaves combat at once, during the step.
+scenario "R62 511.3 Act of Aggression in the end of combat step: the stolen attacker is no longer attacking" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: 5 "Mountain", 3 "Plains"
+  hand B: "Act of Aggression", "Rebuke"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 end_combat B: check can_cast "Rebuke"
+  turn 1 end_combat B: cast "Act of Aggression" targeting "Grizzly Bears"
+  turn 1 end_combat B: wait
+  turn 1 end_combat B: check battlefield B contains "Grizzly Bears"
+  turn 1 end_combat B: check cannot_cast "Rebuke"
+  run_to turn 2
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Jade Statue's ruling: "abilities that trigger 'at end of combat' will see Jade
+# Statue as an artifact creature."
+scenario "R62 511.2 Jade Statue blocks Deathgazer: destroyed at end of combat while still a creature" {
+  battlefield A: "Deathgazer"
+  battlefield B: "Jade Statue", 2 "Forest"
+  turn 1 A: attack "Deathgazer"
+  turn 1 begin_combat B: activate "Jade Statue"
+  turn 1 B: block "Deathgazer" with "Jade Statue"
+  turn 1 end_combat A: check is "Jade Statue" creature
+  turn 1 end_combat A: check stack top "Deathgazer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Deathgazer"
+  assert graveyard B contains "Jade Statue"
+}
+
+# Heat Stroke (CR 511.2) sees the Statue as a creature that blocked, too.
+scenario "R62 511.2 Heat Stroke destroys Jade Statue, a creature until the phase ends" {
+  battlefield A: "Heat Stroke", "Wall of Wood", "Raging Goblin"
+  battlefield B: "Jade Statue", 2 "Forest"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 begin_combat B: activate "Jade Statue"
+  turn 1 B: block "Raging Goblin" with "Jade Statue"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jade Statue"
+  assert battlefield A contains "Wall of Wood"
+}
+
+# A planeswalker attacked is out of combat too: what "attacking" gives has ended, and
+# the attack on it is over (CR 506.4, 511.3).
+scenario "R62 511.3 a creature that attacked a planeswalker leaves combat with it as the step ends" {
+  battlefield A: "Hill Giant", "Orcish Oriflamme"
+  battlefield B: "Ral Zarek" with 4 loyalty, 3 "Plains"
+  hand B: "Rebuke"
+  turn 1 A: attack "Hill Giant" at "Ral Zarek"
+  turn 1 end_combat B: check pt "Hill Giant" 4 3
+  turn 1 end_combat B: check can_cast "Rebuke"
+  turn 1 postcombat_main B: check pt "Hill Giant" 3 3
+  turn 1 postcombat_main B: check cannot_cast "Rebuke"
+  run_to turn 2
+  assert life B 20
+  assert battlefield B lacks "Ral Zarek"
+}
+
+# ---- a combat phase cut short, and steps that never come ----------------------------------
+
+# CR 724.1: the turn ended in declare attackers; A's end of combat step never comes, so
+# the delayed trigger waits for the next one, B's (CR 603.7b).
+scenario "R62 511.2 Fog Elemental, the turn ended during combat: sacrificed at the end of the opponent's combat" {
+  battlefield A: "Fog Elemental", "Plains", "Sundial of the Infinite"
+  turn 1 A: attack "Fog Elemental"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: activate "Sundial of the Infinite"
+  run_to turn 2 begin_combat
+  assert life B 20
+  assert battlefield A contains "Fog Elemental"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Fog Elemental"
+}
+
+# CR 724.1b: the trigger on the stack is exiled, and it doesn't trigger again.
+scenario "R62 511.2 Fog Elemental, the turn ended in the end of combat step: it stays for good" {
+  battlefield A: "Fog Elemental", "Plains", "Sundial of the Infinite"
+  turn 1 A: attack "Fog Elemental"
+  turn 1 end_combat A: check stack top "Fog Elemental"
+  turn 1 end_combat A: activate "Sundial of the Infinite"
+  run_to turn 4
+  assert life B 16
+  assert battlefield A contains "Fog Elemental"
+}
+
+# The combat phase has ended, though its end of combat step was cut short: "until end
+# of combat" is over (CR 500.5a), and nothing is attacking (CR 511.3).
+scenario "R62 511.3 the turn ended in the end of combat step: Jade Statue is an artifact and the attacker out of combat next turn" {
+  battlefield A: "Jade Statue", 2 "Forest", "Plains", "Sundial of the Infinite", "Hill Giant", "Orcish Oriflamme"
+  battlefield B: 3 "Plains"
+  hand B: "Rebuke"
+  turn 1 A: attack "Hill Giant"
+  turn 1 end_combat A: activate "Jade Statue"
+  turn 1 end_combat A: wait
+  turn 1 end_combat A: check is "Jade Statue" creature
+  turn 1 end_combat A: activate "Sundial of the Infinite"
+  turn 2 upkeep B: check is not "Jade Statue" creature
+  turn 2 upkeep B: check pt "Hill Giant" 3 3
+  turn 2 upkeep B: check cannot_cast "Rebuke"
+  turn 2 begin_combat B: check is not "Jade Statue" creature
+  run_to turn 3
+}
+
+scenario "R62 511.2 the turn ended in the declare blockers step: Murk Dwellers' pump is over next turn" {
+  battlefield A: "Murk Dwellers", "Plains", "Sundial of the Infinite"
+  turn 1 A: attack "Murk Dwellers"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Murk Dwellers" 4 2
+  turn 1 declare_blockers A: activate "Sundial of the Infinite"
+  turn 2 upkeep B: check pt "Murk Dwellers" 2 2
+  turn 2 begin_combat B: check pt "Murk Dwellers" 2 2
+  run_to turn 3
+  assert life B 20
+}
+
+# ---- triggers of the end of combat step copied, lost, and gone -----------------------------
+
+scenario "R62 511.2 Strionic Resonator copies Kjeldoran Home Guard's end of combat trigger" {
+  battlefield A: "Kjeldoran Home Guard", "Strionic Resonator", 2 "Plains"
+  turn 1 A: attack "Kjeldoran Home Guard"
+  turn 1 end_combat A: activate "Strionic Resonator" targeting "Kjeldoran Home Guard"
+  run_to turn 1 postcombat_main
+  assert counters "Kjeldoran Home Guard" -0/-1 2
+  assert battlefield A contains 2 "Deserter"
+}
+
+# Without its abilities as the step begins, it doesn't trigger (CR 603.2)...
+scenario "R62 511.2 Kjeldoran Home Guard: Turn to Frog before the end of combat step, no trigger" {
+  battlefield A: "Kjeldoran Home Guard"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Kjeldoran Home Guard"
+  turn 1 combat_damage B: cast "Turn to Frog" targeting "Kjeldoran Home Guard"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Deserter"
+  assert counters "Kjeldoran Home Guard" -0/-1 0
+}
+
+# ...but the delayed trigger that attacking made doesn't care (CR 603.7).
+scenario "R62 511.2 Fog Elemental: Turn to Frog before the end of combat step, still sacrificed" {
+  battlefield A: "Fog Elemental"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Fog Elemental"
+  turn 1 combat_damage B: cast "Turn to Frog" targeting "Fog Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fog Elemental"
+}
+
+# "sacrifice it": A can't sacrifice what B controls (CR 701.21a); once back it is safe,
+# the trigger having resolved.
+scenario "R62 511.2 Fog Elemental: under the opponent's control as the trigger resolves, it survives" {
+  battlefield A: "Fog Elemental"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 A: attack "Fog Elemental"
+  turn 1 end_combat B: cast "Act of Aggression" targeting "Fog Elemental"
+  run_to turn 3
+  assert battlefield A contains "Fog Elemental"
+}
+
+# CR 400.7: a new object by the time the delayed trigger resolves.
+scenario "R62 511.2 Phantom Whelp: blinked with its return trigger on the stack, it stays" {
+  battlefield A: "Phantom Whelp", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Phantom Whelp"
+  turn 1 end_combat A: cast "Cloudshift" targeting "Phantom Whelp"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Phantom Whelp"
+  assert hand A count 0
+}
+
+# ---- more of 513 -------------------------------------------------------------------------------
+
+# X is counted as the ability resolves: the end step's priority is the time to tap out.
+scenario "R62 513.1 Citadel of Pain: lands tapped in response in the end step aren't counted" {
+  battlefield A: "Citadel of Pain", 3 "Mountain"
+  hand A: "Shock"
+  turn 1 end A: check stack top "Citadel of Pain"
+  turn 1 end A: cast "Shock" targeting player B
+  run_to turn 2
+  assert life B 18
+  assert life A 18
+}
+
+scenario "R62 513.1 Strionic Resonator copies an end step trigger" {
+  battlefield A: "Jin-Gitaxias, Core Augur", "Strionic Resonator", 2 "Plains"
+  turn 1 end A: activate "Strionic Resonator" targeting "Jin-Gitaxias, Core Augur"
+  turn 1 end A: wait
+  turn 1 end A: check hand A count 14
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+# "if you control no creatures" (CR 603.4): one is there as the step begins, though
+# its own trigger sacrifices it in the step.
+scenario "R62 513.2 Thran Quarry: the last creature is sacrificed in the end step, the Quarry only at the next one" {
+  battlefield A: "Thran Quarry", "Ball Lightning"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ball Lightning"
+  assert battlefield A contains "Thran Quarry"
+  run_to turn 3
+  assert graveyard A contains "Thran Quarry"
+}
+
+scenario "R62 513.1 Thran Quarry: a creature flashed in with its trigger on the stack saves it" {
+  battlefield A: "Thran Quarry", 3 "Mountain", "Vedalken Orrery"
+  hand A: "Hill Giant", "Raging Goblin"
+  turn 1 end A: cast "Raging Goblin" in response to trigger "Thran Quarry"
+  run_to turn 3
+  assert battlefield A contains "Thran Quarry"
+}
+
+# Goblin Pyromancer destroys the Goblins in the step Stenchskipper has already passed.
+scenario "R62 513.2 Stenchskipper: its Goblin destroyed in the end step, sacrificed only at the next one" {
+  battlefield A: "Stenchskipper", "Goblin Pyromancer"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Goblin Pyromancer"
+  assert battlefield A contains "Stenchskipper"
+  run_to turn 3
+  assert graveyard A contains "Stenchskipper"
+}
+
+# "until your next end step", made during your end step: that one has begun, so it lasts
+# to the next turn of yours.
+scenario "R62 513.2 Haste Magic in your end step: the card is playable until your next turn's end step" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Haste Magic"
+  library A: "Shock", "Forest", "Forest", "Forest"
+  turn 1 end A: cast "Haste Magic" targeting "Grizzly Bears"
+  turn 1 end A: wait
+  turn 1 end A: check can_cast "Shock"
+  turn 2 end A: check can_cast "Shock"
+  turn 3 postcombat_main A: check can_cast "Shock"
+  turn 3 end A: check cannot_cast "Shock"
+  run_to turn 4
+}
+
+# "At the beginning of your next end step, you lose the game.": this turn's never comes.
+scenario "R62 512.1 Glorious End on your own turn: the end step skipped, the game is lost at your next turn's" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glorious End"
+  turn 1 A: cast "Glorious End"
+  turn 3 postcombat_main A: check life A 20
+  run_to turn 4
+  assert game_over
+  assert winner B
+  assert turn 3
+}
+
+scenario "R62 513.2 Glorious End in your own end step: the game is lost at your next turn's end step" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glorious End"
+  turn 1 end A: cast "Glorious End"
+  turn 3 postcombat_main A: check life A 20
+  run_to turn 4
+  assert game_over
+  assert winner B
+  assert turn 3
+}
+
+# Not B's end step: "your" is the caster's.
+scenario "R62 513.1a Glorious End on the opponent's turn: the game is lost at the caster's next end step" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glorious End"
+  start turn 2 B
+  turn 2 A: cast "Glorious End"
+  turn 3 postcombat_main A: check life A 20
+  run_to turn 4
+  assert game_over
+  assert winner B
+  assert turn 3
+}
+
+# Mark of the Oni: gone in the end step, the creature is its owner's again, whose own
+# end step this isn't; then the owner's Harvester works in the owner's turn.
+scenario "R62 513.2 Mark of the Oni sacrificed in the end step: Dross Harvester has triggered for the one who had it" {
+  battlefield B: "Dross Harvester"
+  battlefield A: "Mark of the Oni" on "Dross Harvester"
+  turn 1 end A: check stack count 2
+  run_to turn 2 upkeep
+  assert graveyard A contains "Mark of the Oni"
+  assert battlefield B contains "Dross Harvester"
+  assert life A 16
+  assert life B 20
+  run_to turn 3
+  assert life B 16
+}
+
+# Lingering Death: "the end step of enchanted creature's controller".
+scenario "R62 513.1a Lingering Death: only in the end step of the enchanted creature's controller" {
+  battlefield A: "Lingering Death" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  run_to turn 3
+  assert graveyard B contains "Hill Giant"
+}
+
+# Taken in its controller's end step after the beginning, the new controller's next end
+# step does for it.
+scenario "R62 513.2 Lingering Death cast in the end step waits for that player's next one" {
+  battlefield A: "Swamp", "Swamp", "Vedalken Orrery"
+  battlefield B: "Hill Giant"
+  hand A: "Lingering Death"
+  start turn 2 B
+  turn 2 end A: cast "Lingering Death" targeting "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  run_to turn 5
+  assert graveyard B contains "Hill Giant"
+}
+
+# "if no creatures attacked this turn": the end step looks at the whole turn, both players'.
+scenario "R62 513.1a Charging Cinderhorn: each player's end step, the player whose step it is takes the damage" {
+  battlefield A: "Charging Cinderhorn"
+  run_to turn 2 upkeep
+  assert life A 19
+  assert life B 20
+  run_to turn 3 upkeep
+  assert life A 19
+  assert life B 18
+  assert counters "Charging Cinderhorn" fury 2
+}
+
+# ---- 511: what "at end of combat" finds as it resolves -------------------------------------
+
+# The Wretched's ruling: "This will include any creatures that were put onto the
+# battlefield blocking it.", here with the trigger already on the stack.
+scenario "R62 511.2 The Wretched: a Saproling put in blocking it in response to its trigger is taken too" {
+  battlefield A: "The Wretched"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "The Wretched"
+  turn 1 end_combat B: cast "Flash Foliage" targeting "The Wretched" in response to trigger "The Wretched"
+  run_to turn 2
+  assert battlefield A contains "Saproling"
+  assert battlefield B lacks "Saproling"
+}
+
+# "for as long as you control this creature": the Wretched dies in a later step.
+scenario "R62 511.2 The Wretched: killed after combat, the blocker goes back" {
+  battlefield A: "The Wretched"
+  battlefield B: "Wall of Wood", 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "The Wretched"
+  turn 1 B: block "The Wretched" with "Wall of Wood"
+  turn 1 postcombat_main B: check battlefield A contains "Wall of Wood"
+  turn 1 postcombat_main B: cast "Murder" targeting "The Wretched"
+  run_to turn 1 end
+  assert battlefield B contains "Wall of Wood"
+}
+
+# Heat Stroke asks what happened this turn, not who is still in combat.
+scenario "R62 511.2 Heat Stroke: a blocked attacker removed from combat was still blocked this turn" {
+  battlefield A: "Heat Stroke", "Grizzly Bears", "Reconnaissance"
+  battlefield B: "Wall of Wood"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Wood"
+  turn 1 declare_blockers A: activate "Reconnaissance" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Wall of Wood"
+}
+
+# CR 400.7: blinked, it is a creature that never was in combat.
+scenario "R62 511.2 Heat Stroke: a blocked attacker blinked in response is a new object" {
+  battlefield A: "Heat Stroke", "Grizzly Bears", "Plains"
+  battlefield B: "Wall of Wood"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Wood"
+  turn 1 end_combat A: cast "Cloudshift" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Wall of Wood"
+}
+
+# "attacked this combat" (CR 508.1): the Angel, put in attacking, never attacked.
+scenario "R62 511.2 Kytheon with one other attacker and Geist's Angel: not two others that attacked" {
+  battlefield A: "Kytheon, Hero of Akros", "Geist of Saint Traft"
+  turn 1 A: attack "Kytheon, Hero of Akros", "Geist of Saint Traft"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert is "Kytheon, Hero of Akros" creature
+}
+
+# The others needn't be there still, nor Kytheon in combat still.
+scenario "R62 511.2 Kytheon removed from combat, an attacker dead: three attacked, so he transforms" {
+  battlefield A: "Kytheon, Hero of Akros", "Raging Goblin", "Grizzly Bears", "Reconnaissance"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Kytheon, Hero of Akros", "Raging Goblin", "Grizzly Bears"
+  turn 1 B: block "Raging Goblin" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Reconnaissance" targeting "Kytheon, Hero of Akros"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Raging Goblin"
+  assert battlefield A contains "Gideon, Battle-Forged"
+}
+
+# The first combat's attackers don't count for the second ("this combat").
+scenario "R62 511.2 Kytheon with one other in each of two combats: neither end of combat step transforms him" {
+  battlefield A: "Kytheon, Hero of Akros", "Raging Goblin", "Grizzly Bears", 4 "Mountain"
+  hand A: "Relentless Assault"
+  turn 1 A: attack "Kytheon, Hero of Akros", "Raging Goblin"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Kytheon, Hero of Akros", "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 13
+  assert battlefield A contains "Kytheon, Hero of Akros"
+}
+
+# "all creatures it blocked this turn": judged as the delayed trigger resolves; the
+# attacker it blocked is destroyed though the Vanguard died in combat.
+scenario "R62 511.2 Defiant Vanguard: dead in combat, the creature it blocked is still destroyed" {
+  battlefield A: "Craw Wurm", "Hill Giant"
+  battlefield B: "Defiant Vanguard"
+  turn 1 A: attack "Craw Wurm", "Hill Giant"
+  turn 1 B: block "Craw Wurm" with "Defiant Vanguard"
+  turn 1 combat_damage A: check battlefield A contains "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Defiant Vanguard"
+  assert graveyard A contains "Craw Wurm"
+  assert battlefield A contains "Hill Giant"
+}
+
+# An additional combat phase made in the end of combat step comes after this phase
+# (CR 500.8): this one's triggers resolve first, and combat statuses end in between.
+scenario "R62 511.3 Savage Beating in the end of combat step: the next combat starts afresh" {
+  battlefield A: 5 "Mountain", "Hill Giant", "Fog Elemental", "Orcish Oriflamme"
+  hand A: "Savage Beating"
+  turn 1 A: attack "Hill Giant", "Fog Elemental"
+  turn 1 end_combat combat 1 A: cast "Savage Beating" mode 2
+  turn 1 begin_combat combat 2 A: check pt "Hill Giant" 3 3
+  turn 1 begin_combat combat 2 A: check untapped "Hill Giant"
+  turn 1 begin_combat combat 2 A: check graveyard A contains "Fog Elemental"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 7
+}
+
+# A dead attacker's removal leaves the step in place: no creature in combat, the end of
+# combat step is still "during combat", and the delayed trigger finds nothing.
+scenario "R62 511.1 every attacker dead before the step: it is still played" {
+  battlefield A: "Fog Elemental", 4 "Forest"
+  battlefield B: "Jade Statue", 2 "Forest", "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  battlefield B: "Mountain"
+  turn 1 A: attack "Fog Elemental"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Fog Elemental"
+  turn 1 declare_attackers B: cast "Shock" targeting "Fog Elemental"
+  turn 1 end_combat B: wait
+  turn 1 end_combat B: check graveyard A contains "Fog Elemental"
+  turn 1 end_combat B: activate "Jade Statue"
+  turn 1 end_combat B: wait
+  turn 1 end_combat B: check is "Jade Statue" creature
+  turn 1 postcombat_main B: check is not "Jade Statue" creature
+  run_to turn 2
+  assert life B 20
+}
+
+# ---- 513: more ways to arrive late or early ------------------------------------------------
+
+# Sacrificed on the opponent's turn, the delayed trigger is the maker's: A made it, so
+# if B has the creature then, A can't sacrifice it, and it isn't tried again.
+scenario "R62 513.1 Sneak Attack: stolen with the sacrifice trigger on the stack, the creature survives and comes back" {
+  battlefield A: "Mountain", "Sneak Attack"
+  battlefield B: 5 "Mountain"
+  hand A: "Craw Wurm"
+  hand B: "Act of Aggression"
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 end B: cast "Act of Aggression" targeting "Craw Wurm"
+  run_to turn 4
+  assert battlefield A contains "Craw Wurm"
+}
+
+# Ball Lightning has the ability itself: its controller when it triggers sacrifices it.
+scenario "R62 513.1a Ball Lightning stolen before the end step: the thief's trigger sacrifices it" {
+  battlefield A: "Ball Lightning"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 postcombat_main B: cast "Act of Aggression" targeting "Ball Lightning"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Ball Lightning"
+}
+
+# A Clone enters with the copied "at the beginning of your end step" ability, too late.
+scenario "R62 513.2 Clone copies Dross Harvester in the end step: it triggers only at the next own end step" {
+  battlefield A: 4 "Island", "Vedalken Orrery", "Grizzly Bears"
+  battlefield B: "Dross Harvester"
+  hand A: "Clone"
+  turn 1 end A: cast "Clone"
+  turn 1 end A: copy "Dross Harvester"
+  run_to turn 2
+  assert battlefield A contains "Dross Harvester"
+  assert life A 20
+  run_to turn 3
+  assert life A 20
+  assert life B 16
+  run_to turn 4
+  assert life A 16
+}
+
+# Reaper, a second one: the first's kill in the step doesn't set the other off, but a
+# death before the step triggers both.
+scenario "R62 513.1 two Reapers from the Abyss both trigger on one death and take a creature each" {
+  battlefield A: 2 "Reaper from the Abyss", "Mountain"
+  battlefield B: "Raging Goblin", "Hill Giant", "Grizzly Bears", "Craw Wurm"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Raging Goblin"
+  turn 1 end A: trigger "Reaper from the Abyss" targeting "Hill Giant"
+  turn 1 end A: trigger "Reaper from the Abyss" targeting "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# ---- 511: rulings on tokens and regeneration ------------------------------------------------
+
+# Geist's ruling: "if something else becomes a copy of the Angel token, the copy isn't
+# exiled."
+scenario "R62 511.2 Geist of Saint Traft: a copy of the Angel made in the end of combat step isn't exiled" {
+  battlefield A: "Geist of Saint Traft", 3 "Island"
+  hand A: "Cackling Counterpart"
+  turn 1 A: attack "Geist of Saint Traft"
+  turn 1 end_combat A: cast "Cackling Counterpart" targeting "Angel"
+  run_to turn 4
+  assert battlefield A contains 1 "Angel"
+}
+
+# Delina's token has the ability itself ("At end of combat, exile this token."), so it
+# is copiable (CR 707.2) and a copy made during combat has it too.
+scenario "R62 511.2 Delina, Wild Mage: a copy of her token is exiled at end of combat as well" {
+  battlefield A: "Delina, Wild Mage", "Hill Giant", 3 "Island"
+  hand A: "Cackling Counterpart"
+  turn 1 A: attack "Delina, Wild Mage"
+  turn 1 declare_attackers A: trigger "Delina, Wild Mage" targeting "Hill Giant"
+  seed 3
+  turn 1 combat_damage A: check battlefield A contains 2 "Hill Giant"
+  turn 1 combat_damage A: cast "Cackling Counterpart" targeting newest A "Hill Giant"
+  turn 1 combat_damage A: wait
+  turn 1 combat_damage A: check battlefield A contains 3 "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+# ...and one made during the end of combat step has missed it until the next one.
+scenario "R62 511.2 Delina, Wild Mage: a copy of her token made in the end of combat step waits for the next one" {
+  battlefield A: "Delina, Wild Mage", "Hill Giant", 3 "Island"
+  hand A: "Cackling Counterpart"
+  turn 1 A: attack "Delina, Wild Mage"
+  turn 1 declare_attackers A: trigger "Delina, Wild Mage" targeting "Hill Giant"
+  seed 3
+  turn 1 end_combat A: cast "Cackling Counterpart" targeting newest A "Hill Giant"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+# The Wretched's ruling: a blocker that regenerated has been removed from combat.
+scenario "R62 511.3 The Wretched: a blocker that regenerated isn't blocking it any more" {
+  battlefield A: "The Wretched"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  turn 1 A: attack "The Wretched"
+  turn 1 B: block "The Wretched" with "Drudge Skeletons"
+  turn 1 declare_blockers B: activate "Drudge Skeletons"
+  run_to turn 2
+  assert battlefield B contains "Drudge Skeletons"
+}
+
+# Desert's ruling: "The ability can be used on any player's attacking creatures.";
+# the second, untapped Desert can't be used after the step.
+scenario "R62 511.1 Desert: aimed at its controller's own attacker, and not after the step" {
+  battlefield A: 2 "Desert", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 end_combat A: activate "Desert" ability 1 targeting "Hill Giant"
+  turn 1 postcombat_main A: check damage "Hill Giant" 1
+  turn 1 postcombat_main A: check cannot_activate "Desert" ability 1
+  run_to turn 2
+}
+
+# Each combat phase ends its own "until end of combat": 4/2 in the second, not 6/2.
+scenario "R62 511.2 Murk Dwellers in two combats: the pumps don't add up" {
+  battlefield A: "Murk Dwellers", 4 "Mountain"
+  hand A: "Relentless Assault"
+  turn 1 A: attack "Murk Dwellers"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Murk Dwellers"
+  turn 1 end_combat combat 2 A: check pt "Murk Dwellers" 4 2
+  run_to turn 1 end
+  assert life B 12
+  assert pt "Murk Dwellers" 2 2
+}
+
+# Obeka on the opponent's turn: "The player whose turn it is may end the turn." With the
+# end step's trigger on the stack that player gladly does, and it never comes back.
+scenario "R62 512.1 Obeka, Brute Chronologist in the end step: the active player may end the turn, exiling the trigger" {
+  battlefield A: "Obeka, Brute Chronologist", "Mountain", "Sneak Attack"
+  hand A: "Craw Wurm"
+  start turn 2 B
+  turn 2 A: activate "Sneak Attack"
+  turn 2 A: choose "Craw Wurm"
+  turn 2 end A: activate "Obeka, Brute Chronologist"
+  turn 2 end B: accept "Obeka, Brute Chronologist"
+  run_to turn 5
+  assert battlefield A contains "Craw Wurm"
+}
+
+scenario "R62 512.1 Obeka, Brute Chronologist in the end step: the active player may decline, and the trigger resolves" {
+  battlefield A: "Obeka, Brute Chronologist", "Mountain", "Sneak Attack"
+  hand A: "Craw Wurm"
+  start turn 2 B
+  turn 2 A: activate "Sneak Attack"
+  turn 2 A: choose "Craw Wurm"
+  turn 2 end A: activate "Obeka, Brute Chronologist"
+  turn 2 end B: decline "Obeka, Brute Chronologist"
+  run_to turn 3
+  assert graveyard A contains "Craw Wurm"
+}

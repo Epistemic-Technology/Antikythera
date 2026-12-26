@@ -26,3 +26,54 @@ scenario "Nykthos Paragon: declined, it triggers again" {
   assert life A 30
   assert pt "Nykthos Paragon" 9 11
 }
+
+# CR 603.2h: the limit is on what the source's controller has done, and an
+# action that couldn't be taken hasn't been.
+scenario "Nykthos Paragon: stolen after its controller used it, the new controller hasn't taken the action yet" {
+  battlefield A: "Nykthos Paragon", "Plains"
+  battlefield B: 5 "Mountain", "Plains", "Hill Giant"
+  hand A: "Healing Salve"
+  hand B: "Act of Aggression", "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 begin_combat B: cast "Act of Aggression" targeting "Nykthos Paragon"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: cast "Healing Salve" mode 1 targeting player B
+  run_to turn 1 declare_attackers
+  assert life A 23
+  assert life B 23
+  assert counters "Nykthos Paragon" +1/+1 6
+  assert counters "Hill Giant" +1/+1 3
+}
+
+scenario "Irreverent Gremlin with an empty hand hasn't discarded: it triggers again" {
+  battlefield A: "Irreverent Gremlin", 8 "Swamp", "Jayemdae Tome", "Nantuko Husk"
+  graveyard A: "Reassembling Skeleton"
+  library A: "Hill Giant", "Craw Wurm", "Plains"
+  turn 1 A: activate "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Jayemdae Tome"
+  turn 1 A: wait
+  turn 1 A: activate "Nantuko Husk" sacrificing "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Reassembling Skeleton"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+}
+
+scenario "Irreverent Gremlin: having discarded, it doesn't trigger again that turn" {
+  battlefield A: "Irreverent Gremlin", 4 "Swamp"
+  hand A: "Grizzly Bears"
+  graveyard A: "Reassembling Skeleton"
+  battlefield A: "Nantuko Husk"
+  library A: "Hill Giant", "Craw Wurm", "Plains"
+  turn 1 A: activate "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Grizzly Bears"
+  turn 1 A: activate "Nantuko Husk" sacrificing "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Reassembling Skeleton"
+  run_to turn 1 begin_combat
+  assert hand A contains "Hill Giant"
+  assert hand A count 1
+}

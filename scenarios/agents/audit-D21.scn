@@ -1279,16 +1279,18 @@ scenario "Kaldra Compleat: an indestructible blocker is exiled before it strikes
   assert life B 20
 }
 scenario "Kaldra Compleat: each of two blockers dealt damage is exiled" {
+  # Both survive the damage: one that died of it stays in the graveyard (CR
+  # 400.7).
   battlefield A: "Grizzly Bears", "Kaldra Compleat" on "Grizzly Bears"
-  battlefield B: "Hill Giant", "Serra Angel"
+  battlefield B: "Wall of Stone", "Wall of Frost"
   start turn 1 A precombat_main
   turn 1 A: attack "Grizzly Bears"
-  turn 1 B: block "Grizzly Bears" with "Hill Giant"
-  turn 1 B: block "Grizzly Bears" with "Serra Angel"
-  turn 1 A: assign "Grizzly Bears" to "Hill Giant" 3, "Serra Angel" 4
+  turn 1 B: block "Grizzly Bears" with "Wall of Stone"
+  turn 1 B: block "Grizzly Bears" with "Wall of Frost"
+  turn 1 A: assign "Grizzly Bears" to "Wall of Stone" 3, "Wall of Frost" 4
   run_to turn 1 postcombat_main
-  assert exile B contains "Hill Giant"
-  assert exile B contains "Serra Angel"
+  assert exile B contains "Wall of Stone"
+  assert exile B contains "Wall of Frost"
 }
 scenario "Kaldra Compleat: it and its bearer survive Damnation and Fatal Push" {
   # CR 702.12b

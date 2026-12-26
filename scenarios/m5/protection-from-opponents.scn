@@ -1,0 +1,44 @@
+# "Protection from each of your opponents" given by a resolved ability: the
+# players are determined as it resolves.
+
+# Cliffside Rescuer's ruling: "it still has protection from your opponents,
+# including its new controller". Your own Shock may target it.
+scenario "Cliffside Rescuer: given to an opponent, it is still protected from them" {
+  # Ruling: "it still has protection from your opponents, including its new controller"
+  battlefield A: "Cliffside Rescuer", "Grizzly Bears", 3 "Island", "Mountain"
+  battlefield B: "Forest"
+  hand A: "Donate", "Shock"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cliffside Rescuer" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Donate" targeting player B, "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 begin_combat B: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 end A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Donate"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand B contains "Giant Growth"
+}
+
+# The same for Figure of Fable's last ability.
+scenario "Figure of Fable: given to an opponent, it is still protected from them" {
+  battlefield A: "Figure of Fable", 10 "Forest", 3 "Island"
+  battlefield B: "Forest"
+  hand A: "Donate"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Figure of Fable" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Donate" targeting player B, "Figure of Fable"
+  turn 1 A: wait
+  illegal turn 1 begin_combat B: cast "Giant Growth" targeting "Figure of Fable"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Figure of Fable"
+  assert pt "Figure of Fable" 7 8
+}

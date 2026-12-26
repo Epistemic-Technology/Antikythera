@@ -1,0 +1,64 @@
+# What may be chosen as a source of damage (CR 120.7, 609.7a).
+
+# 120.7: "a face-up object in the command zone", with nothing of it on the stack.
+scenario "120.7 an emblem may be chosen before its ability has triggered" {
+  battlefield A: "Chandra, Torch of Defiance" with 7 loyalty, "Mountain"
+  battlefield B: "Pentagram of the Ages", 4 "Plains"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 4
+  turn 1 begin_combat B: activate "Pentagram of the Ages"
+  turn 1 begin_combat B: choose "Chandra, Torch of Defiance emblem"
+  turn 1 postcombat_main A: cast "Shock" targeting player A
+  target A: player B
+  run_to turn 1 end
+  assert life B 20
+  assert life A 18
+}
+
+# 120.7: "any object referred to by an object on the stack": the target of a spell, wherever it is.
+scenario "120.7 a creature card targeted in a graveyard may be chosen" {
+  battlefield A: "Swamp", "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Raise Dead"
+  battlefield B: "Pentagram of the Ages", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise Dead" targeting "Grizzly Bears"
+  turn 1 B: activate "Pentagram of the Ages" in response to "Raise Dead"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert tapped "Pentagram of the Ages"
+}
+
+# 120.7: "any object referred to by ... a prevention or replacement effect that's waiting to apply ...
+# (even if that object is no longer in the zone it used to be in)".
+scenario "120.7 a dead creature a waiting prevention effect refers to may be chosen" {
+  battlefield A: "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Pentagram of the Ages", 5 "Plains"
+  hand B: "Awe Strike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 B: cast "Awe Strike" targeting "Hill Giant" in response to "Lightning Bolt"
+  turn 1 begin_combat B: activate "Pentagram of the Ages"
+  turn 1 begin_combat B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert tapped "Pentagram of the Ages"
+}
+
+scenario "609.7a, 114.4 an emblem can be the source chosen for Deflecting Palm before its ability triggers" {
+  battlefield A: "Koth, Fire of Resistance" with 7 loyalty
+  battlefield B: "Mountain", "Plains", "Grizzly Bears"
+  hand A: "Mountain"
+  hand B: "Deflecting Palm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth, Fire of Resistance" ability 3
+  turn 1 begin_combat B: cast "Deflecting Palm"
+  turn 1 begin_combat B: choose "Koth, Fire of Resistance emblem"
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  run_to turn 1 end
+  assert life B 20
+  assert life A 16
+}

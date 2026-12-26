@@ -18,35 +18,40 @@ impl GameState {
     pub(in crate::engine::casting) fn return_to_hand_effect(
         &mut self,
         ctx: &mut EffectCtx,
-        what: Recipient,
+        whats: &[Recipient],
     ) {
-        if what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
+        if whats == [Recipient::Source] && self.source_left_graveyard(ctx) {
             ctx.nothing_done();
             return;
         }
-        let ts = self.recipients(ctx, what);
-        let mut ts = self.with_merged_siblings(&ctx.targets, ts);
-        // "Return ... target card from your graveyard to your hand": not
-        // if this resolution has already put that card onto the
-        // battlefield, chosen for both targets (Badlands Revival; CR
-        // 115.3, 400.7).
-        if let Recipient::Target(i) = what
-            && let Some(Target::Object(was)) = ctx.targets.get(i)
-            && self
-                .lki
-                .get(was)
-                .is_some_and(|l| l.object.zone == Zone::Graveyard)
-        {
-            ts.retain(|t| {
-                !matches!(*t, Target::Object(id) if self
-                    .objects
-                    .get(id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield))
-            });
+        // What each part names, before anything moves.
+        let mut all: SmallVec<[(Recipient, Target); 2]> = SmallVec::new();
+        for &what in whats {
+            let ts = self.recipients(ctx, what);
+            let mut ts = self.with_merged_siblings(&ctx.targets, ts);
+            // "Return ... target card from your graveyard to your hand": not
+            // if this resolution has already put that card onto the
+            // battlefield, chosen for both targets (Badlands Revival; CR
+            // 115.3, 400.7).
+            if let Recipient::Target(i) = what
+                && let Some(Target::Object(was)) = ctx.targets.get(i)
+                && self
+                    .lki
+                    .get(was)
+                    .is_some_and(|l| l.object.zone == Zone::Graveyard)
+            {
+                ts.retain(|t| {
+                    !matches!(*t, Target::Object(id) if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield))
+                });
+            }
+            all.extend(ts.into_iter().map(|t| (what, t)));
         }
-        let together = self.begin_together(ts.len());
+        let together = self.begin_together(all.len());
         let mut returned = 0u32;
-        for t in ts {
+        for (what, t) in all {
             let Target::Object(id) = t else {
                 continue;
             };
@@ -121,7 +126,13 @@ impl GameState {
                             .is_some_and(|l| l.searched_exile == Some(id)))
                     || (o.zone == Zone::Stack
                         && (id == ctx.source
-                            || matches!(what, crate::card::Recipient::Target(_)))
+                            || matches!(
+                                what,
+                                crate::card::Recipient::Target(_)
+                                    // "If you lose the flip, return that
+                                    // spell to its owner's hand." (Krark).
+                                    | crate::card::Recipient::TriggeringObject
+                            ))
                         && o.kind != ObjKind::Ability)
             });
             if in_zone {
@@ -148,7 +159,7 @@ impl GameState {
         // "Return all cards exiled with Asmodeus to their owner's
         // hand and you lose that much life.": outside a triggered
         // ability, "that much" is the number returned.
-        if matches!(what, crate::card::Recipient::ExiledWith(_))
+        if matches!(whats, [Recipient::ExiledWith(_)])
             && ctx.trigger_obj.is_none()
             && ctx.trigger_player.is_none()
             && ctx.trigger_amount == 0
@@ -390,13 +401,8 @@ impl GameState {
             let Target::Object(id) = t else {
                 continue;
             };
-            let def = self
-                .objects
-                .get(id)
-                .map(|o| o.def)
-                .or_else(|| self.lki.get(&id).map(|l| l.object.def));
-            if let Some(def) = def {
-                let name = self.pool.def_name(def);
+            if self.objects.contains_key(id) || self.lki.contains_key(&id) {
+                let name = self.current_name(id);
                 if !names.contains(&name) {
                     names.push(name);
                 }
@@ -491,24 +497,18 @@ impl GameState {
             };
             // As it last existed (CR 608.2h): a countered spell or
             // an exiled permanent has moved since.
-            let Some((owner_ctl, def)) = self
+            let Some(owner_ctl) = self
                 .objects
                 .get(id)
-                .map(|o| (o.controller, o.def))
-                .or_else(|| {
-                    self.lki
-                        .get(&id)
-                        .map(|l| (l.object.controller, l.object.def))
-                })
+                .map(|o| o.controller)
+                .or_else(|| self.lki.get(&id).map(|l| l.object.controller))
             else {
                 continue;
             };
             // "with the same name as that card" (Deicide): the card it is
             // now.
-            let def = self
-                .current_object(id)
-                .filter(|_| *card)
-                .map_or(def, |c| self.objects[c].def);
+            let now = self.current_object(id).filter(|_| *card);
+            let name = self.current_name(now.unwrap_or(id));
             // Legion's End: the hand revealed, the library left;
             // Hour of Glory: the hand alone.
             if *hand_graveyard || *hand {
@@ -531,7 +531,10 @@ impl GameState {
                 .chain(ps.hand.iter())
                 .chain(ps.library.iter().rev().take(top_limit))
                 .copied()
-                .filter(|c| self.pool.defs_share_name(self.objects[*c].def, def))
+                .filter(|c| {
+                    let own = self.pool.def_name(self.objects[*c].def);
+                    self.pool.shares_name(own, name)
+                })
                 .collect();
             // "any number of cards with the same name" (The End,
             // Pick the Brain): the searcher may find fewer (CR
@@ -788,11 +791,11 @@ impl GameState {
     pub(in crate::engine::casting) fn exile_effect(
         &mut self,
         ctx: &mut EffectCtx,
-        what: Recipient,
+        whats: &[Recipient],
     ) {
         // "Cast the copies if able .... Exile Spelltwine.": still on the
         // stack while they are cast, it is exiled after.
-        if what == Recipient::Source
+        if whats == [Recipient::Source]
             && self.stack.last() == Some(&ctx.source)
             && let Some(e) = self.exile_casts.as_mut()
             && !e.pending.is_empty()
@@ -800,17 +803,21 @@ impl GameState {
             e.then_exile = true;
             return;
         }
-        let ts = self.recipients(ctx, what);
+        // What each part names, before anything moves.
+        let mut all: SmallVec<[(Recipient, Target); 2]> = SmallVec::new();
+        for &what in whats {
+            all.extend(self.recipients(ctx, what).into_iter().map(|t| (what, t)));
+        }
         // "Whenever another creature you control dies, exile this, then
         // return her ..." (Liliana, Heretical Healer) with her gone: "if
         // you do" sees nothing done, and the return doesn't find her.
-        if what == Recipient::Source && ctx.source_left && ts.is_empty() {
+        if whats == [Recipient::Source] && ctx.source_left && all.is_empty() {
             ctx.nothing_done();
             return;
         }
         let mut any = false;
-        let together = self.begin_together(ts.len());
-        for t in ts {
+        let together = self.begin_together(all.len());
+        for (what, t) in all {
             // A permanent, or a card in a graveyard ("exile target
             // card from a graveyard").
             // "Exile Flood of Recollection.": the resolving spell
@@ -852,6 +859,22 @@ impl GameState {
                 && self.objects[id].cast.copy()
             {
                 self.remove_from_game(id);
+                any = true;
+                continue;
+            }
+            // CR 406.7: a card already in exile ("whenever you sacrifice
+            // another creature, exile it" under Rest in Peace) doesn't
+            // change zones, but it has just been exiled, by this.
+            if id.is_none()
+                && what == Recipient::TriggeringObject
+                && let Target::Object(card) = t
+                && self.is_in(card, Zone::Exile)
+            {
+                self.linked_exiles.retain(|l| l.card != card);
+                if let Some(src) = self.linking {
+                    self.link_exile(src, card, false);
+                }
+                ctx.created = Some(card);
                 any = true;
                 continue;
             }
@@ -926,7 +949,7 @@ impl GameState {
     pub(in crate::engine::casting) fn exile_linked_effect(
         &mut self,
         ctx: &mut EffectCtx,
-        what: Recipient,
+        whats: &[Recipient],
         until: bool,
     ) {
         // CR 610.3a: "until this leaves the battlefield" after it
@@ -943,7 +966,10 @@ impl GameState {
         // them (Aligned Hedron Network as a 5/5 creature) it has left only
         // once all are exiled, and all return then: what it exiles is kept
         // aside as it moves (`return_exiled_until`).
-        let ts = self.recipients(ctx, what);
+        let mut ts: SmallVec<[Target; 2]> = SmallVec::new();
+        for &what in whats {
+            ts.extend(self.recipients(ctx, what));
+        }
         let mut aside: Vec<crate::state::LinkedExile> = Vec::new();
         let together = self.begin_together(ts.len());
         for t in ts {

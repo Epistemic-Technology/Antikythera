@@ -1,0 +1,1999 @@
+# Rules audit: CR 207 (text box: ability words), 208 (power/toughness), 209 (loyalty).
+
+scenario "R43 207.2c council's dilemma: Orchard Elemental, both votes for harvest" {
+  battlefield A: 6 "Forest"
+  hand A: "Orchard Elemental"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orchard Elemental"
+  turn 1 A: choose "2"
+  turn 1 B: choose "2"
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert counters "Orchard Elemental" +1/+1 0
+}
+
+scenario "R43 207.2c will of the council: Custodi Squire, a tie returns both cards" {
+  battlefield A: 5 "Plains"
+  graveyard A: "Grizzly Bears", "Mind Stone", "Shock"
+  hand A: "Custodi Squire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Custodi Squire"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 B: choose "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Mind Stone"
+  assert graveyard A contains "Shock"
+}
+
+scenario "R43 207.2c disappear: Foot Mystic counts a land you sacrificed, not an opponent's" {
+  battlefield A: 4 "Swamp", "Evolving Wilds"
+  hand A: "Foot Mystic"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evolving Wilds"
+  turn 1 A: wait
+  turn 1 A: cast "Foot Mystic"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Ninja"
+}
+
+scenario "R43 207.2c disappear: nothing of yours left" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Evolving Wilds"
+  hand A: "Foot Mystic"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Evolving Wilds"
+  turn 1 begin_combat A: check battlefield A contains 4 "Swamp"
+  turn 1 postcombat_main A: cast "Foot Mystic"
+  run_to turn 1 end
+  assert battlefield A lacks "Ninja"
+}
+
+scenario "R43 207.2c domain: Exploding Borders counts the land it finds" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  library A: "Island", "Shock"
+  hand A: "Exploding Borders"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Exploding Borders" targeting player B
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R43 207.2c eerie: Fear of Infinity returns from the graveyard for another enchantment, not for itself" {
+  battlefield A: 3 "Plains"
+  graveyard A: "Fear of Infinity"
+  hand A: "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Fear of Infinity"
+}
+
+scenario "R43 207.2c fathomless descent: Terror Tide isn't in the graveyard yet, nor a permanent card" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  graveyard A: "Forest", "Grizzly Bears", "Mind Stone", "Shock"
+  hand A: "Terror Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terror Tide"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Craw Wurm" 3 1
+}
+
+scenario "R43 207.2c imprint: Mirror Golem with an artifact creature card has protection from both types" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears", 2 "Mountain", "Swamp"
+  graveyard B: "Ornithopter"
+  hand A: "Mirror Golem"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mirror Golem"
+  turn 1 A: trigger "Mirror Golem" targeting "Ornithopter"
+  turn 2 B: cast "Shock" targeting "Mirror Golem"
+  illegal turn 3 B: block "Mirror Golem" with "Grizzly Bears"
+  turn 3 A: attack "Mirror Golem"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "R43 207.2c infusion: Ulna Alley Shopkeep's bonus comes once life is gained this turn" {
+  battlefield A: "Ulna Alley Shopkeep", 2 "Forest"
+  hand A: "Feed the Clan"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Ulna Alley Shopkeep" 2 3
+  turn 1 A: cast "Feed the Clan"
+  run_to turn 1 postcombat_main
+  assert pt "Ulna Alley Shopkeep" 4 3
+  run_to turn 2 upkeep
+  assert pt "Ulna Alley Shopkeep" 2 3
+}
+
+scenario "R43 207.2c inspired: Pheres-Band Tromper untaps in the untap step after attacking" {
+  battlefield A: "Pheres-Band Tromper"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Pheres-Band Tromper"
+  run_to turn 3 precombat_main
+  assert counters "Pheres-Band Tromper" +1/+1 1
+}
+
+scenario "R43 207.2c kinship: Mudbutton Clanger and a Goblin on top, which stays there" {
+  battlefield A: "Mudbutton Clanger"
+  library A: "Raging Goblin", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert pt "Mudbutton Clanger" 2 2
+}
+
+scenario "R43 207.2c kinship: no shared type, nothing" {
+  battlefield A: "Mudbutton Clanger"
+  library A: "Grizzly Bears", "Forest"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert pt "Mudbutton Clanger" 1 1
+}
+
+scenario "R43 207.2c landfall: Belligerent Whiptail doesn't see an opponent's land" {
+  battlefield A: "Belligerent Whiptail"
+  hand B: "Forest"
+  hand A: "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: play "Forest"
+  turn 2 B: wait
+  turn 2 B: check has not "Belligerent Whiptail" first_strike
+  turn 3 A: play "Forest"
+  run_to turn 3 postcombat_main
+  assert has "Belligerent Whiptail" first_strike
+}
+
+scenario "R43 207.2c lieutenant: no commander, no card from Loyal Drake" {
+  battlefield A: "Loyal Drake"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "R43 207.2c magecraft: Leonin Lightscribe triggers for the cast and for the copy" {
+  battlefield A: "Leonin Lightscribe", "Mountain", 2 "Island"
+  hand A: "Shock", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Twincast" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert pt "Leonin Lightscribe" 5 5
+  assert life B 16
+}
+
+scenario "R43 207.2c metalcraft: Jor Kadeen's bonus goes with the third artifact" {
+  battlefield A: "Jor Kadeen, the Prevailer", 3 "Ornithopter"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Jor Kadeen, the Prevailer" 8 4
+  turn 1 B: cast "Shock" targeting any "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert pt "Jor Kadeen, the Prevailer" 5 4
+  assert pt all "Ornithopter" 0 2
+}
+
+scenario "R43 207.2c morbid: Reaper from the Abyss at each end step, the opponent's too; not without a death" {
+  battlefield A: "Reaper from the Abyss"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield B contains "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: trigger "Reaper from the Abyss" targeting "Hill Giant"
+  run_to turn 3 upkeep
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R43 207.2c opus: Deluge Virtuoso gets +2/+2 instead for five mana" {
+  battlefield A: "Deluge Virtuoso", 5 "Island", "Mountain"
+  hand A: "Precognitive Perception", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check pt "Deluge Virtuoso" 3 3
+  turn 1 A: cast "Precognitive Perception"
+  run_to turn 1 postcombat_main
+  assert pt "Deluge Virtuoso" 5 5
+}
+
+scenario "R43 207.2c pack tactics: Gnoll Hunter at total power 5 gets nothing" {
+  battlefield A: "Gnoll Hunter", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gnoll Hunter", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Gnoll Hunter" +1/+1 0
+}
+
+scenario "R43 207.2c paradox: Memory Worm and a flashback spell" {
+  battlefield A: "Memory Worm", "Mountain", "Mountain"
+  graveyard A: "Firebolt"
+  battlefield A: 3 "Mountain"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  turn 1 A: trigger "Memory Worm" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Forest"
+  assert hand B count 1
+  assert counters "Memory Worm" +1/+1 1
+}
+
+scenario "R43 207.2c parley: Cutthroat Negotiator, a land and a nonland revealed" {
+  battlefield A: "Cutthroat Negotiator"
+  library A: "Forest", "Plains"
+  library B: "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Cutthroat Negotiator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+  assert tapped "Treasure"
+  assert hand A contains "Forest"
+  assert hand B contains "Shock"
+}
+
+scenario "R43 207.2c radiance: Wojek Siren on a gold creature reaches both colors, the opponent's too" {
+  battlefield A: "Boros Swiftblade", "Hill Giant", "Grizzly Bears", "Plains"
+  battlefield B: "Serra Angel"
+  hand A: "Wojek Siren"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wojek Siren" targeting "Boros Swiftblade"
+  run_to turn 1 postcombat_main
+  assert pt "Boros Swiftblade" 2 3
+  assert pt "Hill Giant" 4 4
+  assert pt "Serra Angel" 5 5
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R43 207.2c raid: Siren Reaver costs {1} less only after an attack" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  hand A: "Siren Reaver"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Siren Reaver"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Siren Reaver"
+  run_to turn 1 end
+  assert battlefield A contains "Siren Reaver"
+}
+
+scenario "R43 207.2c rally: Grovetender Druids triggers for itself, and {1} is paid as it resolves" {
+  battlefield A: 2 "Forest", 2 "Plains", "Wastes"
+  hand A: "Grovetender Druids"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grovetender Druids"
+  turn 1 A: accept "Grovetender Druids"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Plant"
+}
+
+scenario "R43 207.2c renew: Sage of the Fang from the graveyard, one counter then doubled" {
+  battlefield A: 4 "Forest", "Grizzly Bears" with 2 +1/+1
+  graveyard A: "Sage of the Fang"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sage of the Fang" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 6
+  assert exile A contains "Sage of the Fang"
+}
+
+scenario "R43 207.2c repartee: Snooping Page and an opponent's creature targeted" {
+  battlefield A: "Snooping Page", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: attack "Snooping Page"
+  illegal turn 1 B: block "Snooping Page" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 19
+  assert hand A count 1
+}
+
+scenario "R43 207.2c revolt: Solemn Recruit counts a token that ceased to exist" {
+  battlefield A: "Solemn Recruit", "Treasure"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert counters "Solemn Recruit" +1/+1 1
+}
+
+scenario "R43 207.2c spell mastery: Calculated Dismissal isn't in the graveyard as it resolves; the countered spell is" {
+  battlefield A: "Mountain"
+  battlefield B: 3 "Island"
+  graveyard B: "Shock"
+  hand A: "Shock"
+  hand B: "Calculated Dismissal"
+  library B: "Forest", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Calculated Dismissal" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert unknown B "Swamp"
+}
+
+scenario "R43 207.2c strive: Cruel Feeding with a second target costs {2}{B} more" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Hill Giant"
+  hand A: "Cruel Feeding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cruel Feeding" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped all "Swamp"
+  assert life B 13
+  assert life A 27
+}
+
+scenario "R43 207.2c survival: House Cartographer untapped at the second main phase reveals nothing" {
+  battlefield A: "House Cartographer"
+  library A: "Shock", "Forest", "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+scenario "R43 207.2c survival: tapped from attacking, the first land" {
+  battlefield A: "House Cartographer"
+  library A: "Shock", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "House Cartographer"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+  assert library A count 2
+}
+
+scenario "R43 207.2c sweep: Barrel Down Sokenzan may return the Mountains that paid for it" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Barrel Down Sokenzan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barrel Down Sokenzan" targeting "Craw Wurm"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A contains 2 "Mountain"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "R43 207.2c threshold: Crashing Centaur's discard makes the seventh card" {
+  battlefield A: "Crashing Centaur", "Forest"
+  graveyard A: 6 "Forest"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crashing Centaur"
+  run_to turn 1 postcombat_main
+  assert pt "Crashing Centaur" 5 6
+  assert has "Crashing Centaur" shroud
+}
+
+scenario "R43 207.2c undergrowth: Mausoleum Secrets with one creature card finds no two-drop" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  library A: "Walking Corpse", "Vampire of the Dire Moon", "Forest"
+  hand A: "Mausoleum Secrets"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mausoleum Secrets"
+  illegal turn 1 A: choose "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Vampire of the Dire Moon"
+}
+
+scenario "R43 207.2c valiant: Seedglaive Mentor targeted twice in a turn, one counter" {
+  battlefield A: "Seedglaive Mentor", 2 "Forest"
+  hand A: 2 "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Seedglaive Mentor"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Seedglaive Mentor"
+  run_to turn 1 postcombat_main
+  assert counters "Seedglaive Mentor" +1/+1 1
+}
+
+scenario "R43 207.2c vivid: Shimmercreep gone in response, its color doesn't count" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Shimmercreep"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shimmercreep"
+  turn 1 B: cast "Unsummon" targeting "Shimmercreep" in response to trigger "Shimmercreep"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "R43 207.2c void: Elegy Acolyte counts an opponent's nonland permanent, not a land" {
+  battlefield A: "Elegy Acolyte", "Mountain"
+  battlefield B: "Grizzly Bears", "Evolving Wilds"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Evolving Wilds"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Robot"
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 4 upkeep
+  assert battlefield A contains 1 "Robot"
+}
+
+scenario "R43 207.2c adamant: two red mana and one white are not three red" {
+  battlefield A: 2 "Mountain", 2 "Plains"
+  hand A: "Embereth Paladin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Embereth Paladin"
+  run_to turn 1 postcombat_main
+  assert counters "Embereth Paladin" +1/+1 0
+}
+
+scenario "R43 207.2c adamant: three red mana" {
+  battlefield A: 3 "Mountain", "Plains"
+  hand A: "Embereth Paladin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Embereth Paladin"
+  run_to turn 1 postcombat_main
+  assert counters "Embereth Paladin" +1/+1 1
+}
+
+scenario "R43 207.2c addendum: Precognitive Perception in your end step isn't cast during your main phase" {
+  battlefield A: 5 "Island"
+  hand A: "Precognitive Perception"
+  library A: "Forest", "Swamp", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Precognitive Perception"
+  run_through turn 1 end
+  assert hand A contains "Forest"
+  assert hand A contains "Mountain"
+  assert library A count 1
+}
+
+scenario "R43 207.2c alliance: Galadriel's three modes, once each in a turn, none left for the fourth creature" {
+  battlefield A: "Galadriel, Light of Valinor", 4 "Forest"
+  hand A: 4 "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Memnite"
+  turn 1 A: trigger "Galadriel, Light of Valinor" mode 2
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert counters "Galadriel, Light of Valinor" +1/+1 1
+  assert hand A count 1
+}
+
+scenario "R43 207.2c battalion: two attackers aren't enough for Boros Mastiff" {
+  battlefield A: "Boros Mastiff", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boros Mastiff", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 16
+}
+
+scenario "R43 207.2c battalion: one of the three killed in response, the lifelink still comes" {
+  # CR 508.1m, 603.2: it triggers on the declaration; nothing is rechecked.
+  battlefield A: "Boros Mastiff", 2 "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boros Mastiff", "Grizzly Bears", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting any "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 22
+}
+
+scenario "R43 207.2c bloodrush is an activated ability: Counterspell can't stop it, and it needs an attacker" {
+  battlefield A: "Grizzly Bears", 7 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Skarrg Goliath"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Skarrg Goliath" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Skarrg Goliath" targeting "Grizzly Bears"
+  illegal turn 1 declare_attackers B: cast "Counterspell" targeting "Skarrg Goliath"
+  run_to turn 1 postcombat_main
+  assert life B 9
+  assert graveyard A contains "Skarrg Goliath"
+}
+
+scenario "R43 207.2c celebration: tokens are nonland permanents, lands aren't counted" {
+  battlefield A: "Tuinvale Guide", 2 "Plains"
+  hand A: "Raise the Alarm", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: check pt "Tuinvale Guide" 2 3
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: wait
+  turn 1 A: attack "Tuinvale Guide"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+scenario "R43 207.2c celebration: over with the turn" {
+  battlefield A: "Tuinvale Guide", 2 "Plains"
+  hand A: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 2 upkeep
+  assert pt "Tuinvale Guide" 2 3
+  assert has not "Tuinvale Guide" lifelink
+}
+
+scenario "R43 207.2c channel: Ghost-Lit Drifter with X = 2, at instant speed" {
+  battlefield A: 3 "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Craw Wurm"
+  hand A: "Ghost-Lit Drifter"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: activate "Ghost-Lit Drifter" x 2 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert has "Hill Giant" flying
+  assert life B 15
+}
+
+scenario "R43 207.2c chroma: Outrage Shaman gone before its trigger resolves, only the other red symbols count" {
+  battlefield A: 5 "Mountain", "Ball Lightning"
+  battlefield B: "Wall of Stone", "Island"
+  hand A: "Outrage Shaman"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Outrage Shaman"
+  turn 1 A: trigger "Outrage Shaman" targeting "Wall of Stone"
+  turn 1 B: cast "Unsummon" targeting "Outrage Shaman" in response to trigger "Outrage Shaman"
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Stone" 3
+}
+
+scenario "R43 207.2c cohort: the {T} needs a creature you've controlled since the turn began, the tapped Ally doesn't" {
+  # CR 302.6: only the {T} symbol in the creature's own cost is affected.
+  battlefield A: "Malakir Soothsayer", 5 "Swamp"
+  hand A: "Malakir Soothsayer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malakir Soothsayer"
+  turn 1 A: wait
+  turn 1 A: activate "Malakir Soothsayer"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Malakir Soothsayer" 2
+  assert life A 19
+}
+
+scenario "R43 207.2c constellation: Eutropia ignores a creature that is no enchantment" {
+  battlefield A: "Eutropia the Twice-Favored", 2 "Forest", 2 "Plains"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt "Eutropia the Twice-Favored" 2 2
+  run_to turn 1 postcombat_main
+  assert counters "Eutropia the Twice-Favored" +1/+1 0
+}
+
+scenario "R43 207.2c constellation: Eutropia's counter and flying go to one target" {
+  battlefield A: "Eutropia the Twice-Favored", "Grizzly Bears", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glorious Anthem"
+  turn 1 A: trigger "Eutropia the Twice-Favored" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert life B 16
+  run_to turn 2 upkeep
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "R43 207.2c converge: colorless mana is no color" {
+  battlefield A: 2 "Mountain", "Forest", 2 "Wastes"
+  hand A: "Rancorous Archaic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rancorous Archaic"
+  run_to turn 1 postcombat_main
+  assert counters "Rancorous Archaic" +1/+1 2
+}
+
+scenario "R43 207.2c converge: put onto the battlefield without being cast, no counters" {
+  battlefield A: 3 "Swamp"
+  hand A: "Zombify"
+  battlefield A: "Swamp"
+  graveyard A: "Rancorous Archaic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zombify" targeting "Rancorous Archaic"
+  run_to turn 1 postcombat_main
+  assert counters "Rancorous Archaic" +1/+1 0
+}
+
+scenario "R43 207.2c council's dilemma: Lieutenants of the Guard, one vote each way" {
+  battlefield A: 5 "Plains"
+  hand A: "Lieutenants of the Guard"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lieutenants of the Guard"
+  turn 1 A: choose "1"
+  turn 1 B: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Lieutenants of the Guard" +1/+1 1
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "R43 207.2c coven: Might of the Old Ways makes the third power itself" {
+  # "Then": judged after the +2/+2.
+  battlefield A: 2 "Grizzly Bears", "Hill Giant", 2 "Forest"
+  hand A: "Might of the Old Ways"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Might of the Old Ways" targeting any "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R43 207.2c coven: two different powers draw nothing" {
+  battlefield A: 2 "Grizzly Bears", "Forest", "Forest", "Craw Wurm"
+  battlefield B: "Hill Giant"
+  hand A: "Might of the Old Ways"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Might of the Old Ways" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "R43 207.2c delirium: Deathcap Cultivator with an artifact creature, a land and an instant" {
+  battlefield A: "Deathcap Cultivator"
+  battlefield B: "Craw Wurm"
+  graveyard A: "Ornithopter", "Forest", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Deathcap Cultivator"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "R43 207.2c descend 4: instants aren't permanent cards, and your own graveyard only" {
+  battlefield A: "Echo of Dusk"
+  graveyard A: "Forest", "Grizzly Bears", "Mind Stone", "Shock", "Divination"
+  graveyard B: "Forest", "Grizzly Bears", "Mind Stone", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Echo of Dusk" 2 2
+}
+
+scenario "R43 207.2c descend 8: Bygone Marvels copied twice returns three cards" {
+  battlefield A: 2 "Forest"
+  graveyard A: 5 "Forest", "Grizzly Bears", "Hill Giant", "Mind Stone"
+  hand A: "Bygone Marvels"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bygone Marvels" targeting "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Mind Stone"
+  assert exile A contains "Bygone Marvels"
+}
+
+scenario "R43 207.2c descend 8: with seven, one card" {
+  battlefield A: 2 "Forest"
+  graveyard A: 5 "Forest", "Grizzly Bears", "Hill Giant", "Shock"
+  hand A: "Bygone Marvels"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bygone Marvels" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R43 207.2c fateful hour: Gather the Townsfolk at 5 life makes five, not seven" {
+  battlefield A: 2 "Plains"
+  life A 5
+  hand A: "Gather the Townsfolk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gather the Townsfolk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Human"
+}
+
+scenario "R43 207.2c fateful hour: Gavony Ironwright's bonus ends as life is gained" {
+  battlefield A: "Gavony Ironwright", "Grizzly Bears", 2 "Forest"
+  life A 5
+  hand A: "Feed the Clan"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Grizzly Bears" 3 6
+  turn 1 A: check pt "Gavony Ironwright" 1 4
+  turn 1 A: cast "Feed the Clan"
+  run_to turn 1 postcombat_main
+  assert life A 10
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R43 207.2c enrage: Apex Altisaur killed by its fight still fights again" {
+  # CR 603.10a isn't needed: it triggers on the damage; gone, it can't fight (CR 701.14b).
+  battlefield A: "Apex Altisaur"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Apex Altisaur"
+  turn 1 A: trigger "Apex Altisaur" targeting "Hill Giant"
+  turn 1 A: trigger "Apex Altisaur" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Apex Altisaur" 7
+}
+
+scenario "R43 207.2c ferocious: Feed the Clan gains 10 instead of 5, judged as it resolves" {
+  battlefield A: "Craw Wurm", 2 "Forest"
+  battlefield B: "Island"
+  hand A: "Feed the Clan"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Clan"
+  turn 1 B: cast "Unsummon" targeting "Craw Wurm" in response to "Feed the Clan"
+  run_to turn 1 postcombat_main
+  assert life A 25
+}
+
+scenario "R43 207.2c ferocious: with the 4 power still there" {
+  battlefield A: "Craw Wurm", 2 "Forest"
+  hand A: "Feed the Clan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Clan"
+  run_to turn 1 postcombat_main
+  assert life A 30
+}
+
+scenario "R43 207.2c flurry: Wingblade Disciple cast as the first spell sees the second" {
+  battlefield A: 3 "Island"
+  hand A: "Wingblade Disciple", 2 "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingblade Disciple"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Bird"
+}
+
+scenario "R43 207.2c formidable: Atarka Pummeler needs total power 8" {
+  battlefield A: "Atarka Pummeler", "Hill Giant", 5 "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Atarka Pummeler"
+  run_to turn 1 postcombat_main
+  assert untapped_count "Mountain" 5
+}
+
+scenario "R43 207.2c formidable: once activated, power falling below 8 changes nothing" {
+  battlefield A: "Atarka Pummeler", "Craw Wurm", 5 "Mountain"
+  battlefield B: "Island", "Grizzly Bears"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Atarka Pummeler"
+  turn 1 B: cast "Unsummon" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert has "Atarka Pummeler" menace
+}
+
+scenario "R43 207.2c grandeur: Page, Loose Leaf can't discard another card" {
+  battlefield A: "Page, Loose Leaf"
+  hand A: "Shock"
+  library A: "Forest", "Divination"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Page, Loose Leaf" ability 1 discarding "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+}
+
+scenario "R43 207.2c grandeur: Page discards a Page and finds the first instant or sorcery" {
+  battlefield A: "Page, Loose Leaf"
+  hand A: "Page, Loose Leaf"
+  library A: "Forest", "Divination", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Page, Loose Leaf" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+  assert library A count 2
+}
+
+scenario "R43 207.2c hellbent: Nihilistic Glee's own discard empties the hand for it" {
+  battlefield A: "Nihilistic Glee", 4 "Swamp"
+  hand A: "Shock"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nihilistic Glee" ability 1 targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Nihilistic Glee" ability 2
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 19
+  assert hand A contains "Forest"
+}
+
+scenario "R43 207.2c hellbent: not with a card in hand" {
+  battlefield A: "Nihilistic Glee", 4 "Swamp"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Nihilistic Glee" ability 2
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "R43 207.2c heroic: Agent of the Fates isn't triggered by an activated ability" {
+  battlefield A: "Agent of the Fates", "Vulshok Morningstar", 3 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vulshok Morningstar" targeting "Agent of the Fates"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Grizzly Bears"
+  turn 1 A: cast "Giant Growth" targeting "Agent of the Fates"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R43 208.2a Phyrexian Ingester: an exiled Primal Plasma is 0/0" {
+  # CR 208.2b: "While the card isn't on the battlefield, its power and toughness are each considered to be 0."
+  battlefield A: 7 "Island"
+  battlefield B: 4 "Island"
+  hand A: "Phyrexian Ingester"
+  hand B: "Primal Plasma"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Primal Plasma"
+  turn 2 B: choose "1"
+  turn 3 A: cast "Phyrexian Ingester"
+  turn 3 A: trigger "Phyrexian Ingester" targeting "Primal Plasma"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Primal Plasma"
+  assert pt "Phyrexian Ingester" 3 3
+}
+
+scenario "R43 208.2a Phyrexian Ingester: an exiled Entropic Specter has no chosen player, 0/0" {
+  # CR 208.2a: "If the ability needs to use a number that can't be determined ... use 0 instead of that number." CR 400.7: the card in exile remembers no choice.
+  battlefield A: 7 "Island", "Plains"
+  battlefield B: 5 "Swamp"
+  hand A: "Phyrexian Ingester", 3 "Hill Giant"
+  hand B: "Entropic Specter"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Entropic Specter"
+  turn 2 B: wait
+  turn 2 B: check pt "Entropic Specter" 4 4
+  turn 3 A: cast "Phyrexian Ingester"
+  turn 3 A: trigger "Phyrexian Ingester" targeting "Entropic Specter"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Entropic Specter"
+  assert pt "Phyrexian Ingester" 3 3
+}
+
+scenario "R43 208.2a Living Lore in the library is 0/0, so Imperial Recruiter finds it" {
+  # Ruling: "Its power and toughness are 0 in other zones."
+  battlefield A: 3 "Mountain"
+  hand A: "Imperial Recruiter"
+  graveyard A: "Cruel Ultimatum"
+  library A: "Plains", "Living Lore", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imperial Recruiter"
+  turn 1 A: choose "Living Lore"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Living Lore"
+}
+
+scenario "R43 208.2a Essence Backlash: Soul of Eternity's power is its controller's life total" {
+  # CR 208.2a: the ability functions everywhere, on the stack too.
+  battlefield A: 7 "Plains"
+  battlefield B: 3 "Island", "Mountain"
+  life A 13
+  life B 20
+  hand A: "Soul of Eternity"
+  hand B: "Essence Backlash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul of Eternity"
+  turn 1 B: cast "Essence Backlash" targeting "Soul of Eternity"
+  run_to end
+  assert life A 0
+  assert winner B
+}
+
+scenario "R43 208.2a Reveillark returns a Scourge of the Skyclaves whose power is negative" {
+  # 20 minus the highest life total among players: 20 - 26 = -6 in the graveyard, "power 2 or less" (CR 107.1b).
+  battlefield A: "Reveillark"
+  battlefield B: 3 "Swamp"
+  life B 26
+  graveyard A: "Scourge of the Skyclaves"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Reveillark"
+  turn 1 A: trigger "Reveillark" targeting "Scourge of the Skyclaves"
+  run_to turn 1 postcombat_main
+  # It returned as a -6/-6 and died again.
+  assert graveyard A contains "Scourge of the Skyclaves"
+  assert graveyard A contains "Reveillark"
+}
+
+scenario "R43 208.2a Reveillark can't take a Scourge of the Skyclaves at 10 life each" {
+  # 20 - 10 = 10 in the graveyard; the 2/2 is the only legal target.
+  battlefield A: "Reveillark"
+  battlefield B: 3 "Swamp"
+  life A 10
+  life B 10
+  graveyard A: "Scourge of the Skyclaves", "Grizzly Bears"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Reveillark"
+  illegal turn 1 A: trigger "Reveillark" targeting "Scourge of the Skyclaves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Scourge of the Skyclaves"
+}
+
+scenario "R43 208.2a Morbid Bloom: Boneyard Mycodrax's toughness doesn't count itself" {
+  # Ruling: "The value of X is equal to the toughness of the targeted creature card as it last existed in the graveyard."
+  battlefield A: 5 "Swamp", "Forest"
+  graveyard B: "Boneyard Mycodrax", "Grizzly Bears", "Hill Giant"
+  hand A: "Morbid Bloom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Morbid Bloom" targeting "Boneyard Mycodrax"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Boneyard Mycodrax"
+  assert battlefield A contains 2 "Saproling"
+}
+
+scenario "R43 208.2a Charge of the Forever-Beast: Maro revealed counts the cards in hand as it resolves" {
+  # Ruling: "it deals damage based on the revealed card's power if it's still in your hand": Maro and two others, the Charge on the stack.
+  battlefield A: 3 "Forest"
+  battlefield B: "Wall of Stone"
+  hand A: "Charge of the Forever-Beast", "Maro", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Charge of the Forever-Beast" targeting "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Stone" 3
+}
+
+scenario "R43 208.2a Sapling of Colfenor: a Maro on top counts the hand before it goes there" {
+  # Ruling: "the card is in your library when Sapling of Colfenor's ability checks the card's power and toughness": two cards in hand, +2 then -2.
+  battlefield A: "Sapling of Colfenor", "Ajani's Pridemate"
+  hand A: 2 "Plains"
+  library A: "Maro", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sapling of Colfenor"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Maro"
+  assert counters "Ajani's Pridemate" +1/+1 1
+  assert life A 20
+  assert life B 18
+}
+
+scenario "R43 208.2a Goreclaw: a Primal Clay spell has power 0, no {2} less" {
+  battlefield A: "Goreclaw, Terror of Qal Sisma", 3 "Mountain"
+  hand A: "Primal Clay"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Primal Clay"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Primal Clay"
+}
+
+scenario "R43 208.2a Doran, Besieged by Time: a Tarmogoyf spell is a 0/1 with empty graveyards, {1} less" {
+  # Toughness "that number plus 1" is greater than its power whatever the number.
+  battlefield A: "Doran, Besieged by Time", "Forest"
+  hand A: "Tarmogoyf"
+  graveyard B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert pt "Tarmogoyf" 1 2
+}
+
+scenario "R43 208.2a Sacellum Godspeaker: a Maro in a hand of five has power 5" {
+  battlefield A: "Sacellum Godspeaker"
+  hand A: "Maro", 3 "Plains", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sacellum Godspeaker"
+  turn 1 A: choose "Maro"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "R43 208.2a Sacellum Godspeaker: in a hand of four it has power 4" {
+  battlefield A: "Sacellum Godspeaker"
+  hand A: "Maro", 2 "Plains", "Llanowar Elves"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+}
+
+scenario "R43 208.2a Swords to Plowshares on a stolen Nightmare: its last power counted the thief's Swamps" {
+  # On the battlefield "you" is the controller: A's 2 Swamps, not B's 5 (CR 109.5, 608.2h).
+  battlefield A: "Nightmare", 5 "Plains"
+  battlefield B: 5 "Swamp", 4 "Island", 2 "Underground Sea"
+  hand A: "Swords to Plowshares"
+  hand B: "Control Magic"
+  start turn 2 B precombat_main
+  battlefield A: 2 "Swamp"
+  turn 2 B: cast "Control Magic" targeting "Nightmare"
+  turn 2 B: wait
+  turn 2 B: check pt "Nightmare" 7 7
+  turn 2 end A: cast "Swords to Plowshares" targeting "Nightmare"
+  run_to turn 3 upkeep
+  assert life B 27
+}
+
+scenario "R43 208.2a Nameless One face down is a 2/2, whatever the Wizards" {
+  # CR 708.2a: a face-down permanent has no abilities, the defining one included.
+  battlefield A: 6 "Island", 3 "Prodigal Sorcerer"
+  hand A: "Nameless One"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nameless One" face_down
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 A: unmorph "Nameless One"
+  run_to turn 1 postcombat_main
+  assert pt "Nameless One" 4 4
+}
+
+scenario "R43 208.2a a Clone of Nightmare counts its own controller's Swamps" {
+  battlefield A: "Swamp", 4 "Island"
+  battlefield B: "Nightmare", 5 "Swamp"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy B "Nightmare"
+  run_to turn 1 postcombat_main
+  assert pt A "Nightmare" 1 1
+  assert pt B "Nightmare" 5 5
+}
+
+scenario "R43 208.2a Soulblast: Scion of the Wild's power counts the creatures sacrificed with it" {
+  # Sacrificed together (CR 608.2h: as they last existed): 3 + 2 + 2.
+  battlefield A: 2 "Grizzly Bears", "Scion of the Wild", 6 "Mountain"
+  hand A: "Soulblast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soulblast" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "R43 208.2a The Skullspore Nexus: Scion of the Wild destroyed with two others had power 3" {
+  battlefield A: 2 "Grizzly Bears", "Scion of the Wild", "The Skullspore Nexus", 4 "Plains"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Fungus Dinosaur"
+  assert pt "Fungus Dinosaur" 7 7
+}
+
+scenario "R43 208.2a Fling: Scion of the Wild counted itself" {
+  battlefield A: 2 "Grizzly Bears", "Scion of the Wild", 2 "Mountain"
+  hand A: "Fling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" sacrificing "Scion of the Wild" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R43 208.2a Crusader of Odric deals less once a comrade died in the first strike step" {
+  # CR 510.1a: power as damage is assigned: three creatures, then two.
+  battlefield A: "Crusader of Odric", 2 "Grizzly Bears"
+  battlefield B: "White Knight"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Crusader of Odric", "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "White Knight"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R43 208.2a Crusader of Odric with 2 damage dies as a comrade leaves" {
+  # Ruling: "nonlethal damage dealt to Crusader of Odric may become lethal if other creatures you control leave the battlefield during that turn."
+  battlefield A: "Crusader of Odric", 2 "Grizzly Bears"
+  battlefield B: "Mountain", "Island"
+  hand B: "Shock", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Crusader of Odric"
+  turn 1 B: wait
+  turn 1 B: check damage "Crusader of Odric" 2
+  turn 1 B: cast "Unsummon" targeting any "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Crusader of Odric"
+}
+
+scenario "R43 208.2a Entropic Specter copied by Cytoshape: the copy chose no player, 0/0, and dies" {
+  # CR 208.2a: a number that can't be determined is 0; the choice isn't copied (707.2).
+  battlefield A: 5 "Swamp", "Forest", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand B: 3 "Plains"
+  hand A: "Cytoshape", "Entropic Specter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Entropic Specter"
+  turn 1 A: wait
+  turn 1 A: check pt "Entropic Specter" 3 3
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Entropic Specter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Entropic Specter" 3 3
+}
+
+scenario "R43 208.2a Croaking Counterpart of a Nightmare is a 1/1 without its defining ability" {
+  # CR 707.9d: an exception that sets power and toughness leaves out the ability that defines them.
+  battlefield A: "Nightmare", 3 "Swamp", "Forest", 2 "Island"
+  hand A: "Croaking Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Croaking Counterpart" targeting "Nightmare"
+  run_to turn 1 postcombat_main
+  assert pt newest "Nightmare" 1 1
+  assert pt oldest "Nightmare" 3 3
+}
+
+scenario "R43 208.2b Stern Scolding counters a Primal Clay, 0/0 on the stack" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  hand A: "Primal Clay"
+  hand B: "Stern Scolding"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Clay"
+  turn 1 B: cast "Stern Scolding" targeting "Primal Clay"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Primal Clay"
+}
+
+scenario "R43 208.2b Primal Plasma under Humility: no choice, a 1/1" {
+  # CR 614.12: judged as it would exist on the battlefield, it has no ability to choose with.
+  battlefield A: 4 "Island"
+  battlefield B: "Humility"
+  hand A: "Primal Plasma"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Plasma"
+  run_to turn 1 postcombat_main
+  assert pt "Primal Plasma" 1 1
+  assert has not "Primal Plasma" flying
+}
+
+scenario "R43 208.2b Primal Plasma entering under Dress Down has no size and dies" {
+  # CR 614.12: without its ability nothing sets the *: 0/0 (CR 208.2, 208.5).
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Primal Plasma"
+  hand B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Plasma"
+  turn 1 B: cast "Dress Down"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Primal Plasma"
+}
+
+scenario "R43 208.2b Primal Plasma already a 3/3 keeps its size under Dress Down" {
+  # CR 208.2b: the values determined as it entered are copiable values, not an ability of the permanent.
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Primal Plasma"
+  hand B: "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Plasma"
+  turn 1 A: choose "1"
+  turn 1 begin_combat B: cast "Dress Down"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Dress Down"
+  assert pt "Primal Plasma" 3 3
+}
+
+scenario "R43 208.2b Aquamorph Entity: turned up by Break Open, its controller chooses" {
+  # "As this creature ... is turned face up": whoever turns it up; its controller makes the choice.
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Break Open"
+  hand B: "Aquamorph Entity"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Aquamorph Entity" face_down
+  turn 3 A: cast "Break Open" targeting "face-down creature"
+  turn 3 B: choose "2"
+  run_to turn 3 postcombat_main
+  assert pt "Aquamorph Entity" 1 5
+}
+
+scenario "R43 208.2b Aquamorph Entity: face down it is a 2/2, and a later turn up sets the size for good" {
+  battlefield A: 6 "Island"
+  hand A: "Aquamorph Entity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aquamorph Entity" face_down
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 A: unmorph "Aquamorph Entity"
+  turn 1 A: choose "2"
+  run_to turn 3 postcombat_main
+  assert pt "Aquamorph Entity" 1 5
+}
+
+scenario "R43 208.2b Doran, Besieged by Time: a Primal Clay spell is 0/0, no reduction" {
+  battlefield A: "Doran, Besieged by Time", 3 "Forest"
+  hand A: "Primal Clay"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Primal Clay"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Primal Clay"
+}
+
+scenario "R43 208.2b Leonardo, Sewer Samurai casts Primal Clay from the graveyard, and it keeps the counter and the choice" {
+  battlefield A: "Leonardo, Sewer Samurai", 4 "Plains"
+  graveyard A: "Primal Clay"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Clay" from graveyard
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert pt "Primal Clay" 3 3
+  assert counters "Primal Clay" finality 1
+}
+
+scenario "R43 208.2b Leonardo, Sewer Samurai can't cast a 3/3 card from the graveyard" {
+  battlefield A: "Leonardo, Sewer Samurai", 4 "Mountain"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hill Giant" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R43 208.2b Croaking Counterpart of a Primal Plasma: the token makes its own choice" {
+  # Counterpart's ruling: "Any 'as [this creature] enters the battlefield' ... abilities of the chosen creature will also work."
+  # Primal Plasma's: the copy's "power and toughness are determined by the copy's own enters-the-battlefield replacement effect".
+  battlefield A: 6 "Island", "Forest", 2 "Plains"
+  hand A: "Primal Plasma", "Croaking Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Plasma"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: cast "Croaking Counterpart" targeting "Primal Plasma"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert pt newest "Primal Plasma" 1 6
+  assert has newest "Primal Plasma" defender
+  # The copied flying (its ruling: "a 1/6 creature with flying and defender") is an open known issue; not asserted.
+  assert is newest "Primal Plasma" Frog
+  assert pt oldest "Primal Plasma" 2 2
+}
+
+scenario "R43 208.2b Nightmare Shepherd: Primal Clay comes back as a 1/1 that chooses again" {
+  battlefield A: "Nightmare Shepherd", 4 "Mountain", "Swamp", 2 "Mountain"
+  hand A: "Primal Clay", "Murder"
+  battlefield A: 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Clay"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Primal Clay"
+  turn 1 A: accept "Nightmare Shepherd"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert is "Primal Clay" Nightmare
+  assert pt "Primal Clay" 1 6
+  assert has "Primal Clay" defender
+}
+
+scenario "R43 208.2b Reveillark: Primal Plasma's power in the graveyard is 0, whatever it was" {
+  battlefield A: 4 "Island", "Reveillark"
+  battlefield B: 6 "Swamp"
+  hand A: "Primal Plasma"
+  hand B: 2 "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Plasma"
+  turn 1 A: choose "1"
+  turn 1 begin_combat B: cast "Murder" targeting "Primal Plasma"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: cast "Murder" targeting "Reveillark"
+  turn 1 A: trigger "Reveillark" targeting "Primal Plasma"
+  turn 1 begin_combat A: choose "3"
+  run_to turn 1 postcombat_main
+  assert pt "Primal Plasma" 1 6
+}
+
+scenario "R43 208.3 an uncrewed Vehicle isn't a creature with toughness 0 or less" {
+  # CR 208.3: it has no toughness, so Song of Stupefaction and the like can't kill it; Infest finds no creature.
+  battlefield A: "Smuggler's Copter", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Infest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Infest"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Smuggler's Copter"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R43 208.3 Picard no longer a creature as his ability resolves: X is 0" {
+  # CR 208.3: a noncreature permanent has no power; it is still on the battlefield, so no last known information.
+  battlefield A: "Picard, Leading by Example", "Grizzly Bears", "Plains"
+  battlefield B: "Vedalken Orrery", 3 "Island"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Picard, Leading by Example" targeting "Grizzly Bears"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Picard, Leading by Example"
+  run_to turn 1 postcombat_main
+  assert is not "Picard, Leading by Example" creature
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R43 208.3 Jagged-Scar Archers made a land in response deal no damage" {
+  battlefield A: "Jagged-Scar Archers", 2 "Llanowar Elves"
+  battlefield B: "Vedalken Orrery", 3 "Island", "Serra Angel"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jagged-Scar Archers" targeting "Serra Angel"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Jagged-Scar Archers"
+  run_to turn 1 postcombat_main
+  assert is not "Jagged-Scar Archers" creature
+  assert damage "Serra Angel" 0
+}
+
+scenario "R43 208.3 Bishop of Binding: an exiled Dodgy Jalopy card's power is worked out in exile" {
+  # Ruling: "If a Vehicle is exiled with Bishop of Binding, use its printed power" (CR 208.3); the Jalopy's defining ability
+  # works in all zones, "creatures you control" being its owner's: Hill Giant, mana value 4.
+  battlefield A: 4 "Plains", "Vedalken Orrery"
+  battlefield B: "Dodgy Jalopy", "Hill Giant"
+  hand A: "Bishop of Binding"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Dodgy Jalopy"
+  turn 2 begin_combat A: cast "Bishop of Binding"
+  turn 2 A: trigger "Bishop of Binding" targeting "Dodgy Jalopy"
+  turn 3 A: attack "Bishop of Binding"
+  turn 3 A: trigger "Bishop of Binding" targeting "Bishop of Binding"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Dodgy Jalopy"
+  assert pt "Bishop of Binding" 5 5
+}
+
+scenario "R43 208.3 an uncrewed Mining Mech isn't a creature with power 4 or greater" {
+  battlefield A: "Vibranium Mining Mech", 2 "Forest"
+  hand A: "Feed the Clan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feed the Clan"
+  run_to turn 1 postcombat_main
+  assert life A 25
+}
+
+scenario "R43 208.3 the Mining Mech crewed is" {
+  battlefield A: "Vibranium Mining Mech", 2 "Forest", "Grizzly Bears"
+  hand A: "Feed the Clan"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vibranium Mining Mech" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Feed the Clan"
+  run_to turn 1 postcombat_main
+  assert life A 30
+}
+
+scenario "R43 208.3 Rishkar's Expertise: the greatest power among creatures leaves out an uncrewed Vehicle and a God that is no creature" {
+  battlefield A: "Vibranium Mining Mech", "Erebos, God of the Dead", "Grizzly Bears", 6 "Forest"
+  hand A: "Rishkar's Expertise"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rishkar's Expertise"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "R43 208.3 -1/-1 counters past its toughness only kill the Vehicle once it is crewed" {
+  # CR 208.3, 704.5f: a noncreature permanent has no toughness to be 0.
+  battlefield A: "Smuggler's Copter" with 3 -1/-1, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check battlefield A contains "Smuggler's Copter"
+  turn 1 begin_combat A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Smuggler's Copter"
+}
+
+scenario "R43 208.3 Reveillark can't return a Vehicle card of power 2 or less" {
+  # It has power (CR 208.3) but is no creature card.
+  battlefield A: "Reveillark"
+  battlefield B: 3 "Swamp"
+  graveyard A: "Cultivator's Caravan", "Dodgy Jalopy", "Llanowar Elves"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Reveillark"
+  illegal turn 1 A: trigger "Reveillark" targeting "Dodgy Jalopy"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dodgy Jalopy"
+}
+
+scenario "R43 208.3a Vibranium Mining Mech: pumped before it is crewed" {
+  # CR 208.3a: the effect is created "even though it doesn't do anything unless that permanent becomes a creature".
+  battlefield A: "Vibranium Mining Mech", 2 "Mountain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vibranium Mining Mech" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Vibranium Mining Mech" ability 2
+  turn 1 A: attack "Vibranium Mining Mech"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "R43 208.3a Fang Guardian's +2/+2 on an uncrewed Vehicle waits for it to be crewed" {
+  battlefield A: "Smuggler's Copter", 4 "Forest", "Grizzly Bears"
+  hand A: "Fang Guardian"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fang Guardian"
+  turn 1 A: trigger "Fang Guardian" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is not "Smuggler's Copter" creature
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: attack "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert pt "Smuggler's Copter" 5 5
+}
+
+scenario "R43 208.3a Saurian Explorer: its landfall resolves while it is a land, and counts once it is a creature again" {
+  battlefield A: "Saurian Explorer", "Vedalken Orrery", 3 "Island", 2 "Plains"
+  hand A: "Imprisoned in the Moon", "Disenchant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Saurian Explorer" in response to trigger "Saurian Explorer"
+  turn 1 A: wait
+  turn 1 A: check is not "Saurian Explorer" creature
+  turn 1 A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  run_to turn 1 postcombat_main
+  assert is "Saurian Explorer" creature
+  assert pt "Saurian Explorer" 6 5
+}
+
+scenario "R43 208.3a Werewolf Pack Leader: its base 5/3 set while it is a land" {
+  # CR 208.3a: "If an effect would be created that sets the base power and/or toughness of a noncreature permanent": it is created.
+  battlefield A: "Werewolf Pack Leader", "Vedalken Orrery", 9 "Island", 2 "Plains", 4 "Forest"
+  hand A: "Imprisoned in the Moon", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Werewolf Pack Leader"
+  turn 1 A: check stack count 1
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Werewolf Pack Leader"
+  turn 1 A: wait
+  turn 1 A: check is not "Werewolf Pack Leader" creature
+  turn 1 A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  run_to turn 1 postcombat_main
+  assert is "Werewolf Pack Leader" creature
+  assert pt "Werewolf Pack Leader" 5 3
+  assert has "Werewolf Pack Leader" trample
+}
+
+scenario "R43 208.3a Master of Winds: becomes 4/1 while it is a land" {
+  battlefield A: "Master of Winds", "Vedalken Orrery", 4 "Island", 2 "Plains"
+  hand A: "Imprisoned in the Moon", "Disenchant", "Twisted Image"
+  battlefield B: "Wall of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Image" targeting "Wall of Stone"
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Master of Winds" in response to trigger "Master of Winds"
+  turn 1 A: accept "Master of Winds"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: check is not "Master of Winds" creature
+  turn 1 end A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  turn 1 end A: wait
+  turn 1 end A: check is "Master of Winds" creature
+  turn 1 end A: check pt "Master of Winds" 4 1
+  run_to turn 3 upkeep
+  assert pt "Master of Winds" 1 4
+}
+
+scenario "R43 208.3a Song of Stupefaction on an uncrewed Vehicle: crewed, its power is less" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 2 "Island"
+  graveyard A: 2 "Forest"
+  hand A: "Song of Stupefaction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Song of Stupefaction" targeting "Smuggler's Copter"
+  turn 1 A: decline "Song of Stupefaction"
+  turn 1 A: wait
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 combat_damage
+  run_to turn 1 postcombat_main
+  assert pt "Smuggler's Copter" 1 3
+}
+
+scenario "R43 208.3a Canyon Jerboa: a Vehicle crewed after the landfall resolved was not among the creatures" {
+  # CR 611.2c: the set of creatures is fixed as the effect begins.
+  battlefield A: "Canyon Jerboa", "Smuggler's Copter", "Grizzly Bears"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert pt "Canyon Jerboa" 2 3
+  assert pt "Smuggler's Copter" 3 3
+}
+
+scenario "R43 208.3a Katsumasa: the counters on a noncreature artifact count once it is animated" {
+  battlefield A: "Katsumasa, the Animator", "Mind Stone" with 2 +1/+1, 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Katsumasa, the Animator" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert pt "Mind Stone" 3 3
+}
+
+scenario "R43 208.3a two Vehicles: Reckless Velocitaur's bonus is on the one it crewed" {
+  battlefield A: "Reckless Velocitaur", 2 "Smuggler's Copter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: attack "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R43 208.3a Suit Up's 4/5 on a Vehicle, then crewed: still 4/5" {
+  # Crewing sets no power or toughness (CR 702.122a), so the 4/5 stays in force.
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 3 "Island"
+  hand A: "Suit Up"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suit Up" targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert pt "Smuggler's Copter" 4 5
+}
+
+scenario "R43 208.4a Vhati: base power 1, with a pump cast before and a counter" {
+  # CR 208.4a: other effects may further modify it, whatever the order (613.4c after 613.4b).
+  battlefield A: "Vhati il-Dal", "Craw Wurm" with 1 +1/+1, "Forest"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: activate "Vhati il-Dal" targeting "Craw Wurm"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert pt "Craw Wurm" 5 8
+}
+
+scenario "R43 208.4a Wall of Tombstones: its base toughness, a counter on top, stays under a new controller" {
+  # "This effect lasts indefinitely": 1 + two creature cards, and the +1/+1 counter.
+  battlefield A: "Wall of Tombstones" with 1 +1/+1
+  graveyard A: 2 "Grizzly Bears"
+  battlefield B: 4 "Island"
+  hand B: "Control Magic"
+  start turn 1 A untap
+  turn 2 B: cast "Control Magic" targeting "Wall of Tombstones"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Wall of Tombstones"
+  assert pt "Wall of Tombstones" 1 4
+}
+
+scenario "R43 208.4a Symmetry Sage after Lignify: base power 2, base toughness still 4" {
+  # Two setting effects in timestamp order; the later one names only power.
+  battlefield A: "Symmetry Sage", "Hill Giant", "Lignify" on "Hill Giant", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Hill Giant" 0 4
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Symmetry Sage" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 2 4
+}
+
+scenario "R43 208.4a Ms. Marvel, Kamala Khan: the granted ability's base power is overwritten by a later effect" {
+  # An ability an effect grants isn't characteristic-defining (CR 604.3a): it sets base power in layer 7b, by timestamp.
+  battlefield A: "Ms. Marvel, Kamala Khan", "Vhati il-Dal", "Forest"
+  hand A: "Giant Growth", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Ms. Marvel, Kamala Khan"
+  turn 1 A: wait
+  # Five cards in hand after the draw: base 5, +3.
+  turn 1 A: check pt "Ms. Marvel, Kamala Khan" 8 7
+  turn 1 A: activate "Vhati il-Dal" targeting "Ms. Marvel, Kamala Khan"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert pt "Ms. Marvel, Kamala Khan" 4 7
+}
+
+scenario "R43 208.4a Ms. Marvel, Kamala Khan: her ability granted after Vhati's effect wins" {
+  battlefield A: "Ms. Marvel, Kamala Khan", "Vhati il-Dal", "Forest"
+  hand A: "Giant Growth", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vhati il-Dal" targeting "Ms. Marvel, Kamala Khan"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Ms. Marvel, Kamala Khan"
+  run_to turn 1 postcombat_main
+  assert pt "Ms. Marvel, Kamala Khan" 8 7
+}
+
+scenario "R43 208.4b Baird: a switched 2/4 has power 4, its base power is still 2" {
+  # CR 208.4b: base power is after the setting effects, "ignoring any effects and counters that modify power and/or toughness without setting them"; a switch (layer 7d) sets nothing.
+  battlefield A: "Baird, Argivian Recruiter", "Giant Spider", "Island"
+  hand A: "Twisted Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Image" targeting "Giant Spider"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "R43 208.4b Baird: a 6/1 switched to 1/6 is below its base power" {
+  battlefield A: "Baird, Argivian Recruiter", "Ball Lightning", "Island"
+  hand A: "Twisted Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Image" targeting "Ball Lightning"
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: Char-Rumbler pumped to 0 is above its base power of -1" {
+  battlefield A: "Baird, Argivian Recruiter", "Char-Rumbler", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Char-Rumbler"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "R43 208.4b Baird: a crewed Vehicle with a pump counts, an uncrewed one doesn't" {
+  # An uncrewed Vehicle has no power (CR 208.3).
+  battlefield A: "Baird, Argivian Recruiter", "Vibranium Mining Mech", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vibranium Mining Mech" ability 1
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: the same Vehicle crewed" {
+  battlefield A: "Baird, Argivian Recruiter", "Vibranium Mining Mech", 2 "Mountain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vibranium Mining Mech" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Vibranium Mining Mech" ability 2
+  run_through turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "R43 208.4b Sovereign Okinec Ahau: Char-Rumbler at 1 gets the difference to -1, two counters" {
+  battlefield A: "Sovereign Okinec Ahau", "Char-Rumbler", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Char-Rumbler"
+  turn 1 A: wait
+  turn 1 A: activate "Char-Rumbler"
+  turn 1 A: attack "Sovereign Okinec Ahau"
+  run_to turn 1 postcombat_main
+  assert counters "Char-Rumbler" +1/+1 2
+}
+
+scenario "R43 208.4b Kutzil: power doubled by Unnatural Growth is above the base" {
+  # Doubling power adds to it (CR 701.10b); it sets nothing.
+  battlefield A: "Kutzil, Malamet Exemplar", "Unnatural Growth", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 1
+}
+
+scenario "R43 208.4b Baird: a base power set by Belligerent Yearling's ability isn't above itself" {
+  battlefield A: "Baird, Argivian Recruiter", "Belligerent Yearling", 4 "Mountain", 4 "Forest"
+  hand A: "Saurian Explorer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Saurian Explorer"
+  turn 1 end A: check pt "Belligerent Yearling" 4 2
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: Phyrexian Ingester's +X/+Y is above its base power" {
+  battlefield A: "Baird, Argivian Recruiter", 7 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Phyrexian Ingester"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Ingester"
+  turn 1 A: trigger "Phyrexian Ingester" targeting "Grizzly Bears"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "R43 208.4b Baird: an X/X token's X is its base power" {
+  # CR 111.4, 208.4b: the effect that created the token defines its power; nothing modifies it.
+  battlefield A: "Baird, Argivian Recruiter", "Seed Guardian", "Swamp", "Swamp", "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Seed Guardian"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Elemental"
+  assert pt "Elemental" 3 3
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: a 0/0 token with counters is above its base power" {
+  battlefield A: "Baird, Argivian Recruiter", 4 "Forest"
+  hand A: "Hangarback Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hangarback Walker" x 1
+  run_through turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "R43 208.4b Ms. Marvel, Elastic Ally: Twisted Image makes a 2/4 deal 4, more than its base power" {
+  battlefield A: "Ms. Marvel, Elastic Ally", "Giant Spider", "Island"
+  hand A: "Twisted Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Image" targeting "Giant Spider"
+  turn 1 A: attack "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  # One card from Twisted Image, one from Ms. Marvel.
+  assert hand A count 2
+}
+
+scenario "R43 208.4b Ms. Marvel, Elastic Ally: a face-down 2/2 is at its base power and draws nothing" {
+  battlefield A: "Ms. Marvel, Elastic Ally", 3 "Island"
+  hand A: "Nameless One"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nameless One" face_down
+  turn 3 A: attack "face-down creature"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "R43 208.4b Baird: a power lowered by a counter isn't above the base" {
+  battlefield A: "Baird, Argivian Recruiter", "Hill Giant" with 1 -1/-1
+  start turn 1 A precombat_main
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Humility makes 1/1 the base, a counter is above it, and Baird has lost his ability" {
+  battlefield A: "Baird, Argivian Recruiter", "Craw Wurm" with 1 +1/+1, "Humility"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Craw Wurm" 2 2
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: The Skullspore Nexus's token has its size as its base power" {
+  # "create a ... token with base power and toughness each equal to the total power of those creatures"
+  battlefield A: "Baird, Argivian Recruiter", "The Skullspore Nexus", "Craw Wurm", 3 "Swamp"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Craw Wurm"
+  run_through turn 1 end
+  assert pt "Fungus Dinosaur" 6 6
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: Circle of the Moon Druid's Bear Form sets its base power" {
+  battlefield A: "Baird, Argivian Recruiter", "Circle of the Moon Druid"
+  start turn 1 A precombat_main
+  turn 1 end A: check pt "Circle of the Moon Druid" 4 2
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: Urza cast, his Construct is a 1/1 with base power 0" {
+  battlefield A: "Baird, Argivian Recruiter", 4 "Island"
+  hand A: "Urza, Lord High Artificer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Urza, Lord High Artificer"
+  run_through turn 1 end
+  assert pt "Construct" 1 1
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "R43 208.4b Baird: a prototyped Blitz Automaton's 3 is its base power" {
+  # CR 718.3b: the prototype's power and toughness are its copiable values.
+  battlefield A: "Baird, Argivian Recruiter", 3 "Mountain"
+  hand A: "Blitz Automaton"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blitz Automaton" prototyped
+  turn 1 end A: check pt "Blitz Automaton" 3 2
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: Zoetic Glyph on a Vehicle, base 5/4 in place of the printed 3/3" {
+  battlefield A: "Baird, Argivian Recruiter", "Smuggler's Copter", 3 "Island"
+  hand A: "Zoetic Glyph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zoetic Glyph" targeting "Smuggler's Copter"
+  turn 1 end A: check pt "Smuggler's Copter" 5 4
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: Tarmogoyf's defined power and Giant Growth" {
+  battlefield A: "Baird, Argivian Recruiter", "Tarmogoyf", "Forest"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Tarmogoyf"
+  turn 1 end A: check pt "Tarmogoyf" 4 5
+  run_through turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "R43 208.4b Baird: Ms. Marvel's granted base power is a base power" {
+  battlefield A: "Baird, Argivian Recruiter", "Ms. Marvel, Kamala Khan", "Mountain"
+  hand A: "Crimson Wisps", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crimson Wisps" targeting "Ms. Marvel, Kamala Khan"
+  turn 1 end A: check pt "Ms. Marvel, Kamala Khan" 6 4
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.4b Baird: Quicksilver Gargantuan as a 7/7 Grizzly Bears is at its base power" {
+  # CR 707.9b: the exception is part of the copiable values.
+  battlefield A: "Baird, Argivian Recruiter", "Grizzly Bears", 7 "Island"
+  hand A: "Quicksilver Gargantuan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quicksilver Gargantuan"
+  turn 1 A: copy "Grizzly Bears"
+  turn 1 end A: check pt newest "Grizzly Bears" 7 7
+  run_through turn 1 end
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R43 208.5 Luxior on a planeswalker: with no value of its own, base 0/0" {
+  # CR 208.5. Baird: its power (its loyalty) is above a base power of 0.
+  battlefield A: "Baird, Argivian Recruiter", "Luxior, Giada's Gift", "Jace Beleren", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Luxior, Giada's Gift" ability 1 targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check pt "Jace Beleren" 3 3
+  run_through turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "R43 208.5 Master of Etherium stripped of its abilities is 0/0" {
+  battlefield A: "Master of Etherium", 4 "Ornithopter"
+  battlefield B: 2 "Island"
+  hand B: "Merfolk Trickster"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Merfolk Trickster"
+  turn 1 B: trigger "Merfolk Trickster" targeting "Master of Etherium"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Master of Etherium"
+}
+
+scenario "R43 208.5 Primal Plasma that lost its ability entering under Humility is 0/0 once Humility leaves" {
+  # CR 208.2b, 208.5: no size was ever chosen, and it doesn't enter again.
+  battlefield A: 4 "Island"
+  battlefield B: "Humility", 2 "Plains"
+  hand A: "Primal Plasma"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Plasma"
+  turn 1 A: wait
+  turn 1 A: check pt "Primal Plasma" 1 1
+  turn 1 begin_combat B: cast "Disenchant" targeting "Humility"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Primal Plasma"
+}
+
+scenario "R43 209.1 a Clone of Sarkhan the Dragon enters as a planeswalker with the printed loyalty" {
+  # CR 707.2: neither the +1's effect nor the counters are copied; it enters with its printed 4 (CR 306.5b).
+  battlefield A: "Sarkhan, the Dragonspeaker", 4 "Island", "Vedalken Orrery"
+  battlefield B: 4 "Island", "Vedalken Orrery"
+  hand B: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sarkhan, the Dragonspeaker" ability 1
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Clone"
+  turn 1 B: copy A "Sarkhan, the Dragonspeaker"
+  run_to turn 1 postcombat_main
+  assert counters A "Sarkhan, the Dragonspeaker" loyalty 5
+  assert counters B "Sarkhan, the Dragonspeaker" loyalty 4
+  assert is B "Sarkhan, the Dragonspeaker" planeswalker
+  assert is not B "Sarkhan, the Dragonspeaker" creature
+}
+
+scenario "R43 209.1 a Mirage Mirror that becomes a planeswalker doesn't enter: no loyalty, and it dies" {
+  # CR 306.5b is about entering; a planeswalker with loyalty 0 is put into the graveyard (704.5i).
+  battlefield A: "Sarkhan, the Dragonspeaker"
+  battlefield B: 2 "Island", "Mirage Mirror"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sarkhan, the Dragonspeaker" ability 1
+  turn 1 A: wait
+  turn 1 begin_combat B: activate "Mirage Mirror" targeting "Sarkhan, the Dragonspeaker"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mirage Mirror"
+  assert battlefield A contains "Sarkhan, the Dragonspeaker"
+}
+
+scenario "R43 209.1 returned from the graveyard, a planeswalker has its printed loyalty and may be used" {
+  battlefield A: 4 "Plains", "Swamp"
+  hand A: "Obzedat's Aid"
+  graveyard A: "Ajani Goldmane"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Obzedat's Aid" targeting "Ajani Goldmane"
+  turn 1 A: wait
+  turn 1 A: check counters "Ajani Goldmane" loyalty 4
+  turn 1 A: activate "Ajani Goldmane" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Ajani Goldmane" loyalty 5
+  assert life A 22
+}
+
+scenario "R43 209.1 Dakkon with no lands enters with no loyalty and dies" {
+  # Printed loyalty 0; "a number of loyalty counters equal to the number of lands you control" is 0 (CR 704.5i).
+  battlefield A: "Omniscience"
+  hand A: "Dakkon, Shadow Slayer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dakkon, Shadow Slayer" free
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dakkon, Shadow Slayer"
+}
+
+scenario "R43 209.2 not during your own combat or end step, though the stack is empty" {
+  battlefield A: "Jace Beleren"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat A: activate "Jace Beleren" ability 1
+  illegal turn 1 end A: activate "Jace Beleren" ability 1
+  run_to turn 2 upkeep
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R43 209.2 in the second main phase, once" {
+  battlefield A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: activate "Jace Beleren" ability 1
+  turn 1 postcombat_main A: wait
+  illegal turn 1 postcombat_main A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R43 209.2 a loyalty ability used in the first main phase is still used in the second" {
+  battlefield A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  illegal turn 1 postcombat_main A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R43 209.2 one planeswalker's use doesn't count for another, nor one of the same name on the other side" {
+  battlefield A: "Jace Beleren", "Ajani Goldmane"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Ajani Goldmane" ability 1
+  turn 2 B: activate "Jace Beleren" ability 1
+  run_to turn 2 postcombat_main
+  assert life A 22
+  assert counters A "Jace Beleren" loyalty 5
+  assert counters B "Jace Beleren" loyalty 5
+}
+
+scenario "R43 209.2 countered, the activation still counts for the turn" {
+  # CR 602.2, 606.3: it was activated and paid for.
+  battlefield A: "Jace Beleren"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 B: cast "Stifle" targeting "Jace Beleren"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 5
+  assert hand A count 0
+}
+
+scenario "R43 209.2 stolen after its controller used it: not again that turn, and on the thief's turn yes" {
+  # CR 606.3: "only if no player has previously activated a loyalty ability of that permanent that turn."
+  battlefield A: "Jace Beleren", "Vedalken Orrery"
+  battlefield B: "Vedalken Orrery", 6 "Island"
+  hand B: "Confiscate"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 begin_combat B: cast "Confiscate" targeting "Jace Beleren"
+  turn 2 B: activate "Jace Beleren" ability 1
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 7
+}

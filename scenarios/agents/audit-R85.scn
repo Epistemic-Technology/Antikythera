@@ -1,0 +1,1208 @@
+# CR 724 (ending turns and phases), 725 (the monarch) and 726 (the initiative).
+
+scenario "R85 724.1b an Adventure spell exiled by Time Stop is not on an adventure" {
+  # CR 724.1b exiles it; CR 715.3d gives the permission only to a spell that resolved.
+  battlefield A: 5 "Mountain"
+  battlefield B: 6 "Island"
+  hand A: "Bonecrusher Giant"
+  hand B: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 B: cast "Time Stop" in response to "Stomp"
+  turn 3 A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 3 begin_combat
+  assert life B 20
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "R85 724.1b a rebound spell exiled by Time Stop does not rebound" {
+  # CR 702.88a: rebound works only as the spell resolves.
+  battlefield A: 3 "Mountain"
+  battlefield B: 6 "Island"
+  hand A: "Staggershock"
+  hand B: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 1 B: cast "Time Stop" in response to "Staggershock"
+  run_to turn 3 precombat_main
+  assert life B 20
+  assert exile A contains "Staggershock"
+}
+
+scenario "R85 724.1b Eternal Scourge exiled from the stack may be cast from exile" {
+  # "You may cast this card from exile."
+  battlefield A: 3 "Mountain"
+  battlefield B: 6 "Island"
+  hand A: "Eternal Scourge"
+  hand B: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eternal Scourge"
+  turn 1 B: cast "Time Stop" in response to "Eternal Scourge"
+  turn 3 A: check exile A contains "Eternal Scourge"
+  turn 3 A: cast "Eternal Scourge"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Eternal Scourge"
+}
+
+scenario "R85 724.1b a copy of a spell on the stack ceases to exist" {
+  # "All objects not on the battlefield or in the command zone that aren't represented by cards will cease to exist"
+  battlefield A: "Mountain", 2 "Island"
+  battlefield B: 6 "Island"
+  hand A: "Lightning Bolt", "Twincast"
+  hand B: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Twincast" targeting "Lightning Bolt"
+  turn 1 A: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Time Stop" in response to "Lightning Bolt"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert exile A count 1
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A contains "Twincast"
+  assert exile B contains "Time Stop"
+}
+
+scenario "R85 724.1b a copy of Time Stop ends the turn and exiles the original" {
+  battlefield A: 8 "Island"
+  hand A: "Time Stop", "Twincast"
+  start turn 1 B precombat_main
+  turn 1 A: cast "Time Stop"
+  turn 1 A: cast "Twincast" targeting "Time Stop"
+  run_to turn 2 untap
+  assert turn 2
+  assert exile A count 1
+  assert exile A contains "Time Stop"
+  assert graveyard A contains "Twincast"
+}
+
+scenario "R85 724.1b a Saga whose last chapter ability is exiled is sacrificed, its effect lost" {
+  # CR 714.4 as state-based actions are checked: the ability has left the stack.
+  battlefield A: "Oath of Eorl" with 2 lore, "Sundial of the Infinite", "Plains"
+  start turn 3 A draw
+  turn 3 A: activate "Sundial of the Infinite"
+  run_to turn 4 upkeep
+  assert graveyard A contains "Oath of Eorl"
+  assert monarch none
+}
+
+scenario "R85 724.1b a suspended card whose cast trigger is exiled stays in exile for good" {
+  # CR 702.62a: "When the last time counter is removed from this card, if it's exiled, you may play it"
+  battlefield A: "Sundial of the Infinite", 2 "Mountain"
+  hand A: "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: wait one
+  turn 3 upkeep A: activate "Sundial of the Infinite"
+  run_to turn 5 begin_combat
+  assert exile A contains "Rift Bolt"
+  assert life B 20
+}
+
+scenario "R85 724.1a Underworld Dreams: draws during Day's Undoing make no trigger that lasts" {
+  # Day's Undoing's ruling: abilities that trigger while drawing seven cards cease to exist when the turn ends.
+  battlefield A: 3 "Island", "Underworld Dreams"
+  hand A: "Day's Undoing"
+  library A: 20 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day's Undoing"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert hand B count 7
+}
+
+scenario "R85 724.1a without ending the turn the same seven draws do trigger" {
+  battlefield A: 3 "Island", "Underworld Dreams", "Leyline of Anticipation"
+  hand A: "Day's Undoing"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Day's Undoing"
+  run_to turn 2 begin_combat
+  assert life B 13
+}
+
+scenario "R85 724.1a Ghoulish Procession: a \"one or more creatures die\" trigger ceases to exist too" {
+  battlefield A: 5 "Plains", "Ghoulish Procession", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Ultima"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ultima"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Zombie"
+}
+
+scenario "R85 724.1a Warped Devotion returned by Hurkyl's Final Meditation: nobody discards" {
+  battlefield A: 7 "Island", "Warped Devotion"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Hurkyl's Final Meditation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hurkyl's Final Meditation"
+  run_to turn 2 upkeep
+  assert hand B count 2
+  assert hand A count 1
+  assert graveyard B count 0
+}
+
+scenario "R85 724.1f Stonebinder's Familiar: exiling the stack triggers it, in the cleanup step" {
+  # "If any triggered abilities have triggered since this process began, those abilities are put onto the stack during the cleanup step"
+  battlefield A: "Stonebinder's Familiar", "Sundial of the Infinite", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 1 cleanup A: check counters "Stonebinder's Familiar" +1/+1 0
+  turn 1 cleanup A: check stack count 1
+  run_to turn 2 upkeep
+  assert counters "Stonebinder's Familiar" +1/+1 1
+  assert life B 20
+}
+
+scenario "R85 724.1f Stonebinder's Familiar: an ability exiled from the stack is no card" {
+  battlefield A: "Stonebinder's Familiar", "Sundial of the Infinite", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert counters "Stonebinder's Familiar" +1/+1 0
+}
+
+scenario "R85 724.1c, 724.1f a creature that dies as state-based actions are checked triggers in the cleanup step" {
+  # The Bears' trigger waited before the process began and is gone (724.1a); the Myr, 0/1 with a -1/-1 counter,
+  # lives by the Morningstar and dies in 724.1c, after the process began.
+  battlefield A: 5 "Plains", "Grave Venerations", "Darksteel Myr" with 1 -1/-1, "Vulshok Morningstar" on "Darksteel Myr", "Grizzly Bears"
+  hand A: "Ultima"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ultima"
+  turn 1 cleanup A: check stack count 1
+  run_to turn 2 upkeep
+  assert graveyard A contains "Darksteel Myr"
+  assert life B 19
+  assert life A 21
+}
+
+scenario "R85 724.1c a player kept alive by Platinum Angel loses as Ultima ends the turn" {
+  life B -2
+  battlefield A: 5 "Plains"
+  battlefield B: "Platinum Angel"
+  hand A: "Ultima"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ultima"
+  run_to end
+  assert winner A
+  assert turn 1
+}
+
+scenario "R85 724.1d ended between the two combat damage steps, the second never comes" {
+  battlefield A: "White Knight", "Hill Giant"
+  battlefield B: 6 "Island"
+  hand B: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: attack "White Knight", "Hill Giant"
+  turn 1 first_strike_damage B: cast "Time Stop"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert turn 2
+}
+
+scenario "R85 724.1d ended in the upkeep, there is no draw step" {
+  battlefield A: 6 "Island"
+  hand A: "Time Stop"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Time Stop"
+  run_to turn 3 upkeep
+  assert hand B count 0
+  assert turn 3
+}
+
+scenario "R85 724.1d an additional combat phase is skipped with the rest, and not kept for later" {
+  battlefield A: 4 "Mountain", "Hill Giant"
+  battlefield B: 6 "Island"
+  hand A: "Relentless Assault"
+  hand B: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: check untapped "Hill Giant"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  turn 1 declare_attackers combat 2 B: cast "Time Stop"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 end
+  assert life B 14
+}
+
+scenario "R85 724.1d a skipped combat phase not reached is still owed" {
+  # CR 614.10a: a skip waits for the next such phase; the one of the ended turn was itself skipped by 724.1d, so
+  # Stonehorn Dignitary's effect is not used up.
+  battlefield A: 4 "Plains", 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Stonehorn Dignitary", "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stonehorn Dignitary"
+  turn 2 precombat_main A: cast "Time Stop"
+  run_to turn 4 begin_combat
+  assert turn 4
+  assert step postcombat_main
+}
+
+scenario "R85 724.1d an extra turn already created comes after the ended turn" {
+  battlefield A: 5 "Island", "Sundial of the Infinite", "Forest"
+  hand A: "Time Warp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 1 A: wait
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 2 A: play "Forest"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "R85 724.1b an extra turn spell exiled from the stack gives no extra turn" {
+  battlefield A: 5 "Island"
+  battlefield B: 6 "Island"
+  hand A: "Time Warp"
+  hand B: "Time Stop", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 1 B: cast "Time Stop" in response to "Time Warp"
+  turn 2 B: play "Forest"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Forest"
+  assert exile A contains "Time Warp"
+}
+
+scenario "R85 724.1d ending the turn during the cleanup step begins a new cleanup step" {
+  # The madness trigger is exiled, the card stays in exile, and a second Sundial-ended cleanup step finishes the turn.
+  battlefield A: "Sundial of the Infinite", 2 "Mountain"
+  hand A: "Fiery Temper", 7 "Plains"
+  start turn 1 A end
+  turn 1 cleanup A: discard "Fiery Temper"
+  turn 1 cleanup A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert exile A contains "Fiery Temper"
+  assert life B 20
+  assert hand A count 7
+  assert turn 2
+}
+
+scenario "R85 724.1f a card discarded in that cleanup step may be cast for its madness cost" {
+  battlefield A: "Sundial of the Infinite", "Plains", "Mountain"
+  hand A: "Fiery Temper", 7 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 1 cleanup A: discard "Fiery Temper"
+  turn 1 cleanup A: cast "Fiery Temper" targeting player B
+  run_to turn 2 upkeep
+  assert life B 17
+  assert graveyard A contains "Fiery Temper"
+}
+
+scenario "R85 724.1d a trigger in the ended turn's cleanup step answered by a second Sundial" {
+  # "If an effect ends the turn during the cleanup step, a new cleanup step begins": cards drawn since are discarded down again.
+  battlefield A: 2 "Sundial of the Infinite", 3 "Mountain", 2 "Island"
+  hand A: "Fiery Temper", "Think Twice", 7 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 1 cleanup A: discard "Fiery Temper"
+  turn 1 cleanup A: discard "Plains"
+  turn 1 cleanup A: cast "Think Twice" in response to trigger "Fiery Temper"
+  turn 1 cleanup A: wait one
+  turn 1 cleanup A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert hand A count 7
+}
+
+scenario "R85 724.1 Obeka: the player whose turn it is may decline" {
+  # "The player whose turn it is may end the turn."
+  battlefield A: "Obeka, Brute Chronologist"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Obeka, Brute Chronologist"
+  turn 2 upkeep B: decline "Obeka, Brute Chronologist"
+  run_to turn 2 precombat_main
+  assert turn 2
+  assert hand B count 1
+}
+
+scenario "R85 724.1 Obeka on the opponent's turn: that player decides, their end step triggers are skipped" {
+  battlefield A: "Obeka, Brute Chronologist"
+  battlefield B: "Impetuous Devils"
+  start turn 2 B postcombat_main
+  turn 2 postcombat_main A: activate "Obeka, Brute Chronologist"
+  turn 2 postcombat_main B: accept "Obeka, Brute Chronologist"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Impetuous Devils"
+  run_to turn 4 untap
+  assert graveyard B contains "Impetuous Devils"
+}
+
+scenario "R85 724.1 Sundial's ability countered: the turn goes on" {
+  battlefield A: "Sundial of the Infinite", "Plains"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 1 B: cast "Stifle" targeting "Sundial of the Infinite"
+  run_to turn 1 postcombat_main
+  assert turn 1
+  assert step postcombat_main
+  assert graveyard B contains "Stifle"
+}
+
+scenario "R85 724.1 the active player cast no spell in a turn the opponent ended: it becomes night" {
+  # CR 731.2a looks at the previous turn's active player only.
+  battlefield A: 3 "Mountain", 6 "Island"
+  hand A: "Brimstone Vandal", "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brimstone Vandal"
+  turn 2 upkeep A: cast "Time Stop"
+  run_to turn 3 draw
+  assert daynight night
+  assert life B 19
+}
+
+scenario "R85 724.1d an \"at end of combat\" trigger waits for the next end of combat step" {
+  # Sundial's ruling: "The same is true of abilities that trigger at the beginning of other phases or steps (except upkeep)."
+  battlefield A: "Hill Giant", "Sundial of the Infinite", "Mountain"
+  battlefield B: "Thicket Basilisk"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Thicket Basilisk"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: activate "Sundial of the Infinite"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R85 724.1d Jade Statue animated until end of combat is an artifact again in the cleanup step" {
+  battlefield A: "Jade Statue", "Sundial of the Infinite", 4 "Mountain"
+  hand A: "Fiery Temper", 7 "Plains"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: activate "Jade Statue"
+  turn 1 begin_combat A: wait
+  turn 1 A: attack "Jade Statue"
+  turn 1 declare_attackers A: check is "Jade Statue" creature
+  turn 1 declare_attackers A: activate "Sundial of the Infinite"
+  turn 1 cleanup A: discard "Fiery Temper"
+  turn 1 cleanup A: check is not "Jade Statue" creature
+  target A: player B
+  run_to turn 2 upkeep
+  assert life B 17
+  assert is not "Jade Statue" creature
+}
+
+scenario "R85 724.1b the source's cost stays paid: Oath of Eorl's Throne is gone, nobody the monarch" {
+  # Throne of the High City's ability exiled from the stack; the sacrifice was a cost (CR 118).
+  battlefield A: "Throne of the High City", 4 "Wastes", "Sundial of the Infinite", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Throne of the High City"
+  assert monarch none
+}
+
+scenario "R85 724.1e, 725.2 the monarch draws nothing in a turn ended before the end step" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Sundial of the Infinite", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 1 A: wait
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 3 upkeep
+  assert monarch A
+  assert hand A count 0
+  run_to turn 3 cleanup
+  assert hand A count 2
+}
+
+scenario "R85 724.1b, 725.2 the monarch's draw trigger exiled in the end step does not come back" {
+  # Obeka's ruling: "If the turn ends during the end step after ... abilities have triggered but before they've resolved, those abilities won't trigger again next turn."
+  battlefield A: "Throne of the High City", 4 "Wastes", "Sundial of the Infinite", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 1 end A: activate "Sundial of the Infinite"
+  run_to turn 3 upkeep
+  assert hand A count 0
+  assert monarch A
+}
+
+scenario "R85 724.1b, 725.2 Time Stop exiles the trigger that would take the monarchy" {
+  battlefield A: "Throne of the High City", 4 "Wastes", 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  turn 2 combat_damage A: cast "Time Stop"
+  run_to turn 3 upkeep
+  assert life A 17
+  assert monarch A
+}
+
+scenario "R85 724.1b, 726.2 the venture trigger exiled: the initiative is kept, the dungeon entered at the next upkeep" {
+  battlefield A: 4 "Island", "Sundial of the Infinite", "Plains"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 3 untap
+  assert initiative A
+  assert dungeon A none
+  run_to turn 3 precombat_main
+  assert dungeon A "Undercity" "Secret Entrance"
+}
+
+scenario "R85 725.1 combat damage makes nobody the monarch while there is none" {
+  battlefield A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 2 upkeep
+  assert life B 17
+  assert monarch none
+  assert hand A count 0
+}
+
+scenario "R85 725.2 \"its controller\" is read as the ability resolves" {
+  # "Whenever a creature deals combat damage to the monarch, its controller becomes the monarch."
+  # The monarch gains control of the creature with the trigger on the stack: they are its controller (CR 608.2h).
+  battlefield A: "Throne of the High City", 4 "Wastes", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  turn 2 combat_damage A: cast "Act of Aggression" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life A 17
+  assert monarch A
+}
+
+scenario "R85 725.2 the creature gone in response, its last controller becomes the monarch" {
+  battlefield A: "Throne of the High City", 4 "Wastes", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  turn 2 combat_damage A: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert monarch B
+}
+
+scenario "R85 725.2 a creature borrowed from the monarch makes the borrower the monarch" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: cast "Act of Treason" targeting "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert monarch B
+}
+
+scenario "R85 725.2 the taking trigger countered: the monarch stays" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  turn 2 combat_damage A: cast "Stifle" targeting any "The Monarch"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert monarch A
+}
+
+scenario "R85 725.2 \"a creature\", not \"one or more\": of two triggers one is countered, the other works" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 combat_damage A: check stack count 2
+  turn 2 combat_damage A: cast "Stifle" targeting any "The Monarch"
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert monarch B
+}
+
+scenario "R85 725.2 the taking trigger is controlled by the player who was the monarch" {
+  # "controlled by the player who was the monarch at the time the abilities triggered": only A may copy it.
+  battlefield A: "Throne of the High City", 4 "Wastes", "Strionic Resonator", 2 "Plains"
+  battlefield B: "Hill Giant", "Strionic Resonator", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  turn 2 combat_damage B: check cannot_activate "Strionic Resonator"
+  turn 2 combat_damage A: check can_activate "Strionic Resonator"
+  run_to turn 2 postcombat_main
+  assert monarch B
+}
+
+scenario "R85 725.2 the draw trigger copied: two cards" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Strionic Resonator", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 1 end A: activate "Strionic Resonator" targeting any "The Monarch"
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R85 725.2 the draw trigger countered: no card" {
+  battlefield A: "Throne of the High City", 4 "Wastes"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 1 end B: cast "Stifle" targeting any "The Monarch"
+  run_to turn 2 upkeep
+  assert hand A count 0
+  assert monarch A
+}
+
+scenario "R85 725.2 an additional end step: the monarch draws in each" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Y'shtola Rhul"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R85 725.2 under an opponent's Narset the end step draw is the second card, and not drawn" {
+  battlefield A: "Throne of the High City", 4 "Wastes"
+  battlefield B: "Narset, Parter of Veils"
+  start turn 3 A upkeep
+  turn 3 A: activate "Throne of the High City"
+  run_to turn 4 upkeep
+  assert monarch A
+  assert hand A count 1
+}
+
+scenario "R85 725.2 the end step draw with Alhammarret's Archive: two cards" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Alhammarret's Archive"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R85 725.2 the monarch draws from an empty library and loses" {
+  battlefield A: "Throne of the High City", 4 "Wastes"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  run_to end
+  assert winner B
+  assert turn 1
+}
+
+scenario "R85 725.2 infect: combat damage dealt as poison still takes the monarchy" {
+  # CR 120.3b: the damage is dealt, its result is poison counters.
+  battlefield A: "Throne of the High City", 4 "Wastes"
+  battlefield B: "Glistener Elf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Glistener Elf"
+  run_to turn 2 postcombat_main
+  assert poison A 1
+  assert life A 20
+  assert monarch B
+}
+
+scenario "R85 725.2 Platinum Emperion: damage dealt without life lost still takes the monarchy" {
+  # CR 120.3a, 119.8: the damage is dealt though the life total can't change.
+  battlefield A: "Throne of the High City", 4 "Wastes", "Platinum Emperion"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert monarch B
+}
+
+scenario "R85 725.2 combat damage prevented takes nothing" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Fog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_blockers A: cast "Fog"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert monarch A
+}
+
+scenario "R85 725.2 Teferi's Protection: protected from everything, the monarch is dealt no damage" {
+  battlefield A: "Throne of the High City", 4 "Wastes", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Teferi's Protection"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_blockers A: cast "Teferi's Protection"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert monarch A
+}
+
+scenario "R85 725.2 Protector of the Crown: the damage is dealt to it instead, not to the monarch" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Protector of the Crown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Protector of the Crown"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert damage "Protector of the Crown" 3
+  assert life A 20
+  assert monarch A
+}
+
+scenario "R85 725.2 combat damage to the monarch's planeswalker takes nothing" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Jace Beleren" with 5 loyalty
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 2
+  assert monarch A
+}
+
+scenario "R85 725.2 lethal combat damage to the monarch: the game is over, no draw" {
+  life A 3
+  battlefield A: "Throne of the High City", 4 "Wastes"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  run_to end
+  assert winner B
+  assert turn 2
+}
+
+scenario "R85 725.2 taken after blocks by trample over a small blocker" {
+  battlefield A: "Throne of the High City", 4 "Wastes", "Llanowar Elves"
+  battlefield B: "Avenging Hunter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Avenging Hunter"
+  turn 2 A: block "Avenging Hunter" with "Llanowar Elves"
+  turn 2 combat_damage B: assign "Avenging Hunter" to "Llanowar Elves" 1, player A 4
+  run_to turn 2 postcombat_main
+  assert life A 16
+  assert monarch B
+}
+
+scenario "R85 725.3 the new monarch draws, the old one no more" {
+  battlefield A: "Throne of the High City", 4 "Wastes"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 3 upkeep
+  assert hand B count 2
+  assert hand A count 1
+  run_to turn 4 upkeep
+  assert hand A count 2
+  assert monarch B
+}
+
+scenario "R85 725.3 Feast of Succession taken with Aethersnatch: its new controller is the monarch" {
+  battlefield A: 6 "Swamp"
+  battlefield B: 6 "Island"
+  hand A: "Feast of Succession"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feast of Succession"
+  turn 1 B: cast "Aethersnatch" targeting "Feast of Succession"
+  run_to turn 1 begin_combat
+  assert monarch B
+}
+
+scenario "R85 725.3 a Clone of Palace Sentinels makes its own controller the monarch" {
+  battlefield A: 4 "Plains"
+  battlefield B: 4 "Island"
+  hand A: "Palace Sentinels"
+  hand B: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Palace Sentinels"
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Palace Sentinels"
+  run_to turn 2 begin_combat
+  assert monarch B
+}
+
+scenario "R85 725.3 becoming the monarch in response to the opponent's draw trigger: they draw, and so do you in your own turn" {
+  # Ruling: "the first player will still draw the card."
+  battlefield A: "Throne of the High City", 4 "Wastes"
+  battlefield B: "Throne of the High City", 4 "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 1 end B: activate "Throne of the High City"
+  run_to turn 2 upkeep
+  assert hand A count 1
+  assert monarch B
+  run_to turn 3 untap
+  assert hand B count 2
+}
+
+scenario "R85 725.2 becoming the monarch during your own end step comes too late to draw" {
+  battlefield A: "Throne of the High City", 4 "Wastes"
+  start turn 1 A precombat_main
+  turn 1 end A: activate "Throne of the High City"
+  run_to turn 2 upkeep
+  assert monarch A
+  assert hand A count 0
+}
+
+scenario "R85 725.1 a restarted game has no monarch" {
+  # CR 727.1: a new game; 725.1: "There is no monarch in a game until an effect instructs a player to become the monarch."
+  battlefield A: "Throne of the High City", 4 "Wastes", "Karn Liberated" with 14 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 1 A: wait
+  turn 1 A: check monarch A
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert monarch none
+}
+
+scenario "R85 725.5 Entourage of Trest blocks one attacker while there is no monarch" {
+  battlefield A: "Entourage of Trest"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  illegal turn 2 A: block "Grizzly Bears" with "Entourage of Trest"
+  illegal turn 2 A: block "Hill Giant" with "Entourage of Trest"
+  run_to turn 2 postcombat_main
+  assert monarch none
+}
+
+scenario "R85 725.5 the effect starts as its controller becomes the monarch, after attackers are declared" {
+  battlefield A: "Entourage of Trest", "Throne of the High City", 4 "Wastes"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers A: activate "Throne of the High City"
+  turn 2 A: block "Grizzly Bears" with "Entourage of Trest"
+  turn 2 A: block "Hill Giant" with "Entourage of Trest"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert monarch A
+}
+
+scenario "R85 725.5 with the opponent the monarch the effect does nothing" {
+  battlefield A: "Entourage of Trest"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Throne of the High City", 4 "Wastes"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Throne of the High City"
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  illegal turn 2 A: block "Grizzly Bears" with "Entourage of Trest"
+  illegal turn 2 A: block "Hill Giant" with "Entourage of Trest"
+  run_to turn 2 postcombat_main
+  assert monarch B
+}
+
+scenario "R85 725.2 Skyline Despot: the monarchy lost with the upkeep trigger on the stack, no Dragon" {
+  battlefield A: "Skyline Despot", "Throne of the High City", 4 "Wastes"
+  battlefield B: "Throne of the High City", 4 "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  turn 3 upkeep B: activate "Throne of the High City"
+  run_to turn 3 draw
+  assert monarch B
+  assert battlefield A lacks "Dragon"
+}
+
+scenario "R85 726.1 combat damage takes no initiative while nobody has it" {
+  battlefield A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 3 precombat_main
+  assert life B 17
+  assert initiative none
+  assert dungeon A none
+}
+
+scenario "R85 726.2 no source: Torpor Orb stops the Sneak, not the venture of a sorcery's initiative" {
+  battlefield A: 9 "Forest", "Torpor Orb", 4 "Island"
+  hand A: "Explore the Underdark", "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: check initiative none
+  turn 1 A: cast "Explore the Underdark"
+  run_to turn 1 begin_combat
+  assert initiative A
+  assert dungeon A "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.2 the venture trigger countered: the player has the initiative and no dungeon until the upkeep" {
+  battlefield A: 4 "Island"
+  battlefield B: "Island"
+  hand A: "Aarakocra Sneak"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Stifle" targeting any "The Initiative"
+  run_to turn 3 untap
+  assert initiative A
+  assert dungeon A none
+  run_to turn 3 precombat_main
+  assert dungeon A "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.2 the taking trigger is controlled by the player who had the initiative" {
+  battlefield A: 4 "Island", "Strionic Resonator", 2 "Plains"
+  battlefield B: "Hill Giant", "Strionic Resonator", 2 "Plains"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: attack "Hill Giant"
+  turn 2 combat_damage B: check cannot_activate "Strionic Resonator"
+  turn 2 combat_damage A: check can_activate "Strionic Resonator"
+  run_to turn 2 postcombat_main
+  assert initiative B
+}
+
+scenario "R85 726.5 the taking trigger copied: the same player takes the initiative twice and ventures twice" {
+  # "this causes the last triggered ability in 726.2 to trigger but does not create a second initiative designation"
+  battlefield A: 4 "Island", "Strionic Resonator", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: attack "Hill Giant"
+  turn 2 combat_damage A: activate "Strionic Resonator" targeting any "The Initiative"
+  run_to turn 2 postcombat_main
+  assert initiative B
+  assert dungeon B "Undercity" "Forge"
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "R85 726.5 Panharmonicon: the initiative taken twice, two rooms" {
+  battlefield A: 4 "Island", "Panharmonicon"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: choose "2"
+  run_to turn 1 begin_combat
+  assert initiative A
+  assert dungeon A "Undercity" "Lost Well"
+}
+
+scenario "R85 726.2 \"one or more creatures\": two attackers, one trigger" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 combat_damage A: check stack count 1
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert dungeon B "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.2 first strike takes it, the regular damage step finds a player without it: one venture" {
+  battlefield A: 4 "Island"
+  battlefield B: "White Knight", "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: attack "White Knight", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert initiative B
+  assert dungeon B "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.2 the first strike trigger countered: the regular damage triggers again" {
+  battlefield A: 5 "Island"
+  battlefield B: "White Knight", "Hill Giant"
+  hand A: "Aarakocra Sneak", "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: attack "White Knight", "Hill Giant"
+  turn 2 first_strike_damage A: cast "Stifle" targeting any "The Initiative"
+  turn 2 combat_damage A: check initiative A
+  run_to turn 2 postcombat_main
+  assert initiative B
+  assert dungeon B "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.2 the creature gone in response, its controller still takes the initiative" {
+  battlefield A: 4 "Island", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Aarakocra Sneak", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: attack "Hill Giant"
+  turn 2 combat_damage A: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert initiative B
+  assert dungeon B "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.2 Platinum Emperion: damage without life lost still takes the initiative" {
+  battlefield A: 4 "Island", "Platinum Emperion"
+  battlefield B: "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert initiative B
+}
+
+scenario "R85 726.2 combat damage to a planeswalker of the player takes nothing" {
+  battlefield A: 4 "Island", "Jace Beleren" with 5 loyalty
+  battlefield B: "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 2
+  assert initiative A
+}
+
+scenario "R85 726.2 the upkeep trigger resolves for its player though the initiative was taken in response" {
+  # "that player ventures into Undercity": the player who had it as the upkeep began.
+  battlefield A: 4 "Island"
+  battlefield B: 4 "Island", "Vedalken Orrery"
+  hand A: "Aarakocra Sneak"
+  hand B: "Goliath Paladin", "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 3 upkeep B: cast "Aarakocra Sneak" in response to trigger "The Initiative"
+  turn 3 upkeep A: choose "2"
+  run_to turn 3 draw
+  assert initiative B
+  assert dungeon B "Undercity" "Secret Entrance"
+  assert dungeon A "Undercity" "Lost Well"
+}
+
+scenario "R85 726.2 additional upkeep steps: a venture in each" {
+  # Obeka: "you get that many additional upkeep steps after this phase."
+  battlefield A: 4 "Island", "Obeka, Splitter of Seconds"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 3 A: attack "Obeka, Splitter of Seconds"
+  target A: "Aarakocra Sneak"
+  target A: player B
+  run_to turn 3 postcombat_main
+  assert life B 13
+  assert dungeon A "Undercity" "Archives"
+}
+
+scenario "R85 726.2 Eon Hub: no upkeep, no venture" {
+  battlefield A: 4 "Island", "Eon Hub"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  run_to turn 3 precombat_main
+  assert initiative A
+  assert dungeon A "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.3 taken and taken back: each player goes on in their own Undercity" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: attack "Hill Giant"
+  turn 3 A: attack "Aarakocra Sneak"
+  turn 3 combat_damage A: choose "2"
+  run_to turn 3 postcombat_main
+  assert initiative A
+  assert dungeon A "Undercity" "Lost Well"
+  assert dungeon B "Undercity" "Secret Entrance"
+  run_to turn 4 precombat_main
+  assert dungeon B "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.3 Explore the Underdark taken with Aethersnatch: its new controller searches and has the initiative" {
+  battlefield A: 5 "Forest"
+  battlefield B: 6 "Island"
+  hand A: "Explore the Underdark"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Explore the Underdark"
+  turn 1 B: cast "Aethersnatch" targeting "Explore the Underdark"
+  run_to turn 1 begin_combat
+  assert initiative B
+  assert dungeon B "Undercity" "Secret Entrance"
+  assert dungeon A none
+  assert battlefield B contains 2 "Plains"
+}
+
+scenario "R85 726.2, 725.2 one creature takes both the monarchy and the initiative" {
+  battlefield A: 4 "Island", "Throne of the High City", 4 "Wastes"
+  battlefield B: "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Throne of the High City"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert monarch B
+  assert initiative B
+  assert dungeon B "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.2 a creature borrowed from the player takes the initiative for the borrower" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Aarakocra Sneak"
+  hand B: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 2 B: cast "Act of Treason" targeting "Aarakocra Sneak"
+  turn 2 B: attack "Aarakocra Sneak"
+  run_to turn 3 precombat_main
+  assert initiative B
+  assert battlefield A contains "Aarakocra Sneak"
+  assert dungeon A "Undercity" "Secret Entrance"
+}
+
+scenario "R85 726.1 a restarted game has nobody with the initiative" {
+  battlefield A: 4 "Island", "Karn Liberated" with 14 loyalty
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: check initiative A
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert initiative none
+  assert dungeon A none
+}
+
+scenario "R85 724.1b a buyback spell exiled from the stack does not come back to the hand" {
+  # CR 702.27a replaces only where the spell goes as it resolves.
+  battlefield A: 6 "Island"
+  battlefield B: 6 "Island"
+  hand A: "Capsize"
+  hand B: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Capsize" kicked targeting any B "Island"
+  turn 1 B: cast "Time Stop" in response to "Capsize"
+  run_to turn 2 upkeep
+  assert exile A contains "Capsize"
+  assert hand A count 0
+}
+
+scenario "R85 724.1b the exile trigger of an unearthed creature exiled in the end step: it stays for good" {
+  # Obeka's ruling: "those abilities won't trigger again next turn."
+  battlefield A: "Sundial of the Infinite", "Swamp", "Mountain"
+  graveyard A: "Dregscape Zombie"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 end A: activate "Sundial of the Infinite"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Dregscape Zombie"
+}
+
+scenario "R85 724.1b Pact of Negation: the upkeep trigger exiled, nothing is ever paid or lost" {
+  battlefield A: "Sundial of the Infinite", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Pact of Negation"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Pact of Negation" targeting "Shock"
+  turn 3 upkeep A: activate "Sundial of the Infinite"
+  run_to turn 6 upkeep
+  assert not game_over
+  assert life A 20
+}
+
+scenario "R85 724.1b a loyalty ability exiled: the loyalty paid stays paid, no card drawn" {
+  battlefield A: "Jace Beleren" with 5 loyalty, "Sundial of the Infinite", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert counters "Jace Beleren" loyalty 4
+  assert hand A count 0
+}
+
+scenario "R85 724.1f in the cleanup step with a trigger each player gets priority" {
+  # "then the active player gets priority and players can cast spells and activate abilities"
+  battlefield A: "Sundial of the Infinite", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Fiery Temper", 7 "Plains"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 1 cleanup A: discard "Fiery Temper"
+  turn 1 cleanup A: decline "Fiery Temper"
+  turn 1 cleanup B: cast "Shock" targeting player A
+  run_to turn 2 untap
+  assert life A 18
+  assert turn 2
+}
+
+scenario "R85 725.2 an opponent's Notion Thief takes the monarch's end step draw" {
+  battlefield A: "Throne of the High City", 4 "Wastes"
+  battlefield B: "Notion Thief"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the High City"
+  run_to turn 2 upkeep
+  assert hand A count 0
+  assert hand B count 1
+  assert monarch A
+}
+
+scenario "R85 724.1b a face-down spell exiled from the stack is face up in exile" {
+  # CR 708.9: a face-down spell that leaves the stack for anywhere but the battlefield is revealed.
+  battlefield A: 3 "Mountain"
+  battlefield B: 6 "Island"
+  hand A: "Battering Craghorn"
+  hand B: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 B: cast "Time Stop"
+  run_to turn 2 upkeep
+  assert exile A contains "Battering Craghorn"
+  assert face_up "Battering Craghorn"
+}
+
+scenario "R85 724.1b a spell cast by its Adventure half resolved earlier: the creature spell exiled from the stack can't be cast again" {
+  # CR 715.3d: the permission lasts only while the card stays in that exile; cast, it is a new object (400.7).
+  battlefield A: 5 "Mountain"
+  battlefield B: 6 "Island"
+  hand A: "Bonecrusher Giant"
+  hand B: "Time Stop"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Bonecrusher Giant" from exile
+  turn 1 B: wait one
+  turn 1 B: cast "Time Stop" in response to "Bonecrusher Giant"
+  turn 3 A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 3 begin_combat
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}

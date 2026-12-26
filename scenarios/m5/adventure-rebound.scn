@@ -1,0 +1,90 @@
+# An Adventure or Omen spell that something else would also exile as it resolves:
+# CR 715.3d and 720.3d replace the move to the graveyard, as rebound (CR
+# 702.88a) and Feather, the Redeemed do, so its controller chooses one (CR
+# 616.1).
+
+scenario "Narset Transcendent: Stomp may be exiled by rebound rather than on an adventure" {
+  battlefield A: "Narset Transcendent", 2 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Narset Transcendent" ability 2
+  turn 3 A: wait
+  turn 3 A: cast "Stomp" targeting player B
+  turn 3 A: apply "rebound"
+  turn 5 upkeep A: cast "Bonecrusher Giant"
+  run_to turn 5 precombat_main
+  assert life B 18
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+scenario "Narset Transcendent: Stomp may go on an adventure rather than rebound" {
+  battlefield A: "Narset Transcendent", 5 "Mountain", 3 "Forest"
+  hand A: "Bonecrusher Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Narset Transcendent" ability 2
+  turn 3 A: wait
+  turn 3 A: cast "Stomp" targeting player B
+  turn 3 A: apply "adventure or omen"
+  turn 3 A: wait
+  turn 3 A: cast "Bonecrusher Giant"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+scenario "Narset Transcendent: a rebounding Bonecrusher Giant may be cast as Stomp again" {
+  # CR 715.3d: other effects that let a player cast the card may let them cast
+  # it as an Adventure. Cast from exile, it goes on an adventure this time.
+  battlefield A: "Narset Transcendent", 2 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Narset Transcendent" ability 2
+  turn 3 A: wait
+  turn 3 A: cast "Stomp" targeting player B
+  turn 3 A: apply "rebound"
+  turn 5 upkeep A: cast "Bonecrusher Giant"
+  turn 5 upkeep A: choose "2"
+  target A: player B
+  run_to turn 5 precombat_main
+  assert life B 16
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "Narset Transcendent: an Omen spell may rebound rather than be shuffled in" {
+  battlefield A: "Narset Transcendent", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dirgur Island Dragon"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Narset Transcendent" ability 2
+  turn 3 A: wait
+  turn 3 A: cast "Skimming Strike" targeting "Grizzly Bears"
+  turn 3 A: apply "rebound"
+  turn 5 upkeep A: cast "Dirgur Island Dragon"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Dirgur Island Dragon"
+}
+
+scenario "Narset Transcendent: an Omen spell shuffled into the library" {
+  battlefield A: "Narset Transcendent", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dirgur Island Dragon"
+  library A: "Forest", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Narset Transcendent" ability 2
+  turn 3 A: wait
+  turn 3 A: cast "Skimming Strike" targeting "Grizzly Bears"
+  turn 3 A: apply "adventure or omen"
+  run_to turn 3 postcombat_main
+  assert library A contains "Dirgur Island Dragon"
+  assert library A count 2
+}
+
+scenario "Feather, the Redeemed: Stomp cast at your own creature returns to hand" {
+  battlefield A: "Feather, the Redeemed", 2 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Stomp" targeting "Feather, the Redeemed"
+  turn 3 A: apply "exile and return later"
+  run_to turn 4 upkeep
+  assert hand A contains "Bonecrusher Giant"
+}
