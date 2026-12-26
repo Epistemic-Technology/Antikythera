@@ -8002,7 +8002,14 @@ impl GameState {
                     Modification::GraveyardOnly => graveyard,
                     _ => false,
                 });
-                if !off || !sa.affected.matches_characteristics(&base) {
+                // "permanent spells you control and nonland permanent cards
+                // you own" (Encroaching Mycosynth): never an instant or
+                // sorcery (CR 110.4).
+                if !off
+                    || base.types.contains(crate::card::CardType::Instant)
+                    || base.types.contains(crate::card::CardType::Sorcery)
+                    || !sa.affected.matches_characteristics(&base)
+                {
                     continue;
                 }
                 for m in &sa.parts {
