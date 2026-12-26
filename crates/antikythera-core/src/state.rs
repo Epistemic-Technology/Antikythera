@@ -12758,6 +12758,25 @@ impl GameState {
         self.spec_matches(caster, spec, target, source, x, true)
     }
 
+    /// "Destroy target Equipment attached to it" (Shackles of Treachery):
+    /// attached to `source`, or to what `source` is attached to, as the
+    /// target is chosen and as the ability resolves (CR 608.2b). Another
+    /// host is judged elsewhere (`that_player_ok`).
+    fn attached_to_source_ok(
+        &self,
+        to: Option<crate::card::AttachedTo>,
+        o: &GameObject,
+        source: Option<ObjId>,
+    ) -> bool {
+        use crate::card::AttachedTo;
+        let host = match (to, source) {
+            (Some(AttachedTo::Source), Some(s)) => Some(s),
+            (Some(AttachedTo::SourceHost), Some(s)) => self.attached_or_was(s),
+            _ => return true,
+        };
+        host.is_some() && o.attached_to == host
+    }
+
     /// "Target Aura attached to a creature you control" (Miracle Worker):
     /// `f` with the host's controller judged. "You" is `you`, whoever
     /// controls the Aura `id`; `status_ok` knows no player and takes the
@@ -13316,6 +13335,7 @@ impl GameState {
                             // "other than enchanted creature".
                             && !(f.not_attached
                                 && source.and_then(|s| self.attached_or_was(s)) == Some(id))
+                            && self.attached_to_source_ok(f.attached_to, obj, source)
                     }
                     TargetSpec::SpellFiltered(_)
                     | TargetSpec::GraveyardCard { .. }
