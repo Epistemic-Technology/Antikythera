@@ -5780,7 +5780,15 @@ impl GameState {
         // Tamiyo, the Moon Sage; CR 114.4) counts as the battlefield's do.
         for id in self.battlefield.iter().chain(&self.emblems) {
             let o = &self.objects[*id];
-            for a in &self.pool.get(o.def).ability_ids {
+            // One given to a permanent ("Enchanted creature has 'You have
+            // no maximum hand size'", Nerd Rage) is its controller's too.
+            let printed = &self.pool.get(o.def).ability_ids;
+            let now = self.characteristics(*id);
+            let given = now
+                .iter()
+                .flat_map(|c| &c.abilities)
+                .filter(|a| !printed.contains(a));
+            for a in printed.iter().chain(given) {
                 if let crate::card::AbilityDef::HandSize { whose, delta, set } =
                     self.pool.ability(*a)
                 {
@@ -5789,7 +5797,7 @@ impl GameState {
                         crate::card::Who::You => o.controller == p,
                         crate::card::Who::Opponents => o.controller != p,
                     };
-                    if applies && !self.abilities_lost(*id) {
+                    if applies && !(printed.contains(a) && self.abilities_lost(*id)) {
                         let change = match delta {
                             None => Change::None,
                             // "Your maximum hand size is eight."
