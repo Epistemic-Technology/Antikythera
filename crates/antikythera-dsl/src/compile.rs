@@ -6802,6 +6802,26 @@ impl Compiler<'_> {
                     });
                     continue;
                 }
+                // "each planeswalker you control becomes a 4/4 red Dragon
+                // creature and gains flying" (Sarkhan the Masterless): the
+                // group is found once, for the whole sentence (CR 611.2c),
+                // whatever its members have become since.
+                let those;
+                let e = if let Effect::Grant { to, .. } | Effect::GrantAbility { to, .. } = e
+                    && matches!(to, Recipient::Group(_))
+                    && let Some(Effect::Animate { to: first, .. }) =
+                        i.checked_sub(1).and_then(|p| s.effects.get(p))
+                    && first == to
+                {
+                    let mut again = e.clone();
+                    if let Effect::Grant { to, .. } | Effect::GrantAbility { to, .. } = &mut again {
+                        *to = Recipient::Those(crate::ast::Those::Permanents);
+                    }
+                    those = again;
+                    &those
+                } else {
+                    e
+                };
                 self.effect(e, &mut out)?;
                 // "Enchanted permanent's controller sacrifices a nonland
                 // permanent of their choice, then that player loses 1
