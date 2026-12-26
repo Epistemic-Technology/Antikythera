@@ -8110,19 +8110,8 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
     pub(super) fn x_options(&self, spell: ObjId) -> Vec<Choice> {
         const MAX_X: u32 = MAX_X_TRIED;
-        if matches!(
-            self.objects[spell].alt,
-            AltCast::Free
-                | AltCast::Suspend
-                | AltCast::FreeExile
-                | AltCast::PayLife
-                | AltCast::PayEnergy
-                | AltCast::PayOne
-                | AltCast::DiscardCost
-                | AltCast::Airbend
-                | AltCast::Waterbend
-                | AltCast::Granted
-        ) && !self.x_in_additional_cost(spell)
+        if self.objects[spell].alt.x_is_zero()
+            && !self.x_in_additional_cost(spell)
             && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
         {
             return vec![Choice::X(0)];
