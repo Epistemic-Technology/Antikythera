@@ -215,15 +215,22 @@ been there to test another card.
 | Limited Edition Alpha | LEA | 1993-08 | 247 of 290 | 85.2% |
 <!-- end generated -->
 
-## Using the engine
+## Installing
 
-Rust 1.88 or later. From the repository root, build the tools and add them
-to your shell's path:
+[Installing Antikythera](docs/install.md) covers the release downloads
+(Linux, macOS and Windows), the Python wheels, and connecting an MCP
+client. There is no release yet, so for now build from source. From the
+repository root, with [rustup](https://rustup.rs) installed:
 
 ```
 cargo build --release --workspace
 export PATH="$PWD/target/release:$PATH"
 ```
+
+[What 1.0 keeps stable](docs/stability.md) says which interfaces you can
+build on.
+
+## Using the engine
 
 **Command line.** Simulate, play, and inspect:
 
