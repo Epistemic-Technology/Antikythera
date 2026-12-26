@@ -1455,7 +1455,7 @@ impl GameState {
             let own_ends = if self.active_player == you { 2 } else { 1 };
             let e = self.exile_casts.get_or_insert_with(Box::default);
             e.playable.push(crate::state::PlayableExile {
-                one_of: false,
+                one_of: None,
                 two: false,
                 card,
                 player: you,

@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/khm/ValkiGodOfLiesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ValkiGodOfLiesTest.testBecomeCopyOfExiledCreatureCard" {
+  # from cards/single/khm/ValkiGodOfLiesTest.java
+  hand A: "Valki, God of Lies"
+  battlefield A: 3 "Swamp"
+  hand B: "Kraken Hatchling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Valki, God of Lies" any_cost targeting auto
+  answer A: "Kraken Hatchling"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Valki, God of Lies" targeting auto
+  answer A: x 1
+  answer A: "Kraken Hatchling"
+  run_through turn 1 begin_combat
+  assert exile B contains 1 "Kraken Hatchling"
+  assert pt any A "Kraken Hatchling" 0 4
+  assert battlefield A count 4
+}

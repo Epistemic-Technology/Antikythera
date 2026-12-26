@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use slotmap::SlotMap;
 use thiserror::Error;
 
-use crate::card::{CardPool, CardRef, Keyword, SacCost, TargetSpec};
+use crate::card::{CardPool, CardRef, Keyword, Layout, SacCost, TargetSpec};
 use crate::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
@@ -279,6 +279,22 @@ impl Engine {
                 if let Some(d) = state.pool.get(placed).doors.as_deref() {
                     let root = d.root;
                     state.objects[id].card = root;
+                }
+                // A back face set up by its own name is that card, transformed:
+                // its front face again in any other zone (CR 712.8a). Back
+                // faces are registered just before their card.
+                let d = state.pool.get(placed);
+                let front = match d.faces[..] {
+                    [front]
+                        if placed.0 < front.0
+                            && matches!(d.layout, Layout::Transform | Layout::ModalDfc) =>
+                    {
+                        Some(front)
+                    }
+                    _ => None,
+                };
+                if let Some(front) = front {
+                    state.objects[id].card = front;
                 }
                 let printed_loyalty = {
                     let d = state.pool.get(placed);
@@ -801,6 +817,8 @@ impl GameState {
             graveyard_static_cards: 0,
             exile_works_cards: 0,
             dredge_cards: 0,
+            grave_order_cards: 0,
+            graved: Vec::new(),
             cycling_now: None,
             pick_cost_cards: 0,
             attack_cost_cards: 0,
@@ -1386,6 +1404,14 @@ impl GameState {
                         {
                             e.effect_riders.retain(|r| r.1 != card);
                         }
+                        continue;
+                    }
+                    if let Some(e) = self.exile_casts.as_mut()
+                        && !e.then_graveyard.is_empty()
+                    {
+                        let mut rest = std::mem::take(&mut e.then_graveyard);
+                        rest.retain(|c| self.is_in(*c, Zone::Library));
+                        self.move_all(rest, Zone::Graveyard);
                         continue;
                     }
                     if self.sba_loop() {

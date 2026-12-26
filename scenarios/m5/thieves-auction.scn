@@ -1,0 +1,47 @@
+# Thieves' Auction: "Exile all nontoken permanents. Starting with you, each
+# player chooses one of the exiled cards and puts it onto the battlefield
+# tapped under their control."
+
+# Ruling: "If there is nothing it can legally enchant, it remains exiled, and
+# it can still be chosen by you or another player later in the auction."
+scenario "Thieves' Auction: an Aura can be picked once it has something to enchant" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Pacifism" on "Grizzly Bears"
+  hand A: "Thieves' Auction"
+  turn 1 A: cast "Thieves' Auction"
+  illegal turn 1 A: choose "Pacifism"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 A: choose "Pacifism"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Pacifism"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Thieves' Auction: on the opponent's turn the caster still picks first" {
+  battlefield A: 7 "Mountain", "Vedalken Orrery"
+  battlefield B: "Serra Angel"
+  hand A: "Thieves' Auction"
+  start turn 1 B
+  turn 1 upkeep A: cast "Thieves' Auction"
+  turn 1 upkeep A: choose "Serra Angel"
+  turn 1 upkeep B: choose "Vedalken Orrery"
+  run_to turn 1 draw
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Vedalken Orrery"
+  assert battlefield A count 5
+  assert battlefield B count 4
+}
+
+# A back face exiled is a card with its front face's name, and returns with
+# that face up (CR 712.8a, 712.14).
+scenario "Thieves' Auction: a transformed permanent returns with its front face up" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Insectile Aberration"
+  hand A: "Thieves' Auction"
+  turn 1 A: cast "Thieves' Auction"
+  turn 1 A: choose "Delver of Secrets"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Delver of Secrets"
+  assert battlefield B lacks "Insectile Aberration"
+}

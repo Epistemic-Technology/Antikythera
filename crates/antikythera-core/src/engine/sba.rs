@@ -253,6 +253,9 @@ impl GameState {
             if !self.bottomed.is_empty() {
                 self.order_bottomed();
             }
+            if !self.graved.is_empty() {
+                self.order_graved();
+            }
             // CR 704.3: each pass's actions happen at once, one event.
             self.batch_from = self.next_timestamp;
             self.batch_kind = 0;
