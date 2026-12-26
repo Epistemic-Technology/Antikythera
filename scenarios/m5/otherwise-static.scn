@@ -84,14 +84,25 @@ scenario "otherwise: a Detective you control gets +2/+2" {
 }
 
 scenario "otherwise: another creature is 1/1 and can't block Detectives" {
-  battlefield A: "Basilica Stalker"
+  # The Consultant has no evasion: only Burden of Proof stops the block.
+  battlefield A: "Seasoned Consultant"
   battlefield B: "Hill Giant", "Burden of Proof" on "Hill Giant"
-  turn 1 A: attack "Basilica Stalker"
-  illegal turn 1 B: block "Basilica Stalker" with "Hill Giant"
+  turn 1 A: attack "Seasoned Consultant"
+  illegal turn 1 B: block "Seasoned Consultant" with "Hill Giant"
   run_to turn 1 end
   assert power "Hill Giant" 1
   assert toughness "Hill Giant" 1
-  assert life B 17
+  assert life B 19
+}
+
+scenario "otherwise: another creature with Burden of Proof can block a creature that is no Detective" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Hill Giant", "Burden of Proof" on "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 end
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
 }
 
 scenario "otherwise: a Human gets +2/+2, anything else can't attack" {
