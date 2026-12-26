@@ -55,6 +55,7 @@ impl GameState {
                 // library, as many as there are are milled, and that isn't
                 // doing it (CR 603.12, 701.17b; Wick's Patrol's ruling).
                 if n == 0 || self.player(p).library.len() < n as usize {
+                    ctx.mill_short |= ctx.did;
                     ctx.did = false;
                 }
                 // "Mill a card. You may play that card this turn.":

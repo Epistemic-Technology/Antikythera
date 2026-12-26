@@ -1,0 +1,37 @@
+# "If you can't, create a Treasure token." is about the instruction before it,
+# not a mill of fewer cards than asked (CR 701.17b).
+
+scenario "Temporal Conqueror, short library, a land returned and no Treasure" {
+  # CR 701.17b: mill as many as possible. "Then return a land card from your graveyard to your hand. If you can't,
+  # create a Treasure token.": the land was returned.
+  battlefield A: 3 "Forest"
+  hand A: "Temporal Conqueror"
+  graveyard A: "Island"
+  library A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Temporal Conqueror"
+  run_to turn 1 end
+  assert hand A contains "Island"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Patient Naturalist, short library, a land taken and no Treasure" {
+  battlefield A: 3 "Forest"
+  hand A: "Patient Naturalist"
+  library A: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patient Naturalist"
+  run_to turn 1 end
+  assert hand A contains "Swamp"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Temporal Conqueror: short library and no land card, a Treasure" {
+  battlefield A: 3 "Forest"
+  hand A: "Temporal Conqueror"
+  library A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Temporal Conqueror"
+  run_to turn 1 end
+  assert battlefield A contains "Treasure"
+}

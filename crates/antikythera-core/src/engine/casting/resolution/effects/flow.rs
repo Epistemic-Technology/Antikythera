@@ -385,6 +385,11 @@ impl GameState {
             act == crate::card::ChooseAct::RevealFromHand && up_to && n == u32::MAX as usize;
         // Only some of them: not done, for "if you do".
         let short = !up_to && n != u32::MAX as usize && did < n;
+        // "Mill three cards. Then return a land card ... If you can't, ...":
+        // about the return, not a mill that fell short before it.
+        if std::mem::take(&mut ctx.mill_short) {
+            ctx.did = true;
+        }
         if short || did == 0 && !any_reveal {
             ctx.did = false;
         } else if matches!(
