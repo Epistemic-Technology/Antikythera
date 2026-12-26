@@ -1391,14 +1391,13 @@ impl Characteristics {
     }
 
     /// Whether this object has protection from something with `source`'s
-    /// colors (CR 702.16b–e). `opposing`: the source's controller is an
-    /// opponent of this object's ("protection from creatures your opponents
-    /// control").
+    /// colors (CR 702.16b–e). `opposing`: whether the source's controller is
+    /// an opponent ("protection from creatures your opponents control").
     #[inline]
     pub fn protected_from(
         &self,
         source: &Characteristics,
-        opposing: bool,
+        opposing: ProtectionOpposes,
         pool: &crate::card::CardPool,
         spell: bool,
         source_mana_value: impl FnOnce() -> u32,
@@ -1418,7 +1417,7 @@ impl Characteristics {
                         self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
                         crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
-                            && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
+                            && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing.judge(f))
                             // "protection from mana value 3 or greater"
                             // (Mistmeadow Skulk): the source's, with X as
                             // chosen for a spell on the stack (CR 202.3e),
@@ -1876,6 +1875,38 @@ pub struct CastSeen {
 /// Marks a `GameObject::except` that is a place in
 /// `GameState::except_pairs`, not a definition.
 const EXCEPT_PAIR: u32 = 1 << 31;
+
+/// Whether a source's controller is an opponent, for an object's protection
+/// abilities that name opponents.
+#[derive(Copy, Clone, Debug)]
+pub struct ProtectionOpposes {
+    /// "from creatures your opponents control", a quality of the source: an
+    /// opponent of the object's controller now (Crypsis's ruling).
+    pub now: bool,
+    /// "from each of your opponents", the players themselves: given by a
+    /// resolved spell or ability, they are fixed as it resolves (Cliffside
+    /// Rescuer's ruling).
+    pub players: bool,
+}
+
+impl ProtectionOpposes {
+    /// The same for either wording.
+    pub fn all(opposes: bool) -> Self {
+        ProtectionOpposes {
+            now: opposes,
+            players: opposes,
+        }
+    }
+
+    /// The one for the protection from `f`.
+    fn judge(self, f: &crate::card::ObjFilter) -> bool {
+        if f.names_players() {
+            self.players
+        } else {
+            self.now
+        }
+    }
+}
 
 /// A copy effect that ends (`GameState::temp_copies`).
 /// A resolved "<permanents> target player controls don't untap during
@@ -2657,8 +2688,10 @@ pub struct GameState {
     /// An Aura, Equipment or Fortification on the battlefield and the
     /// timestamp it got when it last became attached (CR 613.7e): its
     /// effects apply by that one. Likewise a Room and the time a half with
-    /// static abilities was unlocked (`unlock`). Its own timestamp stays the time it
-    /// entered ("entered this turn"). Kept off `GameObject`.
+    /// static abilities was unlocked (`unlock`), and a permanent that turned
+    /// face up or face down or transformed and the time it did (CR 613.7f-g).
+    /// Its own timestamp stays the time it entered ("entered this turn").
+    /// Kept off `GameObject`.
     pub attached_at: Vec<(ObjId, Timestamp)>,
     /// An ability on the stack and the second object of the event that
     /// triggered it (`PendingTrigger::trigger_other`); kept off
@@ -3672,6 +3705,17 @@ pub struct GameState {
     /// rule (CR 704.5k), until state-based actions are checked. Kept only
     /// with a world card in the game (`CardPool::worlds`).
     pub worlds_at_once: Vec<ObjId>,
+    /// The permanents that had the supertype world at the last check of
+    /// state-based actions, each with the time it got it (CR 704.5k). Kept
+    /// as `worlds_at_once` is.
+    pub world_since: Vec<(ObjId, Timestamp)>,
+    /// `next_timestamp` as of that check: what entered since has a later
+    /// timestamp.
+    pub worlds_judged: Timestamp,
+    /// The permanents that have left the battlefield in the event now being
+    /// carried out, for what lasts "until this leaves the battlefield"
+    /// (`Engine::end_untils`). Empty between events.
+    pub left_until: Vec<ObjId>,
     /// Set while each player does one thing (Show and Tell): the players
     /// act at once (CR 101.4), so the instructions inside go on
     /// holding what the others put onto the battlefield.
@@ -4560,6 +4604,9 @@ impl GameState {
             return;
         }
         let events = std::mem::take(held);
+        if events.len() > 1 && self.pool.timestamps_matter {
+            self.order_entered(&events);
+        }
         self.settle_entering_control(&events);
         if events.len() > 1 {
             self.entered_at_once = events
@@ -5552,15 +5599,29 @@ impl GameState {
     }
 
     /// `abilities_lost`, for an ability kept off
-    /// `Characteristics::abilities` (disguise): asked of the layers, for a
-    /// permanent may have lost all it shows there and gained the same again.
-    #[cold]
-    #[inline(never)]
+    /// `Characteristics::abilities` (disguise, ascend, daybound): noted by
+    /// the layers, for a permanent may have lost all it shows there and
+    /// gained the same again.
     pub(crate) fn printed_abilities_lost(&self, id: ObjId) -> bool {
         self.objects
             .get(id)
             .is_some_and(|o| o.zone == Zone::Battlefield)
-            && crate::layers::loses_printed_abilities(self, id)
+            && self
+                .characteristics(id)
+                .is_some_and(|c| c.supertypes.printed_lost())
+    }
+
+    /// The `Marks` of the permanent `id` as it is now: those of its
+    /// definition (and a merged permanent's other cards), none once it has lost its abilities (CR 613.1f:
+    /// Humility; CR 305.7: Blood Moon). Cheap where there are none.
+    pub(crate) fn marks_in_force(&self, id: ObjId) -> crate::card::Marks {
+        let none = crate::card::Marks::NONE;
+        let m = self.objects.get(id).map_or(none, |o| self.marks_of(o));
+        if m.is_empty() || self.printed_abilities_lost(id) {
+            none
+        } else {
+            m
+        }
     }
 
     /// The abilities of the permanent (or emblem) `id` by its definition,
@@ -7404,7 +7465,9 @@ impl GameState {
                 // With a card that chooses as it enters ("As this land
                 // enters, choose a color", CR 614.12) in the game, so may
                 // anything that puts a permanent onto the battlefield.
-                let choosers = self.enters_choice_cards > 0;
+                // Nor is what enters at once, which may have static
+                // abilities whose order is asked (CR 613.7m).
+                let choosers = self.enters_choice_cards > 0 || self.pool.timestamps_matter;
                 // The same goes for a legend anywhere in the game: two of a
                 // name can enter together (Slimefoot and Squee returning
                 // another), so none need be on the battlefield yet.
@@ -7599,7 +7662,8 @@ impl GameState {
     /// as they go to a library or graveyard (CR 730.3); counters given to
     /// a player with two replacements of them (Vorinclex and Winding
     /// Constrictor) ask their order; Lich's Mirror replacing a loss as a
-    /// creature its player owns dies in the same check asks which happens.
+    /// creature its player owns dies in the same check asks which happens,
+    /// and so does Exquisite Archangel dying in it.
     fn rare_mid_choices(&self) -> bool {
         !self.merged.is_empty()
             // The order of its two cards (CR 712.21a).
@@ -7608,10 +7672,14 @@ impl GameState {
                 && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
                     || self.replacement_sources >= 2)
                 && (self.player_counter_mods_in_play() || self.asking_replacement_in_play()))
-            || (self.pool.loss_shufflers
+            || (self.pool.loss_replacers
                 && self.player_static_sources > 0
                 && self.player_static_in_play(|k| {
-                    k == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                    matches!(
+                        k,
+                        crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                            | crate::card::PlayerStaticKind::ExileInsteadOfLosing
+                    )
                 }))
     }
 
@@ -9734,30 +9802,34 @@ impl GameState {
         })
     }
 
-    /// Whether what `by` controls is an opponent's for the protection of the
-    /// permanent `id`, with characteristics `c` ("protection from each of
-    /// your opponents", `Characteristics::protected_from`). Given by a
-    /// resolved spell or ability, the players are the opponents of its
-    /// controller, whoever controls the permanent now (Cliffside Rescuer's
-    /// ruling).
+    /// Whose opponent `by` is for the protection of the permanent `id`, with
+    /// characteristics `c` (`Characteristics::protected_from`).
     #[inline]
-    pub(crate) fn protection_opposes(&self, c: &Characteristics, id: ObjId, by: PlayerId) -> bool {
-        let now = self.objects[id].controller != by;
-        if c.has(Keyword::ProtectionFromFilter) && !self.effects.is_empty() {
-            self.given_protection_opposes(id, by).unwrap_or(now)
-        } else {
-            now
+    pub(crate) fn protection_opposes(
+        &self,
+        c: &Characteristics,
+        id: ObjId,
+        by: PlayerId,
+    ) -> ProtectionOpposes {
+        let mut o = ProtectionOpposes::all(self.objects[id].controller != by);
+        if c.has(Keyword::ProtectionFromFilter)
+            && !self.effects.is_empty()
+            && let Some(given) = self.given_protection_opposes(id, by)
+        {
+            o.players = given;
         }
+        o
     }
 
-    /// `protection_opposes` by the effects that gave `id` a protection from
-    /// what some players control; `None` without one.
+    /// Whether `by` is one of the players the resolved spells and abilities
+    /// that gave `id` "protection from each of your opponents" named: the
+    /// opponents of their controllers. `None` if none did.
     #[cold]
     fn given_protection_opposes(&self, id: ObjId, by: PlayerId) -> Option<bool> {
         let gives = |m: &crate::card::Modification| {
             matches!(m, crate::card::Modification::AddAbility(a)
                 if matches!(self.pool.ability(*a),
-                    crate::card::AbilityDef::Protection(f) if f.who.is_some()))
+                    crate::card::AbilityDef::Protection(f) if f.names_players()))
         };
         self.effects
             .iter()
@@ -10008,13 +10080,18 @@ impl GameState {
         let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
             return true;
         };
-        matches!(
-            spec,
-            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent
-        ) || self
-            .battlefield
-            .iter()
-            .any(|h| self.could_enchant(card, spec, *h, p))
+        match spec {
+            crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent => {
+                self.players_in_game().any(|q| {
+                    (spec == crate::card::TargetSpec::Player || q != p)
+                        && !self.player_shielded_from_aura(q, card, p)
+                })
+            }
+            _ => self
+                .battlefield
+                .iter()
+                .any(|h| self.could_enchant(card, spec, *h, p)),
+        }
     }
 
     /// Whether the Aura card `card` (in any zone) could enchant the
@@ -10065,9 +10142,13 @@ impl GameState {
             spec,
             TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
         ) || last.object.controller == p)
-            && !was.protected_from(&a, last.object.controller != p, &self.pool, false, || {
-                self.mana_value(o)
-            })
+            && !was.protected_from(
+                &a,
+                ProtectionOpposes::all(last.object.controller != p),
+                &self.pool,
+                false,
+                || self.mana_value(o),
+            )
     }
 
     /// Whether `o` is a suspended card (CR 702.62b): in exile, with
@@ -13289,7 +13370,8 @@ impl GameState {
     }
 
     /// The timestamp the effects of `id`'s static abilities have (CR
-    /// 613.7e): the time it entered, or the time it last became attached.
+    /// 613.7d-g): the time it entered, or the time it last became attached,
+    /// turned face up or face down, or transformed.
     #[inline]
     pub fn effect_timestamp(&self, id: ObjId) -> Timestamp {
         let own = self.objects[id].timestamp;

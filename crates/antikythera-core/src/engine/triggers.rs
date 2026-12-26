@@ -182,7 +182,7 @@ impl GameState {
                 } else {
                     None
                 };
-                let (mut copies, limit) = (chapter_copies(&t.trigger, event), t.limit);
+                let (mut copies, limit) = (self.trigger_copies(&t.trigger, event), t.limit);
                 // A source of "triggers an additional time" leaving in the
                 // same event still counts (CR 603.10a, `extra_triggers`).
                 // An ability working in a graveyard or exile isn't a
@@ -3461,7 +3461,7 @@ impl GameState {
                     before,
                     ..
                 },
-            ) => (*obj == w.source && chapters_crossed(*mask, *before, *n) != 0)
+            ) => (*obj == w.source && self.chapters_reached(*obj, *mask, *before, *n) != 0)
                 .then_some((Some(*obj), Some(w.controller))),
             // "Whenever a face-down permanent you control is turned face up"
             // (CR 708.8): it was face down until now; the rest of the filter
@@ -6446,14 +6446,42 @@ impl GameState {
     }
 }
 
-/// How many times a triggered ability triggers on `event`: once, but a
-/// chapter ability once for each chapter number its lore counters reach
-/// (CR 714.2c).
+impl GameState {
+    /// The chapter numbers in `mask` that `n` lore counters put on `saga`,
+    /// with `before` of them, make trigger (`chapters_crossed`). The turn a
+    /// Saga with read ahead entered, only the one that is exactly its
+    /// number of lore counters (CR 702.155a).
+    fn chapters_reached(&self, saga: ObjId, mask: u16, before: u32, n: u32) -> u16 {
+        let ahead = n > 1
+            && self
+                .objects
+                .get(saga)
+                .is_some_and(|o| self.pool.get(o.def).read_ahead)
+            && self.entered_this_turn.iter().any(|(_, id)| *id == saga);
+        if ahead {
+            chapters_crossed(mask, before.saturating_add(n) - 1, 1)
+        } else {
+            chapters_crossed(mask, before, n)
+        }
+    }
+
+    /// How many times a triggered ability triggers on `event`: a chapter
+    /// ability once for each chapter number its lore counters reach (CR
+    /// 714.2c), any other as `chapter_copies` says.
+    fn trigger_copies(&self, trigger: &TriggerSpec, event: &Event) -> usize {
+        match (trigger, event) {
+            (TriggerSpec::Chapter(mask), Event::CountersAdded { obj, n, before, .. }) => {
+                self.chapters_reached(*obj, *mask, *before, *n).count_ones() as usize
+            }
+            _ => chapter_copies(trigger, event),
+        }
+    }
+}
+
+/// How many times a triggered ability other than a chapter ability triggers
+/// on `event`: once, or once for each counter.
 fn chapter_copies(trigger: &TriggerSpec, event: &Event) -> usize {
     match (trigger, event) {
-        (TriggerSpec::Chapter(mask), Event::CountersAdded { n, before, .. }) => {
-            chapters_crossed(*mask, *before, *n).count_ones() as usize
-        }
         (
             TriggerSpec::CountersRemoved {
                 one_or_more: false, ..

@@ -9,7 +9,9 @@ use antikythera_core::card::CardPool;
 use antikythera_core::card::{
     AbilityDef, AbilityId, CardRef, CardType, CounterKind, Keyword, Supertype,
 };
-use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
+use antikythera_core::decision::{
+    Choice, ChoiceId, Decision, DecisionKind, GRANTED_PROTOTYPED, StepResult,
+};
 use antikythera_core::engine::{Engine, PlayerSetup, Setup, SetupPermanent};
 use antikythera_core::event::Event;
 use antikythera_core::ids::{ObjId, PlayerId};
@@ -3915,6 +3917,17 @@ impl Runner {
             else {
                 unreachable!()
             };
+            // `alternative granted`: not the card's own alternative cost.
+            let option = match (&a.action, option) {
+                (
+                    Action::Cast {
+                        granted: Some(face),
+                        ..
+                    },
+                    Choice::CastAlt(card),
+                ) => Choice::CastFaceAlt { card, face: *face },
+                (_, option) => option,
+            };
             // `any_cost`: not castable the way written, so whichever way
             // the card is offered.
             let any_cost = matches!(&a.action, Action::Cast { any_cost: true, .. });
@@ -3944,6 +3957,10 @@ impl Runner {
                                     | Choice::CastOffered { card: x, .. }
                                     | Choice::CastImpending(x)
                                     | Choice::CastAlt(x)
+                                    | Choice::CastFaceAlt {
+                                        card: x,
+                                        face: GRANTED_PROTOTYPED..,
+                                    }
                                     | Choice::CastFace { card: x, .. } if *x == id
                             )
                         })

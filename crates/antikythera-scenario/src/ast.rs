@@ -239,6 +239,10 @@ pub enum Action {
         webslung: bool,
         /// `impending`: cast for the impending cost (CR 702.176a).
         impending: bool,
+        /// `alternative granted`, `prototyped granted`: for the alternative
+        /// cost a permanent gives a card that has one of its own, or
+        /// prototype: the "face" of `Choice::CastFaceAlt`.
+        granted: Option<u8>,
         /// `alternative`: cast for the alternative cost the card's text
         /// offers (CR 118.9, "rather than pay this spell's mana cost").
         alternative: bool,

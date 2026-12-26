@@ -367,9 +367,7 @@ impl GameState {
                 let new = self.put_onto_battlefield(c, me);
                 self.aura_hosted = false;
                 if self.is_in(new, Zone::Battlefield) {
-                    self.objects[new].targets.clear();
-                    self.objects[new].targets.push(Target::Player(q));
-                    self.cbump();
+                    self.enchant_as_entered(new, Some(Target::Player(q)));
                 }
             }
         }
@@ -482,7 +480,7 @@ impl GameState {
         if !self.is_in(new, Zone::Battlefield) {
             return None;
         }
-        self.enters_attached(new, host);
+        self.enchant_as_entered(new, Some(Target::Object(host)));
         Some(new)
     }
 

@@ -952,26 +952,21 @@ impl GameState {
         whats: &[Recipient],
         until: bool,
     ) {
-        // CR 610.3a: "until this leaves the battlefield" after it
+        // CR 610.3b: "until this leaves the battlefield" after it
         // already has: nothing is exiled.
-        if until
-            && !self
-                .objects
-                .get(ctx.source)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-        {
+        if until && !self.not_left(ctx.source) {
             return;
         }
         // CR 610.3: they are exiled at once. When the source is one of
         // them (Aligned Hedron Network as a 5/5 creature) it has left only
-        // once all are exiled, and all return then: what it exiles is kept
-        // aside as it moves (`return_exiled_until`).
+        // once all are exiled, and all return then (`end_untils`), itself
+        // too when it is the only one.
         let mut ts: SmallVec<[Target; 2]> = SmallVec::new();
         for &what in whats {
             ts.extend(self.recipients(ctx, what));
         }
-        let mut aside: Vec<crate::state::LinkedExile> = Vec::new();
-        let together = self.begin_together(ts.len());
+        let itself = until && ts.contains(&Target::Object(ctx.source));
+        let together = self.begin_together(if itself { 2 } else { ts.len() });
         for t in ts {
             // A permanent, or (not "until") a card in a graveyard:
             // "Exile target creature card from your graveyard",
@@ -990,14 +985,7 @@ impl GameState {
                 _ => None,
             };
             if let Some(id) = on_battlefield(self, t).or(card) {
-                if until && id == ctx.source {
-                    aside = std::mem::take(&mut self.linked_exiles);
-                }
                 let new = self.move_object(id, Zone::Exile, true);
-                if !aside.is_empty() {
-                    aside.append(&mut self.linked_exiles);
-                    self.linked_exiles = std::mem::take(&mut aside);
-                }
                 ctx.created = Some(new);
                 if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                     self.link_exile(ctx.source, new, until);
@@ -1008,9 +996,6 @@ impl GameState {
             }
         }
         self.end_together(together);
-        if until && !self.objects.contains_key(ctx.source) {
-            self.return_exiled_until(ctx.source);
-        }
     }
 
     /// `Effect::ReturnToBattlefield`.
@@ -1213,20 +1198,13 @@ impl GameState {
                     ..crate::engine::replace::Enter::default()
                 },
             );
-            if let Some(h) = host {
-                self.enters_attached(new, h);
-            }
-            if let Some(p) = host_player
-                && self
-                    .objects
+            let player = host_player.filter(|_| {
+                self.objects
                     .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.pool.get(self.objects[new].def).enchant() == Some(TargetSpec::Player)
-            {
-                self.objects[new].targets.clear();
-                self.objects[new].targets.push(Target::Player(p));
-                self.cbump();
-            }
+                    .is_some_and(|o| self.pool.get(o.def).enchant() == Some(TargetSpec::Player))
+            });
+            let host = host.map(Target::Object);
+            self.enchant_as_entered(new, host.or(player.map(Target::Player)));
             ctx.created = Some(new);
             // One that can't enter stays where it is (CR 303.4g, 614.17),
             // and one another effect sends elsewhere isn't returned
@@ -1641,7 +1619,7 @@ impl GameState {
         // enchant; with none, it stays in the graveyard. Every
         // choice is made before any card moves (they enter at
         // once; Retether: not judged with the returning Auras).
-        let mut puts: Vec<(ObjId, PlayerId, Option<ObjId>)> = Vec::new();
+        let mut puts: Vec<(ObjId, PlayerId, Option<Target>)> = Vec::new();
         for id in cards {
             // "under your control" from every graveyard.
             let owner = if *all_graveyards {
@@ -1665,9 +1643,7 @@ impl GameState {
                     ..crate::engine::replace::Enter::default()
                 },
             );
-            if let Some(h) = host {
-                self.enters_attached(new, h);
-            }
+            self.enchant_as_entered(new, host);
             ctx.created = Some(new);
             entered.push(new);
         }

@@ -1,0 +1,15 @@
+# CR 702.1c, 122.1b: "each appropriate variant" of a keyword, hexproof from black among them.
+
+scenario "Indominus Rex: a hexproof from black counter for Knight of Grace" {
+  skip "known issue: Indominus Rex, Alpha takes no hexproof from [quality] counter"
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "Indominus Rex, Alpha", "Knight of Grace"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: cast "Indominus Rex, Alpha"
+  turn 1 A: choose "Knight of Grace"
+  illegal turn 1 begin_combat B: cast "Murder" targeting "Indominus Rex, Alpha"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert has "Indominus Rex, Alpha" first_strike
+}

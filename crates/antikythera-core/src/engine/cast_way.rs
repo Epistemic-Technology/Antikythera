@@ -4,7 +4,7 @@
 //! face it is cast as).
 
 use crate::card::{CardRef, GraveRider, Layout};
-use crate::decision::Choice;
+use crate::decision::{Choice, GRANTED_PROTOTYPED, GRANTED_WHOLE};
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, Flow, GameState, Zone};
 
@@ -171,6 +171,14 @@ impl GameState {
                 }
                 CastWay::new(card, AltCast::AltCost).face(def.prototype_face.or(def.cleave_face))
             }
+            Choice::CastFaceAlt {
+                card,
+                face: GRANTED_WHOLE,
+            } => CastWay::new(card, AltCast::Granted),
+            Choice::CastFaceAlt {
+                card,
+                face: GRANTED_PROTOTYPED,
+            } => CastWay::new(card, AltCast::Granted).face(def_of(card).prototype_face),
             Choice::CastFaceAlt { card, face } => {
                 let main = def_of(card);
                 CastWay {
@@ -622,6 +630,10 @@ impl GameState {
             | Choice::CastFaceDown(_)
             | Choice::CastOffered { .. }
             | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
+            Choice::CastFaceAlt {
+                face: GRANTED_WHOLE | GRANTED_PROTOTYPED,
+                ..
+            } => self.alternative_permission(player, way.card, way.face),
             Choice::CastAlt(_)
                 if way.alt == AltCast::Granted
                     || (way.alt == AltCast::AltCost && !card_def.blitz_graveyard) =>

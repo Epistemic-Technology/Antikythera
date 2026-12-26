@@ -2422,7 +2422,10 @@ impl Compiler<'_> {
                             .copied()
                             .filter(|t| *t != antikythera_core::card::CardType::Creature),
                     ))],
-                    condition: Some(attached),
+                    // CR 702.151b: "until it becomes unattached",
+                    // whatever the permanent it is attached to is, or is
+                    // only by a later effect of this layer (Mutavault).
+                    condition: Some(StaticCondition::AttachedIs(ObjFilter::default())),
                 }));
                 b = b.reconfigure();
                 continue;

@@ -2251,6 +2251,7 @@ impl GameState {
                                     .objects
                                     .get(*obj)
                                     .is_some_and(|o| self.enters_with_own_counters_of(o.def, *k))
+                                    && !self.own_counters_lost(*obj, *ctl)
                         }
                         None => {
                             enter.slots().flatten().any(|(_, n)| n > 0)
@@ -2258,6 +2259,7 @@ impl GameState {
                                     .objects
                                     .get(*obj)
                                     .is_some_and(|o| self.enters_with_own_counters(o.def))
+                                    && !self.own_counters_lost(*obj, *ctl)
                         }
                     } && Self::covers_putter(
                         &r.replaces,
@@ -2400,7 +2402,7 @@ impl GameState {
                         .any(|(k, n)| k == CounterKind::PlusOnePlusOne && n > 0)
                         || self.objects.get(*obj).is_some_and(|o| {
                             self.enters_with_own_counters_of(o.def, CounterKind::PlusOnePlusOne)
-                        }))
+                        }) && !self.own_counters_lost(*obj, *ctl))
                         && Self::covers_putter(
                             &r.replaces,
                             controller,
@@ -5437,59 +5439,31 @@ impl GameState {
         self.lose_instead_sparing(p, &[])
     }
 
-    /// The `ShuffleInsteadOfLosing` (Lich's Mirror) replacement of `p`'s
-    /// loss, if one would apply: its source.
-    pub(super) fn loss_shuffler(&self, p: PlayerId) -> Option<ObjId> {
-        if self.player_static_sources == 0 || !self.pool.loss_shufflers {
+    /// The replacement of `p`'s loss that would apply (the first), if any:
+    /// its source and kind.
+    pub(super) fn loss_replacer(
+        &self,
+        p: PlayerId,
+    ) -> Option<(ObjId, crate::card::PlayerStaticKind)> {
+        use crate::card::PlayerStaticKind as K;
+        if self.player_static_sources == 0 {
             return None;
         }
-        let mut first = None;
-        for (who, kind, src) in self.player_statics_of() {
-            if who != p
-                || !self
-                    .objects
-                    .get(src)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-            {
-                continue;
-            }
-            match kind {
-                // `lose_instead` takes the first that applies.
-                crate::card::PlayerStaticKind::ExileInsteadOfLosing if first.is_none() => {
-                    return None;
-                }
-                crate::card::PlayerStaticKind::ShuffleInsteadOfLosing if first.is_none() => {
-                    first = Some(src);
-                }
-                _ => {}
-            }
-        }
-        first
+        self.player_statics_of()
+            .find(|(who, kind, src)| {
+                *who == p
+                    && matches!(kind, K::ExileInsteadOfLosing | K::ShuffleInsteadOfLosing)
+                    && self.is_in(*src, Zone::Battlefield)
+            })
+            .map(|(_, kind, src)| (src, kind))
     }
 
     /// `lose_instead`, leaving the permanents in `spared` where they are
     /// (they are put into the graveyard by the same check of state-based
-    /// actions instead, the choice Lich's Mirror's ruling gives).
+    /// actions instead, the choice the rulings of Lich's Mirror and
+    /// Exquisite Archangel give).
     pub(super) fn lose_instead_sparing(&mut self, p: PlayerId, spared: &[ObjId]) -> bool {
-        if self.player_static_sources == 0 {
-            return false;
-        }
-        let Some((src, kind)) = self
-            .player_statics_of()
-            .find(|(who, kind, src)| {
-                *who == p
-                    && matches!(
-                        kind,
-                        crate::card::PlayerStaticKind::ExileInsteadOfLosing
-                            | crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
-                    )
-                    && self
-                        .objects
-                        .get(*src)
-                        .is_some_and(|o| o.zone == Zone::Battlefield)
-            })
-            .map(|(_, kind, src)| (src, kind))
-        else {
+        let Some((src, kind)) = self.loss_replacer(p) else {
             return false;
         };
         let goal = if kind == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing {
@@ -5518,7 +5492,9 @@ impl GameState {
             self.draw_n(p, 7);
             20
         } else {
-            self.move_object(src, Zone::Exile, true);
+            if !spared.contains(&src) {
+                self.move_object(src, Zone::Exile, true);
+            }
             self.starting_life
         };
         let life = self.player(p).life;
@@ -5780,7 +5756,9 @@ impl GameState {
             .as_ref()
             .is_some_and(|w| w.entering_as.contains(&obj));
         if self.type_static_sources == 0 && !self.flags_of(o).has_type_statics() && !as_said {
-            let mut c = self.printed(o.def);
+            // (With a token copy's exceptions: "except it's an artifact in
+            // addition to its other types", CR 707.9b.)
+            let mut c = self.printed_with_except(o.def, o.except, o.sized);
             self.add_zone_types_for(controller, &mut c);
             return c;
         }

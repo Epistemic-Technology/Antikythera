@@ -954,6 +954,7 @@ scenario "R40 202.3c Birthing Pod: a sacrificed Chittering Host is mana value 7 
   library A: "Griselbrand", "Memnite", "Baneslayer Angel"
   start turn 1 A precombat_main
   turn 1 postcombat_main A: activate "Birthing Pod"
+  turn 1 postcombat_main A: choose "Graf Rats"
   turn 1 postcombat_main A: choose "Griselbrand"
   run_to turn 1 end
   assert battlefield A contains "Griselbrand"
