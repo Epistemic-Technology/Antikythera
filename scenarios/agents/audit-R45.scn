@@ -1124,7 +1124,8 @@ scenario "R45 301.7a One with the Stars on a crewed Vehicle: an enchantment with
   # The later effect makes it an artifact creature, with the power and toughness its card has.
   turn 3 A: check is "Smuggler's Copter" creature
   turn 3 A: check pt "Smuggler's Copter" 3 3
-  turn 3 A: check is not "Smuggler's Copter" vehicle
+  # An artifact again, it has its artifact type back (CR 205.1a removes it only while the card type is gone).
+  turn 3 A: check is "Smuggler's Copter" vehicle
   run_to turn 3 end
 }
 
