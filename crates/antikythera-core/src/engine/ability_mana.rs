@@ -980,7 +980,7 @@ impl GameState {
         &mut self,
         tapped: ObjId,
         restricted_base: usize,
-        restriction: Option<Box<crate::card::ManaRestriction>>,
+        restriction: Option<&crate::card::ManaRestriction>,
     ) {
         let Some(p) = self.objects.get(tapped).map(|o| o.controller) else {
             return;
@@ -1014,7 +1014,7 @@ impl GameState {
                 .map(|c| (Mana::Colored(c), plain.colored[c as usize]))
                 .chain(std::iter::once((Mana::Colorless, plain.colorless)));
             for (mana, n) in kinds {
-                let Some(r) = &restriction else {
+                let Some(r) = restriction else {
                     self.player_mut(p).mana_pool.add_n(mana, more(n));
                     continue;
                 };
@@ -1022,7 +1022,7 @@ impl GameState {
                     self.restricted_pool.push(crate::state::RestrictedMana {
                         player: p,
                         mana,
-                        restriction: r.clone(),
+                        restriction: Box::new(r.clone()),
                         rider: None,
                         turn: false,
                     });

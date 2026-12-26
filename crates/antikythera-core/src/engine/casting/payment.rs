@@ -4856,7 +4856,7 @@ impl GameState {
                 .iter()
                 .find(|(src, _)| *src == id)
                 .and_then(|&(_, mana)| self.restriction_on(id, mana));
-            self.fire_mana_triggers(id, base, held);
+            self.fire_mana_triggers(id, base, held.as_deref());
         }
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });

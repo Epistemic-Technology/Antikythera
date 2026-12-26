@@ -779,6 +779,7 @@ impl ManaRequirement {
     /// with life. Colored mana that a reduction takes off once the halves
     /// are chosen is off them (`less_colored`), the cheapest first then: no
     /// player would choose to pay more.
+    #[allow(clippy::too_many_lines)] // one branching per kind of symbol
     pub fn expansions(&self) -> SmallVec<[(ManaRequirement, u32); 8]> {
         type Way<'a> = &'a dyn Fn(&mut ManaRequirement, &mut u32);
         let mut base = *self;
