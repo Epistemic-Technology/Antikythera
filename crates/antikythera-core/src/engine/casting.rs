@@ -4434,8 +4434,8 @@ impl GameState {
     }
 
     /// Fabricate N (CR 702.123a): N +1/+1 counters on the source if its
-    /// controller wants them and it is still on the battlefield, otherwise
-    /// N Servos.
+    /// controller wants them, it is still on the battlefield, and they can
+    /// be put there (not under Solemnity), otherwise N Servos.
     fn fabricate(&mut self, ctx: &mut EffectCtx, n: u32, token: crate::card::CardRef) {
         let p = ctx.controller;
         let here = self
@@ -4444,6 +4444,7 @@ impl GameState {
             .filter(|o| o.zone == Zone::Battlefield)
             .map(|o| o.def);
         if let Some(def) = here
+            && !self.counters_denied(ctx.source, CounterKind::PlusOnePlusOne)
             && self.choose_mid(
                 p,
                 DecisionKind::YouMay { def },
@@ -6042,12 +6043,7 @@ impl GameState {
         }
         // A changeling has every creature type (CR 702.73a): with enough
         // of them, any type will do, listed or not.
-        let changelings = chars
-            .iter()
-            .filter(|c| {
-                c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES)
-            })
-            .count();
+        let changelings = chars.iter().filter(|c| c.every_creature_type()).count();
         if changelings >= b.n as usize {
             for t in (0..self.pool.subtype_count())
                 .filter_map(|i| u16::try_from(i).ok().map(Subtype))

@@ -1,0 +1,76 @@
+# A copy effect gives new abilities: their limits on use start over.
+
+# Ruling: "If the copied card has an ability that can be activated only once each
+# turn, copying that card a second time will allow you to activate the new
+# instance of that ability."
+scenario "Lazav: copying the same card again gives a new once-each-turn ability" {
+  battlefield A: "Lazav, the Multifarious", 8 "Forest"
+  graveyard A: "Skinshifter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lazav, the Multifarious" x 2 targeting "Skinshifter"
+  turn 1 A: wait
+  turn 1 A: activate "Lazav, the Multifarious" ability 1 mode 1
+  turn 1 A: wait
+  turn 1 A: check pt "Lazav, the Multifarious" 4 4
+  turn 1 A: check cannot_activate "Lazav, the Multifarious" ability 1
+  turn 1 A: activate "Lazav, the Multifarious" ability 2 x 2 targeting "Skinshifter"
+  turn 1 A: wait
+  turn 1 A: activate "Lazav, the Multifarious" ability 1 mode 2
+  run_to turn 1 postcombat_main
+  assert pt "Lazav, the Multifarious" 2 2
+  assert has "Lazav, the Multifarious" flying
+  assert has "Lazav, the Multifarious" trample
+}
+
+# The same for "Activate only once" (exhaust, CR 702.177a).
+scenario "Lazav: copying the same card again gives a new exhaust ability" {
+  battlefield A: "Lazav, the Multifarious", 14 "Island"
+  graveyard A: "Skystreak Engineer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lazav, the Multifarious" x 2 targeting "Skystreak Engineer"
+  turn 1 A: wait
+  turn 1 A: activate "Lazav, the Multifarious" ability 1
+  turn 1 A: wait
+  turn 1 A: check pt "Lazav, the Multifarious" 3 5
+  turn 1 A: check cannot_activate "Lazav, the Multifarious" ability 1
+  turn 1 A: activate "Lazav, the Multifarious" ability 2 x 2 targeting "Skystreak Engineer"
+  turn 1 A: wait
+  turn 1 A: activate "Lazav, the Multifarious" ability 1
+  run_to turn 1 postcombat_main
+  assert pt "Lazav, the Multifarious" 5 7
+}
+
+# ... and for "This ability triggers only once each turn."
+scenario "Lazav: copying the same card again gives a new triggers-once ability" {
+  battlefield A: "Lazav, the Multifarious", 4 "Island"
+  graveyard A: "Sarah Jane Smith"
+  hand A: 3 "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lazav, the Multifarious" x 2 targeting "Sarah Jane Smith"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: activate "Lazav, the Multifarious" x 2 targeting "Sarah Jane Smith"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Clue"
+}
+
+# A copy effect that ends gives back the ability the permanent had, already used.
+scenario "Skystreak Engineer: its exhaust ability is still used after a copy effect ends" {
+  battlefield A: "Skystreak Engineer", "Grizzly Bears", 7 "Island", "Forest"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skystreak Engineer"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Skystreak Engineer"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 postcombat_main A: check battlefield A contains 2 "Grizzly Bears"
+  illegal turn 3 A: activate "Skystreak Engineer"
+  run_to turn 3 postcombat_main
+  assert pt "Skystreak Engineer" 3 5
+  assert has "Skystreak Engineer" flying
+}

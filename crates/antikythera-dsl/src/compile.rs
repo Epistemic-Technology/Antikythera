@@ -14677,8 +14677,11 @@ impl Compiler<'_> {
                             },
                         )))
                     }
+                    // "attacks the player with the most life": judged only
+                    // as it attacks, not again as the ability resolves
+                    // (Preacher of the Schism's ruling).
                     Some(crate::ast::TrigCond::DefenderMostLife) => {
-                        Some(antikythera_core::card::Condition::Static(
+                        Some(antikythera_core::card::Condition::While(
                             self.pool.intern_condition(
                                 antikythera_core::card::StaticCondition::DefenderMostLife,
                             ),

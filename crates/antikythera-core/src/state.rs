@@ -1259,14 +1259,19 @@ impl Characteristics {
         self.keywords.contains(k)
     }
 
+    /// Has every creature type: "~ is every creature type", or changeling
+    /// (CR 702.73a) unless a later effect set its creature types (CR
+    /// 613.7), which leaves it the keyword.
+    pub fn every_creature_type(&self) -> bool {
+        self.subtypes
+            .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
+            || (self.has(Keyword::Changeling) && !self.supertypes.creature_types_set())
+    }
+
     /// Shares a creature type with `other` (CR 205.3m); a changeling has
     /// every creature type (CR 702.73a).
     pub fn shares_creature_type(&self, other: &Characteristics) -> bool {
-        let all = |c: &Characteristics| {
-            c.has(Keyword::Changeling)
-                || c.subtypes
-                    .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
-        };
+        let all = Characteristics::every_creature_type;
         let some = |c: &Characteristics| all(c) || c.subtypes.iter().any(|s| s.is_creature_type());
         if all(self) {
             return some(other);
@@ -1287,11 +1292,7 @@ impl Characteristics {
                 && self
                     .subtypes
                     .contains(&crate::card::Subtype::ALL_NONBASIC_LAND_TYPES))
-            || (s.is_creature_type()
-                && (self.has(Keyword::Changeling)
-                    || self
-                        .subtypes
-                        .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)))
+            || (s.is_creature_type() && self.every_creature_type())
     }
 
     /// Whether this object has protection from something with `source`'s
@@ -3530,6 +3531,14 @@ impl GameState {
         self.next_player(p)
     }
 
+    /// Whether `id`, the `i`th of `attackers_this_turn`, is there earlier
+    /// too: declared as an attacker in an earlier combat of the turn, and
+    /// one creature for "attacked with two or more creatures this turn".
+    #[inline]
+    pub(crate) fn attacked_before(&self, i: usize, id: ObjId) -> bool {
+        self.combats_this_turn > 1 && self.attackers_this_turn[..i].contains(&id)
+    }
+
     /// A battle's protector (CR 310.9): a Siege's is its controller's
     /// opponent (CR 310.12a), another battle's its controller (CR
     /// 310.9a). With two players the choice is forced, and a change of
@@ -3744,6 +3753,10 @@ impl GameState {
             TurnEvent::Attacked | TurnEvent::CombatAttacked => self
                 .attackers_this_turn
                 .iter()
+                .enumerate()
+                // A creature that attacked in two combats counts once.
+                .filter(|(i, id)| !self.attacked_before(*i, **id))
+                .map(|(_, id)| id)
                 // "attacked this combat": declared in the current combat,
                 // still attacking or removed from combat since.
                 .filter(|id| {
@@ -7222,11 +7235,7 @@ impl GameState {
             // CR 702.73a: a changeling (or "all creature types") shares
             // each type; with no other types they share them all.
             CountExpr::SharingCreatureType(_) => {
-                let all = |c: &Characteristics| {
-                    c.has(Keyword::Changeling)
-                        || c.subtypes
-                            .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
-                };
+                let all = Characteristics::every_creature_type;
                 let every = group.iter().filter(|(_, c)| all(c)).count();
                 let mut best = every;
                 let mut seen: SmallVec<[crate::card::Subtype; 16]> = SmallVec::new();
@@ -8977,17 +8986,20 @@ impl GameState {
         you: PlayerId,
         source: Option<ObjId>,
     ) -> bool {
-        // "with a single target", "that targets only a single creature
-        // you control": one target, however many times it was chosen.
         if t.single {
-            let Some(first) = obj.targets.first() else {
+            let mut chosen = obj.targets.iter().filter(|x| !x.is_none());
+            let Some(first) = chosen.next() else {
                 return false;
             };
-            if obj.targets.iter().any(|x| x != first) {
-                return false;
-            }
+            // "with a single target": one target chosen, the same object
+            // chosen twice being two (CR 115.9a).
             if !t.player && !t.you && !t.opponent && t.filter.is_none() {
-                return true;
+                return chosen.next().is_none();
+            }
+            // "that targets only a single creature you control": one
+            // object, however many times it was chosen (CR 115.9c).
+            if chosen.any(|x| x != first) {
+                return false;
             }
         }
         obj.targets.iter().any(|x| match *x {
@@ -9964,21 +9976,9 @@ impl GameState {
                 .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == you);
         }
         // "if you're the defending player": the triggering attacker's
-        // (CR 506.2).
+        // (CR 506.2), also once it has left combat (CR 508.5, 603.4).
         if *cond == crate::card::StaticCondition::YouDefending {
-            return trigger_obj.is_some_and(|t| {
-                self.combat
-                    .as_ref()
-                    .and_then(|c| c.attacker(t))
-                    .is_some_and(|a| match a.attacking {
-                        Target::Player(p) => p == you,
-                        Target::Object(o) => {
-                            self.protector(o)
-                                .or_else(|| self.objects.get(o).map(|x| x.controller))
-                                == Some(you)
-                        }
-                    })
-            });
+            return trigger_obj.and_then(|t| self.attacked_player_of(t)) == Some(you);
         }
         // "if its toughness was less than 1": the triggering object, as it
         // last existed once it has left (CR 603.10a).
@@ -10244,26 +10244,62 @@ impl GameState {
         self.combat
             .as_ref()
             .and_then(|c| c.attacker(source))
-            .and_then(|a| match a.attacking {
-                Target::Player(p) => Some(p),
-                Target::Object(o) => self
-                    .protector(o)
-                    .or_else(|| self.objects.get(o).map(|x| x.controller)),
-            })
+            .and_then(|a| self.defender_at(a.attacking))
+    }
+
+    /// The defending player of a creature attacking `at` (CR 508.5): that
+    /// player, the controller of that planeswalker or the protector of that
+    /// battle, as it last existed if it has left the battlefield.
+    fn defender_at(&self, at: Target) -> Option<PlayerId> {
+        let o = match at {
+            Target::Player(p) => return Some(p),
+            Target::Object(o) => o,
+        };
+        if self
+            .objects
+            .get(o)
+            .is_some_and(|x| x.zone == Zone::Battlefield)
+        {
+            return self
+                .protector(o)
+                .or_else(|| self.objects.get(o).map(|x| x.controller));
+        }
+        let l = self.lki.get(&o)?;
+        let by = l.object.controller;
+        // A Siege's protector is its controller's opponent (CR 310.12a).
+        Some(
+            if l.characteristics.is_battle()
+                && l.characteristics.has_subtype(crate::card::Subtype::SIEGE)
+            {
+                self.opponent(by)
+            } else {
+                by
+            },
+        )
+    }
+
+    /// `defending_player_of`, or if `source` is no longer attacking, the
+    /// defending player before it was removed from this combat (CR 508.5).
+    pub fn attacked_player_of(&self, source: ObjId) -> Option<PlayerId> {
+        self.defending_player_of(source).or_else(|| {
+            let c = self.combat.as_ref()?;
+            let a = c.left_attackers.iter().rev().find(|a| a.id == source)?;
+            self.defender_at(a.attacking)
+        })
     }
 
     /// The defending player an ability of `source` or a spell refers to
     /// (CR 508.5): the one attacked by `attacker` (the triggering
-    /// creature), by the source, or by what the source is attached to. If
-    /// none of them is attacking (one that left combat, a spell about no
-    /// attacker), the nonactive player, who is the defending player of a
+    /// creature), by the source, or by what the source is attached to,
+    /// before it left combat if it has. If none of them attacked (a spell
+    /// about no attacker), the nonactive player, the defending player of a
     /// two-player game's combat (CR 506.2). Never judged from who controls
     /// the ability: an Aura's controller may be the one attacked.
     pub fn defending_player(&self, attacker: Option<ObjId>, source: Option<ObjId>) -> PlayerId {
         attacker
-            .and_then(|a| self.defending_player_of(a))
-            .or_else(|| self.defending_player_of(source?))
-            .or_else(|| self.defending_player_of(self.objects.get(source?)?.attached_to?))
+            .and_then(|a| self.attacked_player_of(a))
+            .or_else(|| self.attacked_player_of(source?))
+            .or_else(|| self.attacked_player_of(self.objects.get(source?)?.attached_to?))
             .unwrap_or_else(|| self.opponent(self.active_player))
     }
 
@@ -10282,8 +10318,8 @@ impl GameState {
     }
 
     /// Whether a player a `HandPlayer` names passes the test: "that
-    /// player" as given; the defending player of the attacking source (CR
-    /// 506.2; a planeswalker's controller, a battle's protector); any
+    /// player" as given; the defending player of the source, attacking or
+    /// removed from combat since (CR 506.2, 508.5); any
     /// opponent; any player.
     fn hand_player_any(
         &self,
@@ -10296,7 +10332,7 @@ impl GameState {
         use crate::card::HandPlayer as H;
         match who {
             H::That => that.is_some_and(test),
-            H::Defending => self.defending_player_of(source).is_some_and(test),
+            H::Defending => self.attacked_player_of(source).is_some_and(test),
             H::Opponent => self.players_in_game().any(|p| p != you && test(p)),
             H::Anyone => self.players_in_game().any(test),
         }
@@ -11283,10 +11319,7 @@ impl GameState {
             if !c.is_creature() {
                 continue;
             }
-            if c.has(Keyword::Changeling)
-                || c.subtypes
-                    .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
-            {
+            if c.every_creature_type() {
                 every += 1;
                 continue;
             }

@@ -1,0 +1,67 @@
+# "Attacked with N creatures this turn" counts different creatures.
+
+# Ruling: "A creature declared as an attacker in two different attack phases
+# counts only once."
+scenario "Windbrisk Heights: two creatures attacking twice are two creatures" {
+  battlefield A: 4 "Plains", 2 "Grizzly Bears", 4 "Mountain"
+  hand A: "Windbrisk Heights", "Relentless Assault"
+  library A: "Serra Angel", 9 "Plains"
+  turn 1 A: play "Windbrisk Heights"
+  turn 1 A: choose "Serra Angel"
+  turn 3 A: attack "Grizzly Bears", "Grizzly Bears"
+  turn 3 postcombat_main A: cast "Relentless Assault"
+  turn 3 declare_attackers combat 2 A: attack "Grizzly Bears", "Grizzly Bears"
+  turn 3 end A: activate "Windbrisk Heights"
+  run_to turn 4 upkeep
+  assert life B 12
+  assert exile A contains "Serra Angel"
+}
+
+scenario "Minas Tirith: one creature attacking twice is one creature" {
+  battlefield A: "Minas Tirith", 3 "Plains", "Grizzly Bears", 4 "Mountain"
+  hand A: "Relentless Assault"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  illegal turn 1 end A: activate "Minas Tirith" ability 2
+  run_to turn 2 upkeep
+  assert life B 16
+  assert hand A count 0
+}
+
+scenario "Minas Tirith: two creatures attacking in different combats are two" {
+  battlefield A: "Minas Tirith", 3 "Plains", "Grizzly Bears", "Hill Giant", 4 "Mountain"
+  hand A: "Relentless Assault"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 end A: activate "Minas Tirith" ability 2
+  run_to turn 2 upkeep
+  assert life B 13
+  assert hand A count 1
+}
+
+scenario "Deepway Navigator: two Merfolk attacking twice are two Merfolk" {
+  battlefield A: "Deepway Navigator" tapped, 2 "Merfolk of the Pearl Trident", 4 "Mountain"
+  hand A: "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Merfolk of the Pearl Trident", "Merfolk of the Pearl Trident"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Merfolk of the Pearl Trident", "Merfolk of the Pearl Trident"
+  run_to turn 1 end
+  assert life B 16
+  assert pt all "Merfolk of the Pearl Trident" 1 1
+}
+
+scenario "Wedding Announcement: one creature attacking twice makes a Human, not a card" {
+  battlefield A: "Wedding Announcement", "Grizzly Bears", 4 "Mountain"
+  hand A: "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert hand A count 0
+  assert battlefield A contains 1 "Human"
+}

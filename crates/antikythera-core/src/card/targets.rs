@@ -50,11 +50,10 @@ pub struct SpellTargets {
     /// "an opponent" (of the player judging).
     #[serde(default)]
     pub opponent: bool,
-    /// "with a single target" (nothing else set), "that targets only a
-    /// single creature you control": the spell has one target, or every
-    /// one of its targets is the same object or player (CR 115.3: one
-    /// object may be chosen for each instance of "target"), and that
-    /// matches.
+    /// "with a single target" (nothing else set): exactly one target was
+    /// chosen, the same object chosen twice being two (CR 115.9a). "that
+    /// targets only a single creature you control": every one of its
+    /// targets is the same object or player, and that matches.
     #[serde(default)]
     pub single: bool,
 }
