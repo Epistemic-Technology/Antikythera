@@ -894,11 +894,26 @@ impl Runner {
                         .map(|at| at.blockers.to_vec())
                         .unwrap_or_default();
                     let mut amounts = Vec::new();
+                    let mut taken = Vec::new();
                     while amounts.len() < blockers.len()
-                        && let Some((_, Queued::X(n))) = self.answers[p].front().cloned()
+                        && let Some((line, Queued::X(n))) = self.answers[p].front().cloned()
                     {
                         self.answers[p].pop_front();
                         amounts.push(n);
+                        taken.push((line, Queued::X(n)));
+                    }
+                    // Asked a recipient at a time, they answer each of
+                    // those questions in turn.
+                    let want: Vec<(Target, u32)> = blockers
+                        .iter()
+                        .map(|b| Target::Object(*b))
+                        .zip(amounts.iter().copied())
+                        .collect();
+                    if let Some((idx, false)) = next_division(d, &want) {
+                        for x in taken.into_iter().rev() {
+                            self.answers[p].push_front(x);
+                        }
+                        return Ok(Some(idx_u32(idx)));
                     }
                     let found = d.options.iter().position(|c| match c {
                         Choice::Division(parts) => blockers.iter().zip(&amounts).all(|(b, n)| {
@@ -5433,6 +5448,23 @@ impl Runner {
             .map_or(0, idx_u32)
     }
 
+    /// Whether the division `want` can be made from here, `idx` being the
+    /// option that begins it: tried on a copy of the game.
+    fn division_completes(&self, idx: usize, want: &[(Target, u32)]) -> bool {
+        let mut probe = self.engine.clone();
+        let mut idx = idx;
+        loop {
+            match probe.step(idx_u32(idx)) {
+                Ok(StepResult::Decision(d)) => match next_division(d, want) {
+                    Some((_, true)) => return true,
+                    Some((next, false)) => idx = next,
+                    None => return false,
+                },
+                _ => return false,
+            }
+        }
+    }
+
     fn assign_damage(&mut self, d: &Decision, pos: Position, attacker: ObjId) -> Res<ChoiceId> {
         let name = self.state().name_of(attacker).to_string();
         let idxs = self.matching(
@@ -5508,15 +5540,17 @@ impl Runner {
         let mut want = division.clone();
         want.retain(|(_, n)| *n > 0);
         want.sort_by_key(|(t, n)| (format!("{t:?}"), *n));
-        let found = d.options.iter().position(|c| match c {
-            Choice::Division(div) => {
-                let mut have = div.clone();
-                have.retain(|(_, n)| *n > 0);
-                have.sort_by_key(|(t, n)| (format!("{t:?}"), *n));
-                have == want
+        let found = match next_division(d, &want) {
+            // Asked a recipient at a time: the line answers until all of
+            // the damage is divided.
+            Some((idx, false)) if !a.illegal => {
+                self.fired[i] = false;
+                return Ok(idx_u32(idx));
             }
-            _ => false,
-        });
+            Some((idx, false)) => self.division_completes(idx, &want).then_some(idx),
+            Some((idx, true)) => Some(idx),
+            None => None,
+        };
         match (a.illegal, found) {
             (true, Some(_)) => fail(
                 a.line,
@@ -6890,6 +6924,34 @@ impl ZoneFree for antikythera_core::state::PlayerState {
             Zone::Battlefield | Zone::Stack | Zone::Command | Zone::PhasedOut => &[],
         }
     }
+}
+
+/// The option of a combat damage division that gives `want`, and true; or,
+/// asked a recipient at a time (`Flow::AssignDamage`), the one that gives
+/// the next recipient what `want` does, and false.
+fn next_division(d: &Decision, want: &[(Target, u32)]) -> Option<(usize, bool)> {
+    let total = |div: &[(Target, u32)]| div.iter().map(|(_, n)| *n).sum::<u32>();
+    let to =
+        |div: &[(Target, u32)], t: Target| div.iter().find(|(x, _)| *x == t).map_or(0, |(_, n)| *n);
+    if want.is_empty() {
+        let none = |c: &Choice| matches!(c, Choice::Division(div) if div.is_empty());
+        return d.options.iter().position(none).map(|i| (i, true));
+    }
+    // All of the damage: some option gives it all.
+    let power = d.options.iter().filter_map(|c| match c {
+        Choice::Division(div) => Some(total(div)),
+        _ => None,
+    });
+    let power = power.max()?;
+    if total(want) != power {
+        return None;
+    }
+    d.options.iter().enumerate().find_map(|(i, c)| match c {
+        Choice::Division(div) if div.iter().all(|(t, n)| to(want, *t) == *n) => {
+            (!div.is_empty()).then_some((i, total(div) == power))
+        }
+        _ => None,
+    })
 }
 
 fn index_of(d: &Decision, c: &Choice) -> Option<ChoiceId> {

@@ -42,8 +42,8 @@ use crate::turn::Step;
 /// Above this many enumerated options, attacker and blocker declarations
 /// fall back to incremental mode (design §4.7, open question 2).
 pub const MAX_SET_OPTIONS: usize = 1024;
-/// Above this many combat damage divisions, only canonical divisions are
-/// offered.
+/// Above this many combat damage divisions, the damage is divided a
+/// recipient at a time (`Flow::AssignDamage`).
 pub const MAX_DIVISION_OPTIONS: usize = 512;
 const MAX_MULLIGANS: u8 = 7;
 
@@ -3263,14 +3263,18 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::AssignDamage { queue, assigned } => {
+                Flow::AssignDamage {
+                    queue,
+                    assigned,
+                    given,
+                } => {
                     let Some(attacker) = queue.first().copied() else {
                         self.deal_combat_damage(assigned);
                         continue;
                     };
                     let player = self.damage_assigner(attacker);
                     let options: Vec<Choice> = self
-                        .damage_divisions(attacker, &assigned)
+                        .damage_divisions(attacker, &assigned, &given)
                         .into_iter()
                         .map(Choice::Division)
                         .collect();
@@ -4221,9 +4225,22 @@ impl GameState {
                 Flow::AssignDamage {
                     mut queue,
                     mut assigned,
+                    ..
                 },
                 Choice::Division(div),
             ) => {
+                // What the first recipients get, the rest still to divide.
+                if queue
+                    .first()
+                    .is_some_and(|id| self.division_goes_on(*id, &div))
+                {
+                    self.flow = Flow::AssignDamage {
+                        queue,
+                        assigned,
+                        given: div,
+                    };
+                    return;
+                }
                 let source = queue.remove(0);
                 for (target, amount) in div {
                     assigned.push(DamageAssignment {
@@ -4232,7 +4249,11 @@ impl GameState {
                         amount,
                     });
                 }
-                self.flow = Flow::AssignDamage { queue, assigned };
+                self.flow = Flow::AssignDamage {
+                    queue,
+                    assigned,
+                    given: Vec::new(),
+                };
             }
             (
                 Flow::TurningFaceUp { obj },

@@ -793,7 +793,10 @@ impl Decision {
             K::DeclareAttackers => "Declare attackers.".into(),
             K::DeclareBlockers => "Declare blockers.".into(),
             K::AssignCombatDamage { attacker } => {
-                format!("Divide {}'s combat damage.", obj(attacker))
+                format!(
+                    "Divide {}'s combat damage (what an option leaves over is divided next).",
+                    obj(attacker)
+                )
             }
             K::Discard => "Discard down to your maximum hand size.".into(),
             K::OrderTriggers => "Several of your abilities triggered. Choose the one to put on \

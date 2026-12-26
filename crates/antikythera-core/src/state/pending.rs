@@ -102,10 +102,14 @@ pub enum Flow {
         chosen: Vec<(ObjId, ObjId)>,
         incremental: bool,
     },
-    /// Combat damage assignments still needing a player's division.
+    /// Combat damage assignments still needing a player's division: the
+    /// first of `queue` divides now. With too many divisions to list
+    /// (`MAX_DIVISION_OPTIONS`) it is asked a recipient at a time; `given`
+    /// is what those asked about get.
     AssignDamage {
         queue: Vec<ObjId>,
         assigned: Vec<DamageAssignment>,
+        given: Vec<(Target, u32)>,
     },
     /// Cleanup discard to maximum hand size (CR 514.1).
     Discarding,
