@@ -684,6 +684,9 @@ hand first.
   Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
   player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A
   Phyrexian symbol is asked about (`PhyrexianLife`), and so is K'rrik's.
+  With both in the cost of a compleated card (Vraska, Betrayal's Sting) the
+  one question is how many are paid with life, and K'rrik's {B} is taken to
+  be paid with it before the {B/P}, which leaves the most loyalty.
 - **Waterbend's payment is chosen for the player.** Flexible Waterbender's
   {3} taps three lands though artifacts and creatures could be tapped
   instead (CR 701.67); the player isn't asked which.

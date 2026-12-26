@@ -28,6 +28,7 @@ scenario "702.152a a blitzed creature that becomes a copy of another creature ha
   battlefield A: 3 "Mountain", "Forest", "Island", "Serra Angel"
   hand A: "Mayhem Patrol", "Cytoshape"
   turn 1 A: cast "Mayhem Patrol" blitzed
+  turn 1 A: wait
   turn 1 A: check has newest A "Mayhem Patrol" haste
   turn 1 A: cast "Cytoshape" targeting "Mayhem Patrol"
   turn 1 A: choose "Serra Angel"
