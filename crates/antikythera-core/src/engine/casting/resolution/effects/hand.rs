@@ -26,7 +26,10 @@ impl GameState {
                 self.set_acting(Some(p));
                 let n = self.eval_num(count, ctx);
                 ctx.drew = (!each).then_some((p, count, n));
+                let before = self.tallied(crate::card::TurnEvent::Drew, p);
                 self.draw_n(p, n);
+                let drawn = self.tallied(crate::card::TurnEvent::Drew, p) - before;
+                ctx.drew_short |= drawn < n;
             }
         }
         self.set_acting(None);

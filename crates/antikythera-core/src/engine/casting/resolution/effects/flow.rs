@@ -623,7 +623,7 @@ impl GameState {
         ability: AbilityId,
         about: Option<ObjId>,
     ) {
-        if ctx.did {
+        if ctx.did && !ctx.drew_short {
             let def = self
                 .objects
                 .get(ctx.source)

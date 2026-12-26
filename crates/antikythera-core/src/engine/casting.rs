@@ -15599,6 +15599,10 @@ impl GameState {
         if ctx.idle == Idle::Branch && !matches!(effect, Effect::Otherwise(_)) {
             ctx.idle = Idle::Action;
         }
+        // "When you do" is about the instruction right before it.
+        if ctx.drew_short && !matches!(effect, Effect::Reflexive(_)) {
+            ctx.drew_short = false;
+        }
         // CR 603.2c: each instruction is its own event for "one or more"
         // triggers ("discard a card, then ... discards a card": two).
         // What a card joins with "and" is one event, kept as several
@@ -17732,6 +17736,7 @@ impl GameState {
                         x: ctx.x,
                         did: ctx.did,
                         idle: ctx.idle,
+                        drew_short: ctx.drew_short,
                         chosen: ctx.chosen,
                         couldnt: ctx.couldnt,
                         created_tokens: std::mem::take(&mut ctx.created_tokens),
@@ -17744,6 +17749,7 @@ impl GameState {
                     ctx.revealed = second.revealed;
                     ctx.did = second.did;
                     ctx.idle = second.idle;
+                    ctx.drew_short = second.drew_short;
                     ctx.chosen = second.chosen;
                     // "Pay any amount of life, then look at that many
                     // cards" in an entwined Plunge into Darkness: the

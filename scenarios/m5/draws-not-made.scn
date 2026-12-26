@@ -1,0 +1,137 @@
+# "Draw four cards. When you do, ..." (CR 603.12) triggers on the event: all
+# four drawn. Ruling: "If you draw fewer than four cards while resolving the
+# last ability of The Royal Scions, its reflexive triggered ability doesn't
+# trigger." "You may draw a card. If you do, ..." asks only whether the
+# player chose to, "regardless of what events actually occurred" (CR 118.12).
+
+scenario "The Royal Scions: four cards drawn" {
+  battlefield A: "The Royal Scions" with 8 loyalty
+  turn 1 A: activate "The Royal Scions" ability 3
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+  assert life B 16
+}
+
+scenario "The Royal Scions: one card drawn under Spirit of the Labyrinth" {
+  battlefield A: "The Royal Scions" with 8 loyalty
+  battlefield B: "Spirit of the Labyrinth"
+  turn 1 A: activate "The Royal Scions" ability 3
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 20
+  assert battlefield B contains "Spirit of the Labyrinth"
+}
+
+scenario "The Royal Scions: no card drawn, a draw already made this turn" {
+  battlefield A: "The Royal Scions" with 8 loyalty, "Island"
+  battlefield B: "Narset, Parter of Veils"
+  hand A: "Opt"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: activate "The Royal Scions" ability 3
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 20
+  assert counters "Narset, Parter of Veils" loyalty 5
+}
+
+scenario "The Royal Scions: two cards in the library" {
+  battlefield A: "The Royal Scions" with 8 loyalty, "Platinum Angel"
+  library A: 2 "Island"
+  turn 1 A: activate "The Royal Scions" ability 3
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life B 20
+}
+
+# A draw replaced by dredge isn't one (CR 614.6).
+scenario "The Royal Scions: one of the four draws dredged" {
+  battlefield A: "The Royal Scions" with 8 loyalty
+  graveyard A: "Stinkweed Imp"
+  turn 1 A: activate "The Royal Scions" ability 3
+  turn 1 precombat_main A: choose "Stinkweed Imp"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Stinkweed Imp"
+  assert hand A count 4
+  assert life B 20
+}
+
+# Ruling: "If replacement effects cause you to draw five or more cards ...,
+# its reflexive triggered ability still triggers only once."
+scenario "The Royal Scions: eight cards drawn trigger once" {
+  battlefield A: "The Royal Scions" with 8 loyalty, "Thought Reflection"
+  turn 1 A: activate "The Royal Scions" ability 3
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert hand A count 8
+  assert life B 12
+}
+
+# "Draw a card, then discard a card. When you discard a card this way": the
+# discard alone matters.
+scenario "Talion's Messenger: nothing to draw, a card discarded" {
+  battlefield A: "Talion's Messenger", "Platinum Angel"
+  hand A: "Island"
+  library A:
+  turn 1 A: attack "Talion's Messenger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island"
+  assert counters "Talion's Messenger" +1/+1 1
+}
+
+scenario "Trade Route Envoy: the draw can't be made" {
+  battlefield A: "Grizzly Bears" with 1 +1/+1, "Island", 4 "Forest"
+  battlefield B: "Narset, Parter of Veils"
+  hand A: "Opt", "Trade Route Envoy"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Trade Route Envoy"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert counters "Trade Route Envoy" +1/+1 1
+}
+
+scenario "Trade Route Envoy: a card drawn, no counter" {
+  battlefield A: "Grizzly Bears" with 1 +1/+1, 4 "Forest"
+  hand A: "Trade Route Envoy"
+  turn 1 A: cast "Trade Route Envoy"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert counters "Trade Route Envoy" +1/+1 0
+}
+
+scenario "Trade Route Envoy: no creature with a counter, no draw" {
+  battlefield A: "Grizzly Bears", 4 "Forest"
+  hand A: "Trade Route Envoy"
+  turn 1 A: cast "Trade Route Envoy"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert counters "Trade Route Envoy" +1/+1 1
+}
+
+# The Celestus's ruling: "If you choose to draw a card ... but some effect
+# replaces that card draw with something else, you will still have to discard
+# a card."
+scenario "Skyswimmer Koi: the draw dredged, a card is still discarded" {
+  battlefield A: "Skyswimmer Koi"
+  hand A: "Ornithopter"
+  graveyard A: "Stinkweed Imp"
+  turn 1 A: cast "Ornithopter"
+  turn 1 precombat_main A: choose "Stinkweed Imp"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert graveyard A count 6
+  assert graveyard A contains "Stinkweed Imp"
+}
+
+# CR 121.3: a player with no cards left can still choose to draw.
+scenario "Armor Wars: drawing from an empty library, each opponent draws" {
+  battlefield A: "Platinum Angel", 2 "Island", 2 "Mountain"
+  hand A: "Armor Wars"
+  library A:
+  turn 1 A: cast "Armor Wars"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert hand B count 1
+}
