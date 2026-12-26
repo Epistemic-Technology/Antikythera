@@ -1926,9 +1926,6 @@ impl GameState {
                 let Some(me) = self.characteristics(it) else {
                     return 0;
                 };
-                if self.pool.is_face_down(me.def) {
-                    return 0;
-                }
                 let f = &*self.chosen_filter(f, ctx);
                 self.battlefield
                     .iter()
@@ -1936,7 +1933,6 @@ impl GameState {
                         **id != it
                             && self.characteristics(**id).is_some_and(|c| {
                                 self.pool.shares_name(c.name, me.name)
-                                    && !self.pool.is_face_down(c.def)
                                     && f.matches(
                                         **id,
                                         self.objects[**id].controller,
@@ -5891,7 +5887,7 @@ impl GameState {
         if !self.turn_spell_changes.is_empty() {
             for tc in &self.turn_spell_changes {
                 if let Some(g) = &tc.grant
-                    && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
+                    && self.turn_change_applies(tc, p, def, id, self.x_of(id))
                     && self.grant_from_ok(g, id)
                 {
                     kw = kw.union(g.keywords);
@@ -6015,7 +6011,7 @@ impl GameState {
             .sum::<usize>();
         for tc in &self.turn_spell_changes {
             if let Some(g) = &tc.grant
-                && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
+                && self.turn_change_applies(tc, p, def, id, self.x_of(id))
                 && self.grant_from_ok(g, id)
             {
                 n += has(g.keywords);
@@ -10782,11 +10778,11 @@ impl GameState {
                 .filter(|tc| {
                     tc.next
                         && tc.grant.as_ref().is_some_and(|g| g.storm)
-                        && Self::turn_change_applies(tc, caster, def, spell, self.x_of(spell))
+                        && self.turn_change_applies(tc, caster, def, spell, self.x_of(spell))
                 })
                 .count();
             for tc in std::mem::take(&mut self.turn_spell_changes) {
-                if tc.next && Self::turn_change_applies(&tc, caster, def, spell, self.x_of(spell)) {
+                if tc.next && self.turn_change_applies(&tc, caster, def, spell, self.x_of(spell)) {
                     if let Some(g) = &tc.grant
                         && !g.keywords.is_empty()
                     {
@@ -13398,6 +13394,7 @@ impl GameState {
         s.def = def;
         s.except = except;
         s.sized = sized;
+        self.mark_back_copy(obj);
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values (taken onto the battlefield with it).
         if !self.merged.is_empty() {

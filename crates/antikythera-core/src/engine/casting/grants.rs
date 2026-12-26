@@ -128,7 +128,7 @@ impl GameState {
                     None => self.zone_characteristics(card, o),
                 };
                 let def = self.pool.get(face.unwrap_or(o.def));
-                let mv = def.mana_cost.mana_value();
+                let mv = self.pool.mana_value_cost(def).mana_value();
                 for (who, f, r) in &self.grave_turn_grants {
                     if *who == p
                         && GameState::card_covered(f, card, o.owner, &chars, mv, def, None, p)
@@ -496,7 +496,7 @@ impl GameState {
                         card,
                         o.owner,
                         c,
-                        def.mana_cost.mana_value(),
+                        self.pool.mana_value_cost(def).mana_value(),
                         def,
                         Some(*src),
                         *who,
@@ -1541,7 +1541,7 @@ impl GameState {
                         card,
                         o.owner,
                         &chars,
-                        def.mana_cost.mana_value(),
+                        self.pool.mana_value_cost(def).mana_value(),
                         def,
                         Some(*src),
                         *who,

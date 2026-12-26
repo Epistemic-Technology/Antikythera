@@ -1270,6 +1270,9 @@ impl fmt::Debug for KeywordSet {
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct NameId(pub std::num::NonZeroU16);
 
+/// What a face-down definition is shown as; it has no name (CR 708.2a).
+const FACE_DOWN_NAME: &str = "face-down creature";
+
 impl NameId {
     /// No object's name: a "named" filter filled from an object with no
     /// name (CR 708.2), or one that should match nothing. Never interned.
@@ -3778,7 +3781,7 @@ impl ObjFilter {
         // Its name as it is now (CR 201.2): a name an effect gave it
         // replaces its card's (CR 201.1).
         if let Some((name, named)) = self.named
-            && (c.name == name || self.named_kin.contains(&c.name)) != named
+            && (c.name == name && name != NameId::NONE || self.named_kin.contains(&c.name)) != named
         {
             return false;
         }
@@ -19462,6 +19465,10 @@ pub struct CardPool {
     face_down_ward: CardRef,
     /// "They're 5/5 artifact creatures" (Tezzeret, Cruel Machinist).
     pub face_down_artifact: CardRef,
+    /// The mark (as a copy exception, `GameObject::except`) of a copy of
+    /// the back face or combined face its own card also has, which has
+    /// mana value 0 and not its own card's (CR 202.3b, c).
+    pub back_copy: CardRef,
     /// Dungeon cards (CR 309), in the order added.
     dungeons: Vec<CardRef>,
     /// The designations' built-in abilities and definitions.
@@ -19606,6 +19613,7 @@ impl CardPool {
             face_down: CardRef(0),
             face_down_ward: CardRef(0),
             face_down_artifact: CardRef(0),
+            back_copy: CardRef(0),
             dungeons: Vec::new(),
             desig: DesigBuiltins::default(),
             assassin: None,
@@ -19951,7 +19959,7 @@ impl CardPool {
         pool.add_designations();
         // Named only for logs: a face-down permanent has no name.
         pool.face_down = pool.add(
-            Builder::new("face-down creature", "")
+            Builder::new(FACE_DOWN_NAME, "")
                 .types([CardType::Creature])
                 .pt(2, 2)
                 .build(),
@@ -19974,18 +19982,20 @@ impl CardPool {
             }],
         });
         pool.face_down_ward = pool.add(
-            Builder::new("face-down creature", "")
+            Builder::new(FACE_DOWN_NAME, "")
                 .types([CardType::Creature])
                 .pt(2, 2)
                 .ability(ward)
                 .build(),
         );
         pool.face_down_artifact = pool.add(
-            Builder::new("face-down creature", "")
+            Builder::new(FACE_DOWN_NAME, "")
                 .types([CardType::Artifact, CardType::Creature])
                 .pt(5, 5)
                 .build(),
         );
+        // Nameless, so that no card list names it.
+        pool.back_copy = pool.add(Builder::new("", "").build());
         pool.add_embalm_grant();
         for (kind, slot) in [
             (CounterKind::MinusOneMinusOne, 0),
@@ -20953,7 +20963,12 @@ impl CardPool {
     }
 
     /// Intern a name: a definition's, or one an effect gives an object.
+    /// An object with no name (a Room with no door unlocked, CR 709.5; a
+    /// face-down object, CR 708.2a) has `NameId::NONE`.
     pub fn name_id(&mut self, name: &str) -> NameId {
+        if name.is_empty() || name == FACE_DOWN_NAME {
+            return NameId::NONE;
+        }
         if let Some(n) = self.name_index.get(name) {
             return *n;
         }
@@ -21017,6 +21032,19 @@ impl CardPool {
     /// 712.8, 715.3b), so an Adventure has the Adventure's name.
     pub fn defs_share_name(&self, a: CardRef, b: CardRef) -> bool {
         self.shares_name(self.def_name(a), self.def_name(b))
+    }
+
+    /// The mana cost `def`'s mana value is calculated from: its own, but
+    /// for the back face of a nonmodal double-faced card its front's (CR
+    /// 202.3b). Such a back face has no mana cost.
+    pub fn mana_value_cost<'a>(&'a self, def: &'a CardDef) -> &'a ManaCost {
+        if def.layout == Layout::Transform
+            && def.mana_cost.symbols().is_empty()
+            && let Some(front) = def.faces.first()
+        {
+            return &self.get(*front).mana_cost;
+        }
+        &def.mana_cost
     }
 
     /// The text of an interned name; `NameId::NONE` is empty.

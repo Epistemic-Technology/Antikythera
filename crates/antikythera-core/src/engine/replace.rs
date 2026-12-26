@@ -4741,6 +4741,7 @@ impl GameState {
                     s.def = def;
                     s.except = except;
                     s.sized = sized;
+                    self.mark_back_copy(obj);
                     self.bump();
                     self.emit(Event::BecameCopy { obj, of: def });
                 }

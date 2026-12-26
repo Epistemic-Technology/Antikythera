@@ -1200,7 +1200,7 @@ impl GameState {
             None => self.zone_characteristics(card, o),
         };
         let mv = match face {
-            Some(_) => def.mana_cost.mana_value(),
+            Some(_) => self.pool.mana_value_cost(def).mana_value(),
             None => self.mana_value(o),
         };
         self.top_permissions_for(p, card, def, &chars, mv)
@@ -1380,7 +1380,7 @@ impl GameState {
         let def = self.pool.get(face.unwrap_or(self.objects[top].def));
         let perms: SmallVec<[&TopPerm; 2]> = perms.iter().filter(|t| t.life).collect();
         let mv = match face {
-            Some(_) => def.mana_cost.mana_value(),
+            Some(_) => self.pool.mana_value_cost(def).mana_value(),
             None => self.mana_value(&self.objects[top]),
         };
         self.timing_ok(p, def, top, sorcery_timing || perms.iter().any(|t| t.flash))
@@ -1523,7 +1523,10 @@ impl GameState {
             return None;
         }
         let (chars, mv) = match face {
-            Some(f) => (self.printed(f), self.pool.get(f).mana_cost.mana_value()),
+            Some(f) => {
+                let cost = self.pool.mana_value_cost(self.pool.get(f));
+                (self.printed(f), cost.mana_value())
+            }
             None => (self.zone_characteristics(card, o), self.mana_value(o)),
         };
         let def = self.pool.get(face.unwrap_or(o.def));
@@ -1966,10 +1969,9 @@ impl GameState {
             return false;
         };
         def.printed.as_ref().is_some_and(|c| {
-            cc.spells
-                .mana_value
-                .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
-                && cc.spells.matches(id, p, c, None, Some(p))
+            cc.spells.mana_value.is_none_or(|(cmp, n)| {
+                cmp.holds(self.pool.mana_value_cost(def).mana_value(), u32::from(n))
+            }) && cc.spells.matches(id, p, c, None, Some(p))
         })
     }
 
@@ -1984,7 +1986,7 @@ impl GameState {
             tc.grant
                 .as_ref()
                 .is_some_and(|g| g.keywords.contains(Keyword::Flash))
-                && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
+                && self.turn_change_applies(tc, p, def, id, self.x_of(id))
         })
     }
 

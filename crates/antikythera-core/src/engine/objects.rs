@@ -3153,6 +3153,7 @@ impl GameState {
         let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(id));
         self.set_copy_def(id, def, x, sized);
+        self.mark_back_copy(id);
         // No choice was made for the abilities it copied, and one made for
         // its own isn't used by them (CR 607.2d).
         self.objects[id].chosen = crate::state::Chosen::None;
@@ -4571,7 +4572,7 @@ impl GameState {
                         self.objects
                             .get(source)
                             .is_some_and(|s| s.zone == Zone::Stack && s.ability.is_none()),
-                        self.stack_x_mana(source),
+                        || self.source_mana_value(source),
                     ) || self.cast_this_turn_protected(&c, source))
                     && !self.damage_unpreventable(combat, source)
                 {
