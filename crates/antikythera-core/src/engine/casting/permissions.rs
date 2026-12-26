@@ -694,11 +694,10 @@ impl GameState {
         changers: &[ObjId],
     ) -> bool {
         let face = self.pool.get(face_ref);
-        // CR 601.3b: flash given to Aura spells covers it bestowed.
-        if def.bestow.is_none()
-            || !(self.permanent_timing_ok(p, def, id, sorcery_timing)
-                || self.has_flash(p, face, id))
-        {
+        // CR 702.103b: only what it is bestowed says whether it can be
+        // cast: flash given to creature spells (Prophet of Kruphix) doesn't
+        // cover it, flash given to Aura spells does (CR 601.3b).
+        if def.bestow.is_none() || !self.permanent_timing_ok(p, face, id, sorcery_timing) {
             return false;
         }
         // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix).
@@ -1996,9 +1995,17 @@ impl GameState {
         let Some(alt) = &def.alt_cost else {
             return false;
         };
+        // The spell is its prototype face (CR 718.3b) or its cleave face
+        // (CR 702.148a), as `CastAlt` casts it.
+        let face = def
+            .prototype_face
+            .or(def.cleave_face)
+            .map_or(def, |f| self.pool.get(f));
         // CR 702.48a: cast with its offering, any time an instant could be.
         // Qasali Ambusher: "... and as though it had flash" (CR 702.8a).
-        if !self.timing_ok(p, def, id, sorcery_timing || def.offering || alt.flash)
+        // CR 718.3a: only the prototyped spell's characteristics say
+        // whether it can be cast (Yeva's flash for green creature spells).
+        if !self.timing_ok(p, face, id, sorcery_timing || def.offering || alt.flash)
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
         {
@@ -2052,12 +2059,7 @@ impl GameState {
             return false;
         }
         // CR 601.2f: cost reductions (affinity) apply to an alternative
-        // cost too; the spell is its prototype face (CR 718.3b) or its
-        // cleave face (CR 702.148a), as `CastAlt` casts it.
-        let face = def
-            .prototype_face
-            .or(def.cleave_face)
-            .map_or(def, |f| self.pool.get(f));
+        // cost too.
         if !self.alt_payable(p, id, face, AltCast::AltCost, sources, changers) {
             return false;
         }

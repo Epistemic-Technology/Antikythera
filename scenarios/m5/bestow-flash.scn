@@ -1,0 +1,84 @@
+# Flash given to creature spells, for a card cast as something else. A spell
+# is judged as it would be cast (CR 601.3b, 601.3e): a bestowed one is an Aura
+# spell and not a creature spell (CR 702.103b), a prototyped one has the
+# prototype's mana cost and colors (CR 718.3b), and a mutating one is still a
+# creature spell (CR 702.140a).
+
+# Ruling: "Prophet of Kruphix won't give flash to a spell with bestow you're
+# casting as an Aura."
+scenario "Prophet of Kruphix: a bestowed Aura spell has no flash" {
+  battlefield A: "Prophet of Kruphix", 5 "Island"
+  hand A: "Nimbus Naiad"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Nimbus Naiad" bestowed targeting "Prophet of Kruphix"
+  run_to turn 2 end
+  assert hand A contains "Nimbus Naiad"
+}
+
+scenario "Prophet of Kruphix: the same card has flash as a creature spell" {
+  battlefield A: "Prophet of Kruphix", 5 "Island"
+  hand A: "Nimbus Naiad"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Nimbus Naiad"
+  run_to turn 2 end
+  assert is "Nimbus Naiad" creature
+}
+
+scenario "Prophet of Kruphix: bestowed on its controller's own turn" {
+  battlefield A: "Prophet of Kruphix", 5 "Island"
+  hand A: "Nimbus Naiad"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Prophet of Kruphix"
+  run_to turn 1 postcombat_main
+  assert pt "Prophet of Kruphix" 4 5
+}
+
+scenario "Vedalken Orrery: flash for any spell covers a bestowed one" {
+  battlefield A: "Vedalken Orrery", "Grizzly Bears", 5 "Island"
+  hand A: "Nimbus Naiad"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert pt "Grizzly Bears" 4 4
+}
+
+# The card's own flash stays when it is bestowed.
+scenario "Boon Satyr: bestowed with its own flash" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  hand A: "Boon Satyr"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Boon Satyr" bestowed targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert pt "Grizzly Bears" 6 4
+}
+
+# "You may cast green creature spells as though they had flash.": the
+# prototyped Rust Goliath is green, the card cast normally is colorless.
+scenario "Yeva: a green prototype has flash" {
+  battlefield A: "Yeva, Nature's Herald", 5 "Forest"
+  hand A: "Rust Goliath"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Rust Goliath" prototyped
+  run_to turn 2 end
+  assert pt "Rust Goliath" 3 5
+}
+
+scenario "Yeva: the colorless card cast normally has no flash" {
+  battlefield A: "Yeva, Nature's Herald", 10 "Forest"
+  hand A: "Rust Goliath"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Rust Goliath"
+  run_to turn 2 end
+  assert hand A contains "Rust Goliath"
+}
+
+scenario "Prophet of Kruphix: a mutating creature spell has flash" {
+  battlefield A: "Prophet of Kruphix", "Grizzly Bears", 4 "Swamp"
+  battlefield B: "Forest"
+  hand A: "Cavern Whisperer"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Cavern Whisperer" mutated targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard B contains "Shock"
+}
