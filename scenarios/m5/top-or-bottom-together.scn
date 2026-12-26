@@ -1,0 +1,56 @@
+# "For each attacking creature, its owner puts it on their choice of the top or bottom of their library." Rulings: "If an
+# effect puts two or more cards on the top or bottom of a library at the same time, the owner of those cards may arrange
+# them in any order" (CR 401.4); each player makes all of their choices before the next does (CR 101.4). The first picked
+# is put first.
+
+scenario "Aetherspouts: two on top, in the owner's order" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Aetherspouts"
+  library B: "Plains", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Aetherspouts"
+  turn 2 declare_attackers B: accept "Hill Giant"
+  turn 2 declare_attackers B: accept "Grizzly Bears"
+  turn 2 declare_attackers B: choose "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Aetherspouts: two on top, the other way round" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Aetherspouts"
+  library B: "Plains", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Aetherspouts"
+  turn 2 declare_attackers B: accept "Hill Giant"
+  turn 2 declare_attackers B: accept "Grizzly Bears"
+  turn 2 declare_attackers B: choose "Hill Giant"
+  run_to turn 4 precombat_main
+  assert hand B contains "Grizzly Bears"
+}
+
+# One card on top needs no order; the two at the bottom are drawn after the library's own card, the first picked first.
+scenario "Aetherspouts: one on top, two on the bottom in the owner's order" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  hand A: "Aetherspouts"
+  library B: "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Grizzly Bears", "Serra Angel"
+  turn 2 declare_attackers A: cast "Aetherspouts"
+  turn 2 declare_attackers B: decline "Hill Giant"
+  turn 2 declare_attackers B: decline "Grizzly Bears"
+  turn 2 declare_attackers B: accept "Serra Angel"
+  turn 2 declare_attackers B: choose "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert hand B count 1
+  assert hand B contains "Serra Angel"
+  run_to turn 8 precombat_main
+  assert hand B contains "Swamp"
+  assert hand B contains "Grizzly Bears"
+  assert hand B lacks "Hill Giant"
+}

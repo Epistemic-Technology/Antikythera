@@ -415,9 +415,16 @@ impl GameState {
         place: LibraryPlace,
     ) {
         let ts = self.recipients(ctx, what);
-        let ts = self.owners_order(ts, what, place);
+        let mut each: SmallVec<[(Target, LibraryPlace); 2]> = SmallVec::new();
+        for (ts, place) in self.owners_places(ts, what, place) {
+            each.extend(
+                self.with_merged_siblings(&ctx.targets, ts)
+                    .into_iter()
+                    .map(|t| (t, place)),
+            );
+        }
         let mut any = false;
-        for t in self.with_merged_siblings(&ctx.targets, ts) {
+        for (t, place) in each {
             let Target::Object(id) = t else {
                 continue;
             };
@@ -470,6 +477,50 @@ impl GameState {
         if !any {
             ctx.nothing_done();
         }
+    }
+
+    /// `ts` in the order they are put into libraries, by where they go.
+    /// "For each attacking creature, its owner puts it on their choice of
+    /// the top or bottom of their library." (Aetherspouts): each player in
+    /// turn order chooses for all of theirs, and the order at each end (CR
+    /// 401.4), before anything moves (its rulings; CR 101.4).
+    fn owners_places(
+        &mut self,
+        ts: SmallVec<[Target; 2]>,
+        what: Recipient,
+        place: LibraryPlace,
+    ) -> SmallVec<[(SmallVec<[Target; 2]>, LibraryPlace); 1]> {
+        if place != LibraryPlace::TopOrBottom || ts.len() < 2 || !what.may_be_several() {
+            return smallvec::smallvec![(self.owners_order(ts, what, place), place)];
+        }
+        let mut out = SmallVec::new();
+        // A token isn't kept in a library (CR 111.7): nothing to choose.
+        let (tokens, cards): (SmallVec<[Target; 2]>, SmallVec<[Target; 2]>) =
+            ts.into_iter().partition(|t| {
+                matches!(t, Target::Object(id)
+                    if self.objects.get(*id).is_some_and(|o| o.kind == ObjKind::Token))
+            });
+        out.push((tokens, LibraryPlace::Top));
+        for p in self.in_turn_order() {
+            let mut top: SmallVec<[Target; 2]> = SmallVec::new();
+            let mut bottom: SmallVec<[Target; 2]> = SmallVec::new();
+            for t in &cards {
+                let Target::Object(id) = *t else { continue };
+                let Some(def) = self.objects.get(id).filter(|o| o.owner == p).map(|o| o.def) else {
+                    continue;
+                };
+                let up = self.choose_mid(
+                    p,
+                    DecisionKind::TopOrBottom { def },
+                    vec![Choice::Accept, Choice::Decline],
+                ) == 0;
+                if up { &mut top } else { &mut bottom }.push(*t);
+            }
+            for (ts, place) in [(top, LibraryPlace::Top), (bottom, LibraryPlace::Bottom)] {
+                out.push((self.owners_order(ts, what, place), place));
+            }
+        }
+        out
     }
 
     /// `ts` in the order they are put on the top or bottom of libraries.
