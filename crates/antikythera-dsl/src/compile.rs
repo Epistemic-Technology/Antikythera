@@ -6798,6 +6798,11 @@ impl Compiler<'_> {
             shared_color: c.wording == crate::ast::ThisWayWording::TwoShareColor,
             shared_name: c.wording == crate::ast::ThisWayWording::SameName,
             last: matches!(c.wording, crate::ast::ThisWayWording::TheLast(_)),
+            as_put: c.verb == antikythera_core::card::ThisWay::PutOntoBattlefield
+                && matches!(
+                    c.wording,
+                    crate::ast::ThisWayWording::ItIs | crate::ast::ThisWayWording::ThatCreatureIs
+                ),
         }
     }
 
@@ -10183,6 +10188,7 @@ impl Compiler<'_> {
                             shared_color: false,
                             shared_name: false,
                             last: false,
+                            as_put: false,
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
@@ -10241,6 +10247,7 @@ impl Compiler<'_> {
                             shared_color: false,
                             shared_name: false,
                             last: false,
+                            as_put: false,
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
@@ -11651,6 +11658,7 @@ impl Compiler<'_> {
                         shared_color: false,
                         shared_name: false,
                         last: false,
+                        as_put: false,
                     },
                     then,
                 });

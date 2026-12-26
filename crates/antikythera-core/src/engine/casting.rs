@@ -4608,6 +4608,23 @@ impl GameState {
         picks
     }
 
+    /// Whether a card the resolution put onto the battlefield matches `f`
+    /// as the permanent it became, or as that last existed (CR 608.2h).
+    fn put_matches(&self, ctx: &EffectCtx, id: ObjId, f: &crate::card::ObjFilter) -> bool {
+        let here = self.objects.get(id);
+        let Some(o) = here.or_else(|| self.lki.get(&id).map(|l| &l.object)) else {
+            return false;
+        };
+        o.zone == Zone::Battlefield
+            && self.characteristics_or_lki(id).is_some_and(|c| {
+                f.matches(id, o.controller, &c, Some(ctx.source), Some(ctx.controller))
+            })
+            && match self.lki.get(&id) {
+                Some(l) if here.is_none() => self.lki_status_ok(f, id, l),
+                _ => self.status_ok(f, id),
+            }
+    }
+
     /// Whether an object the resolution moved matches `f`, as it last
     /// existed before moving (CR 608.2h).
     fn moved_matches(
@@ -5226,7 +5243,13 @@ impl GameState {
                     // amount of life you gained this turn" (Enlightened
                     // Confidant): a bound by a count is filled in.
                     .is_none_or(|f| {
-                        self.moved_matches(ctx, m, &self.chosen_filter(f, ctx)) != cond.negated
+                        let f = self.chosen_filter(f, ctx);
+                        let matches = if cond.as_put {
+                            self.put_matches(ctx, m.new, &f)
+                        } else {
+                            self.moved_matches(ctx, m, &f)
+                        };
+                        matches != cond.negated
                     })
         };
         // "If you exiled four or more cards this way" (Portent of

@@ -1,0 +1,72 @@
+# "Return target creature card from your graveyard to the battlefield. If
+# it's an Elf, ...": the permanent it became, with whatever applies to it on
+# the battlefield (CR 608.2c, 613.1), not the card it was.
+
+scenario "Return Upon the Tide: Xenograft makes the returned creature an Elf" {
+  # Ruling: "You check if the creature is an Elf once it's on the battlefield. You'll create tokens if it is, even if the card in the graveyard wasn't an Elf card."
+  battlefield A: 5 "Swamp", 5 "Island"
+  hand A: "Return Upon the Tide", "Xenograft"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: cast "Return Upon the Tide" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Elf Warrior"
+}
+
+scenario "Return Upon the Tide: an Elf only in the graveyard makes no tokens" {
+  battlefield A: 7 "Swamp"
+  hand A: "Return Upon the Tide", "Ashes of the Fallen"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Ashes of the Fallen"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: cast "Return Upon the Tide" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Elf Warrior"
+}
+
+scenario "Defy Death: an Angel by Xenograft" {
+  battlefield A: 3 "Island", 8 "Plains"
+  hand A: "Defy Death", "Xenograft"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Angel
+  turn 1 A: wait
+  turn 1 A: cast "Defy Death" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Essence Flux: a Spirit by Xenograft" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  hand A: "Essence Flux", "Xenograft"
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Spirit
+  turn 1 A: wait
+  turn 1 A: cast "Essence Flux" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Splash Portal: a Frog by Xenograft" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  hand A: "Splash Portal", "Xenograft"
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Frog
+  turn 1 A: wait
+  turn 1 A: cast "Splash Portal" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Splash Portal: no Frog, no card" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Splash Portal"
+  turn 1 A: cast "Splash Portal" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}
