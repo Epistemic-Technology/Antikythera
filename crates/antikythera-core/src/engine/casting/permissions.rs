@@ -195,8 +195,8 @@ impl GameState {
                 let d = self.pool.get(self.objects.get(card)?.def);
                 (card, Some(*d.faces.get(usize::from(face))?))
             }
-            Choice::Cast(id) => (id, None),
-            Choice::CastEvoke(id)
+            Choice::Cast(id)
+            | Choice::CastEvoke(id)
             | Choice::CastDash(id)
             | Choice::CastFree(id)
             | Choice::CastPermitted(id)

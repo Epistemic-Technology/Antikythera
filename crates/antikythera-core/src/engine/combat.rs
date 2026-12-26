@@ -2090,6 +2090,17 @@ impl GameState {
             )
     }
 
+    /// The attacker `id` as it deals combat damage: unblocked if
+    /// `as_unblocked`.
+    fn dealing_attacker(&self, id: ObjId) -> Option<crate::state::Attacker> {
+        let mut a = self.combat.as_ref()?.attacker(id)?.clone();
+        if a.blocked && self.as_unblocked(id) {
+            a.blocked = false;
+            a.blockers.clear();
+        }
+        Some(a)
+    }
+
     /// All legal divisions of an attacker's damage (CR 510.1c, 702.19b),
     /// or of a blocker's that blocks several attackers (CR 510.1d).
     /// `assigned` is what others assign in the same step.
@@ -2098,18 +2109,9 @@ impl GameState {
         attacker: ObjId,
         assigned: &[DamageAssignment],
     ) -> Vec<Vec<(Target, u32)>> {
-        let Some(mut a) = self
-            .combat
-            .as_ref()
-            .and_then(|c| c.attacker(attacker))
-            .cloned()
-        else {
+        let Some(a) = self.dealing_attacker(attacker) else {
             return self.blocker_divisions(attacker);
         };
-        if a.blocked && self.as_unblocked(attacker) {
-            a.blocked = false;
-            a.blockers.clear();
-        }
         let c = self.characteristics(attacker).expect("attacker exists");
         let power = combat_damage_of(&c);
         // CR 702.19c: the planeswalker it attacks, and that planeswalker's

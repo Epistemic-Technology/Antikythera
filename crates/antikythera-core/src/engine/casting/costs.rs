@@ -413,16 +413,16 @@ impl GameState {
             .collect()
     }
 
-    /// CR 601.2f: how much more (or, below zero, less) generic mana `b`'s
+    /// CR 601.2f: how much more (or, below zero, less) generic mana `basis`'s
     /// way of casting costs, from the spell's own text and from
     /// `changers`' static abilities.
     pub(in crate::engine) fn cost_delta(
         &self,
-        b: &CostBasis,
+        basis: &CostBasis,
         changers: &[ObjId],
         chosen_x: u32,
     ) -> i32 {
-        let (p, def, id) = (b.p, b.def, b.id);
+        let (p, def, id) = (basis.p, basis.def, basis.id);
         let mut d = -i32::from(self.next_spell_less[p.index().min(3)]);
         if !self.turn_spell_changes.is_empty() {
             d -= self.turn_spell_less(p, def, id, chosen_x);
@@ -460,7 +460,7 @@ impl GameState {
         // "Creatures you control have 'Spells your opponents cast that
         // target this creature cost {1} more to cast.'" (Callaphe).
         if self.pool.granted_target_costs {
-            d = d.saturating_add(self.granted_target_costs(b, changers, chosen_x));
+            d = d.saturating_add(self.granted_target_costs(basis, changers, chosen_x));
         }
         for src in changers {
             let o = &self.objects[*src];
@@ -471,7 +471,7 @@ impl GameState {
                     // "Spells your opponents cast that target this creature
                     // cost {2} more to cast.": by the spell's targets.
                     if let Some(ct) = &cc.target {
-                        let times = self.cost_target_times(ct, cc.generic, b, *src);
+                        let times = self.cost_target_times(ct, cc.generic, basis, *src);
                         d += cc
                             .generic
                             .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX));
