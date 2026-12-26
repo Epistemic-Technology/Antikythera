@@ -900,13 +900,15 @@ impl GameState {
     /// owner doesn't reveal the order (CR 401.4), so only the owner knows
     /// each one's place. On the bottom, where most effects put cards in a
     /// random order, nobody is taken to know.
-    fn seen_moving(&mut self, old: &GameObject, to: Zone, to_top: bool) -> u8 {
+    fn seen_moving(&mut self, old: &GameObject, to: Zone, to_top: bool, component: bool) -> u8 {
         let public = match old.zone {
             Zone::Battlefield | Zone::Graveyard | Zone::Stack => true,
             Zone::Exile => !old.exiled_face_down(),
             _ => false,
         };
-        if !public || old.kind != crate::state::ObjKind::Card {
+        // CR 730.3, 712.21: a card of a merged or melded permanent, held
+        // apart until now, comes from the battlefield.
+        if !(public || component) || old.kind != crate::state::ObjKind::Card {
             return 0;
         }
         if to == Zone::Hand {
@@ -1325,7 +1327,7 @@ impl GameState {
         let revealed = if shown {
             u8::MAX
         } else if matches!(to, Zone::Hand | Zone::Library) {
-            self.seen_moving(&old, to, to_top)
+            self.seen_moving(&old, to, to_top, enter.component)
         } else {
             0
         };
@@ -2193,6 +2195,8 @@ impl GameState {
             {
                 let owner = self.objects[other].owner;
                 let sibling = self.move_object_now(other, to, to_top, owner, part);
+                // CR 712.21a: their owner arranges them.
+                self.order_merged_cards(new, &[sibling]);
                 // CR 712.21c: an effect that finds the new object finds
                 // both cards (`merged_siblings`).
                 if to != Zone::Battlefield {
@@ -3468,13 +3472,17 @@ impl GameState {
         if let Some(n) = depth
             && n > 1
         {
+            // CR 730.3a, 712.21a: all the cards of a merged or melded
+            // permanent go there, in the order they are in.
+            let mut cards = self.merged_siblings(&[], new);
+            cards.push(new);
             let lib = &mut self.player_mut(owner).library;
-            if let Some(pos) = lib.iter().rposition(|x| *x == new) {
-                let card = lib.remove(pos);
-                let at = lib.len().saturating_sub(usize::from(n) - 1);
-                lib.insert(at, card);
-                self.bump();
-            }
+            let (block, mut rest): (Vec<ObjId>, Vec<ObjId>) =
+                lib.iter().copied().partition(|c| cards.contains(c));
+            let at = rest.len().saturating_sub(usize::from(n) - 1);
+            rest.splice(at..at, block);
+            *lib = rest;
+            self.bump();
         }
     }
 

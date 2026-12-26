@@ -7335,6 +7335,8 @@ impl GameState {
     /// creature its player owns dies in the same check asks which happens.
     fn rare_mid_choices(&self) -> bool {
         !self.merged.is_empty()
+            // The order of its two cards (CR 712.21a).
+            || !self.melded.is_empty()
             || (self.pool.player_counter_mods
                 && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
                     || self.replacement_sources >= 2)
