@@ -413,10 +413,19 @@ impl GameState {
         ctx: &mut EffectCtx,
         what: Recipient,
         place: LibraryPlace,
+        any_order: bool,
     ) {
         let ts = self.recipients(ctx, what);
         let mut each: SmallVec<[(Target, LibraryPlace); 2]> = SmallVec::new();
-        for (ts, place) in self.owners_places(ts, what, place) {
+        // "on top of their library in any order" (Drafna's Restoration):
+        // the player following the instruction orders them (CR 608.2c),
+        // not their owner (CR 401.4).
+        let sorted = if any_order {
+            smallvec::smallvec![(self.order_cards(ctx.controller, &ts), place)]
+        } else {
+            self.owners_places(ts, what, place)
+        };
+        for (ts, place) in sorted {
             each.extend(
                 self.with_merged_siblings(&ctx.targets, ts)
                     .into_iter()
@@ -537,32 +546,18 @@ impl GameState {
         }
         let mut out: SmallVec<[Target; 2]> = SmallVec::new();
         for p in self.in_turn_order() {
-            let mut left: Vec<ObjId> = ts
+            let own: SmallVec<[Target; 2]> = ts
                 .iter()
-                .filter_map(|t| match t {
-                    Target::Object(id) => Some(*id),
-                    Target::Player(_) => None,
-                })
-                .filter(|id| {
+                .copied()
+                .filter(|t| {
                     // A token isn't kept in a library (CR 111.7).
-                    self.objects
+                    matches!(t, Target::Object(id) if self
+                        .objects
                         .get(*id)
-                        .is_some_and(|o| o.owner == p && o.kind != ObjKind::Token)
+                        .is_some_and(|o| o.owner == p && o.kind != ObjKind::Token))
                 })
                 .collect();
-            while !left.is_empty() {
-                let k = if left.len() == 1 || self.interchangeable(&left) {
-                    0
-                } else {
-                    let options: Vec<Choice> = left
-                        .iter()
-                        .map(|id| Choice::Target(Target::Object(*id)))
-                        .collect();
-                    self.choose_mid(p, DecisionKind::ChooseCard, options)
-                };
-                let id = left.remove(k.min(left.len() - 1));
-                out.push(Target::Object(id));
-            }
+            out.extend(self.order_cards(p, &own));
         }
         out.extend(
             ts.iter()
@@ -570,6 +565,26 @@ impl GameState {
                 .filter(|t| !out.contains(t))
                 .collect::<Vec<_>>(),
         );
+        out
+    }
+
+    /// `ts` in the order `p` picks them, one after another.
+    fn order_cards(&mut self, p: PlayerId, ts: &[Target]) -> SmallVec<[Target; 2]> {
+        let mut out: SmallVec<[Target; 2]> = SmallVec::new();
+        let mut left: Vec<ObjId> = ts.iter().filter_map(|t| t.object()).collect();
+        while !left.is_empty() {
+            let k = if left.len() == 1 || self.interchangeable(&left) {
+                0
+            } else {
+                let options: Vec<Choice> = left
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            let id = left.remove(k.min(left.len() - 1));
+            out.push(Target::Object(id));
+        }
         out
     }
 

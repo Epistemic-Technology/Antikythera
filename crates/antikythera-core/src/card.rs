@@ -7929,7 +7929,8 @@ pub enum Effect {
         /// graveyard into their library" (`place` is `Shuffle`): the
         /// player who does it. Nothing happens if they are an illegal
         /// target (CR 608.2b); else their library is shuffled once, even
-        /// with none of the cards moved (CR 701.24c-d).
+        /// with none of the cards moved (CR 701.24c-d). With another place,
+        /// "in any order": the controller orders the cards, not their owner.
         #[serde(default)]
         by: Option<Recipient>,
     },

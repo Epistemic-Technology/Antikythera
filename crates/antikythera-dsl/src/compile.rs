@@ -5858,6 +5858,14 @@ impl Compiler<'_> {
                 .map(|m| (m, ts.len())),
             shift: 0,
             they_target: false,
+            their_graveyard: ts.iter().any(|t| {
+                matches!(t, Target::Many { .. })
+                    && matches!(t.base(), Target::GraveyardCard { filter, .. }
+                    if matches!(
+                        filter.that_player,
+                        Some(antikythera_core::card::ThatPlayer::Target(_))
+                    ))
+            }),
             per_opponent: false,
             that_player: None,
             spell: false,
@@ -8670,6 +8678,12 @@ impl Compiler<'_> {
                 place: *place,
                 by: match wording {
                     crate::ast::LibraryWording::By(who) => Some(r(*who)),
+                    // "in any order": yours to choose.
+                    _ if self.tmap.their_graveyard
+                        && *place == antikythera_core::card::LibraryPlace::Top =>
+                    {
+                        Some(CoreRecipient::You)
+                    }
                     _ => None,
                 },
             }),
@@ -19191,6 +19205,10 @@ struct TargetMap {
     /// triggering player is you, so "they" is the first target's
     /// controller (CR 608.2c).
     they_target: bool,
+    /// A variable group of cards in a target player's graveyard, which are
+    /// put on top of their library "in any order" (Drafna's Restoration):
+    /// the spell's controller chooses it.
+    their_graveyard: bool,
     /// Compiling a `for each opponent, ...` sentence: "that player" is the
     /// opponent (two players), not the triggering player.
     per_opponent: bool,
