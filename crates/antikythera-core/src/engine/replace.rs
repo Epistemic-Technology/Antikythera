@@ -3246,6 +3246,7 @@ impl GameState {
                         | Key::Shield(_)
                         | Key::Compleated
                         | Key::DiscardEnters
+                        | Key::OwnExile
                         | Key::Own(_),
                     ) => None,
                 };

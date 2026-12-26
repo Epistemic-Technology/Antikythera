@@ -2,9 +2,7 @@
 //! keyword actions that create tokens.
 
 use super::on_battlefield;
-use crate::card::{
-    CardRef, CounterKind, Effect, Modification, Num, PtValue, Recipient, TargetSpec,
-};
+use crate::card::{CardRef, CounterKind, Effect, Modification, Num, Recipient, TargetSpec};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::ObjId;
@@ -638,7 +636,8 @@ impl GameState {
                         .printed
                         .is_some_and(|c| u32::try_from(c.power).ok() != Some(n))
                 {
-                    self.objects[new].sized = u8::try_from(n).unwrap_or(u8::MAX);
+                    let x = u8::try_from(n).unwrap_or(u8::MAX);
+                    self.objects[new].sized = self.token_size(crate::state::CreatedSize::X(x));
                     self.cbump();
                 }
                 ctx.created = Some(new);
