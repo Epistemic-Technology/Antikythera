@@ -11,10 +11,13 @@ scenario "Djeru and Hazoret loses them with a full hand" {
   assert has not "Djeru and Hazoret" vigilance
 }
 scenario "Djeru and Hazoret attack finds a legendary creature" {
+  # "Until end of turn, you may cast the exiled card": at its own time (CR 601.3, 302.1).
   battlefield A: "Djeru and Hazoret", 2 "Plains"
   library A: "Forest", "Isamaru, Hound of Konda", "Forest", "Forest", "Forest", "Forest", "Forest"
   start turn 3 A
   turn 3 A: attack "Djeru and Hazoret"
-  run_to turn 3 declare_blockers
+  turn 3 declare_blockers A: check exile A contains "Isamaru, Hound of Konda"
+  turn 3 postcombat_main A: cast "Isamaru, Hound of Konda"
+  run_to turn 3 end
   assert battlefield A contains "Isamaru, Hound of Konda"
 }
