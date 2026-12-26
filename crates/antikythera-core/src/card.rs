@@ -14243,9 +14243,9 @@ pub enum TriggerSpec {
     /// 506.5).
     AttacksAlone(TriggerObj),
     /// "Whenever a creature you control attacks a player alone" (CR
-    /// 506.5): it is the only creature declared as an attacker, and it
-    /// attacks a player (not a planeswalker or battle); that player is the
-    /// triggering player.
+    /// 506.6): it is the only creature declared as an attacker attacking
+    /// that player, whatever attacks planeswalkers, battles or other
+    /// players; that player is the triggering player.
     AttacksPlayerAlone(TriggerObj),
     /// "Whenever this creature becomes blocked" (once per combat).
     BecomesBlocked(TriggerObj),

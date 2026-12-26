@@ -1,0 +1,49 @@
+# CR 506.6: a creature attacks a player alone if no other creature is
+# declared as an attacker attacking that player; what attacks planeswalkers
+# or battles doesn't matter (Jiang Yanggu's ruling), unlike "attacks alone"
+# (CR 506.5).
+
+scenario "Jiang Yanggu: another creature attacking a planeswalker doesn't stop it" {
+  battlefield A: "Jiang Yanggu, Alone", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  hand A: "Island"
+  library A: 5 "Forest"
+  turn 1 A: attack "Jiang Yanggu, Alone" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Jiang Yanggu, Alone" +1/+1 0
+  assert life B 17
+  assert graveyard A contains "Island"
+  assert battlefield B lacks "Jace Beleren"
+}
+
+scenario "Jiang Yanggu: attacking a player alone while another creature attacks a planeswalker" {
+  battlefield A: "Jiang Yanggu, Alone", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  hand A: "Island"
+  library A: 5 "Forest"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 A: attack "Jiang Yanggu, Alone" at player B
+  run_to turn 1 postcombat_main
+  assert counters "Jiang Yanggu, Alone" +1/+1 1
+  assert life B 15
+}
+
+scenario "Yuriko: the creature attacking the player gains double strike, the one attacking a planeswalker doesn't" {
+  battlefield A: "Yuriko, Blade of the Mighty", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Yuriko, Blade of the Mighty" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Exalted still asks for the only attacker declared" {
+  battlefield A: "Aven Squire", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Aven Squire" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

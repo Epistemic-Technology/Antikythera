@@ -2633,7 +2633,12 @@ impl GameState {
                     target: Target::Player(defender),
                 },
             ) => {
-                let alone = self.combat.as_ref().is_some_and(|c| c.attackers.len() == 1);
+                // CR 506.6: whatever attacks planeswalkers, battles or other
+                // players doesn't matter.
+                let alone = self.combat.as_ref().is_some_and(|c| {
+                    let at = Target::Player(*defender);
+                    c.attackers.iter().filter(|a| a.attacking == at).count() == 1
+                });
                 if !alone {
                     return None;
                 }
