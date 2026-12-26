@@ -3281,7 +3281,9 @@ impl GameState {
         let p = ctx.controller;
         // "Any opponent may sacrifice a creature" (Desecration Demon): not
         // Sigarda's controller (its ruling).
-        if act == ChooseAct::Sacrifice && self.sacrifice_barred(p) {
+        if (act == ChooseAct::Sacrifice && self.sacrifice_barred(p))
+            || (act == ChooseAct::Discard && self.discard_barred(p))
+        {
             return Vec::new();
         }
         // "Then return a creature card with lesser mana value than the
@@ -3450,6 +3452,7 @@ impl GameState {
                 .filter(|id| !filter.not_attached || self.attached_or_was(ctx.source) != Some(*id))
                 .filter(|id| {
                     (act != ChooseAct::Tap || !self.objects[*id].tapped)
+                        && (act != ChooseAct::Sacrifice || self.can_be_sacrificed(*id))
                         && (act != ChooseAct::Untap || self.objects[*id].tapped)
                         // "attach an Equipment that was attached to Zack
                         // Fair": attached to the source, or until the
@@ -4515,16 +4518,16 @@ impl GameState {
                 count,
             } => {
                 let n = self.eval_num(*count, ctx) as usize;
-                self.player(ctx.controller).hand.len() >= n.max(1)
+                self.can_discard(ctx.controller, n.max(1))
             }
             Effect::HandToLibrary {
                 who: crate::card::Recipient::You,
                 ..
-            }
-            | Effect::DiscardRandom {
+            } => !self.player(ctx.controller).hand.is_empty(),
+            Effect::DiscardRandom {
                 who: crate::card::Recipient::You,
                 ..
-            } => !self.player(ctx.controller).hand.is_empty(),
+            } => self.can_discard(ctx.controller, 1),
             Effect::Behold(b) => {
                 self.behold_candidates(ctx.controller, b, ctx.source).len() >= b.n as usize
             }
@@ -4586,6 +4589,10 @@ impl GameState {
     /// once (CR 701.9a).
     fn discard_picks(&mut self, p: PlayerId, n: u32) -> SmallVec<[ObjId; 2]> {
         let mut picks: SmallVec<[ObjId; 2]> = SmallVec::new();
+        // Nothing is chosen for a discard that can't be made.
+        if self.discard_barred(p) {
+            return picks;
+        }
         for _ in 0..n {
             let options: Vec<Choice> = self
                 .player(p)
@@ -14914,11 +14921,16 @@ impl GameState {
                 continue;
             }
             let can = match unless {
-                None => !self.player(p).hand.is_empty(),
-                Some(f) => self.permanents_of(p).any(|id| {
-                    self.characteristics(id)
-                        .is_some_and(|c| f.matches_characteristics(&c))
-                }),
+                None => self.can_discard(p, 1),
+                Some(f) => {
+                    !self.sacrifice_barred(p)
+                        && self.permanents_of(p).any(|id| {
+                            self.can_be_sacrificed(id)
+                                && self
+                                    .characteristics(id)
+                                    .is_some_and(|c| f.matches_characteristics(&c))
+                        })
+                }
             };
             // `Mode(0)` avoids the life loss, `Mode(1)` takes it.
             let avoid = can

@@ -4757,15 +4757,7 @@ impl GameState {
 
     /// Discard a card from hand (CR 701.8).
     pub(super) fn discard_card(&mut self, p: PlayerId, card: ObjId) {
-        // "Spells and abilities your opponents control can't cause you to
-        // discard cards ..." (Tamiyo, Collector of Tales; CR 701.9).
-        if self.player_static_sources > 0
-            && self.discard_by_opponent(p)
-            && self.has_player_static(
-                p,
-                crate::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
-            )
-        {
+        if self.discard_barred(p) {
             return;
         }
         self.log_event(TurnEvent::Discarded, p, 1);
@@ -4951,6 +4943,25 @@ impl GameState {
             self.reveal_in_library(new);
         }
         true
+    }
+
+    /// "Spells and abilities your opponents control can't cause you to
+    /// discard cards ..." (Tamiyo, Collector of Tales; CR 701.9): whether
+    /// what is resolving is an opponent's and `p` has that. Not even by
+    /// choice ("unless you discard a card"), as `sacrifice_barred`.
+    pub(super) fn discard_barred(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.discard_by_opponent(p)
+            && self.has_player_static(
+                p,
+                crate::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
+            )
+    }
+
+    /// Whether `p` can discard `n` cards for what is resolving: an action
+    /// that can't be taken in full can't be chosen (CR 608.2d, 118.3).
+    pub(super) fn can_discard(&self, p: PlayerId, n: usize) -> bool {
+        n == 0 || (self.player(p).hand.len() >= n && !self.discard_barred(p))
     }
 
     pub(super) fn discard_by_opponent(&self, p: PlayerId) -> bool {

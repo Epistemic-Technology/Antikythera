@@ -160,7 +160,7 @@ impl GameState {
             }
             P::AttackerRummages => {
                 let Some(p) = ctx.trigger_player else { return };
-                if !self.player(p).hand.is_empty() && self.asks_may(p, ctx) {
+                if self.can_discard(p, 1) && self.asks_may(p, ctx) {
                     for c in self.discard_picks(p, 1) {
                         self.discard_card(p, c);
                     }

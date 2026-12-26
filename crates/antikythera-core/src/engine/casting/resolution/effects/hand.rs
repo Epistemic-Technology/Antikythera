@@ -99,13 +99,18 @@ impl GameState {
             let Target::Player(p) = t else {
                 continue;
             };
-            if self.player(p).hand.is_empty() {
+            let has = if self.discard_barred(p) {
+                0
+            } else {
+                self.player(p).hand.len()
+            };
+            if has == 0 {
                 ctx.nothing_done();
             }
             self.set_acting(Some(p));
             let n = self.eval_num(count, ctx);
             self.set_acting(None);
-            let couldnt = (self.player(p).hand.len() as u64) < u64::from(n);
+            let couldnt = (has as u64) < u64::from(n);
             if couldnt {
                 ctx.couldnt += 1;
             }
@@ -626,12 +631,16 @@ impl GameState {
             };
             // "unless you discard a card at random": not with an
             // empty hand.
-            if self.player(p).hand.is_empty() {
+            let barred = self.discard_barred(p);
+            if barred || self.player(p).hand.is_empty() {
                 ctx.nothing_done();
             }
             let n = self.eval_num(count, ctx);
-            if (self.player(p).hand.len() as u64) < u64::from(n) {
+            if barred || (self.player(p).hand.len() as u64) < u64::from(n) {
                 ctx.couldnt += 1;
+            }
+            if barred {
+                continue;
             }
             for _ in 0..n {
                 let n = self.player(p).hand.len();

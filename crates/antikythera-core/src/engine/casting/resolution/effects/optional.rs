@@ -902,7 +902,7 @@ impl GameState {
                 }
             } else if (*life == 0 || life_ok)
                 && self.can_pay(p, &req)
-                && self.player(p).hand.len() >= *discard as usize
+                && self.can_discard(p, *discard as usize)
             {
                 options.push(Choice::Accept);
             }
@@ -1001,7 +1001,7 @@ impl GameState {
         for p in players {
             let able = (life == 0 || self.payable_life(p) >= life_n)
                 && self.can_pay(p, &req)
-                && self.player(p).hand.len() >= discard as usize;
+                && self.can_discard(p, discard as usize);
             let paid = able
                 && self.choose_mid(
                     p,
@@ -1106,7 +1106,7 @@ impl GameState {
             // penalty.
             let sacrificable: Vec<Choice> = self
                 .permanents_of(p)
-                .filter(|id| Some(*id) != excepted)
+                .filter(|id| Some(*id) != excepted && self.can_be_sacrificed(*id))
                 .filter(|id| {
                     self.characteristics(*id)
                         .is_some_and(|c| filter.matches(*id, p, &c, Some(ctx.source), Some(p)))
@@ -1199,8 +1199,10 @@ impl GameState {
             let sacrificable: Vec<Choice> = sacrifice.map_or_else(Vec::new, |f| {
                 self.permanents_of(p)
                     .filter(|id| {
-                        self.characteristics(*id)
-                            .is_some_and(|c| f.matches(*id, p, &c, Some(ctx.source), Some(p)))
+                        self.can_be_sacrificed(*id)
+                            && self
+                                .characteristics(*id)
+                                .is_some_and(|c| f.matches(*id, p, &c, Some(ctx.source), Some(p)))
                             && self.status_ok(f, *id)
                     })
                     .map(Choice::Sacrifice)
@@ -1211,7 +1213,7 @@ impl GameState {
             if !sacrificable.is_empty() && !self.sacrifice_barred(p) {
                 options.push(Choice::Mode(0));
             }
-            if discard && !self.player(p).hand.is_empty() {
+            if discard && self.can_discard(p, 1) {
                 options.push(Choice::Mode(1));
             }
             options.push(Choice::Mode(2));
@@ -1509,6 +1511,7 @@ impl GameState {
                     && !(a.cost.sacrifice.is_some()
                         && !a.cost.taps_chosen()
                         && self.sacrifice_barred(p))
+                    && !(a.cost.discard > 0 && self.discard_barred(p))
                     && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
             })
             .map(|(i, _)| i)
