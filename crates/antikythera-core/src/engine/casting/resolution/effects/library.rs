@@ -2858,7 +2858,7 @@ impl GameState {
                         continue;
                     }
                     if self.pool.get(o.def).is_land() {
-                        if self.active_player != me || !self.may_play_another_land(me) {
+                        if !self.may_play_land_resolving(me, card) {
                             continue;
                         }
                         let k = self.choose_mid(

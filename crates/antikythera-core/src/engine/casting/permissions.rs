@@ -284,6 +284,16 @@ impl GameState {
         pro.any() && self.prohibited(p, &pro, c)
     }
 
+    /// CR 305.2b, 305.3, 101.2: whether `p` may play the land `card` as a
+    /// spell or ability that lets them resolves: on their own turn, with a
+    /// land play left, and no "can't" rule against it ("Players can't play
+    /// lands", a banned name).
+    pub(in crate::engine) fn may_play_land_resolving(&self, p: PlayerId, card: ObjId) -> bool {
+        self.active_player == p
+            && self.may_play_another_land(p)
+            && !self.choice_prohibited(p, &Choice::PlayLand(card))
+    }
+
     /// Whether one of the rules `pro` forbids `p` the priority action `c`:
     /// playing a land, casting a spell by any way, or activating an
     /// ability. The one implementation of these prohibitions; a priority

@@ -1070,7 +1070,12 @@ impl GameState {
         {
             return None;
         }
-        (0..u8::try_from(d.faces.len()).unwrap_or(0)).find_map(|i| self.land_face(card, i))
+        (0..u8::try_from(d.faces.len()).unwrap_or(0))
+            // "Can't play lands", a banned name (CR 101.2).
+            .filter(|face| {
+                !self.choice_prohibited(o.owner, &Choice::CastFace { card, face: *face })
+            })
+            .find_map(|i| self.land_face(card, i))
     }
 
     /// The suspend trigger's "you may play it" for a card with a land face
@@ -1748,7 +1753,7 @@ impl GameState {
             })
         {
             ctx.did = false;
-            if self.active_player == p && self.may_play_another_land(p) {
+            if self.may_play_land_resolving(p, card) {
                 let k = self.choose_mid(
                     p,
                     DecisionKind::CastFromExile { card },
@@ -1961,7 +1966,7 @@ impl GameState {
             return false;
         }
         for card in lands {
-            if self.active_player != p || !self.may_play_another_land(p) {
+            if !self.may_play_land_resolving(p, card) {
                 continue;
             }
             let k = self.choose_mid(

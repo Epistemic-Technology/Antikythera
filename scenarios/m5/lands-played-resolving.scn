@@ -1,0 +1,86 @@
+# CR 305.2b, 101.2: a land played as a spell or ability resolves is played:
+# "can't play lands" and a banned name keep it from being played.
+
+# CR 305.2b, 101.2: "can't play lands" beats "you may play that card", for a land played as an ability resolves too.
+# play_free_land (effects/play.rs ~1964) and the reveal form (play.rs ~1751) ask only may_play_another_land.
+scenario "305.2b Territorial Dispute: Djinn of Wishes can't play the land, and exiles it" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  battlefield B: "Territorial Dispute"
+  library A: "Forest", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Djinn of Wishes"
+  run_to turn 1 end
+  assert battlefield A lacks "Forest"
+  assert exile A contains "Forest"
+}
+
+scenario "305.2b Turf Wound: Djinn of Wishes can't play the land, and exiles it" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  battlefield B: 3 "Mountain"
+  hand B: "Turf Wound"
+  library A: "Forest", "Swamp", "Plains"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Turf Wound" targeting player A
+  turn 1 precombat_main A: activate "Djinn of Wishes"
+  run_to turn 1 end
+  assert battlefield A lacks "Forest"
+  assert exile A contains "Forest"
+}
+
+scenario "305.2b Territorial Dispute: Mosswort Bridge can't play the hidden land" {
+  battlefield A: "Craw Wurm", "Craw Wurm", "Forest"
+  battlefield B: 6 "Mountain"
+  hand A: "Mosswort Bridge"
+  hand B: "Territorial Dispute"
+  library A: "Mountain", "Swamp", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Mountain"
+  turn 2 B: cast "Territorial Dispute"
+  turn 3 A: activate "Mosswort Bridge"
+  run_to turn 3 end
+  assert battlefield A lacks "Mountain"
+  assert exile A contains "Mountain"
+}
+
+# "lands with the chosen name can't be played".
+scenario "305.2b Conjurer's Ban naming Mutavault: Djinn of Wishes can't play it, and exiles it" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  battlefield B: "Plains", "Swamp"
+  hand B: "Conjurer's Ban"
+  library A: "Mutavault", "Mutavault", "Mutavault", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Conjurer's Ban"
+  turn 2 B: choose "Mutavault"
+  turn 3 A: check cannot_play "Mutavault"
+  turn 3 A: activate "Djinn of Wishes"
+  run_to turn 3 end
+  assert battlefield A lacks "Mutavault"
+  assert exile A contains "Mutavault"
+}
+
+scenario "305.2b Territorial Dispute: Brilliant Ultimatum plays no land from the pile" {
+  battlefield A: 2 "Plains", 3 "Island", 2 "Swamp"
+  battlefield B: "Territorial Dispute"
+  hand A: "Brilliant Ultimatum"
+  library A: "Forest", "Grizzly Bears", "Hill Giant", "Shock", "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brilliant Ultimatum"
+  turn 1 B: choose "Forest"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 B: choose done
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Forest"
+  assert exile A contains "Forest"
+}
+
+scenario "305.2b with nothing against it, Djinn of Wishes plays the land" {
+  battlefield A: "Djinn of Wishes" with 3 wish, 4 "Island"
+  library A: "Forest", "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Djinn of Wishes"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+}
