@@ -2258,9 +2258,7 @@ impl Compiler<'_> {
             if let Some((n, false)) = top {
                 let creature = self.ability(&Ability::Static {
                     filter: crate::ast::Filter::this(),
-                    mods: vec![Mod::AddTypes(vec![
-                        antikythera_core::card::CardType::Creature,
-                    ])],
+                    mods: self.station_creature(),
                     condition: Some(StaticCond::SourceCounters {
                         kind: antikythera_core::card::CounterKind::Charge,
                         n,
@@ -14194,6 +14192,23 @@ impl Compiler<'_> {
         }))
     }
 
+    /// What a Spacecraft's highest striation makes it (CR 721.2b): a
+    /// creature with the printed base power and toughness, which apply in
+    /// layer 7b with the station ability's timestamp (CR 613.6), after an
+    /// older Humility's. Nothing without a power and toughness box.
+    fn station_creature(&self) -> Vec<Mod> {
+        let Some((power, toughness)) = self.card.pt else {
+            return Vec::new();
+        };
+        vec![
+            Mod::AddTypes(vec![antikythera_core::card::CardType::Creature]),
+            Mod::SetPt {
+                power: antikythera_core::card::PtValue::Fixed(power),
+                toughness: antikythera_core::card::PtValue::Fixed(toughness),
+            },
+        ]
+    }
+
     /// A keyword's activated ability, compiled directly (ninjutsu from the
     /// hand; scavenge, embalm, eternalize from the graveyard as a sorcery).
     fn keyword_ability(
@@ -16983,10 +16998,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             }
             Ability::Solved(inner) => return self.ability(inner),
             Ability::StationLevel { n, keywords } => {
-                let mut mods = Vec::new();
-                if self.card.pt.is_some() {
-                    mods.push(Mod::AddTypes(vec![antikythera_core::card::CardType::Creature]));
-                }
+                let mut mods = self.station_creature();
                 mods.push(Mod::AddKeywords(keywords.clone()));
                 return self.ability(&Ability::Static {
                     filter: crate::ast::Filter::this(),
