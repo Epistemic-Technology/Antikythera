@@ -11459,7 +11459,15 @@ impl GameState {
             let o = &self.objects[spell];
             (pool.get(o.def), o.cast, o.controller)
         };
-        if cast.copy() {
+        if def.keywords.contains(Keyword::Paradigm) && !cast.adventure() {
+            // "Exile this spell" is part of its resolution, before what
+            // rebound or another effect would replace (its being put into
+            // a graveyard as the last part, CR 608.2n), and a copy's
+            // controller has paradigm too (CR 702.192a, 707.10).
+            self.exile_on_resolve.retain(|(s, _)| *s != spell);
+            self.exile_then_on_resolve.retain(|e| e.spell != spell);
+            self.paradigm(spell);
+        } else if cast.copy() {
             // CR 707.10a: a copy ceases to exist off the stack (no
             // buyback to hand, no adventure in exile).
             self.leave_stack(spell);
@@ -11469,8 +11477,6 @@ impl GameState {
             && ways != 0
         {
             self.finish_own_way(spell, ways);
-        } else if def.keywords.contains(Keyword::Paradigm) {
-            self.paradigm(spell);
         } else if !(def.keywords.contains(Keyword::Cipher) && self.encode(spell, controller)) {
             self.leave_stack(spell);
             // CR 702.55a: haunt on an instant or sorcery triggers as it
@@ -12567,7 +12573,8 @@ impl GameState {
             .paradigms
             .iter()
             .any(|(p, c, _)| *p == controller && self.pool.get(*c).name == name);
-        let new = self.move_object(spell, Zone::Exile, true);
+        // CR 707.10a: a copy of the spell ceases to exist in exile.
+        let new = self.exile_from_stack(spell);
         if !first {
             return;
         }
