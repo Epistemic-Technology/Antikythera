@@ -7222,7 +7222,9 @@ fn bound_words(b: antikythera_core::card::StatBound, card: &Card, verb: &str) ->
     }
     // "with mana value less than or equal to the mana value of the
     // discarded card" (Argentum Masticore).
-    let phrase = if phrase == "the discarded card's mana value" {
+    let phrase = if b.cmp != antikythera_core::card::Cmp::Exactly
+        && phrase == "the discarded card's mana value"
+    {
         "the mana value of the discarded card".to_string()
     } else {
         phrase
