@@ -327,7 +327,7 @@ scenario "Spawnbroker: the exchange doesn't happen once the other creature's pow
   hand B: "Giant Growth"
   turn 1 A: cast "Spawnbroker"
   turn 1 A: trigger "Spawnbroker" targeting "Hill Giant", "Grizzly Bears"
-  turn 1 B: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 B: cast "Giant Growth" targeting "Grizzly Bears" in response to trigger "Spawnbroker"
   run_to turn 1 end
   assert battlefield B contains "Grizzly Bears"
   assert battlefield A contains "Hill Giant"

@@ -1,0 +1,60 @@
+# A spell can't be cast unless a legal target can be chosen for each
+# target it needs (CR 601.2c), all of them together: with "two target
+# creatures controlled by the same player" and its like, two creatures
+# that don't go together are not enough, and the first target chosen is
+# one that leaves a second.
+
+scenario "Incriminate can't be cast when each player controls one creature" {
+  battlefield A: 2 "Swamp", "Raging Goblin"
+  battlefield B: "Hill Giant"
+  hand A: "Incriminate"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Incriminate"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Incriminate"
+}
+
+scenario "Incriminate can be cast with two creatures under one player, and only they are offered" {
+  battlefield A: 2 "Swamp", "Raging Goblin"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Incriminate"
+  start turn 3 A precombat_main
+  # The Goblin, first on the battlefield, has no partner.
+  turn 3 A: cast "Incriminate" targeting auto
+  turn 3 B: choose "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Raging Goblin"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Run Away Together can't be cast when one player controls every creature" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Run Away Together"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Run Away Together"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Run Away Together"
+}
+
+scenario "Rivals' Duel can't be cast when the only creatures share a type" {
+  battlefield A: 4 "Mountain", "Raging Goblin"
+  battlefield B: "Goblin Piker"
+  hand A: "Rivals' Duel"
+  start turn 3 A precombat_main
+  illegal turn 3 A: cast "Rivals' Duel"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Rivals' Duel"
+}
+
+scenario "Rivals' Duel can be cast when two creatures share no type" {
+  battlefield A: 4 "Mountain", "Raging Goblin"
+  battlefield B: "Goblin Piker", "Hill Giant"
+  hand A: "Rivals' Duel"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Rivals' Duel" targeting "Raging Goblin", "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Raging Goblin"
+  assert battlefield B contains "Hill Giant"
+}
