@@ -1137,6 +1137,25 @@ impl GameState {
         .contains(&true)
     }
 
+    /// Whether `b`'s spell, with an additional "waterbend {X}", could be
+    /// paid for with an X greater than 0 where 0 can't be: artifacts and
+    /// creatures pay the waterbend cost's mana but not what Trinisphere
+    /// adds to a cheaper total (CR 601.2f, 701.67b).
+    #[cold]
+    #[inline(never)]
+    fn some_bend_payable(&self, b: &CostBasis, sources: &Sources, changers: &[ObjId]) -> bool {
+        let floor = self.cost_floor(b.p, b.def, b.id, changers, b.x);
+        b.def.additional.mana.has_x()
+            && (1..=floor).any(|x| {
+                let b = CostBasis { x, ..*b };
+                let all = self.basis_sources(&b, sources);
+                let srcs = all.as_ref().unwrap_or(sources);
+                let ps = self.player(b.p);
+                let req = self.cost_of(&b, changers);
+                self.payable(b.p, srcs, &ps.mana_pool, &req, ps.life, Some(b.id))
+            })
+    }
+
     /// CR 601.2f-h: whether `p` could pay for casting `b`'s way now, from
     /// `sources` (`mana_sources`) as payment would: its total cost
     /// (`cost_of`) with either of two additional costs ("sacrifice a
@@ -1230,7 +1249,10 @@ impl GameState {
             }
         } else if !(self.payable(p, srcs, &ps.mana_pool, &req, ps.life, Some(id))
             || self.restricted_mana_possible()
-                && (self.some_x_payable(b, sources, changers) || self.payable_kicked(b)))
+                && (self.some_x_payable(b, sources, changers) || self.payable_kicked(b))
+            || self.pool.cost_floors
+                && def.additional.waterbend
+                && self.some_bend_payable(b, sources, changers))
             || !self.additional_payable(p, &def.additional, id)
             || !self.chosen_cost_leaves_mana(p, &def.additional, id, srcs, &req, None)
         {

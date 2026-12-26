@@ -1,0 +1,141 @@
+# New targets for a spell, an ability or a copy are chosen one at a time but
+# judged as a set: only the final targets have to be legal, and none left
+# alone may become illegal (CR 115.7a-e, 707.10c).
+
+scenario "R34 115.7d the example of 115.7e: Redirect swaps Arc Trail's two targets" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island", "Grizzly Bears", "Llanowar Elves" with 1 +1/+1
+  hand A: "Arc Trail"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Trail" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 1 B: cast "Redirect" targeting "Arc Trail"
+  turn 1 B: choose "Llanowar Elves"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "R34 115.7d Aethersnatch: new targets for the new controller" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: 6 "Island", "Llanowar Elves"
+  hand A: "Skulduggery"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skulduggery" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 1 B: cast "Aethersnatch" targeting "Skulduggery"
+  turn 1 B: choose "Llanowar Elves"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 1 1
+  assert pt "Llanowar Elves" 2 2
+}
+
+scenario "R34 115.7e Redirect turns both targets of Run Away Together round: only the final set has to be legal" {
+  battlefield A: 2 "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Island", "Llanowar Elves", "Craw Wurm"
+  hand A: "Run Away Together"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Away Together" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 1 B: cast "Redirect" targeting "Run Away Together"
+  turn 1 B: choose "Craw Wurm"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand B contains "Craw Wurm"
+  assert hand A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "R34 115.7e, 707.10c a copy of Arc Trail may have the original's targets the other way round" {
+  battlefield A: 2 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant", "Centaur Courser"
+  hand A: "Arc Trail", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Trail" targeting "Hill Giant", "Centaur Courser"
+  turn 1 A: cast "Twincast" targeting "Arc Trail"
+  turn 1 A: choose "Centaur Courser"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Centaur Courser"
+}
+
+scenario "R34 115.7d, 707.10c a copy of Run Away Together can't end with two creatures of the same player" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Llanowar Elves", "Craw Wurm"
+  hand A: "Run Away Together", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Away Together" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 1 A: cast "Twincast" targeting "Run Away Together"
+  turn 1 A: choose "Craw Wurm"
+  illegal turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 begin_combat
+}
+
+scenario "R34 115.7e Goblin Flectomancer: both targets of Arc Trail changed to each other" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Goblin Flectomancer", "Hill Giant", "Centaur Courser"
+  hand A: "Arc Trail"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Trail" targeting "Hill Giant", "Centaur Courser"
+  turn 1 B: activate "Goblin Flectomancer" targeting "Arc Trail"
+  turn 1 B: choose "Centaur Courser"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert damage "Hill Giant" 1
+  assert damage "Centaur Courser" 2
+}
+
+# CR 115.7a: each target is changed to another, or none is. Keeping the second takes back the first.
+scenario "CR 115.7a Goblin Flectomancer: one target kept, so neither is changed" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Goblin Flectomancer", "Hill Giant", "Centaur Courser", "Craw Wurm"
+  hand A: "Arc Trail"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Trail" targeting "Hill Giant", "Centaur Courser"
+  turn 1 B: activate "Goblin Flectomancer" targeting "Arc Trail"
+  turn 1 B: choose "Craw Wurm"
+  turn 1 B: choose "Centaur Courser"
+  run_to turn 1 begin_combat
+  assert damage "Hill Giant" 2
+  assert damage "Centaur Courser" 1
+  assert damage "Craw Wurm" 0
+}
+
+# CR 115.7d: "the new targets must be legal and must not cause any unchanged
+# targets to become illegal": beside the kept Llanowar Elves (B's), only
+# another creature of A's.
+scenario "CR 115.7d Redirect: the first target of Run Away Together changed, the second kept" {
+  battlefield A: 2 "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Island", "Llanowar Elves", "Craw Wurm"
+  hand A: "Run Away Together"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Away Together" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 1 B: cast "Redirect" targeting "Run Away Together"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose "Llanowar Elves"
+  run_to turn 1 begin_combat
+  assert hand A contains "Hill Giant"
+  assert hand B contains "Llanowar Elves"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# CR 115.7f: the division stays with the place in the list, not the creature.
+scenario "CR 115.7e-f Redirect exchanges the targets of a divided spell" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island", "Hill Giant", "Centaur Courser"
+  hand A: "Arc Lightning"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Lightning" targeting "Hill Giant", "Centaur Courser" dividing 2, 1
+  turn 1 B: cast "Redirect" targeting "Arc Lightning"
+  turn 1 B: choose "Centaur Courser"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert damage "Hill Giant" 1
+  assert damage "Centaur Courser" 2
+}

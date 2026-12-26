@@ -186,6 +186,19 @@ impl fmt::Debug for TypeSet {
     }
 }
 
+/// Whether a card's text has anything outside reminder text (CR 207.2a).
+fn says_more_than_reminders(text: &str) -> bool {
+    let mut depth = 0u32;
+    text.chars().any(|c| {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            _ => return depth == 0 && !c.is_whitespace(),
+        }
+        false
+    })
+}
+
 /// Supertypes (CR 205.4a).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 #[repr(u8)]
@@ -1554,6 +1567,9 @@ pub const NONCREATURE_SUBTYPES: [&str; 137] = [
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub struct FixedVec<T: Copy + Default, const N: usize> {
     len: u8,
+    /// Not one of the items: a fact its owner keeps in what would be
+    /// padding (`AbilitySet::unlisted`).
+    mark: bool,
     items: [T; N],
 }
 
@@ -1561,6 +1577,7 @@ impl<T: Copy + Default, const N: usize> Default for FixedVec<T, N> {
     fn default() -> Self {
         FixedVec {
             len: 0,
+            mark: false,
             items: [T::default(); N],
         }
     }
@@ -1620,6 +1637,7 @@ impl<T: Copy + Default + PartialEq, const N: usize> FixedVec<T, N> {
 
     pub fn retain(&mut self, mut keep: impl FnMut(&T) -> bool) {
         let mut out = Self::new();
+        out.mark = self.mark;
         for i in self.as_slice() {
             if keep(i) {
                 out.push(*i);
@@ -1946,6 +1964,7 @@ pub struct AbilitySet(FixedVec<AbilityId, ABILITY_INLINE>);
 /// No abilities (`GameState::printed_in_force`).
 pub static NO_ABILITIES: AbilitySet = AbilitySet(FixedVec {
     len: 0,
+    mark: false,
     items: [AbilityId(0); ABILITY_INLINE],
 });
 
@@ -1981,7 +2000,8 @@ impl AbilitySet {
             spill.to_vec()
         };
         rest.push(item);
-        let head = FixedVec::from_slice(&inline[..ABILITY_INLINE - 1]);
+        let mut head = FixedVec::from_slice(&inline[..ABILITY_INLINE - 1]);
+        head.mark = self.0.mark;
         self.0 = head;
         self.0.push(spill_intern(&rest));
     }
@@ -2018,7 +2038,25 @@ impl AbilitySet {
             self.0.retain(keep);
             return;
         }
+        let unlisted = self.unlisted();
         *self = self.iter().filter(|a| keep(a)).copied().collect();
+        self.0.mark = unlisted;
+    }
+
+    /// Whether the object's text has an ability that is neither here nor a
+    /// keyword: an additional or alternative cost, which is an ability of
+    /// the card (CR 113.2b), morph, affinity, dredge, a cast restriction.
+    /// It is the text's: `SupertypeSet::printed_lost` says whether the
+    /// object still has it (`Characteristics::has_no_abilities`).
+    pub const fn unlisted(&self) -> bool {
+        self.0.mark
+    }
+
+    /// This set, with `unlisted` as given.
+    #[must_use]
+    pub const fn with_unlisted(mut self, unlisted: bool) -> Self {
+        self.0.mark = unlisted;
+        self
     }
 
     pub fn to_vec(&self) -> Vec<AbilityId> {
@@ -20991,8 +21029,22 @@ impl CardPool {
             power: crate::state::pt16(def.power.unwrap_or(0)),
             toughness: crate::state::pt16(def.toughness.unwrap_or(0)),
             keywords: def.keywords,
-            abilities: def.ability_ids,
-            name: self.name_id(&def.name),
+            // Every paragraph of a card's text is an ability (CR 113.2c):
+            // with none listed, the text says one kept elsewhere.
+            abilities: def.ability_ids.with_unlisted(
+                def.keywords.is_empty()
+                    && def.ability_ids.is_empty()
+                    && says_more_than_reminders(&def.oracle_text),
+            ),
+            // CR 111.4: a token whose effect gives it no name is named after
+            // its subtypes "plus the word 'Token'", so not as the card
+            // Dragon Egg is. Its definition's name, as shown, leaves the
+            // word out.
+            name: if def.token && !def.name.is_empty() && def.name == def.subtypes.join(" ") {
+                self.name_id(&format!("{} Token", def.name))
+            } else {
+                self.name_id(&def.name)
+            },
         });
         self.by_name.insert(def.name.clone(), r);
         self.nameable.take();

@@ -275,11 +275,14 @@ impl GameState {
                 // "exile that many cards": those put on the bottom.
                 let event_amount = match (&t.trigger, event) {
                     (TriggerSpec::ScriesToBottom, Event::Scried { down, .. }) => *down,
-                    // "draw that many cards": the spell's targets.
-                    (TriggerSpec::CastsTargeting, Event::Cast { spell, .. }) => self
-                        .objects
-                        .get(*spell)
-                        .map_or(0, |o| u32::try_from(o.targets.len()).unwrap_or(u32::MAX)),
+                    // "draw that many cards": the spell's targets, not
+                    // those declined (CR 115.6).
+                    (TriggerSpec::CastsTargeting, Event::Cast { spell, .. }) => {
+                        self.objects.get(*spell).map_or(0, |o| {
+                            let chosen = o.targets.iter().filter(|t| !t.is_none()).count();
+                            u32::try_from(chosen).unwrap_or(u32::MAX)
+                        })
+                    }
                     _ => event_amount,
                 };
                 // "Whenever one or more creatures you control attack, create
@@ -3011,8 +3014,11 @@ impl GameState {
                 if s.zone != crate::state::Zone::Stack
                     || s.kind == crate::state::ObjKind::Ability
                     || s.controller != w.controller
-                    || s.targets.is_empty()
-                    || s.targets.iter().any(|t| *t != Target::Object(*obj))
+                    // (A declined target is none, CR 115.6.)
+                    || !s.targets.contains(&Target::Object(*obj))
+                    || s.targets
+                        .iter()
+                        .any(|t| !t.is_none() && *t != Target::Object(*obj))
                 {
                     return None;
                 }
@@ -4324,7 +4330,7 @@ impl GameState {
             .then_some((Some(*card), Some(*player))),
             (TriggerSpec::CastsTargeting, Event::Cast { spell, .. }) => {
                 let o = self.objects.get(*spell)?;
-                (o.controller == w.controller && !o.targets.is_empty())
+                (o.controller == w.controller && o.targets.iter().any(|t| !t.is_none()))
                     .then_some((Some(*spell), Some(o.controller)))
             }
             // CR 701.9: judged as the card is discarded, still in the hand.

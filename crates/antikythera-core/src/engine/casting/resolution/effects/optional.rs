@@ -931,6 +931,8 @@ impl GameState {
                     continue;
                 }
                 self.pay_from(p, &req, sources, None);
+                // CR 701.67c: whoever pays a waterbend cost waterbends.
+                self.note_bend(p, crate::card::KeywordAction::Waterbend);
                 paid = true;
                 break;
             }

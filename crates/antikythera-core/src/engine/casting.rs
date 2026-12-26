@@ -8639,6 +8639,12 @@ impl GameState {
             // "Colorless spells you cast with mana value 7 or greater cost
             // {1} less": likewise.
             || ability.is_none() && self.mana_value_lowers_cost(spell)
+            // "waterbend {X}" under Trinisphere: artifacts and creatures
+            // pay for X, not for what is added to a total below three.
+            || ability.is_none()
+                && self.pool.cost_floors
+                && add.waterbend
+                && add.mana.has_x()
             // "This spell costs {3} less to cast if it targets ..." of a
             // spell with a target of mana value X (Lullmage's Domination):
             // only some X have a target that brings the reduction.
@@ -12381,8 +12387,7 @@ impl GameState {
         self.copy_division_and_costs(of, copy);
         self.cbump();
         if new_targets {
-            let source = orig.ability.map_or(copy, |sa| sa.source);
-            self.choose_copy_targets(copy, controller, source);
+            self.pick_new_targets(copy, controller, false);
         }
         self.emit_targeted_objects(copy);
         copy
@@ -12418,52 +12423,6 @@ impl GameState {
                 if !t.is_none() {
                     *t = to;
                 }
-            }
-        }
-    }
-
-    fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
-        let specs = crate::state::new_target_specs(&self.pool, &self.objects[copy]);
-        // CR 115.3: two like "target" words may name one object here too.
-        let free_targets = self.free_targets_of(copy);
-        let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
-        for i in 0..self.objects[copy].targets.len() {
-            let Some(spec) = crate::card::spec_for(&specs, i) else {
-                break;
-            };
-            let current = self.objects[copy].targets[i];
-            // A declined target stays declined (CR 707.10c changes targets,
-            // not their number).
-            if current.is_none() {
-                continue;
-            }
-            let mut options = vec![Choice::Target(current)];
-            options.extend(
-                self.legal_targets(controller, spec, Some(source))
-                    .into_iter()
-                    .filter(|t| {
-                        *t != current
-                            && !self.objects[copy]
-                                .targets
-                                .iter()
-                                .enumerate()
-                                .any(|(j, c)| c == t && !(free(i) && free(j)))
-                    })
-                    .map(Choice::Target),
-            );
-            if options.len() < 2 {
-                continue;
-            }
-            let k = self.choose_mid(
-                controller,
-                DecisionKind::CopyTarget {
-                    spell: copy,
-                    index: i,
-                },
-                options.clone(),
-            );
-            if let Some(Choice::Target(t)) = options.get(k) {
-                self.objects[copy].targets[i] = *t;
             }
         }
     }
@@ -12619,7 +12578,7 @@ impl GameState {
         }
         self.cbump();
         if new_targets {
-            self.choose_copy_targets(copy, controller, copy);
+            self.pick_new_targets(copy, controller, false);
         }
         let def = self.objects[copy].def;
         self.emit(Event::SpellCopied {
@@ -12779,7 +12738,7 @@ impl GameState {
             .retain(|s| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
         self.epic_made.push(copy);
         self.cbump();
-        self.choose_copy_targets(copy, e.controller, copy);
+        self.pick_new_targets(copy, e.controller, false);
         let def = self.objects[copy].def;
         self.emit(Event::SpellCopied {
             player: e.controller,

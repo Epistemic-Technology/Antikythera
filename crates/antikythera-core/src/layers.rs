@@ -222,9 +222,10 @@ impl Work<'_> {
     fn only_rules(&self, l: &Live) -> bool {
         l.parts.iter().all(|p| match p {
             Modification::AddKeywords(ks) => crate::card::KeywordSet::RULES.contains_all(*ks),
-            Modification::AddAbility(a) => {
-                matches!(self.state.pool.ability(*a), AbilityDef::BlockRule(_))
-            }
+            Modification::AddAbility(a) => matches!(
+                self.state.pool.ability(*a),
+                AbilityDef::BlockRule(_) | AbilityDef::Untargetable(_)
+            ),
             _ => false,
         })
     }
@@ -998,7 +999,9 @@ fn rule_in(state: &GameState, origin: Origin, part: &Modification) -> Option<Mod
             (!ks.is_empty()).then_some(Modification::AddKeywords(ks))
         }
         Modification::AddAbility(a) => match state.pool.ability(*a) {
-            AbilityDef::BlockRule(_) => true,
+            // "Enchanted creature can't be the target of spells" (Spectral
+            // Shield) states a quality of it (CR 113.12).
+            AbilityDef::BlockRule(_) | AbilityDef::Untargetable(_) => true,
             // "Enchanted creature ... can only attack alone" (Errantry); a
             // resolved effect gives one only as an ability (Veiled
             // Serpent).
