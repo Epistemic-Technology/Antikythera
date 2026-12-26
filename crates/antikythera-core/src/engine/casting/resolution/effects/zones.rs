@@ -861,6 +861,22 @@ impl GameState {
                 any = true;
                 continue;
             }
+            // CR 406.7: a card already in exile ("whenever you sacrifice
+            // another creature, exile it" under Rest in Peace) doesn't
+            // change zones, but it has just been exiled, by this.
+            if id.is_none()
+                && what == Recipient::TriggeringObject
+                && let Target::Object(card) = t
+                && self.is_in(card, Zone::Exile)
+            {
+                self.linked_exiles.retain(|l| l.card != card);
+                if let Some(src) = self.linking {
+                    self.link_exile(src, card, false);
+                }
+                ctx.created = Some(card);
+                any = true;
+                continue;
+            }
             if let Some(id) = id {
                 let new = self.move_object(id, Zone::Exile, true);
                 ctx.created = Some(new);
