@@ -1,0 +1,101 @@
+# CR 608.2b: "If part of the effect requires information about an illegal target, it fails to determine any such
+# information. Any part of the effect that requires that information won't happen." A target that was legal as the spell
+# began to resolve is still known once the spell has moved it.
+
+scenario "Morgue Burst: the creature card returned, damage equal to its power" {
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Morgue Burst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Morgue Burst" targeting "Hill Giant", player B
+  run_to turn 1 begin_combat
+  assert hand A contains "Hill Giant"
+  assert life B 17
+}
+
+scenario "Morgue Burst: the creature card exiled in response, no damage" {
+  # Ruling: "it won't be returned to your hand and no damage will be dealt to the target."
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  battlefield B: "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Morgue Burst"
+  hand B: "Coffin Purge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Morgue Burst" targeting "Hill Giant", player B
+  turn 1 precombat_main B: cast "Coffin Purge" targeting "Hill Giant" in response to "Morgue Burst"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Foul Renewal: the creature card exiled in response, the creature is unaffected" {
+  # Ruling: "If the creature card in your graveyard becomes an illegal target, the creature on the battlefield will be
+  # unaffected as there is no 'card returned this way.'" The Angel gets -3/-3.
+  battlefield A: 4 "Swamp"
+  battlefield B: "Swamp", "Serra Angel"
+  graveyard A: "Hill Giant"
+  hand A: "Foul Renewal"
+  hand B: "Coffin Purge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foul Renewal" targeting "Hill Giant", "Serra Angel"
+  turn 1 precombat_main B: cast "Coffin Purge" targeting "Hill Giant" in response to "Foul Renewal"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+  assert pt "Serra Angel" 4 4
+}
+
+scenario "Lie in Wait: the creature card exiled in response, no damage" {
+  # CR 608.2b. It deals 3.
+  battlefield A: "Swamp", "Forest", "Island"
+  battlefield B: "Swamp", "Serra Angel"
+  graveyard A: "Hill Giant"
+  hand A: "Lie in Wait"
+  hand B: "Coffin Purge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lie in Wait" targeting "Hill Giant", "Serra Angel"
+  turn 1 precombat_main B: cast "Coffin Purge" targeting "Hill Giant" in response to "Lie in Wait"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+  assert damage "Serra Angel" 0
+}
+
+scenario "Pyretic Rebirth: the card exiled in response, no damage" {
+  # CR 608.2b. It deals 4.
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  battlefield B: "Swamp", "Shivan Dragon"
+  graveyard A: "Hill Giant"
+  hand A: "Pyretic Rebirth"
+  hand B: "Coffin Purge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyretic Rebirth" targeting "Hill Giant", "Shivan Dragon"
+  turn 1 precombat_main B: cast "Coffin Purge" targeting "Hill Giant" in response to "Pyretic Rebirth"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+  assert damage "Shivan Dragon" 0
+}
+
+scenario "Orim's Thunder: the artifact destroyed in response, no damage" {
+  # Ruling: "Orim's Thunder won't be able to determine the artifact or enchantment's mana value. No damage will be dealt
+  # to the target creature, even if it remained a legal target."
+  battlefield A: 2 "Plains", 2 "Mountain"
+  battlefield B: "Mind Stone", "Hill Giant", 2 "Mountain"
+  hand B: "Shatter"
+  hand A: "Orim's Thunder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orim's Thunder" kicked targeting "Mind Stone", "Hill Giant"
+  turn 1 precombat_main B: cast "Shatter" targeting "Mind Stone" in response to "Orim's Thunder"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Mind Stone"
+  assert damage "Hill Giant" 0
+}
+
+scenario "Orim's Thunder: the artifact destroyed, damage equal to its mana value" {
+  battlefield A: 2 "Plains", 2 "Mountain"
+  battlefield B: "Mind Stone", "Hill Giant"
+  hand A: "Orim's Thunder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Orim's Thunder" kicked targeting "Mind Stone", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Mind Stone"
+  assert damage "Hill Giant" 2
+}

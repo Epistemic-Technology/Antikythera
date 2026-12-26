@@ -2352,7 +2352,9 @@ impl GameState {
                 return ctx
                     .targets
                     .iter()
-                    .filter_map(|t| {
+                    .enumerate()
+                    .filter(|(i, _)| ctx.known_target(*i).is_some())
+                    .filter_map(|(_, t)| {
                         if let Target::Object(id) = t {
                             self.objects.get(*id)
                         } else {
@@ -2363,7 +2365,7 @@ impl GameState {
                     .sum();
             }
             CountExpr::TargetManaValue(n) => {
-                let Some(Target::Object(id)) = ctx.targets.get(*n) else {
+                let Some(Target::Object(id)) = ctx.known_target(*n) else {
                     return 0;
                 };
                 if let Some(v) = self.returned_mana_value(*id) {
@@ -2495,7 +2497,7 @@ impl GameState {
                 });
             }
             CountExpr::UnspentMana(c) => return self.unspent_mana_of(you, *c),
-            CountExpr::TargetLibrary(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetLibrary(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => self.player(*p).library.len(),
                 _ => 0,
             },
@@ -2561,13 +2563,13 @@ impl GameState {
                     .find(|(x, _)| *x == ctx.source)
                     .map_or(0, |(_, n)| *n);
             }
-            CountExpr::TargetSpent(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetSpent(n) => match ctx.known_target(*n) {
                 Some(Target::Object(id)) => {
                     self.spent_on(*id).count(crate::card::SpentKind::Total) as usize
                 }
                 _ => 0,
             },
-            CountExpr::TargetColors(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetColors(n) => match ctx.known_target(*n) {
                 Some(Target::Object(id)) => self
                     .characteristics_or_lki(*id)
                     .map_or(0, |c| c.colors.iter().count()),
@@ -2775,15 +2777,15 @@ impl GameState {
                     })
                 });
             }
-            CountExpr::TargetHand(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetHand(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => self.player(*p).hand.len(),
                 _ => 0,
             },
-            CountExpr::TargetPoison(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetPoison(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => return self.player(*p).poison,
                 _ => 0,
             },
-            CountExpr::TargetExile(n) => match ctx.targets.get(*n) {
+            CountExpr::TargetExile(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => self.owned_in_exile(*p, None, false, Some(ctx.source)),
                 _ => 0,
             },
@@ -3107,7 +3109,7 @@ impl GameState {
                 controller,
                 filter,
             } => {
-                let p = match ctx.targets.get(*n) {
+                let p = match ctx.known_target(*n) {
                     Some(Target::Player(p)) if !*controller => Some(*p),
                     Some(Target::Object(id)) if *controller => self
                         .objects
@@ -3274,7 +3276,7 @@ impl GameState {
             CountExpr::Minus(a, b) => self.signed_count(a, ctx) - self.signed_count(b, ctx),
             CountExpr::SourcePower => self.signed_stat(ctx.source, Stat::Power),
             CountExpr::SourceToughness => self.signed_stat(ctx.source, Stat::Toughness),
-            CountExpr::TargetStat { n, toughness } => match ctx.targets.get(*n) {
+            CountExpr::TargetStat { n, toughness } => match ctx.known_target(*n) {
                 Some(Target::Object(id)) if *toughness => self.signed_stat(*id, Stat::Toughness),
                 Some(Target::Object(id)) => self.signed_stat(*id, Stat::Power),
                 _ => 0,
@@ -14986,9 +14988,16 @@ impl GameState {
     /// the number of creatures target opponent controls", Superior
     /// Numbers).
     fn count_undetermined(&self, c: &crate::card::CountExpr, ctx: &EffectCtx) -> bool {
-        use crate::card::ThatPlayer;
+        use crate::card::{CountExpr, ThatPlayer};
         c.any(&|c| {
-            matches!(c, crate::card::CountExpr::Permanents(f)
+            if let CountExpr::TargetStat { n, .. }
+            | CountExpr::TargetManaValue(n)
+            | CountExpr::TargetHand(n)
+            | CountExpr::TargetPlayerCards { n, .. } = c
+            {
+                return ctx.known_target(*n).is_none();
+            }
+            matches!(c, CountExpr::Permanents(f)
                 if matches!(
                     f.that_player,
                     Some(
