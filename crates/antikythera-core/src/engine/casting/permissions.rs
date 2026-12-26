@@ -174,6 +174,12 @@ impl GameState {
     /// listing is filtered by it (`retain_permitted`).
     #[allow(clippy::too_many_lines)] // one block per rule
     fn prohibited(&self, p: PlayerId, pro: &Prohibitions, c: &Choice) -> bool {
+        // Suspending a card takes being able to begin to cast it, so what
+        // would keep it from being cast counts (CR 116.2f, 702.62c), split
+        // second too (ruling on Teferi, Mage of Zhalfir).
+        if let Choice::Suspend(id) = c {
+            return self.prohibited(p, pro, &Choice::Cast(*id));
+        }
         let objects = &self.objects;
         let in_hand = |id: &ObjId| objects.get(*id).is_some_and(|o| o.zone == Zone::Hand);
         // A "can't" effect on `p` this turn: land plays ("can't play
@@ -440,7 +446,6 @@ impl GameState {
                 Choice::TurnFaceUp(_)
                     | Choice::Unlock { .. }
                     | Choice::IgnoreSearchBan(_)
-                    | Choice::Suspend(_)
                     | Choice::Foretell(_)
                     | Choice::Plot(_)
                     | Choice::Pass

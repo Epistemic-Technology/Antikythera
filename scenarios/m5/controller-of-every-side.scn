@@ -1,0 +1,64 @@
+# CR 702.41a: affinity counts the permanents "you control", every kind of
+# them: "outlaw" (CR 700.12) and "historic" (CR 700.6) are several.
+
+scenario "Hellspur Brute: opponents' outlaws and those in other zones don't count" {
+  # "it's referring only to permanents with one or more of the creature types"
+  battlefield A: 4 "Mountain"
+  battlefield B: "Woodland Changeling"
+  graveyard A: "Changeling Outcast"
+  hand A: "Hellspur Brute", "Changeling Outcast"
+  illegal turn 1 A: cast "Hellspur Brute"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hellspur Brute"
+}
+
+scenario "Banish to Another Universe: an opponent's legendary creature doesn't count" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Ink-Eyes, Servant of Oni"
+  hand A: "Banish to Another Universe"
+  illegal turn 1 A: cast "Banish to Another Universe"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Banish to Another Universe"
+}
+
+scenario "Hellspur Brute: your own outlaws count, whichever kind" {
+  battlefield A: 2 "Mountain", "Changeling Outcast", "Goldmeadow Harrier", "Storm Fleet Pyromancer", "Hired Claw"
+  hand A: "Hellspur Brute"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hellspur Brute"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hellspur Brute"
+}
+
+scenario "Banish to Another Universe: your own legendary creature counts" {
+  battlefield A: 4 "Plains", "Ink-Eyes, Servant of Oni"
+  battlefield B: "Grizzly Bears"
+  hand A: "Banish to Another Universe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Banish to Another Universe"
+  turn 1 A: trigger "Banish to Another Universe" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+}
+
+# CR 702.72a: "unless you exile another [object] you control".
+scenario "Lightning Crafter: an opponent's Shaman, or itself, can't be championed" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Elvish Visionary"
+  hand A: "Lightning Crafter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Crafter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Crafter"
+  assert battlefield B contains "Elvish Visionary"
+}
+
+scenario "Lightning Crafter: your Shaman can be" {
+  battlefield A: 4 "Mountain", "Elvish Visionary"
+  hand A: "Lightning Crafter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Crafter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lightning Crafter"
+  assert exile A contains "Elvish Visionary"
+}

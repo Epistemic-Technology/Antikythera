@@ -686,7 +686,11 @@ a card in the graveyard of the object's controller, a card's owner,
 matching the filter has its name; `that has same name as ...` prints
 "that has the same name as ..." (Pyromancer Ascension). With
 alternatives (`instant or sorcery`, `creature or planeswalker`), the
-name qualifier is both sides'; after a search's `card`, `search instant
+name qualifier is both sides'. `other`, `tapped`, `untapped`,
+`attacking`, `blocking` and `nontoken` before the first side are said of
+every later side that is a subtype ("untapped Mount or Vehicle", "two
+untapped creatures and/or Treasures"), up to one with an article of its
+own (`other creature or a Treasure`). After a search's `card`, `search instant
 or sorcery card with same name as card in your graveyard reveal to
 hand` puts it after the noun). Relations to the cards exiled with the
 source (CR 607.2a; imprint): `with same name as exiled card` ("with the
@@ -4925,7 +4929,8 @@ takes 2 extra turns`: "... two extra turns after this one", CR 500.7: the
 most recently created extra turn comes first), `after this phase,
 additional combat phase` ("After this phase, there is an additional
 combat phase.", CR 500.8: added directly after the current phase, before
-phases added earlier; `after this main phase, additional combat phase
+phases added earlier; `after this main phase` adds nothing if it
+resolves in any other phase; `after this main phase, additional combat phase
 then main phase` adds "... followed by an additional main phase", `after
 this main phase, 2 additional combat phases` "there are two additional
 combat phases"; after an `if`, the trailing order `if your main phase,
@@ -5379,9 +5384,9 @@ top` ("Search your library for ..., then shuffle"; add `that card` to
 print "that card" for "it"; `search up to 3 card named this reveal to hand`,
 `search any number card named this reveal to hand`: "a card named ~",
 "up to three cards named ~", "any number of cards named ~"; `search basic
-Forest or basic Plains or basic Island card to battlefield tapped`: "a
-basic Forest, Plains, or Island card" (a supertype every alternative
-shares prints once); `search basic land card or a Gate card reveal to
+Forest or Plains or Island card to battlefield tapped`: "a basic Forest,
+Plains, or Island card" (`basic` before the first of several land types is
+said of each; writing it before each is the same); `search basic land card or a Gate card reveal to
 hand` / `... or Gate card ...`: "a basic land card or a Gate card",
 "... or Gate card", plural "up to two basic land cards and/or Gate
 cards"; `search instant card or a with flash card ...`: "an instant card

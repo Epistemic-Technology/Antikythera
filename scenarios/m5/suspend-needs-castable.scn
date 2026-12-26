@@ -1,0 +1,61 @@
+# CR 702.62c: "While determining if you could begin to cast a card with
+# suspend, take into consideration any effects that would prohibit that card
+# from being cast."
+
+scenario "Orim's Chant: its target can't suspend a card" {
+  battlefield A: "Mountain"
+  battlefield B: "Plains"
+  hand A: "Rift Bolt"
+  hand B: "Orim's Chant"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Orim's Chant" targeting player A
+  illegal turn 1 precombat_main A: suspend "Rift Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rift Bolt"
+}
+
+scenario "Without it, the card is suspended" {
+  battlefield A: "Mountain"
+  hand A: "Rift Bolt"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: suspend "Rift Bolt"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Rift Bolt"
+}
+
+scenario "Meddling Mage: a card of the chosen name can't be suspended" {
+  battlefield A: "Mountain"
+  battlefield B: "Plains", "Island"
+  hand A: "Rift Bolt"
+  hand B: "Meddling Mage"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Rift Bolt"
+  illegal turn 3 precombat_main A: suspend "Rift Bolt"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Rift Bolt"
+}
+
+scenario "Split second: a creature card with flash can't be suspended in response" {
+  # Ruling (Teferi): "you can't suspend creature cards since split second
+  # stops you from casting them, even though suspending them is a special
+  # action."
+  battlefield A: "Teferi, Mage of Zhalfir", 2 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Keldon Halberdier"
+  hand B: "Sudden Death"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sudden Death" targeting "Teferi, Mage of Zhalfir"
+  illegal turn 2 precombat_main A: suspend "Keldon Halberdier"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Keldon Halberdier"
+}
+
+scenario "Teferi, Mage of Zhalfir: a creature card may be suspended on another player's turn" {
+  battlefield A: "Teferi, Mage of Zhalfir", 2 "Mountain"
+  hand A: "Keldon Halberdier"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: suspend "Keldon Halberdier"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Keldon Halberdier"
+}

@@ -1,0 +1,77 @@
+# CR 608.2b: "If part of the effect requires information about an illegal
+# target, it fails to determine any such information. Any part of the effect
+# that requires that information won't happen."
+
+scenario "Season of the Burrow: one of two targets is gone" {
+  # Ruling: "the spell will resolve but will have no effect on any illegal targets."
+  battlefield A: 5 "Plains"
+  battlefield B: "Bloodthrone Vampire", "Hill Giant"
+  hand A: "Season of the Burrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Season of the Burrow" mode 13 targeting "Bloodthrone Vampire", "Hill Giant"
+  turn 1 B: activate "Bloodthrone Vampire" sacrificing "Bloodthrone Vampire"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Bloodthrone Vampire"
+  assert hand B count 1
+}
+
+scenario "Season of the Burrow: the same permanent twice, its controller draws two cards" {
+  # Legal as the resolution begins; the first exile doesn't make it illegal.
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Season of the Burrow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Season of the Burrow" mode 13 targeting "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert hand B count 2
+}
+
+scenario "Swords to Plowshares: the exiled creature's controller gains its power" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swords to Plowshares" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert life B 23
+}
+
+scenario "Swords to Plowshares: the target gone, nobody gains life" {
+  battlefield A: "Plains"
+  battlefield B: "Bloodthrone Vampire"
+  hand A: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swords to Plowshares" targeting "Bloodthrone Vampire"
+  turn 1 B: activate "Bloodthrone Vampire" sacrificing "Bloodthrone Vampire"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Beast Within: an indestructible permanent's controller still gets the Beast" {
+  # Ruling: "If the target is legal but not destroyed ..., its controller does create a Beast token."
+  battlefield A: 3 "Forest"
+  battlefield B: "Darksteel Myr"
+  hand A: "Beast Within"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beast Within" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+  assert battlefield B count 2
+}
+
+scenario "Path to Exile: the exiled creature's controller finds a basic land" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Path to Exile"
+  library B: "Hill Giant", "Mountain", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Hill Giant"
+  turn 1 B: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Mountain"
+}

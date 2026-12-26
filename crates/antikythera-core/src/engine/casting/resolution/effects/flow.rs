@@ -198,8 +198,14 @@ impl GameState {
     /// "you may" declined inside does ("if you don't, ...").
     pub(super) fn apply_branch(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
         let outer = std::mem::replace(&mut ctx.idle, Idle::No);
-        for e in effects {
+        let mut done: SmallVec<[usize; 2]> = SmallVec::new();
+        for (i, e) in effects.iter().enumerate() {
+            if done.contains(&i) {
+                continue;
+            }
+            let said = self.begin_enters_as(ctx, effects, i, effects.len());
             self.apply_effect(ctx, e);
+            done.extend(self.end_enters_as(said));
         }
         ctx.idle = if ctx.did || ctx.idle == Idle::No {
             outer
@@ -1249,7 +1255,7 @@ impl GameState {
                     ctx.created = Some(self.move_object(id, Zone::Hand, false));
                 }
                 // CR 110.2a: "under your control".
-                ChooseAct::DiscardedToBattlefield => {
+                ChooseAct::DiscardedToBattlefield | ChooseAct::DiscardedItToBattlefield => {
                     ctx.created = Some(self.put_onto_battlefield_with(
                         id,
                         ctx.controller,

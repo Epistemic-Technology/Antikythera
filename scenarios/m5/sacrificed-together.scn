@@ -1,0 +1,38 @@
+# Abilities that trigger when a player sacrifices a permanent look back in time
+# (CR 603.10a): one of several permanents sacrificed at once sees them all, also
+# when it is moved first.
+
+scenario "Popular Egotist: sacrificed with another creature" {
+  battlefield A: 4 "Swamp", "Popular Egotist", "Grizzly Bears"
+  battlefield B: 2 "Hill Giant"
+  hand A: "Rankle's Prank"
+  turn 1 A: cast "Rankle's Prank" mode 4
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Popular Egotist"
+  assert life A 22
+  assert life B 18
+}
+
+scenario "Rankle's Prank: Mayhem Devil sacrificed with another creature" {
+  battlefield A: 4 "Swamp", "Mayhem Devil", "Grizzly Bears"
+  hand A: "Rankle's Prank"
+  turn 1 A: cast "Rankle's Prank" mode 4
+  turn 1 A: trigger "Mayhem Devil" targeting player B
+  turn 1 A: trigger "Mayhem Devil" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Vito: sacrificed together with another permanent, he triggers for the other" {
+  # Ruling: "If you sacrifice Vito at the same time you sacrifice other permanents,
+  # Vito's ability will trigger for each of those other permanents."
+  battlefield A: "Vito, Fanatic of Aclazotz", "Eater of Hope", "Memnite", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eater of Hope" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vito, Fanatic of Aclazotz"
+  assert graveyard A contains "Memnite"
+  assert life A 22
+  assert life B 20
+}

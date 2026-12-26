@@ -1,0 +1,59 @@
+# "Whenever one or more [creatures] attack, ... that many": how many attacked,
+# though one has left combat before the ability resolves (Grand Warlord
+# Radha's ruling on the same count, CR 603.10, 608.2h).
+
+scenario "Choco: that many Birds that attacked, though one is gone" {
+  # Ruling on Grand Warlord Radha, whose count is the creatures attacked with: "creatures that attacked but left combat before the triggered ability resolves do count."
+  # "Whenever one or more Birds you control attack, look at that many cards": two attacked (CR 603.10, 608.2h).
+  battlefield A: "Choco, Seeker of Paradise", "Storm Crow", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: "Island", "Forest", "Plains", "Plains", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Storm Crow", "Choco, Seeker of Paradise", "Grizzly Bears"
+  turn 2 declare_attackers B: cast "Shock" targeting "Storm Crow" in response to trigger "Choco, Seeker of Paradise"
+  turn 2 declare_attackers A: choose done
+  turn 2 declare_attackers A: choose "Island"
+  turn 2 declare_attackers A: choose "Forest"
+  run_to turn 2 declare_blockers
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Forest"
+  assert tapped "Island"
+  assert library A count 3
+  # Landfall for each.
+  assert power "Choco, Seeker of Paradise" 5
+}
+
+scenario "Rabble Rousing: that many creatures that attacked, though one is gone" {
+  battlefield A: "Rabble Rousing", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Rabble Rousing"
+  run_to turn 2 declare_blockers
+  assert battlefield A contains 2 "Citizen"
+}
+
+scenario "Screaming Swarm: that many creatures that attacked, though one is gone" {
+  battlefield A: "Screaming Swarm", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_attackers A: trigger "Screaming Swarm" targeting player B
+  turn 2 declare_attackers B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Screaming Swarm"
+  run_to turn 2 declare_blockers
+  assert graveyard B count 3
+}
+
+scenario "Poetic Ingenuity: that many creatures that attacked, though one is gone" {
+  battlefield A: "Poetic Ingenuity", "Raptor Hatchling", "Colossal Dreadmaw"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Raptor Hatchling", "Colossal Dreadmaw"
+  turn 2 declare_attackers B: cast "Shock" targeting "Raptor Hatchling" in response to trigger "Poetic Ingenuity"
+  run_to turn 2 declare_blockers
+  assert battlefield A contains 2 "Treasure"
+}

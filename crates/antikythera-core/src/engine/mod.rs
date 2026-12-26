@@ -2207,22 +2207,7 @@ impl GameState {
                     }
                     // "another target permanent", "up to one other target
                     // artifact": also not one chosen before.
-                    let is_other = |s: TargetSpec| match self.pool.base_spec(s) {
-                        TargetSpec::OtherCreature
-                        | TargetSpec::OtherPermanent
-                        | TargetSpec::AnyOther
-                        | TargetSpec::AnyOtherTarget
-                        | TargetSpec::AnyOtherHost
-                        | TargetSpec::OtherPlayer => true,
-                        TargetSpec::Filtered(f) => {
-                            matches!(
-                                self.pool.filter(f).relation,
-                                crate::card::Relation::Other | crate::card::Relation::OtherTarget
-                            )
-                        }
-                        _ => false,
-                    };
-                    let another = is_other(spec);
+                    let another = self.names_another(spec);
                     // "Any number of target enchanted creatures you control
                     // and up to one other target creature you control"
                     // (Graceful Takedown): the optional "other" target is
@@ -2231,14 +2216,16 @@ impl GameState {
                     let other_before = |s: TargetSpec| {
                         matches!(spec, TargetSpec::Many(_))
                             && matches!(s, TargetSpec::UpTo(_))
-                            && is_other(s)
+                            && self.names_another(s)
                     };
                     // CR 115.3: one "target" word names different objects
                     // ("two target lands"); a spliced card's targets are
                     // its own words (CR 702.47a).
-                    let seg = self
-                        .splice_segment(spell, next_target)
-                        .max(self.mode_segment(spell, next_target));
+                    let seg_of = |i| {
+                        self.splice_segment(spell, i)
+                            .max(self.mode_segment(spell, i))
+                    };
+                    let seg = seg_of(next_target);
                     // Separate "target" words of a spell may name the same
                     // object (`CardDef::free_targets`).
                     let free_targets = self.free_targets_of(spell);
@@ -2261,7 +2248,7 @@ impl GameState {
                         })
                         .map(Choice::Target)
                         .collect();
-                    self.retain_that_player(spell, &specs, spec, &mut options);
+                    self.retain_that_player(spell, &specs, spec, &seg_of, &mut options);
                     // An ability's "with mana value X" is judged with the X
                     // announced for it (its source is the permanent).
                     if is_ability
@@ -2600,7 +2587,7 @@ impl GameState {
                             .into_iter()
                             .map(Choice::Target)
                             .collect();
-                        self.retain_that_player(spell, &specs, spec, &mut options);
+                        self.retain_that_player(spell, &specs, spec, &seg_of, &mut options);
                         // Still judged with the ability's X ("tap target
                         // creature with power X or less", Entrancing Lyre):
                         // none fits, and the activation is undone.

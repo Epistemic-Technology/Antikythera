@@ -96,8 +96,8 @@ scenario "Pyrotechnic Performer: under Humility it can't be turned face up" {
   start turn 1 A precombat_main
   turn 1 A: cast "Pyrotechnic Performer" face_down
   turn 1 A: wait
-  illegal turn 1 A: unmorph "Pyrotechnic Performer"
-  run_to turn 1 postcombat_main
+  illegal turn 1 postcombat_main A: unmorph "Pyrotechnic Performer"
+  run_to turn 1 end
   assert life B 20
   assert battlefield A contains "face-down creature"
 }
