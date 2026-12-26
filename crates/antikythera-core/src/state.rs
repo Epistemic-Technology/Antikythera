@@ -3347,6 +3347,10 @@ pub struct GameState {
     /// 610.3); see `Effect::ExileLinked`. Empty on most boards: zone
     /// changes check it only when it isn't.
     pub linked_exiles: Vec<LinkedExile>,
+    /// The cards exiled face down that are still there, each with the spell
+    /// or ability that exiled it, or itself: those one exiled are one pile
+    /// (CR 406.4).
+    pub exile_piles: Vec<(ObjId, ObjId)>,
     /// Emblems with a permission to play the cards exiled with the
     /// permanent that made them, each with that permanent (Tibalt, Cosmic
     /// Impostor). An emblem never leaves the command zone.

@@ -1035,6 +1035,7 @@ impl GameState {
             craft_exiled: Vec::new(),
             exile_cast_costs: Vec::new(),
             linked_exiles: Vec::new(),
+            exile_piles: Vec::new(),
             play_emblems: Vec::new(),
             delve_exiled: Vec::new(),
             melded: Vec::new(),

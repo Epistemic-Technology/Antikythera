@@ -3033,6 +3033,12 @@ impl GameState {
             return;
         }
         o.marks |= crate::state::OBJ_FACE_DOWN_EXILE;
+        let by = self.this_way.as_ref().and_then(|w| w.resolving);
+        let objects = &self.objects;
+        self.exile_piles
+            .retain(|(c, _)| *c != id && objects.get(*c).is_some_and(|o| o.zone == Zone::Exile));
+        self.exile_piles.push((id, by.unwrap_or(id)));
+        let o = &mut self.objects[id];
         o.revealed = if face == crate::card::ExileFace::Look {
             1 << looker.index().min(7)
         } else {
@@ -3059,6 +3065,58 @@ impl GameState {
         // cards in exile counts them again (Crackling Drake).
         self.off_board_bump();
         self.sba_touch();
+    }
+
+    /// CR 406.4: `p` chooses one of `cands`, cards in exile: a face-down
+    /// card they may not look at only by its pile, from which one is then
+    /// taken at random. Each pile is offered as one face-down card. `None`
+    /// for the last option with `done`, to choose nothing.
+    pub(super) fn pick_exiled(
+        &mut self,
+        p: PlayerId,
+        cands: &[ObjId],
+        done: bool,
+    ) -> Option<ObjId> {
+        let mut options: Vec<crate::decision::Choice> = Vec::new();
+        let mut groups: Vec<Vec<ObjId>> = Vec::new();
+        let mut keys: Vec<Option<(ObjId, PlayerId)>> = Vec::new();
+        for card in cands.iter().copied() {
+            let object = &self.objects[card];
+            let hidden = object.exiled_face_down() && !self.knows(p, card);
+            let key = hidden.then(|| {
+                let by = self.exile_piles.iter().find(|(c, _)| *c == card);
+                (by.map_or(card, |pile| pile.1), object.owner)
+            });
+            if hidden && let Some(at) = keys.iter().position(|k| *k == key) {
+                groups[at].push(card);
+                continue;
+            }
+            options.push(crate::decision::Choice::Discard {
+                card,
+                def: if hidden {
+                    self.pool.face_down(false)
+                } else {
+                    object.def
+                },
+            });
+            groups.push(vec![card]);
+            keys.push(key);
+        }
+        if done {
+            options.push(crate::decision::Choice::Done);
+        }
+        let chosen = if options.len() == 1 {
+            0
+        } else {
+            self.choose_mid(p, crate::decision::DecisionKind::ChooseCard, options)
+        };
+        let pile = groups.get(chosen)?;
+        let at = if pile.len() == 1 {
+            0
+        } else {
+            rand::Rng::random_range(&mut self.rng, 0..pile.len())
+        };
+        Some(pile[at])
     }
 
     /// Whether a permanent with this definition lets its controller look

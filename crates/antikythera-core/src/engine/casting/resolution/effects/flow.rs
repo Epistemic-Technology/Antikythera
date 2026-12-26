@@ -1105,6 +1105,14 @@ impl GameState {
             ) || (!up_to && cands.len() <= n - done)
             {
                 cands[0]
+            } else if matches!(
+                act,
+                ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard
+            ) {
+                let Some(id) = self.pick_exiled(p, &cands, up_to) else {
+                    break;
+                };
+                id
             } else {
                 let mut options: Vec<Choice> = cands
                     .iter()
