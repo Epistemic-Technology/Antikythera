@@ -2547,6 +2547,10 @@ pub struct GameState {
     /// without its rider or its condition again (CR 615.13). Wolverine,
     /// Fierce Fighter's too, which heals once.
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
+    /// The redirection chosen among several for the combat damage that would
+    /// be dealt to each of these: it takes all of the damage dealt at once
+    /// (Pariah's ruling). Empty except while combat damage is dealt.
+    pub(crate) combat_redirects: Vec<(Target, crate::engine::ReplacementKey)>,
     /// The permanents a shield counter has protected from the damage being
     /// dealt at once: the rest of it is prevented as well, for the one
     /// counter (CR 122.1c, 615.13).

@@ -17,6 +17,8 @@ mod sba;
 mod seats;
 mod triggers;
 
+pub(crate) use replace::Key as ReplacementKey;
+
 use combat::{block_assignments, block_choices, subsets};
 
 use std::sync::Arc;
@@ -765,6 +767,7 @@ impl GameState {
             stays_tapped: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            combat_redirects: Vec::new(),
             shield_counter_batch: Vec::new(),
             after_damage_depth: 0,
             after_damage_waiting: std::collections::VecDeque::new(),

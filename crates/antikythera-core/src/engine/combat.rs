@@ -2322,6 +2322,7 @@ impl GameState {
             self.deal_damage(source, target, amount, true);
         }
         self.damage_ahead.clear();
+        self.combat_redirects.clear();
         self.end_simultaneous_damage(damage);
         self.give_priority(self.active_player);
     }

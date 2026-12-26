@@ -396,7 +396,7 @@ impl Proposed {
 /// Identity of a replacement effect, so that each applies once per event
 /// (CR 614.5).
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
-enum Key {
+pub(crate) enum Key {
     Ability {
         source: ObjId,
         ability: AbilityId,
@@ -614,6 +614,7 @@ impl GameState {
             }
             let mut candidates = self.candidates_in_order(&ev, applied);
             self.add_departed(&mut candidates, &mut others, applied);
+            let redirects = candidates.len() > 1 && self.keep_one_redirect(&ev, &mut candidates);
             if candidates.is_empty() {
                 let new = self.perform(ev);
                 if let (Some(src), Some(new)) = (link, new)
@@ -638,6 +639,12 @@ impl GameState {
             };
             self.note_others(&ev, &candidates, i, &mut others);
             let chosen = &candidates[i];
+            if redirects
+                && Self::redirects_all(chosen)
+                && let Proposed::Damage { target, .. } = ev
+            {
+                self.combat_redirects.push((target, chosen.key));
+            }
             applied.push(chosen.key);
             // "you may ... instead": declined, the effect doesn't apply to
             // this event (it has had its chance, CR 614.5).
@@ -711,6 +718,43 @@ impl GameState {
 }
 
 impl GameState {
+    /// Whether `c` moves all of the damage to another recipient.
+    fn redirects_all(c: &Candidate) -> bool {
+        matches!(
+            c.ability.replacement,
+            Replacement::RedirectToAttached | Replacement::Redirect { next: None, .. }
+        )
+    }
+
+    /// CR 510.2, 616.1: combat damage dealt to a player or permanent is
+    /// dealt at once, and one redirection takes all of it: "You can't divide
+    /// ... combat damage dealt by multiple creatures simultaneously"
+    /// (Pariah's ruling). Leaves out of `candidates` the redirections not
+    /// chosen for the damage before; whether one is still to be chosen.
+    fn keep_one_redirect(&self, ev: &Proposed, candidates: &mut Vec<Candidate>) -> bool {
+        let Proposed::Damage {
+            target,
+            combat: true,
+            ..
+        } = *ev
+        else {
+            return false;
+        };
+        if candidates.iter().filter(|c| Self::redirects_all(c)).count() < 2 {
+            return false;
+        }
+        let Some(key) = self
+            .combat_redirects
+            .iter()
+            .find(|(t, k)| *t == target && candidates.iter().any(|c| c.key == *k))
+            .map(|(_, k)| *k)
+        else {
+            return true;
+        };
+        candidates.retain(|c| c.key == key || !Self::redirects_all(c));
+        false
+    }
+
     /// The `candidates` besides the `i`th, chosen to apply to a permanent
     /// entering, that are abilities of other permanents: applying it may
     /// take them off the battlefield (`add_departed`).
