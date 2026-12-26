@@ -603,7 +603,16 @@ impl Choice {
             Choice::Mode(i) => format!("mode {}", i + 1),
             Choice::Accept => "yes".into(),
             Choice::Decline => "no".into(),
-            Choice::CopyOf { def, .. } => format!("copy {}", state.pool.get(*def).name),
+            // By its own name, which a copy may have kept ("except his name
+            // is Chameleon, Master of Disguise").
+            Choice::CopyOf { obj, def } => {
+                let name = if state.objects.get(*obj).is_some() {
+                    state.name_of(*obj)
+                } else {
+                    state.pool.get(*def).name.as_str()
+                };
+                format!("copy {name}")
+            }
             Choice::NoCopy => "copy nothing".into(),
         }
     }
