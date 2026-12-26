@@ -7249,6 +7249,16 @@ pub enum Recipient {
     /// creature dealt damage this way can't be regenerated this turn", CR
     /// 608.2c), still on the battlefield and a creature.
     DamagedThisWay,
+    /// "The other creature" of an Aura's "Whenever enchanted creature deals
+    /// damage to a creature, destroy the other creature." (Venomous Fangs):
+    /// the triggering object, unless that is the enchanted creature itself
+    /// (one that deals damage to itself).
+    TriggeringOther,
+    /// Each permanent matching the filter the resolution has dealt damage to
+    /// so far, still on the battlefield: "it" in "If a Werewolf is dealt
+    /// damage this way, destroy it" (Silver Bolt), whether or not it is the
+    /// target.
+    DamagedWhere(u16),
     /// Each player the resolution has dealt damage to so far ("Players
     /// dealt damage this way can't cast noncreature spells this turn.",
     /// Aurelia's Fury).

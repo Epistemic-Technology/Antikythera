@@ -13646,6 +13646,11 @@ impl GameState {
                 // before its own trigger resolves).
                 out.extend(self.source_now(ctx).map(Target::Object));
             }
+            Recipient::TriggeringOther => {
+                if ctx.trigger_obj != self.attached_or_was(ctx.source) {
+                    return self.recipients(ctx, Recipient::TriggeringObject);
+                }
+            }
             Recipient::TriggeringObject => {
                 // CR 400.7: a card that has since left the graveyard or
                 // exile, but not by what this resolution did, is a new

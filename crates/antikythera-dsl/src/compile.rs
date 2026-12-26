@@ -5874,6 +5874,7 @@ impl Compiler<'_> {
                 .map(|m| (m, ts.len())),
             shift: 0,
             they_target: false,
+            other_of_enchanted: false,
             per_opponent: false,
             that_player: None,
             spell: false,
@@ -6417,6 +6418,9 @@ impl Compiler<'_> {
             }
             Recipient::PreventedSourceController { .. } => CoreRecipient::DamageSourceController,
             Recipient::TriggeringObject if tmap.put_creature => CoreRecipient::CreatedObject,
+            Recipient::TriggeringObject if tmap.other_of_enchanted => {
+                CoreRecipient::TriggeringOther
+            }
             Recipient::TriggeringObject
             | Recipient::TriggeringIt
             | Recipient::TheTriggeringObject => CoreRecipient::TriggeringObject,
@@ -15098,6 +15102,13 @@ impl Compiler<'_> {
                     self.tmap.they_target = !ts.is_empty()
                         && (enters_this(trigger)
                             || matches!(trigger, Trigger::When(t) if enters_this(t)));
+                    // (An Equipment prints "that creature".)
+                    self.tmap.other_of_enchanted = matches!(trigger, Trigger::DealsDamage {
+                        obj: TriggerObj::Filter(f),
+                        to: antikythera_core::card::DamageTo::Creature,
+                        ..
+                    } if f.enchanted)
+                        && !self.card.subtypes.iter().any(|s| s == "Equipment");
                     ts
                 },
                 effects: self.sentences(effects)?,
@@ -19294,6 +19305,10 @@ struct TargetMap {
     /// triggering player is you, so "they" is the first target's
     /// controller (CR 608.2c).
     they_target: bool,
+    /// "Whenever enchanted creature deals damage to a creature, destroy the
+    /// other creature." (Venomous Fangs): the triggering object is never the
+    /// enchanted creature.
+    other_of_enchanted: bool,
     /// Compiling a `for each opponent, ...` sentence: "that player" is the
     /// opponent (two players), not the triggering player.
     per_opponent: bool,
