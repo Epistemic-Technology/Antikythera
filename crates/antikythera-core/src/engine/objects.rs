@@ -268,7 +268,7 @@ impl GameState {
             attached_to: None,
             ability: None,
             revealed: 0,
-            sized: 0,
+            sized: crate::state::TokenSize::PRINTED,
         })
     }
 
@@ -796,10 +796,10 @@ impl GameState {
         if d.types.contains(crate::card::CardType::Battle) {
             add(CounterKind::Defense, d.defense);
         }
-        // CR 714.3a: a Saga enters with a lore counter (with read ahead's
-        // others, CR 702.155a).
+        // CR 714.3a: a Saga enters with a lore counter; with read ahead, with
+        // the chosen number of them (CR 714.3b), all one effect's.
         if d.final_chapter > 0 {
-            add(CounterKind::Lore, 1);
+            add(CounterKind::Lore, 1 + u32::from(enter.read_ahead));
         }
         // CR 702.43a, 702.58a: modular's and graft's counters; CR 702.63a:
         // vanishing's time counters; CR 702.32a: fading's fade counters.
@@ -947,6 +947,27 @@ impl GameState {
         }
     }
 
+    /// Whether the permanent `id` has gained "If this permanent would leave
+    /// the battlefield, exile it instead of putting it anywhere else." and
+    /// has it still (CR 613.1f), judged for permanents leaving at once as
+    /// it was before any left.
+    fn gained_exile_on_leave(&self, id: ObjId) -> bool {
+        self.effects.iter().any(|e| {
+            matches!(&e.affected, Affected::Objects(set) if set.contains(&id))
+                && e.parts.iter().any(|m| {
+                    matches!(m, crate::card::Modification::AddKeywords(ks)
+                        if ks.contains(Keyword::ExiledOnLeave))
+                })
+        }) && self
+            .lookback
+            .iter()
+            .flatten()
+            .find(|l| l.id == id)
+            .map(|l| l.characteristics)
+            .or_else(|| self.characteristics(id))
+            .is_some_and(|c| c.has(Keyword::ExiledOnLeave))
+    }
+
     /// The zone change itself (stage 2). A copy effect set on the object
     /// before it enters the battlefield (Clone, a token copy) carries over;
     /// leaving the battlefield, the object is its printed card again (CR
@@ -972,8 +993,8 @@ impl GameState {
                 || (self.objects[id].zone == Zone::Battlefield
                     && self.objects[id].counters(CounterKind::Finality) > 0)))
             || (self.objects[id].zone == Zone::Battlefield
-                && self.objects[id].exile_on_leave()
-                && to != Zone::Battlefield)
+                && to != Zone::Battlefield
+                && (self.objects[id].exile_on_leave() || self.gained_exile_on_leave(id)))
         {
             Zone::Exile
         } else {
@@ -1002,6 +1023,12 @@ impl GameState {
             .map(|l| l.characteristics)
             .or_else(|| self.characteristics(id))
             .expect("moving an object that exists");
+        // Read before anything changes, like its characteristics.
+        let attached = if self.objects[id].zone == Zone::Battlefield {
+            self.attached_as_it_leaves(id)
+        } else {
+            Vec::new()
+        };
         // A spell cast this turn, as it last existed on the stack (CR
         // 608.2h): a type Leyline of Transformation gave it or took away
         // while it was there. Only then can it differ from the cast.
@@ -1128,15 +1155,6 @@ impl GameState {
                 (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
             }
             _ => (false, false),
-        };
-        let attached: SmallVec<[ObjId; 2]> = if old.zone == Zone::Battlefield {
-            self.battlefield
-                .iter()
-                .copied()
-                .filter(|x| self.objects[*x].attached_to == Some(id))
-                .collect()
-        } else {
-            SmallVec::new()
         };
         let stacked = old.zone == Zone::Stack;
         let host_left = old.zone == Zone::Battlefield
@@ -1435,7 +1453,7 @@ impl GameState {
             sized: if to == Zone::Battlefield {
                 old.sized
             } else {
-                0
+                crate::state::TokenSize::PRINTED
             },
         });
         if prepared {
@@ -2209,6 +2227,7 @@ impl GameState {
                 card,
                 until,
                 to_hand: false,
+                to_graveyard: false,
                 chosen: false,
                 turn: self.turn_number,
                 on_return: None,
@@ -2572,23 +2591,31 @@ impl GameState {
     #[cold]
     #[inline(never)]
     pub(in crate::engine) fn return_exiled_until(&mut self, left: ObjId) {
-        type Back = (ObjId, bool, Option<(AbilityId, PlayerId, CardRef)>);
+        type Back = (ObjId, Option<Zone>, Option<(AbilityId, PlayerId, CardRef)>);
         let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
             let mine = (l.until && l.source == left) || l.host == Some(left);
             if mine {
-                back.push((l.card, l.to_hand, l.on_return));
+                let to = if l.to_hand {
+                    Some(Zone::Hand)
+                } else if l.to_graveyard {
+                    Some(Zone::Graveyard)
+                } else {
+                    None
+                };
+                back.push((l.card, to, l.on_return));
             }
             !mine
         });
-        for (card, to_hand, on_return) in back {
+        for (card, to, on_return) in back {
             if let Some(o) = self.objects.get(card)
                 && o.zone == Zone::Exile
             {
                 let owner = o.owner;
-                if to_hand {
-                    // CR 610.3: to its owner's hand, where it was.
-                    self.move_object(card, Zone::Hand, false);
+                if let Some(to) = to {
+                    // CR 610.3: to its owner's hand or graveyard, where it
+                    // was.
+                    self.move_object(card, to, false);
                 } else {
                     let new = self.put_onto_battlefield_with(card, owner, Enter::default());
                     // "When an exiled card enters under your control this
@@ -2781,16 +2808,16 @@ impl GameState {
         except: Option<CardRef>,
         tapped: bool,
     ) -> ObjId {
-        let (def, was, sized) = {
+        let (def, was, sized, front) = {
             let o = &self.objects[of];
-            (o.def, o.except, o.sized)
+            (o.def, o.except, o.sized, self.front_if_transformed(o))
         };
         let status = self.face_status(of).copied();
         let copy_back = status.filter(|s| s.copy).map(|s| s.back_up);
         let single =
             status.is_some_and(|s| s.single) || !self.pool.is_double_faced(self.objects[of].card);
         let x = self.except_over(except, was);
-        let new = self.create_token_copy_of(def, x, sized, controller, tapped);
+        let new = self.create_token_copy_of((def, front), x, sized, controller, tapped);
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values.
         if !self.merged.is_empty() {
@@ -2810,14 +2837,26 @@ impl GameState {
         new
     }
 
+    /// The front face of `o`, on the battlefield or last known there, if
+    /// its back face is up: a token copy of it has both (CR 707.8a).
+    pub(super) fn front_if_transformed(&self, o: &crate::state::GameObject) -> Option<CardRef> {
+        // Not a copy: its own card's back face shows.
+        let d = self.pool.get(o.card);
+        (o.zone == Zone::Battlefield
+            && d.layout == crate::card::Layout::Transform
+            && o.def != o.card
+            && d.faces.first() == Some(&o.def))
+        .then_some(o.card)
+    }
+
     /// A token copy of the definition `def` with the copy exceptions of
     /// `x` (CR 707.2, 707.9b): what `create_token_copy` makes, also from
     /// an object's last known information.
     pub(super) fn create_token_copy_of(
         &mut self,
-        def: CardRef,
+        (def, front): (CardRef, Option<CardRef>),
         x: Option<CardRef>,
-        sized: u8,
+        sized: crate::state::TokenSize,
         controller: PlayerId,
         tapped: bool,
     ) -> ObjId {
@@ -2887,10 +2926,13 @@ impl GameState {
         }
         let t = &mut self.objects[id];
         t.kind = ObjKind::Token;
-        // CR 707.8a: a token copy with its back face up is double-faced.
-        t.card = self.pool.front_face(def).unwrap_or(def);
         t.except = x;
         t.sized = sized;
+        // CR 707.8a: a copy of a permanent with its back face up is
+        // double-faced too, and enters with its back face up.
+        if let Some(front) = front {
+            t.card = front;
+        }
         // "create a tapped token that's a copy of ..." (CR 614.1c).
         let new = self.put_onto_battlefield_with(
             id,
@@ -3057,7 +3099,10 @@ impl GameState {
                 self.objects[id].revealed |= bit;
             }
         }
-        self.bump();
+        // Face down it has no characteristics (CR 406.3a): what counts the
+        // cards in exile counts them again (Crackling Drake).
+        self.off_board_bump();
+        self.sba_touch();
     }
 
     /// Whether a permanent with this definition lets its controller look
@@ -3128,7 +3173,7 @@ impl GameState {
         let o = &mut self.objects[id];
         o.def = face_down;
         o.except = None;
-        o.sized = 0;
+        o.sized = crate::state::TokenSize::PRINTED;
         o.revealed = 0;
         self.face_down_count += 1;
         self.turned_face_down.push(id);
@@ -3415,7 +3460,13 @@ impl GameState {
     /// an X/X token's X, `sized`), as its status modifies them (CR 707.3):
     /// a flipped permanent has a flip card's flipped half, and a face-down
     /// one stays as it is, to be that once it is face up (CR 708.10).
-    pub(super) fn set_copy_def(&mut self, id: ObjId, def: CardRef, x: Option<CardRef>, sized: u8) {
+    pub(super) fn set_copy_def(
+        &mut self,
+        id: ObjId,
+        def: CardRef,
+        x: Option<CardRef>,
+        sized: crate::state::TokenSize,
+    ) {
         let o = &self.objects[id];
         if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
             self.face_status_mut(id).under = Some(crate::state::Copiable {
@@ -4786,6 +4837,7 @@ impl GameState {
         for (source, c, amount) in batch {
             self.lifelink_gain(source, c, amount);
         }
+        self.follow_damage_riders();
     }
 
     /// The damage a permanent can be dealt before any more is excess (CR
@@ -5594,6 +5646,7 @@ impl GameState {
             });
             let object = self.objects[id].clone();
             let mutations = u8::try_from(self.times_mutated(id)).unwrap_or(u8::MAX);
+            let attached = self.attached_as_it_leaves(id);
             self.lki.insert(
                 id,
                 LastKnown {
@@ -5602,7 +5655,7 @@ impl GameState {
                     moved_to: None,
                     attacking,
                     blocking,
-                    attached: attached.clone(),
+                    attached,
                     host_left: false,
                     mutations,
                     x: 0,
