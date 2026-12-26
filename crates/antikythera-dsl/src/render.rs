@@ -12226,11 +12226,12 @@ fn count_phrase_in(c: &crate::ast::CountExpr, ctx: &Ctx, each: bool) -> String {
         ),
         CountExpr::TargetStat { n, that: true, .. }
         | CountExpr::TargetManaValue { n, that: true, .. }
-            if ctx
-                .target_noun
-                .get(*n)
-                .is_some_and(|t| t == "card" || t == "permanent" || t == "spell")
-                && !(*n < 64 && ctx.exiled_creatures & (1 << *n) != 0) =>
+            if ctx.target_noun.get(*n).is_some_and(|t| {
+                matches!(
+                    t.as_str(),
+                    "card" | "permanent" | "spell" | "artifact" | "enchantment" | "land"
+                )
+            }) && !(*n < 64 && ctx.exiled_creatures & (1 << *n) != 0) =>
         {
             phrase.sub_n(
                 "that creature's",

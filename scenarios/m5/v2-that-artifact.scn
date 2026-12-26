@@ -1,0 +1,71 @@
+# "Destroy target artifact. ... X is that artifact's mana value": the
+# target's, whether or not it was destroyed (CR 608.2c, 608.2h).
+
+scenario "Hoard-Smelter Dragon: an indestructible artifact still gives the bonus" {
+  # "If ... the targeted artifact isn't destroyed (perhaps because it has
+  # indestructible or it regenerates), Hoard-Smelter Dragon will still get
+  # the bonus."
+  battlefield A: "Hoard-Smelter Dragon", 4 "Mountain"
+  battlefield B: "Darksteel Ingot"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hoard-Smelter Dragon" targeting "Darksteel Ingot"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Ingot"
+  assert pt "Hoard-Smelter Dragon" 8 5
+  run_to turn 2 upkeep
+  assert pt "Hoard-Smelter Dragon" 5 5
+}
+
+scenario "Hoard-Smelter Dragon: a regenerated artifact still gives the bonus" {
+  battlefield A: "Hoard-Smelter Dragon", 4 "Mountain"
+  battlefield B: "Bottle Gnomes", "Welding Jar"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hoard-Smelter Dragon" targeting "Bottle Gnomes"
+  turn 1 B: activate "Welding Jar" targeting "Bottle Gnomes"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Bottle Gnomes"
+  assert tapped "Bottle Gnomes"
+  assert pt "Hoard-Smelter Dragon" 8 5
+}
+
+scenario "Hoard-Smelter Dragon: a destroyed one gives it as it last existed" {
+  battlefield A: "Hoard-Smelter Dragon", 4 "Mountain"
+  battlefield B: "Bottle Gnomes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hoard-Smelter Dragon" targeting "Bottle Gnomes"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bottle Gnomes"
+  assert pt "Hoard-Smelter Dragon" 8 5
+}
+
+scenario "Artifact Mutation: an indestructible artifact still gives Saprolings" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Darksteel Ingot"
+  hand A: "Artifact Mutation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Artifact Mutation" targeting "Darksteel Ingot"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Saproling"
+}
+
+scenario "Aura Mutation: a destroyed enchantment gives its mana value" {
+  battlefield A: "Plains", "Forest"
+  battlefield B: "Zendikar Resurgent"
+  hand A: "Aura Mutation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aura Mutation" targeting "Zendikar Resurgent"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Zendikar Resurgent"
+  assert battlefield A contains 7 "Saproling"
+}
+
+scenario "Aura Mutation: an indestructible one gives it too" {
+  battlefield A: "Plains", "Forest"
+  battlefield B: "Nylea, Keen-Eyed"
+  hand A: "Aura Mutation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aura Mutation" targeting "Nylea, Keen-Eyed"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Nylea, Keen-Eyed"
+  assert battlefield A contains 4 "Saproling"
+}
