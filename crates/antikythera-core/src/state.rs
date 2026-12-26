@@ -11824,6 +11824,41 @@ impl GameState {
         }
     }
 
+    /// `combat_with_ok` for `old`, a permanent that has just left the
+    /// battlefield, as the two last were in combat (CR 603.10a), the source
+    /// perhaps leaving with it: whichever left first noted both.
+    pub fn combat_with_last(
+        &self,
+        with: Option<crate::card::CombatWith>,
+        source: ObjId,
+        old: ObjId,
+    ) -> bool {
+        use crate::card::CombatWith;
+        let Some(with) = with else {
+            return true;
+        };
+        if matches!(
+            with,
+            CombatWith::Crewed | CombatWith::Saddled | CombatWith::CrewedBy
+        ) {
+            return self.combat_with_ok(Some(with), Some(source), old);
+        }
+        let Some(cb) = self.combat.as_ref() else {
+            return false;
+        };
+        // Whether `b` was blocking `a`.
+        let blocked = |a: ObjId, b: ObjId| {
+            cb.gone.iter().any(|g| {
+                g.id == b && g.blocked.contains(&a) || g.id == a && g.blockers.contains(&b)
+            })
+        };
+        match with {
+            CombatWith::Blocking => blocked(source, old),
+            CombatWith::BlockedBy => blocked(old, source),
+            _ => blocked(source, old) || blocked(old, source),
+        }
+    }
+
     /// The attack requirement on `id` this turn (CR 508.1d), if any: what
     /// it must attack (`None`, anything). One aimed at something its
     /// controller can't attack doesn't apply (Gideon Jura's ruling: "may
