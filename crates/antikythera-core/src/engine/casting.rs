@@ -7766,7 +7766,7 @@ impl GameState {
                     // "Exile one or more ... with total mana value X": not
                     // without one.
                     Some(SacCost::Filter(f)) if ab.cost.sacrifice_any == 5 => {
-                        if self.cost_mv_totals(p, f, id) & !1 == 0 {
+                        if self.cost_mv_totals(p, f, id) == 0 {
                             continue;
                         }
                         smallvec::smallvec![None]
@@ -8484,7 +8484,7 @@ impl GameState {
         // value X" (Fabrication Foundry): only a total some of them make.
         let totals = match ability {
             Some((source, a)) if a.cost.sacrifice_any == 5 => match &a.cost.sacrifice {
-                Some(SacCost::Filter(f)) => Some(self.cost_mv_totals(caster, f, source) & !1),
+                Some(SacCost::Filter(f)) => Some(self.cost_mv_totals(caster, f, source)),
                 _ => Some(0),
             },
             _ => None,
@@ -8689,7 +8689,7 @@ impl GameState {
                     || !self.spell_cant_be_cast_x(self.objects[spell].def, caster, *x)
             })
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
-            .filter(|x| totals.is_none_or(|t| *x > 0 && t & (1u64 << *x) != 0))
+            .filter(|x| totals.is_none_or(|t| t & (1u64 << *x) != 0))
             .filter(|x| sac_mvs.is_none_or(|m| *x < 64 && m & (1u64 << *x) != 0))
             // "X can't be 0."; "Sacrifice one or more artifacts" (4).
             .filter(|x| {
@@ -9615,7 +9615,9 @@ impl GameState {
                 // tapped ones are tapped above).
                 if cost.sacrifice_any > 0 {
                     cost.count = s.x_of(obj);
-                    if cost.count == 0 || cost.taps_chosen() {
+                    // (A total mana value of 0 still takes one or more.)
+                    let none = cost.count == 0 && cost.sacrifice_any != 5;
+                    if none || cost.taps_chosen() {
                         cost.sacrifice = None;
                     }
                 }
