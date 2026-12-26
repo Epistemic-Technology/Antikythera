@@ -4273,25 +4273,34 @@ impl GameState {
             // (Essence of the Wild), "... of enchanted creature" (Infinite
             // Reflection): its copiable values, as a Clone's (CR 707.2).
             (Replacement::EnterAsCopy { .. } | Replacement::EnterAsCopyOfChosen, ev) => {
+                let there = |id: ObjId| {
+                    self.objects
+                        .get(id)
+                        .filter(|o| o.zone == Zone::Battlefield)
+                        .map(|o| (id, o))
+                };
                 let of = match c.ability.replacement {
                     Replacement::EnterAsCopy { attached: true } => {
-                        self.objects.get(c.source).and_then(|o| o.attached_to)
+                        let host = self.objects.get(c.source).and_then(|o| o.attached_to);
+                        host.and_then(there)
                     }
-                    // The spell's chosen creature (Mystic Reflection).
+                    // The spell's chosen creature (Mystic Reflection), or
+                    // once it has left "the copiable values of the target
+                    // creature as it last existed on the battlefield" (its
+                    // ruling), not those of an object it has become since.
                     Replacement::EnterAsCopyOfChosen => match c.key {
                         Key::Stored(k) => match self.replacements.get(k).and_then(|e| e.redirect) {
-                            Some(Target::Object(id)) => self.current_object(id),
+                            Some(Target::Object(id)) => there(id)
+                                .or_else(|| self.lki.get(&id).map(|l| (id, &l.object))),
                             _ => None,
                         },
                         _ => None,
                     },
-                    _ => Some(c.source),
+                    _ => there(c.source),
                 };
                 if let Proposed::ZoneChange { obj, .. } = ev
-                    && let Some(of) = of
+                    && let Some((of, t)) = of
                     && of != obj
-                    && let Some(t) = self.objects.get(of)
-                    && t.zone == Zone::Battlefield
                 {
                     let (def, except, sized) = (t.def, t.except, t.sized);
                     let def = self.undesignated_def(def, Some(self.objects[obj].def));
@@ -4578,6 +4587,15 @@ impl GameState {
             {
                 self.replacements[i].remaining = 0;
             }
+            // While damage is dealt at once: what these effects sacrifice
+            // (`GameState::damage_sacrificed`).
+            let there: Vec<ObjId> = if c.ability.replacement == Replacement::DamageInstead
+                && self.lifelink_batch.is_some()
+            {
+                self.battlefield.clone()
+            } else {
+                Vec::new()
+            };
             for effect in &c.ability.then {
                 // "... remove that many +1/+1 counters from it. When one or
                 // more counters are removed from this creature this way,
@@ -4606,6 +4624,9 @@ impl GameState {
             // of combat damage: what the effects changed is read afresh.
             if c.ability.replacement == Replacement::DamageInstead {
                 self.cbump();
+                let objects = &self.objects;
+                self.damage_sacrificed
+                    .extend(there.into_iter().filter(|id| !objects.contains_key(*id)));
             }
         }
         if let Some(k) = fixed_rider {

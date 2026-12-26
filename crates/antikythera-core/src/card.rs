@@ -14062,8 +14062,8 @@ pub enum Replacement {
     /// turn, they enter as copies of the chosen creature." (Mystic
     /// Reflection; CR 614.1c, 707.2): in an effect a spell creates, the
     /// entering permanent enters as a copy of the spell's first target,
-    /// locked in as the effect is created (`ReplacementEffect::redirect`);
-    /// nothing if that permanent is gone.
+    /// locked in as the effect is created (`ReplacementEffect::redirect`),
+    /// as it last existed if it is gone.
     EnterAsCopyOfChosen,
     /// "If a creature would enter the battlefield under an opponent's
     /// control this turn, it enters under your control instead." (Gather

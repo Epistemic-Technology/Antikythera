@@ -970,6 +970,16 @@ impl GameState {
             && self.top_hidden != Some(id)
             && self.player(self.objects[id].owner).library.last() == Some(&id)
             && self.top_revealed(self.objects[id].owner);
+        // A spell's keywords from a static ability or an effect, too: a
+        // countered spell with lifelink given so still has it for "that
+        // spell deals damage" (Sorcerer Class's ruling, CR 608.2h).
+        let mut last = characteristics;
+        if self.objects[id].zone == Zone::Stack
+            && ((self.pool.stack_grants && self.cost_change_sources > 0)
+                || !self.spell_gains.is_empty())
+        {
+            last.keywords = last.keywords.union(self.stack_spell_keywords(id));
+        }
         self.remove_from_zone_list(id);
         let old = self.objects.remove(id).expect("object exists");
         if old.zone == Zone::Battlefield && self.pool.is_face_down(old.def) {
@@ -1071,7 +1081,7 @@ impl GameState {
             id,
             LastKnown {
                 object: old.clone(),
-                characteristics,
+                characteristics: last,
                 moved_to: None,
                 attacking,
                 blocking,
@@ -2272,7 +2282,7 @@ impl GameState {
                 f.is_none_or(|f| {
                     let o = &self.objects[**id];
                     let c = self.zone_characteristics(**id, o);
-                    f.matches(**id, o.owner, &c, source, Some(you))
+                    f.matches(**id, o.owner, &c, source, Some(you)) && self.status_ok(f, **id)
                 })
             })
             .count()
@@ -2297,8 +2307,9 @@ impl GameState {
             .map(|id| {
                 let o = &self.objects[*id];
                 let c = self.zone_characteristics(*id, o);
-                if f.is_some_and(|f| !f.matches(*id, o.owner, &c, source, Some(you)))
-                    || o.marks & crate::state::OBJ_FACE_DOWN_EXILE != 0
+                if f.is_some_and(|f| {
+                    !f.matches(*id, o.owner, &c, source, Some(you)) || !self.status_ok(f, *id)
+                }) || o.marks & crate::state::OBJ_FACE_DOWN_EXILE != 0
                 {
                     0
                 } else {
@@ -2314,7 +2325,7 @@ impl GameState {
         f.is_none_or(|f| {
             let o = &self.objects[id];
             let c = self.zone_characteristics(id, o);
-            f.matches(id, o.owner, &c, None, Some(you))
+            f.matches(id, o.owner, &c, None, Some(you)) && self.status_ok(f, id)
         })
     }
 
@@ -4330,6 +4341,8 @@ impl GameState {
             return false;
         }
         self.lifelink_batch = Some(Vec::new());
+        self.damage_sacrificed.clear();
+        self.damage_batch_from = self.next_timestamp;
         true
     }
 
@@ -4341,6 +4354,21 @@ impl GameState {
             return;
         }
         let batch = self.lifelink_batch.take().unwrap_or_default();
+        // "If any of the sacrificed permanents would deal or be dealt damage
+        // at the same time as Dralnu ..., any abilities of the sacrificed
+        // permanents that would trigger on that damage don't trigger"
+        // (Dralnu, Lich Lord's ruling), whichever was dealt first here.
+        if !self.damage_sacrificed.is_empty() {
+            let gone = std::mem::take(&mut self.damage_sacrificed);
+            let (from, pool) = (self.damage_batch_from, std::sync::Arc::clone(&self.pool));
+            self.pending_triggers.retain(|t| {
+                t.timestamp < from
+                    || !gone.contains(&t.ability.source)
+                    || !matches!(pool.ability(t.ability.ability),
+                        crate::card::AbilityDef::Triggered(tr)
+                            if tr.trigger.watch_mask() & crate::card::WATCH_DAMAGE != 0)
+            });
+        }
         for (id, by, n) in std::mem::take(&mut self.wither_batch) {
             self.wither_counters(id, by, n);
         }

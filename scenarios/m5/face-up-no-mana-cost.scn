@@ -1,0 +1,38 @@
+# CR 701.40b, 701.58b: a manifested or cloaked card may be turned face up for
+# its mana cost only if it is a creature card "and it has a mana cost".
+
+scenario "Ghastly Conscription: Dryad Arbor can't be turned up" {
+  battlefield A: 9 "Swamp", 4 "Forest"
+  hand A: "Ghastly Conscription"
+  graveyard B: "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ghastly Conscription" targeting player B
+  illegal turn 1 postcombat_main A: unmorph "Dryad Arbor"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Cryptic Coat: a cloaked Dryad Arbor can't be turned up" {
+  battlefield A: 3 "Island", 4 "Forest"
+  hand A: "Cryptic Coat"
+  library A: "Dryad Arbor", "Island"
+  turn 1 A: cast "Cryptic Coat"
+  illegal turn 1 postcombat_main A: unmorph "Dryad Arbor"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Wildcall: Asmoranomardicadaistinaculdacar can't be turned up, Grizzly Bears can" {
+  battlefield A: 8 "Forest"
+  hand A: 2 "Wildcall"
+  library A: "Asmoranomardicadaistinaculdacar", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wildcall" x 1
+  turn 1 A: wait
+  turn 1 A: cast "Wildcall" x 1
+  illegal turn 1 postcombat_main A: unmorph "Asmoranomardicadaistinaculdacar"
+  turn 1 postcombat_main A: unmorph "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert battlefield A contains "Grizzly Bears"
+}

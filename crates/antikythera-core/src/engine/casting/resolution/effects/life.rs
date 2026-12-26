@@ -250,6 +250,11 @@ impl GameState {
         let Some(c) = self.characteristics(id) else {
             return;
         };
+        // A permanent that is no longer a creature has neither (CR 208.3),
+        // so there is nothing to exchange (CR 701.12a).
+        if !c.is_creature() {
+            return;
+        }
         let value = i32::from(if toughness { c.toughness } else { c.power });
         let life = self.player(p).life;
         // CR 701.12a, 701.12g: an exchange that can't happen completely
