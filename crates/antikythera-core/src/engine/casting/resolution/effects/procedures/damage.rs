@@ -216,7 +216,7 @@ impl GameState {
                     let new = self.put_onto_battlefield(card, me);
                     if self.is_in(new, Zone::Battlefield) {
                         ctx.created = Some(new);
-                        self.exile_on_leave_effect(ctx, Recipient::CreatedObject);
+                        self.exile_on_leave_effect(ctx, Recipient::CreatedObject, false);
                     }
                 }
             }

@@ -1,0 +1,40 @@
+# CR 714.3b: a Saga with read ahead "enters with the chosen number of lore counters", one replacement effect:
+# Doubling Season doubles all of them (CR 614.16), and only the chapter with exactly that number triggers (CR 702.155a).
+
+scenario "The Cruelty of Gix: doubled past the last chapter nothing triggers and it is sacrificed" {
+  # Four counters: no chapter ability triggers (CR 702.155c), and CR 714.4 sacrifices it.
+  battlefield A: 5 "Swamp", "Doubling Season"
+  hand A: "The Cruelty of Gix"
+  graveyard B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Cruelty of Gix"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "The Cruelty of Gix"
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "The Elder Dragon War: chapter 1 chosen, doubled to 2" {
+  battlefield A: 4 "Mountain", "Doubling Season"
+  hand A: "The Elder Dragon War"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Elder Dragon War"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "The Elder Dragon War" lore 2
+  # Chapter I (2 damage to each opponent) didn't trigger.
+  assert life B 20
+}
+
+scenario "The Elder Dragon War: chapter 2 chosen, doubled past the last chapter" {
+  # Four counters: chapter III (a Dragon) doesn't trigger, and CR 714.4 sacrifices it.
+  battlefield A: 4 "Mountain", "Doubling Season"
+  hand A: "The Elder Dragon War"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Elder Dragon War"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "The Elder Dragon War"
+  assert battlefield A lacks "Dragon"
+}

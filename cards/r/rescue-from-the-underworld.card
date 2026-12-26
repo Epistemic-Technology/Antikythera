@@ -1,0 +1,7 @@
+card "Rescue from the Underworld" {
+  oracle_id 7217ea53-3685-48d6-9df1-58a551f8c979
+  cost {4}{B}
+  type Instant
+  additional cost sacrifice creature
+  spell: choose target creature card in your graveyard; delayed target 1: procedure return it and the sacrificed card at beginning of your next upkeep; exile this
+}
