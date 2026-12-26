@@ -7626,25 +7626,7 @@ impl GameState {
         let obj = self.objects.get(id)?;
         if obj.zone != Zone::Battlefield {
             let mut c = self.base_characteristics(obj);
-            if !self.spell_colors.is_empty()
-                && obj.zone == Zone::Stack
-                && let Some(s) = self.spell_colors.iter().rev().find(|s| s.spell == id)
-            {
-                c.colors = s.colors;
-            }
-            // "It ... is a Vampire in addition to its other types.": on the
-            // stack too (The Tomb of Aclazotz's ruling).
-            if !self.grave_cast_spells.is_empty()
-                && obj.zone == Zone::Stack
-                && let Some(t) = self
-                    .grave_cast_spells
-                    .iter()
-                    .find(|(s, _)| *s == id)
-                    .and_then(|(_, r)| r.subtype)
-                && !c.subtypes.contains(&t)
-            {
-                c.subtypes.push(t);
-            }
+            self.add_spell_changes(id, obj, &mut c);
             // CR 604.3: a characteristic-defining ability functions in
             // every zone (Maro in a hand, Tarmogoyf in a library).
             if self.pool.get(obj.def).has_cda() {
@@ -7929,10 +7911,37 @@ impl GameState {
     /// power 6 or greater", "that card's toughness").
     pub fn zone_characteristics(&self, id: ObjId, o: &GameObject) -> Characteristics {
         let mut c = self.base_characteristics(o);
+        self.add_spell_changes(id, o, &mut c);
         if o.zone != Zone::Battlefield && self.pool.get(o.def).has_cda() {
             self.cda_off_battlefield(id, o, &mut c);
         }
         c
+    }
+
+    /// What effects changed about the spell `o` (whose id is `id`) on the
+    /// stack: a color that replaces its own (Purelace; CR 105.3), and "It
+    /// ... is a Vampire in addition to its other types.", on the stack too
+    /// (The Tomb of Aclazotz's ruling).
+    #[inline]
+    fn add_spell_changes(&self, id: ObjId, o: &GameObject, c: &mut Characteristics) {
+        if o.zone != Zone::Stack {
+            return;
+        }
+        if !self.spell_colors.is_empty()
+            && let Some(s) = self.spell_colors.iter().rev().find(|s| s.spell == id)
+        {
+            c.colors = s.colors;
+        }
+        if !self.grave_cast_spells.is_empty()
+            && let Some(t) = self
+                .grave_cast_spells
+                .iter()
+                .find(|(s, _)| *s == id)
+                .and_then(|(_, r)| r.subtype)
+            && !c.subtypes.contains(&t)
+        {
+            c.subtypes.push(t);
+        }
     }
 
     /// The card types of `o`'s card as printed, and creature too where
