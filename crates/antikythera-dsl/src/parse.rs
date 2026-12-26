@@ -13173,6 +13173,27 @@ impl P {
                     .to_string(),
             });
         }
+        // "Until end of turn, you may cast the exiled card without paying
+        // its mana cost." (Djeru and Hazoret) is a permission; `cast free
+        // just exiled card` casts it as the ability resolves.
+        if (eot_first || lasting.is_some())
+            && clauses.iter().any(|c| {
+                matches!(
+                    c,
+                    Effect::CastAmong {
+                        words: crate::ast::AmongWords::ExiledCard,
+                        ..
+                    }
+                )
+            })
+        {
+            return Err(ParseError {
+                line: self.line(),
+                message: "`cast free just exiled card` casts as the ability resolves, with no \
+                          duration: `may cast exiled card this turn first free`"
+                    .to_string(),
+            });
+        }
         // "Until end of turn, whenever ..., <effects>": a delayed trigger
         // that lasts the turn (CR 603.7c), as `whenever ... this turn`;
         // "Until your next turn, whenever ..." and "Until the end of your

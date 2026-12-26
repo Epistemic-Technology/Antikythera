@@ -1,0 +1,92 @@
+# "When this creature becomes the target of a spell, sacrifice it.": "it" is
+# the creature (CR 608.2k). "Until end of turn, you may cast the exiled card
+# without paying its mana cost." is a permission, used at the card's own time
+# (CR 601.3, 302.1), not a cast as the ability resolves.
+
+scenario "Departed Deckhand: the spell countered, it's sacrificed all the same" {
+  battlefield A: "Departed Deckhand", 2 "Island"
+  battlefield B: "Mountain"
+  hand A: "Counterspell"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Departed Deckhand"
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Shock"
+  assert graveyard A contains "Departed Deckhand"
+}
+
+scenario "Departed Deckhand: your own spell targeting it doesn't resolve" {
+  battlefield A: "Departed Deckhand", 2 "Mountain"
+  hand A: "Fists of Flame"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fists of Flame" targeting "Departed Deckhand"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Departed Deckhand"
+  assert hand A count 0
+}
+
+scenario "Departed Deckhand: a spell with another target still resolves" {
+  battlefield A: "Departed Deckhand"
+  battlefield B: 2 "Mountain"
+  hand B: "Twin Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Twin Bolt" targeting "Departed Deckhand", player A dividing 1, 1
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Departed Deckhand"
+  assert life A 19
+}
+
+scenario "Djeru and Hazoret: the exiled creature is cast after combat" {
+  battlefield A: "Djeru and Hazoret"
+  library A: "Forest", "Isamaru, Hound of Konda", 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Djeru and Hazoret"
+  turn 1 declare_blockers A: check exile A contains "Isamaru, Hound of Konda"
+  turn 1 declare_blockers A: check cannot_cast "Isamaru, Hound of Konda"
+  turn 1 postcombat_main A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+scenario "Djeru and Hazoret: not cast this turn, the card stays in exile" {
+  battlefield A: "Djeru and Hazoret", 2 "Plains"
+  library A: "Forest", "Isamaru, Hound of Konda", 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Djeru and Hazoret"
+  illegal turn 3 A: cast "Isamaru, Hound of Konda"
+  run_to turn 3 begin_combat
+  assert exile A contains "Isamaru, Hound of Konda"
+}
+
+scenario "Djeru and Hazoret: a kicked Verix Bladewing" {
+  battlefield A: "Djeru and Hazoret", 3 "Mountain"
+  library A: "Verix Bladewing", 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Djeru and Hazoret"
+  turn 1 postcombat_main A: cast "Verix Bladewing" kicked
+  run_to turn 1 end
+  assert battlefield A contains "Verix Bladewing"
+  assert battlefield A contains "Karox Bladewing"
+}
+
+scenario "Djeru and Hazoret: Mikaeus with X 0 dies" {
+  battlefield A: "Djeru and Hazoret", 4 "Plains"
+  library A: "Mikaeus, the Lunarch", 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Djeru and Hazoret"
+  turn 1 postcombat_main A: cast "Mikaeus, the Lunarch"
+  run_to turn 1 end
+  assert graveyard A contains "Mikaeus, the Lunarch"
+  assert untapped all "Plains"
+}
+
+scenario "Djeru and Hazoret: an exiled card with flash is cast in combat" {
+  battlefield A: "Djeru and Hazoret"
+  library A: "Vendilion Clique", 7 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Djeru and Hazoret"
+  turn 1 declare_blockers A: cast "Vendilion Clique"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Vendilion Clique"
+}

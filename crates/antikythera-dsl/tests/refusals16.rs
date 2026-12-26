@@ -235,3 +235,46 @@ fn a_copy_after_a_leading_duration_says_how_long_it_lasts() {
         assert!(r.is_ok(), "{r:?}");
     }
 }
+
+#[test]
+fn a_spell_that_targets_is_not_sacrificed() {
+    // "When this creature becomes the target of a spell, sacrifice it."
+    // (Departed Deckhand) tried to sacrifice the spell.
+    let kind = "Creature — Spirit\n  pt 2/2";
+    for line in [
+        "triggered when this becomes targeted by spell: sacrifice it",
+        "triggered when this becomes targeted by spell: it phases out",
+    ] {
+        let e = load_card(kind, line).unwrap_err();
+        assert!(e.contains("is the spell"), "{e}");
+    }
+    for line in [
+        "triggered when this becomes targeted by spell: sacrifice this",
+        "triggered when this becomes targeted: sacrifice it",
+        "triggered whenever creature you control becomes targeted by spell: it phases out",
+    ] {
+        let r = load_card(kind, line);
+        assert!(r.is_ok(), "{r:?}");
+    }
+}
+
+#[test]
+fn a_cast_as_the_ability_resolves_has_no_duration() {
+    // "Until end of turn, you may cast the exiled card without paying its
+    // mana cost." (Djeru and Hazoret) cast it at once.
+    let kind = "Creature — God\n  pt 5/4";
+    let dig = "triggered whenever this attacks: dig 6 take legendary creature card may exile rest bottom random";
+    let e = load_card(
+        kind,
+        &format!("{dig}; until end of turn, cast free just exiled card"),
+    )
+    .unwrap_err();
+    assert!(e.contains("no duration"), "{e}");
+    for end in [
+        "cast free just exiled card",
+        "may cast exiled card this turn first free",
+    ] {
+        let r = load_card(kind, &format!("{dig}; {end}"));
+        assert!(r.is_ok(), "{r:?}");
+    }
+}

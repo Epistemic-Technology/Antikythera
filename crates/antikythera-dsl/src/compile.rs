@@ -14664,6 +14664,24 @@ impl Compiler<'_> {
                     "`that card` names no card here; the card that died or was put into the graveyard is `triggering card`",
                 );
             }
+            // "When this creature becomes the target of a spell, sacrifice
+            // it." (Departed Deckhand): the object of a trigger on itself
+            // becoming a target is the spell ("counter it"), which can't
+            // be sacrificed or phase out.
+            Ability::Triggered {
+                trigger, effects, ..
+            } if spell_is_the_object(trigger)
+                && walk::first_field(
+                    effects,
+                    |n| matches!(n, "Sacrifice" | "SacrificedByController" | "PhaseOut"),
+                    "what",
+                    |n| n == "TriggeringObject",
+                ) =>
+            {
+                return self.err(
+                    "`it` is the spell or ability here; the permanent it targets is `this`",
+                );
+            }
             // "Do this only once each turn." limits the ability's first
             // "you may" (or "you may cast"): with neither it would limit
             // nothing (a mandatory "put that many +1/+1 counters on each
@@ -18854,6 +18872,23 @@ fn to_graveyard_trigger(trigger: &Trigger) -> bool {
             | Trigger::OwnedByAnotherToGraveyard(_)
             | Trigger::PutInGraveyard { .. }
             | Trigger::PutIntoGraveyardFrom { .. }
+    )
+}
+
+/// Whether the object `trigger` is about ("it") is the spell or ability
+/// that targets something, not a permanent.
+fn spell_is_the_object(trigger: &crate::ast::Trigger) -> bool {
+    use crate::ast::Trigger as T;
+    matches!(
+        trigger,
+        T::TargetedBy {
+            obj: TriggerObj::This,
+            ..
+        } | T::TargetedByOpponent
+            | T::TargetedFirstTime
+            | T::TargetedByYouFirstTime
+            | T::YouOrYoursTargeted { .. }
+            | T::YouTargeted { .. }
     )
 }
 

@@ -3,7 +3,7 @@ card "Departed Deckhand" {
   cost {1}{U}
   type Creature — Spirit Pirate
   pt 2/2
-  triggered when this becomes targeted by spell: sacrifice it
+  triggered when this becomes targeted by spell: sacrifice this
   can't be blocked except by Spirit
   activated {3}{U}: another target creature you control gains ability { can't be blocked except by Spirit } until end of turn
 }

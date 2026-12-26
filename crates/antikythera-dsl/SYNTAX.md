@@ -991,7 +991,7 @@ is paid; with {Q} in the same cost the source isn't one of them.
 | `label "Repartee" triggered whenever you cast instant or sorcery spell that targets creature: ...` | "Repartee — Whenever you cast an instant or sorcery spell that targets a creature, ...": any creature among the spell's targets as it is cast (CR 601.2c). |
 | `whenever you cast a spell with X cost`, `whenever you cast permanent spell that has adventure`, `whenever you cast instant or sorcery spell with a single target`, `whenever you cast instant or sorcery spell that targets only a single creature you control`, `whenever you cast a spell that targets an opponent or creature an opponent controls`, `whenever you cast Equipment spell or spell that targets creature you control` | "Whenever you cast a spell with {X} in its mana cost" (CR 107.3: the card's mana cost), "... that has an Adventure" (CR 715.2a; an Adventure spell on the stack doesn't), "... with a single target" (one target, or the same one for each "target", CR 115.3), "... that targets only a single creature you control" (that one target matches), "... that targets an opponent or a creature an opponent controls", "Whenever you cast an Equipment spell or a spell that targets a creature you control" (either side, each with its own targets). The targets are the spell's as it is cast (CR 601.2c). `whenever you cast another with flash spell` prints "Whenever you cast another spell that has flash" (Slitherwisp; convoke likewise): the spell's own keyword as it is cast. |
 | `label "Valiant" triggered whenever this becomes targeted by you first time each turn: ...` | "Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, ...": once a turn, the first time its controller's spell or ability targets it. |
-| `when this becomes targeted` | becomes the target of a spell or ability |
+| `when this becomes targeted` | becomes the target of a spell or ability. With `by spell`, `by opponent` and `first time each turn`, `it` is the spell or ability (`counter that creature`), so `sacrifice it` and `it phases out` are refused there: write `sacrifice this` (prints "sacrifice it") |
 | `whenever this becomes targeted` | "Whenever this creature becomes the target of a spell or ability" (`when` prints "When") |
 | `whenever this becomes tapped`, `whenever this becomes untapped` | |
 | `whenever one or more +1/+1 counters put on this` | "Whenever one or more +1/+1 counters are put on this creature" (CR 122.1): once per instruction putting counters of that kind on it (adapt, a spell), however many; `put on plural planeswalker you control` prints the filter plural, "Whenever one or more loyalty counters are put on planeswalkers you control" (Bioessence Hydra; wording only, each planeswalker its own event) |
@@ -2691,7 +2691,10 @@ that isn't face down. `cast
 free just exiled card` prints "you may cast the exiled card without paying
 its mana cost" for the card the resolution itself exiled (`exile this,
 then cast free just exiled card`; `cast free exiled card` is hideaway's,
-the card linked to the source). `cast free discarded card` prints "you
+the card linked to the source). It is cast as the ability resolves, so a
+duration with it is refused: "Until end of turn, you may cast the exiled
+card without paying its mana cost." (Djeru and Hazoret) is `may cast exiled
+card this turn first free`. `cast free discarded card` prints "you
 may cast the discarded card without paying its mana cost" (Malcolm,
 Alluring Scoundrel, after `draw 1 card then discard 1 card`): the card the
 resolution discarded, from its owner's graveyard, as the effect finishes
