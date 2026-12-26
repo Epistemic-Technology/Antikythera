@@ -4116,6 +4116,7 @@ impl GameState {
         if self.renamed
             && o.zone == Zone::Battlefield
             && let Some(n) = self.characteristics(id).map(|c| c.name)
+            && n != self.pool.def_name(o.def)
         {
             return self.pool.name_text(n);
         }

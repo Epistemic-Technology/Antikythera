@@ -20616,7 +20616,15 @@ impl CardPool {
             toughness: crate::state::pt16(def.toughness.unwrap_or(0)),
             keywords: def.keywords,
             abilities: def.ability_ids,
-            name: self.name_id(&def.name),
+            // CR 111.4: a token whose effect gives it no name is named after
+            // its subtypes "plus the word 'Token'", so not as the card
+            // Dragon Egg is. Its definition's name, as shown, leaves the
+            // word out.
+            name: if def.token && !def.name.is_empty() && def.name == def.subtypes.join(" ") {
+                self.name_id(&format!("{} Token", def.name))
+            } else {
+                self.name_id(&def.name)
+            },
         });
         self.by_name.insert(def.name.clone(), r);
         self.nameable.take();
