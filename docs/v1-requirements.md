@@ -73,8 +73,8 @@ Oracle-text gate.
 - [ ] Statement of what 1.0 keeps stable: the card language, the scenario
       syntax, the MCP tools, the record format (drafted in
       [stability.md](stability.md); the owner has yet to approve it, and
-      matches and loop shortcuts will add decisions, MCP tools and a record
-      type to it)
+      loop shortcuts and matches over MCP will add decisions and tools to
+      it)
 - [ ] Licensing footing settled (design.md §12, question 13)
 - [ ] Install and usage documentation; release binaries (written:
       [install.md](install.md) and `.github/workflows/release.yml`. The

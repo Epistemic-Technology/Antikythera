@@ -17,7 +17,7 @@ One exception applies throughout: something that contradicts the Magic rules or 
 | [Command line](#command-line) | `aky`, `aky-mcp` and `aky-review` commands, flags and exit status | Printed text, developer commands |
 | [MCP tools](#mcp-tools) | Tool names, arguments and structured fields | Wording of the text |
 | [Python](#python) | Exported names, arguments and return types | The numeric encoding |
-| [Game records](#game-records) | Reading 1.x records | Replaying them on another version |
+| [Game and match records](#game-records) | Reading 1.x records | Replaying them on another version |
 
 ## Game behaviour is not stable
 
@@ -68,13 +68,15 @@ Not stable: the numbers inside an observation. `OBS_SIZE`, `OPT_SIZE`, `CARD_FEA
 
 ## Game records
 
-A record is a JSON file that says which format it is in (`format`, 1 at present) and which engine made it (`engine_version`). Throughout 1.x:
+A record is a JSON file that says which format it is in (`format`, 2 at present) and which engine made it (`engine_version`). Throughout 1.x:
 
 - Every release reads the records of earlier 1.x releases.
 - A field keeps its name and meaning. New optional fields may appear, so a reader should ignore those it doesn't know.
 - A change that an older reader would misunderstand raises `format`.
 
 **Reading a record is not replaying it.** A record stores the number of each option chosen, and those numbers mean the same thing only to the version that made it. `aky replay` therefore refuses a record from any other version, patch releases included. `--best-effort` replays it anyway and reports the first decision that differs. `aky-review` and Python's `from_record_json` don't check, so use them with the version that made the record.
+
+A **match record** has a `match_format` (1 at present) instead of `format`, and a complete game record for each game in `games`. The same promises hold for it. Its answers between games are kept in words ("bring in Shatter"), and those words are part of the format.
 
 ## The Rust crates
 
