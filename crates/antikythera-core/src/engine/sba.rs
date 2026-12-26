@@ -868,6 +868,8 @@ impl GameState {
                 tapped: o.tapped,
                 characteristics: self.characteristics(*id)?,
                 except: o.except,
+                graveyard_exile_lost: self.pool.get(o.def).graveyard_exile
+                    && self.printed_abilities_lost(*id),
             })
         }));
         out

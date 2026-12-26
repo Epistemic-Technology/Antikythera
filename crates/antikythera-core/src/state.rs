@@ -90,6 +90,9 @@ pub struct Lookback {
     pub tapped: bool,
     pub characteristics: Characteristics,
     pub except: Option<CardRef>,
+    /// It had lost the "exile it instead" of its rules text, which isn't
+    /// among `characteristics` (`CardDef::graveyard_exile`).
+    pub graveyard_exile_lost: bool,
 }
 
 /// The greatest X `GameState::spell_cant_be_cast` tries for a spell with
