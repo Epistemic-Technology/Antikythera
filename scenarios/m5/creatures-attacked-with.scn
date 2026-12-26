@@ -1,0 +1,36 @@
+# A creature declared as an attacker in two combats counts only once
+# (Windbrisk Heights ruling, 2007-10-01).
+
+scenario "Search Party Captain: a creature that attacked twice is one creature" {
+  battlefield A: "Serra Angel", 4 "Mountain", 2 "Plains"
+  hand A: "Relentless Assault", "Search Party Captain"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers combat 1 A: attack "Serra Angel"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Serra Angel"
+  turn 1 postcombat_main combat 2 A: check cannot_cast "Search Party Captain"
+  run_to turn 1 end
+  assert life B 12
+}
+
+scenario "Rowdy Research: a creature that attacked twice takes off {1}" {
+  battlefield A: "Serra Angel", 4 "Mountain", 5 "Island"
+  hand A: "Relentless Assault", "Rowdy Research"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers combat 1 A: attack "Serra Angel"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Serra Angel"
+  turn 1 postcombat_main combat 2 A: check cannot_cast "Rowdy Research"
+  run_to turn 1 end
+  assert life B 12
+}
+
+scenario "Rowdy Research: two creatures that attacked take off {2}" {
+  battlefield A: "Serra Angel", "Grizzly Bears", 5 "Island"
+  hand A: "Rowdy Research"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Serra Angel", "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Rowdy Research"
+  run_to turn 1 end
+  assert hand A count 3
+}

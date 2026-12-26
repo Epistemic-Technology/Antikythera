@@ -1532,8 +1532,17 @@ impl GameState {
             }
         }
         if !set.is_empty() {
-            let n = u32::try_from(set.len()).unwrap_or(u32::MAX);
-            self.log_event(crate::card::TurnEvent::Attacked, self.active_player, n);
+            // "each creature you attacked with this turn": a creature that
+            // attacks in a second combat counts once (Windbrisk Heights's
+            // ruling).
+            let n = set
+                .iter()
+                .filter(|(id, _)| !self.attackers_this_turn.contains(id))
+                .count();
+            if n > 0 {
+                let n = u32::try_from(n).unwrap_or(u32::MAX);
+                self.log_event(crate::card::TurnEvent::Attacked, self.active_player, n);
+            }
         }
         let mut attackers = Vec::new();
         let costs: SmallVec<[ObjId; 2]> = if self.attack_cost_cards > 0 {
