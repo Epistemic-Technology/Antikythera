@@ -448,6 +448,7 @@ impl GameState {
                     && !(pe.cast_only && self.pool.get(back).is_land())
                     // For its own costs, or below.
                     && (self.pool.get(back).is_land()
+                        || pe.either_cost(self.pool.get(back))
                         || pe.alternative(self.pool.get(back)) == AltCast::None)
                     && !options.contains(&Choice::CastFace {
                         card: pe.card,
@@ -481,13 +482,23 @@ impl GameState {
                 {
                     options.push(Choice::CastFree(pe.card));
                 }
+                // Its other faces (Sword of the Realms).
+                if pe.rider.free_equipment {
+                    self.either_cost_faces(p, pe, sorcery_timing, &mut options);
+                }
                 if pe.free || pe.rider.life || pe.rider.waterbend || pe.rider.free_equipment {
                     self.exile_cast_options(
                         p,
                         pe.card,
                         sorcery_timing,
-                        |d| pe.alternative(d),
-                        |i| pe.allows_face(i) && !(either && i.is_none()),
+                        |d| {
+                            if pe.either_cost(d) {
+                                AltCast::None
+                            } else {
+                                pe.alternative(d)
+                            }
+                        },
+                        |i| pe.allows_face(i),
                         &mut options,
                     );
                 }
