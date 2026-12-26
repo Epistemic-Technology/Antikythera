@@ -1,0 +1,50 @@
+# Permanents one instruction puts or shuffles into libraries leave the battlefield
+# at once, and leaves-the-battlefield triggers look back to before it (CR 603.10a).
+
+scenario "Hallowed Burial: a watcher leaving at the same time sees the others leave" {
+  battlefield A: 5 "Plains", "Dour Port-Mage", "Grizzly Bears", "Hill Giant"
+  hand A: "Hallowed Burial"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hallowed Burial"
+  run_to turn 1 postcombat_main
+  assert library A contains "Dour Port-Mage"
+  assert hand A count 1
+  assert hand A contains "Island"
+}
+
+scenario "Terminus: a watcher leaving at the same time sees the others leave" {
+  battlefield A: 6 "Plains", "Dour Port-Mage", "Grizzly Bears", "Hill Giant"
+  hand A: "Terminus"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminus"
+  run_to turn 1 postcombat_main
+  assert library A contains "Dour Port-Mage"
+  assert hand A count 1
+}
+
+scenario "Sway of the Stars: a watcher shuffled away sees the others leave" {
+  battlefield A: 10 "Island", "Dour Port-Mage", "Grizzly Bears"
+  hand A: "Sway of the Stars"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sway of the Stars"
+  run_to turn 1 begin_combat
+  assert battlefield A count 0
+  assert hand A count 8
+  assert hand B count 7
+}
+
+scenario "Teferi, Temporal Pilgrim: a watcher shuffled away sees the others leave" {
+  battlefield A: "Teferi, Temporal Pilgrim" with 12 loyalty
+  battlefield B: "Dour Port-Mage", "Grizzly Bears", "Hill Giant", "Swamp"
+  library B: 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Temporal Pilgrim" ability 3 targeting player B
+  turn 1 B: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert battlefield B count 0
+  assert hand B count 2
+}

@@ -1,0 +1,109 @@
+# "The next time ... would deal damage this turn": all the damage dealt at once is
+# that one time, whoever it is dealt to (CR 510.2, 615.7).
+
+scenario "Dazzling Reflection: a trampler's damage to its blocker and to the player is all prevented" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Craw Wurm", "Rancor" on "Craw Wurm"
+  hand A: "Dazzling Reflection"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Grizzly Bears"
+  turn 2 declare_blockers A: cast "Dazzling Reflection" targeting "Craw Wurm"
+  turn 2 B: assign "Craw Wurm" to "Grizzly Bears" 2, player A 6
+  run_to turn 2 postcombat_main
+  assert life A 28
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Dazzling Reflection: Crypt Rats' whole first activation is prevented, not the second" {
+  battlefield A: 2 "Plains", "Hill Giant"
+  battlefield B: "Crypt Rats", 2 "Swamp"
+  hand A: "Dazzling Reflection"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Dazzling Reflection" targeting "Crypt Rats"
+  turn 2 begin_combat B: activate "Crypt Rats" x 1
+  turn 2 end B: activate "Crypt Rats" x 1
+  run_to turn 2 postcombat_main
+  assert life A 21
+  assert life B 20
+  assert damage "Hill Giant" 0
+  assert battlefield B contains "Crypt Rats"
+  run_through turn 2 end
+  assert life A 20
+  assert life B 19
+  assert damage "Hill Giant" 1
+}
+
+scenario "Awe Strike: all a trampler deals is prevented, and all of it gained" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: "Craw Wurm", "Rancor" on "Craw Wurm"
+  hand A: "Awe Strike"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Grizzly Bears"
+  turn 2 declare_blockers A: cast "Awe Strike" targeting "Craw Wurm"
+  turn 2 B: assign "Craw Wurm" to "Grizzly Bears" 2, player A 6
+  run_to turn 2 postcombat_main
+  assert life A 28
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Two instructions of one sentence deal their damage at once (CR 608.2c).
+scenario "Penance: both parts of Arc Trail are prevented" {
+  battlefield A: "Penance", "Grizzly Bears"
+  hand A: "Plains"
+  battlefield B: 2 "Mountain"
+  hand B: "Arc Trail"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Arc Trail" targeting "Grizzly Bears", player A
+  turn 2 A: activate "Penance"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 20
+}
+
+# The modes are followed one after the other: the second deals damage another time.
+scenario "Penance: only the first of Fiery Confluence's modes is prevented" {
+  battlefield A: "Penance"
+  hand A: "Plains"
+  battlefield B: 4 "Mountain"
+  hand B: "Fiery Confluence"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fiery Confluence" mode 7
+  turn 2 A: activate "Penance"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+scenario "Opal-Eye, Konda's Yojimbo: all that Crypt Rats deal at once is dealt to it instead" {
+  battlefield A: "Opal-Eye, Konda's Yojimbo", "Grizzly Bears"
+  battlefield B: "Crypt Rats", 2 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Opal-Eye, Konda's Yojimbo" ability 1
+  turn 2 A: choose "Crypt Rats"
+  turn 2 begin_combat B: activate "Crypt Rats" x 1
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains "Opal-Eye, Konda's Yojimbo"
+  assert damage "Grizzly Bears" 0
+  assert battlefield B contains "Crypt Rats"
+}
+
+# "The next time damage would be dealt to target creature this turn, destroy that
+# creature instead": two blockers' damage is dealt at once (CR 510.2), so none of
+# it is dealt to the creature that regenerates.
+scenario "Kill-Suit Cultist: damage from two blockers destroys the creature once" {
+  battlefield A: "Drudge Skeletons", "Swamp"
+  battlefield B: "Kill-Suit Cultist", 2 "Grizzly Bears", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: attack "Drudge Skeletons"
+  turn 1 B: block "Drudge Skeletons" with "Grizzly Bears"
+  turn 1 B: block "Drudge Skeletons" with "Grizzly Bears"
+  turn 1 declare_blockers B: activate "Kill-Suit Cultist" targeting "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Kill-Suit Cultist"
+  assert battlefield A contains "Drudge Skeletons"
+  assert damage "Drudge Skeletons" 0
+}

@@ -282,11 +282,39 @@ pub struct GameObject {
     /// object (CR 400.7), so the knowledge lasts until the card moves; `determinize` keeps a card the viewer has
     /// seen where it is.
     pub revealed: u8,
-    /// "Create an X/X ... token, where X is ...": the token's base power
-    /// and toughness X, fixed as it was created (CR 111.3); 0 for none
-    /// (the definition's 0/0). Part of its copiable values (CR 707.2): a
-    /// copy of it is X/X too.
-    pub sized: u8,
+    /// The base power and toughness the effect that created a token gave it
+    /// (CR 111.3). Part of its copiable values (CR 707.2): a copy of it has
+    /// them too.
+    pub sized: TokenSize,
+}
+
+/// Which base power and toughness a token has that its definition doesn't
+/// (`GameObject::sized`): an entry of `GameState::token_sizes`, counted
+/// from 1, or none. One byte, as `GameObject` is cloned on every zone
+/// change.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct TokenSize(u8);
+
+impl TokenSize {
+    /// The definition's.
+    pub const PRINTED: Self = Self(0);
+
+    #[inline]
+    #[must_use]
+    pub const fn is_printed(self) -> bool {
+        self.0 == 0
+    }
+}
+
+/// The base power and toughness an effect creates a token with (CR 111.3).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum CreatedSize {
+    /// "Create an X/X ... token, where X is ...": X, at least 1 (the
+    /// definition is 0/0).
+    X(u8),
+    /// "Its power is equal to that card's power and its toughness is equal
+    /// to that card's toughness.": either may be negative (CR 107.1b).
+    Pt(i16, i16),
 }
 
 impl GameObject {
@@ -1786,7 +1814,7 @@ pub struct TempCopy {
     pub def: crate::card::CardRef,
     pub except: Option<crate::card::CardRef>,
     /// Its `GameObject::sized` before the copy.
-    pub sized: u8,
+    pub sized: TokenSize,
     /// What the copy made it: a later copy effect isn't undone.
     pub copied: crate::card::CardRef,
     /// `None`: at the cleanup step; `Some(p)`: as `p`'s next turn begins.
@@ -1846,6 +1874,7 @@ pub struct Merged {
 
 /// A card a permanent exiled (`GameState::linked_exiles`).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // each is one printed wording
 pub struct LinkedExile {
     /// The permanent whose ability exiled it, as the object it was on the
     /// battlefield (its leaves-the-battlefield trigger has the same id).
@@ -1857,6 +1886,9 @@ pub struct LinkedExile {
     /// Exiled from a hand "until": it returns there (CR 610.3), not to
     /// the battlefield.
     pub to_hand: bool,
+    /// Exiled from a graveyard "until": it returns there (Idol of
+    /// Endurance).
+    pub to_graveyard: bool,
     /// The card last chosen by the source's "Choose a creature card
     /// exiled with Koh" (`Effect::ChooseLinked`), whose abilities "the
     /// last chosen card" names (`CountExpr::LastChosen`).
@@ -1995,6 +2027,28 @@ pub struct Convoking {
     pub tapped: SmallVec<[ObjId; 4]>,
 }
 
+/// An Aura or Equipment (or other permanent) attached to a permanent, as it
+/// was when that permanent left the battlefield (`LastKnown::attached`):
+/// since then it may have left too, or stopped being what it was (a
+/// bestowed Aura is a creature again, CR 702.103f).
+#[derive(Clone, Debug)]
+pub struct AttachedWas {
+    pub id: ObjId,
+    pub controller: PlayerId,
+    pub characteristics: Characteristics,
+}
+
+impl AttachedWas {
+    pub fn is_aura(&self) -> bool {
+        self.characteristics.has_subtype(crate::card::Subtype::AURA)
+    }
+
+    pub fn is_equipment(&self) -> bool {
+        self.characteristics
+            .has_subtype(crate::card::Subtype::EQUIPMENT)
+    }
+}
+
 /// Last-known information about an object that left its zone (CR 113.7a).
 #[derive(Clone, Debug)]
 pub struct LastKnown {
@@ -2008,8 +2062,9 @@ pub struct LastKnown {
     pub attacking: bool,
     pub blocking: bool,
     /// What was attached to it as it left the battlefield ("destroy all
-    /// Equipment attached to that creature", CR 608.2h).
-    pub attached: SmallVec<[ObjId; 2]>,
+    /// Equipment attached to that creature", CR 608.2h), what left at the
+    /// same time included (CR 603.10a).
+    pub attached: Vec<AttachedWas>,
     /// What it was attached to (`object.attached_to`) had left the
     /// battlefield before it did, so it last existed there attached to
     /// nothing (an Aura put into the graveyard for it, CR 704.5m).
@@ -2284,9 +2339,13 @@ pub struct GameState {
     /// While a `TurnLimit::Do` ability resolves: its source and ability,
     /// for its first "you may".
     pub doing_once: Option<(ObjId, crate::card::AbilityId)>,
-    /// "Create an X/X ... token, where X is ...": the X `Effect::TokenPtX`
-    /// fixed just before, for the next `Effect::CreateToken` (CR 111.3).
-    pub token_pt: Option<i32>,
+    /// "Create an X/X ... token, where X is ...": the size
+    /// `Effect::TokenPtX` or `Effect::TokenPt` fixed just before, for the
+    /// next `Effect::CreateToken` (CR 111.3).
+    pub token_pt: Option<TokenSize>,
+    /// The sizes tokens have been created with this game, each once
+    /// (`GameState::token_size`).
+    pub token_sizes: Vec<CreatedSize>,
     /// "Activate only once" abilities used (exhaust, CR 702.177a;
     /// power-up, CR 702.193a): never cleared, since the object a new
     /// zone makes is a new object with a new id (CR 400.7).
@@ -2356,6 +2415,19 @@ pub struct GameState {
     /// `CountExpr::ThoseStillExiled`): the delayed ability's
     /// `trigger_amount` is its group's index plus one.
     pub remembered_exiles: Vec<SmallVec<[ObjId; 4]>>,
+    /// Cards exiled "by an ability you controlled" (Evelyn, the Covetous),
+    /// each with that player: the id is the card's in exile, so an entry
+    /// says nothing once it has moved (CR 400.7).
+    pub exiled_by: Vec<(ObjId, PlayerId)>,
+    /// The creature types noted for each Saga (Long List of the Ents).
+    pub noted_types: Vec<(ObjId, crate::card::Subtype)>,
+    /// The kinds of counters put on the source of a "put one of each of
+    /// those kinds" ability (Aragorn, Company Leader): a trigger's amount
+    /// is a set of them, by index.
+    pub counter_kinds: Vec<crate::card::CounterKind>,
+    /// The life each player paid in the last round of payments (Plague of
+    /// Vermin), for "each 1 life they paid this way".
+    pub life_paid_round: Vec<(PlayerId, u32)>,
     /// "Return those cards to the battlefield at the beginning of the next
     /// end step" (Sudden Disappearance): one delayed triggered ability
     /// about several objects (CR 603.7), by the first, which it carries as
@@ -2452,7 +2524,7 @@ pub struct GameState {
     /// Objects about to enter as a copy until end of turn (Cursed Mirror,
     /// `EntersCopy::until_eot`), with the copiable values they go back
     /// to: a `TempCopy` once they are on the battlefield.
-    pub copy_eot_pending: Vec<(ObjId, CardRef, Option<CardRef>, u8)>,
+    pub copy_eot_pending: Vec<(ObjId, CardRef, Option<CardRef>, TokenSize)>,
     /// The permanents the last `Effect::PhaseOut` phased out directly, for
     /// an `Effect::NoPhaseIn` after it ("they can't phase in").
     pub last_phased: Vec<ObjId>,
@@ -2566,10 +2638,19 @@ pub struct GameState {
     /// without its rider or its condition again (CR 615.13). Wolverine,
     /// Fierce Fighter's too, which heals once.
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
+    /// While damage is dealt at once: what follows the prevention of it by
+    /// an ability that removes "that many" counters (Ugin's Conjurant),
+    /// with the damage it has prevented so far. Carried out once, for all
+    /// of it, when that damage is done (CR 615.5, 510.2).
+    pub damage_riders: Vec<(crate::card::AbilityId, AfterDamage)>,
     /// The permanents a shield counter has protected from the damage being
     /// dealt at once: the rest of it is prevented as well, for the one
     /// counter (CR 122.1c, 615.13).
     pub shield_counter_batch: Vec<ObjId>,
+    /// The "next time" shields (by `ReplacementEffect::timestamp`) used by
+    /// the damage being dealt at once: all of it is that one time (CR
+    /// 510.2, 615.7), so each still applies to the rest of it.
+    pub next_time_batch: Vec<Timestamp>,
     /// How many effects that follow prevented or replaced damage are being
     /// carried out, one inside another (`GameState::after_damage`).
     pub after_damage_depth: u8,
@@ -4488,6 +4569,44 @@ impl GameState {
         }
     }
 
+    /// `f` with "with the same name as another creature you control"
+    /// (`ObjFilter::name_like` relative to the source) filled in with the
+    /// names those permanents have now (CR 201.2a). None, nothing matches.
+    pub(crate) fn with_names_of_others(
+        &self,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+        you: PlayerId,
+    ) -> crate::card::ObjFilter {
+        let mut g = f.clone();
+        if let Some(alt) = &f.or {
+            g.or = Some(Box::new(self.with_names_of_others(alt, source, you)));
+        }
+        let Some(like) = g
+            .name_like
+            .take_if(|l| l.relation == crate::card::Relation::Other)
+        else {
+            return g;
+        };
+        let mut names = self.battlefield.iter().filter_map(|x| {
+            let c = self.characteristics(*x)?;
+            (like.matches(*x, self.objects[*x].controller, &c, Some(source), Some(you))
+                && self.status_ok(&like, *x))
+            .then(|| self.name_key(&c))
+            .flatten()
+            .filter(|n| !self.pool.name_text(*n).is_empty())
+        });
+        g.set_named(
+            Some((names.next().unwrap_or(crate::card::NameId::NONE), true)),
+            &self.pool,
+        );
+        for n in names {
+            g.named_kin.push(n);
+            g.named_kin.extend_from_slice(self.pool.name_kin(n));
+        }
+        g
+    }
+
     /// Name of an object, including one that has left the game.
     pub fn name_of_or_lki(&self, id: ObjId) -> &str {
         let def = self
@@ -4829,7 +4948,12 @@ impl GameState {
                             && kind == crate::card::PlayerStaticKind::OwnTurnTwoSpells
                             && (self.active_player != p
                                 || self.tallied(crate::card::TurnEvent::Cast, p) >= 2)
-                    }))
+                    })
+                    // Angelic Arbiter.
+                    || self.tallied(crate::card::TurnEvent::Attacked, p) >= 1
+                        && self.player_statics_of().any(|(who, kind, _)| {
+                            who != p && kind == crate::card::PlayerStaticKind::AttackersCantCast
+                        }))
     }
 
     /// Who makes `p`'s choices and decisions now (CR 723.5): the player
@@ -5010,6 +5134,17 @@ impl GameState {
     /// "Creatures with flying can't attack you [or planeswalkers you
     /// control]." (CR 508.1c).
     pub fn attack_banned(&self, attacker: ObjId, at: Target) -> bool {
+        // "Each opponent who cast a spell this turn can't attack with
+        // creatures." (Angelic Arbiter).
+        if self.player_static_sources > 0
+            && let Some(a) = self.objects.get(attacker)
+            && self.tallied(crate::card::TurnEvent::Cast, a.controller) >= 1
+            && self.player_statics_of().any(|(who, kind, _)| {
+                who != a.controller && kind == crate::card::PlayerStaticKind::CastersCantAttack
+            })
+        {
+            return true;
+        }
         // "Until your next turn, creatures can't attack you."
         if !self.attack_you_bans.is_empty()
             && let Target::Player(p) = at
@@ -6789,6 +6924,7 @@ impl GameState {
         self.linked_exiles.iter().any(|le| {
             (le.until || le.host.is_some())
                 && !le.to_hand
+                && !le.to_graveyard
                 && (replacers >= 1
                     || self.objects.get(le.card).is_some_and(|o| {
                         [o.def, o.card].into_iter().any(|r| {
@@ -7512,7 +7648,8 @@ impl GameState {
         // the copiable values here; skipping the check keeps this hot path
         // a plain copy.
         debug_assert!(
-            !matches!(derived, Derived::Printed) || (obj.except.is_none() && obj.sized == 0)
+            !matches!(derived, Derived::Printed)
+                || (obj.except.is_none() && obj.sized.is_printed())
         );
         let out = match derived {
             Derived::Printed => Some(self.printed(obj.def)),
@@ -7654,7 +7791,8 @@ impl GameState {
         }
         let (derived, board_only) = crate::layers::compute_battlefield_noting(self);
         debug_assert!(
-            !matches!(derived, Derived::Printed) || (obj.except.is_none() && obj.sized == 0)
+            !matches!(derived, Derived::Printed)
+                || (obj.except.is_none() && obj.sized.is_printed())
         );
         let out = match &derived {
             Derived::Printed => Some(self.printed(obj.def)),
@@ -7750,7 +7888,7 @@ impl GameState {
         // does not weigh on every rules query (measured at 13% of an
         // effect-free game when it was inline).
         match o.except {
-            None if o.sized == 0
+            None if o.sized.is_printed()
                 && o.marks & (OBJ_FACE_DOWN_EXILE | OBJ_MERGED) == 0
                 && self.zone_type_sources == 0
                 && self.off_battlefield_cards == 0 =>
@@ -7974,7 +8112,14 @@ impl GameState {
                     Modification::GraveyardOnly => graveyard,
                     _ => false,
                 });
-                if !off || !sa.affected.matches_characteristics(&base) {
+                // "permanent spells you control and nonland permanent cards
+                // you own" (Encroaching Mycosynth): never an instant or
+                // sorcery (CR 110.4).
+                if !off
+                    || base.types.contains(crate::card::CardType::Instant)
+                    || base.types.contains(crate::card::CardType::Sorcery)
+                    || !sa.affected.matches_characteristics(&base)
+                {
                     continue;
                 }
                 for m in &sa.parts {
@@ -8020,7 +8165,7 @@ impl GameState {
     /// 406.3b, judged on the spell it would be).
     pub fn card_characteristics(&self, o: &GameObject) -> Characteristics {
         let mut c = match o.except {
-            None if o.sized == 0 => self.printed(o.def),
+            None if o.sized.is_printed() => self.printed(o.def),
             x => self.printed_with_except(o.def, x, o.sized),
         };
         if self.zone_type_sources > 0 {
@@ -8029,24 +8174,50 @@ impl GameState {
         c
     }
 
+    /// `size` as `GameObject::sized` keeps it. A game that has made tokens
+    /// of 255 different sizes gives any other the last of them.
+    pub(crate) fn token_size(&mut self, size: CreatedSize) -> TokenSize {
+        if matches!(size, CreatedSize::X(0)) {
+            return TokenSize::PRINTED;
+        }
+        let i = self.token_sizes.iter().position(|s| *s == size);
+        let i = i.unwrap_or_else(|| {
+            if self.token_sizes.len() < usize::from(u8::MAX) {
+                self.token_sizes.push(size);
+            }
+            self.token_sizes.len() - 1
+        });
+        TokenSize(u8::try_from(i + 1).unwrap_or(u8::MAX))
+    }
+
     #[cold]
     #[inline(never)]
     pub(crate) fn printed_with_except(
         &self,
         def: CardRef,
         except: Option<CardRef>,
-        sized: u8,
+        sized: TokenSize,
     ) -> Characteristics {
         let mut c = self.printed(def);
         // CR 111.3, 707.2: an X/X token's X, then the exceptions over it
         // (CR 707.9b: "except it's 1/1").
-        // "an X/1 red Elemental creature token" (Purphoros's
-        // Intervention): a 0/1 definition keeps its toughness.
-        if sized > 0 {
-            if c.power != 0 || c.toughness == 0 {
-                c.toughness = i16::from(sized);
+        let size = usize::from(sized.0)
+            .checked_sub(1)
+            .and_then(|i| self.token_sizes.get(i));
+        match size.copied() {
+            None => {}
+            // "an X/1 red Elemental creature token" (Purphoros's
+            // Intervention): a 0/1 definition keeps its toughness.
+            Some(CreatedSize::X(x)) => {
+                if c.power != 0 || c.toughness == 0 {
+                    c.toughness = i16::from(x);
+                }
+                c.power = i16::from(x);
             }
-            c.power = i16::from(sized);
+            Some(CreatedSize::Pt(power, toughness)) => {
+                c.power = power;
+                c.toughness = toughness;
+            }
         }
         // The first copy effect's exceptions, then those of the copy of
         // that copy (CR 707.3).
@@ -9423,6 +9594,7 @@ impl GameState {
             | TargetSpec::AnyDamaged
             | TargetSpec::AnyNotTriggering
             | TargetSpec::AnyOpponentChooses
+            | TargetSpec::AnyTheirChoice
             | TargetSpec::Creature
             | TargetSpec::CreatureOrPlayer
             | TargetSpec::CreatureYouControl
@@ -9470,6 +9642,7 @@ impl GameState {
             | TargetSpec::OtherBattleOrOpponent
             | TargetSpec::PermanentOrPlayer
             | TargetSpec::OpponentOrPlaneswalker
+            | TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent
             | TargetSpec::OpponentOrTheirs
             | TargetSpec::SpellFiltered(_)
             | TargetSpec::SpellOr(_)
@@ -10344,21 +10517,7 @@ impl GameState {
         }
         // "if an Aura you controlled was attached to it" (Dawn Evangel).
         if *cond == crate::card::StaticCondition::TriggerHadYourAura {
-            return trigger_obj.is_some_and(|t| {
-                let aura = crate::card::Subtype::AURA;
-                self.battlefield.iter().any(|id| {
-                    let o = &self.objects[*id];
-                    o.attached_to == Some(t)
-                        && o.controller == you
-                        && self
-                            .characteristics(*id)
-                            .is_some_and(|c| c.has_subtype(aura))
-                }) || self.lki.values().any(|l| {
-                    l.object.attached_to == Some(t)
-                        && l.object.controller == you
-                        && l.characteristics.has_subtype(aura)
-                })
-            });
+            return trigger_obj.is_some_and(|t| self.auras_on(t, you) > 0);
         }
         // "if it's attached to a creature you control" (the triggering
         // Equipment).
@@ -10832,10 +10991,10 @@ impl GameState {
                         .get(source)
                         .is_none_or(|o| o.zone != Zone::Battlefield)
                 {
-                    return l.attached.iter().any(|id| {
-                        self.characteristics_or_lki(*id)
-                            .is_some_and(|c| c.has_subtype(want))
-                    });
+                    return l
+                        .attached
+                        .iter()
+                        .any(|a| a.characteristics.has_subtype(want));
                 }
                 self.battlefield.iter().any(|id| {
                     self.objects[*id].attached_to == Some(source)
@@ -11691,13 +11850,7 @@ impl GameState {
             return self.lki.get(&id).is_some_and(|l| {
                 l.object.counters.iter().any(|(_, n)| *n > 0)
                     || l.attached.iter().any(|a| {
-                        self.object_or_lki(*a).is_some_and(|att| {
-                            self.characteristics_or_lki(*a).is_some_and(|c| {
-                                c.has_subtype(crate::card::Subtype::EQUIPMENT)
-                                    || (att.controller == l.object.controller
-                                        && c.has_subtype(crate::card::Subtype::AURA))
-                            })
-                        })
+                        a.is_equipment() || (a.controller == l.object.controller && a.is_aura())
                     })
             });
         };
@@ -11810,10 +11963,9 @@ impl GameState {
         // "Whenever an equipped creature you control dies" (Stone Haven
         // Outfitter): what was attached to it as it left (CR 603.10a).
         let had = |s: crate::card::Subtype| {
-            last.attached.iter().any(|a| {
-                self.characteristics_or_lki(*a)
-                    .is_some_and(|c| c.has_subtype(s))
-            })
+            last.attached
+                .iter()
+                .any(|a| a.characteristics.has_subtype(s))
         };
         if (quals.equipped && !had(crate::card::Subtype::EQUIPMENT))
             || quals
@@ -11866,16 +12018,10 @@ impl GameState {
             }
         }
         if quals.modified && !obj.counters.iter().any(|(_, n)| *n > 0) {
-            let has = |a: ObjId, s: crate::card::Subtype| {
-                self.characteristics(a).is_some_and(|c| c.has_subtype(s))
-            };
-            let attached = self.battlefield.iter().any(|a| {
-                let att = &self.objects[*a];
-                att.attached_to == Some(old)
-                    && (has(*a, crate::card::Subtype::EQUIPMENT)
-                        || (att.controller == obj.controller
-                            && has(*a, crate::card::Subtype::AURA)))
-            });
+            let attached = last
+                .attached
+                .iter()
+                .any(|a| a.is_equipment() || (a.controller == obj.controller && a.is_aura()));
             if !attached {
                 return false;
             }
@@ -11946,6 +12092,29 @@ impl GameState {
                     colors = colors.union(self.base_characteristics(&self.objects[*id]).colors);
                 }
                 base.colors = Some(colors);
+                base
+            }
+            // Sharing a color or having the mana value of any of them (X is
+            // 0 in exile, CR 202.3e): one alternative each.
+            SameWhat::ColorOrManaValue => {
+                let mut colors = crate::mana::ColorSet::default();
+                let mut out: Option<crate::card::ObjFilter> = None;
+                for id in &exiled {
+                    let o = &self.objects[*id];
+                    colors = colors.union(self.base_characteristics(o).colors);
+                    let mut g = base.clone();
+                    g.mana_value = Some((
+                        crate::card::Cmp::Exactly,
+                        u8::try_from(self.mana_value(o)).unwrap_or(u8::MAX),
+                    ));
+                    g.or = out.take().map(Box::new);
+                    out = Some(g);
+                }
+                let Some(by_value) = out else {
+                    return nothing(base);
+                };
+                base.colors = Some(colors);
+                base.or = Some(Box::new(by_value));
                 base
             }
             _ => nothing(base),
@@ -12222,8 +12391,17 @@ impl GameState {
                 .map(|o| o.chosen)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
                 .unwrap_or_default();
-            let g = out.to_mut().with_chosen(chosen, &self.pool);
-            *out.to_mut() = g;
+            if chosen == crate::state::Chosen::None
+                && self
+                    .objects
+                    .get(s)
+                    .is_some_and(|o| self.pool.get(o.def).type_on_cast)
+            {
+                out.to_mut().chosen = false;
+            } else {
+                let g = out.to_mut().with_chosen(chosen, &self.pool);
+                *out.to_mut() = g;
+            }
         }
         // "target creature with power less than or equal to the number of
         // creatures you control": counted for the source's controller.
@@ -12746,14 +12924,76 @@ impl GameState {
     /// Whether an Aura or an Equipment was attached to a permanent as it
     /// left the battlefield (CR 603.10a; its last known information).
     pub fn was_enchanted_or_equipped(&self, id: ObjId) -> bool {
-        self.lki.get(&id).is_some_and(|l| {
-            l.attached.iter().any(|a| {
-                self.characteristics_or_lki(*a).is_some_and(|c| {
-                    c.has_subtype(crate::card::Subtype::AURA)
-                        || c.has_subtype(crate::card::Subtype::EQUIPMENT)
+        self.lki
+            .get(&id)
+            .is_some_and(|l| l.attached.iter().any(|a| a.is_aura() || a.is_equipment()))
+    }
+
+    /// How many Auras `you` control are attached to the permanent `id`, or
+    /// were as it left the battlefield ("each Aura you controlled that was
+    /// attached to it", CR 603.10a, 608.2h).
+    pub(crate) fn auras_on(&self, id: ObjId, you: PlayerId) -> usize {
+        if let Some(l) = self.lki.get(&id)
+            && l.object.zone == Zone::Battlefield
+            && !self.objects.contains_key(id)
+        {
+            return l
+                .attached
+                .iter()
+                .filter(|a| a.controller == you && a.is_aura())
+                .count();
+        }
+        self.battlefield
+            .iter()
+            .filter(|a| {
+                let o = &self.objects[**a];
+                o.attached_to == Some(id)
+                    && o.controller == you
+                    && self
+                        .characteristics(**a)
+                        .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+            })
+            .count()
+    }
+
+    /// What is attached to the permanent `id`, about to leave the
+    /// battlefield (`LastKnown::attached`): of several permanents leaving
+    /// at once, those that have been moved already too, each as it was
+    /// before any left (CR 603.10a).
+    pub(crate) fn attached_as_it_leaves(&self, id: ObjId) -> Vec<AttachedWas> {
+        let before = |x: ObjId| self.lookback.iter().flatten().find(|l| l.id == x);
+        let mut out: Vec<AttachedWas> = self
+            .battlefield
+            .iter()
+            .filter(|x| self.objects[**x].attached_to == Some(id))
+            .filter_map(|x| {
+                Some(AttachedWas {
+                    id: *x,
+                    controller: self.objects[*x].controller,
+                    characteristics: before(*x)
+                        .map(|l| l.characteristics)
+                        .or_else(|| self.characteristics(*x))?,
                 })
             })
-        })
+            .collect();
+        out.extend(
+            self.lookback
+                .iter()
+                .flatten()
+                .filter(|l| {
+                    !self.objects.contains_key(l.id)
+                        && self
+                            .lki
+                            .get(&l.id)
+                            .is_some_and(|k| k.object.attached_to == Some(id))
+                })
+                .map(|l| AttachedWas {
+                    id: l.id,
+                    controller: l.controller,
+                    characteristics: l.characteristics,
+                }),
+        );
+        out
     }
 
     pub fn characteristics_or_lki(&self, id: ObjId) -> Option<Characteristics> {
@@ -13284,6 +13524,7 @@ impl GameState {
                         | TargetSpec::AnyOtherHost
                         | TargetSpec::AnyNotTriggering
                         | TargetSpec::AnyOpponentChooses
+                        | TargetSpec::AnyTheirChoice
                         | TargetSpec::Player
                         | TargetSpec::OtherPlayer
                         | TargetSpec::PlayerOrPlaneswalker
@@ -13307,6 +13548,7 @@ impl GameState {
                         }),
                         TargetSpec::Opponent
                         | TargetSpec::OpponentOrPlaneswalker
+                        | TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent
                         | TargetSpec::OpponentOrTheirs
                         | TargetSpec::OpponentOrBattle
                         | TargetSpec::OtherBattleOrOpponent => p != caster,
@@ -13392,7 +13634,21 @@ impl GameState {
                             .map(|o| o.chosen)
                             .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
                             .unwrap_or_default();
-                        filled_chosen = filter.with_chosen(chosen, &self.pool);
+                        // "of the creature type of your choice" (Selective
+                        // Snare), not chosen yet: a target of any type.
+                        filled_chosen = if chosen == crate::state::Chosen::None
+                            && self
+                                .objects
+                                .get(s)
+                                .is_some_and(|o| self.pool.get(o.def).type_on_cast)
+                        {
+                            crate::card::ObjFilter {
+                                chosen: false,
+                                ..filter.clone()
+                            }
+                        } else {
+                            filter.with_chosen(chosen, &self.pool)
+                        };
                         &filled_chosen
                     } else {
                         filter
@@ -13667,7 +13923,8 @@ impl GameState {
                     TargetSpec::Any
                     | TargetSpec::AnyOtherTarget
                     | TargetSpec::AnyNotTriggering
-                    | TargetSpec::AnyOpponentChooses => {
+                    | TargetSpec::AnyOpponentChooses
+                    | TargetSpec::AnyTheirChoice => {
                         c.is_creature() || c.is_planeswalker() || c.is_battle()
                     }
                     TargetSpec::AnyOther => {
@@ -13692,6 +13949,11 @@ impl GameState {
                     TargetSpec::PermanentOrPlayer | TargetSpec::Permanent => true,
                     TargetSpec::PlayerOrPlaneswalker | TargetSpec::OpponentOrPlaneswalker => {
                         c.is_planeswalker()
+                    }
+                    TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent => {
+                        c.types.contains(crate::card::CardType::Artifact)
+                            || c.is_creature()
+                            || c.is_planeswalker()
                     }
                     TargetSpec::OpponentOrTheirs => {
                         obj.controller != caster && (c.is_creature() || c.is_planeswalker())
@@ -13930,7 +14192,11 @@ mod tests {
             std::mem::size_of::<Flow>(),
             std::mem::size_of::<Event>()
         );
-        assert!(o <= 136, "GameObject is {o} bytes");
+        // 144 since the chosen mode outgrew five bits (thirty-five sets of
+        // modes: Planewide Celebration) and `CastInfo` its four bytes;
+        // packing `CastInfo` to five bytes did not bring it back
+        // (2026-12-26).
+        assert!(o <= 144, "GameObject is {o} bytes");
         // 80 since the keyword set outgrew 64 bits (banding and "can't
         // crew Vehicles" took the last two; 2026-11-19).
         assert!(c <= 80, "Characteristics is {c} bytes");
