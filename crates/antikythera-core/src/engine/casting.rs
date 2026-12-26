@@ -7,6 +7,7 @@ use smallvec::SmallVec;
 mod cost_parts;
 mod costs;
 mod grants;
+mod held;
 mod payment;
 mod permissions;
 mod resolution;
@@ -15,7 +16,7 @@ mod ways;
 use super::replace::OwnWay;
 use costs::adjust_generic;
 pub(super) use payment::{Barred, Sources, generic_mana, leaves_as_cost, pool_unit_index};
-use payment::{CrewWay, LazySources, Spend, cost_pick_choice, without};
+use payment::{CrewWay, Held, LazySources, Spend, cost_pick_choice, without};
 pub(super) use permissions::FreeUse;
 pub(super) use resolution::{EffectCtx, Idle};
 pub(super) use targets::all_illegal;
@@ -1224,7 +1225,7 @@ impl GameState {
                 // parts too (CR 601.2h, 702.34a).
                 if !(if fb.sacrifice.is_some() && fb.taps_chosen() {
                     let req = self.cost_of(&b, &changers);
-                    self.cost_option_payable(p, fb, *id, &sources, req, false)
+                    self.cost_option_payable(p, fb, *id, &sources, req, 0)
                 } else {
                     self.additional_payable(p, fb, *id)
                 }) {
@@ -4554,8 +4555,7 @@ impl GameState {
             }
             Effect::Pay { mana, life, .. } => {
                 let p = ctx.controller;
-                (*life == 0 || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
-                    && self.can_pay(p, &mana.requirements(0))
+                self.can_pay_beside(p, &mana.requirements(0), *life)
             }
             // CR 701.17b: nobody can choose to mill more cards than their
             // library has.
@@ -5939,6 +5939,11 @@ impl GameState {
         };
         let mut out = self.casualty_candidates(self.objects[spell].controller, n);
         out.retain(|c| !taken(c));
+        // Nor one whose mana, made by sacrificing it, the spell needs.
+        if out.iter().any(|c| self.leaves_for_mana(*c)) {
+            let req = self.open_requirements(spell, 0);
+            self.retain_spared(spell, &req, &mut out);
+        }
         out
     }
 
@@ -6860,11 +6865,6 @@ impl GameState {
         e.own_ways.iter().find(|(c, _)| *c == card).map(|(_, w)| w)
     }
 
-    /// The face `p` casts `card` as, of `faces` (asked when there are
-    /// several).
-    pub(super) fn choose_cast_face(
-        &mut self,
-        p: PlayerId,
     /// CR 118.8c: a player told to cast `card` "if able" needn't when its
     /// mandatory additional cost takes cards with a stated quality from
     /// their hand ("reveal a creature card from your hand"): whether `p`,
@@ -6891,6 +6891,11 @@ impl GameState {
         self.choose_mid(p, DecisionKind::YouMay { def }, options) == 1
     }
 
+    /// The face `p` casts `card` as, of `faces` (asked when there are
+    /// several).
+    pub(super) fn choose_cast_face(
+        &mut self,
+        p: PlayerId,
         card: ObjId,
         faces: &[crate::card::CardRef],
     ) -> crate::card::CardRef {
@@ -7589,9 +7594,10 @@ impl GameState {
                 };
                 // A source tapped as a cost cannot also tap for mana, nor one
                 // sacrificed as a cost be sacrificed for mana.
-                let payable = if ab.cost.tap
-                    || ab.cost.sacrifice == Some(SacCost::This) && self.sacrifices_for_mana(id)
-                {
+                let least_x = u32::from(ab.cost.x_not_zero);
+                let payable = if req.total() > 0 && ab.cost.takes_beside_mana() {
+                    self.ability_rest_payable(p, id, ab, least_x, (None, None), sources, &req)
+                } else if ab.cost.tap {
                     let rest = without(sources, &[id]);
                     self.payable(p, &rest, &pool, &req, life, Some(id))
                 } else {
@@ -7600,6 +7606,8 @@ impl GameState {
                 if !payable {
                     continue;
                 }
+                let rest_pays =
+                    |chosen| self.ability_rest_payable(p, id, ab, least_x, chosen, sources, &req);
                 if !self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None) {
                     continue;
                 }
@@ -7612,7 +7620,17 @@ impl GameState {
                 {
                     continue;
                 }
-                if ab.cost.crew > 0 && self.crew_power(p, id, CrewWay::of(ab)) < ab.cost.crew {
+                // Creatures that also have to tap for the mana don't crew
+                // (CR 601.2h).
+                if ab.cost.crew > 0
+                    && (self.crew_power(p, id, CrewWay::of(ab)) < ab.cost.crew
+                        || req.total() > 0
+                            && self
+                                .crew_picks(p, id, ab.cost.crew, CrewWay::of(ab), &[], |crew| {
+                                    self.tapping_pays(p, id, ab, sources, &req, crew)
+                                })
+                                .is_none())
+                {
                     continue;
                 }
                 if let Some((k, n)) = ab.cost.remove_counters
@@ -7762,21 +7780,7 @@ impl GameState {
                             && req.total() > 0
                             && c.iter().any(|cand| self.leaves_for_mana(*cand))
                         {
-                            let own = without(sources, &[id]);
-                            let srcs = if ab.cost.tap { &own } else { sources };
-                            let all = c.clone();
-                            c.retain(|cand| {
-                                let count = ab.cost.chosen_count();
-                                self.cost_reserve(&all, count, Some(*cand), |keep| {
-                                    let srcs = self.without_leaving(srcs, keep);
-                                    let barred = Barred {
-                                        source: Some(id),
-                                        leaving: keep,
-                                    };
-                                    self.payable_barred(p, &srcs, &pool, &req, life, barred)
-                                })
-                                .is_some()
-                            });
+                            c.retain(|cand| rest_pays((Some(*cand), None)));
                         }
                         // "Sacrifice a creature you control with mana value
                         // X": the sacrificed permanent's mana value is X,
@@ -7820,6 +7824,14 @@ impl GameState {
                                     .all(|spec| self.x_fits_from(p, *spec, id, id, mv))
                             })
                         });
+                    }
+                    // Nor can a card exiled for its mana be discarded
+                    // (Simian Spirit Guide).
+                    if req.total() > 0
+                        && !ab.cost.discard_random
+                        && c.iter().flatten().any(|cand| self.exiled_for_mana(*cand))
+                    {
+                        c.retain(|cand| rest_pays((None, *cand)));
                     }
                     c
                 } else {
@@ -8185,33 +8197,21 @@ impl GameState {
             }
             None => self.spell_sources(spell),
         };
-        // A Treasure already chosen to be sacrificed for the cost makes no
-        // mana for it.
-        let leaving = match self.flow {
+        // What was chosen already for the rest of the cost.
+        let chosen = match self.flow {
             crate::state::Flow::ChoosingX {
                 spell: s,
                 sacrifice,
-                ..
-            } if s == spell => sacrifice.filter(|c| self.leaves_for_mana(*c)),
-            _ => None,
-        };
-        let sources = if leaving.is_some() {
-            self.without_leaving(&sources, leaving.as_slice())
-        } else {
-            sources
-        };
-        let barred = Barred {
-            source: ability.map(|(source, _)| source),
-            leaving: leaving.as_slice(),
+                discard,
+            } if s == spell => (sacrifice, discard),
+            _ => (None, None),
         };
         // Mana for "spells with mana value 4 or greater" pays only for an X
         // that makes it so great (CR 202.3e, 601.2b): the sources for each
         // X, the last for any greater one too.
         let by_x: Vec<Sources> = match ability {
             None if !self.additional_of(spell).waterbend => {
-                self.at_each_x(spell, caster, |s, _| {
-                    s.without_leaving(&s.spell_sources(spell), leaving.as_slice())
-                })
+                self.at_each_x(spell, caster, |s, _| s.spell_sources(spell))
             }
             _ => Vec::new(),
         };
@@ -8231,6 +8231,9 @@ impl GameState {
             let n = self
                 .discard_candidates(caster, add.discard_filter.as_ref(), spell)
                 .len();
+            // Jump-start's or retrace's discard is another card (CR
+            // 118.9d, 601.2h).
+            let n = n.saturating_sub(self.rider_discards(spell));
             max_x.min(u32::try_from(n).unwrap_or(MAX_X))
         } else {
             max_x
@@ -8516,15 +8519,30 @@ impl GameState {
                 None if untargeted => self.open_requirements(spell, x),
                 None => self.spell_requirements(spell, x),
             };
+            // Whether `req` can be paid from `sources` with the rest of the
+            // cost, X included.
+            let pays = |sources: &Sources| match ability {
+                Some((source, a)) => {
+                    self.ability_rest_payable(caster, source, a, x, chosen, sources, &req)
+                }
+                None => self.spell_rest_payable(spell, x, chosen, sources, &req),
+            };
             if let Some(printed) = &emerge {
+                let changers = self.cost_changers();
+                let cast = self.objects[spell].cast;
+                let basis = if untargeted {
+                    self.open_basis(spell, x, cast.other_cost(), cast.mode())
+                } else {
+                    self.spell_basis(spell, x, cast.other_cost(), cast.mode())
+                };
                 return !self
                     .emerge_options(
-                        caster,
+                        &basis,
+                        &changers,
                         &crate::card::ObjFilter::creatures(),
-                        spell,
-                        &req,
                         sources,
                         Spend::Spell(printed, spell, crate::card::SpendWays::default()),
+                        self.spell_life_at(spell, x),
                     )
                     .is_empty();
             }
@@ -8533,8 +8551,7 @@ impl GameState {
             if ability.is_none() && add.waterbend && add.mana.has_x() && x > 0 {
                 let mut s = sources.clone();
                 s.extend(self.waterbend_sources(caster, x, None));
-                let life = self.player(caster).life;
-                return self.payable_barred(caster, &s, &pool, &req, life, barred);
+                return pays(&s);
             }
             if let Some((source, a)) = ability
                 && a.cost.waterbend
@@ -8542,8 +8559,7 @@ impl GameState {
                 let own = a.cost.tap.then_some(source);
                 let mut s = sources.clone();
                 s.extend(self.cost_tap_helpers(caster, &a.cost, x, req.generic, own));
-                let life = self.player(caster).life;
-                return self.payable_barred(caster, &s, &pool, &req, life, barred);
+                return pays(&s);
             }
             if let Some(SacCost::Filter(f)) = tap_x
                 && x > 0
@@ -8552,15 +8568,15 @@ impl GameState {
                 let pays = |picks: &SmallVec<[ObjId; 4]>| match ability {
                     Some((s, a)) => self.tap_cost_pays(caster, a, s, sources, &req, picks),
                     None => {
-                        self.payable_tapping(caster, &without(sources, picks), &req, None, picks)
+                        let life = self.spell_life_at(spell, x);
+                        self.payable_tapping(caster, sources, &req, picks, life)
                     }
                 };
                 return self
                     .tap_picks_where(caster, f, src, skip, x as usize, None, sources, pays)
                     .is_some_and(|picks| picks.len() == x as usize && pays(&picks));
             }
-            let life = self.player(caster).life;
-            self.payable_barred(caster, sources, &pool, &req, life, barred)
+            pays(sources)
         };
         let mut blocked = false;
         // A cost that a greater X makes cheaper ("costs {1} less for each
@@ -9202,7 +9218,8 @@ impl GameState {
                             u8::try_from(*i).unwrap_or(0),
                         );
                         let sources = self.spell_sources(spell);
-                        if !self.cost_option_payable(o.controller, c, spell, &sources, req, false) {
+                        let life = self.spell_life(spell);
+                        if !self.cost_option_payable(o.controller, c, spell, &sources, req, life) {
                             return false;
                         }
                     }
@@ -9312,6 +9329,43 @@ impl GameState {
             }
             sacrifice = None;
         }
+        // Crewing likewise: a creature that taps for the mana doesn't crew.
+        let (mana, sources) = if ab.cost.crew > 0 {
+            (
+                self.activation_mana_x(sa.source, ab, self.x_of(obj), controller, &[]),
+                self.ability_sources(controller, sa.source, ab),
+            )
+        } else {
+            (crate::mana::ManaRequirement::default(), Sources::new())
+        };
+        if ab.cost.crew > 0 && ab.cost.tap_power {
+            // "Tap any number of untapped creatures you control other than
+            // this creature with total power 10 or greater": nothing crews.
+            for c in self.choose_crew(controller, sa.source, ab, &mana, &sources) {
+                self.tap(c);
+            }
+        } else if ab.cost.crew > 0 {
+            let crew = self.choose_crew(controller, sa.source, ab, &mana, &sources);
+            // As they are before any of them is tapped.
+            for c in &crew {
+                if let Some(was) = self.characteristics(*c) {
+                    self.crewed.push(crate::state::Crewing {
+                        vehicle: sa.source,
+                        crew: *c,
+                        controller,
+                        was: std::sync::Arc::new(was),
+                    });
+                }
+            }
+            for c in crew {
+                self.tap(c);
+                self.emit(Event::Crewed {
+                    crew: c,
+                    vehicle: sa.source,
+                    saddle: ab.saddles(),
+                });
+            }
+        }
         // Judged before its cost sacrifices it.
         let treasure = ab.is_mana_ability() && self.is_treasure(sa.source);
         let mut sources = self.ability_sources(controller, sa.source, ab);
@@ -9333,47 +9387,30 @@ impl GameState {
         {
             self.tap_returned_for_mana(controller, c, &req, &mut sources);
         }
-        // What is given up for the cost can't be sacrificed for mana first
-        // (`Barred::leaving`), a Treasure for Fountainport's {2}. An offer
+        // What the rest of the cost takes isn't there to pay the mana
+        // (`Held`): a Treasure sacrificed for Fountainport's {2}. An offer
         // that didn't foresee this (a target that raises the cost) is paid
         // as it can be.
-        let mut leaving: SmallVec<[ObjId; 4]> = SmallVec::new();
-        if req.total() > 0 {
-            match &ab.cost.sacrifice {
-                Some(SacCost::This) if self.leaves_for_mana(sa.source) => {
-                    leaving.push(sa.source);
-                }
-                Some(SacCost::Filter(f)) if sacrifice.is_some() && ab.cost.gives_up_chosen() => {
-                    let cands = self.sacrifice_candidates(
-                        controller,
-                        f,
-                        sa.source,
-                        ab.cost.sacrifices_for(crate::card::PaidFor::CastOrActivate),
-                    );
-                    leaving = self
-                        .cost_reserve(&cands, ab.cost.chosen_count(), sacrifice, |_| true)
-                        .unwrap_or_default();
-                }
-                _ => {}
-            }
-        }
-        if !leaving.is_empty() {
-            let fewer = self.without_leaving(&sources, &leaving);
+        let mut held = Held::default();
+        if req.total() > 0 && ab.cost.takes_beside_mana() {
             let ps = self.player(controller);
-            let barred = Barred {
-                source: Some(sa.source),
-                leaving: &leaving,
+            let pays = |held: &Held| {
+                let barred = held.barred(Some(sa.source));
+                self.payable_barred(controller, &sources, &ps.mana_pool, &req, ps.life, barred)
             };
-            if self.payable_barred(controller, &fewer, &ps.mana_pool, &req, ps.life, barred) {
-                sources = fewer;
-            } else {
-                leaving.clear();
-            }
+            held = self
+                .ability_held(
+                    controller,
+                    sa.source,
+                    ab,
+                    self.x_of(obj),
+                    (sacrifice, discard),
+                    &pays,
+                )
+                .filter(|held| pays(held))
+                .unwrap_or_default();
         }
-        let barred = Barred {
-            source: Some(sa.source),
-            leaving: &leaving,
-        };
+        let barred = held.barred(Some(sa.source));
         if let Some(k) = life_symbols {
             req.life_symbols = Some(k);
             // The permanents tapped for the cost may have taken mana the
@@ -9393,34 +9430,6 @@ impl GameState {
         }
         if ab.is_equip() {
             self.log_event(crate::card::TurnEvent::Equipped, controller, 1);
-        }
-        if ab.cost.crew > 0 && ab.cost.tap_power {
-            // "Tap any number of untapped creatures you control other than
-            // this creature with total power 10 or greater": nothing crews.
-            for c in self.choose_crew(controller, sa.source, ab.cost.crew, CrewWay::Power) {
-                self.tap(c);
-            }
-        } else if ab.cost.crew > 0 {
-            let crew = self.choose_crew(controller, sa.source, ab.cost.crew, CrewWay::of(ab));
-            // As they are before any of them is tapped.
-            for c in &crew {
-                if let Some(was) = self.characteristics(*c) {
-                    self.crewed.push(crate::state::Crewing {
-                        vehicle: sa.source,
-                        crew: *c,
-                        controller,
-                        was: std::sync::Arc::new(was),
-                    });
-                }
-            }
-            for c in crew {
-                self.tap(c);
-                self.emit(Event::Crewed {
-                    crew: c,
-                    vehicle: sa.source,
-                    saddle: ab.saddles(),
-                });
-            }
         }
         // CR 702.49a, c: return the unblocked attacker; the Ninja will
         // attack what it was attacking.
@@ -9890,70 +9899,19 @@ impl GameState {
         // A permanent chosen to be sacrificed, returned or exiled for a
         // cost can't also be sacrificed for mana (a Treasure returned for
         // Disappearing Act): it pays one or the other. Nor can those the
-        // caster has yet to choose with it, where nothing else is left.
-        let leaving: SmallVec<[ObjId; 4]> = match sacrifice {
-            Some(first) => {
-                let caster = self.objects[spell].controller;
-                let add = self.chosen_cost_of(spell);
-                let (n, cands) = match &add.sacrifice {
-                    Some(SacCost::Filter(f)) if add.chosen_count() > 1 && add.gives_up_chosen() => {
-                        let cands = self.sacrifice_candidates(
-                            caster,
-                            f,
-                            spell,
-                            add.sacrifices_for(crate::card::PaidFor::CastOrActivate),
-                        );
-                        (add.chosen_count(), cands)
-                    }
-                    _ => (1, Vec::new()),
-                };
-                let mut kept = self
-                    .cost_reserve(&cands, n, Some(first), |_| true)
-                    .unwrap_or_default();
-                // Beside a granted cost, the additional cost's too.
-                if self.objects[spell].alt == AltCast::Granted {
-                    let own = self.additional_of(spell);
-                    if let Some(SacCost::Filter(f)) = &own.sacrifice
-                        && own.sacrifice_any == 0
-                        && own.gives_up_chosen()
-                        && self
-                            .granted_alt_rest(spell)
-                            .is_some_and(|c| c.sacrifice.is_some())
-                    {
-                        let mut others = self.sacrifice_candidates(
-                            caster,
-                            f,
-                            spell,
-                            own.sacrifices_for(crate::card::PaidFor::CastOrActivate),
-                        );
-                        others.retain(|c| *c != first && !kept.contains(c));
-                        kept.extend(
-                            self.cost_reserve(&others, own.chosen_count(), None, |_| true)
-                                .unwrap_or_default(),
-                        );
-                    }
-                }
-                kept
-            }
-            None => SmallVec::new(),
-        };
-        let barred = Barred {
-            source: None,
-            leaving: &leaving,
-        };
-        {
-            let caster = self.objects[spell].controller;
-            let ps = self.player(caster);
-            let mut sources = self.spell_sources(spell);
-            if !leaving.is_empty() {
-                sources = self.without_leaving(&sources, &leaving);
-            }
-            let life = self.life_for_symbols(spell, &req);
-            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, life, barred) {
+        // caster has yet to choose with it, where nothing else is left,
+        // nor the life another part takes (`spell_held`).
+        let held = {
+            let sources = self.spell_sources(spell);
+            let pays = |held: &Held| self.cast_pays(spell, &req, &sources, held.barred(None));
+            let held = self.spell_held(spell, self.x_of(spell), (sacrifice, discard), &pays);
+            if !pays(&held) {
                 self.undo_cast(spell, false);
                 return;
             }
-        }
+            held
+        };
+        let barred = held.barred(None);
         // CR 601.2b: how the Phyrexian symbols are paid is announced
         // before the total cost is paid.
         if req.phyrexian_count() > 0 {
@@ -9983,7 +9941,7 @@ impl GameState {
         // the caster declines it, asked when other mana could pay.
         if self.restricted_mana_sources > 0
             && !self.uncounterable_answers.iter().any(|(s, _)| *s == spell)
-            && let Some(source) = self.uncounterable_choice(spell, &req, &leaving)
+            && let Some(source) = self.uncounterable_choice(spell, &req, barred)
         {
             self.flow = crate::state::Flow::ChoosingUncounterable {
                 spell,
@@ -10009,7 +9967,7 @@ impl GameState {
                 .0
                 .contains(Keyword::Delve)
         {
-            req.generic -= self.choose_delve(spell, caster, &req);
+            req.generic -= self.choose_delve(spell, caster, &req, barred);
         }
         // "Tap three untapped white creatures you control": tapped before
         // the mana is paid, so they don't also tap for it (CR 601.2h).
@@ -10046,9 +10004,7 @@ impl GameState {
                     n,
                     sacrifice,
                     &sources,
-                    |st, picks| {
-                        st.payable_tapping(caster, &without(&sources, picks), &req, None, picks)
-                    },
+                    |st, picks| st.payable_tapping(caster, &sources, &req, picks, held.life),
                 );
                 for c in picks {
                     self.tap(c);
@@ -10070,9 +10026,6 @@ impl GameState {
             }
         }
         let mut sources = self.spell_sources(spell);
-        if !leaving.is_empty() {
-            sources = self.without_leaving(&sources, &leaving);
-        }
         if self.cast_web_slinging(spell)
             && let Some(c) = sacrifice
         {
@@ -10091,8 +10044,7 @@ impl GameState {
             // The permanents tapped for an additional cost may have taken
             // mana the announcement counted on: then any way.
             let ps = self.player(caster);
-            let life = self.life_for_symbols(spell, &req);
-            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, life, barred) {
+            if !self.payable_barred(caster, &sources, &ps.mana_pool, &req, ps.life, barred) {
                 req.life_symbols = None;
             }
             self.phyrexian_life.retain(|(s, k)| *s != spell || *k > 0);
@@ -10105,6 +10057,7 @@ impl GameState {
                 by: self
                     .helper_sources(caster, convoke, 0)
                     .into_iter()
+                    .map(|(id, m)| (id, payment::generic_mana(m)))
                     .collect(),
                 tapped: SmallVec::new(),
             }));
@@ -10377,11 +10330,7 @@ impl GameState {
             if types > 0 {
                 self.pay_escape_types(caster, spell, types);
             } else {
-                let cands = self.player(caster).graveyard.clone();
-                let gone = self.choose_cost_picks(caster, cands, n as usize, None, false);
-                for id in gone {
-                    self.move_object(id, Zone::Exile, true);
-                }
+                self.pay_escape_exile(caster, spell, n as usize);
             }
         }
         // CR 118.9: the alternative cost's permanents, the chosen one and
@@ -11859,10 +11808,6 @@ impl GameState {
                             .map(|(_, m)| m.old)
                     })
                     .unwrap_or(card),
-            if self.declines_hidden_cost(p, copy, &faces) {
-                self.remove_from_game(copy);
-                continue;
-            }
             };
             // CR 707.12: each copy is made, then may be cast, in turn.
             for _ in 0..times {
@@ -11914,6 +11859,10 @@ impl GameState {
                 break;
             };
             let copy = copies.remove(i);
+            if self.declines_hidden_cost(p, copy, &faces) {
+                self.remove_from_game(copy);
+                continue;
+            }
             let face = self.choose_cast_face(p, copy, &faces);
             cast.push((copy, face));
         }
@@ -18212,9 +18161,7 @@ impl GameState {
             return false;
         };
         let p = ctx.controller;
-        !mana.has_x()
-            && (*life == 0 || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
-            && self.can_pay(p, &mana.requirements(0))
+        !mana.has_x() && self.can_pay_beside(p, &mana.requirements(0), *life)
     }
 
     /// Apply a resolving object's effects in order. For a "both" mode

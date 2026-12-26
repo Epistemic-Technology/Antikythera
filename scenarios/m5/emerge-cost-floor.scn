@@ -1,0 +1,41 @@
+# CR 601.2f: a minimum cost (Trinisphere) applies after emerge's or offering's
+# reduction.
+
+scenario "702.119a emerge under Trinisphere: the reduced cost is raised to three" {
+  # 601.2f: Trinisphere applies after increases and reductions.
+  battlefield A: 2 "Island", "Craw Wurm"
+  battlefield B: "Trinisphere"
+  hand A: "Wretched Gryff"
+  illegal turn 1 A: cast "Wretched Gryff" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wretched Gryff"
+}
+
+scenario "702.119a emerge under Trinisphere: three lands are enough" {
+  battlefield A: 3 "Island", "Craw Wurm"
+  battlefield B: "Trinisphere"
+  hand A: "Wretched Gryff"
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert tapped all "Island"
+}
+
+scenario "702.48a offering under Trinisphere: three mana are still needed" {
+  battlefield A: "Mountain", "Siege-Gang Commander"
+  battlefield B: "Trinisphere"
+  hand A: "Patron of the Akki"
+  illegal turn 1 A: cast "Patron of the Akki" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Patron of the Akki"
+}
+
+scenario "702.48a offering under Trinisphere: three Mountains pay" {
+  battlefield A: 3 "Mountain", "Siege-Gang Commander"
+  battlefield B: "Trinisphere"
+  hand A: "Patron of the Akki"
+  turn 1 A: cast "Patron of the Akki" alternative sacrificing "Siege-Gang Commander"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Patron of the Akki"
+  assert tapped all "Mountain"
+}

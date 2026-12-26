@@ -1456,12 +1456,7 @@ impl GameState {
                 continue;
             };
             if !(self.activation_permitted(p, id, a, ab, sorcery_timing)
-                && self.payable_for(
-                    p,
-                    sources,
-                    &self.activation_mana(id, ab, p),
-                    Spend::Ability(self.characteristics(id).as_ref(), self.ability_ways(id, ab)),
-                )
+                && self.ability_offer_payable(p, id, ab, sources, (None, None))
                 && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
             {
                 continue;
@@ -1473,7 +1468,7 @@ impl GameState {
                 if c.len() < ab.cost.discard as usize {
                     continue;
                 }
-                for d in c {
+                for d in self.offer_spared(p, id, ab, sources, c, true) {
                     options.push(Choice::Activate {
                         source: id,
                         ability: a,
@@ -1611,15 +1606,7 @@ impl GameState {
             && (ab.cost.life == 0
                 || self.payable_ability_life(p, ab)
                     >= i32::try_from(ab.cost.life).unwrap_or(i32::MAX))
-            && self.payable_for(
-                p,
-                sources,
-                &self.activation_mana(id, ab, p),
-                Spend::Ability(
-                    self.characteristics(id).as_ref(),
-                    self.ability_ways(id, ab),
-                ),
-            )
+            && self.ability_offer_payable(p, id, ab, sources, (None, None))
             && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None))
         {
             return;
@@ -1652,7 +1639,7 @@ impl GameState {
             if c.len() < ab.cost.chosen_count() {
                 return;
             }
-            for s in c {
+            for s in self.offer_spared(p, id, ab, sources, c, false) {
                 options.push(Choice::Activate {
                     source: id,
                     ability: a,
@@ -1686,15 +1673,7 @@ impl GameState {
     ) {
         if !((ab.from_graveyard || ab.from_exile)
             && self.activation_permitted(p, id, a, ab, sorcery_timing)
-            && self.payable_for(
-                p,
-                sources,
-                &self.activation_mana(id, ab, p),
-                Spend::Ability(
-                    self.characteristics(id).as_ref(),
-                    self.ability_ways(id, ab),
-                ),
-            )
+            && self.ability_offer_payable(p, id, ab, sources, (None, None))
             && self.free_targets_available(p, &ab.targets, ab.free_targets, Some(id), None)
             // "Mill four cards", "Sacrifice a Swamp and a Forest".
             && self.other_costs_payable(p, &ab.cost, id))
@@ -1735,7 +1714,7 @@ impl GameState {
             if c.len() < ab.cost.chosen_count() {
                 return;
             }
-            for s in c {
+            for s in self.offer_spared(p, id, ab, sources, c, false) {
                 options.push(Choice::Activate {
                     source: id,
                     ability: a,
@@ -1756,7 +1735,7 @@ impl GameState {
             if ab.cost.discard_random {
                 c.truncate(1);
             }
-            for d in c {
+            for d in self.offer_spared(p, id, ab, sources, c, true) {
                 options.push(Choice::Activate {
                     source: id,
                     ability: a,

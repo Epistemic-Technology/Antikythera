@@ -10038,7 +10038,10 @@ impl GameState {
             .filter(|id| {
                 let o = &self.objects[*id];
                 let c = self.zone_characteristics(*id, o);
-                f.matches(*id, o.owner, &c, Some(except), Some(p)) && self.status_ok(f, *id)
+                // A Treasure sacrificed for the craft's mana is no card.
+                o.kind == ObjKind::Card
+                    && f.matches(*id, o.owner, &c, Some(except), Some(p))
+                    && self.status_ok(f, *id)
             })
             .collect();
         out.extend(self.battlefield.iter().copied().filter(|id| {

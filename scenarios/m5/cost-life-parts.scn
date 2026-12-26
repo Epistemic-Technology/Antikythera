@@ -1,0 +1,136 @@
+# CR 119.4: the parts of a cost that take life are paid together, with no more
+# life than the player has.
+
+scenario "119.4 Greed at 3 life with K'rrik and no mana can't be activated" {
+  # {B} as 2 life and "Pay 2 life" are 4 life.
+  life A 3
+  battlefield A: "Greed", "K'rrik, Son of Yawgmoth"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Greed"
+  run_to turn 1 postcombat_main
+}
+
+scenario "119.4 Blood Celebrant at 2 life with K'rrik and no mana can't be activated" {
+  # {B} as 2 life and "Pay 1 life" are 3 life.
+  life A 2
+  battlefield A: "Blood Celebrant", "K'rrik, Son of Yawgmoth"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Blood Celebrant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "119.4 Greed at 2 life with only Mana Confluence can't be activated" {
+  # Mana Confluence's 1 life leaves 1, and 2 can't be paid from it.
+  life A 2
+  battlefield A: "Greed", "Mana Confluence"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Greed"
+  run_to turn 1 postcombat_main
+}
+
+scenario "119.4 Toxic Deluge with three Mana Confluences at 6 life: X can't be 4" {
+  # 3 life for the mana leaves 3.
+  life A 6
+  battlefield A: 3 "Mana Confluence"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Toxic Deluge" x 4
+  run_to turn 1 postcombat_main
+}
+
+scenario "119.4 Deep Analysis's flashback at 4 life with two Mana Confluences" {
+  # 2 life for the mana leaves 2, and the flashback cost has "Pay 3 life".
+  life A 4
+  battlefield A: 2 "Mana Confluence"
+  graveyard A: "Deep Analysis"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Deep Analysis" from graveyard targeting player A
+  run_to turn 1 postcombat_main
+}
+
+scenario "119.4 Terror of the Peaks's 3 life at 3 life with a Mana Confluence for the mana" {
+  # 1 life for the mana leaves 2.
+  life A 3
+  battlefield A: "Mana Confluence"
+  battlefield B: "Terror of the Peaks"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shock" targeting "Terror of the Peaks"
+  run_to turn 1 postcombat_main
+}
+
+scenario "119.4 Bitter Triumph from Bolas's Citadel at 4 life with an empty hand" {
+  # 2 life for its mana value and 3 for "discard a card or pay 3 life" are 5.
+  life A 4
+  battlefield A: "Bolas's Citadel"
+  battlefield B: "Hill Giant"
+  library A: "Bitter Triumph", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Bitter Triumph" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "119.4 Infernal Darkness's cumulative upkeep at 1 life with only Mana Confluence" {
+  # "Pay {B} and 1 life": Mana Confluence's 1 life leaves 0, so the upkeep can't be paid and the
+  # enchantment is sacrificed (CR 702.24a).
+  life A 1
+  battlefield A: "Infernal Darkness", "Mana Confluence"
+  start turn 1 A untap
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Infernal Darkness"
+}
+
+scenario "119.4 Toxic Deluge with K'rrik and two Plains at 6 life: X can't be 5" {
+  # 2 life for {B} leaves 4 for X.
+  life A 6
+  battlefield A: 2 "Plains", "K'rrik, Son of Yawgmoth"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Toxic Deluge" x 5
+  run_to turn 1 postcombat_main
+}
+
+scenario "119.4 Greed at 5 life with K'rrik pays 2 and 2" {
+  life A 5
+  battlefield A: "Greed", "K'rrik, Son of Yawgmoth"
+  library A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Greed"
+  run_to turn 1 postcombat_main
+  assert life A 1
+}
+
+scenario "119.4 Toxic Deluge with three Mana Confluences at 6 life: X is 2" {
+  life A 6
+  battlefield A: 3 "Mana Confluence"
+  battlefield B: "Grizzly Bears"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" x 2
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "119.4 Terror of the Peaks: 5 life pays the Mana Confluence and the 3" {
+  life A 5
+  battlefield A: "Mana Confluence"
+  battlefield B: "Terror of the Peaks"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Terror of the Peaks"
+  run_to turn 1 postcombat_main
+  assert life A 1
+}
+
+scenario "119.4 Bitter Triumph from Bolas's Citadel at 6 life" {
+  life A 6
+  battlefield A: "Bolas's Citadel"
+  battlefield B: "Hill Giant"
+  library A: "Bitter Triumph", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bitter Triumph" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert graveyard B contains "Hill Giant"
+}

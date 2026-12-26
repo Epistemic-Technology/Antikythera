@@ -2089,7 +2089,15 @@ impl GameState {
             let own = self.basis_sources(&basis, sources);
             let srcs = own.as_ref().unwrap_or(sources);
             if req.total() > 0
-                && !self.chosen_cost_leaves_mana(p, &alt.whole_cost(), id, srcs, &req, None)
+                && !self.chosen_cost_leaves_mana(
+                    p,
+                    &alt.whole_cost(),
+                    id,
+                    srcs,
+                    &req,
+                    None,
+                    def.additional.life,
+                )
             {
                 return false;
             }
