@@ -345,7 +345,8 @@ pub enum Action {
         /// unqualified, the acting player's.
         of: Option<PlayerId>,
         source: String,
-        /// `ability N` (1-based among the permanent's activated abilities).
+        /// `ability N` (1-based among the permanent's activated abilities;
+        /// one it has only at a level keeps its printed place).
         ability: Option<usize>,
         /// `mode N` (1-based) for a modal activated ability (CR 700.2).
         mode: Option<usize>,

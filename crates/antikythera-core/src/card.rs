@@ -17384,6 +17384,21 @@ pub struct OpeningHandRider {
 }
 
 impl AbilityDef {
+    /// "As long as ..., this has [ability]" (a level symbol, CR 711.2; a
+    /// station symbol; max speed): the ability.
+    pub fn self_grant(&self) -> Option<AbilityId> {
+        let AbilityDef::Static(s) = self else {
+            return None;
+        };
+        if s.condition.is_none() || s.affected.relation != Relation::This {
+            return None;
+        }
+        match s.parts.as_slice() {
+            [Modification::AddAbility(a)] => Some(*a),
+            _ => None,
+        }
+    }
+
     /// An embalm or eternalize ability (CR 702.128, 702.129), by the
     /// keyword its text begins with.
     pub fn embalms(&self) -> bool {
@@ -18984,7 +18999,8 @@ impl CardDef {
         self.flags.has(DefFlags::MODIFIES_ENTERING)
     }
 
-    /// Has a printed activated ability other than a mana ability.
+    /// Has a printed activated ability other than a mana ability, or an
+    /// ability it has only while something holds (`AbilityDef::self_grant`).
     pub fn has_activated(&self) -> bool {
         self.flags.has(DefFlags::ACTIVATED)
     }
