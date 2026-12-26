@@ -1,0 +1,25 @@
+# A Clone or Copy Enchantment was cast as the permanent it enters as: its
+# "if you cast it ..." is about that spell (CR 707.2, 400.7d).
+
+scenario "Codespell Cleric: a Clone cast second and entering as the Cleric" {
+  battlefield A: "Codespell Cleric", 4 "Island", "Mountain"
+  hand A: "Shock", "Clone"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Codespell Cleric"
+  turn 1 A: trigger "Codespell Cleric" targeting newest "Codespell Cleric"
+  run_to turn 1 postcombat_main
+  assert counters newest "Codespell Cleric" +1/+1 1
+}
+
+scenario "Sentinel's Mark: a Copy Enchantment cast in your main phase" {
+  battlefield A: "Grizzly Bears", "Sentinel's Mark" on "Grizzly Bears", "Hill Giant", 3 "Island"
+  hand A: "Copy Enchantment"
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Sentinel's Mark"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached newest "Sentinel's Mark" to "Hill Giant"
+  assert has "Hill Giant" lifelink
+}

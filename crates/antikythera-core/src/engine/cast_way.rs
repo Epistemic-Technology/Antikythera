@@ -885,6 +885,20 @@ impl GameState {
         {
             self.objects[spell].cast.set_as_cast();
         }
+        // A spell without such a condition may enter as a copy of a
+        // permanent with one (Clone, Copy Enchantment).
+        if def.cast_snapshot.is_none()
+            && !self.pool.cast_snapshots.is_empty()
+            && def.types.is_permanent_type()
+        {
+            for i in 0..self.pool.cast_snapshots.len() {
+                let c = self.pool.cast_snapshots[i];
+                if self.condition_now(self.pool.condition(c), player, spell) {
+                    self.cast_held.push((spell, c));
+                }
+            }
+        }
+        let def = self.pool.get(self.objects[spell].def);
         // "for each modified creature you controlled as you cast this
         // spell" (Lethal Exploit): counted now, kept as the spell's X.
         if let Some(i) = def.cast_count {

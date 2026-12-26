@@ -20348,6 +20348,12 @@ impl CardPool {
         // A list grown by pushing holds room for four (large) abilities;
         // most cards have one or two, and every definition is kept.
         def.abilities.shrink_to_fit();
+        if let Some(c) = def.cast_snapshot
+            && def.types.is_permanent_type()
+            && !self.cast_snapshots.contains(&c)
+        {
+            self.cast_snapshots.push(c);
+        }
         // CR 702.103b: the Aura a bestowed spell is, registered first so
         // the card's own definition keeps its name.
         if def.bestow.is_some() && def.types.contains(CardType::Creature) {
