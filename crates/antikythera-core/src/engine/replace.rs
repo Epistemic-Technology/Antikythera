@@ -68,6 +68,11 @@ pub(crate) struct OwnScales {
     /// Only its counters of `Enter::own_kind` (Hardened Scales), not of
     /// every kind (Doubling Season).
     pub of_kind: bool,
+    /// `PlusOne`: the kinds the event gave it already as the effect was
+    /// applied (`Enter::slot_bit`), whose one more counter went to those:
+    /// the event puts all of a kind (CR 122.6), and the effect adds one to
+    /// it once (CR 614.5).
+    pub but: u16,
     pub times: u8,
 }
 
@@ -181,7 +186,7 @@ impl OwnWay {
 impl Enter {
     /// One more change to the counters it enters with by its own rules, of
     /// one kind `only` or of each.
-    fn scale_own(&mut self, scale: OwnScale, only: Option<CounterKind>) {
+    fn scale_own(&mut self, scale: OwnScale, only: Option<CounterKind>, but: u16) {
         if let Some(k) = only {
             if self.own_kind.is_some_and(|o| o != k) {
                 return;
@@ -201,13 +206,14 @@ impl Enter {
             .iter_mut()
             .rev()
             .flatten()
-            .find(|s| s.scale == scale && s.of_kind == of_kind)
+            .find(|s| s.scale == scale && s.of_kind == of_kind && s.but == but)
         {
             s.times = s.times.saturating_add(1);
         } else if let Some(free) = self.own_scales.get_mut(used) {
             *free = Some(OwnScales {
                 scale,
                 of_kind,
+                but,
                 times: 1,
             });
         }
@@ -228,6 +234,21 @@ impl Enter {
             *self.slot_mut(i) = Some((kind, n));
         }
         self
+    }
+
+    /// The bit of `OwnScales::but` for a kind of counter the event gives it
+    /// (tribute's +1/+1 counters the last), or 0 if it gives none.
+    pub(crate) fn slot_bit(&self, kind: CounterKind) -> u16 {
+        self.slots()
+            .position(|s| s.is_some_and(|(k, n)| k == kind && n > 0))
+            .map_or_else(
+                || {
+                    let tribute = kind == CounterKind::PlusOnePlusOne
+                        && self.tribute.is_some_and(|(_, n)| n > 0);
+                    u16::from(tribute) << 14
+                },
+                |i| 1 << i,
+            )
     }
 
     fn slots(&self) -> impl Iterator<Item = Option<(CounterKind, u32)>> + '_ {
@@ -2972,7 +2993,7 @@ impl GameState {
                 mut enter,
             } = ev
             {
-                enter.scale_own(OwnScale::Compleated, None);
+                enter.scale_own(OwnScale::Compleated, None, 0);
                 return Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
@@ -3542,7 +3563,7 @@ impl GameState {
                 self.emit(Event::Replaced { by: c.def });
                 let half = |(k, n): (CounterKind, u32)| (k, n / 2);
                 let mut enter = enter.map_counters(|c| c.map(half));
-                enter.scale_own(OwnScale::Halve, None);
+                enter.scale_own(OwnScale::Halve, None, 0);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
@@ -3593,7 +3614,7 @@ impl GameState {
                 let mut enter = enter.map_counters(|c| c.map(double));
                 // Its own rules' counters too (CR 122.6).
                 if any || only.is_some() {
-                    enter.scale_own(OwnScale::Double, only);
+                    enter.scale_own(OwnScale::Double, only, 0);
                 }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
@@ -3736,6 +3757,13 @@ impl GameState {
                     })
                 };
                 let any = matches!(c.ability.replaces, Replaces::AnyCounters { .. });
+                // Of a kind the event gives it already, the one more is
+                // there; its own counters of the other kinds get theirs,
+                // even if another effect adds to the event later (riot's
+                // counter on Arcbound Slasher).
+                let but = enter
+                    .all_counters()
+                    .fold(0, |b, (k, _)| b | enter.slot_bit(k));
                 let mut enter = Enter {
                     counters: plus(enter.counters),
                     more: if any || only.is_some() {
@@ -3746,7 +3774,7 @@ impl GameState {
                     ..enter
                 };
                 if any || only.is_some() {
-                    enter.scale_own(OwnScale::PlusOne, only);
+                    enter.scale_own(OwnScale::PlusOne, only, but);
                 }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,

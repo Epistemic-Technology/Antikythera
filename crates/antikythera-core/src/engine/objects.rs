@@ -801,9 +801,10 @@ impl GameState {
         // Doubling Season, Hardened Scales and the like on the counters it
         // enters with by its own rules (CR 122.6): the event's were
         // replaced already. "Plus one" adds one to a kind once: not again
-        // when the event gives that kind too (one event puts them all).
+        // when the event gave that kind too as it was applied (one event
+        // puts them all).
         for (kind, n) in &mut own {
-            let in_event = counters.iter().any(|(k, _)| k == kind);
+            let slot = enter.slot_bit(*kind);
             let of_kind = enter.own_kind == Some(*kind);
             for s in enter.own_scales.iter().flatten() {
                 if s.of_kind && !of_kind {
@@ -813,7 +814,7 @@ impl GameState {
                     super::replace::OwnScale::Double => {
                         *n = n.saturating_mul(1 << s.times.min(16));
                     }
-                    super::replace::OwnScale::PlusOne if in_event => {}
+                    super::replace::OwnScale::PlusOne if s.but & slot != 0 => {}
                     super::replace::OwnScale::PlusOne => *n = n.saturating_add(u32::from(s.times)),
                     super::replace::OwnScale::Halve => *n >>= s.times.min(31),
                     super::replace::OwnScale::Compleated => {
