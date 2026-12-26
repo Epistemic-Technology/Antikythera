@@ -1,0 +1,26 @@
+# `kicked` on the `cast` line of a spell an effect has you pick from
+# your hand (Bloodchief's Thirst could be cast unkicked here, but not at
+# Hill Giant).
+scenario "Brazen Bluff: `kicked` on the line of the spell it casts" {
+  battlefield A: 2 "Mountain", 3 "Swamp"
+  battlefield B: 3 "Island", "Hill Giant", "Grizzly Bears"
+  hand A: "Brazen Bluff", "Bloodchief's Thirst"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  turn 2 A: cast "Brazen Bluff" targeting "Divination" in response to "Divination"
+  turn 2 B: decline "Brazen Bluff"
+  turn 2 A: cast "Bloodchief's Thirst" kicked targeting "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Baral's Expertise: `kicked` on the line of the spell it casts" {
+  battlefield A: 5 "Island", "Mountain"
+  hand A: "Baral's Expertise", "Goblin Bushwhacker"
+  turn 1 A: cast "Baral's Expertise"
+  turn 1 A: cast "Goblin Bushwhacker" kicked
+  run_to turn 1 postcombat_main
+  assert power "Goblin Bushwhacker" 2
+}

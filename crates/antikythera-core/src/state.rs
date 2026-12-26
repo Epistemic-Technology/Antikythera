@@ -229,7 +229,8 @@ pub struct GameObject {
     /// CR 400.7). Equal to `def` unless a copy effect applies.
     pub card: CardRef,
     /// The definition whose `copy_except` is part of this copy's copiable
-    /// values (CR 707.9b).
+    /// values (CR 707.9b), or several (`GameState::except_pairs`): read it
+    /// through `GameState::excepts`.
     pub except: Option<CardRef>,
     /// The chosen mode of a modal spell (CR 700.2) and how it was cast
     /// (kicked, with flashback), packed in one byte.
@@ -1669,6 +1670,10 @@ pub struct CastSeen {
     pub chars: Characteristics,
     pub mana_value: u32,
 }
+
+/// Marks a `GameObject::except` that is a place in
+/// `GameState::except_pairs`, not a definition.
+const EXCEPT_PAIR: u32 = 1 << 31;
 
 /// A copy effect that ends (`GameState::temp_copies`).
 /// A resolved "<permanents> target player controls don't untap during
@@ -3119,6 +3124,11 @@ pub struct GameState {
     /// the definition the copy gave it, and when it ends (with the
     /// player for "until your next turn").
     pub temp_copies: Vec<TempCopy>,
+    /// Copy exceptions made over what already had some (CR 707.3): the
+    /// copy effect's own definition and the `GameObject::except` of what
+    /// it copied. An `except` with `EXCEPT_PAIR` set is a place here
+    /// (`except_over`, `excepts`); one pair is kept once.
+    pub except_pairs: Vec<(CardRef, CardRef)>,
     /// While an ability of a permanent whose card refers to "cards exiled
     /// with" it resolves (`CardDef::links_exile`): that permanent, so what
     /// the resolution exiles is linked to it (CR 607.2a).
@@ -3926,13 +3936,67 @@ impl GameState {
     /// keeps its own name ("except his name is Absorbing Man", CR 707.9b),
     /// the name of the card whose copy effect made it.
     pub fn obj_name(&self, o: &GameObject) -> &str {
-        if let Some(x) = o.except {
+        for x in self.excepts(o.except) {
             let xd = self.pool.get(x);
             if xd.copy_except.as_ref().is_some_and(|c| c.own_name) {
                 return xd.name.as_str();
             }
         }
         self.pool.get(o.def).name.as_str()
+    }
+
+    /// The definitions whose copy exceptions `except` stands for
+    /// (`GameObject::except`), the latest copy effect's first.
+    #[inline]
+    pub fn excepts(&self, except: Option<CardRef>) -> impl Iterator<Item = CardRef> + '_ {
+        let mut next = except;
+        std::iter::from_fn(move || {
+            let x = next.take()?;
+            if x.0 & EXCEPT_PAIR == 0 {
+                return Some(x);
+            }
+            let (own, under) = self.except_pairs[(x.0 & !EXCEPT_PAIR) as usize];
+            next = Some(under);
+            Some(own)
+        })
+    }
+
+    /// Whether any of `except`'s copy exceptions is as `test` says.
+    pub(crate) fn any_except(
+        &self,
+        except: Option<CardRef>,
+        test: impl Fn(&crate::card::CopyExcept) -> bool,
+    ) -> bool {
+        self.excepts(except)
+            .any(|x| self.pool.get(x).copy_except.as_ref().is_some_and(&test))
+    }
+
+    /// The `except` of a copy made with `own`'s exceptions of an object
+    /// with `copied`'s: both, `own`'s applied last (CR 707.3, 707.9b).
+    pub(crate) fn except_over(
+        &mut self,
+        own: Option<CardRef>,
+        copied: Option<CardRef>,
+    ) -> Option<CardRef> {
+        let (Some(own), Some(under)) = (own, copied) else {
+            return own.or(copied);
+        };
+        // The same exceptions again change nothing, unless they add an
+        // ability: the copy then has it twice.
+        if self.excepts(copied).next() == Some(own)
+            && self.pool.get(own).except_ability_ids.is_empty()
+        {
+            return copied;
+        }
+        let pair = (own, under);
+        let i = self.except_pairs.iter().position(|e| *e == pair);
+        let i = i.unwrap_or_else(|| {
+            self.except_pairs.push(pair);
+            self.except_pairs.len() - 1
+        });
+        Some(CardRef(
+            EXCEPT_PAIR | u32::try_from(i).expect("few copy exceptions"),
+        ))
     }
 
     pub fn tick(&mut self) -> Timestamp {
@@ -4361,22 +4425,14 @@ impl GameState {
     /// definition is, or a copy exception makes it so ("except it's
     /// legendary", CR 707.9b).
     pub fn legend_of(&self, o: &GameObject) -> bool {
-        self.pool.get(o.def).is_legendary()
-            || o.except.is_some_and(|x| {
-                self.pool
-                    .get(x)
-                    .copy_except
-                    .as_ref()
-                    .is_some_and(|c| c.legendary)
-            })
+        self.pool.get(o.def).is_legendary() || self.any_except(o.except, |c| c.legendary)
     }
 
     pub fn flags_of(&self, o: &GameObject) -> crate::card::DefFlags {
         let f = self.pool.get(o.def).flags();
-        let f = match o.except {
-            Some(x) => f.union(self.pool.get(x).except_flags),
-            None => f,
-        };
+        let f = self
+            .excepts(o.except)
+            .fold(f, |f, x| f.union(self.pool.get(x).except_flags));
         if o.marks & OBJ_MERGED != 0 {
             return f.union(self.merged_flags_of(o));
         }
@@ -4447,7 +4503,9 @@ impl GameState {
     #[inline]
     pub fn may_watch_bit(&self, def: CardRef, except: Option<CardRef>, bit: u32) -> bool {
         self.pool.get(def).may_watch_bit(bit, false)
-            || except.is_some_and(|x| self.pool.get(x).may_watch_bit(bit, true))
+            || self
+                .excepts(except)
+                .any(|x| self.pool.get(x).may_watch_bit(bit, true))
     }
 
     /// Whether a "can't" effect of this kind is in force (CR 614.17).
@@ -7699,9 +7757,18 @@ impl GameState {
             }
             c.power = i16::from(sized);
         }
-        let Some(except) = except else {
-            return c;
-        };
+        // The first copy effect's exceptions, then those of the copy of
+        // that copy (CR 707.3).
+        let all: SmallVec<[CardRef; 2]> = self.excepts(except).collect();
+        for x in all.into_iter().rev() {
+            self.add_except(&mut c, x);
+        }
+        c
+    }
+
+    /// `c` with the copy exceptions of `except`'s own definition (CR
+    /// 707.9b).
+    fn add_except(&self, c: &mut Characteristics, except: CardRef) {
         let xd = self.pool.get(except);
         // "except his name is Absorbing Man" (CR 707.9b): the copying
         // card's name.
@@ -7803,7 +7870,6 @@ impl GameState {
         for a in &xd.except_ability_ids {
             c.abilities.push(*a);
         }
-        c
     }
 
     /// Whether an Equipment may be attached to `host`: not if it "can't be
@@ -9322,13 +9388,7 @@ impl GameState {
     /// Whether `o` is a copy "with no mana cost" (CR 707.9b: embalm,
     /// eternalize, Cursecloth Wrappings): its copy exception says so.
     pub fn no_mana_cost_copy(&self, o: &GameObject) -> bool {
-        o.except.is_some_and(|x| {
-            self.pool
-                .get(x)
-                .copy_except
-                .as_ref()
-                .is_some_and(|e| e.no_mana_cost)
-        })
+        self.any_except(o.except, |e| e.no_mana_cost)
     }
 
     /// For a melded permanent (CR 712.4a: its card has an `Effect::Meld`

@@ -1,0 +1,114 @@
+# CR 604.3: a characteristic-defining ability works in every zone, so a cost
+# change, permission or trigger that looks at a spell's power or toughness
+# reads what the ability gives it, not the printed "*". A cost is worked out
+# with the spell on the stack (CR 601.2a, f). Duelist of the Mind ({1}{U},
+# */3): its power is the number of cards drawn this turn, "in all zones,
+# not just the battlefield" (its ruling).
+
+# "Each creature spell you cast with toughness greater than its power costs
+# {1} less to cast."
+scenario "Doran: after two cards drawn Duelist of the Mind is a 2/3 spell and costs {U}" {
+  battlefield A: "Doran, Besieged by Time", 4 "Island"
+  hand A: "Duelist of the Mind", "Divination"
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Duelist of the Mind"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Duelist of the Mind"
+}
+
+scenario "Doran: after three cards drawn Duelist of the Mind is a 3/3 spell at full cost" {
+  battlefield A: "Doran, Besieged by Time", 5 "Island"
+  hand A: "Duelist of the Mind", "Concentrate"
+  turn 1 A: cast "Concentrate"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Duelist of the Mind"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Duelist of the Mind"
+}
+
+# "Creature spells you cast with power 4 or greater cost {2} less to cast."
+scenario "Goreclaw: Duelist of the Mind with four cards drawn costs {U}" {
+  battlefield A: "Goreclaw, Terror of Qal Sisma", 6 "Island"
+  hand A: "Duelist of the Mind", "Concentrate", "Opt"
+  turn 1 A: cast "Concentrate"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Duelist of the Mind"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Duelist of the Mind"
+}
+
+# Maro ({2}{G}{G}) counts the cards in its owner's hand, which it has left
+# by the time its cost is worked out.
+scenario "Goreclaw: Maro cast from a hand of five is a 4/4 spell and costs {G}{G}" {
+  battlefield A: "Goreclaw, Terror of Qal Sisma", 2 "Forest"
+  hand A: "Maro", 4 "Island"
+  turn 1 A: cast "Maro"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Maro"
+  assert power "Maro" 4
+}
+
+scenario "Goreclaw: Maro cast from a hand of four is a 3/3 spell at full cost" {
+  battlefield A: "Goreclaw, Terror of Qal Sisma", 3 "Forest"
+  hand A: "Maro", 3 "Island"
+  illegal turn 1 A: cast "Maro"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Maro"
+}
+
+# A permission: "Once each turn, you may cast a creature spell with power 2
+# or less from the top of your library."
+scenario "Assemble the Players: Duelist of the Mind on top after two cards drawn" {
+  battlefield A: "Assemble the Players", 5 "Island"
+  hand A: "Divination"
+  library A: 2 "Island", "Duelist of the Mind", 5 "Island"
+  turn 1 A: cast "Divination"
+  turn 1 A: wait
+  turn 1 A: cast "Duelist of the Mind"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Duelist of the Mind"
+}
+
+scenario "Assemble the Players: not Duelist of the Mind after three cards drawn" {
+  battlefield A: "Assemble the Players", 6 "Island"
+  hand A: "Concentrate"
+  library A: 3 "Island", "Duelist of the Mind", 5 "Island"
+  turn 1 A: cast "Concentrate"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Duelist of the Mind"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Duelist of the Mind"
+}
+
+# "During your turn, you may cast creature spells with power or toughness 1
+# or less from your graveyard": Tarmogoyf (*/1+*).
+scenario "Leonardo: Tarmogoyf alone in the graveyard is a 1/2" {
+  battlefield A: "Leonardo, Sewer Samurai", 2 "Forest"
+  graveyard A: "Tarmogoyf"
+  turn 1 A: cast "Tarmogoyf" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Tarmogoyf" finality 1
+}
+
+scenario "Leonardo: Tarmogoyf beside an instant is a 2/3" {
+  battlefield A: "Leonardo, Sewer Samurai", 2 "Forest"
+  graveyard A: "Tarmogoyf", "Opt"
+  illegal turn 1 A: cast "Tarmogoyf" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tarmogoyf"
+}
+
+# A trigger: "Whenever you cast a creature spell with power 5 or greater,
+# put a +1/+1 counter on Gwenna and untap it."
+scenario "Gwenna: Maro is a 5/5 spell with five cards left in hand, not with four" {
+  battlefield A: "Gwenna, Eyes of Gaea", 8 "Forest"
+  hand A: 2 "Maro", 4 "Island"
+  turn 1 A: cast "Maro"
+  turn 1 A: wait
+  turn 1 A: cast "Maro"
+  run_to turn 1 postcombat_main
+  assert counters "Gwenna, Eyes of Gaea" +1/+1 1
+}

@@ -1152,13 +1152,7 @@ impl GameState {
         // loyalty.
         if to == Zone::Battlefield
             && old.zone == Zone::Stack
-            && let Some(e) = except
-            && self
-                .pool
-                .get(e)
-                .copy_except
-                .as_ref()
-                .is_some_and(|x| x.loyalty_x)
+            && self.any_except(except, |x| x.loyalty_x)
             && let Some((_, n)) = counters
                 .iter_mut()
                 .find(|(k, _)| *k == CounterKind::Loyalty)
@@ -1167,13 +1161,9 @@ impl GameState {
         }
         // "except ... its starting loyalty is 1" (Jace, Mirror Mage).
         if to == Zone::Battlefield
-            && let Some(e) = except
             && let Some(l) = self
-                .pool
-                .get(e)
-                .copy_except
-                .as_ref()
-                .and_then(|x| x.loyalty)
+                .excepts(except)
+                .find_map(|e| self.pool.get(e).copy_except.as_ref()?.loyalty)
             && let Some((_, n)) = counters
                 .iter_mut()
                 .find(|(k, _)| *k == CounterKind::Loyalty)
@@ -2611,10 +2601,11 @@ impl GameState {
         except: Option<CardRef>,
         tapped: bool,
     ) -> ObjId {
-        let (def, x, sized) = {
+        let (def, was, sized) = {
             let o = &self.objects[of];
-            (o.def, except.or(o.except), o.sized)
+            (o.def, o.except, o.sized)
         };
+        let x = self.except_over(except, was);
         let new = self.create_token_copy_of(def, x, sized, controller, tapped);
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values.
@@ -2917,10 +2908,11 @@ impl GameState {
     /// (CR 707.9b). Counters, damage, and attachments stay; the board
     /// counts follow the new definition.
     pub(super) fn become_copy(&mut self, id: ObjId, of: ObjId, except: Option<CardRef>) {
-        let (def, x, sized) = {
+        let (def, was, sized) = {
             let o = &self.objects[of];
-            (o.def, except.or(o.except), o.sized)
+            (o.def, o.except, o.sized)
         };
+        let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(self.objects[id].def));
         self.set_copy_def(id, def, x, sized);
         if !self.merged.is_empty() {
