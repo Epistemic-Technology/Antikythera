@@ -1,0 +1,14 @@
+# A copy that kept its own name (CR 707.9b) is offered by that name.
+
+scenario "Clone: a Chameleon that is a copy is offered by its own name" {
+  battlefield A: 8 "Island", "Grizzly Bears"
+  hand A: "Chameleon, Master of Disguise", "Clone"
+  turn 1 A: cast "Chameleon, Master of Disguise"
+  turn 1 A: copy "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Chameleon, Master of Disguise"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 2 "Chameleon, Master of Disguise"
+}

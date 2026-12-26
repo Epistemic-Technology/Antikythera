@@ -52,7 +52,8 @@ impl GameState {
                 .filter(|l| l.object.zone == Zone::Battlefield)
             && until == CopyUntil::Permanent
         {
-            let (def, ex, sized) = (l.object.def, x.or(l.object.except), l.object.sized);
+            let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
+            let ex = self.except_over(x, was);
             for id in copiers {
                 let def = self.undesignated_def(def, Some(self.objects[id].def));
                 self.set_copy_def(id, def, ex, sized);
@@ -131,7 +132,8 @@ impl GameState {
                 (Some(of_obj), _) => self.become_copy(id, of_obj, x),
                 (None, Some((d, ex, sz))) => {
                     let d = self.undesignated_def(d, Some(def));
-                    self.set_copy_def(id, d, x.or(ex), sz);
+                    let ex = self.except_over(x, ex);
+                    self.set_copy_def(id, d, ex, sz);
                     self.emit(Event::BecameCopy { obj: id, of: d });
                 }
                 (None, None) => continue,

@@ -78,3 +78,28 @@ scenario "Inquisitive Glimmer: enchantment spells cost {1} less" {
   run_to turn 1 postcombat_main
   assert battlefield A contains "Derelict Attic"
 }
+
+# "Lock or unlock a door": each option says which it does.
+scenario "Marina Vendrell: the option that locks a door says so" {
+  battlefield A: "Marina Vendrell", "Derelict Attic"
+  turn 1 A: activate "Marina Vendrell" targeting "Derelict Attic"
+  turn 1 A: choose "lock Derelict Attic"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Derelict Attic"
+}
+
+scenario "Marina Vendrell: the option that unlocks a door" {
+  battlefield A: "Marina Vendrell", "Derelict Attic"
+  turn 1 A: activate "Marina Vendrell" targeting "Derelict Attic"
+  turn 1 A: choose "unlock Widow's Walk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Derelict Attic // Widow's Walk"
+}
+
+scenario "Keys to the House: the option that locks a door says so" {
+  battlefield A: "Keys to the House", 3 "Plains", "Widow's Walk"
+  turn 1 A: activate "Keys to the House" ability 2 targeting "Widow's Walk"
+  turn 1 A: choose "lock Widow's Walk"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Widow's Walk"
+}

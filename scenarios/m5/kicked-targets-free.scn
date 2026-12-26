@@ -1,0 +1,74 @@
+# "If this spell was kicked, instead ... target ...": the kicker is chosen
+# before targets (CR 601.2b-c), so a spell with only its kicked targets is
+# castable if the kicker can be paid on top of what it costs the way it is
+# cast. A spell cast without paying its mana cost costs the kicker alone
+# (CR 118.9d). Bloodchief's Thirst ({B}, kicker {2}{B}); Hill Giant has mana
+# value 4.
+
+# Brazen Bluff's ruling: "You can, however, pay additional costs, such as
+# kicker costs."
+scenario "Brazen Bluff: a free Bloodchief's Thirst that must be kicked" {
+  battlefield A: 2 "Mountain", 3 "Swamp"
+  battlefield B: 3 "Island", "Hill Giant"
+  hand A: "Brazen Bluff", "Bloodchief's Thirst"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  turn 2 A: cast "Brazen Bluff" targeting "Divination" in response to "Divination"
+  turn 2 B: decline "Brazen Bluff"
+  answer A: yes
+  target A: "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Omniscience: a free Bloodchief's Thirst that must be kicked" {
+  battlefield A: 3 "Swamp", "Omniscience"
+  battlefield B: "Hill Giant"
+  hand A: "Bloodchief's Thirst"
+  turn 1 A: cast "Bloodchief's Thirst" free kicked targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Omniscience: two Swamps don't pay the kicker" {
+  battlefield A: 2 "Swamp", "Omniscience"
+  battlefield B: "Hill Giant"
+  hand A: "Bloodchief's Thirst"
+  illegal turn 1 A: cast "Bloodchief's Thirst" free kicked targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Bloodchief's Thirst"
+}
+
+# Expel the Unworthy ({1}{W}, kicker {2}{W}): mana value 3 or less unkicked.
+scenario "Omniscience: a free Expel the Unworthy that must be kicked" {
+  battlefield A: 3 "Plains", "Omniscience"
+  battlefield B: "Hill Giant"
+  hand A: "Expel the Unworthy"
+  turn 1 A: cast "Expel the Unworthy" free kicked targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert life B 24
+}
+
+# Bolas's Citadel: 1 life in place of {B}.
+scenario "Bolas's Citadel: Bloodchief's Thirst for life and its kicker" {
+  battlefield A: 3 "Swamp", "Bolas's Citadel"
+  battlefield B: "Hill Giant"
+  library A: "Bloodchief's Thirst", 5 "Island"
+  turn 1 A: cast "Bloodchief's Thirst" kicked targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert life A 19
+}
+
+# Vine Gecko: "The first kicked spell you cast each turn costs {1} less to
+# cast": {B} and {2}{B} less {1}.
+scenario "Vine Gecko: a Bloodchief's Thirst that must be kicked, for three mana" {
+  battlefield A: 3 "Swamp", "Vine Gecko"
+  battlefield B: "Hill Giant"
+  hand A: "Bloodchief's Thirst"
+  turn 1 A: cast "Bloodchief's Thirst" kicked targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}

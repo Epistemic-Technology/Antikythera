@@ -240,6 +240,9 @@ struct Runner {
     pending_discard: Option<String>,
     /// Whether the spell being cast is scripted `kicked`.
     pending_kicked: bool,
+    /// The `cast` lines taken since the last priority decision, and
+    /// whether for a spell an effect casts (`check_modifiers`).
+    cast_lines: Vec<(usize, bool)>,
     /// `paying_life N` on the cast being made (CR 601.2b).
     pending_life: Option<u32>,
     /// While `pending_life` waits to be asked for: who pays it, and their
@@ -469,6 +472,7 @@ impl Runner {
             pending_sacrifice: None,
             pending_discard: None,
             pending_kicked: false,
+            cast_lines: Vec::new(),
             pending_life: None,
             life_before: None,
             pending_conspired: false,
@@ -1796,10 +1800,17 @@ impl Runner {
 
     #[allow(clippy::too_many_lines)] // one arm per decision kind
     fn decide(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        self.take_chosen_line(d, pos);
         if let DecisionKind::ChooseTarget { index, .. } = d.kind {
             self.check_target_asked(Some(index))?;
         }
         if let Some(c) = self.queued_choice(d)? {
+            // `answer A: yes` to the kicker the line scripts too.
+            if matches!(d.kind, DecisionKind::Kicker { .. })
+                && d.options.get(c as usize) == Some(&Choice::Accept)
+            {
+                self.pending_kicked = false;
+            }
             return Ok(c);
         }
         // A scry's order is asked straight after its cards.
@@ -1998,8 +2009,8 @@ impl Runner {
     }
 
     /// Whether to kick the spell being cast: yes if scripted `kicked`
-    /// (set by the cast line, or by `cast_from_exile` for a spell an
-    /// effect casts), otherwise no.
+    /// (set by the cast line, or by `take_costs` for a spell an effect
+    /// casts), otherwise no.
     fn choose_kicker(&mut self, d: &Decision) -> ChoiceId {
         let kicked = std::mem::take(&mut self.pending_kicked);
         let want = if kicked {
@@ -2114,6 +2125,60 @@ impl Runner {
                 paid.max(0)
             ),
         )
+    }
+
+    /// The `cast` line of a spell an effect casts: a modifier that nothing
+    /// asked for by the next priority decision was not applied (a kicker
+    /// that couldn't be paid, a mode asked before the line was reached), so
+    /// the line fails rather than the spell being cast without it. (On a
+    /// spell cast at priority, `kicked` is also how a scenario checks that
+    /// an optional cost can't be paid.)
+    fn check_modifiers(&mut self) -> Res<()> {
+        for (i, by_effect) in std::mem::take(&mut self.cast_lines) {
+            if !by_effect {
+                continue;
+            }
+            let a = &self.actions[i];
+            let Action::Cast {
+                name,
+                kicked,
+                mode,
+                x,
+                kicks,
+                other_cost,
+                conspired,
+                splice,
+                life,
+                ..
+            } = &a.action
+            else {
+                continue;
+            };
+            let left = [
+                // (`gift` sets it too, asked as `conspired` is.)
+                ("kicked", *kicked && !*conspired && self.pending_kicked),
+                ("mode", mode.is_some() && self.pending_mode.is_some()),
+                ("x", x.is_some() && self.pending_x.is_some()),
+                (
+                    "multikicked",
+                    kicks.is_some() && self.pending_kicks.is_some(),
+                ),
+                ("other_cost", *other_cost && self.pending_other_cost),
+                (
+                    "conspired`, `teamwork` or `gift",
+                    *conspired && self.pending_conspired,
+                ),
+                ("splicing", !splice.is_empty()),
+                ("paying_life", life.is_some()),
+            ];
+            if let Some((what, _)) = left.iter().find(|(_, l)| *l) {
+                return fail(
+                    a.line,
+                    format!("\"{name}\" was cast without `{what}`: it was never asked for"),
+                );
+            }
+        }
+        Ok(())
     }
 
     /// X for the spell being cast: the scripted `x N`, else 0.
@@ -2729,7 +2794,7 @@ impl Runner {
         let st = self.state();
         let fits = d.options.iter().enumerate().filter(|(_, c)| match c {
             Choice::CopyOf { obj, def } => {
-                st.pool.get(*def).name == r.name
+                (st.pool.get(*def).name == r.name || st.name_of(*obj) == r.name)
                     && r.player
                         .is_none_or(|p| st.obj(*obj).is_some_and(|o| o.controller == p))
             }
@@ -3119,6 +3184,8 @@ impl Runner {
     #[allow(clippy::too_many_lines)] // one block per outcome of a scripted action
     fn priority_action(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
         self.check_life_paid()?;
+        self.check_modifiers()?;
+        self.check_target_asked(None)?;
         self.pending_targets = None;
         // CR 723.5: a controlled player's cards are cast by the player
         // controlling them, whose line this is.
@@ -3833,6 +3900,9 @@ impl Runner {
                 }
                 (false, Some(idx)) => {
                     self.fired[i] = true;
+                    if matches!(a.action, Action::Cast { .. }) {
+                        self.cast_lines.push((i, false));
+                    }
                     if let Some(targets) = targets {
                         // A disturbed spell is its back face (CR 712.8c).
                         let back;
@@ -4461,21 +4531,7 @@ impl Runner {
         );
         if let Some(&i) = idxs.first() {
             self.fired[i] = true;
-            // `kicked`: taken when the kicker is asked as it is cast.
-            if matches!(&self.actions[i].action, Action::Cast { kicked: true, .. }) {
-                self.pending_kicked = true;
-            }
             self.take_costs(i);
-            // `cast "Avacyn's Judgment" x 3 targeting ... dividing 2, 1`:
-            // the X and division of a card a madness trigger casts.
-            if let Action::Cast { x, divide, .. } = &self.actions[i].action {
-                if x.is_some() {
-                    self.pending_x = *x;
-                }
-                if !divide.is_empty() {
-                    self.pending_division.clone_from(divide);
-                }
-            }
             if let Action::Cast { targets, .. } = &self.actions[i].action
                 && !targets.is_empty()
             {
@@ -4502,25 +4558,112 @@ impl Runner {
             |a| matches!(a, Action::Cast { name: n, .. } if *n == name),
         );
         if let Some(&i) = idxs.first() {
-            self.fired[i] = true;
-            self.take_costs(i);
-            if let Action::Cast { targets, .. } = &self.actions[i].action
-                && !targets.is_empty()
-            {
-                // (Its first is being asked for.)
-                self.targets_asked = Some((self.actions[i].line, 1));
-                self.pending_targets = Some(targets.clone());
-            }
+            // (Its first target is being asked for.)
+            self.take_chosen(i, 1);
         }
     }
 
-    /// `sacrificing "X"` and `discarding "X"` of the `cast` line `i`, for a
-    /// spell an effect casts: its additional costs (CR 601.2h).
+    /// The `cast` line of a spell an effect had its player pick, whose
+    /// mode, X or kicker is asked now, before any target (CR 601.2b): the
+    /// next line naming the spell, if it scripts that.
+    fn take_chosen_line(&mut self, d: &Decision, pos: Position) {
+        let (DecisionKind::ChooseMode { spell }
+        | DecisionKind::ChooseX { spell }
+        | DecisionKind::Kicker { spell }
+        | DecisionKind::Buyback { spell }
+        | DecisionKind::Offspring { spell }
+        | DecisionKind::OptionalCost { spell }
+        | DecisionKind::Multikicker { spell }
+        | DecisionKind::Gift { spell }
+        | DecisionKind::Teamwork { spell }) = d.kind
+        else {
+            return;
+        };
+        if !self
+            .state()
+            .objects
+            .get(spell)
+            .is_some_and(|o| o.kind == ObjKind::Card && o.zone == Zone::Stack)
+        {
+            return;
+        }
+        let name = self.state().name_of(spell).to_string();
+        let named = |a: &Action| matches!(a, Action::Cast { name: n, .. } if *n == name);
+        if self
+            .cast_lines
+            .iter()
+            .any(|(i, _)| named(&self.actions[*i].action))
+        {
+            return;
+        }
+        let Some(&i) = self.matching(d.player, pos, true, named).first() else {
+            return;
+        };
+        let Action::Cast {
+            mode,
+            x,
+            kicks,
+            kicked,
+            conspired,
+            ..
+        } = &self.actions[i].action
+        else {
+            return;
+        };
+        if match d.kind {
+            DecisionKind::ChooseMode { .. } => mode.is_some(),
+            DecisionKind::ChooseX { .. } => x.is_some(),
+            DecisionKind::Kicker { .. }
+            | DecisionKind::Buyback { .. }
+            | DecisionKind::Offspring { .. }
+            | DecisionKind::OptionalCost { .. } => *kicked,
+            DecisionKind::Gift { .. } | DecisionKind::Teamwork { .. } => *conspired,
+            _ => kicks.is_some() || x.is_some(),
+        } {
+            self.take_chosen(i, 0);
+        }
+    }
+
+    /// The `cast` line `i` is that of the spell an effect is casting, which
+    /// has asked for `asked` of its targets.
+    fn take_chosen(&mut self, i: usize, asked: usize) {
+        self.fired[i] = true;
+        self.take_costs(i);
+        if let Action::Cast { targets, .. } = &self.actions[i].action
+            && !targets.is_empty()
+        {
+            self.targets_asked = Some((self.actions[i].line, asked));
+            self.pending_targets = Some(targets.clone());
+        }
+    }
+
+    /// What the `cast` line `i` scripts besides its targets, for a spell an
+    /// effect casts: its choices and additional costs (CR 601.2b, h), each
+    /// taken as it is asked for (`check_modifiers`).
     fn take_costs(&mut self, i: usize) {
+        self.cast_lines.push((i, true));
         if let Action::Cast {
-            sacrifice, discard, ..
+            sacrifice,
+            discard,
+            kicked,
+            mode,
+            x,
+            kicks,
+            other_cost,
+            conspired,
+            divide,
+            ..
         } = &self.actions[i].action
         {
+            self.pending_kicked |= *kicked;
+            self.pending_other_cost |= *other_cost;
+            self.pending_conspired |= *conspired;
+            self.pending_mode = mode.or(self.pending_mode);
+            self.pending_x = x.or(self.pending_x);
+            self.pending_kicks = kicks.or(self.pending_kicks);
+            if !divide.is_empty() {
+                self.pending_division.clone_from(divide);
+            }
             if sacrifice.is_some() {
                 self.pending_sacrifice.clone_from(sacrifice);
             }
@@ -6476,7 +6619,11 @@ impl Runner {
                 let who = st
                     .obj(*obj)
                     .map_or(String::new(), |o| format!("{} ", player_name(o.controller)));
-                format!("copy {who}\"{}\"", st.pool.get(*def).name)
+                let name = match st.obj(*obj) {
+                    Some(_) => st.name_of(*obj),
+                    None => st.pool.get(*def).name.as_str(),
+                };
+                format!("copy {who}\"{name}\"")
             }
             Choice::NoCopy => "copy nothing".into(),
         }
