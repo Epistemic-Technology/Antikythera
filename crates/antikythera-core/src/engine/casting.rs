@@ -3322,18 +3322,6 @@ impl GameState {
         {
             return Vec::new();
         }
-        // "Then return a creature card with lesser mana value than the
-        // creature that died from your graveyard to your hand." (Death's
-        // Oasis): compared with the triggering object as it last existed
-        // (read before `with_same_of` fills the filter in).
-        let lesser_mv = matches!(
-            filter.same,
-            Some(crate::card::Same {
-                of: crate::card::SameOf::Triggering,
-                what: crate::card::SameWhat::LesserManaValue,
-            })
-        )
-        .then(|| ctx.trigger_obj.and_then(|t| self.mana_value_or_lki(t)));
         // "Choose a creature type. Return up to two creature cards of that
         // type from your graveyard to the battlefield." (Haunting Voyage):
         // the type the resolution chose.
@@ -3351,11 +3339,16 @@ impl GameState {
                         | crate::card::SameOf::TriggeringOther
                 ) || (s.of == crate::card::SameOf::Triggering
                     // "attached to a creature that shares a creature type
-                    // with that creature" (Reins of the Vinesteed): the
-                    // triggering object, as it last existed (CR 608.2h).
+                    // with that creature" (Reins of the Vinesteed), "a
+                    // creature card with lesser mana value than the creature
+                    // that died" (Death's Oasis): the triggering object, as
+                    // it last existed (CR 608.2h), not the source.
                     && matches!(
                         s.what,
-                        crate::card::SameWhat::Color
+                        crate::card::SameWhat::LesserManaValue
+                            | crate::card::SameWhat::GreaterManaValue
+                            | crate::card::SameWhat::ManaValueAtMost
+                            | crate::card::SameWhat::Color
                             | crate::card::SameWhat::SharesType
                             | crate::card::SameWhat::SharesPermanentType
                             | crate::card::SameWhat::SharesCreatureType
@@ -3422,7 +3415,6 @@ impl GameState {
             filter.matches(id, p, &c, Some(ctx.source), Some(p))
                 && self.status_ok(filter, id)
                 && !moved_here(id)
-                && lesser_mv.is_none_or(|mv| mv.is_some_and(|mv| self.mana_value(o) < mv))
         };
         // "return an enchantment to its owner's hand": with no controller
         // named, any permanent (Drake Familiar); a sacrifice or tap is of
