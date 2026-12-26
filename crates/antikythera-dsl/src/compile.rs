@@ -7778,8 +7778,24 @@ impl Compiler<'_> {
                 }
             }
             Effect::Airbend { what } => {
-                for w in what {
-                    out.push(CoreEffect::Airbend { what: r(*w) });
+                // "Airbend up to two target creatures" is one instruction
+                // to airbend (CR 701.65b).
+                let what: Vec<CoreRecipient> = what.iter().map(|w| r(*w)).collect();
+                let first = match what.first() {
+                    Some(CoreRecipient::Target(n)) => u8::try_from(*n).ok(),
+                    _ => None,
+                };
+                let run = what
+                    .iter()
+                    .enumerate()
+                    .all(|(i, w)| *w == CoreRecipient::Target(usize::from(first.unwrap_or(0)) + i));
+                if let Some(first) = first.filter(|_| run && what.len() > 1) {
+                    let n = u8::try_from(what.len()).unwrap_or(u8::MAX);
+                    out.push(CoreEffect::Airbend {
+                        what: CoreRecipient::Targets(first, n),
+                    });
+                } else {
+                    out.extend(what.into_iter().map(|what| CoreEffect::Airbend { what }));
                 }
             }
             Effect::ExileUntilHost { what, host } => out.push(CoreEffect::ExileUntilHost {

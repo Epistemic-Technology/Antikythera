@@ -8472,6 +8472,12 @@ impl GameState {
             // "Colorless spells you cast with mana value 7 or greater cost
             // {1} less": likewise.
             || ability.is_none() && self.mana_value_lowers_cost(spell)
+            // "waterbend {X}" under Trinisphere: artifacts and creatures
+            // pay for X, not for what is added to a total below three.
+            || ability.is_none()
+                && self.pool.cost_floors
+                && add.waterbend
+                && add.mana.has_x()
             // "This spell costs {3} less to cast if it targets ..." of a
             // spell with a target of mana value X (Lullmage's Domination):
             // only some X have a target that brings the reduction.

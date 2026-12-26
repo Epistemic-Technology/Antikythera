@@ -244,7 +244,9 @@ impl GameState {
         // token or a copy of a spell ceases to exist (CR 111.7,
         // 707.10a).
         let mut bent = false;
-        for t in self.recipients(ctx, what) {
+        let ts = self.recipients(ctx, what);
+        let together = self.begin_together(ts.len());
+        for t in ts {
             let Target::Object(id) = t else { continue };
             let Some(o) = self.objects.get(id) else {
                 continue;
@@ -257,15 +259,23 @@ impl GameState {
             let new = self.move_object(id, Zone::Exile, true);
             ctx.created = Some(new);
             bent = true;
-            if card
-                && let Some(n) = self.objects.get_mut(new)
-                && n.zone == Zone::Exile
-            {
-                n.alt = AltCast::Airbent;
-                let owner = n.owner;
-                self.player_mut(owner).adventures_in_exile += 1;
+            if !card {
+                continue;
+            }
+            // CR 730.3c: each card of a merged permanent was exiled.
+            let mut cards = self.merged_siblings(&[], new);
+            cards.insert(0, new);
+            for c in cards {
+                if let Some(n) = self.objects.get_mut(c)
+                    && n.zone == Zone::Exile
+                {
+                    n.alt = AltCast::Airbent;
+                    let owner = n.owner;
+                    self.player_mut(owner).adventures_in_exile += 1;
+                }
             }
         }
+        self.end_together(together);
         // CR 701.65b: one or more objects exiled to airbend.
         if bent {
             self.note_bend(ctx.controller, crate::card::KeywordAction::Airbend);
