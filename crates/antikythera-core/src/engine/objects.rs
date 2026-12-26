@@ -2670,7 +2670,11 @@ impl GameState {
             }
         }
         let id = self.new_object(def, controller, Zone::Command);
-        if unhosted {
+        // An instant or sorcery can't enter the battlefield (CR 304.4,
+        // 307.4): no token copy of one is created (Mimic Vat's ruling, of a
+        // manifested instant it exiled).
+        let d = self.pool.get(def);
+        if unhosted || d.is_instant() || d.is_sorcery() {
             self.remove_from_game(id);
             return id;
         }
