@@ -2301,7 +2301,7 @@ impl GameState {
                 continue;
             }
             e.playable.push(crate::state::PlayableExile {
-                one_of: false,
+                one_of: None,
                 two: false,
                 card,
                 player,

@@ -320,7 +320,7 @@ impl GameState {
                         spend: SpendAs::AnyColor,
                         ..CastRider::default()
                     };
-                    self.may_cast_until_end_of_turn(ctx, c, false, rider);
+                    self.may_cast_until_end_of_turn(ctx, c, None, rider);
                 }
             }
             P::PoolSpell => {
@@ -383,8 +383,9 @@ impl GameState {
                         .collect()
                 });
                 cards.retain(|c| self.is_in(*c, Zone::Graveyard) || self.is_in(*c, Zone::Exile));
+                let group = cards.first().copied();
                 for c in cards {
-                    self.may_cast_until_end_of_turn(ctx, c, true, CastRider::default());
+                    self.may_cast_until_end_of_turn(ctx, c, group, CastRider::default());
                 }
             }
             P::BaseSpellsYouOwn => {
@@ -582,12 +583,12 @@ impl GameState {
     }
 
     /// The controller may cast `card`, in exile or a graveyard, until end
-    /// of turn; with `one_of`, one of those so permitted by this source.
+    /// of turn; with `one_of`, one of the cards of that group.
     fn may_cast_until_end_of_turn(
         &mut self,
         ctx: &EffectCtx,
         card: ObjId,
-        one_of: bool,
+        one_of: Option<ObjId>,
         rider: CastRider,
     ) {
         let own_ends = if self.active_player == ctx.controller {

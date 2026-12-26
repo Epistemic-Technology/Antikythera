@@ -491,9 +491,10 @@ pub struct PlayableExile {
     /// "..., and mana of any type can be spent to cast that spell".
     pub rider: crate::card::CastRider,
     /// "you may play one of those cards" (Flameskull): playing one of the
-    /// cards with this mark, the same source and player ends the others'
-    /// permissions (as `ONE_OF`, with any duration).
-    pub one_of: bool,
+    /// cards of this group ends the others' permissions (as `ONE_OF`, with
+    /// any duration). Each time the effect happens gives a permission of
+    /// its own, named by the first card it covers.
+    pub one_of: Option<ObjId>,
     /// With `one_of`, "you may play up to two of those cards" (March of
     /// Reckless Joy): the first play leaves the others one more
     /// (`one_of` alone).

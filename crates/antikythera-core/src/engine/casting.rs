@@ -511,12 +511,23 @@ impl GameState {
                         continue;
                     }
                 }
+                // A graveyard card with a way of its own from there: `Cast`
+                // is that way (flashback), the permission's cast a choice
+                // beside it (CR 601.2b).
+                let cast = if o.zone == Zone::Graveyard
+                    && !self.grave_way_open(pe.card, def)
+                    && !self.granted_graveyard_cast.contains(&pe.card)
+                {
+                    Choice::CastPermitted(pe.card)
+                } else {
+                    Choice::Cast(pe.card)
+                };
                 if self.castable(p, def, pe.card, sorcery_timing, &sources, &changers)
                     && !pe.adventure
                     && pe.allows_face(None)
-                    && !options.contains(&Choice::Cast(pe.card))
+                    && !options.contains(&cast)
                 {
-                    options.push(Choice::Cast(pe.card));
+                    options.push(cast);
                 }
                 // CR 118.9: for an alternative cost a permanent gives it
                 // ("Once each turn, you may pay {0} rather than pay the
@@ -11693,7 +11704,7 @@ impl GameState {
             if self.objects[new].zone == Zone::Exile {
                 let e = self.exile_casts.get_or_insert_with(Box::default);
                 e.playable.push(crate::state::PlayableExile {
-                    one_of: false,
+                    one_of: None,
                     two: false,
                     card: new,
                     player: controller,

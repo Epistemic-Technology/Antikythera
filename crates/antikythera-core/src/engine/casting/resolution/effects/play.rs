@@ -538,6 +538,8 @@ impl GameState {
                 .into_iter()
                 .collect(),
         };
+        // Each resolution's cards are a permission of their own.
+        let group = cards.first().copied().filter(|_| *one);
         for id in cards {
             // "You may cast red spells from among them": only
             // those (CR 601.3), each way judged as the spell it
@@ -578,7 +580,7 @@ impl GameState {
             let e = self.exile_casts.get_or_insert_with(Box::default);
             e.riders |= !rider.is_none();
             e.playable.push(crate::state::PlayableExile {
-                one_of: *one,
+                one_of: group,
                 two: *two,
                 card: id,
                 player: p,
@@ -793,7 +795,7 @@ impl GameState {
                 .get_or_insert_with(Box::default)
                 .playable
                 .push(crate::state::PlayableExile {
-                    one_of: false,
+                    one_of: None,
                     two: false,
                     card,
                     player: ctx.controller,
@@ -831,7 +833,7 @@ impl GameState {
                     .get_or_insert_with(Box::default)
                     .playable
                     .push(crate::state::PlayableExile {
-                        one_of: false,
+                        one_of: None,
                         two: false,
                         card: new,
                         player: owner,
@@ -982,7 +984,7 @@ impl GameState {
             let e = self.exile_casts.get_or_insert_with(Box::default);
             e.riders |= !rider.is_none();
             e.playable.push(crate::state::PlayableExile {
-                one_of: false,
+                one_of: None,
                 two: false,
                 card: new,
                 player: p,
