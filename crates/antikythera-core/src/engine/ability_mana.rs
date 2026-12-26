@@ -1458,7 +1458,8 @@ impl GameState {
                 .activated_once
                 .iter()
                 .filter(|x| **x == (id, a))
-                .count();
+                .count()
+                .saturating_sub(self.lapsed_uses(id, a, false));
             let left = (each * self.ability_instances(id, a)).saturating_sub(n);
             if left == 0 {
                 return None;

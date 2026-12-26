@@ -3168,6 +3168,7 @@ impl GameState {
         let old = |o: ObjId, a: AbilityId| o != id || !copied.contains(&a);
         self.activated_once.retain(|x| old(x.0, x.1));
         self.activated_ever.retain(|x| old(x.0, x.1));
+        self.borrowed_uses.retain(|x| old(x.by, x.ability));
         self.limited_this_turn.retain(|x| old(x.0, x.1));
         self.resolved_this_turn.retain(|x| old(x.0, x.1));
         self.grave_types_used.retain(|x| old(x.0, x.1));

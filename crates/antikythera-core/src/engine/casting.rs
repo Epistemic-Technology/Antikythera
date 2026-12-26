@@ -7416,13 +7416,25 @@ impl GameState {
         let life = self.player(p).life;
         // CR 602.1: "Any player may activate this ability." on another
         // player's permanent.
-        let foreign: Vec<ObjId> = if self.foreign_activated_sources > 0 {
+        // One it has from another card is as much for them (CR 602.1b:
+        // Necrotic Ooze with Squallmonger's).
+        let gained = grants && self.pool.foreign_activated;
+        let foreign: Vec<ObjId> = if self.foreign_activated_sources > 0 || gained {
+            let gains = |id: ObjId| {
+                gained
+                    && self.characteristics(id).is_some_and(|c| {
+                        c.abilities.iter().any(|a| {
+                            matches!(self.pool.ability(*a),
+                                AbilityDef::Activated(ab) if ab.activators.is_some())
+                        })
+                    })
+            };
             self.battlefield
                 .iter()
                 .copied()
                 .filter(|id| {
                     let o = &self.objects[*id];
-                    o.controller != p && self.flags_of(o).has_foreign_activated()
+                    o.controller != p && (self.flags_of(o).has_foreign_activated() || gains(*id))
                 })
                 .collect()
         } else {
@@ -7926,7 +7938,8 @@ impl GameState {
         if matches!(self.pool.ability(ability), AbilityDef::Activated(a) if a.cost.waterbend) {
             self.note_bend(player, crate::card::KeywordAction::Waterbend);
         }
-        if let AbilityDef::Activated(a) = self.pool.ability(ability) {
+        let pool = std::sync::Arc::clone(&self.pool);
+        if let AbilityDef::Activated(a) = pool.ability(ability) {
             if a.is_loyalty() {
                 self.loyalty_activated.push(source);
             }
@@ -7935,9 +7948,11 @@ impl GameState {
                 || a.counted
                 || self.once_granted(source, ability)
             {
+                self.note_borrowed_use(source, ability, false);
                 self.activated_once.push((source, ability));
             }
             if a.once_ever || a.keyword.is_some_and(ActivatedKeyword::once_ever) {
+                self.note_borrowed_use(source, ability, true);
                 self.activated_ever.push((source, ability));
             }
         }

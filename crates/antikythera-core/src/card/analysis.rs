@@ -1973,6 +1973,7 @@ pool_caps! {
     stack_grants,
     powerup_again,
     exhaust_again,
+    foreign_activated,
 }
 
 impl CardPool {
@@ -2084,6 +2085,14 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::ExhaustAgain));
+        let foreign =
+            |a: &AbilityDef| matches!(a, AbilityDef::Activated(ab) if ab.activators.is_some());
+        let foreign_activated = def.abilities.iter().any(|a| {
+            foreign(a)
+                || matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| matches!(m,
+                    Modification::AddAbility(id)
+                        if self.abilities.get(id.0 as usize).is_some_and(foreign))))
+        });
         let spend_grants = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CostChange(cc)
                 if cc.grant.as_ref().is_some_and(|g| g.spend != SpendAs::Normal))
@@ -2163,6 +2172,7 @@ impl CardPool {
             stack_grants,
             powerup_again,
             exhaust_again,
+            foreign_activated,
         }
     }
 

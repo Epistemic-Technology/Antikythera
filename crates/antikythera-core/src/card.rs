@@ -19361,6 +19361,10 @@ pub struct CardPool {
     /// Whether some card lets exhaust abilities be activated again
     /// (`AbilityDef::ExhaustAgain`).
     pub exhaust_again: bool,
+    /// Whether some card has, or gives permanents, an activated ability
+    /// that players other than its controller may activate (CR 602.1b): a
+    /// permanent that has it from another is then offered to them too.
+    pub foreign_activated: bool,
     /// The triggered ability prowess stands for (CR 702.108a).
     prowess: AbilityId,
     /// Exalted, persist, and undying (CR 702.83a, 702.79a, 702.93a).
@@ -19511,6 +19515,7 @@ impl CardPool {
             stack_grants: false,
             powerup_again: false,
             exhaust_again: false,
+            foreign_activated: false,
             entered_counts: false,
             prowess: AbilityId(0),
             exalted: AbilityId(0),

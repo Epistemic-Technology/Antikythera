@@ -722,6 +722,7 @@ impl GameState {
             loyalty_activated: Vec::new(),
             replacing_draw: Vec::new(),
             activated_once: Vec::new(),
+            borrowed_uses: Vec::new(),
             grave_types_used: Vec::new(),
             top_counter_spells: Vec::new(),
             resolved_this_turn: Vec::new(),
@@ -6738,6 +6739,7 @@ impl GameState {
             }
             self.loyalty_activated.clear();
             self.activated_once.clear();
+            self.borrowed_uses.retain(|u| u.ever);
             self.grave_types_used.clear();
             self.limited_this_turn.clear();
             self.limited_granted_this_turn.clear();

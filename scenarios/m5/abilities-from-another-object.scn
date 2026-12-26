@@ -1,0 +1,81 @@
+# Activated abilities a permanent has from another object: who may activate them (CR 602.1b), and how often (CR 602.5c).
+
+# 602.1b: "Such text may state which players can activate that ability ... It functions at all times."
+scenario "602.1b Necrotic Ooze with Squallmonger's ability: any player may activate it" {
+  battlefield A: "Necrotic Ooze"
+  battlefield B: 2 "Island"
+  graveyard A: "Squallmonger"
+  start turn 1 A precombat_main
+  turn 1 B: activate A "Necrotic Ooze"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 19
+}
+
+scenario "602.1b Necrotic Ooze with Clergy of the Holy Nimbus's ability: only the opponent may activate it" {
+  battlefield A: "Necrotic Ooze", 2 "Plains"
+  battlefield B: "Plains"
+  graveyard B: "Clergy of the Holy Nimbus"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Necrotic Ooze"
+  turn 1 B: activate A "Necrotic Ooze"
+  run_to turn 1 begin_combat
+  assert tapped B "Plains"
+}
+
+# The permission asks whose permanent it is, not whose turn: a second borrower, with the printed Squallmonger also there.
+scenario "602.1b Experiment Kraj with Squallmonger's ability is open to the opponent too" {
+  battlefield A: "Experiment Kraj", "Squallmonger" with 1 +1/+1
+  battlefield B: 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 B: activate A "Experiment Kraj"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 19
+}
+
+# 602.5c: the object the ability came from counts: a Wolf card that left the graveyard and came back is another object (400.7).
+scenario "602.5c Necrotic Ooze may use the ability of a Wolf that left the graveyard and returned" {
+  battlefield A: "Necrotic Ooze", "Goblin Bombardment", 6 "Forest", "Swamp"
+  graveyard A: "Snarling Wolf"
+  hand A: "Raise Dead"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Necrotic Ooze"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Necrotic Ooze"
+  turn 1 A: cast "Raise Dead" targeting "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: cast "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Snarling Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 begin_combat
+  assert pt "Necrotic Ooze" 8 7
+}
+
+# The other way about: Marvin uses the only Wolf's ability, that Wolf leaves, another comes: its ability is new to him.
+scenario "602.5c Marvin may use a Wolf's ability after using that of a Wolf now gone" {
+  battlefield A: "Marvin, Murderous Mimic", "Snarling Wolf", "Goblin Bombardment", 5 "Forest"
+  hand A: "Snarling Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marvin, Murderous Mimic"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Snarling Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: activate "Marvin, Murderous Mimic"
+  run_to turn 1 begin_combat
+  assert pt "Marvin, Murderous Mimic" 6 6
+}
+
+# The Wolf used is the one that gives the ability: still there, it stays used.
+scenario "602.5c Marvin with the same Wolf may not use its ability twice" {
+  battlefield A: "Marvin, Murderous Mimic", "Snarling Wolf", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marvin, Murderous Mimic"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Marvin, Murderous Mimic"
+  run_to turn 2 precombat_main
+}

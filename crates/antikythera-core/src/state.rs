@@ -2301,6 +2301,11 @@ pub struct GameState {
     pub replacing_draw: Vec<(ObjId, crate::card::AbilityId)>,
     /// "Activate only once each turn" abilities used this turn.
     pub activated_once: Vec<(ObjId, crate::card::AbilityId)>,
+    /// Of the uses in `activated_once` (false) and `activated_ever` (true),
+    /// those of an ability had from another object ("has all activated
+    /// abilities of ..."), and which object: the restriction is only on
+    /// the ability as acquired from that one (CR 602.5c).
+    pub borrowed_uses: Vec<BorrowedUse>,
     /// "a land and ... a permanent spell of each permanent type from your
     /// graveyard" (`GraveRider::each_type`, Muldrotha): each permission's
     /// permanent types used this turn, as bits of `CardType` (CR 601.3).
@@ -14113,6 +14118,19 @@ impl GameState {
             .map(move |i| PlayerId(u8::try_from((first + i) % n).unwrap_or(0)))
             .filter(move |p| self.player(*p).lost.is_none())
     }
+}
+
+/// One use of an ability with limited uses that a permanent had from
+/// another object (`GameState::borrowed_uses`, CR 602.5c).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub struct BorrowedUse {
+    /// The permanent whose ability was activated.
+    pub by: ObjId,
+    pub ability: crate::card::AbilityId,
+    /// The object it had the ability from.
+    pub from: ObjId,
+    /// Recorded in `activated_ever`, not `activated_once`.
+    pub ever: bool,
 }
 
 /// The kinds of event (`replace::Proposed`) a replacement effect of `r`
