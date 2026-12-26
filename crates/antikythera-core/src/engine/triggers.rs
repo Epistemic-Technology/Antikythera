@@ -5895,14 +5895,23 @@ impl GameState {
                 // Not one put onto the battlefield attacking since: it was
                 // never declared (CR 508.4; Lightmine Field's rulings).
                 .filter(|a| self.attackers_this_turn.contains(&a.id))
-                .filter(|a| match a.attacking {
-                    Target::Player(q) if each => Some(q) == attacked,
-                    Target::Player(q) => match whose {
-                        Who::Any => true,
-                        Who::You => q == controller,
-                        Who::Opponents => q != controller,
-                    },
-                    Target::Object(_) => false,
+                // What it was declared as attacking, whatever it attacks
+                // now (CR 508.7a).
+                .filter(|a| {
+                    let declared = self
+                        .player_attackers_this_turn
+                        .get(self.combat_attacks_from..);
+                    let at = declared.into_iter().flatten().filter(|(id, _)| *id == a.id);
+                    at.into_iter().any(|(_, q)| {
+                        if each {
+                            return Some(*q) == attacked;
+                        }
+                        match whose {
+                            Who::Any => true,
+                            Who::You => *q == controller,
+                            Who::Opponents => *q != controller,
+                        }
+                    })
                 })
                 .map(|a| a.id),
         );
@@ -5964,8 +5973,13 @@ impl GameState {
                 match trigger {
                     // The filter says whose (see `trigger_matches`).
                     TriggerSpec::AttacksWithFilter { filter, player, .. } => {
+                        // As declared (CR 508.7a).
                         (!*player
-                            || matches!(a.attacking, Target::Player(q) if Some(q) == attacked))
+                            || attacked.is_some_and(|q| {
+                                self.player_attackers_this_turn
+                                    .get(self.combat_attacks_from..)
+                                    .is_some_and(|d| d.contains(&(a.id, q)))
+                            }))
                             && self.characteristics(a.id).is_some_and(|ch| {
                                 filter.matches(a.id, by, &ch, None, Some(controller))
                             })

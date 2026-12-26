@@ -1,0 +1,31 @@
+# CR 508.7a: a creature that comes to attack something else is still considered
+# to have attacked what was chosen as it was declared.
+
+# "Those creatures" are the ones that attacked you.
+scenario "508.7a Sabotage Strategist: turned to Jace in response, it still attacked you" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Sabotage Strategist", "Jace Beleren", 3 "Island"
+  hand B: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at player B
+  turn 1 declare_attackers B: cast "Portal Mage" in response to trigger "Sabotage Strategist"
+  target B: "Hill Giant"
+  target B: "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert pt "Hill Giant" 2 3
+}
+
+scenario "508.7a Sabotage Strategist: one turned onto you in response never attacked you" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Sabotage Strategist", "Jace Beleren", 3 "Island"
+  hand B: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at player B
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers B: cast "Portal Mage" in response to trigger "Sabotage Strategist"
+  target B: "Grizzly Bears"
+  target B: player B
+  run_to turn 1 declare_blockers
+  assert pt "Hill Giant" 2 3
+  assert pt "Grizzly Bears" 2 2
+}
