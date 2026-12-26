@@ -1,0 +1,13 @@
+# The Flagbearer rule is about casting and activating, not triggered
+# abilities (rulings).
+
+scenario "Coalition Honor Guard: a triggered ability is free" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Coalition Honor Guard", "Hill Giant"
+  hand A: "Flametongue Kavu"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flametongue Kavu"
+  turn 1 A: trigger "Flametongue Kavu" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}

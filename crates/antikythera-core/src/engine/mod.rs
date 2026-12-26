@@ -2661,7 +2661,17 @@ impl GameState {
                     }
                     // The Flagbearer rule: with none chosen yet, the last
                     // target that could be a Flagbearer must be one if able.
-                    let forced = self.flagbearer_rule(caster)
+                    // Only a spell being cast or an ability being activated:
+                    // a triggered ability's targets are free (the
+                    // Flagbearers' rulings).
+                    let triggered = self.objects[spell].ability.is_some_and(|a| {
+                        matches!(
+                            self.pool.ability(a.ability),
+                            crate::card::AbilityDef::Triggered(_)
+                        )
+                    });
+                    let forced = !triggered
+                        && self.flagbearer_rule(caster)
                         && self.force_flagbearer(
                             spell,
                             &specs,
