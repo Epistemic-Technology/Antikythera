@@ -1,0 +1,211 @@
+# Costs few cards ask for (`part <words>`): a counter from among
+# permanents or planeswalkers, life for each card in hand, a creature card
+# exiled and its mana cost paid.
+
+scenario "Ion Storm: a charge counter pays for 2 damage" {
+  battlefield A: "Ion Storm", 2 "Mountain", "Astral Cornucopia" with 2 charge
+  turn 1 A: activate "Ion Storm" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Astral Cornucopia" charge 1
+}
+
+scenario "Ion Storm: a +1/+1 counter pays too, the player choosing the permanent" {
+  battlefield A: "Ion Storm", 2 "Mountain", "Astral Cornucopia" with 1 charge, "Grizzly Bears" with 1 +1/+1
+  turn 1 A: activate "Ion Storm" targeting player B
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert pt "Grizzly Bears" 2 2
+  assert counters "Astral Cornucopia" charge 1
+}
+
+scenario "Ion Storm: an opponent's counters or another kind don't pay (CR 118.3)" {
+  battlefield A: "Ion Storm", 2 "Mountain", "Grizzly Bears" with 1 -1/-1
+  battlefield B: "Hill Giant" with 1 +1/+1
+  illegal turn 1 A: activate "Ion Storm" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# The two abilities belong to the creature; the aim counters are Hankyu's.
+scenario "Hankyu: tap for an aim counter, then remove them all for that much damage" {
+  battlefield A: "Prodigal Sorcerer", "Hankyu" on "Prodigal Sorcerer" with 2 aim
+  turn 1 A: activate "Prodigal Sorcerer" ability 2
+  turn 3 A: activate "Prodigal Sorcerer" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Hankyu" aim 3
+  assert tapped "Prodigal Sorcerer"
+  assert untapped "Hankyu"
+  run_to turn 3 postcombat_main
+  assert counters "Hankyu" aim 0
+  assert life B 17
+}
+
+scenario "Hankyu: with two of them, each ability removes its own Hankyu's counters" {
+  battlefield A: "Grizzly Bears", "Hankyu" on "Grizzly Bears" with 2 aim, "Hankyu" on "Grizzly Bears" with 1 aim
+  turn 1 A: activate "Grizzly Bears" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# "Equip—Pay 1 life for each card in your hand."
+scenario "Hand of Vecna: the first equip costs 1 life for each card in hand" {
+  battlefield A: "Hand of Vecna", "Grizzly Bears"
+  hand A: 3 "Island"
+  turn 1 A: activate "Hand of Vecna" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert life A 17
+  assert attached "Hand of Vecna" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 5 5
+}
+
+scenario "Hand of Vecna: the life can't be paid with less of it than cards" {
+  life A 2
+  battlefield A: "Hand of Vecna", "Grizzly Bears"
+  hand A: 3 "Island"
+  illegal turn 1 A: activate "Hand of Vecna" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 2
+}
+
+scenario "Hand of Vecna: equip {2}, and the bonus doesn't change with the hand" {
+  battlefield A: "Hand of Vecna", "Grizzly Bears", 3 "Mountain"
+  hand A: "Shock", "Island"
+  turn 1 A: activate "Hand of Vecna" ability 2 targeting "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Shock" targeting player B
+  run_to turn 1 end_combat
+  assert life A 20
+  assert life B 18
+  assert pt "Grizzly Bears" 4 4
+}
+
+# "You may remove a loyalty counter from a planeswalker you control rather
+# than pay Heart of Kiran's crew cost." (CR 118.9): still its crew ability,
+# not a loyalty ability (its rulings).
+scenario "Heart of Kiran: crewed by a loyalty counter, on the opponent's turn too" {
+  battlefield A: "Heart of Kiran", "Jace Beleren"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 begin_combat A: activate "Heart of Kiran" ability 2
+  run_to turn 2 declare_attackers
+  assert is "Heart of Kiran" creature
+  assert pt "Heart of Kiran" 4 4
+  assert has "Heart of Kiran" flying
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "Heart of Kiran: after a loyalty ability the same turn" {
+  battlefield A: "Heart of Kiran", "Jace Beleren"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 begin_combat A: activate "Heart of Kiran" ability 2
+  turn 1 A: attack "Heart of Kiran"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Jace Beleren" loyalty 4
+}
+
+scenario "Heart of Kiran: crew 3 needs power 3, and no planeswalker, no counter" {
+  battlefield A: "Heart of Kiran", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  illegal turn 1 A: activate "Heart of Kiran" ability 1
+  illegal turn 1 A: activate "Heart of Kiran" ability 2
+  run_to turn 1 postcombat_main
+  assert is not "Heart of Kiran" creature
+}
+
+scenario "Light Up the Night: X to a player, X plus 1 to a creature" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: 2 "Light Up the Night"
+  turn 1 A: cast "Light Up the Night" x 2 targeting player B
+  turn 1 A: cast "Light Up the Night" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Light Up the Night: X plus 1 to a planeswalker" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Jace Beleren"
+  hand A: "Light Up the Night"
+  turn 1 A: cast "Light Up the Night" x 2 targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+}
+
+# CR 702.34a: the flashback cost's X is the loyalty counters removed.
+scenario "Light Up the Night: flashback removes X loyalty counters from among planeswalkers" {
+  battlefield A: 4 "Mountain", "Jace Beleren", "Garruk Wildspeaker"
+  graveyard A: "Light Up the Night"
+  turn 1 A: cast "Light Up the Night" from graveyard x 4 targeting player B
+  turn 1 precombat_main A: choose "Jace Beleren"
+  turn 1 precombat_main A: choose "Garruk Wildspeaker"
+  turn 1 precombat_main A: choose "Garruk Wildspeaker"
+  turn 1 precombat_main A: choose "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Jace Beleren" loyalty 1
+  assert counters "Garruk Wildspeaker" loyalty 1
+  assert exile A contains "Light Up the Night"
+}
+
+scenario "Light Up the Night: cast with flashback, X can't be 0" {
+  battlefield A: 4 "Mountain", "Jace Beleren"
+  graveyard A: "Light Up the Night"
+  illegal turn 1 A: cast "Light Up the Night" from graveyard x 0 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Light Up the Night"
+}
+
+scenario "Light Up the Night: X can't be more than the loyalty counters there are" {
+  battlefield A: 4 "Mountain", "Jace Beleren"
+  graveyard A: "Light Up the Night"
+  illegal turn 1 A: cast "Light Up the Night" from graveyard x 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Light Up the Night"
+}
+
+scenario "Light Up the Night: no flashback without a planeswalker" {
+  battlefield A: 4 "Mountain"
+  graveyard A: "Light Up the Night"
+  turn 1 A: check cannot_cast "Light Up the Night"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Back from the Brink: the creature card's mana cost buys a token copy" {
+  battlefield A: "Back from the Brink", 4 "Swamp"
+  graveyard A: "Gravedigger", "Grizzly Bears", "Shock"
+  turn 1 A: activate "Back from the Brink"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gravedigger"
+  assert exile A contains "Gravedigger"
+  # Its "when this creature enters" triggers for the token.
+  assert hand A contains "Grizzly Bears"
+  assert tapped_count "Swamp" 4
+}
+
+scenario "Back from the Brink: a card whose mana cost can't be paid isn't offered" {
+  battlefield A: "Back from the Brink", 3 "Swamp"
+  graveyard A: "Gravedigger", "Grizzly Bears"
+  illegal turn 1 A: activate "Back from the Brink"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gravedigger"
+}
+
+scenario "Back from the Brink: X in the mana cost is 0, and no mana cost can't be paid (CR 118.6)" {
+  battlefield A: "Back from the Brink", 2 "Forest"
+  graveyard A: "Dryad Arbor", "Protean Hydra"
+  turn 1 A: activate "Back from the Brink"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Protean Hydra"
+  assert graveyard A contains "Dryad Arbor"
+}
+
+scenario "Back from the Brink: only as a sorcery" {
+  battlefield A: "Back from the Brink", 4 "Swamp"
+  graveyard A: "Gravedigger"
+  illegal turn 1 upkeep A: activate "Back from the Brink"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Gravedigger"
+}

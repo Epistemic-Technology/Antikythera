@@ -2156,6 +2156,18 @@ impl GameState {
         self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)
     }
 
+    /// Whether the permission `spell` is cast by makes its cost depend on
+    /// its targets: "If that spell doesn't target a creature you control,
+    /// it costs {8} more to cast this way." (Mavinda, Students' Advocate).
+    pub(in crate::engine) fn rider_by_targets(&self, spell: ObjId) -> bool {
+        self.exile_casts.as_ref().is_some_and(|e| {
+            e.riders
+                && e.rider_spells
+                    .iter()
+                    .any(|(s, r)| *s == spell && r.unless_own_creature > 0)
+        })
+    }
+
     /// Whether `spell` could be paid for with `t` as its next target, the
     /// specs in `later` still to be chosen: "if it targets ..." is any of
     /// its targets, so a cheaper cost still counts when a later spec has a
@@ -2169,7 +2181,7 @@ impl GameState {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
         let statics = self.pool.target_cost_changes && self.cost_change_sources > 0;
-        if def.target_cost.is_none() && !statics {
+        if def.target_cost.is_none() && !statics && !self.rider_by_targets(spell) {
             return true;
         }
         // Judged with the rest of the cost, so that what the target adds is
@@ -3581,7 +3593,12 @@ impl GameState {
             self.end_together(together);
         }
         if let Some((part, n)) = cost.part {
-            self.pay_cost_part(p, part, n, this);
+            // Hankyu's counters are on the granter the choice carried.
+            let on = match part {
+                crate::card::CostPart::AimCounters => sacrifice.unwrap_or(this),
+                _ => this,
+            };
+            self.pay_cost_part(p, part, n, on);
         }
         // CR 606.4: loyalty costs are counters put on or removed from the
         // planeswalker.
@@ -3801,6 +3818,17 @@ impl GameState {
                 self.move_object(id, Zone::Exile, true);
             }
         }
+        // "Discard X cards" as an activation cost (Gix, Yawgmoth Praetor):
+        // X is announced after the action is chosen, so no card came with
+        // it; the first is chosen here, the rest below.
+        let discard = if discard.is_none() && cost.discard_x && !cost.discard_random {
+            let cands = self.discard_candidates(p, cost.discard_filter.as_ref(), this);
+            self.choose_cost_picks(p, cands, cost.discard.min(1) as usize, None, false)
+                .first()
+                .copied()
+        } else {
+            discard
+        };
         if cost.discard_random {
             // CR 701.9b: the cards are chosen at random from the hand,
             // drawing on the game's random number generator.
@@ -3956,6 +3984,17 @@ impl GameState {
     /// Remember a permanent tapped to pay a cost, for "the tapped
     /// creature's power" as the ability resolves, or by a resolving
     /// "tap any number of ..." (`ThisWay::Tapped`).
+    pub(super) fn note_artifact_ability(&mut self, p: PlayerId, id: ObjId) {
+        let bit = 1u8 << p.index().min(7);
+        if self.artifact_ability_used & bit == 0
+            && self
+                .characteristics(id)
+                .is_some_and(|c| c.types.contains(crate::card::CardType::Artifact))
+        {
+            self.artifact_ability_used |= bit;
+        }
+    }
+
     pub(super) fn note_tapped_for_cost(&mut self, id: ObjId) {
         let Some(owner) = self.objects.get(id).map(|o| o.owner) else {
             return;
@@ -4898,6 +4937,7 @@ impl GameState {
                 continue;
             }
             self.tap(id);
+            self.note_artifact_ability(p, id);
             self.player_mut(p).mana_pool.add(mana);
             if self.granted_once_sources > 0 {
                 self.note_once_mana(id, mana);
@@ -4989,6 +5029,7 @@ impl GameState {
                 {
                     let before = self.player(p).mana_pool;
                     self.tap(perm);
+                    self.note_artifact_ability(p, perm);
                     // "You may activate each of those abilities only once
                     // each turn." (Locus of Enlightenment): this was it.
                     if once && self.once_granted(perm, a) {
@@ -5300,6 +5341,7 @@ impl GameState {
                 self.tapped_produced = produced;
                 self.fire_mana_triggers(act.id, restricted, None);
             }
+            self.note_artifact_ability(p, act.id);
             // CR 106.11a: "Whenever you tap this creature for mana".
             if act.tap && made && self.mana_trigger_sources > 0 {
                 self.emit(Event::TappedForMana { obj: act.id });

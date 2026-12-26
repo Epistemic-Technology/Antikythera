@@ -1,0 +1,9 @@
+card "Heart of Kiran" {
+  oracle_id e2ee410f-2467-4f1f-84a0-8a79faedc0b3
+  cost {2}
+  type Legendary Artifact — Vehicle
+  pt 4/4
+  keywords flying, vigilance
+  crew 3
+  crew by loyalty counter
+}

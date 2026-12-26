@@ -789,6 +789,7 @@ impl GameState {
             next_spell_free: Vec::new(),
             outside_plays: Vec::new(),
             next_uncounterable: 0,
+            artifact_ability_used: 0,
             spell_gains: Vec::new(),
             spell_counters: Vec::new(),
             spell_bloodthirst: Vec::new(),
@@ -2523,14 +2524,18 @@ impl GameState {
                     // (A target that costs life, `targeted_life`, too: none
                     // left is an undone cast, not a refill.)
                     let statics = self.pool.target_cost_changes && self.cost_change_sources > 0;
+                    let rider = !is_ability && self.rider_by_targets(spell);
                     let cost_checked = !is_ability
                         && (self.pool.get(def).target_cost.is_some()
+                            || rider
                             || self.pool.targeted_life
                             || statics);
                     let later = &specs[(next_target + 1).min(specs.len())..];
                     // (`target_payable` holds for every target of a spell
                     // without a target cost.)
-                    if cost_checked && (self.pool.get(def).target_cost.is_some() || statics) {
+                    if cost_checked
+                        && (self.pool.get(def).target_cost.is_some() || rider || statics)
+                    {
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
                             self.target_payable(spell, *t, later)
@@ -4915,7 +4920,10 @@ impl GameState {
         // permission's rider, CR 614.1c).
         let tapped = from == Zone::Exile
             && self.exile_casts.as_ref().is_some_and(|e| e.riders)
-            && self.permission_rider(player, id).land_tapped;
+            && self.permission_rider(player, id).land_tapped
+            || matches!(from, Zone::Exile | Zone::Graveyard)
+                && self.exile_casts.as_ref().is_some_and(|e| e.riders)
+                && self.permission_rider(player, id).tapped;
         let new = self.put_onto_battlefield_with(
             id,
             player,
@@ -6687,6 +6695,7 @@ impl GameState {
             self.next_spell_less = [0; 4];
             self.next_spell_free.clear();
             self.next_uncounterable = 0;
+            self.artifact_ability_used = 0;
             self.spell_gains.clear();
             self.spell_counters.clear();
             self.spell_bloodthirst.clear();
@@ -6728,6 +6737,7 @@ impl GameState {
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();
                 e.one_of_plays.clear();
+                e.any_graveyard.clear();
                 if !e.playable.is_empty() {
                     // Impulse permissions end with the turn ("this turn") or
                     // with the player's next turn.
@@ -6774,6 +6784,8 @@ impl GameState {
                             crate::card::PlayUntil::LoreCounterTurns => objects
                                 .get(pe.source)
                                 .is_some_and(|s| s.zone == Zone::Battlefield),
+                            // Whatever becomes of its source (the ruling).
+                            crate::card::PlayUntil::RogueTurns => true,
                         }
                     });
                 }

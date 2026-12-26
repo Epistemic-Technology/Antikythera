@@ -1,0 +1,14 @@
+card "Research // Development" {
+  oracle_id fa38394b-6ac4-460c-ae3a-54d50037715b
+  layout split
+  face "Research" {
+    cost {G}{U}
+    type Instant
+    spell: procedure shuffle in up to four from outside
+  }
+  face "Development" {
+    cost {3}{U}{R}
+    type Instant
+    spell: create 1 "3/1 red Elemental creature" unless any opponent may have you draw 1 card; repeat 2 more times
+  }
+}

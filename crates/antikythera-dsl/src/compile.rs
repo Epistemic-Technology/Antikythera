@@ -944,6 +944,8 @@ impl Compiler<'_> {
             // the number of stun counters removed this way.", Sensational
             // Spider-Man), X then the number removed.
             && !walk::mentions(&card.abilities, "RemoveCountersAmong")
+            // Or Hankyu's cost.
+            && !walk::mentions(&card.abilities, "AimCounters")
             // Or a chosen removal (`ChooseAct::RemoveCounter`), whose
             // counters removed are the resolution's X (Garnet, Princess of
             // Alexandria).
@@ -7992,6 +7994,20 @@ impl Compiler<'_> {
                     next: true,
                 });
             }
+            Effect::NextSpellSummoned(filter) => {
+                let spells = self.filter(filter);
+                out.push(CoreEffect::SpellsThisTurn {
+                    spells,
+                    less: Num::N(0),
+                    grant: Some(Box::new(antikythera_core::card::SpellGrant {
+                        keywords: KeywordSet::of([antikythera_core::card::Keyword::Flash]),
+                        uncounterable: true,
+                        counters: 1,
+                        ..Default::default()
+                    })),
+                    next: true,
+                });
+            }
             Effect::NextSpellUncounterable => out.push(CoreEffect::NextSpellUncounterable),
             Effect::SpellBloodthirst(n) => out.push(CoreEffect::SpellBloodthirst {
                 what: CoreRecipient::TriggeringObject,
@@ -8709,6 +8725,18 @@ impl Compiler<'_> {
                     play: *play,
                     more: *more,
                 });
+            }
+            Effect::CastBothFree(first, second) => {
+                for what in [first, second] {
+                    out.push(CoreEffect::CastFree {
+                        what: Some(r(*what)),
+                        filter: None,
+                        max_mv: None,
+                        exile: true,
+                        play: false,
+                        more: antikythera_core::card::CastFreeMore::default(),
+                    });
+                }
             }
             Effect::IsNow { to, types } => out.push(CoreEffect::Animate {
                 to: r(*to),
@@ -9911,15 +9939,19 @@ impl Compiler<'_> {
                     effects,
                 });
             }
-            Effect::UnlessAnyPlayer { act, effect } => {
+            Effect::UnlessAnyPlayer {
+                act,
+                effect,
+                have_you,
+            } => {
                 let mut acts = Vec::new();
                 self.effect(act, &mut acts)?;
                 let mut effects = Vec::new();
                 self.effect(effect, &mut effects)?;
                 out.push(CoreEffect::AnyPlayerMay {
-                    opponents: false,
+                    opponents: *have_you,
                     effects: acts,
-                    have_you: false,
+                    have_you: *have_you,
                 });
                 out.push(CoreEffect::Otherwise(effects));
             }
@@ -14522,9 +14554,6 @@ impl Compiler<'_> {
             Ability::Pawprint { limit, modes } => {
                 AbilityDef::Modal(self.pawprint_modes(*limit, modes)?)
             }
-            Ability::Activated { cost, .. } if cost.discard_x => {
-                return self.err("`discard X cards` is only a spell's additional cost");
-            }
             // The first of the two equip abilities; the card's ability list
             // gets the second (`equip_or_second`).
             // The first of the two activated abilities; the card's ability
@@ -15484,6 +15513,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     grant: flash.then(|| {
                         Box::new(antikythera_core::card::SpellGrant {
                             from_hand: false,
+counters: 0,
                             keywords: KeywordSet::of([Keyword::Flash]),
                             storm: false,
                             affinity: None,
@@ -15555,6 +15585,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 cond: None,
                 grant: Some(Box::new(antikythera_core::card::SpellGrant {
                     from_hand: false,
+counters: 0,
                     keywords: KeywordSet::of(keywords.iter().copied()),
                     storm: *storm,
                     affinity: affinity.as_ref().map(|f| self.filter(f)),
@@ -18284,12 +18315,22 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             equip: false,
             cycling: false,
         },
-        Mechanic::Crew(n) | Mechanic::CrewOnce(n) => {
+        Mechanic::Crew(_) | Mechanic::CrewOnce(_) | Mechanic::CrewLoyalty => {
             // The Vehicle keeps its printed power and toughness (CR
             // 301.7a).
             Ability::Activated {
                 cost: Cost {
-                    crew: *n,
+                    crew: match m {
+                        Mechanic::Crew(n) | Mechanic::CrewOnce(n) => *n,
+                        _ => 0,
+                    },
+                    order: if matches!(m, Mechanic::CrewLoyalty) {
+                        vec![crate::ast::CostItem::Part(
+                            antikythera_core::card::CostPart::PlaneswalkerLoyalty,
+                        )]
+                    } else {
+                        Vec::new()
+                    },
                     per_turn: u8::from(matches!(m, Mechanic::CrewOnce(_))),
                     ..Default::default()
                 },
@@ -19556,6 +19597,8 @@ fn core_rider(rider: Option<&crate::ast::Rider>) -> antikythera_core::card::Cast
             waterbend: r.waterbend,
             your_turn: r.your_turn,
             free_equipment: r.free_equipment,
+            tapped: r.tapped,
+            unless_own_creature: r.unless_own_creature,
         }
     })
 }

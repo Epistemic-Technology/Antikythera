@@ -1,0 +1,10 @@
+card "Monk Class" {
+  oracle_id 65b28ec7-1099-4f9d-8d57-2ffd8a5b0e91
+  cost {W}{U}
+  type Enchantment — Class
+  static as long as spell number 2 this turn, spells you cast cost {1} less
+  level 2 {W}{U}
+  triggered when this becomes level 2: return up to 1 target nonland permanent to hand
+  level 3 {1}{W}{U}
+  triggered at beginning of your upkeep: impulse 1 remains spells if cast spell this turn
+}

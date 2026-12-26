@@ -1,0 +1,221 @@
+# Spells cast and cards played as a spell or ability resolves (CR 608.2g).
+
+# The triggering spell is a two-drop instant: a one-drop instant is lesser
+# and shares its type.
+scenario "Baral and Kari Zev: a lesser instant is cast free, and resolves first" {
+  battlefield A: "Baral and Kari Zev", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Volcanic Hammer", "Lava Spike"
+  turn 1 A: cast "Volcanic Hammer" targeting player B
+  turn 1 A: cast "Lava Spike" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A lacks "First Mate Ragavan"
+  assert untapped_count "Mountain" 1
+}
+
+scenario "Baral and Kari Zev: no lesser spell of its type, so Ragavan, hasty" {
+  battlefield A: "Baral and Kari Zev", 2 "Mountain"
+  hand A: "Volcanic Hammer", "Shock", "Incinerate"
+  turn 1 A: cast "Volcanic Hammer" targeting player B
+  turn 1 A: attack "First Mate Ragavan"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert pt "First Mate Ragavan" 2 1
+  assert hand A contains "Shock"
+}
+
+scenario "Baral and Kari Zev: only the first instant or sorcery each turn" {
+  battlefield A: "Baral and Kari Zev", 4 "Mountain"
+  hand A: 2 "Volcanic Hammer"
+  turn 1 A: cast "Volcanic Hammer" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Volcanic Hammer" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "First Mate Ragavan"
+}
+
+scenario "Gix: a creature's controller may pay 1 life to draw" {
+  battlefield A: "Gix, Yawgmoth Praetor", "Grizzly Bears"
+  library A: 3 "Forest"
+  turn 1 A: attack "Gix, Yawgmoth Praetor", "Grizzly Bears"
+  turn 1 combat_damage A: accept "Gix, Yawgmoth Praetor"
+  turn 1 combat_damage A: decline "Gix, Yawgmoth Praetor"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 19
+  assert hand A count 1
+}
+
+scenario "Gix: discard X, exile X, play a land and cast the rest free" {
+  battlefield A: "Gix, Yawgmoth Praetor", 7 "Swamp"
+  hand A: 3 "Island"
+  library B: "Forest", "Hill Giant", "Shock", "Mountain", "Plains"
+  turn 1 A: activate "Gix, Yawgmoth Praetor" x 3 targeting player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Hill Giant"
+  assert life B 18
+  assert library B count 2
+}
+
+# "only if you have not yet played a land this turn" (its ruling).
+scenario "Gix: no land with the land drop used" {
+  battlefield A: "Gix, Yawgmoth Praetor", 6 "Swamp"
+  hand A: 2 "Swamp"
+  library B: "Forest", "Hill Giant"
+  turn 1 A: play "Swamp"
+  turn 1 A: activate "Gix, Yawgmoth Praetor" x 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+}
+
+scenario "Ziatora's Envoy: a spell with mana value up to the damage is cast free" {
+  battlefield A: "Ziatora's Envoy"
+  library A: "Serra Angel", "Island"
+  turn 1 A: attack "Ziatora's Envoy"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert life B 15
+}
+
+scenario "Ziatora's Envoy: a land is played, a land drop allowing" {
+  battlefield A: "Ziatora's Envoy"
+  library A: "Island", "Forest"
+  turn 1 A: attack "Ziatora's Envoy"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert hand A count 0
+}
+
+scenario "Ziatora's Envoy: greater mana value than the damage, so into the hand" {
+  battlefield A: "Ziatora's Envoy"
+  library A: "Craw Wurm", "Forest"
+  turn 1 A: attack "Ziatora's Envoy"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Craw Wurm"
+  assert library A count 1
+}
+
+scenario "Ziatora's Envoy: not cast by choice, into the hand" {
+  battlefield A: "Ziatora's Envoy"
+  library A: "Serra Angel", "Forest"
+  turn 1 A: attack "Ziatora's Envoy"
+  turn 1 combat_damage A: decline "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Ziatora's Envoy: blitz gives haste, a sacrifice and a card" {
+  battlefield A: 2 "Swamp", "Mountain", 2 "Forest", "Mountain"
+  hand A: "Ziatora's Envoy"
+  library A: "Craw Wurm", "Forest"
+  turn 1 A: cast "Ziatora's Envoy" blitzed
+  turn 1 A: attack "Ziatora's Envoy"
+  run_to turn 2 upkeep
+  assert life B 15
+  assert graveyard A contains "Ziatora's Envoy"
+  assert hand A contains "Forest"
+}
+
+scenario "Diluvian Primordial: one from each opponent's graveyard, then exiled" {
+  battlefield A: 7 "Island"
+  graveyard B: "Volcanic Hammer", "Grizzly Bears"
+  hand A: "Diluvian Primordial"
+  turn 1 A: cast "Diluvian Primordial"
+  turn 1 A: trigger "Diluvian Primordial" targeting "Volcanic Hammer"
+  turn 1 A: cast "Volcanic Hammer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile B contains "Volcanic Hammer"
+  assert graveyard B lacks "Volcanic Hammer"
+}
+
+scenario "Diluvian Primordial: your own graveyard isn't an opponent's" {
+  battlefield A: 7 "Island"
+  graveyard A: "Volcanic Hammer"
+  hand A: "Diluvian Primordial"
+  turn 1 A: cast "Diluvian Primordial"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Volcanic Hammer"
+}
+
+scenario "Research: up to four sideboard cards are shuffled into the library" {
+  battlefield A: "Forest", "Island"
+  sideboard A: "Shock", "Serra Angel", "Hill Giant", "Craw Wurm", "Grizzly Bears"
+  library A: "Island"
+  hand A: "Research // Development"
+  turn 1 A: cast "Research"
+  turn 1 precombat_main A: choose "Shock"
+  turn 1 precombat_main A: choose "Serra Angel"
+  turn 1 precombat_main A: choose done
+  run_to turn 1 postcombat_main
+  assert library A count 3
+  assert library A contains "Shock"
+  assert library A contains "Serra Angel"
+}
+
+scenario "Research: no more than four" {
+  battlefield A: "Forest", "Island"
+  sideboard A: 6 "Shock"
+  library A: "Island"
+  hand A: "Research // Development"
+  turn 1 A: cast "Research"
+  run_to turn 1 postcombat_main
+  assert library A count 5
+}
+
+# Each time the opponent may choose differently (its ruling).
+scenario "Development: a token unless the opponent has you draw, three times" {
+  battlefield A: 4 "Island", "Mountain"
+  library A: 5 "Forest"
+  hand A: "Research // Development"
+  turn 1 A: cast "Development"
+  answer B: no
+  answer B: yes
+  answer B: no
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Elemental"
+  assert hand A count 1
+  assert pt any "Elemental" 3 1
+  assert is any "Elemental" red
+}
+
+scenario "Finale of Promise: an instant and a sorcery cast free, then exiled" {
+  battlefield A: 5 "Mountain"
+  graveyard A: "Incinerate", "Volcanic Hammer"
+  hand A: "Finale of Promise"
+  turn 1 A: cast "Finale of Promise" x 2 targeting "Incinerate", "Volcanic Hammer"
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert exile A contains "Incinerate"
+  assert exile A contains "Volcanic Hammer"
+  assert graveyard A contains "Finale of Promise"
+}
+
+scenario "Finale of Promise: mana value more than X can't be a target" {
+  battlefield A: 3 "Mountain"
+  graveyard A: "Incinerate"
+  hand A: "Finale of Promise"
+  illegal turn 1 A: cast "Finale of Promise" x 1 targeting "Incinerate"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Incinerate"
+}
+
+# The copies are made once the spells are on the stack, and resolve first
+# (its rulings).
+scenario "Finale of Promise: with X 10, each spell is copied twice" {
+  battlefield A: 12 "Mountain"
+  graveyard A: "Incinerate", "Volcanic Hammer"
+  hand A: "Finale of Promise"
+  turn 1 A: cast "Finale of Promise" x 10 targeting "Incinerate", "Volcanic Hammer"
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 2
+}

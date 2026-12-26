@@ -75,4 +75,19 @@ cost_parts! {
     SacrificeNightstalkers: "sacrifice Feral Shadow Breathstealer and this" => "Sacrifice a creature named Feral Shadow, a creature named Breathstealer, and {this}";
     /// Tectonic Split.
     SacrificeHalfLands: "sacrifice half your lands" => "Sacrifice half the lands you control, rounded up";
+    /// Ion Storm: which permanent, and which kind if it has both, chosen
+    /// as the cost is paid.
+    PlusOrCharge: "plus one or charge counter from permanent" => "Remove a +1/+1 counter or a charge counter from a permanent you control";
+    /// Hankyu: the counters are on the Equipment granting the ability, and
+    /// the number removed is the ability's X.
+    AimCounters: "remove all aim counters from granter" => "Remove all aim counters from Hankyu";
+    /// Hand of Vecna's equip.
+    LifePerHandCard: "pay 1 life per card in hand" => "Pay 1 life for each card in your hand";
+    /// Heart of Kiran's other crew cost.
+    PlaneswalkerLoyalty: "loyalty counter from planeswalker" => "Remove a loyalty counter from a planeswalker you control";
+    /// Light Up the Night's flashback: X is the spell's, at least 1.
+    LoyaltyX: "remove X loyalty counters from planeswalkers" => "Remove X loyalty counters from among planeswalkers you control";
+    /// Back from the Brink: X in the mana cost is 0, and a card without
+    /// one can't be paid for (CR 107.3b, 118.6).
+    ExileAndPay: "exile creature card from graveyard paying its mana cost" => "Exile a creature card from your graveyard and pay its mana cost";
 }

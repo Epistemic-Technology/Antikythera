@@ -1,0 +1,17 @@
+card "Urabrask // The Great Work" {
+  oracle_id 4b1da9aa-a30c-44b8-a10e-f9dc3fe70b6f
+  layout transform
+  cost {2}{R}{R}
+  type Legendary Creature — Phyrexian Praetor
+  pt 4/4
+  keywords first strike
+  triggered whenever you cast instant or sorcery spell: this deals 1 damage to target opponent; add {R}
+  activated {R}, sorcery, if cast 3 andor instant or sorcery spell this turn: exile this then return this to battlefield transformed under its owner's control
+  face "The Great Work" {
+    type Enchantment — Saga
+    color red
+    triggered chapter 1: this deals 3 damage to target opponent and each creature they control
+    triggered chapter 2: create 3 "Treasure"
+    triggered chapter 3: procedure cast instants and sorceries from any graveyard; exile this then return this to battlefield front face up
+  }
+}

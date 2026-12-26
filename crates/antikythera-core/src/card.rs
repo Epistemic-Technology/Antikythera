@@ -3389,6 +3389,8 @@ pub enum Cmp {
     AtMost,
     AtLeast,
     Exactly,
+    /// "with mana value less than X" (Scrap Welder): strictly less.
+    LessThan,
     /// "with mana value of the chosen quality" once odd was chosen (the
     /// number is ignored; filled in by `ObjFilter::with_chosen`).
     Odd,
@@ -3402,6 +3404,7 @@ impl Cmp {
             Cmp::AtMost => have <= n,
             Cmp::AtLeast => have >= n,
             Cmp::Exactly => have == n,
+            Cmp::LessThan => have < n,
             Cmp::Odd => have.into().rem_euclid(2) == 1,
             Cmp::Even => have.into().rem_euclid(2) == 0,
         }
@@ -5664,6 +5667,11 @@ pub enum PlayUntil {
     /// `GameState::lore_put_this_turn`); it ends once the source has left
     /// the battlefield.
     LoreCounterTurns,
+    /// "During any turn you attacked with a Rogue, you may cast that card"
+    /// (Robber of the Rich): only during a turn its holder has declared a
+    /// Rogue as an attacker, whatever became of it or of the source; it
+    /// doesn't end.
+    RogueTurns,
     /// "During your next turn, you may play that card." (Galvanic Relay):
     /// only during its controller's next turn, not the rest of this one
     /// (`PlayableExile::own_ends` counts down as for
@@ -5811,6 +5819,15 @@ pub struct CastRider {
     /// costs." (Nahiri, Forged in Fury): an Equipment card is cast free.
     #[serde(default)]
     pub free_equipment: bool,
+    /// "If you do, it enters tapped." (Kaldring, the Rimestaff; CR 614.1c):
+    /// the land played or the permanent the spell becomes.
+    #[serde(default)]
+    pub tapped: bool,
+    /// "If that spell doesn't target a creature you control, it costs {8}
+    /// more to cast this way." (Mavinda, Students' Advocate; CR 601.2f):
+    /// generic mana more, judged by the targets chosen.
+    #[serde(default)]
+    pub unless_own_creature: u8,
 }
 
 impl CastRider {
@@ -12920,13 +12937,18 @@ pub enum AbilityClass {
     Loyalty,
     /// "Cycling abilities you activate" (CR 702.29a).
     Cycling,
+    /// "The first activated ability of an artifact you activate each turn"
+    /// (Tezzeret, Betrayer of Flesh), mana abilities too: none of an
+    /// artifact's activated yet this turn
+    /// (`GameState::artifact_ability_used`).
+    FirstOfArtifact,
 }
 
 impl AbilityClass {
     /// Whether `ab` is of this class.
     pub fn includes(self, ab: &ActivatedAbility) -> bool {
         match self {
-            AbilityClass::All => true,
+            AbilityClass::All | AbilityClass::FirstOfArtifact => true,
             AbilityClass::NonMana => !ab.is_mana_ability(),
             AbilityClass::Keyword(k) => ab.keyword == Some(k),
             AbilityClass::Equip => ab.is_equip(),
@@ -16771,6 +16793,11 @@ pub struct SpellGrant {
     /// ability's is `CostChange::from`.
     #[serde(default)]
     pub from_hand: bool,
+    /// "The next creature spell you cast this turn ... That creature enters
+    /// with an additional +1/+1 counter on it." (Savage Summoning): read
+    /// for a turn's grant to the next spell, with `uncounterable`.
+    #[serde(default)]
+    pub counters: u32,
 }
 
 /// One mode of a "choose one" spell (CR 700.2).

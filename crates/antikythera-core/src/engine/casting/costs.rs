@@ -1538,6 +1538,8 @@ impl GameState {
                 let you = holder.controller;
                 if *more != more_pass
                     || !class.includes(ab)
+                    || *class == crate::card::AbilityClass::FirstOfArtifact
+                        && self.artifact_ability_used & (1 << p.index().min(7)) != 0
                     || match activator {
                         Some(RulePlayers::You) => p != you,
                         Some(RulePlayers::Opponents) => p == you,

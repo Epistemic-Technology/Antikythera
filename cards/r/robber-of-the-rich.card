@@ -1,0 +1,8 @@
+card "Robber of the Rich" {
+  oracle_id 4df0d381-fc05-4d30-9307-48963aa2ecfd
+  cost {1}{R}
+  type Creature — Human Archer Rogue
+  pt 2/2
+  keywords reach, haste
+  triggered whenever this attacks if defending player more cards in hand than you: exile top 1 card of defending player; may cast that card Rogue turns spend any color bare
+}

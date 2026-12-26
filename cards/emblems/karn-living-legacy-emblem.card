@@ -1,0 +1,3 @@
+emblem "Karn, Living Legacy emblem" {
+  activated tap untapped artifact you control: this deals 1 damage to any target
+}

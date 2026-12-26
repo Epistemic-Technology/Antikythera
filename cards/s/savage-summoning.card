@@ -1,0 +1,7 @@
+card "Savage Summoning" {
+  oracle_id 30c09562-0bca-4382-ae84-aca00e0eb89b
+  cost {G}
+  type Instant
+  this spell can't be countered
+  spell: next creature spell flash uncounterable with counter
+}

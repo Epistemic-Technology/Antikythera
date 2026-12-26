@@ -1,0 +1,10 @@
+card "Tezzeret, Betrayer of Flesh" {
+  oracle_id 5dedd5a9-bc5d-47bb-9ae1-7d683843d041
+  cost {2}{U}{U}
+  type Legendary Planeswalker — Tezzeret
+  loyalty 4
+  first ability you activate of artifact cost {2} less
+  loyalty +1: draw 2 cards; then discard 2 cards unless you discard artifact card
+  loyalty -2: target artifact becomes artifact creature indefinitely; if target 1 isnt Vehicle, target 1 has base power and toughness 4/4 indefinitely
+  loyalty -6: emblem "Tezzeret, Betrayer of Flesh emblem"
+}

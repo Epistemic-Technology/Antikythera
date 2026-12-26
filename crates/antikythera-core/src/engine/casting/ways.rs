@@ -201,6 +201,8 @@ impl GameState {
                 waterbend: a.waterbend && b.waterbend,
                 your_turn: a.your_turn && b.your_turn,
                 free_equipment: a.free_equipment || b.free_equipment,
+                tapped: a.tapped && b.tapped,
+                unless_own_creature: a.unless_own_creature.min(b.unless_own_creature),
             })
             .unwrap_or_default();
         // "Mana of any type can be spent to cast those spells." (a
@@ -405,6 +407,20 @@ impl GameState {
         // "A spell cast this way costs {2} more to cast."
         if b.rider.more > 0 {
             req.generic += u32::from(b.rider.more);
+        }
+        // "If that spell doesn't target a creature you control, it costs
+        // {8} more": less than nothing asks `target_times` whether an open
+        // target could be one.
+        if b.rider.unless_own_creature > 0
+            && self.target_times(b, -1, |t| {
+                matches!(t, crate::state::Target::Object(id)
+                    if self.objects.get(id).is_some_and(|o| {
+                        o.zone == crate::state::Zone::Battlefield && o.controller == b.p
+                    })
+                        && self.is_creature_on_battlefield(id))
+            }) == 0
+        {
+            req.generic += u32::from(b.rider.unless_own_creature);
         }
         // What a plain cast from the hand doesn't have, out of line.
         if b.x > 0

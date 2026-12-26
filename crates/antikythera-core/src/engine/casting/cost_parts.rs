@@ -31,6 +31,15 @@ impl GameState {
         use CostPart as C;
         let n = times as usize;
         match part {
+            C::PlusOrCharge => !self.plus_or_charge_holders(p).is_empty(),
+            // "Remove all": none is payable too.
+            C::AimCounters => true,
+            C::LifePerHandCard => {
+                let life = self.hand_life(p);
+                life == 0 || self.payable_cost_life(p) >= life
+            }
+            C::PlaneswalkerLoyalty | C::LoyaltyX => self.loyalty_total(p) > 0,
+            C::ExileAndPay => !self.graveyard_creatures_payable(p, this).is_empty(),
             C::ExiledCard | C::ExiledCreatureCard => {
                 self.exiled_for_part(this, part == C::ExiledCreatureCard)
                     .len()
@@ -105,6 +114,22 @@ impl GameState {
     pub(super) fn pay_cost_part(&mut self, p: PlayerId, part: CostPart, times: u32, this: ObjId) {
         use CostPart as C;
         match part {
+            C::PlusOrCharge => self.pay_plus_or_charge(p, this),
+            C::AimCounters => {
+                let n = self.objects[this].counters(CounterKind::Aim);
+                self.remove_counters(this, CounterKind::Aim, n);
+            }
+            C::LifePerHandCard => self.pay_life(p, self.hand_life(p)),
+            C::PlaneswalkerLoyalty => self.pay_loyalty(p, 1),
+            C::LoyaltyX => self.pay_loyalty(p, self.x_of(this)),
+            C::ExileAndPay => {
+                let cands = self.graveyard_creatures_payable(p, this);
+                for c in self.choose_cost_picks(p, cands, 1, None, false) {
+                    let req = self.pool.get(self.objects[c].card).mana_req.clone();
+                    self.move_object(c, Zone::Exile, false);
+                    self.pay(p, &req);
+                }
+            }
             C::ExiledCard | C::ExiledCreatureCard => {
                 let cands = self.exiled_for_part(this, part == C::ExiledCreatureCard);
                 for c in self.choose_cost_picks(p, cands, times as usize, None, false) {
@@ -553,6 +578,103 @@ impl GameState {
         self.pool
             .subtype_lookup("Island")
             .is_some_and(|s| c.has_subtype(s))
+    }
+
+    fn plus_or_charge_holders(&self, p: PlayerId) -> Vec<ObjId> {
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(|c| {
+                let o = &self.objects[*c];
+                o.controller == p
+                    && (o.counters(CounterKind::PlusOnePlusOne) > 0
+                        || o.counters(CounterKind::Charge) > 0)
+            })
+            .collect()
+    }
+
+    fn pay_plus_or_charge(&mut self, p: PlayerId, this: ObjId) {
+        let cands = self.plus_or_charge_holders(p);
+        for c in self.choose_cost_picks(p, cands, 1, None, false) {
+            let kinds: Vec<(CounterKind, &str)> = [
+                (CounterKind::PlusOnePlusOne, "remove a +1/+1 counter"),
+                (CounterKind::Charge, "remove a charge counter"),
+            ]
+            .into_iter()
+            .filter(|(k, _)| self.objects[c].counters(*k) > 0)
+            .collect();
+            let k = if kinds.len() > 1 {
+                let def = self.objects[this].def;
+                self.choose_mid_labeled(
+                    p,
+                    DecisionKind::ChooseOption { def },
+                    (0..kinds.len()).map(Choice::Mode).collect(),
+                    kinds.iter().map(|(_, t)| (*t).to_string()).collect(),
+                )
+            } else {
+                0
+            };
+            self.remove_counters(c, kinds[k].0, 1);
+        }
+    }
+
+    /// 1 life for each card in `p`'s hand.
+    fn hand_life(&self, p: PlayerId) -> i32 {
+        i32::try_from(self.player(p).hand.len()).unwrap_or(i32::MAX)
+    }
+
+    fn loyalty_holders(&self, p: PlayerId) -> Vec<ObjId> {
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(|c| {
+                let o = &self.objects[*c];
+                o.controller == p
+                    && o.counters(CounterKind::Loyalty) > 0
+                    && self
+                        .characteristics(*c)
+                        .is_some_and(|ch| ch.types.contains(CardType::Planeswalker))
+            })
+            .collect()
+    }
+
+    /// The loyalty counters among `p`'s planeswalkers.
+    pub(super) fn loyalty_total(&self, p: PlayerId) -> u32 {
+        self.loyalty_holders(p)
+            .into_iter()
+            .map(|c| self.objects[c].counters(CounterKind::Loyalty))
+            .sum()
+    }
+
+    /// `n` loyalty counters from among `p`'s planeswalkers, one at a time,
+    /// each from one of the player's choice.
+    fn pay_loyalty(&mut self, p: PlayerId, n: u32) {
+        for _ in 0..n {
+            let cands = self.loyalty_holders(p);
+            for c in self.choose_cost_picks(p, cands, 1, None, false) {
+                self.remove_counters(c, CounterKind::Loyalty, 1);
+            }
+        }
+    }
+
+    /// The creature cards in `p`'s graveyard whose mana cost they can pay
+    /// (X being 0), never one with none (CR 118.6).
+    fn graveyard_creatures_payable(&self, p: PlayerId, this: ObjId) -> Vec<ObjId> {
+        let ps = self.player(p);
+        let sources = self.mana_sources(p);
+        ps.graveyard
+            .iter()
+            .copied()
+            .filter(|c| {
+                let def = self.pool.get(self.objects[*c].card);
+                *c != this
+                    && self.characteristics(*c).is_some_and(|ch| ch.is_creature())
+                    // A land has no mana cost to pay (CR 202.1b, 118.6).
+                    && !def.no_mana_cost
+                    && !def.is_land()
+                    && self.payable(p, &sources, &ps.mana_pool, &def.mana_req, ps.life, None)
+            })
+            .collect()
     }
 
     fn two() -> crate::mana::ManaRequirement {
