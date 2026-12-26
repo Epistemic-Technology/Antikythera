@@ -1,0 +1,88 @@
+# CR 613.8a: "creatures you control with toxic have lifelink" depends on the
+# effect that gives a creature toxic, so it applies after it whichever is older.
+
+scenario "Skrelv's Hive: a creature given toxic gets lifelink, and one that loses it doesn't" {
+  battlefield A: "Skrelv's Hive", "Grizzly Bears", "Pestilent Syphoner", 3 "Island"
+  poison B: 3
+  hand A: "Aspirant's Ascent", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aspirant's Ascent" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Pestilent Syphoner"
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" lifelink
+  assert has not "Pestilent Syphoner" lifelink
+}
+
+scenario "Skrelv's Hive: entering after a creature gained toxic, it gives that creature lifelink" {
+  battlefield A: "Grizzly Bears", 3 "Tundra"
+  poison B: 3
+  hand A: "Aspirant's Ascent", "Skrelv's Hive"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aspirant's Ascent" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Skrelv's Hive"
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" lifelink
+}
+
+scenario "Skrelv's Hive and Necrogen Communion: the enchanted creature has lifelink whichever came first" {
+  # CR 613.8a: the lifelink effect depends on the one that gives toxic, so it is applied after it
+  battlefield A: "Skrelv's Hive", "Grizzly Bears", "Necrogen Communion" on "Grizzly Bears"
+  poison B: 3
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert poison B 5
+  assert life A 22
+}
+
+scenario "Frondland Felidar: a creature that is given vigilance gets the tap ability" {
+  # "Creatures you control with vigilance have "{1}, {T}: Tap target creature."" CR 613.8a
+  battlefield A: "Frondland Felidar", "Hill Giant", 6 "Plains"
+  battlefield B: "Craw Wurm"
+  hand A: "Now for Wrath, Now for Ruin!"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Now for Wrath, Now for Ruin!"
+  turn 1 A: wait
+  turn 1 A: check has "Hill Giant" vigilance
+  turn 1 A: activate "Hill Giant" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert tapped "Craw Wurm"
+}
+
+scenario "Jubilant Skybonder: a creature given flying is protected by its tax" {
+  battlefield A: "Jubilant Skybonder", "Grizzly Bears", "Flight" on "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" flying
+}
+
+scenario "Sephara: a creature given flying is indestructible, one that lost it isn't" {
+  battlefield A: "Sephara, Sky's Blade", "Grizzly Bears", "Flight" on "Grizzly Bears", "Wind Drake", "Lignify" on "Wind Drake"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" indestructible
+  assert has not "Wind Drake" indestructible
+}
+
+scenario "Sonorous Howlbonder: a creature given menace needs three blockers" {
+  battlefield A: "Sonorous Howlbonder", "Grizzly Bears", "Goblin War Drums"
+  battlefield B: 2 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 end_combat
+  assert life B 18
+}
+
+scenario "Proud Wildbonder: a creature given trample may ignore its blocker" {
+  battlefield A: "Proud Wildbonder", "Grizzly Bears", "Rancor" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" trample
+}

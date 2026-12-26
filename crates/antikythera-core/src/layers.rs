@@ -216,6 +216,17 @@ impl Work<'_> {
         out
     }
 
+    /// Whether a live effect only changes the rules about objects.
+    fn only_rules(&self, l: &Live) -> bool {
+        l.parts.iter().all(|p| match p {
+            Modification::AddKeywords(ks) => crate::card::KeywordSet::RULES.contains_all(*ks),
+            Modification::AddAbility(a) => {
+                matches!(self.state.pool.ability(*a), AbilityDef::BlockRule(_))
+            }
+            _ => false,
+        })
+    }
+
     /// What a live effect applies to. One that only changes the rules
     /// ("creatures with power 3 or greater don't untap ...", Meekstone;
     /// "creatures without flying can't block this turn", Falter) is judged
@@ -223,15 +234,7 @@ impl Work<'_> {
     /// first pass finds.
     fn affected_by(&self, l: &Live) -> SmallVec<[ObjId; 4]> {
         let filter = l.filter.as_ref().expect("filter or locked set");
-        let late = filter_reads_late(filter)
-            && l.parts.iter().all(|p| match p {
-                Modification::AddKeywords(ks) => crate::card::KeywordSet::RULES.contains_all(*ks),
-                Modification::AddAbility(a) => {
-                    matches!(self.state.pool.ability(*a), AbilityDef::BlockRule(_))
-                }
-                _ => false,
-            });
-        if late {
+        if filter_reads_late(filter) && self.only_rules(l) {
             self.needs_settled.set(true);
             if let Some(settled) = &self.settled {
                 return self.matching_in(settled, filter, l.source, l.controller);
@@ -2386,8 +2389,8 @@ fn grant_timestamp(live: &[Live], ability: AbilityId, id: ObjId, own: Timestamp)
 }
 
 /// CR 613.8: order `here` (already in timestamp order) so that an effect
-/// applies after any effect it depends on. Cycles fall back to timestamps
-/// (CR 613.8c).
+/// applies after any effect it depends on. The effects of a dependency loop
+/// apply in timestamp order (CR 613.8b).
 /// Also the effects that depend on another (whose affected sets are found
 /// again once those have applied).
 fn dependency_order(
@@ -2409,6 +2412,29 @@ fn dependency_order(
             }
         }
     }
+    // One that waits may reach more objects by then ("creatures with flying
+    // have toxic 1" once another has flying), so what tests what it gives
+    // waits for it too.
+    if layer == Layer::L6Ability && deps.iter().any(|d| !d.is_empty()) {
+        while let Some((a, b)) = (0..n)
+            .flat_map(|a| (0..n).map(move |b| (a, b)))
+            .find(|&(a, b)| {
+                a != b
+                    && !deps[b].is_empty()
+                    && !deps[a].contains(&b)
+                    && !live[here[a]].started
+                    && !leads_to(&deps, b, a)
+                    && live[here[a]].filter.as_ref().is_some_and(|f| {
+                        live[here[b]]
+                            .parts
+                            .iter()
+                            .any(|p| p.layer() == layer && filter_tests_ability(f, p, work.state))
+                    })
+            })
+        {
+            deps[a].push(b);
+        }
+    }
     let waited: Vec<usize> = (0..n)
         .filter(|a| !deps[*a].is_empty())
         .map(|a| here[a])
@@ -2424,17 +2450,44 @@ fn dependency_order(
                 out.push(here[a]);
             }
             None => {
-                // Cycle: take the remaining in timestamp order.
-                for a in 0..n {
-                    if !done[a] {
-                        done[a] = true;
-                        out.push(here[a]);
+                // A loop: the oldest of the effects in one that waits for
+                // nothing outside it.
+                for (a, d) in deps.iter_mut().enumerate() {
+                    if done[a] {
+                        d.clear();
+                    } else {
+                        d.retain(|b| !done[*b]);
                     }
                 }
+                let a = (0..n)
+                    .find(|a| {
+                        !done[*a]
+                            && (0..n).all(|b| !leads_to(&deps, *a, b) || leads_to(&deps, b, *a))
+                    })
+                    .expect("a loop that waits for nothing else");
+                done[a] = true;
+                out.push(here[a]);
             }
         }
     }
     (out, waited)
+}
+
+/// Whether `a` depends on `b`, directly or through others.
+fn leads_to(deps: &[Vec<usize>], a: usize, b: usize) -> bool {
+    let mut seen = vec![false; deps.len()];
+    let mut next = vec![a];
+    while let Some(x) = next.pop() {
+        for y in &deps[x] {
+            if *y == b {
+                return true;
+            }
+            if !std::mem::replace(&mut seen[*y], true) {
+                next.push(*y);
+            }
+        }
+    }
+    false
 }
 
 /// Whether `a` depends on `b` in `layer` (CR 613.8a): applying `b` would
@@ -2506,7 +2559,15 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     let relevant = match layer {
         Layer::L4Type => filter_tests_types(filter),
         Layer::L5Color => filter.colors.is_some(),
-        Layer::L6Ability => filter.no_abilities,
+        // "Creatures you control with toxic have lifelink" (Skrelv's Hive)
+        // waits for what gives a creature toxic, whichever is older.
+        Layer::L6Ability => {
+            !a.started
+                && b_parts
+                    .iter()
+                    .any(|p| filter_tests_ability(filter, p, work.state))
+                && !work.only_rules(a)
+        }
         _ => false,
     };
     if !relevant {
@@ -2515,6 +2576,50 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     let before = work.matching(filter, a.source, a.controller);
     let after = with_applied(work, &b_targets, &b_parts).matching(filter, a.source, a.controller);
     before != after
+}
+
+/// Whether a filter tests something the layer 6 change `part` can give or
+/// take away: the keywords, toxic, an activated ability, or having no
+/// abilities at all.
+fn filter_tests_ability(f: &ObjFilter, part: &Modification, state: &GameState) -> bool {
+    use crate::card::Keyword;
+    if f.no_abilities {
+        return true;
+    }
+    let q = &f.status;
+    let activated = q.has_activated
+        || q.has_nonmana_activated
+        || q.has_mana_ability
+        || q.no_mana_ability
+        || q.has_tap_activated;
+    let tests = |k: KeywordSet| f.keywords.intersects(k) || f.not_keywords.intersects(k);
+    let tested = match part {
+        Modification::AddKeywords(k)
+        | Modification::RemoveKeywords(k)
+        | Modification::CantHaveKeywords(k) => tests(*k),
+        Modification::AddAbility(a) => match state.pool.ability(*a) {
+            AbilityDef::Toxic(_) => q.toxic,
+            AbilityDef::Protection(_) => tests(KeywordSet::of([Keyword::ProtectionFromFilter])),
+            AbilityDef::HexproofFrom(_) | AbilityDef::Untargetable(_) => {
+                tests(KeywordSet::of([Keyword::HexproofFromFilter]))
+            }
+            AbilityDef::Landwalk(_) => tests(KeywordSet::of([Keyword::LandwalkFilter])),
+            AbilityDef::Activated(_)
+            | AbilityDef::TapForMana(_)
+            | AbilityDef::SacForMana(_)
+            | AbilityDef::RestrictedMana { .. } => activated,
+            _ => false,
+        },
+        Modification::AddActivatedOf(_) | Modification::AddNonmanaActivatedOf(_) => activated,
+        Modification::RemoveAllAbilities | Modification::RemoveAllButManaAbilities => {
+            activated || q.toxic || !f.keywords.is_empty() || !f.not_keywords.is_empty()
+        }
+        _ => false,
+    };
+    tested
+        || f.or
+            .as_deref()
+            .is_some_and(|o| filter_tests_ability(o, part, state))
 }
 
 /// Whether a filter tests card types or subtypes, which layer 4 changes.
