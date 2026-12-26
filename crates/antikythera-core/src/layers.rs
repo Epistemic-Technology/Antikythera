@@ -3865,8 +3865,24 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
         }
         // CR 702.109a, 702.152a: a dashed or blitzed creature has haste by a
         // static ability of its own, which any effect removing all its
-        // abilities removes, however old (CR 613.8a).
-        if matches!(o.alt, AltCast::Dash | AltCast::Blitz) {
+        // abilities removes, however old (CR 613.8a). One that has become a
+        // copy of something else, or was turned face down, doesn't have
+        // that ability (CR 707.2, 708.2a).
+        let has_it = |d: crate::card::CardRef| {
+            let d = state.pool.get(d);
+            match o.alt {
+                AltCast::Dash => d.dash.is_some(),
+                AltCast::Blitz => d.blitz,
+                _ => false,
+            }
+        };
+        if matches!(o.alt, AltCast::Dash | AltCast::Blitz)
+            && (has_it(o.def)
+                // Under the top card of a merged permanent (CR 702.140e).
+                || state.merged.iter().any(|m| {
+                    m.perm == *id && m.top == o.def && m.defs.iter().any(|d| has_it(*d))
+                }))
+        {
             push(0, crate::card::Keyword::Haste, 1);
         }
     }
