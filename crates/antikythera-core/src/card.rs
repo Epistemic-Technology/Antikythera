@@ -8371,8 +8371,9 @@ pub enum Effect {
     AddManaSourceColor,
     /// "Double the amount of each type of unspent mana you have."
     /// (Doubling Cube; CR 106.4): the controller's pool, restricted mana
-    /// included, each unit with its restriction. A mana ability (it adds
-    /// mana), though payment doesn't use it.
+    /// included; what is added has no restriction or rider (the card's
+    /// ruling). A mana ability (it adds mana), though payment doesn't use
+    /// it.
     DoublePool,
     /// The recipient player discards N cards of their choice (CR 701.8).
     Discard {

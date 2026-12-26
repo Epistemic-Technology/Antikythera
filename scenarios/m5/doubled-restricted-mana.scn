@@ -1,0 +1,36 @@
+# Doubling Cube's ruling: "Any restrictions on the unspent mana aren't copied.
+# For example, if you have ... {U}{U}{U} that can be used only to cast artifact
+# spells, you'll end up with ... {U}{U}{U} that can be used only to cast
+# artifact spells, and {U}{U}{U} that can be used for anything." (CR 106.6)
+
+scenario "Doubling Cube: restricted mana doubled without the restriction" {
+  battlefield A: "Doubling Cube", "Somberwald Sage", 3 "Wastes"
+  hand A: "Rampant Growth"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Somberwald Sage"
+  turn 1 A: choose green
+  turn 1 A: check cannot_cast "Rampant Growth"
+  turn 1 A: activate "Doubling Cube"
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Rampant Growth"
+}
+
+# Six green mana: three for anything, three for creature spells only.
+scenario "Doubling Cube: the first three keep their restriction" {
+  battlefield A: "Doubling Cube", "Somberwald Sage", 3 "Wastes"
+  hand A: 2 "Rampant Growth", "Rumbling Baloth"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Somberwald Sage"
+  turn 1 A: choose green
+  turn 1 A: activate "Doubling Cube"
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Rampant Growth"
+  turn 1 A: cast "Rumbling Baloth"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 1
+  assert battlefield A contains "Rumbling Baloth"
+}

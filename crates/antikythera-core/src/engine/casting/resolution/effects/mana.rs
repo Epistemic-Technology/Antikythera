@@ -350,21 +350,19 @@ impl GameState {
     /// `Effect::DoublePool`.
     pub(in crate::engine::casting) fn double_pool_effect(&mut self, ctx: &EffectCtx) {
         // "Double the amount of each type of unspent mana you have."
+        // Ruling: "Any restrictions on the unspent mana aren't copied": as
+        // much mana again, which can be spent on anything (CR 106.6).
         let p = ctx.controller;
+        let held = self.restricted_pool_of(p);
         let pool = &mut self.player_mut(p).mana_pool;
         for n in &mut pool.colored {
             *n = n.saturating_mul(2);
         }
         pool.colorless = pool.colorless.saturating_mul(2);
-        if !self.restricted_pool.is_empty() {
-            let more: Vec<_> = self
-                .restricted_pool
-                .iter()
-                .filter(|u| u.player == p)
-                .cloned()
-                .collect();
-            self.restricted_pool.extend(more);
+        for c in Color::ALL {
+            pool.add_n(Mana::Colored(c), held.colored[c as usize]);
         }
+        pool.add_n(Mana::Colorless, held.colorless);
         self.bump();
     }
 
