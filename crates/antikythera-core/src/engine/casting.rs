@@ -14595,11 +14595,14 @@ impl GameState {
             // "Enchanted creature and other creatures that share a creature
             // type with it" (CR 205.3m).
             Recipient::AttachedAndSharing(f) => {
-                let host = self.recipients(ctx, Recipient::Attached);
-                let Some(Target::Object(h)) = host.first().copied() else {
+                // The enchanted creature may have left: its types as it last
+                // existed still say which others share one (CR 608.2h).
+                let Some(h) = self.attached_or_was(ctx.source) else {
                     return out;
                 };
-                out.push(Target::Object(h));
+                if self.objects.contains_key(h) {
+                    out.push(Target::Object(h));
+                }
                 let Some(hc) = self.characteristics_or_lki(h) else {
                     return out;
                 };
