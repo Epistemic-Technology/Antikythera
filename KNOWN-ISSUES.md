@@ -552,7 +552,9 @@ touch the most played cards come first.
   abilities have resolved in one turn (`MAX_RESOLUTIONS_PER_TURN`), which is
   right for a loop of mandatory actions (CR 104.4b). A loop a player could
   leave should be given a number of repetitions and then stop (CR 732.2a); the
-  engine has no shortcuts, so a player who never stops draws too. The baseline
+  engine has no shortcuts, so a player who never stops draws too. (Two effects
+  that each may deal back the damage they prevent, as two Channel Harms do,
+  stop by themselves after about 50 repetitions.) The baseline
   agents stop themselves first (`ActivationGuard`: any one ability at most 50
   times a turn). Planned for v1 as loop
   shortcuts (docs/v1-requirements.md): the player names a number of

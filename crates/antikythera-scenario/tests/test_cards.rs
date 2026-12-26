@@ -121,3 +121,61 @@ scenario "both come back" {
 "#,
     );
 }
+
+/// Two effects that must deal back the damage they prevent (Comeuppance's
+/// form) never stop: the game is a draw (CR 104.4b), and the native stack
+/// doesn't overflow.
+#[test]
+fn a_mandatory_loop_of_prevented_damage_is_a_draw() {
+    run_with(
+        r#"card "Test Rebuke" {
+  cost {W}
+  type Instant
+  spell: prevent all damage to you and permanent you control this turn from permanent you don't control if { deal that much damage to controller of that source }
+}
+card "Test Mirror" {
+  cost {W}
+  type Enchantment
+  replace damage to you: prevent and {
+    this deals that much damage to each opponent
+  }
+}
+"#,
+        r#"
+scenario "one of them deals the damage back once" {
+  battlefield A: "Plains"
+  battlefield B: "Mountain"
+  hand A: "Test Rebuke"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Test Rebuke"
+  turn 1 begin_combat B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 18
+}
+
+scenario "two of them never stop" {
+  battlefield A: "Plains"
+  battlefield B: "Mountain", "Plains"
+  hand A: "Test Rebuke"
+  hand B: "Shock", "Test Rebuke"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Test Rebuke"
+  turn 1 begin_combat B: cast "Test Rebuke"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert draw
+}
+
+scenario "two static ones never stop, in combat" {
+  battlefield A: "Test Mirror", "Grizzly Bears"
+  battlefield B: "Test Mirror"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert draw
+}
+"#,
+    );
+}
