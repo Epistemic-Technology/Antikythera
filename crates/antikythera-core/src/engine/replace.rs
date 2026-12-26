@@ -2070,7 +2070,9 @@ impl GameState {
                     && kind.is_none_or(|kind| kind == *k)
                     && match by {
                         crate::card::CountersBy::Any => true,
-                        crate::card::CountersBy::Effect => self.effect_controller.is_some(),
+                        crate::card::CountersBy::Effect => {
+                            self.effect_controller.is_some() && !self.paying_cost
+                        }
                         crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers => {
                             self.effect_controller
                                 .or_else(|| self.objects.get(*obj).map(|o| o.controller))

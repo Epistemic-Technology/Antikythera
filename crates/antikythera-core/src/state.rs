@@ -3403,6 +3403,10 @@ pub struct GameState {
     /// applied: who puts counters it puts ("Whenever you put one or more
     /// +1/+1 counters on a creature", CR 122.6).
     pub effect_controller: Option<PlayerId>,
+    /// While what is being done pays a cost, though instructions of an
+    /// effect say how (`Effect::CumulativeUpkeepDo`): counters put so
+    /// aren't put by an effect (Doubling Season's ruling).
+    pub paying_cost: bool,
     /// While a source with lifelink causes its controller to gain life
     /// (CR 702.15b): that source, for "Whenever a white instant or sorcery
     /// spell causes you to gain life" (`TriggerSpec::GainsLifeFrom`).

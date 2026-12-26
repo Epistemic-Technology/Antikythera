@@ -1402,6 +1402,9 @@ impl GameState {
                 vec![Choice::Accept, Choice::Decline],
             ) == 0;
         if paid {
+            // The cost, not an effect: "Put a +1/+1 counter on a creature
+            // an opponent controls" isn't doubled by Doubling Season.
+            let was = std::mem::replace(&mut self.paying_cost, true);
             for _ in 0..n {
                 for e in effects {
                     if on_chosen.is_some()
@@ -1426,6 +1429,7 @@ impl GameState {
                     }
                 }
             }
+            self.paying_cost = was;
         } else {
             self.sacrifice(id);
         }

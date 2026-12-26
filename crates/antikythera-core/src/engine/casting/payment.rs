@@ -3164,6 +3164,24 @@ impl GameState {
             .unwrap_or(sources)
     }
 
+    /// `p` puts `n` `kind` counters on `id` as a cost (CR 118.3): no
+    /// effect puts them there ("If an effect would put one or more
+    /// counters", Doubling Season), even for a cost paid while one is
+    /// applied, whose controller needn't be the player paying.
+    pub(super) fn put_counters_as_cost(
+        &mut self,
+        p: PlayerId,
+        id: ObjId,
+        kind: CounterKind,
+        n: u32,
+    ) {
+        let by = self.effect_controller.replace(p);
+        let was = std::mem::replace(&mut self.paying_cost, true);
+        self.add_counters(id, kind, n);
+        self.paying_cost = was;
+        self.effect_controller = by;
+    }
+
     /// CR 601.2g–h: activate mana abilities per the plan, then pay from the
     /// pool.
     /// The non-mana parts of a cost (CR 118.3): life, a sacrifice ("~" is
@@ -3254,7 +3272,7 @@ impl GameState {
         }
         // "Put a -1/-1 counter on this creature" (CR 118.3).
         if let Some((k, n)) = cost.put_counters {
-            self.add_counters(this, k, n);
+            self.put_counters_as_cost(p, this, k, n);
         }
         if cost.reveal_hand {
             self.reveal_hand(p);
@@ -3274,7 +3292,7 @@ impl GameState {
         if cost.blight > 0
             && let Some(c) = self.choose_blight(p)
         {
-            self.add_counters(c, CounterKind::MinusOneMinusOne, cost.blight);
+            self.put_counters_as_cost(p, c, CounterKind::MinusOneMinusOne, cost.blight);
         }
         if cost.evidence > 0 {
             let before = self.player(p).exile.len();
@@ -3375,7 +3393,7 @@ impl GameState {
         // CR 606.4: loyalty costs are counters put on or removed from the
         // planeswalker.
         if cost.loyalty > 0 {
-            self.add_counters(this, CounterKind::Loyalty, cost.loyalty.unsigned_abs());
+            self.put_counters_as_cost(p, this, CounterKind::Loyalty, cost.loyalty.unsigned_abs());
         } else if cost.loyalty < 0 {
             self.remove_counters(this, CounterKind::Loyalty, cost.loyalty.unsigned_abs());
         }
@@ -5024,7 +5042,7 @@ impl GameState {
                 self.remove_counters(act.id, k, n);
             }
             if let Some((k, n)) = act.put {
-                self.add_counters(act.id, k, n);
+                self.put_counters_as_cost(p, act.id, k, n);
             }
             let made = !act.mana.is_empty();
             let before = self.player(p).mana_pool;
