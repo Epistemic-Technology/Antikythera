@@ -1,0 +1,69 @@
+# A card a player looked at and put on top of their library is known to them
+# (CR 401.2: until the library is shuffled or the card moves), and to nobody
+# else.
+
+scenario "Slimefoot's Survey: the card put on top is known to its owner" {
+  battlefield A: 5 "Forest"
+  hand A: "Slimefoot's Survey"
+  library A: "Plains", "Island", "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Slimefoot's Survey"
+  turn 1 precombat_main A: choose "Plains"
+  turn 1 precombat_main A: choose "Island"
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert known A "Grizzly Bears"
+  assert unknown B "Grizzly Bears"
+}
+
+scenario "Gurmag Nightwatch: the card put back on top is known to its owner" {
+  battlefield A: "Swamp", "Forest", "Island"
+  hand A: "Gurmag Nightwatch"
+  library A: "Shock", "Hill Giant", "Craw Wurm", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gurmag Nightwatch"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 2
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+}
+
+scenario "Thassa's Oracle: the card put on top is known to its owner" {
+  battlefield A: 2 "Island"
+  hand A: "Thassa's Oracle"
+  library A: "Shock", "Hill Giant", "Craw Wurm", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thassa's Oracle"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+}
+
+scenario "Rowan's Grim Search: the card kept on top and drawn stays unknown to the opponent" {
+  battlefield A: 3 "Swamp", "Sol Ring"
+  hand A: "Rowan's Grim Search"
+  library A: "Shock", "Hill Giant", "Craw Wurm", "Plains", "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rowan's Grim Search" sacrificing "Sol Ring"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert unknown B "Hill Giant"
+}
+
+scenario "Brainstorm: the cards put back on top are known to their owner" {
+  battlefield A: "Island"
+  hand A: "Brainstorm", "Hill Giant", "Craw Wurm"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brainstorm"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert known A "Craw Wurm"
+  assert unknown B "Hill Giant"
+}

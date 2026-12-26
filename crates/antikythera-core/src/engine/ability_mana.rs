@@ -1899,6 +1899,7 @@ fn plan_with_abilities(
         + req.generic
         + req.hybrid.iter().map(|n| u32::from(*n)).sum::<u32>()
         + req.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
+    let need = need.saturating_sub(req.symbols_less());
     let gain: usize = kinds
         .iter()
         .map(|k| {

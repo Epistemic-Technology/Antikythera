@@ -1,0 +1,64 @@
+# "When this Aura enters, all damage that would be dealt this turn to you and
+# permanents you control is dealt to enchanted creature instead." (Saving
+# Grace): an effect of a resolved ability, which lasts the turn. Ruling: "If
+# Saving Grace leaves the battlefield during the turn its triggered ability
+# resolved, damage will continue to be redirected to the creature it enchanted
+# before it left the battlefield. If the creature Saving Grace was last
+# attached to isn't on the battlefield or isn't a creature at the time damage
+# would be dealt, it won't be redirected."
+
+scenario "Saving Grace: destroyed, the damage still goes to the creature" {
+  battlefield A: 2 "Plains", "Hill Giant"
+  battlefield B: 2 "Plains", "Mountain"
+  hand A: "Saving Grace"
+  hand B: "Disenchant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Saving Grace" targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Disenchant" targeting "Saving Grace"
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Saving Grace"
+  assert life A 20
+  assert damage "Hill Giant" 2
+}
+
+scenario "Saving Grace: destroyed, damage to another permanent goes to the creature" {
+  battlefield A: 2 "Plains", "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Plains", "Mountain"
+  hand A: "Saving Grace"
+  hand B: "Disenchant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Saving Grace" targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Disenchant" targeting "Saving Grace"
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Saving Grace: with the creature gone, the damage isn't redirected" {
+  battlefield A: 2 "Plains", "Hill Giant"
+  battlefield B: 2 "Swamp", "Mountain"
+  hand A: "Saving Grace"
+  hand B: "Doom Blade", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Saving Grace" targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Doom Blade" targeting "Hill Giant"
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Saving Grace"
+  assert life A 18
+}
+
+scenario "Saving Grace: destroyed, the effect ends with the turn" {
+  battlefield A: 2 "Plains", "Hill Giant"
+  battlefield B: 2 "Plains", "Mountain"
+  hand A: "Saving Grace"
+  hand B: "Disenchant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Saving Grace" targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Disenchant" targeting "Saving Grace"
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 18
+}

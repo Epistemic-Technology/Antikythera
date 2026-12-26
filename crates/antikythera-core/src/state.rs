@@ -6605,7 +6605,8 @@ impl GameState {
     }
 
     /// Whether a card exiled "until this leaves the battlefield" (CR
-    /// 610.3) could ask a question as it returns with nothing on the
+    /// 610.3), or until another permanent does (Calix, Destiny's Hand),
+    /// could ask a question as it returns with nothing on the
     /// stack: a replacement could meet it, or the card chooses as it
     /// enters ("as this enters, choose", read ahead, entering as a copy),
     /// or it is legendary (CR 704.5j, against a legend in play or another
@@ -6618,7 +6619,7 @@ impl GameState {
         // (`GameState::applies` knows moves to a graveyard or the
         // battlefield only).
         self.linked_exiles.iter().any(|le| {
-            le.until
+            (le.until || le.host.is_some())
                 && !le.to_hand
                 && (replacers >= 1
                     || self.objects.get(le.card).is_some_and(|o| {

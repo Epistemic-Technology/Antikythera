@@ -417,29 +417,30 @@ impl GameState {
             for (c, n) in more.into_iter().enumerate() {
                 req.colored[c] += n;
             }
+            // "This effect reduces only the amount of colored mana you
+            // pay." (Morophon, the Boundless). First, as the player would
+            // (CR 601.2f): what else reduces a color can go on to generic.
+            for (c, n) in only.into_iter().enumerate() {
+                if n > 0 {
+                    req.reduce_color(c, n, true);
+                }
+            }
             // "This spell costs {2}{U} less to cast if ...": the colored
             // part, generic mana where the cost has too little of a color
             // (CR 601.2f).
             if def.less_colors != [0; 5] {
                 let less = self.less_colors(b.p, def, b.id, x);
                 for (c, n) in less.into_iter().enumerate() {
-                    let off = n.min(req.colored[c]);
-                    req.colored[c] -= off;
-                    req.generic = req.generic.saturating_sub(n - off);
+                    if n > 0 {
+                        req.reduce_color(c, n, false);
+                    }
                 }
             }
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast." (Aang,
             // Master of Elements): a static's colored part likewise.
-            if !changers.is_empty() {
-                for (c, n) in less.into_iter().enumerate() {
-                    let off = n.min(req.colored[c]);
-                    req.colored[c] -= off;
-                    req.generic = req.generic.saturating_sub(n - off);
-                }
-                // "This effect reduces only the amount of colored mana you
-                // pay." (Morophon, the Boundless).
-                for (c, n) in only.into_iter().enumerate() {
-                    req.colored[c] -= n.min(req.colored[c]);
+            for (c, n) in less.into_iter().enumerate() {
+                if n > 0 {
+                    req.reduce_color(c, n, false);
                 }
             }
         }
@@ -1054,18 +1055,13 @@ impl GameState {
     }
 }
 
-/// CR 118.7b, 118.7c: one mana of each of `colors` off `req`'s colored
-/// requirement of that color, or off its generic mana where it has none.
+/// CR 118.7b, 118.7c: one mana of each of `colors` off `req`
+/// (`ManaRequirement::reduce_color`).
 pub(in crate::engine) fn reduce_colors(
     req: &mut crate::mana::ManaRequirement,
     colors: crate::mana::ColorSet,
 ) {
     for c in colors.iter() {
-        let i = c as usize;
-        if req.colored[i] > 0 {
-            req.colored[i] -= 1;
-        } else {
-            req.generic = req.generic.saturating_sub(1);
-        }
+        req.reduce_color(c as usize, 1, false);
     }
 }

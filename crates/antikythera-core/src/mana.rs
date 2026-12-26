@@ -473,6 +473,15 @@ pub struct ManaRequirement {
     /// every additional cost), and the same of {C}.
     pub has_x: bool,
     pub has_c: bool,
+    /// Colored mana, by color, a reduction takes off once it is known how
+    /// the hybrid and Phyrexian symbols are paid ("you choose which half
+    /// you will be paying before determining the total cost", Morophon's
+    /// ruling; CR 601.2b before 601.2f): only from a symbol paid with that
+    /// color. Set by `reduce_color`, applied by `expansions`.
+    pub less_colored: [u8; 5],
+    /// The same, one generic mana where no symbol is paid with the color
+    /// (CR 118.7c).
+    pub less_any: [u8; 5],
 }
 
 /// Most expansions a requirement offers; beyond it the rest are dropped
@@ -486,6 +495,26 @@ impl ManaRequirement {
     /// one mana, as generic mana is. Phyrexian symbols keep their life
     /// payment and snow symbols their source (snow isn't a type).
     pub fn spend_as_any(&mut self, colorless: bool) {
+        // What waits for the halves to be chosen comes off first (CR
+        // 601.2f before 609.4b), as much as can; Phyrexian symbols, still
+        // to be announced, are left theirs where nothing else takes it.
+        if self.symbols_less() > 0 && (self.hybrid != [0; 10] || self.two_hybrid != [0; 5]) {
+            let mana = ManaRequirement {
+                phyrexian: [0; 5],
+                hybrid_phyrexian: [0; 10],
+                life_symbols: None,
+                floor: 0,
+                ..*self
+            };
+            if let Some((r, _)) = mana.expansions().first() {
+                self.colored = r.colored;
+                self.generic = r.generic;
+            }
+            self.hybrid = [0; 10];
+            self.two_hybrid = [0; 5];
+            self.less_colored = [0; 5];
+            self.less_any = [0; 5];
+        }
         let hybrid: u32 = self.hybrid.iter().map(|n| u32::from(*n)).sum::<u32>()
             + self.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
         self.generic += self.colored.iter().sum::<u32>() + hybrid;
@@ -498,8 +527,64 @@ impl ManaRequirement {
         }
     }
 
-    /// Mana symbols to pay, counting `{2/c}` as two and `{c/P}` as one.
+    /// How much colored mana reductions still take off, at most
+    /// (`less_colored`, `less_any`).
+    pub fn symbols_less(&self) -> u32 {
+        self.less_colored
+            .iter()
+            .chain(&self.less_any)
+            .map(|n| u32::from(*n))
+            .sum()
+    }
+
+    /// Reduce by `n` mana of the color at `c` (CR 118.7b, 118.7c): the
+    /// colored symbols first, then what hybrid and Phyrexian symbols could
+    /// be paid with it (`less_colored`), the rest off generic mana unless
+    /// the effect reduces only colored mana (`only`).
+    pub fn reduce_color(&mut self, c: usize, n: u32, only: bool) {
+        let left = self.take_color(c, n, only);
+        if !only {
+            self.generic = self.generic.saturating_sub(left);
+        }
+    }
+
+    /// `reduce_color` but for the generic mana: how much of `n` no symbol
+    /// could take.
+    fn take_color(&mut self, c: usize, n: u32, only: bool) -> u32 {
+        let off = n.min(self.colored[c]);
+        self.colored[c] -= off;
+        let left = n - off;
+        if left == 0 {
+            return 0;
+        }
+        let mut symbols = u32::from(self.two_hybrid[c]) + u32::from(self.phyrexian[c]);
+        for (i, (a, b)) in HYBRID_PAIRS.iter().enumerate() {
+            if *a as usize == c || *b as usize == c {
+                symbols += u32::from(self.hybrid[i]) + u32::from(self.hybrid_phyrexian[i]);
+            }
+        }
+        let waiting = u32::from(self.less_colored[c]) + u32::from(self.less_any[c]);
+        let wait = left.min(symbols.saturating_sub(waiting));
+        let to = if only {
+            &mut self.less_colored[c]
+        } else {
+            &mut self.less_any[c]
+        };
+        *to = to.saturating_add(u8::try_from(wait).unwrap_or(u8::MAX));
+        left - wait
+    }
+
+    /// Mana symbols to pay, counting `{2/c}` as two and `{c/P}` as one: the
+    /// fewest, where a reduction depends on how they are paid.
     pub fn total(&self) -> u32 {
+        if self.symbols_less() > 0 {
+            return self
+                .expansions()
+                .iter()
+                .map(|(r, life)| r.total() + life / 2)
+                .min()
+                .unwrap_or(0);
+        }
         self.colored.iter().sum::<u32>()
             + self.colorless
             + self.generic
@@ -524,7 +609,7 @@ impl ManaRequirement {
     pub fn at_least(&mut self, floor: u32) {
         let open =
             self.life_symbols.is_none() && self.phyrexian_count() > u32::from(self.life_as_mana);
-        if open || self.two_hybrid != [0; 5] {
+        if open || self.two_hybrid != [0; 5] || self.symbols_less() > 0 {
             self.floor = u8::try_from(floor).unwrap_or(u8::MAX);
             return;
         }
@@ -568,12 +653,7 @@ impl ManaRequirement {
     pub fn reduce_by(&mut self, by: &ManaCost) {
         let mut generic = 0u32;
         let color = |req: &mut ManaRequirement, c: Color, generic: &mut u32| {
-            let have = &mut req.colored[c as usize];
-            if *have > 0 {
-                *have -= 1;
-            } else {
-                *generic += 1;
-            }
+            *generic += req.take_color(c as usize, 1, false);
         };
         for s in &by.symbols {
             match *s {
@@ -661,7 +741,9 @@ impl ManaRequirement {
     /// either color before 2 life (the engine pays mana when it can; CR
     /// 107.4e–f leave the choice to the player). With `life_symbols`
     /// announced, only those paying exactly that many Phyrexian symbols
-    /// with life.
+    /// with life. Colored mana that a reduction takes off once the halves
+    /// are chosen is off them (`less_colored`), the cheapest first then: no
+    /// player would choose to pay more.
     pub fn expansions(&self) -> SmallVec<[(ManaRequirement, u32); 8]> {
         type Way<'a> = &'a dyn Fn(&mut ManaRequirement, &mut u32);
         let mut base = *self;
@@ -671,6 +753,8 @@ impl ManaRequirement {
         base.hybrid_phyrexian = [0; 10];
         base.life_symbols = None;
         base.floor = 0;
+        base.less_colored = [0; 5];
+        base.less_any = [0; 5];
         let mut out: SmallVec<[(ManaRequirement, u32); 8]> = SmallVec::new();
         out.push((base, 0));
         let branch = |out: &mut SmallVec<[(ManaRequirement, u32); 8]>, ways: &[Way]| {
@@ -729,10 +813,26 @@ impl ManaRequirement {
         if let Some(k) = self.life_symbols {
             out.retain(|(_, l)| *l == 2 * u32::from(k));
         }
+        let less = self.symbols_less() > 0;
+        if less {
+            for (r, _) in &mut out {
+                for c in 0..5 {
+                    let only = u32::from(self.less_colored[c]);
+                    r.colored[c] = r.colored[c].saturating_sub(only);
+                    let any = u32::from(self.less_any[c]);
+                    let off = any.min(r.colored[c]);
+                    r.colored[c] -= off;
+                    r.generic = r.generic.saturating_sub(any - off);
+                }
+            }
+        }
         if self.floor > 0 {
             for (r, life) in &mut out {
                 r.make_up(u32::from(self.floor), *life / 2, 0);
             }
+        }
+        if less {
+            out.sort_by_key(|(r, life)| (*life, r.total()));
         }
         out
     }
@@ -897,6 +997,44 @@ mod tests {
         pool.add(Mana::Colored(Color::Green));
         assert!(pool.can_pay(&ManaCost::parse("{R/G}").unwrap().requirements(0)));
         assert!(!pool.can_pay(&ManaCost::parse("{W/U}").unwrap().requirements(0)));
+    }
+
+    /// CR 601.2b before 601.2f: the halves are chosen, then a colored
+    /// reduction applies.
+    #[test]
+    fn colored_reductions_of_hybrid_symbols() {
+        let req = |t: &str| ManaCost::parse(t).unwrap().requirements(0);
+        let (w, u, b) = (0, 1, 2);
+        // One symbol each, whichever color comes first: {U} takes the
+        // {U/R} and {B} the {U/B}.
+        let mut r = req("{1}{U/B}{U/R}");
+        r.reduce_color(u, 1, true);
+        r.reduce_color(b, 1, true);
+        assert_eq!(r.total(), 1);
+        assert_eq!(r.expansions()[0].0.generic, 1);
+        // Colored only: nothing off generic mana, no symbol twice.
+        let mut r = req("{3}{W/U}");
+        r.reduce_color(w, 3, true);
+        assert_eq!((r.total(), r.generic), (3, 3));
+        // The rest off generic mana (CR 118.7c).
+        let mut r = req("{3}{W/U}");
+        r.reduce_color(w, 3, false);
+        assert_eq!(r.total(), 1);
+        // {2/W} and {W/P} paid with {W}.
+        let mut r = req("{2/W}{W/P}");
+        r.reduce_color(w, 2, true);
+        assert_eq!((r.expansions()[0].0.total(), r.expansions()[0].1), (0, 0));
+        // At least three mana, after the reduction.
+        let mut r = req("{1}{W/B}{W/B}");
+        r.reduce_color(w, 1, true);
+        r.reduce_color(b, 1, true);
+        r.at_least(3);
+        assert_eq!(r.total(), 3);
+        // Any mana will do: reduced first.
+        let mut r = req("{1}{W/B}{W/B}");
+        r.reduce_color(w, 1, true);
+        r.spend_as_any(false);
+        assert_eq!((r.total(), r.generic, r.is_plain()), (2, 2, true));
     }
 
     #[test]

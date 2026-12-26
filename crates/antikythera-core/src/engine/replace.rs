@@ -3183,15 +3183,16 @@ impl GameState {
                     combat,
                 },
             ) => {
+                // An effect that lasts the turn goes on once the Aura has
+                // left, to the creature it last enchanted (Saving Grace's
+                // ruling; CR 608.2h). Neither redirects to what is no
+                // creature any more (CR 614.9).
                 let to = self
                     .objects
                     .get(c.source)
+                    .or_else(|| self.lki.get(&c.source).map(|l| &l.object))
                     .and_then(|aura| aura.attached_to)
-                    .filter(|t| {
-                        self.objects
-                            .get(*t)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                    });
+                    .filter(|t| self.can_be_redirected_to(Target::Object(*t)));
                 match to {
                     Some(t) => {
                         self.emit(Event::Redirected {
