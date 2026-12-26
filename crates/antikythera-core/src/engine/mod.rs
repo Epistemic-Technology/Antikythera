@@ -817,6 +817,8 @@ impl GameState {
             graveyard_static_cards: 0,
             exile_works_cards: 0,
             dredge_cards: 0,
+            grave_order_cards: 0,
+            graved: Vec::new(),
             cycling_now: None,
             pick_cost_cards: 0,
             attack_cost_cards: 0,

@@ -18079,6 +18079,12 @@ pub struct CardDef {
     /// object created (`GameState::pick_cost_cards`).
     #[serde(skip)]
     pub pick_cost: bool,
+    /// Filled in by `CardPool::add`: a triggered ability of it asks for
+    /// this many creature cards above it in its graveyard, or (0) one
+    /// directly above it (`StaticCondition::CreatureCardsAbove`), so the
+    /// order cards arrive there in matters (`GameState::grave_order_cards`).
+    #[serde(skip)]
+    pub grave_order: Option<u32>,
     /// Filled in by `CardPool::add`: has an `AbilityDef::TargetedLife`
     /// ("Spells your opponents cast that target this creature cost an
     /// additional 3 life"), so a targeting decision looks for one in play.
@@ -20674,6 +20680,7 @@ impl Builder {
         Builder(CardDef {
             hand_static: false,
             pick_cost: false,
+            grave_order: None,
             targeted_life: false,
             mana_req: crate::mana::ManaRequirement::default(),
             spent: SpentUse::default(),

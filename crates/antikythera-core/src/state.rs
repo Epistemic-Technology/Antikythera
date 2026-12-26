@@ -2595,6 +2595,14 @@ pub struct GameState {
     /// Cards with dredge in the game, in any zone (CR 702.52): with any,
     /// a draw may ask whether to dredge instead.
     pub dredge_cards: u32,
+    /// Cards in the game with an ability that works from the graveyard by
+    /// what is above them (`CardDef::grave_order`): with one, the owner of
+    /// cards put into a graveyard at once orders them where it matters (CR
+    /// 404.3).
+    pub grave_order_cards: u32,
+    /// Cards put into a graveyard, not yet ordered (`order_graved`); kept
+    /// only with a `grave_order_cards`.
+    pub graved: Vec<ObjId>,
     /// The card being discarded to pay its own cycling cost (CR 702.29a),
     /// while it moves: "and it wasn't cycled" (`StatusQuals::not_cycled`,
     /// Abandoned Sarcophagus).
@@ -6500,6 +6508,7 @@ impl GameState {
             || self.mana_trigger_sources > 0
             || self.rare_mid_choices()
             || self.dredge_cards > 0
+            || self.grave_order_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
             || (self.attack_cost_cards > 0

@@ -15118,6 +15118,9 @@ impl GameState {
         if !self.bottomed.is_empty() {
             self.order_bottomed();
         }
+        if !self.graved.is_empty() {
+            self.order_graved();
+        }
         if !self.held_keep {
             self.release_enters();
         }
