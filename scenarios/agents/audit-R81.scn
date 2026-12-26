@@ -1,0 +1,1223 @@
+# ==== CR 710 Flip Cards ====================================================
+
+scenario "R81 710.2 a flip card in the library has only its normal half: Time of Need can't find Akki Lavarunner as Tok-Tok" {
+  # CR 710.2 example: "Search your library for a legendary card" can't find Akki Lavarunner.
+  battlefield A: 2 "Forest"
+  library A: "Akki Lavarunner", "Isamaru, Hound of Konda", 5 "Forest"
+  hand A: "Time of Need"
+  turn 1 A: cast "Time of Need"
+  illegal turn 1 A: choose "Akki Lavarunner"
+  run_to turn 1 begin_combat
+  assert library A contains "Akki Lavarunner"
+  assert hand A contains "Isamaru, Hound of Konda"
+}
+
+scenario "R81 710.1b legendary creatures get +2/+2: not Akki Lavarunner, but Tok-Tok" {
+  battlefield A: "Akki Lavarunner", "Day of Destiny"
+  turn 1 A: check pt "Akki Lavarunner" 1 1
+  turn 1 A: attack "Akki Lavarunner"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield A lacks "Akki Lavarunner"
+  assert pt "Tok-Tok, Volcano Born" 4 4
+  assert is "Tok-Tok, Volcano Born" legendary
+  assert is "Tok-Tok, Volcano Born" shaman
+  assert is not "Tok-Tok, Volcano Born" warrior
+}
+
+scenario "R81 710.1c color stays: the flipped Nighteyes is black" {
+  battlefield A: "Nezumi Graverobber", 2 "Swamp"
+  battlefield B: 2 "Swamp"
+  graveyard B: "Hill Giant"
+  hand B: "Doom Blade"
+  turn 1 A: activate "Nezumi Graverobber" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check is "Nighteyes the Desecrator" black
+  illegal turn 1 begin_combat B: cast "Doom Blade" targeting "Nighteyes the Desecrator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nighteyes the Desecrator"
+}
+
+scenario "R81 710.1c color stays: Anarchy destroys the flipped Rune-Tail's Essence, white" {
+  life A 30
+  battlefield A: "Rune-Tail, Kitsune Ascendant", 4 "Mountain"
+  hand A: "Anarchy"
+  turn 1 A: cast "Anarchy"
+  turn 1 A: check battlefield A contains "Rune-Tail's Essence"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Rune-Tail's Essence"
+  assert graveyard A contains "Rune-Tail, Kitsune Ascendant"
+}
+
+scenario "R81 710.1c mana cost stays: under Opalescence Rune-Tail's Essence is a 3/3 creature" {
+  # {2}{W}: mana value 3; the Essence prints no power or toughness.
+  life A 30
+  battlefield A: "Rune-Tail, Kitsune Ascendant", "Opalescence"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Rune-Tail's Essence"
+  assert is "Rune-Tail's Essence" creature
+  assert is not "Rune-Tail's Essence" fox
+  assert pt "Rune-Tail's Essence" 3 3
+}
+
+scenario "R81 710.1c external effects still apply: Giant Growth, a counter and an Aura on the flipped creature" {
+  battlefield A: "Nezumi Graverobber" with 1 +1/+1, "Holy Strength" on "Nezumi Graverobber", 2 "Swamp", "Forest"
+  graveyard B: "Hill Giant"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Nezumi Graverobber"
+  turn 1 A: wait
+  turn 1 A: activate "Nezumi Graverobber" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  # 4/2 +1/+1 +1/+2 +3/+3
+  assert pt "Nighteyes the Desecrator" 9 8
+  assert attached "Holy Strength" to "Nighteyes the Desecrator"
+  assert counters "Nighteyes the Desecrator" +1/+1 1
+  run_to turn 2 upkeep
+  assert pt "Nighteyes the Desecrator" 6 5
+}
+
+scenario "R81 710.1c external effects still apply: Turn to Frog in response, it flips and is a 1/1 Frog until end of turn" {
+  # The flip replaces the text box and the 4/2 underneath; the Frog effect still sets 1/1 and no abilities.
+  battlefield A: "Nezumi Graverobber", 7 "Swamp", 2 "Island"
+  graveyard B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Turn to Frog"
+  turn 1 A: activate "Nezumi Graverobber" targeting "Hill Giant"
+  turn 1 A: cast "Turn to Frog" targeting "Nezumi Graverobber"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Nighteyes the Desecrator"
+  turn 1 A: check pt "Nighteyes the Desecrator" 1 1
+  turn 1 A: check is "Nighteyes the Desecrator" frog
+  turn 1 A: check is "Nighteyes the Desecrator" blue
+  turn 1 A: check cannot_activate "Nighteyes the Desecrator"
+  run_to turn 2 upkeep
+  assert pt "Nighteyes the Desecrator" 4 2
+  assert is "Nighteyes the Desecrator" black
+  assert is not "Nighteyes the Desecrator" frog
+}
+
+scenario "R81 710.1c external effects still apply: a creature type added by Xenograft" {
+  battlefield A: 5 "Island", "Akki Lavarunner"
+  hand A: "Xenograft"
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Elf
+  turn 1 A: attack "Akki Lavarunner"
+  run_to turn 1 postcombat_main
+  assert is "Tok-Tok, Volcano Born" elf
+  assert is "Tok-Tok, Volcano Born" goblin
+}
+
+scenario "R81 710.1c external effects still apply: Purelace keeps the flipped permanent white" {
+  battlefield A: "Akki Lavarunner", "Plains"
+  hand A: "Purelace"
+  turn 1 A: cast "Purelace" targeting "Akki Lavarunner"
+  turn 1 A: attack "Akki Lavarunner"
+  run_to turn 1 postcombat_main
+  assert is "Tok-Tok, Volcano Born" white
+  assert is not "Tok-Tok, Volcano Born" red
+}
+
+scenario "R81 710.2 flipped, the normal text box no longer applies: Tok-Tok has no haste" {
+  # Cast this turn, it attacked with Akki's haste; Tok-Tok can't attack in the extra combat (CR 302.6).
+  battlefield A: 8 "Mountain"
+  hand A: "Akki Lavarunner", "Relentless Assault"
+  turn 1 A: cast "Akki Lavarunner"
+  turn 1 A: attack "Akki Lavarunner"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check untapped "Tok-Tok, Volcano Born"
+  illegal turn 1 declare_attackers combat 2 A: attack "Tok-Tok, Volcano Born"
+  run_to turn 2 upkeep
+  assert life B 19
+}
+
+scenario "R81 710.2 a flip isn't a new object: Nighteyes may attack in the turn Graverobber flipped, and nothing entered" {
+  battlefield A: "Nezumi Graverobber", 2 "Swamp", "Soul Warden"
+  graveyard B: "Hill Giant"
+  turn 1 A: activate "Nezumi Graverobber" targeting "Hill Giant"
+  turn 1 A: attack "Nighteyes the Desecrator"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 20
+}
+
+scenario "R81 710.2 a flip isn't a new object: summoning sick stays summoning sick" {
+  battlefield A: 4 "Swamp"
+  graveyard B: "Hill Giant"
+  hand A: "Nezumi Graverobber"
+  turn 1 A: cast "Nezumi Graverobber"
+  turn 1 A: wait
+  turn 1 A: activate "Nezumi Graverobber" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Nighteyes the Desecrator"
+  illegal turn 1 A: attack "Nighteyes the Desecrator"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R81 710.2 flipped into a noncreature: an Aura that enchants a creature falls off, Equipment comes loose" {
+  # CR 704.5m, 704.5n; counters stay on the permanent.
+  life A 29
+  battlefield A: "Rune-Tail, Kitsune Ascendant" with 1 +1/+1, "Holy Strength" on "Rune-Tail, Kitsune Ascendant", "Bonesplitter" on "Rune-Tail, Kitsune Ascendant", "Soul Warden", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life A 30
+  assert is "Rune-Tail's Essence" enchantment
+  assert is not "Rune-Tail's Essence" creature
+  assert graveyard A contains "Holy Strength"
+  assert battlefield A contains "Bonesplitter"
+  assert counters "Rune-Tail's Essence" +1/+1 1
+}
+
+scenario "R81 710.2 flipped into a noncreature while attacking: Erayo leaves combat and deals no damage" {
+  # CR 506.4: a permanent that stops being a creature is removed from combat.
+  battlefield A: "Erayo, Soratami Ascendant", 4 "Forest", "Hill Giant"
+  hand A: 4 "Giant Growth"
+  turn 1 A: attack "Erayo, Soratami Ascendant", "Hill Giant"
+  turn 1 declare_blockers A: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 declare_blockers A: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 declare_blockers A: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 declare_blockers A: cast "Giant Growth" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Erayo's Essence"
+  assert life B 5
+}
+
+scenario "R81 710.2 in the hand only the normal name: the flipped half can't be cast" {
+  battlefield A: 4 "Mountain"
+  hand A: "Akki Lavarunner"
+  turn 1 A: check can_cast "Akki Lavarunner"
+  turn 1 A: check cannot_cast "Tok-Tok, Volcano Born"
+  run_to turn 1 begin_combat
+}
+
+scenario "R81 710.2 on the stack Rune-Tail is a creature spell, not an enchantment spell: Annul can't target it" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Island"
+  hand A: "Rune-Tail, Kitsune Ascendant"
+  hand B: "Annul"
+  turn 1 A: cast "Rune-Tail, Kitsune Ascendant"
+  illegal turn 1 precombat_main B: cast "Annul" targeting "Rune-Tail, Kitsune Ascendant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Rune-Tail, Kitsune Ascendant"
+}
+
+scenario "R81 710.2 on the stack Rune-Tail is a creature spell: Essence Scatter counters it" {
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Rune-Tail, Kitsune Ascendant"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Rune-Tail, Kitsune Ascendant"
+  turn 1 precombat_main B: cast "Essence Scatter" targeting "Rune-Tail, Kitsune Ascendant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Rune-Tail, Kitsune Ascendant"
+}
+
+scenario "R81 710.2 on the stack Akki Lavarunner isn't legendary, Erayo is: Jhoira draws once" {
+  battlefield A: "Jhoira, Weatherlight Captain", 4 "Mountain", 2 "Island"
+  hand A: "Akki Lavarunner", "Erayo, Soratami Ascendant"
+  turn 1 A: cast "Akki Lavarunner"
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: cast "Erayo, Soratami Ascendant"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "R81 710.2 in the graveyard Rune-Tail and Erayo are no enchantment cards: Replenish leaves them" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Rune-Tail, Kitsune Ascendant", "Erayo, Soratami Ascendant", "Glorious Anthem"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Glorious Anthem"
+  assert graveyard A contains "Rune-Tail, Kitsune Ascendant"
+  assert graveyard A contains "Erayo, Soratami Ascendant"
+}
+
+scenario "R81 710.2 in the library Erayo is no enchantment card: Enlightened Tutor can't find it" {
+  battlefield A: "Plains"
+  library A: "Erayo, Soratami Ascendant", "Glorious Anthem", 5 "Plains"
+  hand A: "Enlightened Tutor"
+  turn 1 A: cast "Enlightened Tutor"
+  illegal turn 1 A: choose "Erayo, Soratami Ascendant"
+  run_to turn 1 begin_combat
+  assert library A contains "Erayo, Soratami Ascendant"
+}
+
+scenario "R81 710.2 reanimated after it died flipped, it is the normal half with 1 power" {
+  battlefield A: "Akki Lavarunner", 2 "Swamp"
+  battlefield B: 2 "Swamp"
+  hand A: "Reanimate"
+  hand B: "Doom Blade"
+  turn 1 A: attack "Akki Lavarunner"
+  turn 1 end_combat B: cast "Doom Blade" targeting "Tok-Tok, Volcano Born"
+  turn 1 postcombat_main A: cast "Reanimate" targeting "Akki Lavarunner"
+  run_to turn 1 end
+  assert pt "Akki Lavarunner" 1 1
+  # Reanimate: lose life equal to its mana value, 4.
+  assert life A 16
+}
+
+scenario "R81 710.2 the flipped name counts for the legend rule: Jushi Apprentice beside Tomoya is safe" {
+  battlefield A: 2 "Jushi Apprentice", 3 "Island"
+  hand A: 9 "Swamp"
+  turn 1 A: activate "Jushi Apprentice"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Jushi Apprentice"
+  assert battlefield A contains 1 "Tomoya the Revealer"
+}
+
+scenario "R81 710.2 the flipped characteristics on the battlefield: protection from red sheds a red Aura" {
+  # Tok-Tok: "Protection from red"; CR 702.16c, 704.5m.
+  battlefield A: "Akki Lavarunner", "Goblin War Paint" on "Akki Lavarunner"
+  turn 1 A: attack "Akki Lavarunner"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Goblin War Paint"
+  assert pt "Tok-Tok, Volcano Born" 2 2
+}
+
+scenario "R81 710.4 one-way: the flip ability copied, it stays flipped" {
+  battlefield A: "Jushi Apprentice", "Rings of Brighthearth", 5 "Island"
+  hand A: 9 "Swamp"
+  turn 1 A: activate "Jushi Apprentice"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 begin_combat
+  assert hand A count 11
+  assert battlefield A contains "Tomoya the Revealer"
+  assert battlefield A lacks "Jushi Apprentice"
+}
+
+scenario "R81 710.4 one-way: a double-striking Akki flips once, and Tok-Tok's second strike flips nothing back" {
+  battlefield A: "Akki Lavarunner", 2 "Mountain"
+  hand A: "Temur Battle Rage"
+  turn 1 declare_attackers A: cast "Temur Battle Rage" targeting "Akki Lavarunner"
+  turn 1 A: attack "Akki Lavarunner"
+  run_to turn 1 postcombat_main
+  # 1, then Tok-Tok's 2 plus 1 from a red source.
+  assert life B 16
+  assert battlefield A contains "Tok-Tok, Volcano Born"
+}
+
+scenario "R81 710.4 one-way: two flip triggers of one damage event each, the second finds Tok-Tok" {
+  battlefield A: "Akki Lavarunner", "Strionic Resonator", 2 "Mountain"
+  turn 1 A: attack "Akki Lavarunner"
+  turn 1 combat_damage A: activate "Strionic Resonator" targeting "Akki Lavarunner"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tok-Tok, Volcano Born"
+  assert tapped "Strionic Resonator"
+}
+
+scenario "R81 710.4 flipped under another player's control, it is still flipped back with its owner" {
+  # Turn Against in response: the ability is still A's and draws for A; "this creature" flips.
+  battlefield A: "Jushi Apprentice", 3 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: 9 "Swamp"
+  hand B: "Turn Against"
+  turn 1 A: activate "Jushi Apprentice"
+  turn 1 precombat_main B: cast "Turn Against" targeting "Jushi Apprentice"
+  run_to turn 1 begin_combat
+  assert hand A count 10
+  assert battlefield B contains "Tomoya the Revealer"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Tomoya the Revealer"
+}
+
+scenario "R81 710.4 put into the library flipped, it is drawn as the normal card" {
+  battlefield A: "Akki Lavarunner"
+  battlefield B: 3 "Island"
+  hand B: "Time Ebb"
+  turn 1 A: attack "Akki Lavarunner"
+  turn 2 B: cast "Time Ebb" targeting "Tok-Tok, Volcano Born"
+  run_to turn 3 precombat_main
+  assert hand A contains "Akki Lavarunner"
+}
+
+scenario "R81 710.4 a nonflip permanent told to flip doesn't change: Necrotic Ooze with Jushi Apprentice's ability" {
+  battlefield A: "Necrotic Ooze", 3 "Island"
+  graveyard A: "Jushi Apprentice"
+  hand A: 9 "Swamp"
+  turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 begin_combat
+  assert hand A count 10
+  assert battlefield A contains "Necrotic Ooze"
+  assert pt "Necrotic Ooze" 4 3
+  assert graveyard A contains "Jushi Apprentice"
+}
+
+scenario "R81 710.2 a flip card in the graveyard lends only its normal ability: Necrotic Ooze has no Tomoya ability" {
+  # {2}{U}, {T} is Jushi's; Tomoya's {3}{U}{U}, {T} targets a player.
+  battlefield A: "Necrotic Ooze", 5 "Island"
+  graveyard A: "Jushi Apprentice"
+  turn 1 A: check can_activate "Necrotic Ooze"
+  illegal turn 1 A: activate "Necrotic Ooze" ability 2
+  run_to turn 1 begin_combat
+}
+
+scenario "R81 710.2 two Graverobber abilities on the stack: it flips only as the last card goes" {
+  # The Bears go first (a card is left: no flip), then the Giant: the graveyard is empty and it flips.
+  battlefield A: "Nezumi Graverobber", 4 "Swamp"
+  graveyard B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: activate "Nezumi Graverobber" targeting "Hill Giant"
+  turn 1 A: activate "Nezumi Graverobber" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Nighteyes the Desecrator"
+}
+
+# ---- 710.5, 201.4c: naming the flipped half ----
+
+scenario "R81 710.5 Pithing Needle may name Tomoya: Tomoya's ability is stopped" {
+  battlefield A: "Jushi Apprentice", 9 "Island"
+  battlefield B: "Plains"
+  hand A: 9 "Swamp"
+  hand B: "Pithing Needle"
+  turn 1 A: activate "Jushi Apprentice"
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Tomoya the Revealer"
+  turn 3 A: check cannot_activate "Tomoya the Revealer"
+  run_to turn 3 begin_combat
+}
+
+scenario "R81 710.5 Pithing Needle on Tomoya leaves Jushi Apprentice alone, until it flips" {
+  battlefield A: "Jushi Apprentice", 9 "Island"
+  battlefield B: "Plains"
+  hand A: 9 "Swamp"
+  hand B: "Pithing Needle"
+  start turn 2 B
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Tomoya the Revealer"
+  turn 3 A: activate "Jushi Apprentice"
+  turn 5 A: check cannot_activate "Tomoya the Revealer"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Tomoya the Revealer"
+}
+
+scenario "R81 710.5 Pithing Needle on Jushi Apprentice doesn't stop Tomoya" {
+  battlefield A: "Jushi Apprentice", 9 "Island"
+  battlefield B: "Plains"
+  hand A: 9 "Swamp"
+  hand B: "Pithing Needle"
+  turn 1 A: activate "Jushi Apprentice"
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Jushi Apprentice"
+  turn 3 A: check can_activate "Tomoya the Revealer"
+  run_to turn 3 begin_combat
+}
+
+scenario "R81 710.5 Meddling Mage on Tok-Tok: Akki Lavarunner can still be cast (its name on the stack is Akki)" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Plains", "Island"
+  hand A: "Akki Lavarunner"
+  hand B: "Meddling Mage"
+  start turn 2 B
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Tok-Tok, Volcano Born"
+  turn 3 A: check can_cast "Akki Lavarunner"
+  run_to turn 3 begin_combat
+}
+
+scenario "R81 710.5 Cabal Therapy naming Tomoya discards no Jushi Apprentice" {
+  battlefield A: "Swamp"
+  hand A: "Cabal Therapy"
+  hand B: "Jushi Apprentice"
+  turn 1 A: cast "Cabal Therapy" targeting player B
+  turn 1 A: choose "Tomoya the Revealer"
+  run_to turn 1 begin_combat
+  assert hand B contains "Jushi Apprentice"
+}
+
+scenario "R81 710.5 Runed Halo on Tok-Tok: its damage is prevented, Akki's was not" {
+  battlefield A: "Akki Lavarunner"
+  battlefield B: 2 "Plains"
+  hand B: "Runed Halo"
+  turn 1 A: attack "Akki Lavarunner"
+  turn 2 B: cast "Runed Halo"
+  turn 2 B: choose "Tok-Tok, Volcano Born"
+  turn 3 A: attack "Tok-Tok, Volcano Born"
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+scenario "R81 201.4c Council of the Absolute (noncreature, nonland): Rune-Tail's Essence may be named" {
+  # "use the card's characteristics as modified by its alternative characteristics"
+  battlefield A: 2 "Plains", 2 "Island"
+  battlefield B: 3 "Plains"
+  hand A: "Council of the Absolute"
+  hand B: "Rune-Tail, Kitsune Ascendant"
+  turn 1 A: cast "Council of the Absolute"
+  turn 1 A: choose "Rune-Tail's Essence"
+  # The spell's name is the normal one: not stopped.
+  turn 2 B: check can_cast "Rune-Tail, Kitsune Ascendant"
+  run_to turn 2 begin_combat
+}
+
+scenario "R81 201.4c Council of the Absolute can't name Rune-Tail, Kitsune Ascendant, a creature" {
+  battlefield A: 2 "Plains", 2 "Island"
+  battlefield B: 3 "Plains"
+  hand A: "Council of the Absolute"
+  hand B: "Rune-Tail, Kitsune Ascendant"
+  turn 1 A: cast "Council of the Absolute"
+  illegal turn 1 A: choose "Rune-Tail, Kitsune Ascendant"
+  run_to turn 1 begin_combat
+}
+
+scenario "R81 201.4c Infinite Obliteration (creature card name) can't name Rune-Tail's Essence" {
+  battlefield A: 3 "Swamp"
+  hand A: "Infinite Obliteration"
+  hand B: "Rune-Tail, Kitsune Ascendant"
+  turn 1 A: cast "Infinite Obliteration" targeting player B
+  illegal turn 1 A: choose "Rune-Tail's Essence"
+  run_to turn 1 begin_combat
+}
+
+# ==== CR 714 Saga Cards ====================================================
+
+# ---- 714.1a: Saga creatures ----
+
+scenario "R81 714.1a a Saga creature is a creature with its text box: it attacks, tramples, and its chapters go on" {
+  battlefield A: "Summon: Titan" with 1 lore
+  battlefield B: "Grizzly Bears"
+  library A: 20 "Forest"
+  graveyard A: 3 "Forest"
+  start turn 3 A
+  turn 3 A: attack "Summon: Titan"
+  turn 3 B: block "Summon: Titan" with "Grizzly Bears"
+  turn 3 combat_damage A: assign "Summon: Titan" to "Grizzly Bears" 2, player B 5
+  run_to turn 3 postcombat_main
+  assert counters "Summon: Titan" lore 2
+  assert battlefield A contains 3 "Forest"
+  assert life B 15
+}
+
+scenario "R81 714.4 a Saga creature sacrificed after its last chapter dies: Blood Artist sees it" {
+  battlefield A: "Summon: Choco/Mog" with 3 lore, "Blood Artist"
+  start turn 3 A
+  turn 3 A: trigger "Blood Artist" targeting player B
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Summon: Choco/Mog"
+  assert life B 19
+  assert life A 21
+}
+
+scenario "R81 714.1a a Saga creature dies with chapter I on the stack: it still deals its damage" {
+  # CR 113.7a: "This creature deals 4 damage" with last known information.
+  battlefield A: 4 "Plains"
+  battlefield B: "Craw Wurm" tapped, "Serra Angel" tapped, 2 "Mountain", "Swamp"
+  hand A: "Summon: Primal Garuda"
+  hand B: "Terminate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summon: Primal Garuda"
+  turn 1 A: trigger "Summon: Primal Garuda" targeting "Serra Angel"
+  turn 1 precombat_main B: cast "Terminate" targeting "Summon: Primal Garuda" in response to trigger "Summon: Primal Garuda"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Summon: Primal Garuda"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R81 714.2b Torpor Orb doesn't stop chapter I: the lore counter triggers it, not the creature entering" {
+  battlefield A: 5 "Forest", "Torpor Orb"
+  library A: 20 "Forest"
+  hand A: "Summon: Titan"
+  turn 1 A: cast "Summon: Titan"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 5 "Forest"
+}
+
+# ---- 714.2b, 714.2c: when chapters trigger ----
+
+scenario "R81 714.2c two counters at once on 'I, II': both abilities trigger" {
+  # A Saga set up on the battlefield has no lore counter.
+  battlefield A: "History of Benalia", 3 "Forest"
+  hand A: "Storyweave"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: cast "Storyweave" mode 2 targeting "History of Benalia"
+  run_to turn 1 end
+  assert counters "History of Benalia" lore 2
+  assert battlefield A contains 2 "Knight"
+}
+
+scenario "R81 714.2b from one counter to three: II and III trigger, not I again, and the controller orders them" {
+  # III put on the stack first resolves last: the new Knight gets +2/+1 too.
+  battlefield A: "History of Benalia" with 1 lore, 3 "Forest"
+  hand A: "Storyweave"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: cast "Storyweave" mode 2 targeting "History of Benalia"
+  turn 1 postcombat_main A: wait one
+  turn 1 postcombat_main A: check stack count 2
+  run_to turn 1 end
+  assert battlefield A contains 1 "Knight"
+  assert graveyard A contains "History of Benalia"
+}
+
+scenario "R81 714.2b a counter past the final chapter triggers nothing, and the Saga stays for the ability on the stack" {
+  battlefield A: "Chainer's Torment" with 2 lore, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 3 A
+  turn 3 A: cast "Steady Progress" in response to trigger "Chainer's Torment"
+  turn 3 A: choose "Chainer's Torment"
+  turn 3 A: wait one
+  turn 3 A: check counters "Chainer's Torment" lore 4
+  turn 3 A: check stack count 1
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Chainer's Torment"
+  assert battlefield A contains 1 "Nightmare Horror"
+}
+
+scenario "R81 714.2b the opponent proliferates your Saga: the chapter triggers, and it is yours" {
+  battlefield A: "Chainer's Torment" with 1 lore
+  battlefield B: "Throne of Geth", "Ornithopter"
+  start turn 2 B
+  turn 2 B: activate "Throne of Geth" sacrificing "Ornithopter"
+  turn 2 B: choose "Chainer's Torment"
+  run_to turn 2 begin_combat
+  assert counters "Chainer's Torment" lore 2
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R81 714.2b the counter removed in response: chapter II still resolves, and triggers again next turn" {
+  # The condition is about the counter being put; nothing is checked again.
+  battlefield A: "Chainer's Torment" with 1 lore, "Hex Parasite", 2 "Swamp"
+  start turn 3 A
+  turn 3 A: activate "Hex Parasite" x 1 targeting "Chainer's Torment"
+  turn 3 A: wait
+  turn 3 A: check counters "Chainer's Torment" lore 1
+  run_to turn 3 begin_combat
+  assert life B 18
+  run_to turn 5 begin_combat
+  assert counters "Chainer's Torment" lore 2
+  assert life B 16
+}
+
+scenario "R81 714.2b a counter removed as a cost triggers nothing, chapter I comes back" {
+  battlefield A: "Chainer's Torment" with 1 lore, "Power Conduit", "Grizzly Bears"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: activate "Power Conduit" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Chainer's Torment" lore 0
+  assert counters "Grizzly Bears" +1/+1 1
+  assert battlefield A contains "Chainer's Torment"
+  assert life B 20
+  run_to turn 3 begin_combat
+  assert life B 18
+}
+
+scenario "R81 714.2 X is the number of lore counters as the chapter resolves" {
+  # The Triumph of Anax: proliferated in response to chapter I, X is 2 for I and for II.
+  battlefield A: "The Triumph of Anax", "Grizzly Bears", 3 "Island"
+  hand A: "Steady Progress"
+  turn 1 A: cast "Steady Progress" in response to trigger "The Triumph of Anax"
+  turn 1 A: choose "The Triumph of Anax"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 6 2
+  run_to turn 1 begin_combat
+  assert counters "The Triumph of Anax" lore 2
+}
+
+scenario "R81 714.2 X with the Saga gone is its last known number of lore counters" {
+  battlefield A: "The Triumph of Anax" with 2 lore, "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 3 A
+  turn 3 precombat_main B: cast "Disenchant" targeting "The Triumph of Anax" in response to trigger "The Triumph of Anax"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "The Triumph of Anax"
+  assert pt "Grizzly Bears" 5 2
+}
+
+# ---- 714.2d, 714.2e: the final chapter ----
+
+scenario "R81 714.2e of 'III, IV' only the IV ability is the final chapter ability: Historian's Boon" {
+  # CR 714.2c: "III, IV—[Effect]" is two abilities; the final one has IV in its symbol.
+  battlefield A: "Down, Down to Goblin-town" with 2 lore, "Historian's Boon"
+  start turn 3 A
+  run_to turn 3 begin_combat
+  assert life B 19
+  assert battlefield A lacks "Angel"
+  run_to turn 5 begin_combat
+  assert life B 18
+  assert battlefield A contains 1 "Angel"
+  assert graveyard A contains "Down, Down to Goblin-town"
+}
+
+scenario "R81 714.2e jumping to III and IV at once: the Boon triggers once" {
+  battlefield A: "Down, Down to Goblin-town" with 2 lore, "Historian's Boon", 3 "Forest"
+  hand A: "Storyweave"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: cast "Storyweave" mode 2 targeting "Down, Down to Goblin-town"
+  run_to turn 1 end
+  assert life B 18
+  assert battlefield A contains 1 "Angel"
+}
+
+scenario "R81 714.2e the final chapter countered didn't resolve: Tom Bombadil doesn't trigger, the Saga goes" {
+  battlefield A: "The Birth of Meletis" with 2 lore, "Tom Bombadil"
+  battlefield B: "Island"
+  library A: 6 "Forest", "History of Benalia", 6 "Forest"
+  hand B: "Stifle"
+  start turn 3 A
+  turn 3 precombat_main B: cast "Stifle" targeting "The Birth of Meletis" in response to trigger "The Birth of Meletis"
+  run_to turn 3 begin_combat
+  assert life A 20
+  assert graveyard A contains "The Birth of Meletis"
+  assert battlefield A lacks "History of Benalia"
+}
+
+scenario "R81 714.2e the final chapter copied: the copy didn't trigger, one Angel from Historian's Boon" {
+  # CR 707.10: a copy of an ability isn't triggered.
+  battlefield A: "The Birth of Meletis" with 2 lore, "Historian's Boon", "Strionic Resonator", 2 "Plains"
+  start turn 3 A
+  turn 3 A: activate "Strionic Resonator" targeting "The Birth of Meletis"
+  run_to turn 3 begin_combat
+  assert life A 24
+  assert battlefield A contains 1 "Angel"
+  assert graveyard A contains "The Birth of Meletis"
+}
+
+# ---- 714.3a, 714.3c: lore counters ----
+
+scenario "R81 714.3c only Sagas: Myth Realized and Scroll of the Masters get no lore counter in the main phase" {
+  battlefield A: "Myth Realized" with 1 lore, "Scroll of the Masters" with 2 lore, "Chainer's Torment" with 1 lore
+  start turn 3 A
+  run_to turn 3 begin_combat
+  assert counters "Myth Realized" lore 1
+  assert counters "Scroll of the Masters" lore 2
+  assert counters "Chainer's Torment" lore 2
+}
+
+scenario "R81 714.3c a Saga phased out as the main phase begins gets no counter; phasing in isn't entering" {
+  # CR 702.26b, d; CR 714.3a.
+  battlefield A: "Chainer's Torment" with 1 lore, 4 "Plains"
+  hand A: "Clever Concealment"
+  start turn 3 A
+  turn 3 upkeep A: cast "Clever Concealment" targeting "Chainer's Torment"
+  run_to turn 3 begin_combat
+  assert life B 20
+  run_to turn 5 upkeep
+  assert counters "Chainer's Torment" lore 1
+  run_to turn 5 begin_combat
+  assert counters "Chainer's Torment" lore 2
+  assert life B 18
+}
+
+scenario "R81 714.4 phased out with its final chapter on the stack, the Saga is sacrificed once it phases in" {
+  # CR 702.26b: treated as though it doesn't exist; back with three counters and nothing on the stack (CR 704.5s).
+  battlefield A: "The Birth of Meletis" with 2 lore, 4 "Plains"
+  hand A: "Clever Concealment"
+  start turn 3 A
+  turn 3 A: cast "Clever Concealment" targeting "The Birth of Meletis" in response to trigger "The Birth of Meletis"
+  run_to turn 4 end
+  assert life A 22
+  assert graveyard A lacks "The Birth of Meletis"
+  run_to turn 5 upkeep
+  assert graveyard A contains "The Birth of Meletis"
+  assert life A 22
+}
+
+scenario "R81 714.3a returned to hand and cast again, a Saga starts at one counter" {
+  battlefield A: "Chainer's Torment" with 2 lore, 6 "Swamp", 1 "Island"
+  battlefield B: "Island", "Island"
+  hand A: "Boomerang"
+  battlefield A: "Island"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: cast "Boomerang" targeting "Chainer's Torment"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Chainer's Torment"
+  run_to turn 1 end
+  assert counters "Chainer's Torment" lore 1
+  assert life B 18
+}
+
+# ---- 714.4: the sacrifice ----
+
+scenario "R81 714.4 any chapter ability on the stack keeps the Saga, not only the final one" {
+  # II resolves last: after III has resolved the Saga (three counters) waits for II.
+  battlefield A: "Chainer's Torment" with 1 lore, "Vorinclex, Monstrous Raider"
+  start turn 3 A
+  turn 3 A: wait one
+  turn 3 A: check counters "Chainer's Torment" lore 3
+  turn 3 A: check stack count 1
+  turn 3 A: check battlefield A contains "Chainer's Torment"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Chainer's Torment"
+  assert life B 18
+}
+
+scenario "R81 714.4 an activated ability of the Saga on the stack doesn't keep it" {
+  # Urza's Saga: the Construct ability waits below chapter III; the Saga is gone before it resolves.
+  battlefield A: "Urza's Saga", 5 "Island"
+  library A: 10 "Island"
+  hand A: "Steady Progress"
+  turn 3 A: wait
+  turn 3 A: activate "Urza's Saga"
+  turn 3 A: cast "Steady Progress"
+  turn 3 A: choose "Urza's Saga"
+  turn 3 A: wait one
+  turn 3 A: check stack count 2
+  turn 3 A: check battlefield A contains "Urza's Saga"
+  turn 3 A: wait one
+  turn 3 A: check stack count 1
+  turn 3 A: check graveyard A contains "Urza's Saga"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Construct"
+}
+
+scenario "R81 714.4 a reflexive trigger of the last chapter is no chapter ability: the Saga is gone before it resolves" {
+  # Awaken the Honored Dead III: "You may discard a card. When you do, return target creature or land card ..."
+  battlefield A: "Awaken the Honored Dead" with 2 lore
+  graveyard A: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 3 A
+  turn 3 A: trigger "Awaken the Honored Dead" targeting "Grizzly Bears"
+  turn 3 A: wait one
+  turn 3 A: check stack count 1
+  turn 3 A: check graveyard A contains "Awaken the Honored Dead"
+  run_to turn 3 begin_combat
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R81 714.4 its controller sacrifices it: a stolen Saga goes to its owner's graveyard, sacrificed by the thief" {
+  # Mayhem Devil: "Whenever a player sacrifices a permanent".
+  battlefield A: "The Birth of Meletis" with 2 lore, "Mayhem Devil"
+  battlefield B: "Confiscate" on "The Birth of Meletis"
+  start turn 2 B
+  turn 2 A: trigger "Mayhem Devil" targeting player B
+  run_to turn 2 begin_combat
+  assert graveyard A contains "The Birth of Meletis"
+  # Chapter III was B's: +2, then 1 damage.
+  assert life B 21
+  assert life A 20
+  assert graveyard B contains "Confiscate"
+}
+
+scenario "R81 714.4 stolen with its last chapter on the stack: the chapter is still its first controller's" {
+  battlefield A: "Summon: Choco/Mog" with 3 lore, "Grizzly Bears"
+  battlefield B: 5 "Mountain", "Hill Giant"
+  hand B: "Turn Against"
+  start turn 3 A
+  turn 3 precombat_main B: cast "Turn Against" targeting "Summon: Choco/Mog" in response to trigger "Summon: Choco/Mog"
+  run_to turn 3 begin_combat
+  assert pt "Grizzly Bears" 3 2
+  assert pt "Hill Giant" 3 3
+  assert graveyard A contains "Summon: Choco/Mog"
+}
+
+scenario "R81 714.4 the last chapter exiles the Saga: countered, the Saga is sacrificed instead" {
+  battlefield A: "Kumano Faces Kakkazan" with 2 lore
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 3 A
+  turn 3 precombat_main B: cast "Stifle" targeting "Kumano Faces Kakkazan" in response to trigger "Kumano Faces Kakkazan"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Kumano Faces Kakkazan"
+  assert battlefield A lacks "Etching of Kumano"
+}
+
+scenario "R81 714.4 the last chapter exiles the Saga: destroyed in response, it doesn't come back" {
+  # CR 400.7: the card in the graveyard is a new object.
+  battlefield A: "Kumano Faces Kakkazan" with 2 lore
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 3 A
+  turn 3 precombat_main B: cast "Disenchant" targeting "Kumano Faces Kakkazan" in response to trigger "Kumano Faces Kakkazan"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Kumano Faces Kakkazan"
+  assert battlefield A lacks "Etching of Kumano"
+}
+
+scenario "R81 714.4 abilities lost with the last chapter on the stack: it stays while it has none, then is sacrificed" {
+  # Dress Down: creatures lose all abilities; it is sacrificed at the next end step, and the Saga has chapters again.
+  battlefield A: "Summon: Choco/Mog" with 3 lore, "Grizzly Bears", 2 "Island"
+  hand A: "Dress Down"
+  start turn 3 A
+  turn 3 A: cast "Dress Down" in response to trigger "Summon: Choco/Mog"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Summon: Choco/Mog"
+  assert pt "Grizzly Bears" 3 2
+  run_to turn 4 upkeep
+  assert graveyard A contains "Dress Down"
+  assert graveyard A contains "Summon: Choco/Mog"
+}
+
+scenario "R81 714.4 turned into another creature with its last chapter on the stack: it stays, and goes at end of turn" {
+  # Cytoshape: a copy of Grizzly Bears is no Saga; the lore counters stay on it.
+  battlefield A: "Summon: Choco/Mog" with 3 lore, "Grizzly Bears", "Forest", "Breeding Pool", "Island"
+  hand A: "Cytoshape"
+  start turn 3 A
+  turn 3 A: cast "Cytoshape" targeting "Summon: Choco/Mog" in response to trigger "Summon: Choco/Mog"
+  turn 3 A: choose "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  run_to turn 4 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains "Summon: Choco/Mog"
+}
+
+scenario "R81 714.2d/714.4 it becomes a copy of a Saga with fewer chapters: sacrificed at once, no chapter" {
+  # Knights of Round (V) with three counters becomes Summon: Titan (III).
+  battlefield A: "Summon: Knights of Round" with 3 lore, "Summon: Titan" with 1 lore, "Forest", "Breeding Pool", "Island"
+  hand A: "Cytoshape"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: cast "Cytoshape" targeting "Summon: Knights of Round"
+  turn 1 postcombat_main A: choose "Summon: Titan"
+  run_to turn 1 end
+  assert graveyard A contains "Summon: Knights of Round"
+  assert battlefield A contains 1 "Summon: Titan"
+  assert battlefield A lacks "Knight"
+}
+
+scenario "R81 714.4 a permanent that becomes a copy of a Saga has no lore counter and isn't sacrificed" {
+  # CR 714.4: zero is less than its final chapter number; CR 707.2: counters aren't copied; it didn't enter (714.3a).
+  battlefield A: "Mirage Mirror", "The Birth of Meletis" with 2 lore, 2 "Plains"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: activate "Mirage Mirror" targeting "The Birth of Meletis"
+  run_to turn 1 end
+  assert battlefield A contains 2 "The Birth of Meletis"
+  assert counters oldest "The Birth of Meletis" lore 0
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mirage Mirror"
+}
+
+scenario "R81 714.3c a permanent that is a copy of a Saga in the main phase gets a counter, kept afterwards" {
+  # Next turn it goes on with chapter II.
+  battlefield A: "Mirage Mirror", 2 "Plains"
+  battlefield B: "Chainer's Torment" with 1 lore
+  start turn 3 A
+  turn 3 upkeep A: activate "Mirage Mirror" targeting "Chainer's Torment"
+  turn 5 upkeep A: check counters "Mirage Mirror" lore 1
+  turn 5 upkeep A: activate "Mirage Mirror" targeting "Chainer's Torment"
+  run_to turn 4 upkeep
+  assert life B 18
+  assert counters "Mirage Mirror" lore 1
+  # B's own chapter II in turn 4 deals 2 to A.
+  run_to turn 5 begin_combat
+  assert life B 18
+  assert counters A "Chainer's Torment" lore 2
+}
+
+scenario "R81 714.4 two Sagas finished by the same main phase: both chapters resolve, both go" {
+  battlefield A: "The Birth of Meletis" with 2 lore, "Fall of the Impostor" with 2 lore
+  battlefield B: "Craw Wurm"
+  start turn 3 A
+  turn 3 A: check stack count 2
+  turn 3 A: wait one
+  turn 3 A: check stack count 1
+  run_to turn 3 begin_combat
+  assert graveyard A contains "The Birth of Meletis"
+  assert graveyard A contains "Fall of the Impostor"
+  assert exile B contains "Craw Wurm"
+}
+
+scenario "R81 710.2/110.5b Homura enters flipped: an enchantment entered, not a creature" {
+  # "return it to the battlefield flipped" (CR 110.5b: "unless a spell or ability says otherwise").
+  battlefield A: "Homura, Human Ascendant", "Historian's Boon", "Soul Warden"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  turn 1 precombat_main B: cast "Doom Blade" targeting "Homura, Human Ascendant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Homura's Essence"
+  # Historian's Boon made one Soldier; Soul Warden saw only that.
+  assert battlefield A contains 1 "Soldier"
+  assert life A 21
+}
+
+scenario "R81 710.2/614.12 Homura returning flipped is no creature entering: Containment Priest doesn't exile it" {
+  battlefield A: "Homura, Human Ascendant"
+  battlefield B: 2 "Swamp", "Containment Priest"
+  hand B: "Doom Blade"
+  turn 1 precombat_main B: cast "Doom Blade" targeting "Homura, Human Ascendant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Homura's Essence"
+}
+
+scenario "R81 710.4 Homura's Essence blinked enters unflipped, as the creature" {
+  battlefield A: "Homura, Human Ascendant", 2 "Plains"
+  battlefield B: 2 "Swamp"
+  hand A: "Flicker of Fate"
+  hand B: "Doom Blade"
+  turn 1 precombat_main B: cast "Doom Blade" targeting "Homura, Human Ascendant"
+  turn 1 begin_combat A: cast "Flicker of Fate" targeting "Homura's Essence"
+  run_to turn 1 end
+  assert battlefield A contains "Homura, Human Ascendant"
+  assert pt "Homura, Human Ascendant" 4 4
+}
+
+scenario "R81 714.2d becoming a Saga with more chapters: its chapter III, then its own nature back and the sacrifice" {
+  # Summon: Titan (III) with two counters is Knights of Round (V) as the main phase begins: three counters, chapter
+  # III of the Knights. At cleanup it is Titan with three counters: sacrificed, without Titan's chapter III.
+  battlefield A: "Summon: Titan" with 2 lore, "Forest", "Breeding Pool", "Island"
+  battlefield B: "Summon: Knights of Round" with 1 lore
+  hand A: "Cytoshape"
+  start turn 3 A
+  turn 3 upkeep A: cast "Cytoshape" targeting "Summon: Titan"
+  turn 3 upkeep A: choose "Summon: Knights of Round"
+  run_to turn 3 end
+  assert counters A "Summon: Knights of Round" lore 3
+  assert battlefield A contains 3 "Knight"
+  run_to turn 4 upkeep
+  assert graveyard A contains "Summon: Titan"
+  assert battlefield A lacks "Summon: Titan"
+}
+
+scenario "R81 714.3c an additional main phase is no precombat main phase: no second counter" {
+  # CR 505.1a: only the first main phase of the turn is the precombat main phase.
+  battlefield A: "Chainer's Torment" with 1 lore, "Hill Giant", 4 "Mountain"
+  hand A: "Relentless Assault"
+  start turn 3 A
+  turn 3 A: attack "Hill Giant"
+  turn 3 postcombat_main A: cast "Relentless Assault"
+  run_to turn 4 upkeep
+  assert counters "Chainer's Torment" lore 2
+  # 3 from the Giant, 2 from chapter II.
+  assert life B 15
+}
+
+scenario "R81 714.3a, 714.4 blinked in response to its last chapter: a new Saga with one counter stays" {
+  battlefield A: "Chainer's Torment" with 2 lore, 2 "Plains"
+  hand A: "Flicker of Fate"
+  start turn 3 A
+  turn 3 A: cast "Flicker of Fate" targeting "Chainer's Torment" in response to trigger "Chainer's Torment"
+  run_to turn 3 begin_combat
+  assert counters "Chainer's Torment" lore 1
+  # Chapter I of the new one: B 18, A 22; the old chapter III: an 11/11 that deals 11 to A.
+  assert life B 18
+  assert life A 11
+  assert battlefield A contains 1 "Nightmare Horror"
+}
+
+scenario "R81 714.4 the turn ended with the last chapter on the stack: it never resolves, the Saga is sacrificed" {
+  # CR 724.1a-c: objects on the stack are exiled, then state-based actions are checked.
+  battlefield A: "The Birth of Meletis" with 2 lore, 6 "Island"
+  hand A: "Time Stop"
+  start turn 3 A
+  turn 3 A: cast "Time Stop" in response to trigger "The Birth of Meletis"
+  run_to turn 4 upkeep
+  assert life A 20
+  assert graveyard A contains "The Birth of Meletis"
+}
+
+scenario "R81 714.3a a Saga spell taken over enters under the new controller, whose chapter I it is" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 7 "Island"
+  hand A: "Chainer's Torment"
+  hand B: "Commandeer"
+  turn 1 A: cast "Chainer's Torment"
+  turn 1 precombat_main B: cast "Commandeer" targeting "Chainer's Torment"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Chainer's Torment"
+  assert life A 18
+  assert life B 22
+  run_to turn 2 begin_combat
+  assert counters "Chainer's Torment" lore 2
+  assert life A 16
+}
+
+scenario "R81 714.4/607.2a the Saga gone before its last chapter: the exiled creature never returns" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand A: "The Princess Takes Flight"
+  hand B: "Disenchant"
+  turn 1 A: cast "The Princess Takes Flight"
+  turn 1 A: trigger "The Princess Takes Flight" targeting "Hill Giant"
+  turn 2 B: cast "Disenchant" targeting "The Princess Takes Flight"
+  run_to turn 5 end
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R81 714.4/607.2a blinked, the Saga is a new object: its chapter III returns only what it exiled itself" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "The Princess Takes Flight", "Flicker of Fate"
+  turn 1 A: cast "The Princess Takes Flight"
+  turn 1 A: trigger "The Princess Takes Flight" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Flicker of Fate" targeting "The Princess Takes Flight"
+  turn 1 A: trigger "The Princess Takes Flight" targeting "Craw Wurm"
+  run_to turn 5 end
+  assert graveyard A contains "The Princess Takes Flight"
+  assert battlefield B contains "Craw Wurm"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R81 607.3 chapter I copied: chapter III returns both exiled cards" {
+  battlefield A: 5 "Plains", "Strionic Resonator"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "The Princess Takes Flight"
+  turn 1 A: cast "The Princess Takes Flight"
+  turn 1 A: trigger "The Princess Takes Flight" targeting "Hill Giant"
+  turn 1 A: activate "Strionic Resonator" targeting "The Princess Takes Flight"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Hill Giant"
+  turn 1 A: check exile B contains "Craw Wurm"
+  run_to turn 5 end
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "R81 714.4 a stolen Saga's last chapter returns the card its first controller's chapter exiled" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant", 6 "Island"
+  hand A: "The Princess Takes Flight"
+  hand B: "Confiscate"
+  turn 1 A: cast "The Princess Takes Flight"
+  turn 1 A: trigger "The Princess Takes Flight" targeting "Hill Giant"
+  turn 2 B: cast "Confiscate" targeting "The Princess Takes Flight"
+  # B's turns 4 and 6: chapters II and III.
+  run_to turn 6 begin_combat
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "The Princess Takes Flight"
+}
+
+scenario "R81 714.2b the legend rule takes a new legendary Saga: its chapter I has triggered all the same" {
+  # The Tale of Tamiyo: the old one is kept.
+  battlefield A: "The Tale of Tamiyo" with 1 lore, 3 "Island"
+  library A: "Forest", "Grizzly Bears", "Shock", 10 "Forest"
+  hand A: "The Tale of Tamiyo"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: cast "The Tale of Tamiyo"
+  turn 1 postcombat_main A: keep oldest "The Tale of Tamiyo"
+  run_to turn 1 end
+  assert battlefield A contains 1 "The Tale of Tamiyo"
+  assert counters "The Tale of Tamiyo" lore 1
+  assert graveyard A contains "The Tale of Tamiyo"
+  # Milled Forest and Grizzly Bears: no shared type.
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "R81 714.2 the count is read as the chapter resolves: Ifrit with three counters leaves in chapter II" {
+  # "II, III — ... If Ifrit has three or more lore counters on it, exile it, then return it": proliferated in response
+  # to chapter II; III resolves first and returns it as Clive, chapter II then finds no Ifrit.
+  battlefield A: "Ifrit, Warden of Inferno" with 1 lore, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 3 A
+  turn 3 A: cast "Steady Progress" in response to trigger "Ifrit, Warden of Inferno"
+  turn 3 A: choose "Ifrit, Warden of Inferno"
+  turn 3 A: decline "Clive, Ifrit's Dominant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 1 "Clive, Ifrit's Dominant"
+  assert battlefield A lacks "Ifrit, Warden of Inferno"
+  assert counters "Clive, Ifrit's Dominant" lore 0
+}
+
+scenario "R81 714.4 an exiling replacement: the finished Saga is sacrificed and exiled" {
+  battlefield A: "The Birth of Meletis" with 2 lore, "Mayhem Devil"
+  battlefield B: "Rest in Peace"
+  start turn 3 A
+  turn 3 A: trigger "Mayhem Devil" targeting player B
+  run_to turn 3 begin_combat
+  assert exile A contains "The Birth of Meletis"
+  assert life B 19
+}
+
+scenario "R81 714.2e Tom Bombadil: the last chapter jumped to with the one before, he triggers when IV resolves" {
+  battlefield A: "The Triumph of Anax" with 2 lore, "Tom Bombadil", 3 "Forest"
+  battlefield B: "Grizzly Bears"
+  library A: 6 "Forest", "The Birth of Meletis", 6 "Forest"
+  hand A: "Storyweave"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: cast "Storyweave" mode 2 targeting "The Triumph of Anax"
+  run_to turn 1 end
+  assert battlefield A contains "The Birth of Meletis"
+  assert graveyard A contains "The Triumph of Anax"
+}
+
+scenario "R81 710.2/110.5c a token copy with haste keeps it after it flips" {
+  # CR 110.5c example: a copy "except it has this ability" that flips is the flipped half "with the ... ability".
+  # The original is tapped, so the token (untapped, with haste) pays {T}.
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Jushi Apprentice" tapped, 3 "Island"
+  hand A: 9 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Jushi Apprentice"
+  turn 1 A: wait
+  turn 1 A: activate "Jushi Apprentice"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Tomoya the Revealer"
+  assert battlefield A contains 1 "Jushi Apprentice"
+  assert has "Tomoya the Revealer" haste
+}
+
+scenario "R81 710.2/110.5c Spark Double as Jushi Apprentice flips into a Tomoya that isn't legendary" {
+  # "it isn't legendary" is part of the copy; the CR 110.5c example keeps the copy's exception on the flipped half.
+  battlefield A: "Jushi Apprentice" tapped, 7 "Island", "Lightning Greaves"
+  hand A: "Spark Double", 9 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark Double"
+  turn 1 A: wait
+  turn 1 A: activate "Lightning Greaves" targeting newest "Jushi Apprentice"
+  turn 1 A: wait
+  turn 1 A: activate "Jushi Apprentice"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Tomoya the Revealer"
+  assert is not "Tomoya the Revealer" legendary
+  assert pt "Tomoya the Revealer" 3 4
+}
+
+scenario "R81 714.3c, 714.4 a Saga creature turned face down has no chapters: no counter, no sacrifice" {
+  # CR 708.2: a 2/2 creature with no subtypes and no abilities; its counters stay.
+  battlefield A: "Summon: Choco/Mog" with 2 lore, 6 "Island"
+  hand A: "Ixidron"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: cast "Ixidron"
+  run_to turn 7 end
+  assert battlefield A contains "face-down creature"
+  assert counters "face-down creature" lore 2
+  assert graveyard A lacks "Summon: Choco/Mog"
+}
+
+scenario "R81 714.3c a Saga copied onto a permanent for good starts with chapter I at the next main phase" {
+  # Lazav becomes a copy without entering: no counter now (CR 714.3a), one as the main phase begins.
+  battlefield A: "Lazav, the Multifarious", 5 "Island"
+  graveyard A: "Summon: Titan"
+  library A: 20 "Forest"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: activate "Lazav, the Multifarious" x 5 targeting "Summon: Titan"
+  turn 1 end A: check is "Lazav, the Multifarious" saga
+  turn 1 end A: check counters "Lazav, the Multifarious" lore 0
+  run_to turn 3 begin_combat
+  assert counters "Lazav, the Multifarious" lore 1
+  assert pt "Lazav, the Multifarious" 7 7
+  # Titan and five milled Forests.
+  assert graveyard A contains 5 "Forest"
+}
+
+scenario "R81 714.4 the finished copy of a Saga is sacrificed as itself: Lazav's card goes to the graveyard" {
+  battlefield A: "Lazav, the Multifarious" with 2 lore, 5 "Island"
+  graveyard A: "Summon: Titan"
+  library A: 20 "Forest"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: activate "Lazav, the Multifarious" x 5 targeting "Summon: Titan"
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Lazav, the Multifarious"
+  assert graveyard A contains "Summon: Titan"
+}
+
+scenario "R81 714.4 Lazav at three counters becomes a copy of a three-chapter Saga: sacrificed at once, no chapter" {
+  battlefield A: "Lazav, the Multifarious" with 3 lore, 5 "Island"
+  graveyard A: "Summon: Titan"
+  library A: 20 "Forest"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: activate "Lazav, the Multifarious" x 5 targeting "Summon: Titan"
+  run_to turn 1 end
+  assert graveyard A contains "Lazav, the Multifarious"
+  assert graveyard A contains 1 "Summon: Titan"
+  assert graveyard A lacks "Forest"
+}
+
+scenario "R81 714.4 leaving the Saga shape with a chapter on the stack: Lazav turns into something else and stays" {
+  battlefield A: "Lazav, the Multifarious" with 2 lore, 12 "Island"
+  graveyard A: "Summon: Choco/Mog", "Grizzly Bears"
+  start turn 1 A end_combat
+  turn 1 postcombat_main A: activate "Lazav, the Multifarious" x 3 targeting "Summon: Choco/Mog"
+  turn 3 A: check counters "Lazav, the Multifarious" lore 3
+  turn 5 A: activate "Lazav, the Multifarious" x 2 targeting "Grizzly Bears"
+  run_to turn 7 begin_combat
+  assert battlefield A contains "Lazav, the Multifarious"
+  assert pt "Lazav, the Multifarious" 2 2
+  assert counters "Lazav, the Multifarious" lore 4
+}

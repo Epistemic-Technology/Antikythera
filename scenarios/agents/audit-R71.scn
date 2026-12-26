@@ -1,0 +1,806 @@
+# CR 613, Interaction of Continuous Effects.
+
+# CR 613.8a, 613.8b: Opalescence depends on Enchanted Evening (it changes
+# what Opalescence applies to), so Mind Stone is an enchantment first.
+scenario "R71 613.8a Opalescence older than Enchanted Evening: every other permanent is a creature" {
+  battlefield A: "Opalescence", "Enchanted Evening", "Mind Stone"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Mind Stone" creature
+  assert is "Mind Stone" enchantment
+  assert is "Mind Stone" artifact
+  assert pt "Mind Stone" 2 2
+  assert pt "Craw Wurm" 6 6
+  assert pt "Enchanted Evening" 5 5
+  assert is not "Opalescence" creature
+}
+
+scenario "R71 613.8a Opalescence newer than Enchanted Evening: the same, and lands die as 0/0s" {
+  battlefield A: "Enchanted Evening", "Opalescence", "Mind Stone", "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Mind Stone" 2 2
+  assert graveyard A contains "Plains"
+}
+
+scenario "R71 613.8a Starfield of Nyx: with only four permanents Enchanted Evening isn't enough" {
+  battlefield A: "Enchanted Evening", "Starfield of Nyx", "Mind Stone", "Craw Wurm"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is not "Mind Stone" creature
+  assert pt "Craw Wurm" 6 4
+}
+
+scenario "R71 613.8a Conversion newer than Blood Moon: the same" {
+  battlefield A: "Blood Moon", "Conversion", "Stomping Ground"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" plains
+  assert is not "Stomping Ground" mountain
+}
+
+scenario "R71 613.8a Conversion older than Dryad of the Ilysian Grove: its controller's lands are only Plains" {
+  battlefield A: "Conversion", "Dryad of the Ilysian Grove", "Forest"
+  battlefield B: "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Forest" plains
+  assert is not "Forest" forest
+  assert is not "Forest" mountain
+  assert is "Island" island
+  assert is not "Island" plains
+}
+
+# Life and Limb and Blood Moon, one object at a time (CR 613.8a).
+scenario "R71 613.8a Life and Limb newer than Blood Moon: a Saproling is a Mountain, not a Forest" {
+  battlefield A: "Blood Moon", "Life and Limb", "Saproling"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Saproling" land
+  assert is "Saproling" mountain
+  assert is not "Saproling" forest
+  assert is "Saproling" creature
+  assert pt "Saproling" 1 1
+}
+
+# With a nonbasic Forest there too, each changes what the other applies to:
+# a loop, so timestamps decide (CR 613.8b).
+scenario "R71 613.8b loop, Blood Moon older than Life and Limb: the nonbasic Forest is a plain Mountain, the Saproling a Forest" {
+  battlefield A: "Blood Moon", "Life and Limb", "Saproling", "Stomping Ground"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" mountain
+  assert is not "Stomping Ground" creature
+  assert is "Saproling" forest
+  assert is not "Saproling" mountain
+}
+
+scenario "R71 613.8b loop, Life and Limb older than Blood Moon: both are Mountains and 1/1 creatures" {
+  battlefield A: "Life and Limb", "Blood Moon", "Saproling", "Stomping Ground"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" mountain
+  assert is not "Stomping Ground" forest
+  assert pt "Stomping Ground" 1 1
+  assert is "Stomping Ground" green
+  assert is "Saproling" mountain
+  assert is not "Saproling" forest
+}
+
+scenario "R71 613.8a Blood Moon older than Toph: a mana rock is a Mountain that taps for red only" {
+  battlefield A: "Blood Moon", "Toph, the First Metalbender", "Mind Stone"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert tapped "Mind Stone"
+  assert is "Mind Stone" mountain
+}
+
+scenario "R71 613.8a Living Lands older than Yavimaya: every land is a Forest and so a 1/1 creature" {
+  battlefield A: "Living Lands", "Yavimaya, Cradle of Growth", "Island"
+  battlefield B: "Swamp"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Island" 1 1
+  assert pt "Swamp" 1 1
+  assert pt "Yavimaya, Cradle of Growth" 1 1
+}
+
+scenario "R71 613.8a Ambush Commander older than Yavimaya: your lands only, green Elves" {
+  battlefield A: "Ambush Commander", "Yavimaya, Cradle of Growth", "Island"
+  battlefield B: "Swamp"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Island" elf
+  assert is "Island" green
+  assert pt "Island" 1 1
+  assert is not "Swamp" creature
+}
+
+scenario "R71 613.8a Life and Limb older than Ashaya: creatures become Forests, so 1/1 green Saprolings" {
+  battlefield A: "Life and Limb", "Ashaya, Soul of the Wild", "Hill Giant"
+  battlefield B: "Gray Ogre"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 1 1
+  assert is "Hill Giant" saproling
+  assert is "Hill Giant" giant
+  assert is "Hill Giant" green
+  assert pt "Ashaya, Soul of the Wild" 1 1
+  assert pt "Gray Ogre" 2 2
+}
+
+scenario "R71 613.8a Encroaching Mycosynth newer than March of the Machines: your enchantments are creatures, March too" {
+  battlefield A: "March of the Machines", "Encroaching Mycosynth", "Crusade"
+  battlefield B: "Darkest Hour"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Encroaching Mycosynth" 4 4
+  assert is "Crusade" creature
+  assert is "March of the Machines" creature
+  assert is not "Darkest Hour" creature
+}
+
+scenario "R71 613.8a Ygra older than March of the Machines: the animated artifact is Food" {
+  battlefield A: "Ygra, Eater of All", "March of the Machines", "Darksteel Ingot"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Darksteel Ingot" food
+  assert pt "Darksteel Ingot" 3 3
+}
+
+scenario "R71 613.8a One with the Stars newer than Opalescence: the enchantment it makes is a creature after all" {
+  battlefield A: "Opalescence", "Hill Giant", "One with the Stars" on "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Hill Giant" enchantment
+  assert is "Hill Giant" creature
+  assert pt "Hill Giant" 4 4
+}
+
+scenario "R71 613.8a One with the Stars older than Opalescence: the same" {
+  battlefield A: "Hill Giant", "One with the Stars" on "Hill Giant", "Opalescence"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Hill Giant" creature
+  assert pt "Hill Giant" 4 4
+}
+
+# Curse of Conformity applies to nonlegendary creatures, and Leyline of
+# Singularity makes them legendary in the same layer 4.
+scenario "R71 613.8a Curse of Conformity: Leyline of Singularity makes creatures legendary first, Leyline newer" {
+  battlefield B: "Hill Giant"
+  battlefield A: 5 "Plains", 4 "Island"
+  hand A: "Curse of Conformity", "Leyline of Singularity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Conformity" targeting player B
+  turn 1 A: wait
+  turn 1 A: check pt "Hill Giant" 3 3
+  turn 1 A: check is not "Hill Giant" giant
+  turn 1 A: cast "Leyline of Singularity"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Leyline of Singularity"
+  assert is "Hill Giant" legendary
+  assert is "Hill Giant" giant
+}
+
+scenario "R71 613.8a Curse of Conformity: Leyline of Singularity older" {
+  battlefield B: "Gray Ogre"
+  battlefield A: "Leyline of Singularity", 5 "Plains"
+  hand A: "Curse of Conformity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Conformity" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Curse of Conformity"
+  assert is "Gray Ogre" ogre
+  assert pt "Gray Ogre" 2 2
+}
+
+scenario "R71 613.8a Spark Rupture: a planeswalker imprisoned in the Moon is a land, not a creature" {
+  battlefield B: "Jace Beleren"
+  battlefield A: "Spark Rupture", 3 "Island"
+  hand A: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Jace Beleren" creature
+  turn 1 A: check pt "Jace Beleren" 3 3
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert is "Jace Beleren" land
+  assert is not "Jace Beleren" planeswalker
+  assert is not "Jace Beleren" creature
+}
+
+# CR 613.7a, 613.7e: re-equipping gives the Equipment's own and granted
+# abilities a new timestamp, later than Gravity Sphere's.
+scenario "R71 613.7a re-equipped after Gravity Sphere, the Rune's flying is newer" {
+  battlefield A: "Hill Giant", "Gray Ogre", "Gravity Sphere", "Bonesplitter" on "Hill Giant", "Rune of Flight" on "Bonesplitter", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bonesplitter" targeting "Gray Ogre"
+  run_to turn 1 begin_combat
+  assert attached "Bonesplitter" to "Gray Ogre"
+  assert has "Gray Ogre" flying
+  assert has not "Hill Giant" flying
+}
+
+# The rules' own example: the Hammer loses flying, the Rune's granted
+# ability is later, and stays later when the Hammer is attached.
+scenario "R71 613.7a example: Rune of Flight on Colossus Hammer, then equipped: the creature flies" {
+  battlefield A: "Hill Giant", "Colossus Hammer", 2 "Island", 8 "Plains"
+  hand A: "Rune of Flight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rune of Flight" targeting "Colossus Hammer"
+  turn 1 A: wait
+  turn 1 A: activate "Colossus Hammer" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 13 13
+  assert has "Hill Giant" flying
+}
+
+scenario "R71 613.7a a Rune put on a Hammer already attached: the Rune is later, so the creature flies" {
+  battlefield A: "Hill Giant", "Colossus Hammer" on "Hill Giant", 2 "Island"
+  hand A: "Rune of Flight"
+  start turn 1 A precombat_main
+  turn 1 A: check has not "Hill Giant" flying
+  turn 1 A: cast "Rune of Flight" targeting "Colossus Hammer"
+  run_to turn 1 begin_combat
+  assert has "Hill Giant" flying
+}
+
+scenario "R71 613.7g a Levitation cast after the transformation gives the tokens flying" {
+  battlefield A: "Poppet Factory", 2 "Saproling", 4 "Island"
+  hand A: "Levitation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Levitation"
+  run_to turn 1 begin_combat
+  assert has oldest A "Saproling" flying
+  assert pt all "Saproling" 3 3
+}
+
+# CR 613.7m: entering together, the active player's permanents are earlier.
+scenario "R71 613.7m Living Death: the active player's Magus of the Moon is earlier than the opponent's Harbinger" {
+  battlefield A: 5 "Swamp", "Stomping Ground"
+  graveyard A: "Magus of the Moon"
+  graveyard B: "Harbinger of the Seas"
+  hand A: "Living Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Magus of the Moon"
+  assert is "Stomping Ground" island
+  assert is not "Stomping Ground" mountain
+}
+
+scenario "R71 613.7m Living Death: the active player's Harbinger is earlier than the opponent's Magus" {
+  battlefield A: 5 "Swamp", "Stomping Ground"
+  graveyard A: "Harbinger of the Seas"
+  graveyard B: "Magus of the Moon"
+  hand A: "Living Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" mountain
+  assert is not "Stomping Ground" island
+}
+
+scenario "R71 613.7m Living Death on the second player's turn: B's Magus is earlier" {
+  battlefield B: 5 "Swamp", "Stomping Ground"
+  graveyard A: "Harbinger of the Seas"
+  graveyard B: "Magus of the Moon"
+  hand B: "Living Death"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Living Death"
+  run_to turn 2 begin_combat
+  assert is "Stomping Ground" island
+}
+
+# CR 613.7c: a second lifelink counter renews the first one's timestamp.
+scenario "R71 613.7c a new lifelink counter renews the old one's timestamp" {
+  battlefield A: "Hill Giant" with 1 lifelink, "Forest", 3 "Swamp", 2 "Island"
+  hand A: "Turn to Frog", "Unexpected Fangs"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check has not "Hill Giant" lifelink
+  turn 1 A: cast "Unexpected Fangs" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" lifelink 2
+  assert has "Hill Giant" lifelink
+}
+
+# CR 613.7n: Relic's own "is a 5/5" has the earlier timestamp, though it
+# entered with the effect that makes it a 1/1.
+scenario "R71 613.7n Abuelo's Awakening on Rusted Relic with metalcraft: 1/1 and its counters, not 5/5" {
+  battlefield A: 6 "Plains", "Mind Stone", "Darksteel Ingot"
+  graveyard A: "Rusted Relic"
+  hand A: "Abuelo's Awakening"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abuelo's Awakening" x 2 targeting "Rusted Relic"
+  run_to turn 1 begin_combat
+  assert pt "Rusted Relic" 3 3
+  assert is "Rusted Relic" golem
+  assert is "Rusted Relic" spirit
+  assert has "Rusted Relic" flying
+}
+
+# CR 613.6: Imprisoned in the Moon removes Ashaya's abilities in layer 6;
+# her type change began in layer 4 and goes on.
+scenario "R71 613.6 Imprisoned in the Moon on Ashaya: the other creatures are still Forests" {
+  battlefield A: "Ashaya, Soul of the Wild", "Imprisoned in the Moon" on "Ashaya, Soul of the Wild", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is not "Ashaya, Soul of the Wild" creature
+  assert is not "Ashaya, Soul of the Wild" forest
+  assert is "Hill Giant" forest
+  assert is "Hill Giant" creature
+}
+
+scenario "R71 613.6 Dress Down after March of the World Ooze under Opalescence: the types and sizes go on" {
+  battlefield A: "Opalescence", "March of the World Ooze", "Dress Down", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Hill Giant" ooze
+  assert pt "Hill Giant" 6 6
+  assert pt "Dress Down" 6 6
+}
+
+# CR 613.6, last example, with the cards that say it.
+scenario "R71 613.6 example: Vivify, a +1/+1 and Svogthos's own ability with ten creature cards: 11/11" {
+  battlefield A: "Svogthos, the Restless Tomb", 4 "Forest", 3 "Swamp", 5 "Forest"
+  graveyard A: 10 "Grizzly Bears"
+  hand A: "Vivify", "Aggressive Urge", "Vivify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vivify" targeting "Svogthos, the Restless Tomb"
+  turn 1 A: wait
+  turn 1 A: cast "Aggressive Urge" targeting "Svogthos, the Restless Tomb"
+  turn 1 A: wait
+  turn 1 A: check pt "Svogthos, the Restless Tomb" 4 4
+  turn 1 begin_combat A: activate "Svogthos, the Restless Tomb"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: check pt "Svogthos, the Restless Tomb" 11 11
+  turn 1 begin_combat A: check is "Svogthos, the Restless Tomb" plant
+  run_to turn 1 end
+}
+
+scenario "R71 613.6 example, the first effect again: 4/4 once more, still a Plant" {
+  battlefield A: "Svogthos, the Restless Tomb", 5 "Forest", 3 "Swamp"
+  graveyard A: 10 "Grizzly Bears"
+  hand A: "Vivify"
+  battlefield A: "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Svogthos, the Restless Tomb"
+  turn 1 A: wait
+  turn 1 A: check pt "Svogthos, the Restless Tomb" 11 11
+  turn 1 A: cast "Vivify" targeting "Svogthos, the Restless Tomb"
+  run_to turn 1 begin_combat
+  assert pt "Svogthos, the Restless Tomb" 4 4
+  assert is "Svogthos, the Restless Tomb" plant
+}
+
+# CR 613.6, Act of Treason example.
+scenario "R71 613.6 example: Act of Treason after Dress Down gives control and haste" {
+  battlefield A: "Dress Down", 3 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Serra Angel"
+  turn 1 A: attack "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert has "Serra Angel" haste
+  assert has not "Serra Angel" flying
+  assert life B 16
+}
+
+# CR 613.4d examples, with Legion's Initiative for the +0/+1.
+scenario "R71 613.4d example: +0/+1, a switch, then +1/+0 adds to toughness" {
+  battlefield A: "Legion's Initiative", "Siege Mastodon", "Island", "Mountain", "Plains"
+  hand A: "Twisted Image", "Make Your Mark"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Siege Mastodon" 3 6
+  turn 1 A: cast "Twisted Image" targeting "Siege Mastodon"
+  turn 1 A: wait
+  turn 1 A: check pt "Siege Mastodon" 6 3
+  turn 1 A: cast "Make Your Mark" targeting "Siege Mastodon"
+  run_to turn 1 begin_combat
+  assert pt "Siege Mastodon" 6 4
+}
+
+scenario "R71 613.4d example: the +0/+1 ends before the switch" {
+  battlefield A: "Legion's Initiative", "Siege Mastodon", "Island", 2 "Plains"
+  hand A: "Twisted Image", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Image" targeting "Siege Mastodon"
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting "Legion's Initiative"
+  run_to turn 1 begin_combat
+  assert pt "Siege Mastodon" 5 3
+}
+
+scenario "R71 613.4d example: switched twice, back to 3/6" {
+  battlefield A: "Legion's Initiative", "Siege Mastodon", 2 "Island"
+  hand A: 2 "Twisted Image"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Image" targeting "Siege Mastodon"
+  turn 1 A: wait
+  turn 1 A: cast "Twisted Image" targeting "Siege Mastodon"
+  run_to turn 1 begin_combat
+  assert pt "Siege Mastodon" 3 6
+}
+
+# CR 613.5 examples.
+scenario "R71 613.5 example: Honor of the Pure follows a creature's color as it changes" {
+  battlefield A: "Honor of the Pure", "Walking Corpse", "Plains", "Mountain"
+  hand A: "Niveous Wisps", "Crimson Wisps"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Walking Corpse" 2 2
+  turn 1 A: cast "Niveous Wisps" targeting "Walking Corpse"
+  turn 1 A: wait
+  turn 1 A: check pt "Walking Corpse" 3 3
+  turn 1 A: cast "Crimson Wisps" targeting "Walking Corpse"
+  run_to turn 1 begin_combat
+  assert is "Walking Corpse" red
+  assert pt "Walking Corpse" 2 2
+}
+
+scenario "R71 613.5 example: Gray Ogre with a counter, +4/+4, +0/+2, then base 1/1" {
+  battlefield A: "Gray Ogre" with 1 +1/+1, 2 "Forest", 4 "Plains", "Island"
+  hand A: "Titanic Growth", "Castle", "Diminish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Titanic Growth" targeting "Gray Ogre"
+  turn 1 A: wait
+  turn 1 A: check pt "Gray Ogre" 7 7
+  turn 1 A: cast "Castle"
+  turn 1 A: wait
+  turn 1 A: check pt "Gray Ogre" 7 9
+  turn 1 A: cast "Diminish" targeting "Gray Ogre"
+  run_to turn 1 begin_combat
+  assert pt "Gray Ogre" 6 8
+}
+
+# CR 613.9 example.
+scenario "R71 613.9 example: Crusade counts a creature a newer effect has made white" {
+  battlefield A: "Crusade", "Hill Giant", "Darkest Hour", "Plains"
+  hand A: "Niveous Wisps"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Hill Giant" 3 3
+  turn 1 A: cast "Niveous Wisps" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 4 4
+}
+
+scenario "R71 613.1e Thran Lens takes the white that Crusade looks for" {
+  battlefield A: "Crusade", "Savannah Lions", "Thran Lens"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Savannah Lions" 2 1
+}
+
+# Layer 6 dependencies: Kwende looks at first strike.
+scenario "R71 613.8a Kwende waits for a newer Knighthood" {
+  battlefield A: "Kwende, Pride of Femeref", "Knighthood", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has "Hill Giant" double_strike
+}
+
+scenario "R71 613.8a Kwende with an opponent's Archetype of Courage: no first strike, no double strike from it" {
+  battlefield A: "Kwende, Pride of Femeref", "Knighthood", "White Knight"
+  battlefield B: "Archetype of Courage"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has not "White Knight" first_strike
+  assert has not "White Knight" double_strike
+  assert has "Kwende, Pride of Femeref" double_strike
+}
+
+scenario "R71 613.8a Frondland Felidar waits for a newer Serra's Blessing" {
+  battlefield A: "Frondland Felidar", "Serra's Blessing", "Hill Giant", "Plains"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hill Giant" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert tapped "Craw Wurm"
+}
+
+scenario "R71 613.8a Sephara waits for a newer Gravity Sphere: no flying, no indestructible" {
+  battlefield A: "Sephara, Sky's Blade", "Air Elemental", "Gravity Sphere"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has not "Air Elemental" flying
+  assert has not "Air Elemental" indestructible
+}
+
+scenario "R71 613.8a Sephara between Gravity Sphere and Levitation: what flies at the end is indestructible" {
+  battlefield A: "Gravity Sphere", "Sephara, Sky's Blade", "Hill Giant", "Levitation"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has "Hill Giant" flying
+  assert has "Hill Giant" indestructible
+}
+
+# CR 613.4b: two base-setting statics go by timestamp; both add their type.
+scenario "R71 613.4b Graaz newer than March of the World Ooze: 5/3, both types" {
+  battlefield A: "March of the World Ooze", "Graaz, Unstoppable Juggernaut", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 5 3
+  assert is "Hill Giant" ooze
+  assert is "Hill Giant" juggernaut
+  assert pt "Graaz, Unstoppable Juggernaut" 6 6
+}
+
+scenario "R71 613.4b March of the World Ooze newer than Graaz: 6/6" {
+  battlefield A: "Graaz, Unstoppable Juggernaut", "March of the World Ooze", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 6 6
+  assert is "Hill Giant" juggernaut
+}
+
+# CR 613.11: hand-size effects in timestamp order.
+scenario "R71 613.11 Trusted Advisor newer than Null Profusion: two and two more" {
+  battlefield A: "Null Profusion", "Trusted Advisor"
+  hand A: 7 "Plains"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 4
+}
+
+scenario "R71 613.11 Null Profusion newer than Trusted Advisor: two" {
+  battlefield A: "Trusted Advisor", "Null Profusion"
+  hand A: 7 "Plains"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R71 613.11 an opponent's newer Locust Miser over Null Profusion: none" {
+  battlefield A: "Null Profusion"
+  battlefield B: "Locust Miser"
+  hand A: 7 "Plains"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 0
+}
+
+scenario "R71 613.8a Blood Moon older than Ashaya: nontoken creatures are Mountains without abilities" {
+  battlefield A: "Blood Moon", "Ashaya, Soul of the Wild" with 1 +1/+1, "Serra Angel", "Saproling"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Serra Angel" mountain
+  assert is not "Serra Angel" forest
+  assert has not "Serra Angel" flying
+  assert pt "Serra Angel" 4 4
+  assert is not "Saproling" land
+  assert is "Ashaya, Soul of the Wild" mountain
+  assert pt "Ashaya, Soul of the Wild" 1 1
+}
+
+scenario "R71 613.7f the other way round: Harbinger comes after Magus was turned face up" {
+  battlefield A: 2 "Plains", 5 "Mountain", 3 "Island"
+  battlefield B: "Watery Grave"
+  hand A: "Soul Summons", "Harbinger of the Seas"
+  library A: "Magus of the Moon", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat A: unmorph "Magus of the Moon"
+  turn 1 postcombat_main A: check is "Watery Grave" mountain
+  turn 1 postcombat_main A: cast "Harbinger of the Seas"
+  run_to turn 1 end
+  assert is "Watery Grave" island
+}
+
+# CR 613.8a: a Mountain already, Stomping Ground is changed the same way by
+# Conversion with or without Blood Moon: no dependency, so the newer wins.
+scenario "R71 613.8a Conversion older than Blood Moon, a Mountain dual alone: independent, so it ends a Mountain" {
+  battlefield A: "Conversion", "Blood Moon", "Stomping Ground"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" mountain
+  assert is not "Stomping Ground" plains
+}
+
+scenario "R71 613.8a Conversion older than Blood Moon, a dual that is no Mountain: Conversion waits, it ends a Plains" {
+  battlefield A: "Conversion", "Blood Moon", "Watery Grave", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Watery Grave" plains
+  assert is not "Watery Grave" mountain
+  assert is "Forest" forest
+}
+
+# The simplest chain: Dralnu's Crusade looks for Goblins.
+scenario "R71 613.8a Dralnu's Crusade older than Xenograft naming Goblin: black Zombies with +1/+1" {
+  battlefield A: "Dralnu's Crusade", "Hill Giant", 5 "Island"
+  battlefield B: "Gray Ogre"
+  hand A: "Xenograft"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Goblin
+  run_to turn 1 begin_combat
+  assert is "Hill Giant" goblin
+  assert is "Hill Giant" zombie
+  assert is "Hill Giant" giant
+  assert is "Hill Giant" black
+  assert pt "Hill Giant" 4 4
+  assert is not "Gray Ogre" zombie
+}
+
+# Conspiracy (creatures you control are Saprolings) and Life and Limb with a
+# Forest: each changes what the other applies to, a loop (CR 613.8b).
+scenario "R71 613.8b loop, Life and Limb older than Conspiracy: your Forest is a Saproling, your creature no Forest" {
+  battlefield A: "Life and Limb", "Forest", "Hill Giant", 5 "Swamp"
+  hand A: "Conspiracy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Saproling
+  run_to turn 1 begin_combat
+  assert is "Hill Giant" saproling
+  assert is not "Hill Giant" giant
+  assert is not "Hill Giant" land
+  assert pt "Hill Giant" 3 3
+  assert pt "Forest" 1 1
+}
+
+scenario "R71 613.8b loop, Conspiracy older than Life and Limb: the creature is a Forest too" {
+  battlefield A: "Forest", "Hill Giant", 9 "Swamp"
+  battlefield A: "Fellwar Stone", "Mox Emerald"
+  hand A: "Conspiracy", "Life and Limb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Saproling
+  turn 1 A: wait
+  turn 1 A: cast "Life and Limb"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Life and Limb"
+  assert is "Hill Giant" saproling
+  assert is "Hill Giant" forest
+  assert pt "Hill Giant" 1 1
+}
+
+# Layer 4 effects older than Mountain-setting ones that end with the turn.
+scenario "R71 613.8a Living Lands under Blood Moon: a nonbasic Forest isn't a creature" {
+  battlefield A: "Living Lands", "Blood Moon", "Stomping Ground", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is not "Stomping Ground" creature
+  assert pt "Forest" 1 1
+}
+
+# The other direction: a condition true until another layer 4 effect applies.
+scenario "R71 613.8a Starfield of Nyx: the fifth enchantment contained as a Treasure is none, Starfield older" {
+  battlefield A: "Starfield of Nyx", "Crusade", "Darkest Hour", "Levitation", "Minimus Containment" on "Levitation"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Levitation" treasure
+  assert is not "Levitation" enchantment
+  assert is not "Crusade" creature
+}
+
+scenario "R71 613.8a Rusted Relic: One with the Stars takes the third artifact, Relic older" {
+  battlefield A: "Rusted Relic", "Mind Stone", "Ornithopter", "One with the Stars" on "Ornithopter"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is not "Ornithopter" artifact
+  assert is not "Rusted Relic" creature
+}
+
+# CR 613.8b: two effects that wait for the same one go in timestamp order.
+scenario "R71 613.8b Blood Moon and a newer Harbinger both wait for Toph: Mind Stone is an Island" {
+  battlefield A: "Blood Moon", "Harbinger of the Seas", "Toph, the First Metalbender", "Mind Stone"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Mind Stone" island
+  assert is not "Mind Stone" mountain
+}
+
+scenario "R71 613.8b Harbinger and a newer Blood Moon both wait for Toph: Mind Stone is a Mountain" {
+  battlefield A: "Harbinger of the Seas", "Blood Moon", "Toph, the First Metalbender", "Mind Stone"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Mind Stone" mountain
+  assert is not "Mind Stone" island
+}
+
+# Magus of the Moon becomes a nonbasic land itself through Ashaya; its
+# effect has begun to apply by then (CR 613.6).
+scenario "R71 613.6 Magus of the Moon under Ashaya makes itself a Mountain, and the others" {
+  battlefield A: "Magus of the Moon", "Ashaya, Soul of the Wild" with 1 +1/+1, "Air Elemental", "Watery Grave"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Magus of the Moon" mountain
+  assert is "Air Elemental" mountain
+  assert has not "Air Elemental" flying
+  assert is "Watery Grave" mountain
+}
+
+scenario "R71 613.8b Living Lands, Yavimaya, then a Swamp-setting Aura on Yavimaya: no other land is a Forest" {
+  battlefield A: "Living Lands", "Yavimaya, Cradle of Growth", "Island", "Evil Presence" on "Yavimaya, Cradle of Growth", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Yavimaya, Cradle of Growth" swamp
+  assert is not "Yavimaya, Cradle of Growth" creature
+  assert is not "Island" creature
+  assert pt "Forest" 1 1
+}
+
+# CR 613.7d: a new object, a new timestamp.
+scenario "R71 613.7d Magus of the Moon blinked is newer than Harbinger of the Seas" {
+  battlefield A: "Magus of the Moon", "Harbinger of the Seas", "Watery Grave", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Watery Grave" island
+  turn 1 A: cast "Cloudshift" targeting "Magus of the Moon"
+  run_to turn 1 begin_combat
+  assert is "Watery Grave" mountain
+}
+
+# CR 701.3b, 613.7e: equipping the creature it is on already does nothing,
+# so the Hammer stays older than Flight.
+scenario "R71 613.7e Colossus Hammer equipped again to its own creature gets no new timestamp" {
+  battlefield A: "Hill Giant", "Colossus Hammer" on "Hill Giant", "Flight" on "Hill Giant", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check has "Hill Giant" flying
+  turn 1 A: activate "Colossus Hammer" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert tapped_count "Plains" 8
+  assert has "Hill Giant" flying
+}
+
+scenario "R71 613.7e Colossus Hammer moved to another creature with Flight is the newer" {
+  battlefield A: "Hill Giant", "Gray Ogre", "Colossus Hammer" on "Gray Ogre", "Flight" on "Hill Giant", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Colossus Hammer" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 13 13
+  assert has not "Hill Giant" flying
+}
+
+# The Equipment loses the ability a Rune gave it.
+scenario "R71 613.7a Stop Cold on the Equipment after the Rune: its own and the granted ability are lost" {
+  battlefield A: "Hill Giant", "Bonesplitter" on "Hill Giant", "Rune of Flight" on "Bonesplitter", 4 "Island"
+  hand A: "Stop Cold"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stop Cold" targeting "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert attached "Stop Cold" to "Bonesplitter"
+  assert has not "Hill Giant" flying
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R71 613.7a Stop Cold before the Rune: only the granted ability is left" {
+  battlefield A: "Hill Giant", "Bonesplitter" on "Hill Giant", "Stop Cold" on "Bonesplitter", 2 "Island"
+  hand A: "Rune of Flight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rune of Flight" targeting "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert has "Hill Giant" flying
+  assert pt "Hill Giant" 3 3
+}
+
+# CR 613.1b, then 613.1f and 613.4c: control decides whose lords count.
+scenario "R71 613.1b a creature taken with Act of Treason has its new controller's anthem and grants, not the old one's" {
+  battlefield A: "Glorious Anthem", "Levitation", 3 "Mountain"
+  battlefield B: "Hill Giant", "Fervor", "March of the World Ooze"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Hill Giant" 6 6
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 4 4
+  assert has "Hill Giant" flying
+  assert is not "Hill Giant" ooze
+}
+
+scenario "R71 613.8a Valentina older than Xenograft naming Villain: the new Villains are Heroes" {
+  battlefield A: "Valentina Allegra de Fontaine", "Hill Giant", 5 "Island"
+  hand A: "Xenograft"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Villain
+  run_to turn 1 begin_combat
+  assert is "Hill Giant" villain
+  assert is "Hill Giant" hero
+}

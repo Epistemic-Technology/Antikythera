@@ -1,0 +1,18 @@
+# CR 119.7: "a cost that involves having that player gain life can't be paid" for
+# a player who can't gain life.
+
+scenario "Wall of Shards: the opponent can't gain life" {
+  battlefield A: "Wall of Shards", "Erebos, God of the Dead"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Wall of Shards"
+  assert life B 20
+}
+
+scenario "Wall of Shards: the opponent gains 1 life for each age counter" {
+  battlefield A: "Wall of Shards"
+  start turn 3 A upkeep
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Wall of Shards"
+  assert life B 23
+}

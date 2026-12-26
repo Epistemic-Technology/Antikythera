@@ -1365,6 +1365,12 @@ impl GameState {
                 // 608.2b).
                 ChooseAct::AttachToTarget(n) => {
                     let n = usize::from(n);
+                    // "to target permanent or player" (Ardenn).
+                    if let Some(Target::Player(host)) = ctx.targets.get(n).copied()
+                        && ctx.legal.get(n).copied().unwrap_or(true)
+                    {
+                        self.attach_to_player(id, host);
+                    }
                     if let Some(Target::Object(host)) = ctx.targets.get(n).copied()
                         && ctx.legal.get(n).copied().unwrap_or(true)
                         && self

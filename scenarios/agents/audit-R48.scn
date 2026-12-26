@@ -1,0 +1,863 @@
+# Audit R48: CR 306 (planeswalkers), corners no other file shows.
+
+scenario "R48 306.1 a planeswalker card can't be cast in response to a spell" {
+  # 306.1: only when the stack is empty.
+  hand A: "Jace Beleren", "Shock"
+  battlefield A: 3 "Island", "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 A: cast "Jace Beleren" in response to "Shock"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert hand A contains "Jace Beleren"
+}
+
+scenario "R48 306.1 not in the upkeep, in combat or on the opponent's turn" {
+  # 306.1: "during a main phase of their turn".
+  hand A: "Jace Beleren"
+  battlefield A: 3 "Island"
+  illegal turn 1 upkeep A: cast "Jace Beleren"
+  illegal turn 1 begin_combat A: cast "Jace Beleren"
+  illegal turn 1 end A: cast "Jace Beleren"
+  illegal turn 2 precombat_main A: cast "Jace Beleren"
+  run_to turn 2 end
+  assert hand A contains "Jace Beleren"
+}
+
+scenario "R48 306.1 cast in the second main phase, he may act there at once" {
+  hand A: "Jace Beleren"
+  battlefield A: 3 "Island"
+  turn 1 postcombat_main A: cast "Jace Beleren"
+  turn 1 postcombat_main A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 2
+  assert hand A count 1
+}
+
+scenario "R48 306.1 as though it had flash: cast in the opponent's end step, he can't act until his own main phase" {
+  # Leyline of Anticipation changes when the spell is cast, not when a loyalty ability is activated (306.5d).
+  hand A: "Jace Beleren"
+  battlefield A: "Leyline of Anticipation", 3 "Island"
+  start turn 2 B
+  turn 2 end A: cast "Jace Beleren"
+  turn 2 end A: wait
+  turn 2 end A: check battlefield A contains "Jace Beleren"
+  illegal turn 2 end A: activate "Jace Beleren" ability 1
+  illegal turn 3 upkeep A: activate "Jace Beleren" ability 1
+  turn 3 A: activate "Jace Beleren" ability 1
+  run_to turn 3 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R48 306.1 a planeswalker spell is a noncreature spell on the stack" {
+  hand A: "Jace Beleren"
+  battlefield A: 3 "Island"
+  hand B: "Essence Scatter", "Negate"
+  battlefield B: 2 "Island"
+  turn 1 A: cast "Jace Beleren"
+  illegal turn 1 B: cast "Essence Scatter" targeting "Jace Beleren"
+  turn 1 B: cast "Negate" targeting "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Jace Beleren"
+  assert battlefield A lacks "Jace Beleren"
+}
+
+scenario "R48 306.3 The Royal Scions are both a Will and a Rowan" {
+  # 306.3: "Each word after the dash is a separate subtype."
+  battlefield A: "The Royal Scions", "Rowan's Battleguard"
+  run_to turn 1 precombat_main
+  assert is "The Royal Scions" Will
+  assert is "The Royal Scions" Rowan
+  assert is not "The Royal Scions" creature
+  assert pt "Rowan's Battleguard" 6 3
+}
+
+scenario "R48 306.3 made a land, he is no longer a Jace" {
+  # CR 205.1a: a lost card type takes its subtypes with it.
+  battlefield A: "Jace Beleren", "Jace's Sentinel"
+  hand B: "Imprisoned in the Moon"
+  battlefield B: 3 "Island"
+  start turn 2 B
+  turn 2 A: check pt "Jace's Sentinel" 2 3
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Jace Beleren"
+  run_to turn 2 begin_combat
+  assert is not "Jace Beleren" planeswalker
+  assert is not "Jace Beleren" Jace
+  assert is "Jace Beleren" land
+  assert pt "Jace's Sentinel" 1 3
+}
+
+scenario "R48 306.4 two different Jaces stay together, and each may act" {
+  # 306.4: the uniqueness rule is gone; the legend rule asks for the same name.
+  hand A: "Jace, Memory Adept"
+  battlefield A: "Jace Beleren", 5 "Island"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Jace, Memory Adept"
+  turn 1 A: wait
+  turn 1 A: activate "Jace, Memory Adept" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+  assert counters "Jace, Memory Adept" loyalty 4
+  assert graveyard B count 10
+}
+
+scenario "R48 306.4 each player may have the same planeswalker" {
+  hand A: "Jace Beleren"
+  battlefield A: 3 "Island"
+  battlefield B: "Jace Beleren"
+  turn 1 A: cast "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Jace Beleren"
+  assert battlefield B contains "Jace Beleren"
+}
+
+scenario "R48 306.4 the legend rule: the new one kept, it hasn't acted this turn" {
+  # 704.5j: their controller chooses; 306.5d counts that permanent's activations.
+  hand A: "Jace Beleren"
+  battlefield A: "Jace Beleren", 3 "Island"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: keep newest "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check counters "Jace Beleren" loyalty 3
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Jace Beleren"
+  assert graveyard A contains 1 "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R48 306.4 the legend rule: the old one kept, it has already acted" {
+  hand A: "Jace Beleren"
+  battlefield A: "Jace Beleren", 3 "Island"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: keep oldest "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check counters "Jace Beleren" loyalty 5
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R48 306.4 306.9 taking the opponent's copy: the one given up goes to its owner's graveyard" {
+  hand A: "Confiscate"
+  battlefield A: "Jace Beleren", 6 "Island"
+  battlefield B: "Jace Beleren" with 2 loyalty
+  turn 1 A: cast "Confiscate" targeting B "Jace Beleren"
+  turn 1 A: keep oldest "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Jace Beleren"
+  assert battlefield B lacks "Jace Beleren"
+  assert graveyard A lacks "Jace Beleren"
+  assert graveyard B contains "Jace Beleren"
+  assert graveyard A contains "Confiscate"
+}
+
+scenario "R48 306.5 while he is a copy of a creature, damage takes no loyalty" {
+  # 306.5, 306.8: only a planeswalker has loyalty; the counters just stay there.
+  battlefield A: "Gideon Blackblade"
+  battlefield B: "Hill Giant"
+  hand B: "Cytoshape", "Shock"
+  battlefield B: "Forest", 2 "Island", "Mountain"
+  turn 1 B: cast "Cytoshape" targeting "Gideon Blackblade"
+  turn 1 B: wait
+  turn 1 B: cast "Shock" targeting A "Hill Giant"
+  run_to turn 1 begin_combat
+  assert damage A "Hill Giant" 2
+  assert counters A "Hill Giant" loyalty 4
+  assert is not A "Hill Giant" planeswalker
+  run_to turn 2 upkeep
+  assert is "Gideon Blackblade" planeswalker
+  assert counters "Gideon Blackblade" loyalty 4
+}
+
+scenario "R48 306.9 a planeswalker that is only a land stays with no counters, and dies once it is one again" {
+  # 306.9 speaks of a planeswalker's loyalty; the land has none.
+  battlefield A: "Jace Beleren", "Imprisoned in the Moon" on "Jace Beleren", "Vampire Hexmage", 2 "Plains"
+  hand A: "Disenchant"
+  turn 1 A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Jace Beleren"
+  turn 1 A: check counters "Jace Beleren" loyalty 0
+  turn 1 postcombat_main A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  run_to turn 1 end
+  assert battlefield A lacks "Jace Beleren"
+  assert graveyard A contains "Jace Beleren"
+}
+
+scenario "R48 306.9 a creature copy with no loyalty dies as the copy effect ends" {
+  battlefield A: "Gideon Blackblade"
+  battlefield B: "Hill Giant", "Vampire Hexmage", "Forest", 2 "Island"
+  hand B: "Cytoshape"
+  turn 1 B: cast "Cytoshape" targeting "Gideon Blackblade"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: wait
+  turn 1 B: activate "Vampire Hexmage" targeting A "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert counters A "Hill Giant" loyalty 0
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Gideon Blackblade"
+  assert graveyard A contains "Gideon Blackblade"
+}
+
+scenario "R48 306.5b blinked, he has his printed loyalty and is a new object that may act" {
+  # 306.5b, 400.7: a new object, none of whose loyalty abilities have been activated.
+  hand A: "Felidar Guardian"
+  battlefield A: "Jace Beleren", 4 "Plains"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Felidar Guardian"
+  turn 1 A: trigger "Felidar Guardian" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check counters "Jace Beleren" loyalty 3
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R48 306.5b a copy enters with the printed loyalty, not the original's counters" {
+  # Loyalty counters aren't copied (CR 707.2).
+  hand A: "Clever Impersonator"
+  battlefield A: 4 "Island"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  turn 1 A: cast "Clever Impersonator"
+  turn 1 A: copy "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert counters A "Jace Beleren" loyalty 3
+}
+
+scenario "R48 306.5b manifested he has no loyalty; blinked face up he has it" {
+  library A: "Jace Beleren", "Plains", "Plains"
+  hand A: "Soul Summons", "Cloudshift"
+  battlefield A: 3 "Plains"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 A: check is not "face-down creature" planeswalker
+  turn 1 A: check counters "face-down creature" loyalty 0
+  turn 1 A: cast "Cloudshift" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: check counters "Jace Beleren" loyalty 3
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R48 306.5b Vorinclex: twice the printed loyalty, and a [+2] gives four" {
+  # Vorinclex: "If you would put one or more counters on a permanent or player, put twice that many".
+  hand A: "Jace Beleren"
+  battlefield A: "Vorinclex, Monstrous Raider", 3 "Island"
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check counters "Jace Beleren" loyalty 6
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 10
+}
+
+scenario "R48 306.5b an opponent's Vorinclex: half the printed loyalty, rounded down" {
+  hand A: "Jace Beleren"
+  battlefield A: 3 "Island"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check counters "Jace Beleren" loyalty 1
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "R48 306.5b 306.9 an enchantment under Solemnity enters without loyalty and is put into the graveyard" {
+  # CR 614.12: Enchanted Evening would apply to it on the battlefield, so no counter can be put on it.
+  hand A: "Jace Beleren"
+  battlefield A: "Solemnity", "Enchanted Evening", 3 "Island"
+  turn 1 A: cast "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Jace Beleren"
+  assert graveyard A contains "Jace Beleren"
+}
+
+scenario "R48 306.5b Solemnity alone doesn't touch a planeswalker's loyalty, nor the loss of it" {
+  hand A: "Jace Beleren"
+  battlefield A: "Solemnity", 3 "Island"
+  hand B: "Shock"
+  battlefield B: "Mountain"
+  turn 1 A: cast "Jace Beleren"
+  turn 1 postcombat_main B: cast "Shock" targeting "Jace Beleren"
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "R48 306.5d not with a spell or ability on the stack" {
+  battlefield A: "Jace Beleren", "Prodigal Sorcerer"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R48 306.5d once a turn, not once a main phase" {
+  # Relentless Assault gives a third main phase of the same turn.
+  hand A: "Relentless Assault"
+  battlefield A: "Jace Beleren", 4 "Mountain"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  illegal turn 1 postcombat_main A: activate "Jace Beleren" ability 2 targeting player A
+  illegal turn 1 postcombat_main combat 2 A: activate "Jace Beleren" ability 2 targeting player A
+  turn 3 A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 5
+  run_to turn 3 begin_combat
+  assert counters "Jace Beleren" loyalty 4
+}
+
+scenario "R48 306.5d a countered loyalty ability was still activated" {
+  hand B: "Stifle"
+  battlefield B: "Island"
+  battlefield A: "Jace Beleren"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 B: cast "Stifle" targeting "Jace Beleren"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+  assert hand A count 0
+  assert hand B count 0
+}
+
+scenario "R48 306.5d a loyalty ability that adds mana uses the stack" {
+  # CR 605.1a: a mana ability is not a loyalty ability, so Stifle may target it.
+  hand B: "Stifle"
+  battlefield B: "Island"
+  hand A: "Shock"
+  battlefield A: "Chandra, Torch of Defiance"
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 2
+  turn 1 B: cast "Stifle" targeting "Chandra, Torch of Defiance"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 begin_combat
+  assert counters "Chandra, Torch of Defiance" loyalty 5
+  assert graveyard B contains "Stifle"
+}
+
+scenario "R48 306.5d an opponent's planeswalker borrowed for the turn may act at once, and again for its owner" {
+  hand A: "Zealous Conscripts"
+  battlefield A: 5 "Mountain"
+  battlefield B: "Jace Beleren"
+  turn 1 A: cast "Zealous Conscripts"
+  turn 1 A: trigger "Zealous Conscripts" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  turn 2 B: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 2
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 4
+}
+
+scenario "R48 306.5d 606.3 already used by its other controller this turn, he can't be used" {
+  # 606.3: "only if no player has previously activated a loyalty ability of that permanent that turn".
+  hand A: "Zealous Conscripts"
+  battlefield A: 5 "Mountain"
+  battlefield B: "Teferi, Master of Time"
+  turn 1 upkeep B: activate "Teferi, Master of Time" ability 1
+  turn 1 A: cast "Zealous Conscripts"
+  turn 1 A: trigger "Zealous Conscripts" targeting "Teferi, Master of Time"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Teferi, Master of Time"
+  illegal turn 1 A: activate "Teferi, Master of Time" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Teferi, Master of Time" loyalty 4
+}
+
+scenario "R48 306.5d control: Teferi not used by his owner this turn may be used" {
+  hand A: "Zealous Conscripts"
+  battlefield A: 5 "Mountain"
+  battlefield B: "Teferi, Master of Time"
+  turn 1 A: cast "Zealous Conscripts"
+  turn 1 A: trigger "Zealous Conscripts" targeting "Teferi, Master of Time"
+  turn 1 A: wait
+  turn 1 A: activate "Teferi, Master of Time" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Teferi, Master of Time" loyalty 4
+}
+
+scenario "R48 306.5d the last counter paid, a borrowed planeswalker goes to its owner's graveyard and its ability resolves" {
+  hand A: "Zealous Conscripts"
+  battlefield A: 5 "Mountain"
+  battlefield B: "Jace Beleren" with 1 loyalty
+  turn 1 A: cast "Zealous Conscripts"
+  turn 1 A: trigger "Zealous Conscripts" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Jace Beleren"
+  assert graveyard A lacks "Jace Beleren"
+  assert hand A count 1
+}
+
+scenario "R48 306.6 three attackers, two planeswalkers and their controller" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Raging Goblin"
+  battlefield B: "Jace Beleren", "Liliana Vess"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 A: attack "Hill Giant" at "Liliana Vess"
+  turn 1 A: attack "Raging Goblin" at player B
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert counters "Liliana Vess" loyalty 2
+  assert life B 19
+}
+
+scenario "R48 306.6 your own planeswalker can't be attacked" {
+  # 508.1b: the defending player, or a planeswalker they control.
+  battlefield A: "Grizzly Bears", "Jace Beleren"
+  battlefield B: "Liliana Vess"
+  illegal turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R48 306.6 506.4 the attacker's controller takes the attacked planeswalker: it leaves combat" {
+  hand A: "Confiscate"
+  battlefield A: "Leyline of Anticipation", "Grizzly Bears", 6 "Island"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Confiscate" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 3
+  assert life B 20
+}
+
+scenario "R48 306.6 506.4 phased out while attacked, he takes no damage and comes back with his loyalty" {
+  hand B: "Teferi's Protection"
+  battlefield B: "Jace Beleren", 3 "Plains"
+  battlefield A: "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers B: cast "Teferi's Protection"
+  turn 2 B: activate "Jace Beleren" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield B lacks "Jace Beleren"
+  run_to turn 2 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R48 306.6 a planeswalker that is a creature may block the creature attacking it" {
+  # Karn makes Jace an artifact creature until B's next turn; the blocked Bears deal their damage to him once.
+  battlefield B: "Karn, the Great Creator", "Liquimetal Coating", "Jace Beleren"
+  battlefield A: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: activate "Liquimetal Coating" targeting "Jace Beleren"
+  turn 2 B: wait
+  turn 2 B: activate "Karn, the Great Creator" ability 1 targeting "Jace Beleren"
+  turn 3 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 3 B: block "Grizzly Bears" with "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Jace Beleren" loyalty 1
+  assert damage "Jace Beleren" 2
+  assert pt "Jace Beleren" 3 3
+}
+
+scenario "R48 306.8 infect at a planeswalker that is a creature: -1/-1 counters and loyalty too" {
+  # CR 120.3c, 120.3d: each result applies.
+  battlefield B: "Karn, the Great Creator", "Liquimetal Coating", "Jace Beleren"
+  battlefield A: "Phyrexian Crusader"
+  start turn 2 B
+  turn 2 B: activate "Liquimetal Coating" targeting "Jace Beleren"
+  turn 2 B: wait
+  turn 2 B: activate "Karn, the Great Creator" ability 1 targeting "Jace Beleren"
+  turn 3 A: attack "Phyrexian Crusader" at "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert counters "Jace Beleren" -1/-1 2
+  assert pt "Jace Beleren" 1 1
+  assert poison B 0
+}
+
+scenario "R48 306.8 deathtouch does nothing more to a planeswalker" {
+  battlefield A: "Typhoid Rats"
+  battlefield B: "Liliana Vess"
+  turn 1 A: attack "Typhoid Rats" at "Liliana Vess"
+  run_to turn 1 postcombat_main
+  assert counters "Liliana Vess" loyalty 4
+}
+
+scenario "R48 306.8 deathtouch kills a planeswalker that is a creature" {
+  battlefield B: "Karn, the Great Creator", "Liquimetal Coating", "Liliana Vess"
+  battlefield A: "Typhoid Rats"
+  start turn 2 B
+  turn 2 B: activate "Liquimetal Coating" targeting "Liliana Vess"
+  turn 2 B: wait
+  turn 2 B: activate "Karn, the Great Creator" ability 1 targeting "Liliana Vess"
+  turn 3 A: attack "Typhoid Rats" at "Liliana Vess"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Liliana Vess"
+}
+
+scenario "R48 306.8 lifelink counts all the damage, more than the loyalty there was" {
+  # CR 120.3c, 120.3f: the damage dealt is 6 whatever the counters removed.
+  life A 30
+  battlefield A: "Serra Ascendant"
+  battlefield B: "Jace Beleren" with 1 loyalty
+  turn 1 A: attack "Serra Ascendant" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life A 36
+  assert life B 20
+}
+
+scenario "R48 306.8 trample at a planeswalker: the excess goes to it, not to its controller" {
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Liliana Vess", "Grizzly Bears"
+  turn 1 A: attack "Colossal Dreadmaw" at "Liliana Vess"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 A: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, "Liliana Vess" 4
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "Liliana Vess" loyalty 1
+  assert life B 20
+}
+
+scenario "R48 306.8 a doubled damage takes twice the loyalty" {
+  hand A: "Shock"
+  battlefield A: "Furnace of Rath", "Mountain"
+  battlefield B: "Liliana Vess"
+  turn 1 A: cast "Shock" targeting "Liliana Vess"
+  run_to turn 1 begin_combat
+  assert counters "Liliana Vess" loyalty 1
+}
+
+scenario "R48 306.8 prevention: only the damage dealt takes loyalty" {
+  hand A: "Shock"
+  battlefield A: "Mountain", "Grizzly Bears", "Hill Giant"
+  hand B: "Healing Salve"
+  battlefield B: "Liliana Vess", "Plains"
+  turn 1 A: attack "Grizzly Bears" at "Liliana Vess"
+  turn 1 A: attack "Hill Giant" at "Liliana Vess"
+  turn 1 declare_blockers B: cast "Healing Salve" mode 2 targeting "Liliana Vess"
+  run_to turn 1 postcombat_main
+  assert counters "Liliana Vess" loyalty 3
+}
+
+scenario "R48 306.8 double strike: the first damage kills the planeswalker, the second goes nowhere" {
+  battlefield A: "Fencing Ace"
+  battlefield B: "Jace Beleren" with 1 loyalty
+  turn 1 A: attack "Fencing Ace" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 20
+}
+
+scenario "R48 306.8 double strike takes loyalty in both damage steps" {
+  battlefield A: "Fencing Ace"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Fencing Ace" at "Jace Beleren"
+  run_to turn 1 combat_damage
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "R48 306.9 loyalty gained from the same combat comes too late" {
+  # 306.9, 704.3: Ajani's trigger waits until state-based actions have been performed.
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Ajani Resolute", "Vampire Nighthawk"
+  turn 1 A: attack "Grizzly Bears" at "Ajani Resolute"
+  turn 1 A: attack "Hill Giant" at player B
+  turn 1 B: block "Hill Giant" with "Vampire Nighthawk"
+  run_to turn 1 postcombat_main
+  assert life B 22
+  assert graveyard B contains "Ajani Resolute"
+}
+
+scenario "R48 306.9 Rest in Peace: exiled instead" {
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain", "Rest in Peace"
+  battlefield B: "Jace Beleren"
+  turn 1 A: cast "Lightning Bolt" targeting "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert exile B contains "Jace Beleren"
+  assert graveyard B lacks "Jace Beleren"
+}
+
+scenario "R48 306.9 a planeswalker that isn't a creature doesn't set off Blood Artist" {
+  battlefield A: "Jace Beleren" with 1 loyalty, "Blood Artist"
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Jace Beleren"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R48 306.9 a planeswalker creature put away for no loyalty has died, indestructible or not" {
+  # Gideon Blackblade is an indestructible creature on his controller's turn; 306.9 doesn't destroy.
+  battlefield A: "Gideon Blackblade" with 6 loyalty, "Blood Artist"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Gideon Blackblade" ability 2 targeting "Hill Giant"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Gideon Blackblade"
+  assert exile B contains "Hill Giant"
+  assert life B 19
+  assert life A 21
+}
+
+scenario "R48 306.8 under Sarkhan the Masterless Jace is a creature only: damage is marked, the loyalty stays" {
+  battlefield A: "Sarkhan the Masterless", "Jace Beleren"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Sarkhan the Masterless" ability 1
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Shock" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert damage "Jace Beleren" 2
+  assert counters "Jace Beleren" loyalty 3
+  assert is not "Jace Beleren" planeswalker
+}
+
+scenario "R48 306.9 704.3 no loyalty and the legend rule at once: the new one chosen, both go" {
+  # 704.3: all applicable state-based actions are performed simultaneously as a single event.
+  hand A: "Jace Beleren"
+  battlefield A: "Jace Beleren", "Solemnity", "Enchanted Evening", 3 "Island"
+  turn 1 A: check counters "Jace Beleren" loyalty 3
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: keep newest "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Jace Beleren"
+  assert graveyard A contains 2 "Jace Beleren"
+}
+
+scenario "R48 306.9 704.3 no loyalty and the legend rule at once: the old one chosen, only the new one goes" {
+  hand A: "Jace Beleren"
+  battlefield A: "Jace Beleren", "Solemnity", "Enchanted Evening", 3 "Island"
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: keep oldest "Jace Beleren"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 3
+  assert graveyard A contains 1 "Jace Beleren"
+}
+
+scenario "R48 306.6 a planeswalker given to the opponent can be attacked that turn; dying, it is its owner's" {
+  hand A: "Harmless Offering"
+  battlefield A: "Jace Beleren", "Grizzly Bears", 3 "Mountain"
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Harmless Offering" targeting player B, "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+  assert graveyard B lacks "Jace Beleren"
+  assert life B 20
+}
+
+scenario "R48 306.5d given away after acting, his new controller uses him on their own turn" {
+  hand A: "Harmless Offering"
+  battlefield A: "Jace Beleren", 3 "Mountain"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Harmless Offering" targeting player B, "Jace Beleren"
+  illegal turn 1 postcombat_main B: activate "Jace Beleren" ability 1
+  turn 2 B: activate "Jace Beleren" ability 1
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 7
+}
+
+scenario "R48 306.6 Gideon Blackblade given away in your turn is no creature, and damage to him isn't prevented" {
+  # "During your turn" is his controller's turn, now the opponent's.
+  hand A: "Switcheroo"
+  battlefield A: "Gideon Blackblade", "Hill Giant", 5 "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: check is "Gideon Blackblade" creature
+  turn 1 A: cast "Switcheroo" targeting "Gideon Blackblade", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant" at "Gideon Blackblade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert is not B "Gideon Blackblade" creature
+  assert counters B "Gideon Blackblade" loyalty 1
+}
+
+scenario "R48 306.5 Darksteel Mutation on Gideon: no planeswalker, no loyalty ability, nothing to attack" {
+  # "it loses all other abilities, card types, and creature types": the counters stay but mean nothing.
+  hand A: "Darksteel Mutation"
+  battlefield A: "Gideon Blackblade", 2 "Plains"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  turn 1 A: cast "Darksteel Mutation" targeting "Gideon Blackblade"
+  turn 1 A: wait
+  turn 1 A: check is not "Gideon Blackblade" planeswalker
+  illegal turn 1 A: activate "Gideon Blackblade" ability 1
+  turn 1 postcombat_main B: cast "Shock" targeting "Gideon Blackblade"
+  illegal turn 2 B: attack "Grizzly Bears" at "Gideon Blackblade"
+  run_to turn 1 end
+  assert damage "Gideon Blackblade" 2
+  run_to turn 2 postcombat_main
+  assert pt "Gideon Blackblade" 0 1
+  assert is not "Gideon Blackblade" planeswalker
+  assert counters "Gideon Blackblade" loyalty 4
+}
+
+scenario "R48 306.5d bounced in response: the ability still resolves, with Sorin its source" {
+  # CR 113.7a: the ability exists independently of its source.
+  hand B: "Boomerang"
+  battlefield B: 2 "Island"
+  battlefield A: "Sorin Markov"
+  turn 1 A: activate "Sorin Markov" ability 1 targeting player B
+  turn 1 B: cast "Boomerang" targeting "Sorin Markov"
+  run_to turn 1 begin_combat
+  assert hand A contains "Sorin Markov"
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R48 306.5d exiled by Banishing Light and returned the same turn, he may act again" {
+  hand A: "Disenchant"
+  battlefield A: "Jace Beleren", 2 "Plains"
+  hand B: "Banishing Light"
+  battlefield B: "Leyline of Anticipation", 3 "Plains"
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Banishing Light"
+  turn 1 end_combat A: check exile A contains "Jace Beleren"
+  turn 1 postcombat_main A: cast "Disenchant" targeting "Banishing Light"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check counters "Jace Beleren" loyalty 3
+  turn 1 postcombat_main A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "R48 306.5d a tapped planeswalker may use a loyalty ability" {
+  # 306.5d: no {T} in the cost, so nothing about its being tapped matters.
+  battlefield A: "Jace Beleren" tapped
+  start turn 1 A precombat_main
+  turn 1 A: check tapped "Jace Beleren"
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R48 306.5d the player controlling another player's turn uses that player's planeswalker" {
+  # CR 723.5: the controlling player makes the choices; the planeswalker is still the other player's.
+  battlefield A: "Mindslaver", 4 "Island"
+  battlefield B: "Jace Beleren"
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: activate "Jace Beleren" ability 2 targeting player A
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 2
+  assert hand A count 1
+  assert hand B count 1
+}
+
+scenario "R48 306.8 your Vorinclex doubles no loss of loyalty" {
+  hand A: "Shock"
+  battlefield A: "Vorinclex, Monstrous Raider", "Mountain"
+  battlefield B: "Liliana Vess"
+  turn 1 A: cast "Shock" targeting "Liliana Vess"
+  run_to turn 1 begin_combat
+  assert counters "Liliana Vess" loyalty 3
+}
+
+scenario "R48 306.8 infect at a planeswalker that isn't a creature: loyalty only" {
+  battlefield A: "Blighted Agent"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Blighted Agent" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 2
+  assert counters "Jace Beleren" -1/-1 0
+  assert poison B 0
+}
+
+scenario "R48 306.9 two planeswalkers used up in one combat go together" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Jace Beleren", "Liliana Vess" with 2 loyalty
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at "Liliana Vess"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert graveyard B contains "Liliana Vess"
+  assert life B 20
+}
+
+scenario "R48 306.5d Oath of Teferi: one activation by the other controller already counts toward the two" {
+  # "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
+  hand A: "Zealous Conscripts"
+  battlefield A: 5 "Mountain", "Oath of Teferi"
+  battlefield B: "Teferi, Master of Time"
+  turn 1 upkeep B: activate "Teferi, Master of Time" ability 1
+  turn 1 A: cast "Zealous Conscripts"
+  turn 1 A: trigger "Zealous Conscripts" targeting "Teferi, Master of Time"
+  turn 1 A: wait
+  turn 1 A: activate "Teferi, Master of Time" ability 1
+  turn 1 A: wait
+  illegal turn 1 A: activate "Teferi, Master of Time" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Teferi, Master of Time" loyalty 5
+}
+
+scenario "R48 306.6 506.4 attacked, he becomes a copy of a creature: no longer a planeswalker, out of combat" {
+  # 506.4: a planeswalker being attacked is removed from combat if it stops being a planeswalker.
+  battlefield B: "Karn, the Great Creator", "Liquimetal Coating", "Jace Beleren"
+  battlefield A: "Grizzly Bears", "Hill Giant", "Forest", 2 "Island"
+  hand A: "Cytoshape"
+  start turn 2 B
+  turn 2 B: activate "Liquimetal Coating" targeting "Jace Beleren"
+  turn 2 B: wait
+  turn 2 B: activate "Karn, the Great Creator" ability 1 targeting "Jace Beleren"
+  turn 3 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 3 declare_attackers A: cast "Cytoshape" targeting "Jace Beleren"
+  turn 3 declare_attackers A: choose "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert is not B "Hill Giant" planeswalker
+  assert damage B "Hill Giant" 0
+  assert counters B "Hill Giant" loyalty 3
+  assert life B 20
+}
+
+scenario "R48 306.5d a planeswalker creature under Dress Down has no loyalty ability to activate" {
+  battlefield B: "Karn, the Great Creator", "Liquimetal Coating", "Jace Beleren"
+  battlefield A: 2 "Island"
+  hand A: "Dress Down"
+  start turn 2 B
+  turn 2 B: activate "Liquimetal Coating" targeting "Jace Beleren"
+  turn 2 B: wait
+  turn 2 B: activate "Karn, the Great Creator" ability 1 targeting "Jace Beleren"
+  turn 2 begin_combat A: cast "Dress Down"
+  turn 2 postcombat_main B: check is "Jace Beleren" planeswalker
+  illegal turn 2 postcombat_main B: activate "Jace Beleren" ability 1
+  run_to turn 2 end
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R48 306.5a 306.9 a copy of Nissa, Steward of Elements enters with loyalty X, which is 0" {
+  # CR 107.3m, 306.5b: X is 0 for a permanent that wasn't cast as that spell.
+  hand A: "Clever Impersonator"
+  battlefield A: 4 "Island"
+  battlefield B: "Nissa, Steward of Elements" with 4 loyalty
+  turn 1 A: cast "Clever Impersonator"
+  turn 1 A: copy "Nissa, Steward of Elements"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Nissa, Steward of Elements"
+  assert graveyard A contains "Clever Impersonator"
+  assert battlefield B contains "Nissa, Steward of Elements"
+}
+
+scenario "R48 306.5a 306.9 Nissa, Steward of Elements blinked comes back with no loyalty" {
+  hand A: "Felidar Guardian"
+  battlefield A: "Nissa, Steward of Elements" with 4 loyalty, 4 "Plains"
+  turn 1 A: cast "Felidar Guardian"
+  turn 1 A: trigger "Felidar Guardian" targeting "Nissa, Steward of Elements"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Felidar Guardian"
+  assert graveyard A contains "Nissa, Steward of Elements"
+}

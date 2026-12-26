@@ -1,0 +1,836 @@
+# CR 616: interaction of replacement and prevention effects (rules audit R73).
+
+scenario "R73 616.1f example: Rusted Sentinel under Essence of the Wild enters untapped" {
+  # "Rusted Sentinel will enter the battlefield as an untapped copy of Essence of the Wild."
+  battlefield A: "Essence of the Wild", 4 "Forest"
+  hand A: "Rusted Sentinel"
+  turn 1 A: cast "Rusted Sentinel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert tapped_count "Essence of the Wild" 0
+}
+
+scenario "R73 616.1c: Grumgully sees the copy, not the Human cast" {
+  # The copy effect must be chosen first; Essence of the Wild is a non-Human (616.1f).
+  battlefield A: "Essence of the Wild", "Grumgully, the Generous", "Plains"
+  hand A: "Elite Vanguard"
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert pt newest A "Essence of the Wild" 7 7
+}
+
+scenario "R73 616.1g example: Doubling Season first, then each Voice of All token chooses" {
+  # Red for one, blue for the other: only the red one survives Pyroclasm.
+  battlefield A: "Doubling Season", "Voice of All", 3 "Island", 2 "Mountain"
+  hand A: "Quasiduplicate", "Pyroclasm"
+  turn 1 A: cast "Quasiduplicate" targeting "Voice of All"
+  turn 1 A: choose red
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 3 "Voice of All"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Voice of All"
+}
+
+scenario "R73 616.1g: Doubling Season doubles the Soldiers, each enters as Essence of the Wild" {
+  battlefield A: "Doubling Season", "Essence of the Wild", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Essence of the Wild"
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R73 616.1f, 616.2: a Mirrormade that copies Captive Audience enters under the opponent's control" {
+  # The control replacement is applicable only once the copy effect has applied.
+  battlefield A: 3 "Island"
+  battlefield B: "Captive Audience"
+  hand A: "Mirrormade"
+  turn 1 A: cast "Mirrormade"
+  turn 1 A: copy "Captive Audience"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 2 "Captive Audience"
+}
+
+scenario "R73 616.1: Progenitus and Kalitas, its controller shuffles it away: no Zombie" {
+  battlefield A: "Progenitus"
+  battlefield B: "Kalitas, Traitor of Ghet", 2 "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 2 B
+  turn 2 B: cast "Diabolic Edict" targeting player A
+  turn 2 A: apply "Progenitus"
+  run_to turn 2 postcombat_main
+  assert library A contains "Progenitus"
+  assert battlefield B lacks "Zombie"
+}
+
+scenario "R73 616.1: Progenitus and Kalitas, exiled for a Zombie" {
+  battlefield A: "Progenitus"
+  battlefield B: "Kalitas, Traitor of Ghet", 2 "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 2 B
+  turn 2 B: cast "Diabolic Edict" targeting player A
+  turn 2 A: apply "Kalitas, Traitor of Ghet"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Progenitus"
+  assert battlefield B contains "Zombie"
+}
+
+scenario "R73 616.1f example: Rest in Peace and Progenitus, Rest in Peace applied" {
+  battlefield A: "Progenitus"
+  battlefield B: "Rest in Peace", 2 "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 2 B
+  turn 2 B: cast "Diabolic Edict" targeting player A
+  turn 2 A: apply "Rest in Peace"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Progenitus"
+}
+
+scenario "R73 616.1f example: Rest in Peace and Progenitus, shuffled into the library" {
+  battlefield A: "Progenitus"
+  battlefield B: "Rest in Peace", 2 "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 2 B
+  turn 2 B: cast "Diabolic Edict" targeting player A
+  turn 2 A: apply "Progenitus"
+  run_to turn 2 postcombat_main
+  assert library A contains "Progenitus"
+  assert exile A lacks "Progenitus"
+}
+
+scenario "R73 616.1a: Memory Lapse puts the spell on the library, Rest in Peace has nothing to replace" {
+  battlefield A: 2 "Forest"
+  battlefield B: 2 "Island", "Rest in Peace"
+  hand A: "Grizzly Bears"
+  hand B: "Memory Lapse"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 precombat_main B: cast "Memory Lapse" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+  assert exile B contains "Memory Lapse"
+}
+
+scenario "R73 616.1a: Desertion under Leyline of the Void still takes the creature" {
+  battlefield A: 2 "Forest"
+  battlefield B: 5 "Island", "Leyline of the Void"
+  hand A: "Grizzly Bears"
+  hand B: "Desertion"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 precombat_main B: cast "Desertion" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R73 616.1c: Mystic Reflection's copy of Rusted Sentinel enters tapped" {
+  # CR 616.1f: the copied "enters tapped" is applicable once the copy effect has applied.
+  battlefield A: 4 "Mountain", 2 "Island"
+  battlefield B: "Rusted Sentinel"
+  hand A: "Raging Goblin", "Mystic Reflection"
+  turn 1 A: cast "Mystic Reflection" targeting "Rusted Sentinel"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert tapped A "Rusted Sentinel"
+}
+
+scenario "R73 616.1c: Mystic Reflection and Essence of the Wild, the last applied decides: the Giant" {
+  battlefield A: "Essence of the Wild", 4 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Raging Goblin", "Mystic Reflection"
+  turn 1 A: cast "Mystic Reflection" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: apply "Essence of the Wild"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R73 616.1c: Mystic Reflection and Essence of the Wild, the last applied decides: Essence" {
+  battlefield A: "Essence of the Wild", 4 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Raging Goblin", "Mystic Reflection"
+  turn 1 A: cast "Mystic Reflection" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: apply "Mystic Reflection"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+}
+
+scenario "R73 616.1f: Containment Priest: a flickered Mirrormade that copies an artifact creature is exiled" {
+  # It is a creature that wasn't cast once the copy effect has applied (616.1c, 616.1f).
+  battlefield A: "Mirrormade", "Ornithopter", 2 "Plains"
+  battlefield B: "Containment Priest"
+  hand A: "Flicker"
+  turn 1 A: cast "Flicker" targeting "Mirrormade"
+  turn 1 A: copy "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Mirrormade"
+  assert battlefield A contains 1 "Ornithopter"
+}
+
+scenario "R73 616.1c: Containment Priest: a flickered Phyrexian Metamorph that copies Sol Ring enters" {
+  # The copy effect is applied first; it is no creature then, so the Priest's effect doesn't apply.
+  battlefield A: "Phyrexian Metamorph" with 1 +1/+1, "Sol Ring", 2 "Plains"
+  battlefield B: "Containment Priest"
+  hand A: "Flicker"
+  turn 1 A: cast "Flicker" targeting "Phyrexian Metamorph"
+  turn 1 A: copy "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Sol Ring"
+  assert exile A lacks "Phyrexian Metamorph"
+}
+
+scenario "R73 616.1c: Containment Priest: a flickered Metamorph that copies a creature is exiled" {
+  battlefield A: "Phyrexian Metamorph" with 1 +1/+1, "Ornithopter", 2 "Plains"
+  battlefield B: "Containment Priest"
+  hand A: "Flicker"
+  turn 1 A: cast "Flicker" targeting "Phyrexian Metamorph"
+  turn 1 A: copy "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Phyrexian Metamorph"
+}
+
+scenario "R73 616.1c-d: at night a Werewolf card enters as an untapped Essence of the Wild" {
+  battlefield A: "Essence of the Wild", 8 "Mountain"
+  hand A: "Into the Night"
+  library A: "Tavern Ruffian", 5 "Plains"
+  turn 1 A: cast "Into the Night"
+  turn 1 A: wait
+  turn 1 A: cast "Tavern Ruffian"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert battlefield A lacks "Tavern Smasher"
+}
+
+scenario "R73 616.1b, d: Gather Specimens at night: the Werewolf enters transformed under the new controller" {
+  battlefield B: 8 "Mountain"
+  battlefield A: 6 "Island"
+  hand B: "Into the Night"
+  library B: "Plains", "Tavern Ruffian", 5 "Plains"
+  hand A: "Gather Specimens"
+  start turn 2 B
+  turn 2 B: cast "Into the Night"
+  turn 2 B: wait
+  turn 2 B: cast "Tavern Ruffian"
+  turn 2 A: cast "Gather Specimens" in response to "Tavern Ruffian"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Tavern Smasher"
+}
+
+scenario "R73 616.1b: Gather Specimens first, so its caster's Kismet no longer applies" {
+  battlefield A: 6 "Island", "Kismet"
+  battlefield B: 2 "Forest"
+  hand A: "Gather Specimens"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert untapped A "Grizzly Bears"
+}
+
+scenario "R73 616.1b, f: Gather Specimens first, then the other player's Kismet does" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Forest", "Kismet"
+  hand A: "Gather Specimens"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert tapped A "Grizzly Bears"
+}
+
+scenario "R73 616.1: Spelunking and Frozen Aether, Spelunking applied last: untapped" {
+  battlefield A: "Spelunking"
+  battlefield B: "Frozen Aether"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert untapped "Forest"
+}
+
+scenario "R73 616.1: Spelunking and Frozen Aether, Spelunking applied first: tapped" {
+  battlefield A: "Spelunking"
+  battlefield B: "Frozen Aether"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: decline "Spelunking"
+  run_to turn 1 postcombat_main
+  assert tapped "Forest"
+}
+
+scenario "R73 616.1f: Blood Scrivener and Thought Reflection, the Scrivener first: four cards" {
+  # Two cards and 1 life instead; each of the two draws is then doubled.
+  battlefield A: "Blood Scrivener", "Thought Reflection", "Island"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Blood Scrivener"
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+  assert life A 19
+}
+
+scenario "R73 616.1: Living Conundrum and Laboratory Maniac with an empty library, the win chosen" {
+  battlefield A: "Living Conundrum", "Laboratory Maniac", "Island"
+  hand A: "Reach Through Mists"
+  library A:
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Laboratory Maniac"
+  run_to end
+  assert winner A
+}
+
+scenario "R73 616.1: Living Conundrum and Laboratory Maniac with an empty library, the skip chosen" {
+  battlefield A: "Living Conundrum", "Laboratory Maniac", "Island"
+  hand A: "Reach Through Mists"
+  library A:
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Living Conundrum"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert hand A count 0
+}
+
+scenario "R73 616.1: the opponent's Possessed Portal and Laboratory Maniac: the drawing player takes the win" {
+  battlefield A: "Laboratory Maniac", "Island"
+  battlefield B: "Possessed Portal"
+  hand A: "Reach Through Mists"
+  library A:
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Laboratory Maniac"
+  run_to end
+  assert winner A
+}
+
+scenario "R73 616.2: a Notion Thief on each side: the draw comes back, each applies once" {
+  # B's Thief makes it B's draw, which A's Thief takes; B's has already applied (CR 614.5).
+  battlefield A: "Notion Thief", "Island"
+  battlefield B: "Notion Thief"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 0
+}
+
+scenario "R73 616.1f: Thought Reflection first, then Notion Thief takes both draws" {
+  battlefield A: "Thought Reflection", "Island"
+  battlefield B: "Notion Thief"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Thought Reflection"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B count 2
+}
+
+scenario "R73 616.1f: Notion Thief first: Thought Reflection no longer applies to the opponent's draw" {
+  battlefield A: "Thought Reflection", "Island"
+  battlefield B: "Notion Thief"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Notion Thief"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B count 1
+}
+
+scenario "R73 616.2: the draw Notion Thief gives is replaced by its controller's Forbidden Crypt" {
+  # The CR's example: "the player puts a card from their graveyard into their hand" instead.
+  battlefield A: "Island"
+  battlefield B: "Notion Thief", "Forbidden Crypt"
+  graveyard B: "Hill Giant"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand B count 1
+  assert hand A count 0
+}
+
+scenario "R73 616.1f: Thought Reflection before Forbidden Crypt returns two cards" {
+  battlefield A: "Forbidden Crypt", "Thought Reflection", "Island"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Shock"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Thought Reflection"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A count 1
+}
+
+scenario "R73 616.1f: Forbidden Crypt before Thought Reflection returns one card: no draw is left" {
+  battlefield A: "Forbidden Crypt", "Thought Reflection", "Island"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Shock"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Forbidden Crypt"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A count 2
+}
+
+scenario "R73 616.2: Words of Worship's life for a draw is doubled by Rhox Faithmender" {
+  battlefield A: "Words of Worship", "Rhox Faithmender", 3 "Island"
+  hand A: "Reach Through Mists"
+  turn 1 A: activate "Words of Worship"
+  turn 1 A: wait
+  turn 1 A: cast "Reach Through Mists"
+  run_to turn 1 postcombat_main
+  assert life A 30
+  assert hand A count 0
+}
+
+scenario "R73 616.2: draw to life gain to life loss to twice the loss" {
+  # Words of Worship, then the opponent's Tainted Remedy, then Bloodletter of Aclazotz in its controller's turn.
+  battlefield A: "Words of Worship", 3 "Island"
+  battlefield B: "Tainted Remedy", "Bloodletter of Aclazotz"
+  hand A: "Reach Through Mists"
+  start turn 2 B
+  turn 2 A: activate "Words of Worship"
+  turn 2 begin_combat A: cast "Reach Through Mists"
+  run_to turn 2 postcombat_main
+  assert life A 10
+}
+
+scenario "R73 616.1f: Tainted Remedy first, Rhox Faithmender no longer applies: 5 lost" {
+  battlefield A: "Words of Worship", "Rhox Faithmender", 3 "Island"
+  battlefield B: "Tainted Remedy"
+  hand A: "Reach Through Mists"
+  turn 1 A: activate "Words of Worship"
+  turn 1 A: wait
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Tainted Remedy"
+  run_to turn 1 postcombat_main
+  assert life A 15
+}
+
+scenario "R73 616.1: Words of Worship and Forbidden Crypt, the unused effect waits for the next draw" {
+  battlefield A: "Words of Worship", "Forbidden Crypt", 3 "Island", 3 "Island"
+  graveyard A: "Hill Giant", "Shock"
+  hand A: "Reach Through Mists", "Divination"
+  turn 1 A: activate "Words of Worship"
+  turn 1 A: wait
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Forbidden Crypt"
+  turn 1 A: wait
+  turn 1 A: check life A 20
+  turn 1 A: check hand A count 2
+  turn 1 A: cast "Divination"
+  turn 1 A: apply "Words of Worship"
+  run_to turn 1 postcombat_main
+  assert life A 25
+  assert hand A count 2
+  assert graveyard A count 0
+}
+
+scenario "R73 616.1: Doubling Season and Vizier of Remedies on a -1/-1 counter, Vizier first: none" {
+  battlefield A: "Doubling Season", "Vizier of Remedies", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Scar"
+  start turn 2 B
+  turn 2 B: cast "Scar" targeting "Hill Giant"
+  turn 2 A: apply "Vizier of Remedies"
+  run_to turn 2 postcombat_main
+  assert counters "Hill Giant" -1/-1 0
+}
+
+scenario "R73 616.1: Doubling Season and Vizier of Remedies on a -1/-1 counter, doubled first: one" {
+  battlefield A: "Doubling Season", "Vizier of Remedies", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Scar"
+  start turn 2 B
+  turn 2 B: cast "Scar" targeting "Hill Giant"
+  turn 2 A: apply "Doubling Season"
+  run_to turn 2 postcombat_main
+  assert counters "Hill Giant" -1/-1 1
+}
+
+scenario "R73 616.1f: Soul-Scar Mage before Furnace of Rath: three counters, no damage left to double" {
+  battlefield A: "Soul-Scar Mage", "Mountain"
+  battlefield B: "Darksteel Colossus", "Furnace of Rath"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Darksteel Colossus"
+  turn 1 B: apply "Soul-Scar Mage"
+  run_to turn 1 postcombat_main
+  assert counters "Darksteel Colossus" -1/-1 3
+}
+
+scenario "R73 616.1f: Furnace of Rath before Soul-Scar Mage: six counters" {
+  battlefield A: "Soul-Scar Mage", "Mountain"
+  battlefield B: "Darksteel Colossus", "Furnace of Rath"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Darksteel Colossus"
+  turn 1 B: apply "Furnace of Rath"
+  run_to turn 1 postcombat_main
+  assert counters "Darksteel Colossus" -1/-1 6
+}
+
+scenario "R73 616.2: Soul-Scar Mage's counters are one fewer under Vizier of Remedies" {
+  battlefield A: "Soul-Scar Mage", "Mountain"
+  battlefield B: "Darksteel Colossus", "Vizier of Remedies"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Darksteel Colossus"
+  run_to turn 1 postcombat_main
+  assert counters "Darksteel Colossus" -1/-1 2
+}
+
+scenario "R73 616.1f: Pariah on the opponent's creature: once redirected its controller orders the rest" {
+  # Damage to A becomes damage to B's Wall: B now chooses between Furnace of Rath and Tomik's plus one (3 x 2 + 1).
+  battlefield A: 3 "Plains", "Mountain", "Tomik, Izzet Sparkmage", "Furnace of Rath"
+  battlefield B: "Darksteel Colossus", "Mountain"
+  hand A: "Pariah", "Shock"
+  turn 1 A: cast "Pariah" targeting "Darksteel Colossus"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player A
+  turn 1 A: apply "Pariah"
+  turn 1 B: apply "Tomik, Izzet Sparkmage"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert damage "Darksteel Colossus" 6
+}
+
+scenario "R73 616.1f: Furnace of Rath first, then Pariah, then Tomik's plus one for the opponent's creature" {
+  battlefield A: 3 "Plains", "Mountain", "Tomik, Izzet Sparkmage", "Furnace of Rath"
+  battlefield B: "Darksteel Colossus", "Mountain"
+  hand A: "Pariah", "Shock"
+  turn 1 A: cast "Pariah" targeting "Darksteel Colossus"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player A
+  turn 1 A: apply "Furnace of Rath"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert damage "Darksteel Colossus" 5
+}
+
+scenario "R73 616.1: Mirrormind Crown, then Divine Visitation: Angels, not copies" {
+  battlefield A: "Hill Giant", "Mirrormind Crown" on "Hill Giant", "Divine Visitation", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: apply "Mirrormind Crown"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Angel"
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "R73 616.1: Divine Visitation, then Mirrormind Crown: copies of the equipped creature" {
+  battlefield A: "Hill Giant", "Mirrormind Crown" on "Hill Giant", "Divine Visitation", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: apply "Divine Visitation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Hill Giant"
+  assert battlefield A lacks "Angel"
+}
+
+scenario "R73 616.1f: Peregrin Took's Food first, Academy Manufactor then makes two of each" {
+  battlefield A: "Peregrin Took", "Academy Manufactor", "Mountain"
+  hand A: "Strike It Rich"
+  turn 1 A: cast "Strike It Rich"
+  turn 1 A: apply "Peregrin Took"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Food"
+  assert battlefield A contains 2 "Clue"
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "R73 616.1f: Academy Manufactor first, then Peregrin Took adds one Food" {
+  battlefield A: "Peregrin Took", "Academy Manufactor", "Mountain"
+  hand A: "Strike It Rich"
+  turn 1 A: cast "Strike It Rich"
+  turn 1 A: apply "Academy Manufactor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Food"
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "R73 616.1: a creature with Dr. McCoy's counter and umbra armor: the umbra chosen, the counter stays" {
+  battlefield A: "Dr. McCoy, Surly Surgeon", "Hill Giant" with 1 +1/+1, "Hyena Umbra" on "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  turn 2 A: apply "Hyena Umbra"
+  run_to turn 2 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert graveyard A contains "Hyena Umbra"
+}
+
+scenario "R73 616.1: a creature with Dr. McCoy's counter and umbra armor: Dr. McCoy chosen, the Umbra stays" {
+  battlefield A: "Dr. McCoy, Surly Surgeon", "Hill Giant" with 1 +1/+1, "Hyena Umbra" on "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  turn 2 A: apply "Dr. McCoy, Surly Surgeon"
+  run_to turn 2 postcombat_main
+  assert counters "Hill Giant" +1/+1 0
+  assert battlefield A contains "Hyena Umbra"
+}
+
+scenario "R73 616.1: a stolen creature dies: its controller, not its owner, orders Rest in Peace and the Wheel" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Rest in Peace", 2 "Forest", 2 "Swamp", "Control Magic" on "Hill Giant"
+  hand A: "Lightning Bolt"
+  hand B: "Wheel of Sun and Moon"
+  start turn 2 B
+  turn 2 B: cast "Wheel of Sun and Moon" targeting player A
+  turn 3 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 3 B: apply "Wheel of Sun and Moon"
+  run_to turn 3 begin_combat
+  assert library A contains "Hill Giant"
+}
+
+scenario "R73 616.1: two Exquisite Archangels: one is exiled, the other stays" {
+  life A 3
+  battlefield A: 2 "Exquisite Archangel"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains 1 "Exquisite Archangel"
+  assert exile A contains 1 "Exquisite Archangel"
+}
+
+scenario "R73 616.1g: Quantum Riddler changes the draw of several, Thought Reflection each draw in it: six" {
+  battlefield A: "Quantum Riddler", "Thought Reflection", 3 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+}
+
+scenario "R73 616.1c, f: Vesuva that copies Lotus Vale must sacrifice two lands" {
+  battlefield A: "Lotus Vale", 2 "Forest"
+  hand A: "Vesuva"
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Lotus Vale"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Lotus Vale"
+  assert battlefield A lacks "Forest"
+}
+
+scenario "R73 616.1: Divine Visitation, then Jinnie Fay: Dogs" {
+  battlefield A: "Jinnie Fay, Jetmir's Second", "Divine Visitation", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: apply "Divine Visitation"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Angel"
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "R73 616.1: Jinnie Fay, then Divine Visitation: Angels" {
+  battlefield A: "Jinnie Fay, Jetmir's Second", "Divine Visitation", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: apply "Jinnie Fay, Jetmir's Second"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Angel"
+}
+
+scenario "R73 616.1: Holo-Engineer after Divine Visitation: Illusions" {
+  battlefield A: "Holo-Engineer", "Divine Visitation", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: apply "Divine Visitation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Illusion"
+}
+
+scenario "R73 616.1f: a Clone that copies Gluttonous Slime may devour" {
+  battlefield A: "Gluttonous Slime", "Grizzly Bears", 4 "Island"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Gluttonous Slime"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters newest A "Gluttonous Slime" +1/+1 1
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R73 616.1: Sulfuric Vortex and Tainted Remedy: the gaining player takes no loss" {
+  battlefield A: "Words of Worship", 3 "Island", "Sulfuric Vortex"
+  battlefield B: "Tainted Remedy"
+  hand A: "Reach Through Mists"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Words of Worship"
+  turn 1 A: wait
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Sulfuric Vortex"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "R73 616.1f: Angel of Vitality before Tainted Remedy: 6 lost" {
+  battlefield A: "Words of Worship", 3 "Island", "Angel of Vitality"
+  battlefield B: "Tainted Remedy"
+  hand A: "Reach Through Mists"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Words of Worship"
+  turn 1 A: wait
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: apply "Angel of Vitality"
+  run_to turn 1 postcombat_main
+  assert life A 14
+}
+
+scenario "R73 616.1: Plagiarize and Thought Reflection: the target player orders them, doubled first" {
+  battlefield A: 4 "Island"
+  battlefield B: "Thought Reflection", "Island"
+  hand A: "Plagiarize"
+  hand B: "Reach Through Mists"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plagiarize" targeting player B
+  turn 1 begin_combat B: cast "Reach Through Mists"
+  turn 1 B: apply "Thought Reflection"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand B count 0
+}
+
+scenario "R73 616.1f: Daunting Defender's prevention before Furnace of Rath leaves nothing to double" {
+  battlefield A: "Daunting Defender", "Mountain"
+  battlefield B: "Furnace of Rath", "Prodigal Pyromancer"
+  start turn 2 B
+  turn 2 B: activate "Prodigal Pyromancer" targeting "Daunting Defender"
+  turn 2 A: apply "Daunting Defender"
+  run_to turn 2 postcombat_main
+  assert damage "Daunting Defender" 0
+}
+
+scenario "R73 616.1f: Furnace of Rath before Daunting Defender's prevention: 1 of 2 left" {
+  battlefield A: "Daunting Defender", "Mountain"
+  battlefield B: "Furnace of Rath", "Prodigal Pyromancer"
+  start turn 2 B
+  turn 2 B: activate "Prodigal Pyromancer" targeting "Daunting Defender"
+  turn 2 A: apply "Furnace of Rath"
+  run_to turn 2 postcombat_main
+  assert damage "Daunting Defender" 1
+}
+
+scenario "R73 616.1: a land with Harmonious Emergence and a regeneration-free destruction: only the Aura goes" {
+  battlefield A: "Forest", "Harmonious Emergence" on "Forest"
+  battlefield B: 4 "Mountain"
+  hand B: "Stone Rain"
+  start turn 2 B
+  turn 2 B: cast "Stone Rain" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Forest"
+  assert graveyard A contains "Harmonious Emergence"
+}
+
+scenario "R73 616.1: a milled card has no controller: its owner orders the Leyline and the Wheel, the Wheel first" {
+  battlefield B: "Leyline of the Void", 2 "Forest", "Island"
+  hand B: "Wheel of Sun and Moon", "Tome Scour"
+  library A: 5 "Hill Giant", 5 "Plains"
+  start turn 2 B
+  turn 2 B: cast "Wheel of Sun and Moon" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Tome Scour" targeting player A
+  turn 2 A: apply "Wheel of Sun and Moon"
+  turn 2 A: apply "Leyline of the Void"
+  turn 2 A: apply "Wheel of Sun and Moon"
+  turn 2 A: apply "Leyline of the Void"
+  turn 2 A: apply "Wheel of Sun and Moon"
+  run_to turn 2 postcombat_main
+  assert exile A contains 2 "Hill Giant"
+  assert library A contains 3 "Hill Giant"
+}
+
+scenario "R73 616.1: a regeneration shield and umbra armor: the shield used, the Umbra stays" {
+  battlefield A: "Hill Giant", "Hyena Umbra" on "Hill Giant", 2 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Regenerate"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 upkeep A: cast "Regenerate" targeting "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  turn 2 A: apply "Regenerate"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  assert battlefield A contains "Hyena Umbra"
+}
+
+scenario "R73 616.1f: the regeneration shield left over by umbra armor replaces the next destruction" {
+  battlefield A: "Hill Giant", "Hyena Umbra" on "Hill Giant", 2 "Forest"
+  battlefield B: 6 "Swamp"
+  hand A: "Regenerate"
+  hand B: 2 "Murder"
+  start turn 2 B
+  turn 2 upkeep A: cast "Regenerate" targeting "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  turn 2 A: apply "Hyena Umbra"
+  turn 2 B: wait
+  turn 2 B: check untapped "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Hill Giant"
+  assert graveyard A contains "Hyena Umbra"
+}
+
+scenario "R73 616.1f: a creature that enters as Essence of the Wild still gets riot's counter" {
+  battlefield A: "Essence of the Wild", "Rhythm of the Wild", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt newest A "Essence of the Wild" 7 7
+}
+
+scenario "R73 616.1c, f: Vesuva copying a Forest under Spelunking enters untapped" {
+  battlefield A: "Spelunking", "Forest"
+  hand A: "Vesuva"
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Forest"
+  run_to turn 1 postcombat_main
+  assert untapped_count "Forest" 2
+}
+
+scenario "R73 616.1f: exiled by Containment Priest, a creature gets no counters and nothing sees it enter" {
+  battlefield A: "Soul Warden", "Swamp", "Hardened Scales"
+  battlefield B: "Containment Priest"
+  graveyard A: "Phantom Centaur"
+  hand A: "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Phantom Centaur"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Phantom Centaur"
+  assert life A 16
+}
+
+scenario "R73 616.1b: a creature put back under Gather Specimens is taken, then exiled by Containment Priest" {
+  battlefield A: 6 "Island"
+  battlefield B: "Containment Priest", "Swamp"
+  graveyard B: "Hill Giant"
+  hand A: "Gather Specimens"
+  hand B: "Reanimate"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Reanimate" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "R73 616.1a: Dissipate's own exile applies before Wheel of Sun and Moon" {
+  battlefield A: 4 "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Grizzly Bears", "Wheel of Sun and Moon"
+  hand B: "Dissipate"
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 precombat_main B: cast "Dissipate" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert library A lacks "Grizzly Bears"
+}
