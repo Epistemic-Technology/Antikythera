@@ -1066,6 +1066,7 @@ impl GameState {
                     ctx.created
                         .filter(|c| self.current_object(ctx.source) == Some(*c))
                 })
+                .filter(|c| !self.missed_graveyard(ctx.source, *c))
                 .map(Target::Object)
                 .into_iter()
                 .collect()
@@ -1845,6 +1846,21 @@ impl GameState {
                 .lki
                 .get(&ctx.source)
                 .is_some_and(|l| l.object.zone == Zone::Graveyard)
+    }
+
+    /// CR 400.7f: "When enchanted creature dies, return this card to the
+    /// battlefield" finds the Aura only in its owner's graveyard. Whether
+    /// `card`, what the Aura `source` became as the creature it was
+    /// attached to died, was sent to exile instead (Leyline of the Void).
+    fn missed_graveyard(&self, source: ObjId, card: ObjId) -> bool {
+        self.is_in(card, Zone::Exile)
+            && self.lki.get(&source).is_some_and(|l| {
+                l.object.zone == Zone::Battlefield
+                    && l.moved_to == Some(card)
+                    && l.object
+                        .attached_to
+                        .is_some_and(|h| self.died_this_turn.iter().any(|d| d.0 == h))
+            })
     }
 
     /// What `searcher` finds of `cands`, "all cards with that name" in a
