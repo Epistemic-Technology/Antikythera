@@ -10815,10 +10815,8 @@ impl GameState {
         // spell": one trigger for each conspire and each casualty paid. CR
         // 702.40a: storm is one trigger that copies it once for each spell
         // cast before it this turn; CR 702.56a: replicate, once for each
-        // time its cost was paid; CR 702.69a: gravestorm, once for each
-        // permanent put into a graveyard from the battlefield this turn,
-        // as it last existed, whoever controlled it
-        // (`TurnEvent::ToGraveyard`). The copies of one trigger are made
+        // time its cost was paid; CR 702.69a: gravestorm, counted only as it
+        // resolves (`GRAVESTORM`), so it triggers with none yet too. The copies of one trigger are made
         // together (`Effect::CopySpell` reads the trigger's amount).
         // "If you sacrifice Wort to pay that cost, that spell won't have
         // conspire at the moment it becomes cast, so conspire won't
@@ -10848,11 +10846,7 @@ impl GameState {
             several.push(self.x_of(spell));
         }
         if def.gravestorm {
-            several.push(
-                self.turn_log.tally[crate::card::TurnEvent::ToGraveyard as usize]
-                    .iter()
-                    .fold(0u32, |a, n| a.saturating_add(*n)),
-            );
+            several.push(resolution::GRAVESTORM);
         }
         for n in several {
             if n == 0 {
