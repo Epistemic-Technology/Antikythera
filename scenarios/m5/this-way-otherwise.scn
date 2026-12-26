@@ -1,0 +1,129 @@
+# "If X was destroyed/exiled/milled this way, ... Otherwise, ..." (CR 608.2c):
+# exactly one of the two happens. "Otherwise" is what follows when nothing that
+# moved matches, so also when nothing moved at all, and never when something
+# that matches moved beside something that doesn't.
+
+scenario "Dire-Strain Rampage on an indestructible land: one basic land, untouched land" {
+  # Ruling: "if the target is still legal but wasn't destroyed, perhaps because it was indestructible, its controller may still search their library for a basic land card (even if the target was a land)."
+  battlefield A: 2 "Mountain", "Forest"
+  battlefield B: "Darksteel Citadel"
+  hand A: "Dire-Strain Rampage"
+  library B: 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dire-Strain Rampage" targeting "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Citadel"
+  assert battlefield B contains 1 "Island"
+  assert tapped "Island"
+}
+
+scenario "Check for Traps: with no nonland card in the hand nothing is exiled, and you lose 1 life" {
+  # "If an instant card or a card with flash is exiled this way, they lose 1 life. Otherwise, you lose 1 life."
+  battlefield A: 3 "Swamp"
+  hand A: "Check for Traps"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Check for Traps" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert life A 19
+  assert life B 20
+}
+
+scenario "Lorehold Excavation: with an empty library no land card is milled, so 1 damage" {
+  # "If a land card was milled this way, you gain 1 life. Otherwise, this enchantment deals 1 damage to each opponent."
+  battlefield A: "Lorehold Excavation"
+  library A:
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert life A 20
+  assert life B 19
+}
+
+scenario "Predict on an empty library: you draw one card" {
+  # "If a card with the chosen name was milled this way, you draw two cards. Otherwise, you draw a card."
+  battlefield A: 2 "Island"
+  hand A: "Predict"
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predict" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Predict with Bruvac: the named card and another milled, only the two cards are drawn" {
+  battlefield A: 2 "Island", "Bruvac the Grandiloquent"
+  hand A: "Predict"
+  library B: "Shock", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predict" targeting player B
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert hand A count 2
+}
+
+scenario "Check for Traps: an instant exiled, only they lose life" {
+  battlefield A: 3 "Swamp"
+  hand A: "Check for Traps"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Check for Traps" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Shock"
+  assert life A 20
+  assert life B 19
+}
+
+scenario "Dire-Strain Rampage: a land destroyed, the two lands only" {
+  battlefield A: 2 "Mountain", "Forest"
+  battlefield B: "Wastes"
+  hand A: "Dire-Strain Rampage"
+  library B: 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dire-Strain Rampage" targeting "Wastes"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wastes"
+  assert library B count 4
+}
+
+# "If no counters were removed this way" is a check of its own kind.
+scenario "Bounty of the Luxa: a counter and a card one turn, mana the next" {
+  battlefield A: "Bounty of the Luxa"
+  library A: 6 "Forest"
+  library B: 6 "Forest"
+  start turn 1 A upkeep
+  turn 1 postcombat_main A: check counters "Bounty of the Luxa" flood 1
+  run_to turn 3 postcombat_main
+  assert counters "Bounty of the Luxa" flood 0
+}
+
+scenario "Bounty of the Luxa: two flood counters removed, no card drawn" {
+  battlefield A: "Bounty of the Luxa" with 2 flood
+  library A: 6 "Forest"
+  start turn 1 A upkeep
+  run_to turn 1 postcombat_main
+  assert counters "Bounty of the Luxa" flood 0
+  assert library A count 6
+}
+
+# "If the discarded card wasn't a land card" asks about the card discarded.
+scenario "Grab the Prize: a land discarded deals no damage" {
+  battlefield A: 2 "Mountain"
+  hand A: "Grab the Prize", "Forest"
+  library A: 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grab the Prize" discarding "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Grab the Prize: a nonland card discarded deals 2" {
+  battlefield A: 2 "Mountain"
+  hand A: "Grab the Prize", "Shock"
+  library A: 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grab the Prize" discarding "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
