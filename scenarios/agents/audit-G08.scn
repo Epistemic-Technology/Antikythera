@@ -2491,14 +2491,17 @@ scenario "G08 Osteomancer Adept: a creature card's Adventure isn't a creature sp
   assert counters "Scalding Viper" finality 1
 }
 
-scenario "G08 Iroh: an adventurer card isn't an instant or sorcery card in the graveyard" {
-  # "Ignore its alternative characteristics in those cases."
+scenario "G08 Iroh: an adventurer card is cast as its Adventure with the flashback he gives" {
+  # The words of Lier, Disciple of the Drowned, whose ruling (2025-10-02) says it "allows you
+  # to cast adventurer cards in your graveyard as Adventures ... using the flashback it grants".
   battlefield A: "Iroh, Grand Lotus", 2 "Mountain", 2 "Island"
   battlefield B: "Hill Giant"
   graveyard A: "Scalding Viper"
-  illegal turn 1 A: cast "Steam Clean" from graveyard targeting "Hill Giant"
+  illegal turn 1 A: cast "Scalding Viper" from graveyard
+  turn 1 A: cast "Steam Clean" from graveyard targeting "Hill Giant"
   run_to turn 1 postcombat_main
-  assert graveyard A contains "Scalding Viper"
+  assert hand B contains "Hill Giant"
+  assert exile A contains "Scalding Viper"
 }
 
 scenario "G08 Iroh: X in the flashback cost" {
