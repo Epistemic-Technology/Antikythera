@@ -1,0 +1,123 @@
+# Dependency within a layer (CR 613.8): an effect whose condition another
+# effect of the layer makes true, and chains in which the order of what is
+# left changes after each effect (CR 613.8c).
+
+# Starfield's "as long as you control five or more enchantments" is false
+# until Enchanted Evening has applied in the same layer: applying it changes
+# the existence of Starfield's effect (CR 613.8a), so Starfield waits.
+scenario "613.8a Starfield of Nyx: Enchanted Evening makes the five enchantments, Starfield older" {
+  battlefield A: "Starfield of Nyx", "Enchanted Evening", "Mind Stone", "Darksteel Ingot", "Craw Wurm"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Mind Stone" enchantment
+  assert is "Mind Stone" creature
+  assert pt "Mind Stone" 2 2
+  assert pt "Darksteel Ingot" 3 3
+  assert pt "Craw Wurm" 6 6
+}
+
+scenario "613.8a Starfield of Nyx: Enchanted Evening makes the five enchantments, Starfield newer" {
+  battlefield A: "Enchanted Evening", "Starfield of Nyx", "Mind Stone", "Darksteel Ingot", "Craw Wurm"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Mind Stone" creature
+  assert pt "Craw Wurm" 6 6
+}
+
+# Metalcraft counts artifacts as layer 4 makes them.
+scenario "613.8a Rusted Relic: two creatures made artifacts by The Flesh Is Weak turn metalcraft on, Relic older" {
+  battlefield A: "Rusted Relic", "The Flesh Is Weak", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 1 +1/+1
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Grizzly Bears" artifact
+  assert is "Rusted Relic" creature
+  assert pt "Rusted Relic" 5 5
+}
+
+scenario "613.8a Rusted Relic: the same, Relic newer" {
+  battlefield A: "The Flesh Is Weak", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 1 +1/+1, "Rusted Relic"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Rusted Relic" creature
+  assert pt "Rusted Relic" 5 5
+}
+
+scenario "613.8a Grond: Maskwood Nexus makes every creature an Army, Grond older" {
+  battlefield A: "Grond, the Gatebreaker", "Maskwood Nexus", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Hill Giant" army
+  assert is "Grond, the Gatebreaker" creature
+}
+
+# CR 613.8c: what depends on what is judged as things stand, and again after
+# each effect. Toph's effect would apply to nothing yet when the oldest effect
+# is looked for, so Blood Moon's doesn't depend on it and applies first.
+scenario "613.8c Blood Moon, older than Toph and Ygra, applies before there is an artifact for Toph" {
+  battlefield A: "Blood Moon", "Toph, the First Metalbender", "Ygra, Eater of All", "Serra Angel"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Serra Angel" artifact
+  assert is "Serra Angel" land
+  assert is not "Serra Angel" mountain
+  assert has "Serra Angel" flying
+}
+
+# With an artifact there from the start Blood Moon's effect depends on Toph's,
+# which depends on Ygra's: it waits for both.
+scenario "613.8b chain, newest first: Blood Moon waits for Toph, who waits for Ygra" {
+  battlefield A: "Blood Moon", "Toph, the First Metalbender", "Ygra, Eater of All", "Serra Angel", "Darksteel Ingot"
+  battlefield B: "Air Elemental"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Darksteel Ingot" mountain
+  assert is "Serra Angel" artifact
+  assert is "Serra Angel" land
+  assert is "Serra Angel" mountain
+  assert is "Serra Angel" creature
+  assert has not "Serra Angel" flying
+  assert is "Toph, the First Metalbender" mountain
+  assert is not "Air Elemental" land
+  assert has "Air Elemental" flying
+  assert is not "Ygra, Eater of All" land
+}
+
+scenario "613.8b the same chain in timestamp order" {
+  battlefield A: "Ygra, Eater of All", "Toph, the First Metalbender", "Blood Moon", "Serra Angel"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert is "Serra Angel" mountain
+  assert has not "Serra Angel" flying
+}
+
+scenario "613.8c Life and Limb becomes dependent on Xenograft once March of the Machines has applied" {
+  battlefield A: "March of the Machines", "Life and Limb", "Darksteel Ingot", 5 "Island"
+  hand A: "Xenograft"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Saproling
+  run_to turn 1 begin_combat
+  assert is "Darksteel Ingot" creature
+  assert is "Darksteel Ingot" saproling
+  assert is "Darksteel Ingot" forest
+  assert pt "Darksteel Ingot" 1 1
+}
+
+# The Rune gives the Equipment an ability, which changes nothing Sephara's
+# effect applies to: neither depends on the other, so the older applies first
+# (CR 613.8a), and the flying comes after it.
+scenario "613.8a Sephara, older than a Rune on an Equipment, applies before the flying is given" {
+  battlefield A: "Sephara, Sky's Blade", "Hill Giant", "Bonesplitter" on "Hill Giant", "Rune of Flight" on "Bonesplitter"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has "Hill Giant" flying
+  assert has not "Hill Giant" indestructible
+}
+
+scenario "613.7a Sephara, newer than the Rune, finds the creature flying" {
+  battlefield A: "Hill Giant", "Bonesplitter" on "Hill Giant", "Rune of Flight" on "Bonesplitter", "Sephara, Sky's Blade"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert has "Hill Giant" flying
+  assert has "Hill Giant" indestructible
+}
