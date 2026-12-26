@@ -917,6 +917,12 @@ impl CardPool {
                     .iter()
                     .any(|e| matches!(e, Effect::IfCondition(i, _) if that(*i)));
             }
+            // "Nontoken creatures you control enter as a copy of enchanted
+            // creature." (Infinite Reflection), which may ask about the
+            // mana spent to cast the entering one (Verazol).
+            if let AbilityDef::Replacement(r) = a {
+                return r.replacement == Replacement::EnterAsCopy { attached: true };
+            }
             let AbilityDef::Triggered(t) = a else {
                 return false;
             };
@@ -990,6 +996,12 @@ impl CardPool {
         let mut out = SpentUse::default();
         let mut converge = false;
         for a in &def.abilities {
+            // A Clone may enter as a copy of a permanent that asks ("enters
+            // with a +1/+1 counter on it for each mana spent to cast it",
+            // Verazol): the mana spent on the Clone counts (its ruling).
+            if let AbilityDef::EntersAsCopy(..) = a {
+                out.record = true;
+            }
             if let AbilityDef::Triggered(t) = a
                 && let Some(Condition::Static(i)) = t.condition
             {
