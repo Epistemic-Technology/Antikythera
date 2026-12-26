@@ -1,0 +1,75 @@
+# CR 603.10a: leaves-the-battlefield triggers look back, and so do the effects
+# that double or stop them, when their own source is what leaves.
+
+scenario "Drivnod: destroyed alone, it still doubles the trigger" {
+  # Ruling: "If a creature dying at the same time as Drivnod (including Drivnod itself dying) ..."
+  battlefield A: "Drivnod, Carnage Dominus", "Blood Artist"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Drivnod, Carnage Dominus"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "Drivnod: sacrificed alone, it still doubles the trigger" {
+  battlefield A: "Drivnod, Carnage Dominus", "Blood Artist", "Viscera Seer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Drivnod, Carnage Dominus"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "Teysa Karlov: destroyed alone, she still doubles the trigger" {
+  battlefield A: "Teysa Karlov", "Blood Artist"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Teysa Karlov"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "Gandalf the White: returned to hand, he still doubles the trigger" {
+  # Ruling: his last ability also applies when Gandalf himself leaves.
+  battlefield A: "Gandalf the White", "Super Shredder"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Unsummon" targeting "Gandalf the White"
+  run_to turn 1 begin_combat
+  assert hand A contains "Gandalf the White"
+  assert pt "Super Shredder" 3 3
+}
+
+scenario "Hushbringer: dying alone, it still stops the trigger" {
+  battlefield A: "Hushbringer", "Blood Artist"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Hushbringer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hushbringer"
+  assert life B 20
+}
+
+scenario "Panharmonicon: what enters after it has left triggers once" {
+  battlefield A: 2 "Forest"
+  battlefield A: "Panharmonicon"
+  battlefield B: 2 "Forest"
+  hand A: "Elvish Visionary"
+  hand B: "Naturalize"
+  library A: 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Naturalize" targeting "Panharmonicon"
+  turn 1 A: wait
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
