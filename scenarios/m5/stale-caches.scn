@@ -29,3 +29,23 @@ scenario "Maro counts a card brought into the hand from outside the game" {
   assert power "Maro" 2
   assert toughness "Maro" 2
 }
+
+# The untapped lands are counted as a turn begins (Power Surge), a look at
+# every untapped permanent's characteristics: the last turn's attackers and
+# arrivals must be gone from them by then (CR 611.3a).
+scenario "Deepway Navigator and Swordsworn Cavalier: nothing of last turn's shows as the next begins" {
+  battlefield A: "Deepway Navigator", "Sandbar Merfolk", "Merfolk of the Pearl Trident", "Swordsworn Cavalier", 4 "Plains"
+  battlefield B: "Power Surge", 2 "Mountain"
+  hand A: "Benalish Knight"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Deepway Navigator", "Sandbar Merfolk", "Merfolk of the Pearl Trident"
+  turn 1 postcombat_main A: cast "Benalish Knight"
+  run_to turn 1 end
+  assert life B 13
+  assert pt "Deepway Navigator" 3 2
+  assert has "Swordsworn Cavalier" first_strike
+  run_to turn 2 precombat_main
+  assert life B 11
+  assert pt "Deepway Navigator" 2 2
+  assert has not "Swordsworn Cavalier" first_strike
+}
