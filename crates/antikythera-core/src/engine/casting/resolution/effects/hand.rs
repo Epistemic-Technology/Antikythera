@@ -337,8 +337,7 @@ impl GameState {
                     && self.objects.contains_key(h)
                 {
                     if aura {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
+                        self.enchant_as_entered(new, Some(Target::Object(h)));
                     } else {
                         self.attach(new, h);
                     }

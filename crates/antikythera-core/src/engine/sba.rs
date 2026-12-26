@@ -237,6 +237,9 @@ impl GameState {
             if self.linked_durations > 0 && self.expire_linked() {
                 self.sync_control();
             }
+            if self.top_play_sources > 0 || !self.top_grants.is_empty() {
+                self.note_seen_tops();
+            }
             if !self.phased_out.is_empty() {
                 self.expire_phase_locks();
             }
@@ -396,7 +399,9 @@ impl GameState {
                         .get(id, o)
                         .is_some_and(|c| c.has_subtype(Subtype::ROLE))
                 {
-                    roles.push((host, o.controller, o.timestamp, id));
+                    // By their timestamps, a new one for each attaching
+                    // (CR 613.7e): the newest stays (CR 303.7a).
+                    roles.push((host, o.controller, self.effect_timestamp(id), id));
                 }
                 let Some(c) = chars.get(id, o) else {
                     continue;

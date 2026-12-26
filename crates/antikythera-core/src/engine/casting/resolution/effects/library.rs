@@ -1831,8 +1831,11 @@ impl GameState {
         // Top of the library is the end of the vector.
         let top: Vec<ObjId> = lib[lib.len() - n..].iter().rev().copied().collect();
         // The scrying player knows these cards where they end up.
+        // Of several, nobody else knows which goes where.
+        let bit = 1 << p.index().min(7);
         for id in &top {
-            self.objects[*id].revealed |= 1 << p.index().min(7);
+            let seen = &mut self.objects[*id].revealed;
+            *seen = if n > 1 { bit } else { *seen | bit };
         }
         let down = self.scry_down(p, &top, graveyard);
         for id in &down {
@@ -2872,7 +2875,7 @@ impl GameState {
                         continue;
                     }
                     if self.pool.get(o.def).is_land() {
-                        if self.active_player != me || !self.may_play_another_land(me) {
+                        if !self.may_play_land_resolving(me, card) {
                             continue;
                         }
                         let k = self.choose_mid(

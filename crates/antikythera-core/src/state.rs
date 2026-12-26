@@ -2051,6 +2051,12 @@ pub struct LinkedExile {
     /// Destiny's Hand; CR 610.3): it returns as that one leaves, and is
     /// exiled with `source`, not with it (CR 607.2a).
     pub host: Option<ObjId>,
+    /// Exiled by an ability the permanent no longer has, a copy effect
+    /// having begun or ended since: no ability it has now is linked to
+    /// that one (CR 607.5), so `source` names nothing. The permanent, and
+    /// its definition then if the end of a copy effect can bring the
+    /// ability back (`GameState::shelve_links`).
+    pub shelved: Option<(ObjId, Option<CardRef>)>,
 }
 
 impl Moved {
@@ -3537,6 +3543,10 @@ pub struct GameState {
     /// 610.3); see `Effect::ExileLinked`. Empty on most boards: zone
     /// changes check it only when it isn't.
     pub linked_exiles: Vec<LinkedExile>,
+    /// The cards exiled face down that are still there, each with the spell
+    /// or ability that exiled it, or itself: those one exiled are one pile
+    /// (CR 406.4).
+    pub exile_piles: Vec<(ObjId, ObjId)>,
     /// Emblems with a permission to play the cards exiled with the
     /// permanent that made them, each with that permanent (Tibalt, Cosmic
     /// Impostor). An emblem never leaves the command zone.
@@ -7490,6 +7500,13 @@ impl GameState {
                             crate::card::AbilityDef::Activated(ab) if ab.cost.picks_many())
                     }))
             || (self.own_graveyard_replacers > 0 && replacers >= 1)
+            // "If that spell would be put into your graveyard, exile it
+            // instead" and another replacement of the same move, the card's
+            // own included, as the spell resolves or is countered.
+            || ((self.own_graveyard_replacers > 0 || replacers >= 1)
+                && !self.stack.is_empty()
+                && !self.stack_stays(action)
+                && self.stack.iter().any(|s| self.exiled_for_graveyard(*s)))
             // "If you would draw a card, instead look at the top three
             // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
             // "you may prevent X of that damage" (Battletide Alchemist):
@@ -7761,6 +7778,8 @@ impl GameState {
     /// and so does Exquisite Archangel dying in it.
     fn rare_mid_choices(&self) -> bool {
         !self.merged.is_empty()
+            // The order of its two cards (CR 712.21a).
+            || !self.melded.is_empty()
             || (self.pool.player_counter_mods
                 && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
                     || self.replacement_sources >= 2)
