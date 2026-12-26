@@ -12355,6 +12355,10 @@ impl GameState {
             o.targets.clone_from(&orig.targets);
         }
         self.retarget_copy(copy, retarget);
+        // CR 702.50a, 707.2: a copy of the copy epic made has no epic either.
+        if self.epic_made.contains(&of) {
+            self.epic_made.push(copy);
+        }
         // CR 702.190b: what the creature returned for the sneak cost was
         // attacking, for the copy too.
         if orig.alt == AltCast::Sneak
