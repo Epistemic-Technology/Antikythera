@@ -2124,6 +2124,15 @@ impl Compiler<'_> {
             if let Some((per, times)) = g.more {
                 b = b.grave_more(per, times);
             }
+            // "If you do, it enters with two +1/+1 counters on it."
+            // (Worldheart Phoenix): part of the permission.
+            let rider = card
+                .abilities
+                .iter()
+                .find(|a| crate::render::graveyard_cast_rider(card, a));
+            if matches!(rider, Some(Ability::EntersWithIf { more: Some(_), .. })) {
+                return self.err("a graveyard cast's \"If you do\" gives one kind of counter");
+            }
             b = b.graveyard_cast(
                 cost,
                 antikythera_core::card::GraveyardCast {
@@ -2131,7 +2140,11 @@ impl Compiler<'_> {
                     as_long_as: g.as_long_as,
                     max_speed: g.max_speed,
                     alt_mana: g.mana.is_some(),
-                    counter: g.counter,
+                    counter: match (rider, g.counter) {
+                        (Some(Ability::EntersWithIf { n, kind, .. }), _) => Some((*kind, *n)),
+                        (_, true) => Some((antikythera_core::card::CounterKind::PlusOnePlusOne, 1)),
+                        _ => None,
+                    },
                     exile: g.exile,
                     only: g.only,
                     flashback: g.flashback,
@@ -2245,6 +2258,10 @@ impl Compiler<'_> {
             }
         }
         for a in &card.abilities {
+            // (`GraveyardCast::counter`.)
+            if crate::render::graveyard_cast_rider(card, a) {
+                continue;
+            }
             // CR 702.55a: "When this creature dies, exile it haunting
             // target creature." ("When this spell card is put into a
             // graveyard after resolving" on an instant or sorcery, which

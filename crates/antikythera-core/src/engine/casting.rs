@@ -11086,13 +11086,17 @@ impl GameState {
                 // "You may cast this card from your graveyard if .... If
                 // you do, this creature enters with a +1/+1 counter on it."
                 // (Undead Sprinter): cast by its own permission, which
-                // casts it with flashback (CR 614.1c).
+                // casts it as with flashback but for no alternative cost
+                // of a granted one (CR 614.1c), not by another effect's
+                // (Muldrotha, the Gravetide).
                 if counters.is_none()
                     && obj.cast.flashback()
+                    && obj.alt == AltCast::None
+                    && !obj.cast.copy()
                     && obj.cast.cast_from() == Some(Zone::Graveyard)
-                    && def.graveyard_cast.as_ref().is_some_and(|g| g.counter)
+                    && let Some(g) = &def.graveyard_cast
                 {
-                    counters = Some((CounterKind::PlusOnePlusOne, 1));
+                    counters = g.counter;
                 }
                 // "If you cast a creature spell this way, that creature
                 // enters with an additional +1/+1 counter on it." (Mikey &
@@ -11436,8 +11440,8 @@ impl GameState {
             .iter()
             .position(|(s, _)| *s == spell)?;
         let (_, r) = self.grave_cast_spells.remove(i);
-        if r.counter {
-            return Some((CounterKind::PlusOnePlusOne, 1));
+        if r.counter.is_some() {
+            return r.counter;
         }
         r.finality.then_some((CounterKind::Finality, 1))
     }

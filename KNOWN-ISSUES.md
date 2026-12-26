@@ -112,12 +112,6 @@ touch the most played cards come first.
   Reachable with Leyline of Transformation and "can't cast more than one
   <type> spell each turn". Both now take the mana value (with X) as an
   argument; the types still come from the printed `def`, not the object.
-- **Undead Sprinter gets its counter from any flashback cast from the
-  graveyard.** "If you do, this creature enters with a +1/+1 counter" is
-  judged as "cast from the graveyard with flashback" (`CastInfo::flashback`
-  and `cast_from() == Graveyard`), so a granted flashback, or another
-  permission that casts it with flashback from the graveyard, gives the
-  counter too.
 - **Squee, Dubious Monarch's graveyard cast counts as an escape.** Effects
   that look for an escaped spell or permanent see Squee cast from the
   graveyard.

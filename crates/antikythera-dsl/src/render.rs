@@ -51950,7 +51950,9 @@ fn it_after_cond(rest: &str) -> String {
     }
 }
 
-fn graveyard_cast_rider(card: &Card, a: &Ability) -> bool {
+/// Whether `a` is the "If you do, ..." of the card's own permission to be
+/// cast from the graveyard: counters only a cast by that permission gives.
+pub(crate) fn graveyard_cast_rider(card: &Card, a: &Ability) -> bool {
     card.graveyard_cast.is_some()
         && matches!(
             a,
