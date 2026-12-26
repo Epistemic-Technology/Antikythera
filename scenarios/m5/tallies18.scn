@@ -472,6 +472,42 @@ scenario "Kaito, Bane of Nightmares: a 3/4 Ninja creature with hexproof during y
   assert has not "Kaito, Bane of Nightmares" hexproof
 }
 
+# Ruling 2024-09-20: "While he's a creature, damage dealt to him won't cause
+# loyalty counters to be removed. You can still activate Kaito's loyalty
+# abilities."
+scenario "Kaito, Bane of Nightmares: combat damage on your turn costs him no loyalty" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kaito, Bane of Nightmares"
+  turn 1 B: block "Kaito, Bane of Nightmares" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Kaito, Bane of Nightmares" 2
+  assert counters "Kaito, Bane of Nightmares" loyalty 4
+  run_to turn 2 precombat_main
+  assert is "Kaito, Bane of Nightmares" planeswalker
+  assert is not "Kaito, Bane of Nightmares" creature
+}
+
+# Toralf's ruling (2021-02-05): "If a permanent is both a creature and a
+# planeswalker, the minimum amount of damage to be considered lethal damage is
+# used to determine if excess damage has been dealt." Ensoul Artifact's 5/5 is a
+# creature "in addition to its other types": 2 damage, 1 over its loyalty.
+scenario "Toralf, God of Fury: a planeswalker creature's excess is over the lesser" {
+  battlefield A: "Toralf, God of Fury", "Liquimetal Coating", 5 "Mountain", 2 "Island"
+  battlefield B: "Chandra, Dressed to Kill" with 1 loyalty
+  hand A: "Volcanic Fallout", "Ensoul Artifact"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Chandra, Dressed to Kill"
+  turn 1 A: cast "Ensoul Artifact" targeting "Chandra, Dressed to Kill"
+  turn 1 postcombat_main A: cast "Volcanic Fallout"
+  turn 1 postcombat_main A: trigger "Toralf, God of Fury" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard B contains "Chandra, Dressed to Kill"
+}
+
 scenario "Kaito, Bane of Nightmares: +1 emblem, Ninjas get +1/+1" {
   battlefield A: "Kaito, Bane of Nightmares"
   start turn 1 A precombat_main

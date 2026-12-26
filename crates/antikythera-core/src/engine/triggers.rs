@@ -5541,7 +5541,7 @@ impl GameState {
     /// creature `obj`: the damage is marked as the event is emitted, so the
     /// excess is what went beyond lethal damage given the damage marked
     /// before it (1 from a deathtouch source, CR 702.2c). For a
-    /// noncreature planeswalker, `GameState::damage_excess`; 0 for
+    /// planeswalker, `GameState::damage_excess`; 0 for
     /// anything else.
     pub(super) fn excess_damage(&self, source: ObjId, obj: ObjId, amount: u32) -> u32 {
         let Some(o) = self.objects.get(obj) else {
@@ -5550,14 +5550,14 @@ impl GameState {
         let Some(c) = self.characteristics(obj) else {
             return 0;
         };
+        // A planeswalker: beyond its loyalty before the damage, or for one
+        // that is a creature too beyond the lesser of the two (CR 120.10),
+        // as the damage was dealt.
+        if c.is_planeswalker() {
+            return self.damage_excess;
+        }
         if !c.is_creature() {
-            // A planeswalker: beyond its loyalty before the damage (CR
-            // 120.4a), as the damage was dealt.
-            return if c.is_planeswalker() {
-                self.damage_excess
-            } else {
-                0
-            };
+            return 0;
         }
         let (deathtouch, wither) =
             self.characteristics_or_lki(source)
