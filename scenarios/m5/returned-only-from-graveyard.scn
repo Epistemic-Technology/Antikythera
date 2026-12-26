@@ -1,0 +1,41 @@
+# CR 400.7f: "return this card to its owner's hand" finds it only in the
+# graveyard.
+
+scenario "Avatar Destiny exiled by Leyline of the Void isn't returned" {
+  # CR 701.17c: a milled card is found in the public zone it went to. CR 400.7f: the Aura is found
+  # only in its owner's graveyard. A token isn't a card, so it dies despite the Leyline.
+  battlefield A: "Soldier", "Avatar Destiny" on "Soldier"
+  battlefield B: "Leyline of the Void", 3 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand B: "Murder"
+  library A: "Savannah Lions", "Island", "Island", "Island"
+  turn 1 B: cast "Murder" targeting "Soldier"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+  assert exile A contains "Island"
+  assert battlefield A contains "Savannah Lions"
+  assert exile A contains "Avatar Destiny"
+  assert hand A count 0
+}
+
+scenario "Angelic Destiny: put into the graveyard, it returns to its owner's hand" {
+  battlefield A: "Grizzly Bears", "Angelic Destiny" on "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Angelic Destiny"
+}
+
+scenario "Angelic Destiny: exiled by Leyline of the Void, it stays there" {
+  battlefield A: "Soldier", "Angelic Destiny" on "Soldier"
+  battlefield B: "Leyline of the Void", 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Angelic Destiny"
+  assert hand A count 0
+}
