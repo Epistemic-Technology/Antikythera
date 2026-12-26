@@ -5236,7 +5236,16 @@ impl GameState {
     /// A permanent the resolution dealt damage matches a "dealt damage
     /// this way" check's filter, as it is or last existed (CR 608.2h).
     fn damaged_matches(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond, id: ObjId) -> bool {
-        cond.filter.as_ref().is_none_or(|f| {
+        self.damaged_is(ctx, cond.filter.as_deref(), id)
+    }
+
+    fn damaged_is(
+        &self,
+        ctx: &EffectCtx,
+        filter: Option<&crate::card::ObjFilter>,
+        id: ObjId,
+    ) -> bool {
+        filter.is_none_or(|f| {
             let controller = self
                 .objects
                 .get(id)
@@ -14490,6 +14499,22 @@ impl GameState {
                                     && self
                                         .characteristics(**id)
                                         .is_some_and(|c| c.types.contains(CardType::Creature))
+                            })
+                            .map(|id| Target::Object(*id)),
+                    );
+                }
+            }
+            Recipient::DamagedWhere(f) => {
+                if let Some(log) = &self.this_way {
+                    let filter = Some(self.pool.filter(f));
+                    out.extend(
+                        log.damaged
+                            .iter()
+                            .filter(|id| {
+                                self.objects
+                                    .get(**id)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                                    && self.damaged_is(ctx, filter, **id)
                             })
                             .map(|id| Target::Object(*id)),
                     );

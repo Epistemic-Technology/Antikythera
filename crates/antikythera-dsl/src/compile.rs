@@ -5880,6 +5880,8 @@ impl Compiler<'_> {
             delayed_about: None,
             delayed_controller: None,
             ups: 0,
+            only_target: ts.len() == 1,
+            dealt: None,
             nonland: ts
                 .iter()
                 .enumerate()
@@ -6337,6 +6339,12 @@ impl Compiler<'_> {
             // creatures", Omnivorous Flytrap).
             Recipient::Target(i) | Recipient::ThatTarget(i) if Some(i) == many => {
                 CoreRecipient::Targets(u8::try_from(ti(i)).unwrap_or(u8::MAX), u8::MAX)
+            }
+            Recipient::Target(_) | Recipient::ThatTarget(_) if tmap.dealt.is_some() => {
+                match tmap.dealt {
+                    Some(Dealt::Permanents(f)) => CoreRecipient::DamagedWhere(f),
+                    _ => CoreRecipient::PlayersDamagedThisWay,
+                }
             }
             Recipient::Target(i)
             | Recipient::YouAndTarget(i)
@@ -12723,8 +12731,24 @@ impl Compiler<'_> {
                 out.push(CoreEffect::EnteredAttack);
             }
             Effect::IfThisWay(c, inner) => {
-                let then = self.sentences(inner)?;
                 let cond = self.this_way_cond(c);
+                // "If a Werewolf is dealt damage this way, destroy it.": what
+                // was dealt the damage, which a redirection may have made
+                // something else than the target.
+                let outer = self.tmap.dealt;
+                if self.tmap.only_target && !cond.negated && !cond.by_you {
+                    self.tmap.dealt = match cond.verb {
+                        antikythera_core::card::ThisWay::DamagedPlayer => Some(Dealt::Players),
+                        antikythera_core::card::ThisWay::Damaged => {
+                            let f = cond.filter.as_deref().cloned().unwrap_or_default();
+                            Some(Dealt::Permanents(self.pool.intern_filter(f)))
+                        }
+                        _ => outer,
+                    };
+                }
+                let then = self.sentences(inner);
+                self.tmap.dealt = outer;
+                let then = then?;
                 out.push(CoreEffect::IfThisWay { cond, then });
             }
             Effect::IfExcessDamage(inner, _) => {
@@ -19230,6 +19254,14 @@ fn historic(f: &Filter) -> Option<Filter> {
     Some(artifact)
 }
 
+/// What "it" or "they" is after "if ... is dealt damage this way".
+#[derive(Copy, Clone)]
+enum Dealt {
+    Players,
+    /// The permanents matching the pool filter.
+    Permanents(u16),
+}
+
 /// How the ability's targets as written map to the engine's.
 #[derive(Copy, Clone, Default)]
 #[allow(clippy::struct_excessive_bools)] // independent flags of what is compiled
@@ -19239,6 +19271,12 @@ struct TargetMap {
     /// to the end of the list, so it is compiled last and the targets
     /// after it move up one.
     group: Option<(usize, usize)>,
+    /// The ability has one target.
+    only_target: bool,
+    /// Inside "if ... is dealt damage this way" of an ability with one
+    /// target: "it" is what was dealt the damage (CR 608.2c), the target
+    /// unless the damage was redirected.
+    dealt: Option<Dealt>,
     /// Optional targets written right after the group and joined to it
     /// ("Any number of target enchanted creatures you control and up to
     /// one other target creature you control each deal damage ... to
