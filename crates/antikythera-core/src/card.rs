@@ -19389,8 +19389,8 @@ pub struct CardPool {
     /// compiled (CR 702.173a): combat damage to players by Assassins is
     /// then recorded.
     assassin: Option<Subtype>,
-    /// The creature types of the pool's prowl cards (CR 702.76a).
-    prowl_types: Vec<Subtype>,
+    /// A card with prowl is compiled (CR 702.76a).
+    prowl: bool,
     /// Embalm as a grant gives it (CR 702.128a; `Effect::GrantFlashback`'s
     /// `embalm`): "Exile this card from your graveyard and pay its mana
     /// cost: Create a token that's a copy of it, except it's a white
@@ -19523,7 +19523,7 @@ impl CardPool {
             dungeons: Vec::new(),
             desig: DesigBuiltins::default(),
             assassin: None,
-            prowl_types: Vec::new(),
+            prowl: false,
             embalm_grant: AbilityId(0),
             embalm_except: CardRef(0),
         };
@@ -20926,19 +20926,15 @@ impl CardPool {
         }
     }
 
-    /// A card with prowl is in the pool (CR 702.76a): record combat damage
-    /// to players by creatures of these types.
-    pub fn note_prowl(&mut self, types: &[Subtype]) {
-        for t in types {
-            if !self.prowl_types.contains(t) {
-                self.prowl_types.push(*t);
-            }
-        }
+    /// A card with prowl is in the pool (CR 702.76a): record the creature
+    /// types that deal combat damage to players.
+    pub fn note_prowl(&mut self) {
+        self.prowl = true;
     }
 
-    /// The creature types prowl cards in the pool watch.
-    pub fn prowl_types(&self) -> &[Subtype] {
-        &self.prowl_types
+    /// Whether a card in the pool has prowl.
+    pub fn has_prowl(&self) -> bool {
+        self.prowl
     }
 
     /// Counters put on permanents this turn, by whom

@@ -1461,15 +1461,8 @@ impl Compiler<'_> {
                     if card.alt_cost.is_some() {
                         return self.err("prowl and an alternative cost of the card's own");
                     }
-                    let types: Vec<antikythera_core::card::Subtype> =
-                        card.subtypes.iter().map(|s| self.subtype(s)).collect();
-                    if types.is_empty() {
-                        return self.err("prowl on a card without creature types");
-                    }
-                    self.pool.note_prowl(&types);
-                    let cond = self
-                        .pool
-                        .intern_condition(StaticCondition::ProwlDamage(types));
+                    self.pool.note_prowl();
+                    let cond = self.pool.intern_condition(StaticCondition::ProwlDamage);
                     b = b.prowl(c.clone(), cond);
                 }
                 Ability::Mechanic(Mechanic::Miracle(c)) => {

@@ -2710,8 +2710,8 @@ pub struct GameState {
     /// turn" (CR 701.21). Empty, unallocated, on most turns.
     pub sacrificed_this_turn: Vec<(ObjId, PlayerId, Characteristics)>,
     /// The players who dealt combat damage to a player this turn with a
-    /// creature of each prowl card's creature types (CR 702.76a), kept
-    /// only with a prowl card in the pool.
+    /// source of each creature type (`Subtype::ALL_CREATURE_TYPES`: every
+    /// one; CR 702.76a), kept only with a prowl card in the pool.
     pub prowl_damage: Vec<(PlayerId, crate::card::Subtype)>,
     /// What happened as permanents entered, for their later abilities:
     /// what each devoured (CR 702.82c), whether tribute was paid (CR
@@ -10961,10 +10961,21 @@ impl GameState {
                     .get(&source)
                     .is_some_and(|l| l.object.alt == AltCast::Prowl),
             },
-            C::ProwlDamage(types) => self
-                .prowl_damage
-                .iter()
-                .any(|(p, t)| *p == you && types.contains(t)),
+            C::ProwlDamage => {
+                self.prowl_damage.iter().any(|(p, _)| *p == you)
+                    && self.characteristics(source).is_some_and(|c| {
+                        let every = crate::card::Subtype::ALL_CREATURE_TYPES;
+                        self.prowl_damage.iter().any(|(p, t)| {
+                            *p == you
+                                && if *t == every {
+                                    c.every_creature_type()
+                                        || c.subtypes.iter().any(|s| s.is_creature_type())
+                                } else {
+                                    c.has_subtype(*t)
+                                }
+                        })
+                    })
+            }
             C::SneakPaidThisTurn(_) => {
                 self.objects
                     .get(source)
