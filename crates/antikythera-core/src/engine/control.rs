@@ -287,6 +287,29 @@ impl GameState {
         }
     }
 
+    /// CR 506.4: an attacking or blocking creature that has stopped being
+    /// a creature leaves combat, and stays out if it becomes one again (a
+    /// God whose controller's devotion fell).
+    pub(super) fn drop_noncreatures_from_combat(&mut self) {
+        let Some(c) = self.combat.as_ref() else {
+            return;
+        };
+        let gone: SmallVec<[ObjId; 4]> = c
+            .attackers
+            .iter()
+            .flat_map(|a| std::iter::once(a.id).chain(a.blockers.iter().copied()))
+            .filter(|id| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && !self.is_creature_on_battlefield(*id)
+            })
+            .collect();
+        for id in gone {
+            self.remove_from_combat(id);
+        }
+    }
+
     /// CR 506.4: remove a creature from combat. An attacker it was blocking
     /// stays blocked (CR 509.1h).
     pub(super) fn remove_from_combat(&mut self, id: ObjId) {
