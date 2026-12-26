@@ -12156,8 +12156,7 @@ impl GameState {
         self.copy_division_and_costs(of, copy);
         self.cbump();
         if new_targets {
-            let source = orig.ability.map_or(copy, |sa| sa.source);
-            self.choose_copy_targets(copy, controller, source);
+            self.pick_new_targets(copy, controller, false);
         }
         self.emit_targeted_objects(copy);
         copy
@@ -12193,53 +12192,6 @@ impl GameState {
                 if !t.is_none() {
                     *t = to;
                 }
-            }
-        }
-    }
-
-    fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
-        let specs: Vec<TargetSpec> =
-            crate::state::targets_in(&self.pool, &self.objects[copy]).to_vec();
-        // CR 115.3: two like "target" words may name one object here too.
-        let free_targets = self.free_targets_of(copy);
-        let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
-        for i in 0..self.objects[copy].targets.len() {
-            let Some(spec) = crate::card::spec_for(&specs, i) else {
-                break;
-            };
-            let current = self.objects[copy].targets[i];
-            // A declined target stays declined (CR 707.10c changes targets,
-            // not their number).
-            if current.is_none() {
-                continue;
-            }
-            let mut options = vec![Choice::Target(current)];
-            options.extend(
-                self.legal_targets(controller, spec, Some(source))
-                    .into_iter()
-                    .filter(|t| {
-                        *t != current
-                            && !self.objects[copy]
-                                .targets
-                                .iter()
-                                .enumerate()
-                                .any(|(j, c)| c == t && !(free(i) && free(j)))
-                    })
-                    .map(Choice::Target),
-            );
-            if options.len() < 2 {
-                continue;
-            }
-            let k = self.choose_mid(
-                controller,
-                DecisionKind::CopyTarget {
-                    spell: copy,
-                    index: i,
-                },
-                options.clone(),
-            );
-            if let Some(Choice::Target(t)) = options.get(k) {
-                self.objects[copy].targets[i] = *t;
             }
         }
     }
@@ -12385,7 +12337,7 @@ impl GameState {
         }
         self.cbump();
         if new_targets {
-            self.choose_copy_targets(copy, controller, copy);
+            self.pick_new_targets(copy, controller, false);
         }
         let def = self.objects[copy].def;
         self.emit(Event::SpellCopied {
@@ -12545,7 +12497,7 @@ impl GameState {
             .retain(|s| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
         self.epic_made.push(copy);
         self.cbump();
-        self.choose_copy_targets(copy, e.controller, copy);
+        self.pick_new_targets(copy, e.controller, false);
         let def = self.objects[copy].def;
         self.emit(Event::SpellCopied {
             player: e.controller,
