@@ -9401,6 +9401,8 @@ impl GameState {
         if ab.keyword == Some(ActivatedKeyword::Ninjutsu)
             && let Some(s) = sacrifice
         {
+            // CR 702.49a-b: and reveal the card.
+            self.reveal_in_hand(sa.source);
             // An earlier activation that never resolved (countered) left
             // its entry behind.
             self.ninjutsu.retain(|(c, _)| *c != sa.source);

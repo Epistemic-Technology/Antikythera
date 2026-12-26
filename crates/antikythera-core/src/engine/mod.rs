@@ -4054,7 +4054,8 @@ impl GameState {
                 let s = &mut self.splices[i];
                 s.cards.push((card, def));
                 s.targets.extend(added);
-                self.emit(Event::Revealed { obj: card, def });
+                // CR 702.47a, 701.20a: known until it leaves the hand.
+                self.reveal_in_hand(card);
             }
             (Flow::ChoosingSplice { spell }, Choice::Done) => {
                 self.flow = self.after_splice(spell);
