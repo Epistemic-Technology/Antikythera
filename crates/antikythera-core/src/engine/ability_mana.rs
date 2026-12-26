@@ -768,16 +768,7 @@ impl GameState {
             }
         };
         let base = restricted_base.min(self.restricted_pool.len());
-        let mut plain = made;
-        for r in &self.restricted_pool[base..] {
-            match r.mana {
-                Mana::Colored(c) => {
-                    let i = c as usize;
-                    plain.colored[i] = plain.colored[i].saturating_sub(1);
-                }
-                _ => plain.colorless = plain.colorless.saturating_sub(1),
-            }
-        }
+        let plain = self.plain_produced(base);
         let restricted = self.restricted_pool.len() - base;
         if one && restricted > 0 {
             self.restricted_pool.truncate(base + 1);
@@ -963,10 +954,17 @@ impl GameState {
     /// mana, resolve at once, adding their mana for its controller; first
     /// mana replacements change what it made (`tapped_produced`; the
     /// restricted mana it made is `restricted_pool` from
-    /// `restricted_base`): Damping Sphere's {C}, then the multipliers.
+    /// `restricted_base`): Damping Sphere's {C}, then the multipliers. The
+    /// rest of it is held to `restriction` if given: a payment that taps
+    /// the permanent spends that mana from the pool itself.
     #[cold]
     #[inline(never)]
-    pub(super) fn fire_mana_triggers(&mut self, tapped: ObjId, restricted_base: usize) {
+    pub(super) fn fire_mana_triggers(
+        &mut self,
+        tapped: ObjId,
+        restricted_base: usize,
+        restriction: Option<Box<crate::card::ManaRestriction>>,
+    ) {
         let Some(p) = self.objects.get(tapped).map(|o| o.controller) else {
             return;
         };
@@ -981,12 +979,38 @@ impl GameState {
         let (triggers, times) = self.mana_boosts(tapped);
         let made = self.tapped_produced;
         if times > 1 {
-            let pool = &mut self.player_mut(p).mana_pool;
+            // "It produces three times as much of that mana instead": the
+            // same mana, so a restriction or a rider it has applies to all
+            // of it (CR 106.6; the cards' rulings). What triggered mana
+            // abilities add below isn't that mana.
+            let base = restricted_base.min(self.restricted_pool.len());
+            let plain = self.plain_produced(base);
             let more = |n: u32| n.saturating_mul(times - 1);
-            for c in Color::ALL {
-                pool.add_n(Mana::Colored(c), more(made.colored[c as usize]));
+            let held: Vec<_> = self.restricted_pool[base..].to_vec();
+            for r in held {
+                for _ in 1..times {
+                    self.restricted_pool.push(r.clone());
+                }
             }
-            pool.add_n(Mana::Colorless, more(made.colorless));
+            let kinds = Color::ALL
+                .into_iter()
+                .map(|c| (Mana::Colored(c), plain.colored[c as usize]))
+                .chain(std::iter::once((Mana::Colorless, plain.colorless)));
+            for (mana, n) in kinds {
+                let Some(r) = &restriction else {
+                    self.player_mut(p).mana_pool.add_n(mana, more(n));
+                    continue;
+                };
+                for _ in 0..more(n) {
+                    self.restricted_pool.push(crate::state::RestrictedMana {
+                        player: p,
+                        mana,
+                        restriction: r.clone(),
+                        rider: None,
+                        turn: false,
+                    });
+                }
+            }
         }
         for b in triggers {
             if let Some(need) = b.made {
@@ -1009,6 +1033,21 @@ impl GameState {
         }
     }
 
+    /// The unrestricted part of the mana a permanent just made
+    /// (`tapped_produced`), its restricted mana being `restricted_pool`
+    /// from `base`.
+    fn plain_produced(&self, base: usize) -> ManaPool {
+        let mut plain = self.tapped_produced;
+        for r in &self.restricted_pool[base..] {
+            let n = match r.mana {
+                Mana::Colored(c) => &mut plain.colored[c as usize],
+                _ => &mut plain.colorless,
+            };
+            *n = n.saturating_sub(1);
+        }
+        plain
+    }
+
     /// Damping Sphere's replacement of the mana a permanent just made
     /// (`tapped_produced`, already in `p`'s pool; its restricted mana
     /// `restricted_pool` from `restricted_base`): one {C} instead. Mana
@@ -1016,17 +1055,8 @@ impl GameState {
     /// type and amount only).
     fn damp_produced(&mut self, p: PlayerId, restricted_base: usize) {
         let base = restricted_base.min(self.restricted_pool.len());
+        let plain = self.plain_produced(base);
         let restricted: Vec<_> = self.restricted_pool.drain(base..).collect();
-        let mut plain = self.tapped_produced;
-        for r in &restricted {
-            match r.mana {
-                Mana::Colored(c) => {
-                    let i = c as usize;
-                    plain.colored[i] = plain.colored[i].saturating_sub(1);
-                }
-                _ => plain.colorless = plain.colorless.saturating_sub(1),
-            }
-        }
         let pool = &mut self.player_mut(p).mana_pool;
         for c in 0..5 {
             pool.colored[c] = pool.colored[c].saturating_sub(plain.colored[c]);

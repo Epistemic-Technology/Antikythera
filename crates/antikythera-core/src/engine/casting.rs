@@ -9181,7 +9181,7 @@ impl GameState {
                     made.add(r.mana);
                 }
                 self.tapped_produced = made;
-                self.fire_mana_triggers(sa.source, restricted);
+                self.fire_mana_triggers(sa.source, restricted, None);
                 self.emit(Event::TappedForMana { obj: sa.source });
             }
         }

@@ -1,0 +1,77 @@
+# "If you tap a permanent for mana, it produces three times as much of that
+# mana instead." Rulings (Nyxbloom Ancient, Mana Reflection): "If the mana
+# produced has any restrictions or riders on it, those apply to all of the
+# mana produced"; mana added by a triggered mana ability isn't produced by the
+# permanent tapped, and has none of them. CR 106.6, 605.4a.
+
+scenario "Nyxbloom Ancient: Rosheen's twelve don't pay for a spell without {X}" {
+  battlefield A: "Nyxbloom Ancient", "Rosheen Meanderer"
+  hand A: "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rosheen Meanderer"
+  turn 1 A: check cannot_cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Nyxbloom Ancient: Rosheen's twelve all pay for {X}" {
+  battlefield A: "Nyxbloom Ancient", "Rosheen Meanderer", "Lotus Petal"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rosheen Meanderer"
+  turn 1 A: cast "Blaze" x 12 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 8
+}
+
+# Cavern of Souls names Elf: tapped for the {G} of one Llanowar Elves it makes
+# two, the other for an Elf spell only.
+scenario "Mana Reflection: what a Cavern of Souls makes beyond the cost keeps its restriction" {
+  battlefield A: "Mana Reflection"
+  hand A: "Cavern of Souls", 2 "Llanowar Elves", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Elf
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: check cannot_cast "Bonesplitter"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Llanowar Elves"
+}
+
+scenario "Virtue of Strength: an unrestricted basic land's extra mana is free" {
+  battlefield A: "Virtue of Strength", "Forest"
+  hand A: "Grizzly Bears", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "Nyxbloom Ancient: Vedalken Engineer's extra mana is for artifacts too" {
+  battlefield A: "Nyxbloom Ancient", "Vedalken Engineer"
+  hand A: "Memnite", "Bonesplitter", "Juggernaut", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bonesplitter"
+  turn 1 A: check cannot_cast "Unsummon"
+  turn 1 A: cast "Juggernaut"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bonesplitter"
+  assert battlefield A contains "Juggernaut"
+}
+
+# "Whenever you tap a land for mana, add one mana of any type that land
+# produced.": the Wake's mana, not the land's.
+scenario "Mirari's Wake: the mana it adds has no restriction" {
+  battlefield A: "Mirari's Wake"
+  hand A: "Cavern of Souls", "Llanowar Elves", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Elf
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Bonesplitter"
+}

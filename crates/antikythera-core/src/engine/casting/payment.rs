@@ -2469,28 +2469,8 @@ impl GameState {
                 };
                 // "a creature spell of the chosen type": the type this
                 // permanent's controller chose as it entered.
-                let filled;
-                let restriction = if restriction.spells.as_ref().is_some_and(|f| f.chosen)
-                    || restriction
-                        .ability_source
-                        .as_ref()
-                        .is_some_and(|f| f.chosen)
-                {
-                    let fill = |f: &crate::card::ObjFilter| {
-                        if f.chosen {
-                            f.with_chosen(o.chosen, &self.pool)
-                        } else {
-                            f.clone()
-                        }
-                    };
-                    let mut r = restriction.clone();
-                    r.spells = restriction.spells.as_ref().map(fill);
-                    r.ability_source = restriction.ability_source.as_ref().map(fill);
-                    filled = r;
-                    &filled
-                } else {
-                    restriction
-                };
+                let filled = self.chosen_restriction(o, restriction);
+                let restriction = filled.as_ref().unwrap_or(restriction);
                 if !self.spend_allowed(restriction, spend) {
                     continue;
                 }
@@ -2550,6 +2530,61 @@ impl GameState {
             self.pool_units_for(p, spend, &mut out);
         }
         out
+    }
+
+    /// `restriction` of `o`'s mana with the type `o` chose filled in;
+    /// `None` if it names no chosen type.
+    fn chosen_restriction(
+        &self,
+        o: &crate::state::GameObject,
+        restriction: &crate::card::ManaRestriction,
+    ) -> Option<crate::card::ManaRestriction> {
+        let asks = |f: &Option<crate::card::ObjFilter>| f.as_ref().is_some_and(|f| f.chosen);
+        if !asks(&restriction.spells) && !asks(&restriction.ability_source) {
+            return None;
+        }
+        let fill = |f: &crate::card::ObjFilter| {
+            if f.chosen {
+                f.with_chosen(o.chosen, &self.pool)
+            } else {
+                f.clone()
+            }
+        };
+        let mut r = restriction.clone();
+        r.spells = restriction.spells.as_ref().map(fill);
+        r.ability_source = restriction.ability_source.as_ref().map(fill);
+        Some(r)
+    }
+
+    /// The restriction on `mana` that the permanent `id`, tapped as a
+    /// payment's plain source, made: that of the restricted mana ability
+    /// making it, unless another of its abilities makes it freely.
+    #[cold]
+    #[inline(never)]
+    fn restriction_on(&self, id: ObjId, mana: Mana) -> Option<Box<crate::card::ManaRestriction>> {
+        let o = self.objects.get(id)?;
+        if self.restricted_mana_sources == 0 {
+            return None;
+        }
+        let makes = |m: Mana| match (m, mana) {
+            (Mana::Any | Mana::Chosen, Mana::Colored(_)) => true,
+            (a, b) => a == b,
+        };
+        let mut found = None;
+        for a in &self.characteristics(id)?.abilities {
+            match self.pool.ability(*a) {
+                AbilityDef::RestrictedMana {
+                    mana: m,
+                    restriction,
+                } if makes(*m) => found = found.or(Some(restriction)),
+                AbilityDef::TapForMana(m) if makes(*m) => return None,
+                _ => {}
+            }
+        }
+        let r = found?;
+        Some(Box::new(
+            self.chosen_restriction(o, r).unwrap_or_else(|| r.clone()),
+        ))
     }
 
     /// Whether payment needs to look for restricted mana (CR 106.6): a
@@ -4722,7 +4757,11 @@ impl GameState {
             }
             self.tapped_produced = made;
             let base = self.restricted_pool.len();
-            self.fire_mana_triggers(id, base);
+            let held = plan
+                .iter()
+                .find(|(src, _)| *src == id)
+                .and_then(|&(_, mana)| self.restriction_on(id, mana));
+            self.fire_mana_triggers(id, base, held);
         }
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });
@@ -4803,7 +4842,7 @@ impl GameState {
                             made.add(r.mana);
                         }
                         self.tapped_produced = made;
-                        self.fire_mana_triggers(perm, base);
+                        self.fire_mana_triggers(perm, base, None);
                         self.emit(Event::TappedForMana { obj: perm });
                         self.emit(Event::PaidByManaAbility {
                             player: p,
@@ -5085,7 +5124,7 @@ impl GameState {
                 }
                 produced.colorless = after.colorless.saturating_sub(before.colorless);
                 self.tapped_produced = produced;
-                self.fire_mana_triggers(act.id, restricted);
+                self.fire_mana_triggers(act.id, restricted, None);
             }
             // CR 106.11a: "Whenever you tap this creature for mana".
             if act.tap && made && self.mana_trigger_sources > 0 {

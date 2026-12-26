@@ -182,7 +182,12 @@ touch the most played cards come first.
   the extra goes into the pool afterwards, so a spell that needs the extra
   can't be cast with it; an activated mana ability making one of several
   kinds, tapped while paying, gets no extra; restricted mana from a `mana ...
-  only to` ability is not multiplied.
+  only to` ability is multiplied, but only once the payment has been made.
+- **Mana from a triggered mana ability isn't foreseen where the permanent's
+  own mana can't pay.** With Mirari's Wake and an Unclaimed Territory naming
+  Elf as the only land, Lightning Bolt isn't offered, though the land could be
+  tapped for restricted {R} and the Wake's extra {R}, which nothing
+  restricts, pays for it.
 - **Rider mana can't pay a cost an effect asks for.** Mana with "When you
   spend this mana to cast ..." is not usable for ward, "unless its controller
   pays" or cumulative upkeep.
