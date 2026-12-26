@@ -1140,6 +1140,9 @@ impl GameState {
                     }
                     _ => continue,
                 };
+                if d.layout == Layout::Flip {
+                    self.face_status_mut(id).flipped = true;
+                }
                 self.objects[id].def = back;
             }
             if !self.objects.contains_key(id) {

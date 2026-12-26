@@ -1,0 +1,152 @@
+# Transforming turns the permanent's own card over (CR 701.27a, 712.9), under
+# whatever copy effect applies to it, and an ability of the permanent does so
+# only if it hasn't transformed since (CR 701.27f).
+
+scenario "701.27a a double-faced card that is a copy of something else turns over under the copy" {
+  battlefield A: 2 "Island", 6 "Forest", "Thraben Sentry", "Elite Vanguard"
+  hand A: "Cytoshape", "Moonmist"
+  # The copy effect still applies until end of turn (CR 712.18); then the back face shows.
+  turn 1 A: choose "Elite Vanguard"
+  turn 1 A: cast "Cytoshape" targeting "Thraben Sentry"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Elite Vanguard"
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Elite Vanguard"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Thraben Militia"
+  assert battlefield A contains 1 "Elite Vanguard"
+}
+
+scenario "701.27f transformed twice in response, front face up again: its ability is still ignored" {
+  battlefield A: 9 "Forest", "Kessig Prowler"
+  hand A: 2 "Waxing Moon"
+  turn 1 A: activate "Kessig Prowler"
+  turn 1 A: cast "Waxing Moon" targeting "Kessig Prowler"
+  turn 1 A: wait one
+  turn 1 A: check battlefield A contains "Sinuous Predator"
+  turn 1 A: cast "Waxing Moon" targeting "Sinuous Predator"
+  turn 1 A: wait one
+  turn 1 A: check battlefield A contains "Kessig Prowler"
+  run_to turn 1 end
+  assert battlefield A contains "Kessig Prowler"
+}
+
+scenario "701.27g a double-faced card that is a copy of something else, back face up, is a transformed permanent" {
+  battlefield A: 2 "Island", 6 "Forest", "Thraben Sentry", "Elite Vanguard", "Mutagen Connoisseur"
+  hand A: "Cytoshape", "Moonmist"
+  turn 1 A: choose "Elite Vanguard"
+  turn 1 A: cast "Cytoshape" targeting "Thraben Sentry"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert pt "Mutagen Connoisseur" 1 5
+}
+
+scenario "701.27a a double-faced card that copies another double-faced card's front stays that copy" {
+  battlefield A: 2 "Island", 6 "Forest", "Thraben Sentry", "Hanweir Watchkeep"
+  hand A: "Cytoshape", "Moonmist"
+  # Ruling (Enduring Angel): "because the copy effect ... continues to apply to it after it
+  # transforms, it will still be a copy". The Watchkeep itself transforms into Bane of Hanweir.
+  turn 1 A: choose "Hanweir Watchkeep"
+  turn 1 A: cast "Cytoshape" targeting "Thraben Sentry"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Hanweir Watchkeep"
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Hanweir Watchkeep"
+  turn 1 A: check battlefield A contains 1 "Bane of Hanweir"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Thraben Militia"
+}
+
+scenario "701.27f an upkeep trigger: transformed twice in response, it is ignored" {
+  battlefield A: 4 "Forest", "Hanweir Watchkeep"
+  hand A: 2 "Moonmist"
+  # No spells on turn 1: the trigger waits in turn 2's upkeep; two Moonmists resolve first
+  # (the second only when the permanent is a Human again: Waxing Moon turns it back).
+  hand A: "Waxing Moon"
+  turn 2 upkeep A: cast "Moonmist"
+  turn 2 upkeep A: wait one
+  turn 2 upkeep A: check battlefield A contains "Bane of Hanweir"
+  turn 2 upkeep A: cast "Waxing Moon" targeting "Bane of Hanweir"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Hanweir Watchkeep"
+}
+
+scenario "701.27f the source became a copy of another creature in response: it still transforms underneath" {
+  battlefield A: 6 "Forest", 2 "Island", 1 "Mountain", "Kessig Prowler", "Grizzly Bears"
+  hand A: "Cytoshape"
+  # It hasn't transformed since the ability was activated; the copy effect ends with the turn.
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: activate "Kessig Prowler"
+  turn 1 A: cast "Cytoshape" targeting "Kessig Prowler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Sinuous Predator"
+}
+
+# CR 707.8a: a token copy of a transformed permanent is a double-faced token
+# with its back face up; it can transform, and is a transformed permanent.
+scenario "707.8a a token copy of Sinuous Predator is a transformed permanent and turns to its front" {
+  battlefield A: 9 "Forest", 3 "Island", "Kessig Prowler", "Mutagen Connoisseur"
+  hand A: "Cackling Counterpart", "Waxing Moon"
+  turn 1 A: activate "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: cast "Cackling Counterpart" targeting "Sinuous Predator"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Sinuous Predator"
+  turn 1 A: check pt "Mutagen Connoisseur" 2 5
+  turn 1 A: cast "Waxing Moon" targeting newest "Sinuous Predator"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Sinuous Predator"
+  assert battlefield A contains 1 "Kessig Prowler"
+}
+# CR 707.8a's second example: Clone isn't double-faced, so a token copy of it
+# isn't either, though it is a copy of a double-faced card's front.
+scenario "707.8a a token copy of a Clone of Kessig Prowler can't transform" {
+  battlefield A: 12 "Forest", 8 "Island"
+  battlefield B: "Kessig Prowler"
+  hand A: "Clone", "Cackling Counterpart"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy B "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: cast "Cackling Counterpart" targeting A "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Kessig Prowler"
+  turn 1 A: activate "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: activate "Kessig Prowler"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Kessig Prowler"
+}
+# A sibling effect: Mirrorweave, on a permanent already showing its back face.
+scenario "712.9 a transformed permanent under Mirrorweave turns to its front underneath" {
+  battlefield A: 10 "Forest", 6 "Island", "Kessig Prowler", "Elite Vanguard"
+  hand A: "Mirrorweave", "Moonmist"
+  turn 1 A: activate "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Sinuous Predator"
+  turn 1 A: cast "Mirrorweave" targeting "Elite Vanguard"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Elite Vanguard"
+  turn 1 begin_combat A: cast "Moonmist"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Kessig Prowler"
+  assert battlefield A contains 1 "Elite Vanguard"
+}
+# CR 702.145b, 712.9: a double-faced permanent that is a copy of a daybound
+# creature turns over once as it becomes night, still the copy until the turn ends.
+scenario "702.145b a double-faced copy of a daybound creature turns over underneath at night" {
+  battlefield A: 6 "Forest", 3 "Island", 3 "Mountain", "Thraben Sentry", "Village Watch"
+  hand A: "Cytoshape", "Unnatural Moonrise"
+  turn 1 A: choose "Village Watch"
+  turn 1 A: cast "Cytoshape" targeting "Thraben Sentry"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Village Watch"
+  turn 1 A: cast "Unnatural Moonrise" targeting oldest "Village Watch"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Village Watch"
+  turn 1 A: check battlefield A contains 1 "Village Reavers"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Thraben Militia"
+}

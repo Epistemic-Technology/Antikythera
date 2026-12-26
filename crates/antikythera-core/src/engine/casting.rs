@@ -1919,7 +1919,7 @@ impl GameState {
                 let Some(me) = self.characteristics(it) else {
                     return 0;
                 };
-                if self.pool.is_face_down(me.def) {
+                if self.pool.is_nameless(me.def) {
                     return 0;
                 }
                 let f = &*self.chosen_filter(f, ctx);
@@ -1929,7 +1929,7 @@ impl GameState {
                         **id != it
                             && self.characteristics(**id).is_some_and(|c| {
                                 self.pool.shares_name(c.name, me.name)
-                                    && !self.pool.is_face_down(c.def)
+                                    && !self.pool.is_nameless(c.def)
                                     && f.matches(
                                         **id,
                                         self.objects[**id].controller,
@@ -6566,22 +6566,34 @@ impl GameState {
         if o.zone != Zone::Battlefield {
             return false;
         }
-        let d = self.pool.get(o.def);
-        // CR 712.3: a modal double-faced card may transform too.
-        if !matches!(d.layout, Layout::Transform | Layout::ModalDfc) {
+        // CR 701.27c: only a permanent represented by a double-faced card
+        // or token transforms; a copy of one (Clone) doesn't. CR 712.3: a
+        // modal double-faced card may too. CR 712.15a: not face down.
+        let status = self.face_status(id).copied();
+        if !self.pool.is_double_faced(o.card)
+            || self.pool.is_face_down(o.def)
+            || status.is_some_and(|s| s.single)
+        {
             return false;
         }
-        let Some(other) = d.faces.first().copied() else {
+        // CR 712.9: a copy of something else turns over underneath the copy
+        // effect: its own card's other face, which doesn't show.
+        let copy = status.filter(|s| s.copy);
+        let legendary = self.pool.get(o.def).is_legendary();
+        let other = if let Some(s) = copy {
+            if s.back_up {
+                Some(o.card)
+            } else {
+                self.pool.get(o.card).faces.first().copied()
+            }
+        } else if self.pool.is_double_faced(o.def) {
+            self.pool.get(o.def).faces.first().copied()
+        } else {
+            None
+        };
+        let Some(other) = other else {
             return false;
         };
-        // CR 701.27c: only a permanent represented by a double-faced card
-        // or token transforms; a copy of one (Clone) doesn't.
-        if !matches!(
-            self.pool.get(o.card).layout,
-            Layout::Transform | Layout::ModalDfc
-        ) {
-            return false;
-        }
         // CR 701.27d: it doesn't transform into an instant or sorcery
         // face.
         let od = self.pool.get(other);
@@ -6595,19 +6607,29 @@ impl GameState {
         {
             return false;
         }
-        let legendary = d.is_legendary();
-        let flags = self.flags_of(&self.objects[id]);
-        self.count_sources(flags, legendary, false);
-        self.objects[id].def = other;
-        let flags = self.flags_of(&self.objects[id]);
-        self.count_sources(flags, self.pool.get(other).is_legendary(), true);
+        let turned_over = self.tick();
+        // CR 613.7g: a new timestamp.
+        self.set_effect_timestamp(id, turned_over);
+        let status = self.face_status_mut(id);
+        status.turned_over = turned_over;
+        if copy.is_some() {
+            status.back_up = !status.back_up;
+        } else {
+            let flags = self.flags_of(&self.objects[id]);
+            self.count_sources(flags, legendary, false);
+            self.objects[id].def = other;
+            let flags = self.flags_of(&self.objects[id]);
+            self.count_sources(flags, self.pool.get(other).is_legendary(), true);
+        }
         // Before the event: what watches it reads characteristics, and the
         // "can't transform" check above cached the other face's.
         self.cbump();
         // "As this creature transforms into Sephiroth, One-Winged Angel,
         // you get an emblem with ...": applied as it transforms, before
         // anything triggers on the transformation.
-        if let Some(effects) = self.pool.get(other).as_transforms.clone() {
+        if copy.is_none()
+            && let Some(effects) = self.pool.get(other).as_transforms.clone()
+        {
             let mut ctx = EffectCtx::new(id, self.objects[id].controller);
             self.apply_effects(&mut ctx, &effects, &[]);
         }
@@ -12901,7 +12923,7 @@ impl GameState {
                             if !d.token
                                 && !d.emblem
                                 && d.has_one_name()
-                                && !self.pool.is_face_down(f)
+                                && !self.pool.is_nameless(f)
                                 && allowed(d.types, d.supertypes)
                                 && names.insert(d.name.as_str())
                             {
@@ -13252,6 +13274,7 @@ impl GameState {
             let o = &self.objects[obj];
             self.copy_eot_pending.push((obj, o.def, o.except, o.sized));
         }
+        self.mark_copy(obj);
         let s = &mut self.objects[obj];
         s.def = def;
         s.except = except;

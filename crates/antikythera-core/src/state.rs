@@ -1780,6 +1780,37 @@ pub struct UntapLock {
     pub targets: Vec<Target>,
 }
 
+/// The copiable values an object has by its definition, its copy
+/// exceptions and an X/X token's X (`GameObject::def`, `except`, `sized`).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct Copiable {
+    pub def: crate::card::CardRef,
+    pub except: Option<crate::card::CardRef>,
+    pub sized: u8,
+}
+
+/// The status of a permanent, and which face of its card is up, where its
+/// definition doesn't say (`GameState::face_statuses`): most permanents
+/// have no entry.
+#[derive(Copy, Clone, Debug)]
+pub struct FaceStatus {
+    pub obj: ObjId,
+    /// Flipped, for good (CR 710.4), whatever it is a copy of (CR 110.5c).
+    pub flipped: bool,
+    /// A double-faced permanent that is a copy of something else: its
+    /// definition is the copied one, and `back_up` says which of its own
+    /// faces is up (CR 712.9's example).
+    pub copy: bool,
+    pub back_up: bool,
+    /// A token copy of a permanent that wasn't double-faced, though what
+    /// it copied is a double-faced card (CR 707.8a): it can't transform.
+    pub single: bool,
+    /// When it last transformed (CR 701.27f); 0 if it hasn't.
+    pub turned_over: Timestamp,
+    /// Face down: what it is face up, if not simply its card (CR 708.10).
+    pub under: Option<Copiable>,
+}
+
 #[derive(Copy, Clone, Debug)]
 pub struct TempCopy {
     pub obj: ObjId,
@@ -1789,6 +1820,9 @@ pub struct TempCopy {
     pub sized: u8,
     /// What the copy made it: a later copy effect isn't undone.
     pub copied: crate::card::CardRef,
+    /// A double-faced permanent that wasn't a copy before: it goes back to
+    /// the face of its own card that is up by then (CR 712.9's example).
+    pub own: bool,
     /// `None`: at the cleanup step; `Some(p)`: as `p`'s next turn begins.
     pub next_turn_of: Option<crate::ids::PlayerId>,
     /// "until this Aura leaves the battlefield" (`(source, false)`), "for
@@ -3089,6 +3123,11 @@ pub struct GameState {
     /// or disguise cost, not its mana cost (CR 701.34a, 701.58b). The ids
     /// go stale as the permanents leave (a new object, CR 400.7).
     pub turned_face_down: Vec<ObjId>,
+    /// Permanents that are flipped, copies of something else while
+    /// double-faced, something other than their card under a face-down
+    /// status, or that have transformed. An entry outlives its permanent
+    /// until a cleanup step, for its last known information.
+    pub face_statuses: Vec<FaceStatus>,
     /// Room permanents on the battlefield (CR 709.5): priority looks for
     /// locked doors to unlock only when there are any.
     pub room_count: u32,
@@ -4122,7 +4161,7 @@ impl GameState {
     /// The name of an object with characteristics `c`, for "with the same
     /// name": `None` for a face-down object, which has none (CR 708.2).
     pub fn name_key(&self, c: &Characteristics) -> Option<crate::card::NameId> {
-        (!self.pool.is_face_down(c.def)).then_some(c.name)
+        (!self.pool.is_nameless(c.def)).then_some(c.name)
     }
 
     /// An object's name: its definition's, or, for a copy whose exception
@@ -4481,10 +4520,62 @@ impl GameState {
     /// its back face: "modal double-faced permanents can't enter
     /// transformed, even if they enter with their back faces up"
     /// (Corruption of Towashi's ruling, 2023-04-14).
-    pub fn is_transformed(&self, o: &GameObject) -> bool {
-        o.zone == Zone::Battlefield && o.def != o.card && {
+    pub fn is_transformed(&self, id: ObjId, o: &GameObject) -> bool {
+        o.zone == Zone::Battlefield && {
             let d = self.pool.get(o.card);
-            d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.def)
+            d.layout == crate::card::Layout::Transform
+                && match self.face_status(id) {
+                    // A copy of something else, its own card's back up.
+                    Some(s) if s.copy => s.back_up,
+                    _ => o.def != o.card && d.faces.first() == Some(&o.def),
+                }
+        }
+    }
+
+    /// The status `id` keeps beside its definition, if it has any.
+    pub fn face_status(&self, id: ObjId) -> Option<&FaceStatus> {
+        self.face_statuses.iter().find(|s| s.obj == id)
+    }
+
+    /// What the face-down permanent `id` would be face up (CR 708.8,
+    /// 708.10): the card it is, or what it copies.
+    pub fn face_up_def(&self, id: ObjId) -> crate::card::CardRef {
+        let v = self.face_up_values(id);
+        self.shown_half(id, v.def)
+    }
+
+    /// The copiable values the face-down permanent `id` has once it is
+    /// turned face up, but for its flipped status.
+    pub fn face_up_values(&self, id: ObjId) -> Copiable {
+        self.face_status(id)
+            .and_then(|s| s.under)
+            .unwrap_or_else(|| {
+                let card = self.objects[id].card;
+                Copiable {
+                    // CR 709.5d: a Room put there with neither half cast has
+                    // neither unlocked.
+                    def: match self.pool.get(card).doors.as_deref() {
+                        Some(d) if d.root == card => d.none,
+                        _ => card,
+                    },
+                    except: None,
+                    sized: 0,
+                }
+            })
+    }
+
+    /// `def` as the permanent `id` shows it: a flip card's flipped half if
+    /// `id` is flipped, whatever made it that card (CR 110.5c, 707.3).
+    pub fn shown_half(&self, id: ObjId, def: crate::card::CardRef) -> crate::card::CardRef {
+        let d = self.pool.get(def);
+        match d.faces.first() {
+            Some(half)
+                if d.layout == crate::card::Layout::Flip
+                    && self.face_status(id).is_some_and(|s| s.flipped) =>
+            {
+                *half
+            }
+            _ => def,
         }
     }
 
@@ -8446,7 +8537,7 @@ impl GameState {
         you: PlayerId,
         c: &Characteristics,
     ) -> bool {
-        if self.pool.is_face_down(c.def) {
+        if self.pool.is_nameless(c.def) {
             return true;
         }
         let mut g = g.clone();
@@ -8490,7 +8581,7 @@ impl GameState {
         let Some(c) = self.characteristics(id) else {
             return false;
         };
-        if self.pool.is_face_down(c.def) {
+        if self.pool.is_nameless(c.def) {
             return false;
         }
         let mut g = g.clone();
@@ -8514,7 +8605,7 @@ impl GameState {
                 && (anyone || self.objects[x].controller == o.controller)
                 && self.characteristics(x).is_some_and(|cx| {
                     self.pool.shares_name(cx.name, c.name)
-                        && !self.pool.is_face_down(cx.def)
+                        && !self.pool.is_nameless(cx.def)
                         && g.matches(x, o.controller, &cx, None, Some(o.controller))
                         && self.status_ok(&g, x)
                 })
@@ -9155,7 +9246,9 @@ impl GameState {
             return false;
         }
         // CR 708.2: a face-down permanent; CR 708.2a: it has no name.
-        if (q.face_down || q.nameless) && !self.pool.is_face_down(o.def) {
+        if (q.face_down && !self.pool.is_face_down(o.def))
+            || (q.nameless && !self.pool.is_nameless(o.def))
+        {
             return false;
         }
         if q.face_up && self.pool.is_face_down(o.def) {
@@ -9178,7 +9271,7 @@ impl GameState {
         }
         // CR 701.27g: "transformed permanent", a double-faced permanent
         // with its back face up.
-        if q.transformed && !self.is_transformed(o) {
+        if q.transformed && !self.is_transformed(id, o) {
             return false;
         }
         // CR 701.60: "suspected creature".
@@ -11787,7 +11880,10 @@ impl GameState {
         // "Whenever a face-down creature you control dies" (Yarus, Roar of
         // the Old Gods): face down as it left (CR 708.2).
         let face_down = self.pool.is_face_down(obj.def);
-        if ((quals.face_down || quals.nameless) && !face_down) || (quals.face_up && face_down) {
+        if (quals.face_down && !face_down)
+            || (quals.nameless && !self.pool.is_nameless(obj.def))
+            || (quals.face_up && face_down)
+        {
             return false;
         }
         // "Whenever an equipped creature you control dies" (Stone Haven
@@ -11809,7 +11905,7 @@ impl GameState {
             return false;
         }
         if quals.suspected.is_some_and(|s| obj.suspected() != s)
-            || (quals.transformed && !self.is_transformed(obj))
+            || (quals.transformed && !self.is_transformed(old, obj))
         {
             return false;
         }
@@ -12954,7 +13050,7 @@ impl GameState {
                 let named = |x: ObjId| {
                     self.characteristics_or_lki(x)
                         .map(|c| c.def)
-                        .filter(|d| !self.pool.is_face_down(*d))
+                        .filter(|d| !self.pool.is_nameless(*d))
                 };
                 named(id)
                     .zip(named(trig))

@@ -344,7 +344,11 @@ impl GameState {
                     acted = true;
                 }
                 let wrong = if day { DayNight::Night } else { DayNight::Day };
-                if self.desig.day_night == wrong && self.transform_now(id) {
+                // A copy of the face, on a double-faced card with its other
+                // face up: only "front face up" (daybound) or "back face up"
+                // (nightbound) turns over.
+                let turned = !self.is_copy(id) || self.is_transformed(id, &self.objects[id]) != day;
+                if self.desig.day_night == wrong && turned && self.transform_now(id) {
                     acted = true;
                 }
             }

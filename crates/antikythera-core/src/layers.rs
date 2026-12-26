@@ -1504,7 +1504,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             .is_none_or(|q| state.objects[**id].counters_match(q))
                         // "As long as you control a transformed permanent".
                         && (!filter.status.transformed
-                            || state.is_transformed(&state.objects[**id]))
+                            || state.is_transformed(**id, &state.objects[**id]))
                         // "As long as you control a token" (Druid of the
                         // Spade).
                         && is_token_ok(state, filter, **id)
@@ -3217,7 +3217,7 @@ fn per_count(
                 return 0;
             };
             let me = work.chars[si];
-            if state.pool.is_face_down(me.def) {
+            if state.pool.is_nameless(me.def) {
                 return 0;
             }
             let f = same_filled(work, f, source);
@@ -3227,7 +3227,7 @@ fn per_count(
                     let c = work.chars[work.index[*id]];
                     **id != s
                         && state.pool.shares_name(c.name, me.name)
-                        && !state.pool.is_face_down(c.def)
+                        && !state.pool.is_nameless(c.def)
                 })
                 .count()
         }

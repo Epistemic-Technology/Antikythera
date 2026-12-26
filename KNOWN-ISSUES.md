@@ -403,9 +403,6 @@ touch the most played cards come first.
 
 ### Copying
 
-- **A copy of a face-down creature counts as face down.** Face-down status is
-  modelled as the definition, which a Clone copies (CR 707.2: status isn't
-  copied). `CloneTest`.
 - **A copy effect with a duration replaces the definition.** Mirrorweave,
   Mirage Mirror, Shapesharer: it is undone by restoring the old values when it
   ends, not applied as a layer-1 effect with a timestamp (CR 613.2a). A second

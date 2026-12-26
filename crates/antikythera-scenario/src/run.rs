@@ -3240,8 +3240,14 @@ impl Runner {
             };
             let action = &self.actions[i].action;
             let found = d.options.iter().position(|c| match (c, action) {
-                (Choice::TurnFaceUp(id), Action::TurnFaceUp(..))
-                | (Choice::Suspend(id), Action::Suspend(..))
+                // By the card it is, or what it would be face up.
+                (Choice::TurnFaceUp(id), Action::TurnFaceUp(..)) => {
+                    let st = self.state();
+                    [st.objects[*id].card, st.face_up_def(*id)]
+                        .iter()
+                        .any(|c| st.pool.get(*c).name == *name)
+                }
+                (Choice::Suspend(id), Action::Suspend(..))
                 | (Choice::Foretell(id), Action::Foretell(_))
                 | (Choice::Plot(id), Action::Plot(_))
                 | (Choice::IgnoreSearchBan(id), Action::IgnoreSearchBan(_)) => {

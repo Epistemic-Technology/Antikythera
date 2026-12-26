@@ -4612,10 +4612,21 @@ impl GameState {
                     let (def, except, sized) = (t.def, t.except, t.sized);
                     let def = self.undesignated_def(def, Some(self.objects[obj].def));
                     self.emit(Event::Replaced { by: c.def });
-                    let s = &mut self.objects[obj];
-                    s.def = def;
-                    s.except = except;
-                    s.sized = sized;
+                    self.mark_copy(obj);
+                    if self.pool.is_face_down(self.objects[obj].def) {
+                        // CR 708.10: it enters as the face-down creature,
+                        // and is the copy once it is turned face up.
+                        self.face_status_mut(obj).under = Some(crate::state::Copiable {
+                            def,
+                            except,
+                            sized,
+                        });
+                    } else {
+                        let s = &mut self.objects[obj];
+                        s.def = def;
+                        s.except = except;
+                        s.sized = sized;
+                    }
                     self.bump();
                     self.emit(Event::BecameCopy { obj, of: def });
                 }
