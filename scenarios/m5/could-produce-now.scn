@@ -1,0 +1,128 @@
+# The mana a land "could produce" is what its abilities would add if they
+# resolved now, replacement effects included, whether or not their costs
+# could be paid (CR 106.7).
+
+scenario "Gaea's Cradle with no creatures could produce no mana" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Gaea's Cradle"
+  hand A: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Sol Ring"
+  run_to turn 1 end
+}
+
+scenario "Nykthos could produce the colors its controller has devotion to" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Nykthos, Shrine to Nyx", "Grizzly Bears"
+  hand A: "Raging Goblin", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Raging Goblin"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Damping Sphere: Gruul Turf could produce only colorless" {
+  battlefield A: "Fellwar Stone", "Damping Sphere"
+  battlefield B: "Gruul Turf"
+  hand A: "Llanowar Elves", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 1 A: check cannot_cast "Raging Goblin"
+  run_to turn 1 end
+}
+
+scenario "Gemstone Caverns without a luck counter could produce no color" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Gemstone Caverns"
+  hand A: "Raging Goblin", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Raging Goblin"
+  turn 1 A: check cannot_cast "Sol Ring"
+  run_to turn 1 end
+}
+
+scenario "River of Tears could produce blue, not black, with no land played" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "River of Tears"
+  hand A: "Dark Ritual", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Dark Ritual"
+  run_to turn 1 end
+}
+
+scenario "Cabal Coffers with no Swamps could produce no mana" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Cabal Coffers"
+  hand A: "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Sol Ring"
+  run_to turn 1 end
+}
+
+scenario "Gaea's Cradle with a creature could produce green" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "Gaea's Cradle", "Grizzly Bears"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "River of Tears could produce black, not blue, once its controller played a land" {
+  battlefield A: "Fellwar Stone"
+  battlefield B: "River of Tears"
+  hand A: "Dark Ritual", "Unsummon"
+  hand B: "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: play "Plains"
+  turn 2 end A: check cannot_cast "Unsummon"
+  turn 2 end A: check can_cast "Dark Ritual"
+  run_to turn 2 cleanup
+}
+
+# "Ignore whether any costs of the ability could or could not be paid."
+scenario "Saltcrusted Steppe without storage counters could produce green and white" {
+  battlefield A: "Exotic Orchard"
+  battlefield B: "Saltcrusted Steppe"
+  hand A: "Llanowar Elves", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Raging Goblin"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Damping Sphere: a land making one mana could produce what it did" {
+  battlefield A: "Fellwar Stone", "Damping Sphere"
+  battlefield B: "Forest", "Gruul Turf"
+  hand A: "Llanowar Elves", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Raging Goblin"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Damping Sphere: Reflecting Pool beside Gruul Turf makes colorless" {
+  battlefield A: "Reflecting Pool", "Damping Sphere", "Gruul Turf" tapped
+  hand A: "Llanowar Elves", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 end
+  assert battlefield A contains "Sol Ring"
+}
+
+# Contamination applied first leaves one {B}, and applied last changes the
+# Sphere's {C}: {B} in either order.
+scenario "Damping Sphere and Contamination: Gruul Turf could produce only black" {
+  battlefield A: "Fellwar Stone", "Damping Sphere"
+  battlefield B: "Gruul Turf", "Contamination"
+  hand A: "Llanowar Elves", "Dark Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 1 A: check can_cast "Dark Ritual"
+  run_to turn 1 end
+}

@@ -5029,7 +5029,15 @@ impl GameState {
             (TriggerSpec::TapsForMana { what, whose }, Event::TappedForMana { obj }) => {
                 let p = match what {
                     TriggerObj::This => (*obj == w.source).then_some(w.controller)?,
-                    TriggerObj::Filter(f) => matches_now(f, *obj)?,
+                    // Sacrificed for the same ability ("{T}, Sacrifice this
+                    // land: Add {C}{C}"), as it last existed (CR 106.12).
+                    TriggerObj::Filter(f) => {
+                        let (p, c) = self.mana_tapped(*obj)?;
+                        (f.matches(*obj, p, &c, Some(w.source), Some(w.controller))
+                            && ((*obj == w.source && f.or_this())
+                                || self.tapped_status_ok(f, *obj)))
+                        .then_some(p)?
+                    }
                 };
                 let ok = match whose {
                     Who::You => p == w.controller,
