@@ -1,0 +1,6 @@
+card "Selective Snare" {
+  oracle_id 85442273-9596-47bf-9b40-6d48fd7183a6
+  cost {X}{U}
+  type Sorcery
+  spell: return X target creature of creature type of choice to owner's hand
+}

@@ -719,6 +719,49 @@ procedures! {
     DrawUnlessAttacked: "draw if they didn't attack you" => "you draw a card if they didn't attack you that turn";
     /// Endless Whispers, at the next end step.
     TakesThisCard: "puts this card onto battlefield" => "{who} puts this card from its owner's graveyard onto the battlefield under their control";
+    /// Auspicious Starrix.
+    ExilePermanentsPerMutation: "exile until permanents per mutation" => "exile cards from the top of your library until you exile X permanent cards, where X is the number of times this creature has mutated. Put those permanent cards onto the battlefield";
+    /// Illuna, Apex of Wishes.
+    ExileUntilNonlandPermanent: "exile until nonland permanent" => "exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand";
+    /// Guild Feud.
+    GuildFeud: "guild feud" => "{who} reveals the top three cards of their library, may put a creature card from among them onto the battlefield, then puts the rest into their graveyard. You do the same with the top three cards of your library. If two creatures are put onto the battlefield this way, those creatures fight each other";
+    /// Mirror-Mad Phantasm.
+    OwnerShufflesFindsName: "owner shuffles and finds its name" => "this creature's owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named Mirror-Mad Phantasm is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard";
+    /// Nashi, Moon Sage's Scion.
+    ExileTopsPlayOne: "exile tops play one for life" => "exile the top card of each player's library. Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost";
+    /// Evelyn, the Covetous: each card is noted as exiled by an ability its
+    /// controller controlled (`GameState::exiled_by`).
+    ExileTopsCollected: "exile tops with collection counters" => "exile the top card of each player's library with a collection counter on it";
+    /// Idol of Endurance.
+    ExileCheapCreaturesUntil: "exile cheap creature cards until this leaves" => "exile all creature cards with mana value 3 or less from your graveyard until this artifact leaves the battlefield";
+    /// Idol of Endurance.
+    CastExiledCreatureFree: "cast one exiled creature free this turn" => "until end of turn, you may cast a creature spell from among cards exiled with this artifact without paying its mana cost";
+    /// The Dragon-Kami Reborn.
+    HatchOneOfThree: "hatch one of top three" => "look at the top three cards of your library. Exile one of them face down with a hatching counter on it, then put the rest on the bottom of your library in any order";
+    /// Thought Prison.
+    PrisonImprint: "reveal hand imprint nonland" => "you may have {who} reveal their hand. If you do, choose a nonland card from it and exile that card";
+    /// Altaïr Ibn-La'Ahad: `who` is the targeted card, if any.
+    MemoryTokens: "exile with memory counter then token copies" => "exile {who} with a memory counter on it. Then for each creature card you own in exile with a memory counter on it, create a tapped and attacking token that's a copy of it";
+    /// Resplendent Marshal: `who` is the exiled card.
+    CountersOnKin: "counters on those sharing exiled type" => "put a +1/+1 counter on each creature you control other than this creature that shares a creature type with the exiled card";
+    /// Search the City.
+    SearchTheCity: "take namesake from the city" => "you may put one of those cards with that name into its owner's hand. Then if there are no cards exiled with this enchantment, sacrifice it. If you do, take an extra turn after this one";
+    /// Godsend.
+    ExileOneOpposing: "may exile one of those creatures" => "you may exile one of those creatures";
+    /// Teferi, Who Slows the Sunset: about the chosen targets.
+    UntapYoursTapTheirs: "untap yours tap theirs" => "untap the chosen permanents you control. Tap the chosen permanents you don't control";
+    /// Pandemonium: `who` is the target.
+    PowerDamageByItsController: "power damage by its controller" => "that creature's controller may have it deal damage equal to its power to {who}";
+    /// Plague of Vermin.
+    EachPaysLifeInTurns: "each pays life in turns" => "starting with you, each player may pay any amount of life. Repeat this process until no one pays life";
+    /// Long List of the Ents.
+    NoteCreatureType: "note a creature type" => "note a creature type that hasn't been noted for this Saga";
+    /// Aragorn, Company Leader: the trigger's amount is the set of kinds
+    /// (`GameState::counter_kinds`); `who` is the target.
+    ThoseCounterKindsOn: "each of those counter kinds" => "put one of each of those kinds of counters on {who}";
+    /// Rescue from the Underworld: in a delayed trigger about the targeted
+    /// card (its amount names `GameState::remembered_exiles`).
+    ReturnBothUnderYou: "return it and the sacrificed card" => "return that card and the sacrificed card to the battlefield under your control";
 }
 
 impl Procedure {

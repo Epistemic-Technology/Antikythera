@@ -284,11 +284,14 @@ impl GameState {
                 })
             }));
         }
+        // The permanents leave at once (CR 603.10a).
+        let together = self.begin_together(ids.len());
         for id in ids {
             if self.objects.contains_key(id) {
                 self.move_object(id, Zone::Library, true);
             }
         }
+        self.end_together(together);
         for p in players {
             self.shuffle_library(p);
         }
@@ -384,6 +387,8 @@ impl GameState {
             return;
         }
         let ts = self.recipients(ctx, what);
+        // What leaves the battlefield leaves at once (CR 603.10a).
+        let together = self.begin_together(ts.len());
         for t in self.with_merged_siblings(&ctx.targets, ts) {
             let Target::Object(id) = t else {
                 continue;
@@ -402,6 +407,7 @@ impl GameState {
             }
             self.move_object(id, Zone::Library, true);
         }
+        self.end_together(together);
         for p in libraries {
             self.shuffle_library(p);
         }
@@ -424,6 +430,9 @@ impl GameState {
             );
         }
         let mut any = false;
+        // "All creatures leave the battlefield simultaneously." (Hallowed
+        // Burial's ruling; CR 603.10a).
+        let together = self.begin_together(each.len());
         for (t, place) in each {
             let Target::Object(id) = t else {
                 continue;
@@ -472,6 +481,7 @@ impl GameState {
             self.put_in_library(id, place);
             any = true;
         }
+        self.end_together(together);
         // "You may put it on the bottom of its owner's library. If you do,
         // ..." (Neera, Wild Mage): not if it had gone (CR 608.2c).
         if !any {
