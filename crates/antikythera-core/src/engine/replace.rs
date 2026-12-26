@@ -521,6 +521,34 @@ impl GameState {
         }
     }
 
+    /// What may apply to `ev` next: `candidates`, but for a permanent
+    /// entering only what changes its controller while anything does (CR
+    /// 616.1b); what applies then, and who chooses, is as that player's
+    /// (Gather Specimens).
+    fn candidates_in_order(&mut self, ev: &Proposed, applied: &Applied) -> Vec<Candidate> {
+        let mut candidates = self.candidates(ev, applied);
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Battlefield,
+            controller,
+            ..
+        } = *ev
+        {
+            let control = |c: &Candidate| {
+                matches!(
+                    c.ability.replacement,
+                    Replacement::EnterUnderYou | Replacement::EnterUnderOpponent
+                )
+            };
+            if candidates.iter().any(control) {
+                candidates.retain(control);
+            } else if self.choose_entering_early(obj, controller) {
+                candidates = self.candidates(ev, applied);
+            }
+        }
+        candidates
+    }
+
     fn propose_with(&mut self, mut ev: Proposed, applied: &mut Applied) -> Option<ObjId> {
         // CR 607.2a: a card a static "instead exile it" exiles is linked to
         // the permanent whose card refers to "cards exiled with" it (The
@@ -532,16 +560,7 @@ impl GameState {
             if ev.is_nothing() {
                 return None;
             }
-            if let Proposed::ZoneChange {
-                obj,
-                to: Zone::Battlefield,
-                controller,
-                ..
-            } = ev
-            {
-                self.choose_entering_early(obj, controller);
-            }
-            let candidates = self.candidates(&ev, applied);
+            let candidates = self.candidates_in_order(&ev, applied);
             if candidates.is_empty() {
                 let new = self.perform(ev);
                 if let (Some(src), Some(new)) = (link, new)
@@ -652,18 +671,19 @@ impl GameState {
     /// when its own static abilities read the choice ("This creature is
     /// the chosen type in addition to its other types.", Roaming Throne):
     /// Metallic Mimic set to Bear then sees a Bear entering. The zone
-    /// change uses the answer (`GameState::entering_chosen`).
+    /// change uses the answer (`GameState::entering_chosen`). Whether it
+    /// was chosen now.
     #[cold]
     #[inline(never)]
-    fn choose_entering_early(&mut self, obj: ObjId, controller: PlayerId) {
+    fn choose_entering_early(&mut self, obj: ObjId, controller: PlayerId) -> bool {
         let Some(o) = self.objects.get(obj) else {
-            return;
+            return false;
         };
         if o.zone == Zone::Battlefield
             || !self.flags_of(o).has_type_statics()
             || self.entering_chosen.is_some_and(|(x, _)| x == obj)
         {
-            return;
+            return false;
         }
         let def = o.def;
         // A chosen creature type or color only adds to what it is; a land
@@ -677,10 +697,10 @@ impl GameState {
             | crate::card::ChoiceKind::Color { .. }),
         ) = self.pool.get(def).enters_choice()
         else {
-            return;
+            return false;
         };
         if self.entering_choice_lost(obj, controller) {
-            return;
+            return false;
         }
         let ch = self.choose_kind(controller, k, def);
         self.entering_chosen = Some((obj, ch));
@@ -689,6 +709,7 @@ impl GameState {
             o.chosen = ch;
         }
         self.cbump();
+        true
     }
 }
 
@@ -1157,6 +1178,33 @@ impl GameState {
             self.emit(Event::Replaced { by });
         }
         out
+    }
+
+    /// Under whose control `obj` would enter instead of `controller`'s, by
+    /// "it enters under your control instead" effects (Gather Specimens),
+    /// each applied once: for what is chosen before the event is proposed,
+    /// which applies them itself.
+    pub(super) fn enters_under(&self, obj: ObjId, controller: PlayerId) -> PlayerId {
+        let mut applied = Applied::new();
+        let mut controller = controller;
+        loop {
+            let ev = Proposed::ZoneChange {
+                obj,
+                to: Zone::Battlefield,
+                to_top: true,
+                controller,
+                enter: Enter::default(),
+            };
+            let candidates = self.candidates(&ev, &applied);
+            let Some(c) = candidates
+                .iter()
+                .find(|c| c.ability.replacement == Replacement::EnterUnderYou)
+            else {
+                return controller;
+            };
+            applied.push(c.key);
+            controller = c.controller;
+        }
     }
 
     /// Whether the copy exception of `except` has the permanent enter with X

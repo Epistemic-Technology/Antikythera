@@ -12300,6 +12300,9 @@ impl GameState {
         else {
             return false;
         };
+        // CR 616.1b: under whose control it enters is settled first
+        // (Gather Specimens: "you choose which creature it copies").
+        let controller = self.enters_under(obj, controller);
         // A land that would enter as a basic land type has no rules text
         // to copy with (CR 305.7, 614.12): Vesuva under Blood Moon enters
         // untapped, as a Mountain.
