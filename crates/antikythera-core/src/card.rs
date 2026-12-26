@@ -20293,9 +20293,16 @@ impl CardPool {
 
     /// Link a Class's levels or a Case's states (`CardDef::stages`), the
     /// card itself first.
+    ///
+    /// A card exiled at one level is "exiled with" the permanent at every
+    /// other (CR 607.2a; Rogue Class), so the exile is linked at all of
+    /// them if an ability of any refers to it.
     pub fn set_stages(&mut self, stages: &[CardRef]) {
+        let links = stages.iter().any(|r| self.get(*r).links_exile);
         for r in stages {
-            self.defs[r.0 as usize].stages = stages.to_vec();
+            let d = &mut self.defs[r.0 as usize];
+            d.stages = stages.to_vec();
+            d.links_exile |= links;
         }
     }
 
