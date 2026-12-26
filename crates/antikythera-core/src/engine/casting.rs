@@ -16088,6 +16088,7 @@ impl GameState {
         if !self.damage_run {
             self.new_damage();
         }
+        self.follow_damage_riders();
         self.shield_batch.clear();
         self.shield_counter_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);

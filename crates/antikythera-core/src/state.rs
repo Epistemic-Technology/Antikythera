@@ -2560,6 +2560,11 @@ pub struct GameState {
     /// without its rider or its condition again (CR 615.13). Wolverine,
     /// Fierce Fighter's too, which heals once.
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
+    /// While damage is dealt at once: what follows the prevention of it by
+    /// an ability that removes "that many" counters (Ugin's Conjurant),
+    /// with the damage it has prevented so far. Carried out once, for all
+    /// of it, when that damage is done (CR 615.5, 510.2).
+    pub damage_riders: Vec<(crate::card::AbilityId, AfterDamage)>,
     /// The permanents a shield counter has protected from the damage being
     /// dealt at once: the rest of it is prevented as well, for the one
     /// counter (CR 122.1c, 615.13).

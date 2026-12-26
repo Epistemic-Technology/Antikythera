@@ -4559,6 +4559,7 @@ impl GameState {
         for (source, c, amount) in batch {
             self.lifelink_gain(source, c, amount);
         }
+        self.follow_damage_riders();
     }
 
     /// The damage a permanent can be dealt before any more is excess (CR

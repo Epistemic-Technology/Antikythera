@@ -1,0 +1,54 @@
+# Damage dealt at once by several sources is one event to an ability that prevents it and removes "that many"
+# +1/+1 counters (CR 510.2, 615.5): all of it is prevented, and what follows happens once.
+
+scenario "Ugin's Conjurant: two blockers' damage at once is prevented together" {
+  battlefield A: "Ugin's Conjurant" with 3 +1/+1, "Glorious Anthem"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: attack "Ugin's Conjurant"
+  turn 1 B: block "Ugin's Conjurant" with "Hill Giant"
+  turn 1 B: block "Ugin's Conjurant" with "Craw Wurm"
+  turn 1 A: assign "Ugin's Conjurant" to "Hill Giant" 4
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Ugin's Conjurant" +1/+1 0
+  assert damage "Ugin's Conjurant" 0
+  assert battlefield A contains "Ugin's Conjurant"
+}
+
+scenario "Polukranos, Unchained with 3 counters, two blockers, anthem" {
+  battlefield A: "Polukranos, Unchained" with 3 +1/+1, "Glorious Anthem"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: attack "Polukranos, Unchained"
+  turn 1 B: block "Polukranos, Unchained" with "Hill Giant"
+  turn 1 B: block "Polukranos, Unchained" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Polukranos, Unchained"
+}
+
+scenario "Magma Pummeler: two blockers' damage prevented together deals that much" {
+  # Ruling: "all of that damage is prevented, and all of those counters are removed. ... it will still deal that much damage
+  # to any target." 3 from the Giant and 6 from the Wurm: one trigger, 9 damage.
+  battlefield A: "Magma Pummeler" with 3 +1/+1, "Glorious Anthem"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: attack "Magma Pummeler"
+  turn 1 B: block "Magma Pummeler" with "Hill Giant"
+  turn 1 B: block "Magma Pummeler" with "Craw Wurm"
+  turn 1 A: trigger "Magma Pummeler" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Magma Pummeler"
+  assert counters "Magma Pummeler" +1/+1 0
+  assert life B 11
+}
+
+scenario "Ugin's Conjurant: with its counters gone, later damage is dealt" {
+  # The condition holds for one event only: the second Shock finds no counter.
+  battlefield A: "Ugin's Conjurant" with 1 +1/+1, 2 "Glorious Anthem"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Ugin's Conjurant"
+  turn 1 B: wait
+  turn 1 B: cast "Shock" targeting "Ugin's Conjurant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Ugin's Conjurant"
+}

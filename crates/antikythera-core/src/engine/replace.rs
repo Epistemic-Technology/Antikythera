@@ -4809,6 +4809,23 @@ impl GameState {
             }
             _ => None,
         };
+        // "... and remove that many +1/+1 counters" (Ugin's Conjurant): once
+        // too, for all that damage (`damage_riders`).
+        let counted_rider = match c.key {
+            Key::Ability { source, ability }
+                if fixed_rider.is_none()
+                    && c.ability.replacement == Replacement::Prevent
+                    && ev_target.is_some()
+                    && self.lifelink_batch.is_some()
+                    && matches!(
+                        c.ability.then.first(),
+                        Some(crate::card::Effect::RemoveCounters { .. })
+                    ) =>
+            {
+                Some((source, ability))
+            }
+            _ => None,
+        };
         if let Some(k) = fixed_rider
             && self.shield_batch.contains(&k)
         {
@@ -4882,7 +4899,14 @@ impl GameState {
                 effects: c.ability.then.clone(),
                 instead: c.ability.replacement == Replacement::DamageInstead,
             };
-            if ev_target.is_some() {
+            if let Some((_, ability)) = counted_rider {
+                match self.damage_riders.iter_mut().find(|(a, r)| {
+                    *a == ability && r.source == after.source && r.damaged == damaged
+                }) {
+                    Some((_, r)) => r.amount = r.amount.saturating_add(after.amount),
+                    None => self.damage_riders.push((ability, after)),
+                }
+            } else if ev_target.is_some() {
                 self.after_damage(after);
             } else {
                 // A draw the effects make isn't replaced by this ability
@@ -4907,10 +4931,20 @@ impl GameState {
                 }
             }
         }
-        if let Some(k) = fixed_rider {
+        if let Some(k) = fixed_rider.or(counted_rider)
+            && !self.shield_batch.contains(&k)
+        {
             self.shield_batch.push(k);
         }
         outcome
+    }
+
+    /// The damage dealt at once is done: what follows its prevention, once
+    /// for all of it (`GameState::damage_riders`).
+    pub(super) fn follow_damage_riders(&mut self) {
+        for (_, after) in std::mem::take(&mut self.damage_riders) {
+            self.after_damage(after);
+        }
     }
 
     /// The effects that follow replaced or prevented damage (CR 615.5).
@@ -4990,6 +5024,7 @@ impl GameState {
         let batch = std::mem::take(&mut self.shield_batch);
         let counters = std::mem::take(&mut self.shield_counter_batch);
         let ahead = std::mem::take(&mut self.damage_ahead);
+        let riders = std::mem::take(&mut self.damage_riders);
         // While damage is dealt at once: what these effects sacrifice
         // (`GameState::damage_sacrificed`).
         let there: Vec<ObjId> = if instead && self.lifelink_batch.is_some() {
@@ -5021,6 +5056,7 @@ impl GameState {
         self.shield_batch = batch;
         self.shield_counter_batch = counters;
         self.damage_ahead = ahead;
+        self.damage_riders = riders;
         // "instead put that many +1/+1 counters on Szadek" in the middle
         // of combat damage: what the effects changed is read afresh.
         if instead {
