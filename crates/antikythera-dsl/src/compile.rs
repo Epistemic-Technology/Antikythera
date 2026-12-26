@@ -9904,6 +9904,41 @@ impl Compiler<'_> {
                     have_you: *have_you,
                 });
             }
+            // "Sacrifice it at the beginning of the next end step if it has
+            // mana value 3 or less." (Angrath, the Flame-Chained): checked
+            // as the delayed ability resolves, about its creature then, not
+            // as it is created.
+            Effect::IfTarget(n, f, inner, check)
+                if check.after
+                    && *n != crate::ast::IT_TRIGGER
+                    && matches!(
+                        inner.as_slice(),
+                        [Sentence { effects, .. }] if matches!(
+                            effects.as_slice(),
+                            [Effect::Delayed {
+                                about: Recipient::Target(t),
+                                trigger_first: false,
+                                own_targets: None,
+                                ..
+                            }] if usize::from(*t) == *n
+                        )
+                    ) =>
+            {
+                let mut later = inner.clone();
+                if let [Effect::Delayed { effects, .. }] = later[0].effects.as_mut_slice() {
+                    let then = std::mem::take(effects);
+                    *effects = vec![Sentence {
+                        effects: vec![Effect::IfTarget(
+                            crate::ast::IT_TRIGGER,
+                            f.clone(),
+                            then,
+                            *check,
+                        )],
+                        ..inner[0].clone()
+                    }];
+                }
+                out.extend(self.sentences(&later)?);
+            }
             Effect::IfTarget(n, f, inner, check) => {
                 let then = self.sentences(inner)?;
                 out.push(CoreEffect::IfTarget {

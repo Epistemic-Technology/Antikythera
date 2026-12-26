@@ -1,0 +1,39 @@
+# Angrath, the Flame-Chained: "Sacrifice it at the beginning of the next end step
+# if it has mana value 3 or less." Ruling (2018-01-19): "Whether the target
+# creature has mana value 3 or less is checked only as the delayed triggered
+# ability from Angrath's second ability resolves during the end step."
+
+scenario "Angrath, the Flame-Chained: mana value 6 as stolen, 2 as the delayed ability resolves: sacrificed" {
+  battlefield A: "Angrath, the Flame-Chained", 3 "Island", 2 "Forest"
+  battlefield B: "Craw Wurm", "Grizzly Bears"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angrath, the Flame-Chained" ability 2 targeting "Craw Wurm"
+  turn 1 end A: cast "Cytoshape" targeting "Craw Wurm"
+  turn 1 end A: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Angrath, the Flame-Chained: mana value 2 as stolen, 6 as the delayed ability resolves: kept" {
+  battlefield A: "Angrath, the Flame-Chained", 3 "Island", 2 "Forest"
+  battlefield B: "Craw Wurm", "Grizzly Bears"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angrath, the Flame-Chained" ability 2 targeting "Grizzly Bears"
+  turn 1 end A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 end A: choose "Craw Wurm"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+}
+
+scenario "Angrath, the Flame-Chained: mana value 2 throughout: sacrificed" {
+  battlefield A: "Angrath, the Flame-Chained"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angrath, the Flame-Chained" ability 2 targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Grizzly Bears"
+}
