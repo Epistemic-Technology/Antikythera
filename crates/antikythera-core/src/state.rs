@@ -1787,6 +1787,9 @@ pub struct TempCopy {
     pub except: Option<crate::card::CardRef>,
     /// Its `GameObject::sized` before the copy.
     pub sized: u8,
+    /// Its `GameObject::chosen` before the copy, which has no choice made
+    /// for the abilities it copied (CR 607.2d).
+    pub chosen: Chosen,
     /// What the copy made it: a later copy effect isn't undone.
     pub copied: crate::card::CardRef,
     /// `None`: at the cleanup step; `Some(p)`: as `p`'s next turn begins.
@@ -3380,8 +3383,9 @@ pub struct GameState {
     /// knows the choice and can reveal it (A Killer Among Us' ruling).
     pub secret_choosers: Vec<(ObjId, PlayerId)>,
     /// While a delayed trigger is matched against an event: its source and
-    /// what its creator chose (`DelayedTrigger::chosen`), read by
-    /// `with_source_chosen`.
+    /// what its creator chose (`DelayedTrigger::chosen`); while an ability
+    /// resolves whose source has become a copy of something else since, the
+    /// source and what it chose for that ability. Read by `source_choice`.
     pub watch_chosen: Option<(ObjId, Chosen)>,
     /// How many times each object became tapped or had counters put on it
     /// this turn ("if it's the first time that creature has become tapped
@@ -6483,6 +6487,21 @@ impl GameState {
                     if zones.has(zone)
                         && self.printed_matches(spells, def, src, self.pool.get(def).mana_cost.mana_value()))
             })
+    }
+
+    /// What `source` chose, as it is or last existed; when it has no choice
+    /// of its own, `watch_chosen`'s.
+    pub(crate) fn source_choice(&self, source: ObjId) -> Chosen {
+        let own = self
+            .objects
+            .get(source)
+            .map(|o| o.chosen)
+            .or_else(|| self.lki.get(&source).map(|l| l.object.chosen))
+            .unwrap_or_default();
+        match self.watch_chosen {
+            Some((s, c)) if s == source && own == Chosen::None => c,
+            _ => own,
+        }
     }
 
     /// `f` with the choice `src` made as it entered filled in ("the chosen
@@ -12199,12 +12218,7 @@ impl GameState {
         if f.chosen
             && let Some(s) = source
         {
-            let chosen = self
-                .objects
-                .get(s)
-                .map(|o| o.chosen)
-                .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
-                .unwrap_or_default();
+            let chosen = self.source_choice(s);
             let g = out.to_mut().with_chosen(chosen, &self.pool);
             *out.to_mut() = g;
         }
@@ -13369,13 +13383,7 @@ impl GameState {
                     let filter = if filter.chosen
                         && let Some(s) = source
                     {
-                        let chosen = self
-                            .objects
-                            .get(s)
-                            .map(|o| o.chosen)
-                            .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
-                            .unwrap_or_default();
-                        filled_chosen = filter.with_chosen(chosen, &self.pool);
+                        filled_chosen = filter.with_chosen(self.source_choice(s), &self.pool);
                         &filled_chosen
                     } else {
                         filter

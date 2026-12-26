@@ -857,11 +857,12 @@ impl GameState {
             };
             // "Whenever a creature with the chosen name deals combat damage
             // to a player this turn": what the creating ability chose.
+            let outer = self.watch_chosen;
             if dt.chosen != crate::state::Chosen::None {
                 self.watch_chosen = Some((source, dt.chosen));
             }
             let fired_on = self.fires(spec, event, &w);
-            self.watch_chosen = None;
+            self.watch_chosen = outer;
             let Some((trigger_obj, trigger_player)) = fired_on else {
                 continue;
             };
@@ -5642,6 +5643,20 @@ impl GameState {
         let lethal = t.saturating_sub(prior);
         let lethal = if deathtouch { lethal.min(1) } else { lethal };
         amount.saturating_sub(lethal)
+    }
+
+    /// The source of the ability `id` on the stack and what it had chosen,
+    /// if it has become a copy of something else since the ability was put
+    /// there: the ability still refers to that choice (Mirror of the
+    /// Forebears activated in response to itself, its ruling).
+    #[cold]
+    pub(super) fn choice_before_copy(&self, id: ObjId) -> Option<(ObjId, crate::state::Chosen)> {
+        let sa = self.objects.get(id)?.ability?;
+        self.temp_copies
+            .iter()
+            .rev()
+            .find(|t| t.obj == sa.source && t.def == sa.def)
+            .map(|t| (sa.source, t.chosen))
     }
 
     /// CR 608.2 for an ability object (triggered or activated) on top of

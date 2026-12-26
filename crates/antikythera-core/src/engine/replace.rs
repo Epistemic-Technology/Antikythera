@@ -2692,18 +2692,9 @@ impl GameState {
         if !f.chosen {
             return std::borrow::Cow::Borrowed(f);
         }
-        let chosen = self
-            .objects
-            .get(source)
-            .map(|o| o.chosen)
-            .or_else(|| self.lki.get(&source).map(|l| l.object.chosen))
-            .unwrap_or_default();
         // A delayed trigger being matched: what its creator chose as it
         // resolved, when the source chose nothing itself (The Clone Saga).
-        let chosen = match self.watch_chosen {
-            Some((s, c)) if s == source && chosen == crate::state::Chosen::None => c,
-            _ => chosen,
-        };
+        let chosen = self.source_choice(source);
         std::borrow::Cow::Owned(f.with_chosen(chosen, &self.pool))
     }
 

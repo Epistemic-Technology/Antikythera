@@ -11075,7 +11075,12 @@ impl GameState {
         self.resolutions_this_turn += 1;
         let obj = self.objects[spell].clone();
         if obj.kind == ObjKind::Ability {
+            let outer = self.watch_chosen;
+            if !self.temp_copies.is_empty() {
+                self.watch_chosen = self.choice_before_copy(spell);
+            }
             self.resolve_ability(spell);
+            self.watch_chosen = outer;
             return;
         }
         let pool = std::sync::Arc::clone(&self.pool);
@@ -15144,11 +15149,7 @@ impl GameState {
         if ctx.chosen != Chosen::None {
             return ctx.chosen;
         }
-        self.objects
-            .get(ctx.source)
-            .map(|o| o.chosen)
-            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.chosen))
-            .unwrap_or_default()
+        self.source_choice(ctx.source)
     }
 
     /// `chosen_filter` for `f` and each of its `or` alternatives ("cards

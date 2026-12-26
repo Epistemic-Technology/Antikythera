@@ -1495,6 +1495,7 @@ impl GameState {
                     def: back,
                     except,
                     sized,
+                    chosen: crate::state::Chosen::None,
                     copied,
                     next_turn_of: None,
                     linked: None,
@@ -3088,6 +3089,9 @@ impl GameState {
         let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(self.objects[id].def));
         self.set_copy_def(id, def, x, sized);
+        // No choice was made for the abilities it copied, and one made for
+        // its own isn't used by them (CR 607.2d).
+        self.objects[id].chosen = crate::state::Chosen::None;
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
         }
@@ -3240,6 +3244,7 @@ impl GameState {
                     self.undesignated_def(t.def, Some(now))
                 };
                 self.set_copy_def(t.obj, def, t.except, t.sized);
+                self.objects[t.obj].chosen = t.chosen;
             }
         }
         any
