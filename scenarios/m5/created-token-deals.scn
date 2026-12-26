@@ -1,0 +1,26 @@
+# "Create a ... token. It deals X damage to you.": the token is the source of
+# the damage (CR 120.3), each token if several are created.
+
+scenario "Chainer's Torment: with Anointed Procession each of two tokens deals X damage" {
+  # "If an effect such as that of Anointed Procession causes [it] to create two Nightmare
+  # Horror tokens, each will deal X damage to you." 20 life: 10 + 10.
+  battlefield A: "Chainer's Torment" with 2 lore, "Anointed Procession"
+  run_to end
+  assert winner B
+  assert turn 1
+}
+
+scenario "Chainer's Torment: the token is the source of the damage" {
+  # Teysa Karlov's lifelink on creature tokens counts.
+  battlefield A: "Chainer's Torment" with 2 lore, "Teysa Karlov"
+  run_to turn 1 postcombat_main
+  assert pt "Nightmare Horror" 10 10
+  assert life A 20
+}
+
+scenario "Chainer's Torment: one token deals X damage" {
+  battlefield A: "Chainer's Torment" with 2 lore
+  run_to turn 1 postcombat_main
+  assert pt "Nightmare Horror" 10 10
+  assert life A 10
+}

@@ -18328,6 +18328,9 @@ impl P {
                         // turn, it deals that much damage to ..." (Arcbond):
                         // the object a delayed trigger is about.
                         | Recipient::SameObject
+                        // "Create a ... token. It deals X damage to you.":
+                        // the token (CR 120.3).
+                        | Recipient::CreatedObject
                 ) =>
             {
                 self.pos -= 1;
@@ -32323,10 +32326,6 @@ impl P {
             if self.in_delayed {
                 return Ok(Recipient::SameObject);
             }
-            // After "create a ... token", the token.
-            if self.created_at == Some(self.targets.len()) && !self.at_word("deals") {
-                return Ok(Recipient::CreatedObject);
-            }
             // "Sacrifice Mogg Bombers and it deals 3 damage": the source,
             // as it last existed, whatever triggered the ability.
             let after_sacrifice_this = self.pos >= 4
@@ -32335,6 +32334,11 @@ impl P {
                 );
             if after_sacrifice_this && self.at_word("deals") {
                 return Ok(Recipient::SourceIt);
+            }
+            // After "create a ... token", the token: also as what deals
+            // damage ("It deals X damage to you.", Chainer's Torment).
+            if self.created_at == Some(self.targets.len()) {
+                return Ok(Recipient::CreatedObject);
             }
             // "When you do, it fights ...": what the sentence before acted
             // on, the reflexive ability's object (`trigger_obj`).

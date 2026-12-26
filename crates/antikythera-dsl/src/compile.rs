@@ -7134,7 +7134,8 @@ impl Compiler<'_> {
                     | Recipient::ThatTarget(_)
                     | Recipient::EachCreatureYouControl
                     | Recipient::Group(_)
-                    | Recipient::SameObject),
+                    | Recipient::SameObject
+                    | Recipient::CreatedObject),
                 ..
             } => {
                 for t in to {

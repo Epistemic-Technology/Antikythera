@@ -324,7 +324,10 @@ impl GameState {
             .collect();
         if !matches!(
             source,
-            Recipient::Group(_) | Recipient::EachCreatureYouControl
+            // "Create an X/X black Nightmare Horror creature token. It deals
+            // X damage to you." (Chainer's Torment): with a token doubler,
+            // each token created is a source (its ruling).
+            Recipient::Group(_) | Recipient::EachCreatureYouControl | Recipient::CreatedObject
         ) {
             sources.truncate(1);
         }
