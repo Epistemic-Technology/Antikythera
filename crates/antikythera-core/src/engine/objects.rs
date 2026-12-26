@@ -419,7 +419,23 @@ impl GameState {
     /// it on top of a library or stack; otherwise at the bottom. A permanent
     /// entering this way is controlled by its owner.
     pub(super) fn move_object(&mut self, id: ObjId, to: Zone, to_top: bool) -> ObjId {
-        let controller = self.objects[id].owner;
+        let o = &self.objects[id];
+        let controller = o.owner;
+        // CR 702.34a: a spell cast with flashback is exiled "instead of
+        // putting it anywhere else any time it would leave the stack": into
+        // a library (Commit) or a hand as much as a graveyard.
+        let off_stack = o.zone == Zone::Stack && to != Zone::Battlefield;
+        let to = if off_stack && self.flashback_exiles(o) {
+            Zone::Exile
+        } else {
+            to
+        };
+        // CR 704.5e, 707.10a: a copy of a spell ceases to exist off the
+        // stack; `id` then names nothing.
+        if off_stack && o.cast.copy() {
+            self.remove_from_game(id);
+            return id;
+        }
         self.propose(Proposed::ZoneChange {
             obj: id,
             to,
@@ -638,13 +654,16 @@ impl GameState {
 
     /// CR 702.145b: "If it is night and this permanent is represented by a
     /// double-faced card, it enters transformed." The definition a
-    /// permanent enters as.
-    fn daybound_entering(&self, def: CardRef) -> CardRef {
-        if self.desig.day_night != crate::state::DayNight::Night || self.mark_sources == 0 {
+    /// permanent of the card `card` enters as, on its own: whether another
+    /// daybound permanent is there doesn't matter.
+    fn daybound_entering(&self, def: CardRef, card: CardRef) -> CardRef {
+        if self.desig.day_night != crate::state::DayNight::Night {
             return def;
         }
         let d = self.pool.get(def);
         if d.marks.has(crate::card::Marks::DAYBOUND)
+            // A Clone isn't a double-faced card.
+            && self.pool.get(card).layout == crate::card::Layout::Transform
             && d.layout == crate::card::Layout::Transform
             && let Some(back) = d.faces.first()
         {
@@ -951,6 +970,16 @@ impl GameState {
             && self.top_hidden != Some(id)
             && self.player(self.objects[id].owner).library.last() == Some(&id)
             && self.top_revealed(self.objects[id].owner);
+        // A spell's keywords from a static ability or an effect, too: a
+        // countered spell with lifelink given so still has it for "that
+        // spell deals damage" (Sorcerer Class's ruling, CR 608.2h).
+        let mut last = characteristics;
+        if self.objects[id].zone == Zone::Stack
+            && ((self.pool.stack_grants && self.cost_change_sources > 0)
+                || !self.spell_gains.is_empty())
+        {
+            last.keywords = last.keywords.union(self.stack_spell_keywords(id));
+        }
         self.remove_from_zone_list(id);
         let old = self.objects.remove(id).expect("object exists");
         if old.zone == Zone::Battlefield && self.pool.is_face_down(old.def) {
@@ -1052,7 +1081,7 @@ impl GameState {
             id,
             LastKnown {
                 object: old.clone(),
-                characteristics,
+                characteristics: last,
                 moved_to: None,
                 attacking,
                 blocking,
@@ -1104,7 +1133,7 @@ impl GameState {
             // neither door unlocked.
             match self.pool.get(old.def).doors.as_deref() {
                 Some(d) if d.root == old.def => (d.none, old.except),
-                _ => (self.daybound_entering(old.def), old.except),
+                _ => (self.daybound_entering(old.def, old.card), old.except),
             }
         } else {
             (old.card, None)
@@ -2253,7 +2282,7 @@ impl GameState {
                 f.is_none_or(|f| {
                     let o = &self.objects[**id];
                     let c = self.zone_characteristics(**id, o);
-                    f.matches(**id, o.owner, &c, source, Some(you))
+                    f.matches(**id, o.owner, &c, source, Some(you)) && self.status_ok(f, **id)
                 })
             })
             .count()
@@ -2278,8 +2307,9 @@ impl GameState {
             .map(|id| {
                 let o = &self.objects[*id];
                 let c = self.zone_characteristics(*id, o);
-                if f.is_some_and(|f| !f.matches(*id, o.owner, &c, source, Some(you)))
-                    || o.marks & crate::state::OBJ_FACE_DOWN_EXILE != 0
+                if f.is_some_and(|f| {
+                    !f.matches(*id, o.owner, &c, source, Some(you)) || !self.status_ok(f, *id)
+                }) || o.marks & crate::state::OBJ_FACE_DOWN_EXILE != 0
                 {
                     0
                 } else {
@@ -2295,7 +2325,7 @@ impl GameState {
         f.is_none_or(|f| {
             let o = &self.objects[id];
             let c = self.zone_characteristics(id, o);
-            f.matches(id, o.owner, &c, None, Some(you))
+            f.matches(id, o.owner, &c, None, Some(you)) && self.status_ok(f, id)
         })
     }
 
@@ -2680,7 +2710,11 @@ impl GameState {
             }
         }
         let id = self.new_object(def, controller, Zone::Command);
-        if unhosted {
+        // An instant or sorcery can't enter the battlefield (CR 304.4,
+        // 307.4): no token copy of one is created (Mimic Vat's ruling, of a
+        // manifested instant it exiled).
+        let d = self.pool.get(def);
+        if unhosted || d.is_instant() || d.is_sorcery() {
             self.remove_from_game(id);
             return id;
         }
@@ -3139,8 +3173,15 @@ impl GameState {
         let (owner, def) = (o.owner, o.def);
         // CR 704.5e, 707.10a: a copy of a spell ceases to exist off the
         // stack; it is no card for the library.
-        if o.zone == Zone::Stack && o.cast.copy() {
-            self.remove_from_game(id);
+        // One cast with flashback is exiled instead (CR 702.34a), with no
+        // place in the library to choose. The library is shuffled all the
+        // same (CR 701.24d).
+        if o.zone == Zone::Stack && (o.cast.copy() || self.flashback_exiles(o)) {
+            if o.cast.copy() {
+                self.remove_from_game(id);
+            } else {
+                self.move_object(id, Zone::Exile, true);
+            }
             if place == LibraryPlace::Shuffle {
                 self.shuffle_library(owner);
             }
@@ -4300,6 +4341,8 @@ impl GameState {
             return false;
         }
         self.lifelink_batch = Some(Vec::new());
+        self.damage_sacrificed.clear();
+        self.damage_batch_from = self.next_timestamp;
         true
     }
 
@@ -4311,6 +4354,21 @@ impl GameState {
             return;
         }
         let batch = self.lifelink_batch.take().unwrap_or_default();
+        // "If any of the sacrificed permanents would deal or be dealt damage
+        // at the same time as Dralnu ..., any abilities of the sacrificed
+        // permanents that would trigger on that damage don't trigger"
+        // (Dralnu, Lich Lord's ruling), whichever was dealt first here.
+        if !self.damage_sacrificed.is_empty() {
+            let gone = std::mem::take(&mut self.damage_sacrificed);
+            let (from, pool) = (self.damage_batch_from, std::sync::Arc::clone(&self.pool));
+            self.pending_triggers.retain(|t| {
+                t.timestamp < from
+                    || !gone.contains(&t.ability.source)
+                    || !matches!(pool.ability(t.ability.ability),
+                        crate::card::AbilityDef::Triggered(tr)
+                            if tr.trigger.watch_mask() & crate::card::WATCH_DAMAGE != 0)
+            });
+        }
         for (id, by, n) in std::mem::take(&mut self.wither_batch) {
             self.wither_counters(id, by, n);
         }

@@ -126,21 +126,16 @@ impl GameState {
             });
             if in_zone {
                 // "Return target spell to its owner's hand."
-                // (Reprieve): a copy ceases to exist (CR 707.10a),
-                // and a spell cast with flashback is exiled instead
-                // (CR 702.34a), as `leave_stack` does.
+                // (Reprieve): a copy ceases to exist (CR 707.10a);
+                // one cast with flashback is exiled instead (CR
+                // 702.34a), which `move_object` sees to.
                 let o = &self.objects[id];
                 if o.zone == Zone::Stack && o.cast.copy() {
                     self.remove_from_game(id);
                     returned += 1;
                     continue;
                 }
-                let to = if o.zone == Zone::Stack && self.flashback_exiles(o) {
-                    Zone::Exile
-                } else {
-                    Zone::Hand
-                };
-                self.move_object(id, to, false);
+                self.move_object(id, Zone::Hand, false);
                 returned += 1;
             }
         }

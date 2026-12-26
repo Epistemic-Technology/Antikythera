@@ -261,8 +261,7 @@ impl GameState {
             .as_ref()
             .is_some_and(|l| l.excess_to_controller);
         for x in sources {
-            let p = self.characteristics_or_lki(x).map_or(0, |c| c.power.max(0));
-            let p = u32::try_from(p).unwrap_or(0);
+            let p = self.stat_value(x, crate::card::Stat::Power);
             let p = if twice { p.saturating_mul(2) } else { p };
             for &y in &to_all {
                 if other && y == Target::Object(x) {
@@ -324,7 +323,10 @@ impl GameState {
             .collect();
         if !matches!(
             source,
-            Recipient::Group(_) | Recipient::EachCreatureYouControl
+            // "Create an X/X black Nightmare Horror creature token. It deals
+            // X damage to you." (Chainer's Torment): with a token doubler,
+            // each token created is a source (its ruling).
+            Recipient::Group(_) | Recipient::EachCreatureYouControl | Recipient::CreatedObject
         ) {
             sources.truncate(1);
         }

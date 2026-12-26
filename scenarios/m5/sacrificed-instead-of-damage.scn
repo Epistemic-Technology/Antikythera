@@ -1,0 +1,42 @@
+# Dralnu, Lich Lord's ruling: a permanent sacrificed instead of damage to it
+# still deals the damage it would deal at the same time, but its own
+# abilities that would trigger on that damage don't; those of other
+# permanents do.
+
+scenario "Dralnu: a creature sacrificed to it still deals its combat damage, without its own trigger" {
+  # Ruling: "they deal or are dealt damage at the same time that they're sacrificed. Any abilities of the sacrificed permanents that would trigger on that damage don't trigger"
+  battlefield A: "Dralnu, Lich Lord", "Scroll Thief"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: attack "Dralnu, Lich Lord", "Scroll Thief"
+  turn 1 B: block "Dralnu, Lich Lord" with "Llanowar Elves"
+  turn 1 A: choose "Scroll Thief"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Scroll Thief"
+  assert graveyard B contains "Llanowar Elves"
+  assert life B 19
+  assert hand A count 0
+}
+
+scenario "Dralnu: another permanent's ability triggers on the damage" {
+  battlefield A: "Dralnu, Lich Lord", "Hill Giant", "Coastal Piracy"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: attack "Dralnu, Lich Lord", "Hill Giant"
+  turn 1 B: block "Dralnu, Lich Lord" with "Llanowar Elves"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert life B 17
+  assert hand A count 1
+}
+
+scenario "Dralnu: a creature not sacrificed triggers as usual" {
+  battlefield A: "Dralnu, Lich Lord", "Scroll Thief", "Hill Giant"
+  battlefield B: "Llanowar Elves"
+  turn 1 A: attack "Dralnu, Lich Lord", "Scroll Thief"
+  turn 1 B: block "Dralnu, Lich Lord" with "Llanowar Elves"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert life B 19
+  assert hand A count 1
+}

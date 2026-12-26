@@ -1,0 +1,48 @@
+# A noncreature permanent has no power or toughness, even one with them
+# printed on it (CR 208.3).
+
+scenario "Phenax: no longer a creature as the ability resolves, no cards" {
+  # Ruling: "Phenax is no longer a creature but still on the battlefield as that ability resolves, no cards will be put into the target player's graveyard."
+  battlefield A: "Phenax, God of Deception", "Nightveil Specter", "Gray Merchant of Asphodel"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Phenax, God of Deception" targeting player B
+  turn 1 B: cast "Murder" targeting "Nightveil Specter" in response to trigger "Phenax, God of Deception"
+  run_to turn 1 postcombat_main
+  assert is not "Phenax, God of Deception" creature
+  assert library B count 40
+}
+
+scenario "Phenax: gone from the battlefield as a noncreature, no cards" {
+  # Ruling: "if Phenax isn't on the battlefield as the ability resolves and wasn't a creature when it left the battlefield, no cards will be put into the graveyard."
+  battlefield A: "Phenax, God of Deception", "Nightveil Specter", "Gray Merchant of Asphodel"
+  battlefield B: 3 "Swamp", 2 "Island"
+  hand B: "Murder", "Disperse"
+  turn 1 A: activate "Phenax, God of Deception" targeting player B
+  turn 1 B: cast "Murder" targeting "Nightveil Specter" in response to trigger "Phenax, God of Deception"
+  turn 1 B: wait one
+  turn 1 B: cast "Disperse" targeting "Phenax, God of Deception"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Phenax, God of Deception"
+  assert library B count 40
+}
+
+scenario "Phenax: still a creature, it mills its toughness" {
+  battlefield A: "Phenax, God of Deception", "Nightveil Specter", "Gray Merchant of Asphodel"
+  turn 1 A: activate "Phenax, God of Deception" targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 33
+}
+
+scenario "Tree of Redemption: no longer a creature, it has no toughness to exchange" {
+  # CR 701.12a: an exchange that can't be completed doesn't happen.
+  battlefield A: "Tree of Redemption"
+  battlefield B: "Vedalken Orrery", 3 "Island"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tree of Redemption"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Tree of Redemption"
+  run_to turn 1 postcombat_main
+  assert is not "Tree of Redemption" creature
+  assert life A 20
+}

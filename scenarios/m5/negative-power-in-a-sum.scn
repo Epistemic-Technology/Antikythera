@@ -1,0 +1,46 @@
+# A negative power is added or subtracted as it is; only the result can't be
+# below 0 (CR 107.1b).
+
+scenario "Phthisis: negative power is added" {
+  # Ruling: "you still add its power and toughness"; Wall of Stone -2/7 here: 5
+  battlefield A: 7 "Swamp", "Weakness" on "Wall of Stone"
+  battlefield B: "Wall of Stone"
+  hand A: "Phthisis"
+  turn 1 A: cast "Phthisis" targeting "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wall of Stone"
+  assert life B 15
+}
+
+scenario "Phthisis: a negative total loses nothing and gains nothing" {
+  battlefield A: 7 "Swamp", 2 "Sensory Deprivation" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand A: "Phthisis"
+  turn 1 A: cast "Phthisis" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Predator's Rapport: a negative power is added" {
+  # Grizzly Bears at -1/2.
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Sensory Deprivation" on "Grizzly Bears"
+  hand A: "Predator's Rapport"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predator's Rapport" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+scenario "Drizzt Do'Urden: the difference from a negative power" {
+  # Drizzt at -3/3, the Bears died with power 2: five counters.
+  battlefield A: "Drizzt Do'Urden", "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Sensory Deprivation" on "Drizzt Do'Urden"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Drizzt Do'Urden" +1/+1 5
+  assert pt "Drizzt Do'Urden" 2 8
+}

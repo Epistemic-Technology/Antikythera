@@ -5678,6 +5678,20 @@ pub struct PlayExiledMore {
     pub not_owned: bool,
 }
 
+impl PlayExiledMore {
+    /// The alternative cost a spell cast by the permission has (CR 118.9),
+    /// `AltCast::None` for its own costs.
+    pub(crate) fn alternative(&self) -> crate::state::AltCast {
+        if self.free {
+            crate::state::AltCast::Free
+        } else if self.life {
+            crate::state::AltCast::PayLife
+        } else {
+            crate::state::AltCast::None
+        }
+    }
+}
+
 /// How a player may spend mana on a spell or an ability (CR 609.4b).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum SpendAs {
@@ -9881,8 +9895,9 @@ pub enum Effect {
     NoPhaseIn,
     /// "Put a +1/+1 counter or a loyalty counter on it." (Elspeth
     /// Conquers Death, after returning a creature or planeswalker card;
-    /// CR 122.1): each recipient permanent gets one `creature` counter if
-    /// it's a creature, else one `other` counter if it's a planeswalker.
+    /// CR 122.1): the controller chooses which each recipient permanent
+    /// gets, whatever it is, `other` offered first on a planeswalker that
+    /// isn't a creature.
     AddCounterByType {
         to: Recipient,
         creature: CounterKind,
@@ -14053,8 +14068,8 @@ pub enum Replacement {
     /// turn, they enter as copies of the chosen creature." (Mystic
     /// Reflection; CR 614.1c, 707.2): in an effect a spell creates, the
     /// entering permanent enters as a copy of the spell's first target,
-    /// locked in as the effect is created (`ReplacementEffect::redirect`);
-    /// nothing if that permanent is gone.
+    /// locked in as the effect is created (`ReplacementEffect::redirect`),
+    /// as it last existed if it is gone.
     EnterAsCopyOfChosen,
     /// "If a creature would enter the battlefield under an opponent's
     /// control this turn, it enters under your control instead." (Gather
@@ -16024,8 +16039,7 @@ pub struct ManaRestriction {
     #[serde(default)]
     pub foretell: bool,
     /// "Spend this mana only to pay a disturb cost or cast an instant or
-    /// sorcery spell." Disturb (CR 702.146) isn't implemented, so this is
-    /// the wording only.
+    /// sorcery spell." (CR 702.146a).
     #[serde(default)]
     pub disturb: bool,
     /// How the sentence reads; `CantCast` also turns `spells` around.

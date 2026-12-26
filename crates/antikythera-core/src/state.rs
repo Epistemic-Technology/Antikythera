@@ -2009,7 +2009,8 @@ pub struct Designations {
     /// How many times the Ring has tempted each player (CR 701.54c).
     pub tempted: [u8; 4],
     /// Each player's Ring-bearer, as chosen (CR 701.54a); it stops being
-    /// one as it leaves the battlefield or changes control.
+    /// one as it leaves the battlefield, and for good as another player
+    /// gains control of it.
     pub ring_bearer: [Option<ObjId>; 4],
     /// Each player's emblem named The Ring (CR 701.54c), the source of
     /// its triggered abilities.
@@ -3333,6 +3334,12 @@ pub struct GameState {
     /// with the first source's controller, put together when the damage is
     /// done.
     pub wither_batch: Vec<(ObjId, Option<PlayerId>, u32)>,
+    /// While `lifelink_batch` is open: the permanents sacrificed instead of
+    /// some of that damage (Dralnu, Lich Lord), whose abilities don't
+    /// trigger on the rest of it.
+    pub damage_sacrificed: Vec<ObjId>,
+    /// The timestamp before anything triggered on that damage.
+    pub damage_batch_from: Timestamp,
     /// While a modular triggered ability puts its +1/+1 counters (CR
     /// 702.43a): what "If a modular triggered ability would put ..."
     /// (Zabaz, the Glimmerwasp) replaces.
@@ -6964,6 +6971,7 @@ impl GameState {
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
                 | Choice::CastFaceAlt { .. }
+                | Choice::CastFaceFree { .. }
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
@@ -11840,8 +11848,43 @@ impl GameState {
                     | CountExpr::ThatSpellChosenColors
                     | CountExpr::TriggerCounters(_)
                     | CountExpr::TriggerAmount
+                    // Carried as the reflexive ability's amount.
+                    | CountExpr::ThisWay(..)
             )
         )
+    }
+
+    /// The count that bounds a target of a reflexive ability of `source`
+    /// and is of what the resolution that made it trigger did ("with mana
+    /// value X or less, where X is the number of creatures tapped this
+    /// way").
+    pub(crate) fn this_way_bound(
+        &self,
+        spec: crate::card::TargetSpec,
+        source: ObjId,
+    ) -> Option<crate::card::Num> {
+        use crate::card::TargetSpec;
+        let (TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. }) =
+            self.pool.base_spec(spec)
+        else {
+            return None;
+        };
+        let b = self.pool.filter(f).status.bound?;
+        self.count_is_this_way(b, source).then_some(b.n)
+    }
+
+    /// Whether the count of `b` in a target of `source`'s ability is of
+    /// what a resolution did "this way" (`CountExpr::ThisWay`).
+    fn count_is_this_way(&self, b: crate::card::StatBound, source: ObjId) -> bool {
+        let crate::card::Num::Count(i) = b.n else {
+            return false;
+        };
+        self.bound_def(b, source).is_some_and(|d| {
+            matches!(
+                self.pool.get(d).counts.get(usize::from(i)),
+                Some(crate::card::CountExpr::ThisWay(..))
+            )
+        })
     }
 
     /// Whether the count of `b` in a target of `source`'s ability is the
@@ -12292,14 +12335,22 @@ impl GameState {
         if let Some(b) = self.pool.filter(f).status.bound
             && let (Some(s), Target::Object(id)) = (source, t)
             && self.count_reads_trigger(b, s)
-            && (trigger_obj.is_some() || self.count_reads_amount(b, s))
+            && (trigger_obj.is_some()
+                || self.count_reads_amount(b, s)
+                || self.count_is_this_way(b, s))
             && let Some(controller) = self
                 .objects
                 .get(s)
                 .map(|o| o.controller)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
-            let v = b.threshold(self.eval_bound(b, s, controller, trigger_obj, trigger_amount));
+            // What was done "this way" was counted as the reflexive ability
+            // triggered (`reflexive_effect`).
+            let v = b.threshold(if self.count_is_this_way(b, s) {
+                trigger_amount
+            } else {
+                self.eval_bound(b, s, controller, trigger_obj, trigger_amount)
+            });
             let have = match b.stat {
                 crate::card::Stat::ManaValue => {
                     self.objects.get(id).map(|o| i64::from(self.mana_value(o)))
