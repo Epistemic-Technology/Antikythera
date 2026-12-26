@@ -6865,6 +6865,32 @@ impl GameState {
     pub(super) fn choose_cast_face(
         &mut self,
         p: PlayerId,
+    /// CR 118.8c: a player told to cast `card` "if able" needn't when its
+    /// mandatory additional cost takes cards with a stated quality from
+    /// their hand ("reveal a creature card from your hand"): whether `p`,
+    /// asked, declines to.
+    pub(super) fn declines_hidden_cost(
+        &mut self,
+        p: PlayerId,
+        card: ObjId,
+        faces: &[crate::card::CardRef],
+    ) -> bool {
+        let hidden = |f: &crate::card::CardRef| {
+            let def = self.pool.get(*f);
+            def.additional.asks_hidden_quality()
+                && def
+                    .additional_or
+                    .as_deref()
+                    .is_none_or(crate::card::Cost::asks_hidden_quality)
+        };
+        if !faces.iter().all(hidden) {
+            return false;
+        }
+        let def = self.objects[card].def;
+        let options = vec![Choice::Accept, Choice::Decline];
+        self.choose_mid(p, DecisionKind::YouMay { def }, options) == 1
+    }
+
         card: ObjId,
         faces: &[crate::card::CardRef],
     ) -> crate::card::CardRef {
@@ -11833,6 +11859,10 @@ impl GameState {
                             .map(|(_, m)| m.old)
                     })
                     .unwrap_or(card),
+            if self.declines_hidden_cost(p, copy, &faces) {
+                self.remove_from_game(copy);
+                continue;
+            }
             };
             // CR 707.12: each copy is made, then may be cast, in turn.
             for _ in 0..times {

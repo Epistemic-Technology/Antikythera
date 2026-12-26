@@ -364,7 +364,7 @@ impl GameState {
                 continue;
             }
             let faces = self.castable_faces(p, card, AltCast::Free);
-            if !faces.is_empty() {
+            if !faces.is_empty() && !self.declines_hidden_cost(p, card, &faces) {
                 // "casts it ... if able": no choice offered but the face.
                 self.choose_cast_face(p, card, &faces);
                 self.exile_casts
