@@ -1,0 +1,9 @@
+card "Angelic Arbiter" {
+  oracle_id 34dd789c-4d80-4ccc-a4f7-2e5388a9689d
+  cost {5}{W}{W}
+  type Creature — Angel
+  pt 5/6
+  keywords flying
+  opponents who cast spell this turn can't attack
+  opponents who attacked this turn can't cast spells
+}

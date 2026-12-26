@@ -767,7 +767,23 @@ impl GameState {
         }
         // "... for each of those cards that are still exiled": the
         // cards this resolution exiled, remembered for it.
-        let remembered = if self.pool.get(def).counts.iter().any(|c| {
+        let returns_both = matches!(self.pool.ability(ability), AbilityDef::Triggered(t)
+        if t.effects.iter().any(|e| matches!(e, Effect::Procedure {
+            what: crate::card::Procedure::ReturnBothUnderYou,
+            ..
+        })));
+        let remembered = if returns_both {
+            // "That card and the sacrificed card": the cost's sacrifice.
+            let group = self.this_way.as_ref().map_or_else(SmallVec::new, |log| {
+                log.moved
+                    .iter()
+                    .filter(|m| m.is(crate::card::ThisWay::Sacrificed))
+                    .map(|m| m.new)
+                    .collect()
+            });
+            self.remembered_exiles.push(group);
+            u32::try_from(self.remembered_exiles.len()).unwrap_or(0)
+        } else if self.pool.get(def).counts.iter().any(|c| {
             matches!(c, crate::card::CountExpr::ThoseStillExiled)
                 || matches!(c, crate::card::CountExpr::Times(_, inner)
                     if matches!(**inner, crate::card::CountExpr::ThoseStillExiled))
@@ -1262,6 +1278,14 @@ impl GameState {
                 | ChooseAct::ExileWithThisSpell
                 | ChooseAct::DiscardedToExile => {
                     ctx.created = Some(self.move_object(id, Zone::Exile, false));
+                    // "You may exile a creature card from your graveyard. If
+                    // you do, return target artifact or enchantment card
+                    // from your graveyard to your hand." (Master Skald) with
+                    // the target exiled: the card in exile isn't the card
+                    // targeted (its ruling, CR 400.7).
+                    for (t, l) in ctx.targets.iter().zip(ctx.legal.iter_mut()) {
+                        *l = *l && *t != Target::Object(id);
+                    }
                 }
                 ChooseAct::ExileToHand
                 | ChooseAct::ReturnFromGraveyard
@@ -1443,7 +1467,9 @@ impl GameState {
 
     /// Whether a delayed triggered ability about several objects is one
     /// ability about them all: it triggers at the beginning of a step, and
-    /// all it does is move them.
+    /// all it does is move them, or grant them keywords once it has ("return
+    /// those cards to the battlefield ... and those creatures gain haste
+    /// until end of turn", Legion's Initiative).
     fn about_a_group(&self, ability: AbilityId) -> bool {
         use crate::card::TriggerSpec;
         let AbilityDef::Triggered(t) = self.pool.ability(ability) else {
@@ -1462,6 +1488,7 @@ impl GameState {
                 Effect::Exile { what }
                 | Effect::Sacrifice { what }
                 | Effect::ReturnToHand { what }
+                | Effect::Grant { to: what, .. }
                 | Effect::ReturnToBattlefield {
                     what,
                     attached: None,

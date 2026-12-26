@@ -1,0 +1,29 @@
+scenario "Cylian Sunsinger: renamed before it resolves, creatures of the new name get the bonus" {
+  # Ruling: "even if that source isn't actually named Cylian Sunsinger ... (due to Mirrorweave, perhaps)".
+  battlefield A: "Cylian Sunsinger", "Mountain", "Forest", "Plains", 4 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Mirrorweave"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cylian Sunsinger"
+  turn 1 A: cast "Mirrorweave" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt all "Grizzly Bears" 5 5
+  assert battlefield B contains 2 "Grizzly Bears"
+  assert battlefield A contains 1 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Cylian Sunsinger: gone before it resolves, creatures of the name it last had get the bonus" {
+  # Ruling: "each creature whose name is the same as the name Cylian Sunsinger had as it last existed on the battlefield".
+  battlefield A: "Cylian Sunsinger", "Mountain", "Forest", "Plains"
+  battlefield B: "Cylian Sunsinger", "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cylian Sunsinger"
+  turn 1 B: cast "Shock" targeting A "Cylian Sunsinger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cylian Sunsinger"
+  assert pt "Cylian Sunsinger" 5 5
+  assert pt "Hill Giant" 3 3
+}

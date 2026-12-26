@@ -1,0 +1,387 @@
+# Modern cards about players, choices, counters and tokens.
+
+# Godsend
+
+scenario "Godsend: the blocking creature may be exiled, and its name can't be cast" {
+  battlefield A: "Elite Vanguard", "Godsend" on "Elite Vanguard"
+  battlefield B: "Hill Giant", "Grizzly Bears", 2 "Forest"
+  hand B: "Grizzly Bears"
+  turn 1 A: attack "Elite Vanguard"
+  turn 1 B: block "Elite Vanguard" with "Grizzly Bears"
+  turn 2 B: check cannot_cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Elite Vanguard"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Godsend: one of two blockers, on blocking too, and it may be declined" {
+  battlefield A: "Elite Vanguard", "Godsend" on "Elite Vanguard"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Elite Vanguard"
+  turn 1 B: block "Elite Vanguard" with "Grizzly Bears"
+  turn 1 B: block "Elite Vanguard" with "Hill Giant"
+  turn 1 declare_blockers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Godsend: the equipped creature blocks" {
+  battlefield A: "Elite Vanguard", "Godsend" on "Elite Vanguard"
+  battlefield B: "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Elite Vanguard"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Craw Wurm"
+  assert battlefield A contains "Elite Vanguard"
+}
+
+# Pandemonium
+
+scenario "Pandemonium: the creature's controller decides and chooses the target" {
+  battlefield A: "Pandemonium"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  target B: player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert life B 20
+}
+
+scenario "Pandemonium: they may decline" {
+  battlefield A: "Pandemonium"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  target B: player A
+  answer B: no
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Pandemonium: a creature gone deals damage equal to its last power" {
+  battlefield A: "Pandemonium", "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Shock"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  target B: player A
+  turn 2 A: wait one
+  turn 2 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 18
+}
+
+# Teferi, Who Slows the Sunset
+
+scenario "Teferi, Who Slows the Sunset: +1 untaps yours and taps theirs" {
+  battlefield A: "Teferi, Who Slows the Sunset", "Forest" tapped, "Sol Ring" tapped
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Teferi, Who Slows the Sunset" ability 1 targeting "Sol Ring", "Grizzly Bears", "Forest"
+  run_to turn 1 postcombat_main
+  assert untapped "Forest"
+  assert untapped "Sol Ring"
+  assert tapped "Grizzly Bears"
+  assert life A 22
+  assert counters "Teferi, Who Slows the Sunset" loyalty 5
+}
+
+scenario "Teferi, Who Slows the Sunset: an illegal target is left alone, the rest happens" {
+  battlefield A: "Teferi, Who Slows the Sunset", "Forest" tapped
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Teferi, Who Slows the Sunset" ability 1 targeting none, "Grizzly Bears", "Forest"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert untapped "Forest"
+  assert life A 22
+}
+
+scenario "Teferi, Who Slows the Sunset: -2 takes one of three" {
+  battlefield A: "Teferi, Who Slows the Sunset"
+  library A: "Island", "Shock", "Hill Giant", "Plains"
+  turn 1 A: activate "Teferi, Who Slows the Sunset" ability 2
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert library A count 3
+}
+
+scenario "Teferi, Who Slows the Sunset: the emblem untaps and draws in the opponent's steps" {
+  battlefield A: "Teferi, Who Slows the Sunset" with 7 loyalty, "Forest" tapped, "Hill Giant" tapped
+  battlefield B: "Mountain" tapped
+  library A: "Island", "Shock"
+  library B: "Swamp", "Plains"
+  turn 1 A: activate "Teferi, Who Slows the Sunset" ability 3
+  run_to turn 2 upkeep
+  assert untapped "Forest"
+  assert untapped "Hill Giant"
+  assert untapped "Mountain"
+  assert hand A count 0
+  run_to turn 2 draw
+  assert hand A contains "Island"
+  assert hand B contains "Swamp"
+  assert stack count 0
+}
+
+# Angelic Arbiter
+
+scenario "Angelic Arbiter: an opponent who cast a spell can't attack" {
+  battlefield A: "Angelic Arbiter"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Angelic Arbiter: an opponent who attacked can't cast spells" {
+  battlefield A: "Angelic Arbiter"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 postcombat_main B: check cannot_cast "Shock"
+  run_to turn 2 end
+  assert life A 17
+}
+
+scenario "Angelic Arbiter: its controller does both" {
+  battlefield A: "Angelic Arbiter", "Mountain"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: attack "Angelic Arbiter"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+# Price of Betrayal
+
+scenario "Price of Betrayal: up to five counters from a creature" {
+  battlefield A: "Swamp"
+  battlefield B: "Grizzly Bears" with 6 +1/+1
+  hand A: "Price of Betrayal"
+  turn 1 A: cast "Price of Betrayal" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Price of Betrayal: from an opponent, of kinds the caster chooses, stopping early" {
+  battlefield A: "Swamp"
+  hand A: "Price of Betrayal"
+  energy B: 3
+  poison B: 1
+  turn 1 A: cast "Price of Betrayal" targeting player B
+  # The kinds in order: poison, energy.
+  answer A: "2"
+  answer A: "2"
+  answer A: done
+  run_to turn 1 postcombat_main
+  assert energy B 1
+  assert poison B 1
+}
+
+scenario "Price of Betrayal: not its caster, nor a land" {
+  battlefield A: "Swamp"
+  hand A: "Price of Betrayal"
+  illegal turn 1 A: cast "Price of Betrayal" targeting player A
+  illegal turn 1 A: cast "Price of Betrayal" targeting "Swamp"
+  run_to turn 1 postcombat_main
+}
+
+# Plague of Vermin
+
+scenario "Plague of Vermin: rounds of payment until no one pays" {
+  battlefield A: 7 "Swamp"
+  hand A: "Plague of Vermin"
+  turn 1 A: cast "Plague of Vermin"
+  answer A: x 2
+  answer B: x 3
+  answer A: x 1
+  answer B: x 0
+  answer A: x 0
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 17
+  assert battlefield A contains 3 "Rat"
+  assert battlefield B contains 3 "Rat"
+}
+
+# Long List of the Ents
+
+scenario "Long List of the Ents: a creature spell of the noted type gets a counter, once" {
+  battlefield A: 7 "Forest"
+  hand A: "Long List of the Ents", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: cast "Long List of the Ents"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert counters oldest "Grizzly Bears" +1/+1 1
+  assert counters newest "Grizzly Bears" +1/+1 0
+}
+
+scenario "Long List of the Ents: another type each chapter" {
+  battlefield A: 7 "Forest"
+  hand A: "Long List of the Ents", "Grizzly Bears"
+  turn 1 A: cast "Long List of the Ents"
+  turn 1 A: choose Bear
+  illegal turn 3 A: choose Bear
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# Aragorn, Company Leader
+
+scenario "Aragorn: the ring tempts, another bearer, and his counter is shared" {
+  battlefield A: "Aragorn, Company Leader", "Hill Giant", 3 "Swamp"
+  hand A: "Birthday Escape", "Claim the Precious"
+  battlefield A: "Island"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: choose "Hill Giant"
+  # The second of the four, vigilance.
+  turn 1 A: choose "mode 2"
+  turn 1 A: trigger "Aragorn, Company Leader" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert ring_bearer A "Hill Giant"
+  assert has "Aragorn, Company Leader" vigilance
+  assert has "Hill Giant" vigilance
+}
+
+scenario "Aragorn: chosen himself, no counter" {
+  battlefield A: "Aragorn, Company Leader", "Hill Giant", "Island"
+  hand A: "Birthday Escape"
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: choose "Aragorn, Company Leader"
+  run_to turn 1 postcombat_main
+  assert ring_bearer A "Aragorn, Company Leader"
+  assert has not "Aragorn, Company Leader" first_strike
+}
+
+scenario "Aragorn: one of each kind, however many were put on him" {
+  battlefield A: "Aragorn, Company Leader", "Hill Giant", 4 "Forest"
+  hand A: "Hunger of the Howlpack"
+  graveyard A: 3 "Grizzly Bears"
+  turn 1 A: cast "Hunger of the Howlpack" targeting "Aragorn, Company Leader"
+  turn 1 A: trigger "Aragorn, Company Leader" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+}
+
+# Altaïr Ibn-La'Ahad
+
+scenario "Altaïr: a remembered Assassin attacks as a token until end of combat" {
+  battlefield A: "Altaïr Ibn-La'Ahad"
+  graveyard A: "Royal Assassin", "Grizzly Bears"
+  turn 1 A: attack "Altaïr Ibn-La'Ahad"
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Royal Assassin"
+  assert tapped "Royal Assassin"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Royal Assassin"
+  assert counters "Royal Assassin" memory 1
+  assert battlefield A lacks "Royal Assassin"
+  # 3 from Altaïr, 1 from the token.
+  assert life B 16
+}
+
+scenario "Altaïr: without a target, the cards remembered before still attack" {
+  battlefield A: "Altaïr Ibn-La'Ahad"
+  graveyard A: "Royal Assassin"
+  turn 1 A: attack "Altaïr Ibn-La'Ahad"
+  turn 3 A: attack "Altaïr Ibn-La'Ahad"
+  run_to turn 3 postcombat_main
+  assert life B 12
+  assert battlefield A lacks "Royal Assassin"
+}
+
+# Selective Snare
+
+scenario "Selective Snare: X creatures of one type" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears", "Runeclaw Bear", "Hill Giant"
+  hand A: "Selective Snare"
+  turn 1 A: cast "Selective Snare" x 2 targeting "Grizzly Bears", "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Runeclaw Bear"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Selective Snare: no type is shared by all three" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears", "Runeclaw Bear", "Hill Giant"
+  hand A: "Selective Snare"
+  illegal turn 1 A: cast "Selective Snare" x 3 targeting "Grizzly Bears", "Runeclaw Bear", "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Selective Snare: one type of a creature with two is enough" {
+  battlefield A: 3 "Island"
+  battlefield B: "Elite Vanguard", "Raging Goblin", "Goblin Piker"
+  hand A: "Selective Snare"
+  turn 1 A: choose Warrior
+  turn 1 A: cast "Selective Snare" x 1 targeting "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Goblin Piker"
+  assert battlefield B contains "Raging Goblin"
+}
+
+# Planewide Celebration
+
+scenario "Planewide Celebration: one mode four times" {
+  battlefield A: 7 "Forest"
+  hand A: "Planewide Celebration"
+  turn 1 A: cast "Planewide Celebration" mode 35
+  run_to turn 1 postcombat_main
+  assert life A 36
+}
+
+scenario "Planewide Celebration: four multicolored Citizens" {
+  battlefield A: 7 "Forest"
+  hand A: "Planewide Celebration"
+  turn 1 A: cast "Planewide Celebration" mode 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Citizen"
+  assert pt all "Citizen" 2 2
+}
+
+scenario "Planewide Celebration: one of each, in the printed order" {
+  battlefield A: 7 "Forest", "Hill Giant" with 1 +1/+1
+  graveyard A: "Serra Angel", "Shock"
+  hand A: "Planewide Celebration"
+  # Sets in dictionary order: 1111 1112 1113 1114 1122 1123 1124 1133 1134
+  # 1144 1222 1223 1224 1233 1234 is the fifteenth.
+  turn 1 A: cast "Planewide Celebration" mode 15 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Citizen"
+  assert hand A contains "Serra Angel"
+  assert counters "Hill Giant" +1/+1 2
+  assert life A 24
+}
+
+scenario "Planewide Celebration: its only target gone, none of it happens" {
+  battlefield A: 7 "Forest"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Serra Angel"
+  hand A: "Planewide Celebration"
+  turn 1 A: cast "Planewide Celebration" mode 15 targeting "Serra Angel"
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Citizen"
+  assert life A 20
+}

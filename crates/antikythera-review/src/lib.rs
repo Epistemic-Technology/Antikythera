@@ -760,6 +760,7 @@ mod tests {
             seed: 3,
             logging: false,
             sideboards: Vec::new(),
+            starting_player: None,
         };
         let mut agents: [Box<dyn antikythera_agents::Agent>; 2] = [
             antikythera_agents::by_name("random", 1).unwrap(),

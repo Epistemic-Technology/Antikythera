@@ -71,6 +71,10 @@ impl GameState {
         if !self.any_trigger_sources(event) {
             return;
         }
+        let kind_bit = match event {
+            Event::CountersAdded { kind, .. } => self.counter_kind_bit(*kind),
+            _ => 0,
+        };
         let watchers = self.watchers(event);
         let event_amount = match event {
             Event::Damage { amount, .. } => *amount,
@@ -241,6 +245,7 @@ impl GameState {
                 };
                 // "the total power of those creatures": each joins with its
                 // power as it last existed (CR 603.10a).
+                let mut kind_set = false;
                 let unit = match (&t.trigger, event) {
                     (
                         TriggerSpec::LeavesBatch { power: true, .. },
@@ -248,6 +253,23 @@ impl GameState {
                     ) => self.lki.get(old).map_or(0, |l| {
                         u32::try_from(l.characteristics.power.max(0)).unwrap_or(0)
                     }),
+                    // "put one of each of those kinds of counters" (Aragorn,
+                    // Company Leader): the batch is a set of kinds.
+                    (TriggerSpec::Batch(inner), Event::CountersAdded { .. })
+                        if matches!(**inner, TriggerSpec::YouPutCounters { .. })
+                            && t.effects.iter().any(|e| {
+                                matches!(
+                                    e,
+                                    crate::card::Effect::Procedure {
+                                        what: crate::card::Procedure::ThoseCounterKindsOn,
+                                        ..
+                                    }
+                                )
+                            }) =>
+                    {
+                        kind_set = true;
+                        kind_bit
+                    }
                     _ => 1,
                 };
                 // "one or more creatures you control deal combat damage to
@@ -292,6 +314,14 @@ impl GameState {
                 // that many ...": the attackers.
                 let amount = self
                     .attack_batch_amount(&t.trigger, trigger_player, w)
+                    // "soulshift X, where X is the number of Spirits you
+                    // control".
+                    .or_else(|| {
+                        matches!(t.trigger, TriggerSpec::Dies(TriggerObj::This))
+                            .then(|| self.as_it_left_bound(&t.targets))
+                            .flatten()
+                            .map(|b| self.count_as_it_left(b, w))
+                    })
                     .unwrap_or(event_amount);
                 // "you may return one of them to its owner's hand" (Kaito,
                 // Dancing Shadow): the creatures that dealt the damage.
@@ -349,7 +379,7 @@ impl GameState {
                 // "put them onto the battlefield tapped": the ability keeps
                 // the batch's objects (CR 603.2c).
                 let keep = batch && self.pool.ability_keeps_batch(ability);
-                if batch && self.join_batch(&mut fired, ability, w.source, unit) {
+                if batch && self.join_batch(&mut fired, ability, w.source, unit, kind_set) {
                     if keep && let Some(o) = trigger_obj {
                         let of = (ability, w.source, None, None);
                         self.keep_batch_obj(&fired, &mut kept, of, o);
@@ -919,7 +949,7 @@ impl GameState {
             // once for the cards discarded together, which it keeps.
             if caused && let Some(card) = trigger_obj {
                 let of = (about.ability, about.source, None, None);
-                if self.join_batch(fired, about.ability, about.source, 1) {
+                if self.join_batch(fired, about.ability, about.source, 1, false) {
                     self.keep_batch_obj(fired, kept, of, card);
                     continue;
                 }
@@ -1318,6 +1348,23 @@ impl GameState {
         }
     }
 
+    /// The bit of `kind` in a trigger's set of counter kinds
+    /// (`GameState::counter_kinds`): none past the first thirty-two kinds.
+    fn counter_kind_bit(&mut self, kind: crate::card::CounterKind) -> u32 {
+        let i = self
+            .counter_kinds
+            .iter()
+            .position(|k| *k == kind)
+            .unwrap_or_else(|| {
+                self.counter_kinds.push(kind);
+                self.counter_kinds.len() - 1
+            });
+        u32::try_from(i)
+            .ok()
+            .and_then(|i| 1u32.checked_shl(i))
+            .unwrap_or(0)
+    }
+
     /// Counts one more object into a waiting "one or more" trigger of
     /// this ability and source, if there is one (CR 603.2c: it triggers
     /// once for the objects entering together); every instance of it, when
@@ -1329,6 +1376,7 @@ impl GameState {
         ability: AbilityId,
         source: ObjId,
         unit: u32,
+        kind_set: bool,
     ) -> bool {
         let mut joined = false;
         let from = self.batch_from;
@@ -1341,7 +1389,11 @@ impl GameState {
             )
             .filter(|p| p.ability.ability == ability && p.ability.source == source)
         {
-            p.ability.trigger_amount += unit;
+            if kind_set {
+                p.ability.trigger_amount |= unit;
+            } else {
+                p.ability.trigger_amount += unit;
+            }
             joined = true;
         }
         joined
@@ -1959,6 +2011,61 @@ impl GameState {
             });
         }
         out
+    }
+
+    /// The bound in `targets` counted as the source leaves the battlefield
+    /// (`StatBound::as_it_left`), if one has it.
+    fn as_it_left_bound(
+        &self,
+        targets: &[crate::card::TargetSpec],
+    ) -> Option<crate::card::StatBound> {
+        use crate::card::TargetSpec;
+        targets.iter().find_map(|t| match self.pool.base_spec(*t) {
+            TargetSpec::GraveyardCard { filter, .. } => self
+                .pool
+                .filter(filter)
+                .status
+                .bound
+                .filter(|b| b.as_it_left),
+            _ => None,
+        })
+    }
+
+    /// The count of `b` in a dies trigger of `w`, with the battlefield as it
+    /// was before `w`'s source, and what died with it, left (CR 603.10a;
+    /// Kodama of the Center Tree's ruling: "X is always at least 1").
+    fn count_as_it_left(&self, b: crate::card::StatBound, w: &Watcher) -> u32 {
+        let crate::card::Num::Count(ix) = b.n else {
+            return self.eval_num_of(b.n, w.source, w.controller);
+        };
+        let Some(crate::card::CountExpr::Permanents(filter)) = self
+            .bound_def(b, w.source)
+            .and_then(|d| self.pool.get(d).counts.get(usize::from(ix)))
+        else {
+            return self.eval_num_of(b.n, w.source, w.controller);
+        };
+        let is = |id, controller, c: &Characteristics| {
+            filter.matches(id, controller, c, Some(w.source), Some(w.controller))
+        };
+        let n = if let Some(lb) = &self.lookback {
+            lb.iter()
+                .filter(|l| is(l.id, l.controller, &l.characteristics))
+                .count()
+        } else {
+            // It left alone: the others are as they were.
+            let others = self
+                .battlefield
+                .iter()
+                .filter(|id| {
+                    **id != w.source
+                        && self
+                            .characteristics(**id)
+                            .is_some_and(|c| is(**id, self.objects[**id].controller, &c))
+                })
+                .count();
+            others + usize::from(is(w.source, w.controller, &w.chars))
+        };
+        u32::try_from(n).unwrap_or(u32::MAX)
     }
 
     /// Whether an emblem has a triggered ability (CR 114.4: "Whenever an
@@ -3059,6 +3166,13 @@ impl GameState {
                 }
                 let o = self.objects.get(*land)?;
                 let c = self.characteristics(*land)?;
+                let named;
+                let filter = if filter.same.is_some() {
+                    named = self.with_same_of(filter, Some(w.source));
+                    &named
+                } else {
+                    filter
+                };
                 filter
                     .matches(*land, o.controller, &c, Some(w.source), Some(w.controller))
                     .then_some((Some(*land), Some(*player)))
@@ -5402,7 +5516,7 @@ impl GameState {
             attached_to: None,
             ability: Some(t.ability),
             revealed: 0,
-            sized: 0,
+            sized: crate::state::TokenSize::PRINTED,
         });
         self.stack.push(obj);
         if !self.objects.contains_key(t.ability.source) && self.trigger_finds_source(&t) {

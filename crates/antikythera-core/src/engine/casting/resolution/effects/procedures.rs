@@ -10,6 +10,7 @@ mod one_offs;
 mod payments;
 mod permanents;
 mod phrases;
+mod piles;
 mod seats;
 
 use crate::card::{
@@ -291,6 +292,27 @@ impl GameState {
             | P::TwoCountersOnTheirs
             | P::CounterOnEachOfTheirs
             | P::ExileTopPlayFree => self.phrase_procedure(ctx, what, it, them),
+            // Digs and exiled piles (`piles.rs`).
+            P::ExilePermanentsPerMutation
+            | P::ExileUntilNonlandPermanent
+            | P::GuildFeud
+            | P::OwnerShufflesFindsName
+            | P::ExileTopsPlayOne
+            | P::ExileTopsCollected
+            | P::ExileCheapCreaturesUntil
+            | P::CastExiledCreatureFree
+            | P::HatchOneOfThree
+            | P::PrisonImprint
+            | P::MemoryTokens
+            | P::CountersOnKin
+            | P::SearchTheCity
+            | P::ExileOneOpposing
+            | P::UntapYoursTapTheirs
+            | P::PowerDamageByItsController
+            | P::EachPaysLifeInTurns
+            | P::NoteCreatureType
+            | P::ReturnBothUnderYou
+            | P::ThoseCounterKindsOn => self.piles_procedure(ctx, what, it, them),
             // Each player.
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),

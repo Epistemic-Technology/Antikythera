@@ -78,6 +78,7 @@ A `CardDef` carries flags computed when it's compiled, so common checks don't wa
 |---|---|
 | `antikythera-cards` | [Scryfall data](card-data.md), the Oracle gate, authoring tools, reports (`aky-cards`) |
 | `antikythera-scenario` | The scenario language and runner ([`SYNTAX.md`](../../crates/antikythera-scenario/SYNTAX.md)) |
+| `antikythera-match` | [Best-of-N matches](interfaces.md#matches) with sideboards |
 | `antikythera-agents` | Random, greedy and search agents |
 | `antikythera-sim` | Batches of games |
 | `antikythera-formats` | Deck lists and legality |

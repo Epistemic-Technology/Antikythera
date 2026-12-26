@@ -1,0 +1,9 @@
+card "Altaïr Ibn-La'Ahad" {
+  oracle_id 43dc4b0c-e437-4abc-a3fb-48bd3098de88
+  short_name "Altaïr"
+  cost {R}{W}{B}
+  type Legendary Creature — Human Assassin
+  pt 3/3
+  keywords first strike
+  triggered whenever this attacks: up to 1 target Assassin creature card from your graveyard procedure exile with memory counter then token copies; delayed those tokens: exile those tokens at end of combat
+}
