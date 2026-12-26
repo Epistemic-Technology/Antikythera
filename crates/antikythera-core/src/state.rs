@@ -2546,6 +2546,9 @@ pub struct GameState {
     /// attacking, and what the creature returned for the cost was
     /// attacking.
     pub ninjutsu: Vec<(ObjId, Target)>,
+    /// Spells being cast with a permanent sacrificed for their offering
+    /// (CR 702.48a), which `additional_of` then asks for.
+    pub offered: Vec<ObjId>,
     /// Spells being cast for their harmonize cost (CR 702.180a), the
     /// creature chosen to tap, and its power then: the generic mana the
     /// cost is reduced by.
@@ -7249,6 +7252,7 @@ impl GameState {
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastEscaped(_)
+                | Choice::CastOffered { .. }
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)

@@ -797,6 +797,7 @@ impl GameState {
             granters: Vec::new(),
             ninjutsu: Vec::new(),
             harmonized: Vec::new(),
+            offered: Vec::new(),
             conspire_taps: Vec::new(),
             exerted: Vec::new(),
             stays_tapped: Vec::new(),
@@ -2151,9 +2152,9 @@ impl GameState {
                             && (add.sacrifice_any == 0 || self.x_of(spell) > 0)
                         {
                             // CR 702.48b: offering's sacrifice likewise.
-                            let emerge = ((self.pool.get(self.objects[spell].def).emerge
-                                || self.pool.get(self.objects[spell].card).offering)
-                                && self.objects[spell].alt == crate::state::AltCast::AltCost)
+                            let emerge = self.offered.contains(&spell)
+                                || (self.pool.get(self.objects[spell].def).emerge
+                                    && self.objects[spell].alt == crate::state::AltCast::AltCost)
                                 || (self.objects[spell].alt == crate::state::AltCast::Granted
                                     && self.granted_emerge(spell));
                             // Beam me up's creature likewise.
@@ -3692,6 +3693,7 @@ impl GameState {
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastEscaped(_)
+                | Choice::CastOffered { .. }
                 | Choice::CastWarp(_)
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
@@ -5688,6 +5690,7 @@ impl GameState {
             self.bargains.retain(|(id, _)| *id != spell);
             self.casualties.retain(|(id, _)| *id != spell);
             self.harmonized.retain(|(id, ..)| *id != spell);
+            self.offered.retain(|id| *id != spell);
             self.conspire_taps.retain(|(id, _)| *id != spell);
             self.hand_exile_picks.retain(|(id, _)| *id != spell);
             self.phyrexian_life.retain(|(id, _)| *id != spell);

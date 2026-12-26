@@ -85,6 +85,8 @@ pub(in crate::engine) enum Weighed {
     Splice(crate::card::CardRef),
     /// One more target, for strive.
     Target,
+    /// A permanent sacrificed for its offering (CR 702.48a).
+    Offering,
 }
 
 impl GameState {
@@ -1063,11 +1065,17 @@ impl GameState {
         Some(all)
     }
 
-    /// The creatures an emerge (or offering) cost of `b`'s way sacrifices
-    /// from: the card's own (`AltCast::AltCost`), or a granted emerge's
-    /// (Herigast, Erupting Nullkite: `AltCast::Granted`).
+    /// The permanents an emerge cost of `b`'s way, or its offering,
+    /// sacrifices from: the card's own (`AltCast::AltCost`), or a granted
+    /// emerge's (Herigast, Erupting Nullkite: `AltCast::Granted`).
     fn emerge_filter(&self, b: &CostBasis, def: &CardDef) -> Option<crate::card::ObjFilter> {
-        if b.alt == AltCast::AltCost && (def.emerge || def.offering) {
+        if b.weighed == Weighed::Offering {
+            return match &def.offering.as_deref()?.sacrifice {
+                Some(SacCost::Filter(f)) => Some(f.clone()),
+                _ => None,
+            };
+        }
+        if b.alt == AltCast::AltCost && def.emerge {
             let alt = self.card_def(b).alt_cost.as_deref()?;
             let Some(SacCost::Filter(f)) = &alt.cost.sacrifice else {
                 return None;
@@ -1141,17 +1149,13 @@ impl GameState {
             && let Some(printed) = &def.printed
         {
             let pays = |req: &ManaRequirement, c: &Cost| {
-                !self
-                    .emerge_options(
-                        p,
-                        &f,
-                        id,
-                        req,
-                        srcs,
-                        Spend::Spell(printed, id, crate::card::SpendWays::default()),
-                    )
-                    .is_empty()
-                    && self.additional_payable(p, c, id)
+                let spend = Spend::Spell(printed, id, crate::card::SpendWays::default());
+                let picks = if b.weighed == Weighed::Offering {
+                    self.offering_options_for(p, &f, id, req, srcs, spend)
+                } else {
+                    self.emerge_options(p, &f, id, req, srcs, spend)
+                };
+                !picks.is_empty() && self.additional_payable(p, c, id)
             };
             return pays(&req, &def.additional)
                 || def.additional_or.as_deref().is_some_and(|c| {

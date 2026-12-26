@@ -1480,9 +1480,6 @@ impl Compiler<'_> {
                     b = b.emerge_from(c.clone(), from);
                 }
                 Ability::Mechanic(Mechanic::Offering(f)) => {
-                    if card.alt_cost.is_some() {
-                        return self.err("offering and an alternative cost of the card's own");
-                    }
                     b = b.offering(self.filter(f).who(Who::You));
                 }
                 Ability::Mechanic(Mechanic::Blitz(c)) => {

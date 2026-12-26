@@ -29,6 +29,8 @@ pub(super) struct CastWay {
     pub adventure: bool,
     /// The creature chosen to be tapped for harmonize (CR 702.180b).
     pub tap: Option<ObjId>,
+    /// Cast with a permanent sacrificed for its offering (CR 702.48a).
+    pub offered: bool,
 }
 
 impl CastWay {
@@ -41,6 +43,7 @@ impl CastWay {
             flashback: false,
             adventure: false,
             tap: None,
+            offered: false,
         }
     }
 
@@ -83,6 +86,11 @@ impl GameState {
             // CR 702.138a: for its mana cost and other cards exiled.
             Choice::CastEscaped(card) => CastWay::new(card, Self::given_escape(def_of(card))),
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
+            // CR 702.48a: the offering is an additional cost.
+            Choice::CastOffered { card, how } => CastWay {
+                offered: true,
+                ..CastWay::new(card, how)
+            },
             Choice::CastFreePrototyped(card) => {
                 CastWay::new(card, AltCast::Free).face(def_of(card).prototype_face)
             }
@@ -602,6 +610,7 @@ impl GameState {
             | Choice::CastWebSlinging(_)
             | Choice::CastOverload(_)
             | Choice::CastFaceDown(_)
+            | Choice::CastOffered { .. }
             | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
             Choice::CastAlt(_)
                 if way.alt == AltCast::Granted
@@ -657,6 +666,10 @@ impl GameState {
             // mana costs." (CR 118.9); a once-each-turn permission is used.
             Choice::CastFree(card)
             | Choice::CastFreePrototyped(card)
+            | Choice::CastOffered {
+                card,
+                how: AltCast::Free,
+            }
             | Choice::CastFaceFree { card, .. } => {
                 if let Some(super::casting::FreeUse::Once(src, a)) =
                     self.free_cast_permission(player, card, way.face)
@@ -854,6 +867,12 @@ impl GameState {
         let spell = self.move_object(card, Zone::Stack, true);
         if let Some((c, power)) = tapped {
             self.harmonized.push((spell, c, power));
+        }
+        if way.offered {
+            let objects = &self.objects;
+            self.offered
+                .retain(|s| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
+            self.offered.push(spell);
         }
         // CR 401.5: the new top card stays hidden until the spell is cast.
         if from == Zone::Library {

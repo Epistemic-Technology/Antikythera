@@ -10266,6 +10266,13 @@ impl GameState {
         if self.objects[spell].alt == AltCast::Bestow && def.bestow_evidence > 0 {
             self.collect_evidence(caster, u32::from(def.bestow_evidence), spell);
         }
+        // CR 702.48a: the permanent chosen for its offering.
+        if let Some(c) = &def.offering
+            && self.offered.contains(&spell)
+        {
+            let pick = sacrifice.take();
+            self.pay_other_costs(caster, c, spell, pick, None);
+        }
         // CR 702.33a: a kicker cost other than mana, its permanent chosen
         // after targets (`additional_of`).
         if let (Some(k), true) = (&def.kicker_cost, self.objects[spell].cast.kicked()) {

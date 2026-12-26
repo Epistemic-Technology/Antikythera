@@ -329,6 +329,15 @@ pub enum Choice {
         #[serde(default)]
         given: bool,
     },
+    /// Cast a card with offering, sacrificing a permanent of its quality
+    /// (chosen with the costs) as an additional cost (CR 702.48a), `how`:
+    /// for its mana cost (`AltCast::None`), without paying it
+    /// (`AltCast::Free`), or for an alternative cost a permanent gives it
+    /// (`AltCast::Granted`; CR 118.9d).
+    CastOffered {
+        card: ObjId,
+        how: crate::state::AltCast,
+    },
     /// Cast a card for the alternative cost its text offers (CR 118.9):
     /// "You may sacrifice a Mountain rather than pay this spell's mana
     /// cost."
@@ -402,6 +411,7 @@ impl Choice {
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
             | Choice::CastEscaped(id)
+            | Choice::CastOffered { card: id, .. }
             | Choice::CastFree(id)
             | Choice::CastFreePrototyped(id)
             | Choice::CastSneak(id)
@@ -572,6 +582,14 @@ impl Choice {
                     None => format!("cast {of} for {cost}"),
                     Some(c) => format!("cast {of} for {cost}, tapping {}", name(c)),
                 }
+            }
+            Choice::CastOffered { card, how } => {
+                let how = match how {
+                    crate::state::AltCast::Free => " without paying its mana cost",
+                    crate::state::AltCast::Granted => " for an alternative cost",
+                    _ => "",
+                };
+                format!("cast {} with its offering{how}", name(card))
             }
             Choice::CastAlt(id) => format!("cast {} for its alternative cost", name(id)),
             Choice::CastBestow(id) => format!("cast {} for its bestow cost", name(id)),

@@ -1813,6 +1813,7 @@ impl CardPool {
         });
         let other_casts = def.evoke.is_some()
             || def.alt_cost.is_some()
+            || def.offering.is_some()
             || def.dash.is_some()
             || def.warp.is_some()
             || def.sneak.is_some()

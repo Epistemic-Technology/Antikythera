@@ -18034,13 +18034,13 @@ pub struct CardDef {
     /// creature's mana value.
     #[serde(default)]
     pub emerge: bool,
-    /// Offering (CR 702.48a): the card's alternative cost (`alt_cost`) is
-    /// its mana cost with a permanent of the quality sacrificed, reduced
-    /// by that permanent's mana cost (colored mana included, CR 702.48c),
-    /// and the spell may then be cast any time its caster could cast an
-    /// instant.
+    /// Offering (CR 702.48a): the sacrifice its caster may add to its
+    /// costs, whichever way it is cast (`Choice::CastOffered`): the total
+    /// cost is reduced by that permanent's mana cost (colored mana
+    /// included, CR 702.48c), and the spell may then be cast any time its
+    /// caster could cast an instant.
     #[serde(default)]
-    pub offering: bool,
+    pub offering: Option<Box<Cost>>,
     /// Awaken N (CR 702.113): an alternative cost; cast for it, the spell
     /// also puts N +1/+1 counters on target land you control, which
     /// becomes a 0/0 Elemental creature with haste (`awaken_face`).
@@ -21236,7 +21236,7 @@ impl Builder {
             cleave_face: None,
             prowl: false,
             emerge: false,
-            offering: false,
+            offering: None,
             miracle: None,
             awaken: None,
             awaken_face: None,
@@ -21714,23 +21714,13 @@ impl Builder {
     /// [quality] permanent. If you chose to pay the additional cost, this
     /// spell's total cost is reduced by the sacrificed permanent's mana
     /// cost, and you may cast this spell any time you could cast an
-    /// instant." Modeled as an alternative cost of the card's own mana
-    /// cost with the sacrifice (the card has no other alternative cost).
+    /// instant."
     #[must_use]
     pub fn offering(mut self, quality: ObjFilter) -> Self {
-        self.0.alt_cost = Some(Box::new(AltCost {
-            cost: Cost {
-                mana: self.0.mana_cost.clone(),
-                sacrifice: Some(SacCost::Filter(quality)),
-                ..Cost::default()
-            },
-            count: 1,
-            condition: None,
-            others_gain: 0,
-            evoke: false,
-            flash: false,
+        self.0.offering = Some(Box::new(Cost {
+            sacrifice: Some(SacCost::Filter(quality)),
+            ..Cost::default()
         }));
-        self.0.offering = true;
         self
     }
 

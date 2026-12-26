@@ -1935,21 +1935,17 @@ impl GameState {
         let sources = self.spell_sources(spell);
         let req = self.spell_requirements(spell, self.x_of(spell));
         let printed = self.printed(self.objects[spell].def);
-        self.emerge_options(
-            p,
-            f,
-            spell,
-            &req,
-            &sources,
-            Spend::Spell(&printed, spell, crate::card::SpendWays::default()),
-        )
+        let spend = Spend::Spell(&printed, spell, crate::card::SpendWays::default());
+        if self.offered.contains(&spell) {
+            self.offering_options_for(p, f, spell, &req, &sources, spend)
+        } else {
+            self.emerge_options(p, f, spell, &req, &sources, spend)
+        }
     }
 
     /// The creatures an emerge cost `req` (before its reduction) could be
     /// paid with by sacrificing (CR 702.119a): each lowers the generic
-    /// part by its mana value. It may tap for mana first: mana abilities
-    /// are activated before costs are paid (CR 601.2g-h). One whose mana
-    /// ability sacrifices it pays one or the other, as `finish_cast` has it.
+    /// part by its mana value.
     pub(super) fn emerge_options(
         &self,
         p: PlayerId,
@@ -1959,26 +1955,61 @@ impl GameState {
         sources: &[(ObjId, Mana)],
         spend: Spend,
     ) -> Vec<ObjId> {
-        let spend = spend.paying(req);
-        self.sacrifice_candidates(p, f, spell, Some(PaidFor::CastOrActivate))
-            .into_iter()
-            .filter(|c| {
-                if self.characteristics(*c).is_none() {
-                    return false;
-                }
-                let mut r = *req;
-                self.reduce_for_sacrifice(spell, &mut r, *c);
-                if !self.makes_mana_once(*c) {
-                    return self.payable_for(p, sources, &r, spend);
-                }
-                let mut left = self
-                    .with_restricted(p, sources, spend)
-                    .unwrap_or_else(|| sources.iter().copied().collect());
-                left.retain(|(s, _)| !source_is(*s, *c));
-                let ps = self.player(p);
-                self.payable(p, &left, &ps.mana_pool, &r, ps.life, Some(*c))
-            })
-            .collect()
+        let mut cands = self.sacrifice_candidates(p, f, spell, Some(PaidFor::CastOrActivate));
+        cands.retain(|c| {
+            let mut less = *req;
+            self.characteristics(*c).is_some() && {
+                self.reduce_for_emerge(&mut less, *c);
+                self.payable_sacrificing(p, *c, &less, sources, spend.paying(req))
+            }
+        });
+        cands
+    }
+
+    /// The permanents matching `f` that `p` could sacrifice for the offering
+    /// of `spell`, whose total cost is `req` before that (CR 702.48a): each
+    /// lowers it by its mana cost.
+    pub(super) fn offering_options_for(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        spell: ObjId,
+        req: &ManaRequirement,
+        sources: &[(ObjId, Mana)],
+        spend: Spend,
+    ) -> Vec<ObjId> {
+        let mut cands = self.sacrifice_candidates(p, f, spell, Some(PaidFor::CastOrActivate));
+        cands.retain(|c| {
+            let mut less = *req;
+            self.characteristics(*c).is_some() && {
+                self.reduce_for_offering(&mut less, *c);
+                self.payable_sacrificing(p, *c, &less, sources, spend.paying(req))
+            }
+        });
+        cands
+    }
+
+    /// Whether `p` could pay `req` with `c` sacrificed beside it. It may tap
+    /// for mana first: mana abilities are activated before costs are paid
+    /// (CR 601.2g-h). One whose mana ability sacrifices it pays one or the
+    /// other, as `finish_cast` has it.
+    fn payable_sacrificing(
+        &self,
+        p: PlayerId,
+        c: ObjId,
+        req: &ManaRequirement,
+        sources: &[(ObjId, Mana)],
+        spend: Spend,
+    ) -> bool {
+        if !self.makes_mana_once(c) {
+            return self.payable_for(p, sources, req, spend);
+        }
+        let mut left = self
+            .with_restricted(p, sources, spend)
+            .unwrap_or_else(|| sources.iter().copied().collect());
+        left.retain(|(s, _)| !source_is(*s, c));
+        let ps = self.player(p);
+        self.payable(p, &left, &ps.mana_pool, req, ps.life, Some(c))
     }
 
     /// Permanents `p` could sacrifice for a "sacrifice a ..." cost of

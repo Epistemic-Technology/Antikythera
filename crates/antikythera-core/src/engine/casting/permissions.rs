@@ -6,6 +6,7 @@
 //! (`cast_way.rs`) records the permission a cast used. Permissions a
 //! permanent gives cards in a hand or graveyard are in `grants`.
 
+use super::ways::Weighed;
 use super::{CostBasis, EffectCtx, Sources, Spend, without};
 use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, Layout, SacCost};
 use crate::decision::Choice;
@@ -208,6 +209,7 @@ impl GameState {
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
             | Choice::CastEscaped(id)
+            | Choice::CastOffered { card: id, .. }
             | Choice::CastWarp(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
@@ -329,6 +331,7 @@ impl GameState {
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastEscaped(id)
+                | Choice::CastOffered { card: id, .. }
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -420,6 +423,7 @@ impl GameState {
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastEscaped(id)
+                | Choice::CastOffered { card: id, .. }
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -454,6 +458,7 @@ impl GameState {
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastEscaped(_)
+                | Choice::CastOffered { .. }
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastImpending(_)
@@ -579,6 +584,7 @@ impl GameState {
         if !from_hand
             && options.iter().any(|c| match c {
                 Choice::CastAlt(x) => *x == id && def.alt_cost.is_some(),
+                Choice::CastOffered { card: x, .. } => *x == id,
                 Choice::CastEvoke(x)
                 | Choice::CastDash(x)
                 | Choice::CastWebSlinging(x)
@@ -614,6 +620,9 @@ impl GameState {
             && self.alt_castable(p, def, id, sorcery_timing, sources, changers)
         {
             options.push(Choice::CastAlt(id));
+        }
+        if def.offering.is_some() {
+            self.offering_options(p, id, sources, changers, options);
         }
         // CR 702.109a: cast for the dash cost instead.
         if def.dash.is_some()
@@ -1395,6 +1404,52 @@ impl GameState {
         }
     }
 
+    /// CR 702.48a: the ways `p` may cast `id` now sacrificing a permanent
+    /// for its offering, any time they could cast an instant: for its mana
+    /// cost, free by a static permission, or for an alternative cost a
+    /// permanent gives it (CR 118.9d), each if some permanent of the quality
+    /// leaves the rest payable.
+    #[cold]
+    #[inline(never)]
+    fn offering_options(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        let def = self.pool.get(self.objects[id].def);
+        if !self.timing_ok(p, def, id, true) || self.graveyard_only_elsewhere(def, id) {
+            return;
+        }
+        for how in [AltCast::None, AltCast::Free, AltCast::Granted] {
+            let allowed = match how {
+                AltCast::Free => self.free_cast_permission(p, id, None).is_some(),
+                // Not beside a cost that takes a permanent of its own.
+                AltCast::Granted => {
+                    self.granted_alt(p, def, id, changers, false)
+                        .is_some_and(|(_, _, c, _)| {
+                            c.sacrifice.is_none()
+                                && c.energy <= self.player(p).energy
+                                && self.additional_payable(p, c, id)
+                        })
+                }
+                _ => true,
+            };
+            let basis = CostBasis {
+                weighed: Weighed::Offering,
+                ..self.offer_basis(p, id, def, how)
+            };
+            if allowed
+                && self.basis_payable(&basis, sources, changers)
+                && self.way_targets_available(&basis)
+            {
+                options.push(Choice::CastOffered { card: id, how });
+            }
+        }
+    }
+
     /// The other faces of `card` a static permission lets `p` cast without
     /// paying their mana costs, each judged alone: an Adventure or Omen, a
     /// split card's halves (from the hand fused too, CR 702.102a), a modal
@@ -2072,11 +2127,10 @@ impl GameState {
             .prototype_face
             .or(def.cleave_face)
             .map_or(def, |f| self.pool.get(f));
-        // CR 702.48a: cast with its offering, any time an instant could be.
         // Qasali Ambusher: "... and as though it had flash" (CR 702.8a).
         // CR 718.3a: only the prototyped spell's characteristics say
         // whether it can be cast (Yeva's flash for green creature spells).
-        if !self.timing_ok(p, face, id, sorcery_timing || def.offering || alt.flash)
+        if !self.timing_ok(p, face, id, sorcery_timing || alt.flash)
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
         {
@@ -2145,9 +2199,9 @@ impl GameState {
         }
         // CR 601.2h: a tax paid beside it leaves the permanents it gives up
         // to be given up (Hand of Emrakul's four Spawn).
-        // (An emerge or offering sacrifice changes the mana, and is judged
-        // with it above.)
-        if alt.cost.gives_up_chosen() && !def.emerge && !def.offering {
+        // (An emerge sacrifice changes the mana, and is judged with it
+        // above.)
+        if alt.cost.gives_up_chosen() && !def.emerge {
             let basis = self.offer_basis(p, id, face, AltCast::AltCost);
             let req = self.cost_of(&basis, changers);
             let own = self.basis_sources(&basis, sources);
