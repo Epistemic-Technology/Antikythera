@@ -1,0 +1,25 @@
+# Two activations of Idol of Endurance are two permissions (its ruling: each
+# resolution lets its controller cast one of the cards).
+
+scenario "Idol of Endurance untapped and used again: two spells" {
+  battlefield A: 8 "Plains", "Voltaic Key"
+  hand A: "Idol of Endurance"
+  graveyard A: "Squire", "Glory Seeker", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Idol of Endurance"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Voltaic Key" targeting "Idol of Endurance"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: activate "Idol of Endurance"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Squire" from exile
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Glory Seeker" from exile
+  turn 1 precombat_main A: wait
+  illegal turn 1 precombat_main A: cast "Grizzly Bears" from exile
+  run_to turn 1 end
+  assert battlefield A contains "Squire"
+  assert battlefield A contains "Glory Seeker"
+}
