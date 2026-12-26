@@ -40,6 +40,8 @@ Why it was built this way:
 - [Engine architecture](decisions/engine-architecture.md)
 - [Card language and coverage](decisions/card-language.md)
 - [The interface to players](decisions/player-interface.md)
+- [Loops](decisions/loops.md)
+- [Matches](decisions/matches.md)
 - [Performance](decisions/performance.md)
 - [Releases](decisions/release.md)
 

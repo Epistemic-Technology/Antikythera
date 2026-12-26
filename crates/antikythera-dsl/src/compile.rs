@@ -2052,6 +2052,15 @@ impl Compiler<'_> {
         if let Some(k) = &card.kicker2 {
             b = b.kicker2(k.clone());
         }
+        // "X target creatures of the creature type of your choice".
+        if card.abilities.iter().any(|a| {
+            matches!(a, Ability::Spell { targets, .. } if targets.iter().any(|t| {
+                matches!(t.base(), crate::ast::Target::Filter(f)
+                    if f.chosen == Some(crate::ast::OfChosen::CreatureTypeOfChoice))
+            }))
+        }) {
+            b = b.type_on_cast();
+        }
         if card.x_nonzero {
             b = b.x_nonzero();
         }
@@ -3309,6 +3318,7 @@ impl Compiler<'_> {
                     | SameRef::OtherPlayerSharesType
                     | SameRef::ExiledType(_)
                     | SameRef::ExiledColor(_)
+                    | SameRef::ExiledColorOrValue(_)
                     | SameRef::SacrificedType
                     | SameRef::ShareCardType
                     | SameRef::SharePermanentType
@@ -3445,6 +3455,10 @@ impl Compiler<'_> {
                     SameRef::ExiledColor(a) => Same {
                         of: SameOf::Exiled(a),
                         what: SameWhat::Color,
+                    },
+                    SameRef::ExiledColorOrValue(a) => Same {
+                        of: SameOf::Exiled(a),
+                        what: SameWhat::ColorOrManaValue,
                     },
                     SameRef::SacrificedType => Same {
                         of: SameOf::Sacrificed,
@@ -3971,8 +3985,8 @@ impl Compiler<'_> {
         ) {
             out.push(combined_mode(&[]));
         }
-        if out.len() > 32 {
-            return self.err("at most thirty-two sets of modes");
+        if out.len() > 64 {
+            return self.err("at most sixty-four sets of modes");
         }
         Ok(out)
     }
@@ -4004,8 +4018,8 @@ impl Compiler<'_> {
         }
         let mut sets = Vec::new();
         combos(singles.len(), 0, k, &mut Vec::new(), &mut sets);
-        if sets.len() > 32 {
-            return self.err("at most thirty-two sets of modes");
+        if sets.len() > 64 {
+            return self.err("at most sixty-four sets of modes");
         }
         Ok(sets
             .iter()
@@ -4050,8 +4064,8 @@ impl Compiler<'_> {
         if up_to {
             out.push(combined_mode(&[]));
         }
-        if out.len() > 32 {
-            return self.err("at most thirty-two sets of modes");
+        if out.len() > 64 {
+            return self.err("at most sixty-four sets of modes");
         }
         Ok(out)
     }
@@ -6402,6 +6416,7 @@ impl Compiler<'_> {
             | Recipient::SourceCard
             | Recipient::SourceIt
             | Recipient::SourceAnd(_) => CoreRecipient::Source,
+            Recipient::SourceCardInYourGraveyard => CoreRecipient::SourceInYourGraveyard,
             Recipient::TriggeringCard => CoreRecipient::TriggeringCard,
             Recipient::TriggeringController { .. } | Recipient::TheTriggeringController => {
                 CoreRecipient::TriggeringController
@@ -6817,6 +6832,26 @@ impl Compiler<'_> {
                     });
                     continue;
                 }
+                // "each planeswalker you control becomes a 4/4 red Dragon
+                // creature and gains flying" (Sarkhan the Masterless): the
+                // group is found once, for the whole sentence (CR 611.2c),
+                // whatever its members have become since.
+                let those;
+                let e = if let Effect::Grant { to, .. } | Effect::GrantAbility { to, .. } = e
+                    && matches!(to, Recipient::Group(_))
+                    && let Some(Effect::Animate { to: first, .. }) =
+                        i.checked_sub(1).and_then(|p| s.effects.get(p))
+                    && first == to
+                {
+                    let mut again = e.clone();
+                    if let Effect::Grant { to, .. } | Effect::GrantAbility { to, .. } = &mut again {
+                        *to = Recipient::Those(crate::ast::Those::Permanents);
+                    }
+                    those = again;
+                    &those
+                } else {
+                    e
+                };
                 self.effect(e, &mut out)?;
                 // "Enchanted permanent's controller sacrifices a nonland
                 // permanent of their choice, then that player loses 1
@@ -8085,8 +8120,11 @@ impl Compiler<'_> {
                     span: *span,
                 });
             }
-            Effect::ExileOnLeave { what, .. } => {
-                out.push(CoreEffect::ExileOnLeave { what: r(*what) });
+            Effect::ExileOnLeave { what, granted } => {
+                out.push(CoreEffect::ExileOnLeave {
+                    what: r(*what),
+                    granted: *granted,
+                });
             }
             Effect::TurnFaceUp { what } => out.push(CoreEffect::TurnFaceUp { what: r(*what) }),
             Effect::ColorOfChoiceHexproof { to } => {
@@ -11304,10 +11342,30 @@ impl Compiler<'_> {
             }
             Effect::CreatedAttack => out.push(CoreEffect::CreatedAttack),
             Effect::ReduceMaxHandSize(n) => out.push(CoreEffect::ReduceMaxHandSize { by: *n }),
-            Effect::CreatedPt { power, toughness } => out.push(CoreEffect::CreatedPt {
-                power: *power,
-                toughness: *toughness,
-            }),
+            // CR 111.3: the token is created with that size, so it is fixed
+            // before the `create` this follows.
+            Effect::CreatedPt { power, toughness } => {
+                // "If that creature dies this way, create ..." (Kalitas,
+                // Bloodchief of Ghet) holds the `create`.
+                let list = match out.last_mut() {
+                    Some(CoreEffect::IfThisWay { then, .. }) => then,
+                    _ => &mut *out,
+                };
+                let Some(at) = list
+                    .iter()
+                    .rposition(|e| !matches!(e, CoreEffect::CreatedAttack))
+                    .filter(|i| matches!(list[*i], CoreEffect::CreateToken { .. }))
+                else {
+                    return self.err("`created pt` follows a `create`");
+                };
+                list.insert(
+                    at,
+                    CoreEffect::TokenPt {
+                        power: *power,
+                        toughness: *toughness,
+                    },
+                );
+            }
             Effect::EmpowerJace { count } => {
                 let Some(token) = self.pool.lookup(JACE_TOKEN) else {
                     return self.err(format!("unknown token \"{JACE_TOKEN}\""));
@@ -13167,6 +13225,16 @@ impl Compiler<'_> {
                 what: self.trigger_obj(obj),
                 kind: *kind,
             })),
+            // "one or more counters on this creature": once however many
+            // kinds are put on it at once (CR 603.2c).
+            Trigger::YouPutCounters {
+                obj: obj @ TriggerObj::This,
+                kind: None,
+                ..
+            } => TriggerSpec::Batch(Box::new(TriggerSpec::YouPutCounters {
+                what: self.trigger_obj(obj),
+                kind: None,
+            })),
             Trigger::YouPutCounters { obj, kind, .. } => TriggerSpec::YouPutCounters {
                 what: self.trigger_obj(obj),
                 kind: *kind,
@@ -13345,6 +13413,31 @@ impl Compiler<'_> {
                 } else {
                     land
                 }
+            }
+            Trigger::PlaysNamesake => {
+                let namesake = |token| ObjFilter {
+                    same: Some(antikythera_core::card::Same {
+                        of: antikythera_core::card::SameOf::Exiled(true),
+                        what: antikythera_core::card::SameWhat::Name,
+                    }),
+                    status: antikythera_core::card::StatusQuals {
+                        token,
+                        ..Default::default()
+                    },
+                    ..ObjFilter::default()
+                };
+                TriggerSpec::Either(Box::new((
+                    TriggerSpec::PlaysLandFiltered {
+                        whose: Who::You,
+                        filter: namesake(None),
+                    },
+                    // A copy of a card is no card (as for `play_card`).
+                    TriggerSpec::CastsFiltered {
+                        whose: Who::You,
+                        filter: namesake(Some(false)),
+                        from: antikythera_core::card::SpellFrom::Anywhere,
+                    },
+                )))
             }
             Trigger::CastsNotOwned { whose } => TriggerSpec::CastsNotOwned { whose: *whose },
             Trigger::PlaysLandFiltered { whose, filter } => TriggerSpec::PlaysLandFiltered {
@@ -17203,6 +17296,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     this_turn: more.this_turn,
                     counter: more.counter,
                     not_owned: more.not_owned,
+                    by_you: more.by_you,
                 },
             },
             Ability::TopRevealed {
@@ -18043,7 +18137,8 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             effects: one(E::CumulativeUpkeepCost(Box::new(cost.clone()))),
         },
         // CR 702.46a: "return target Spirit card with mana value X or
-        // less", X counted as the target is chosen.
+        // less", X counted as the creature leaves the battlefield (CR
+        // 603.10a).
         Mechanic::SoulshiftX(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -18061,6 +18156,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                             strict: false,
                             its_controller: false,
                             granted: false,
+                            as_it_left: true,
                         }),
                         ..Default::default()
                     },

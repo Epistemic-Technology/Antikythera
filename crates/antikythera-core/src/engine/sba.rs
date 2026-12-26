@@ -332,7 +332,8 @@ impl GameState {
                     .filter(|id| {
                         let o = &self.objects[*id];
                         o.def != o.card
-                            && self.pool.get(o.card).bestow_face == Some(o.def)
+                            && self.pool.get(o.card).bestow_face
+                                == Some(self.pool.unchanged_text(o.def))
                             && o.attached_player().is_none()
                             && o.attached_to.is_none_or(|h| {
                                 self.objects
@@ -385,13 +386,19 @@ impl GameState {
                         .get(id, o)
                         .is_none_or(|c| c.has_subtype(Subtype::AURA))
                 });
+                // CR 303.4d: an Aura that's also a creature can't enchant
+                // anything.
+                let creature = enchant.is_some()
+                    && chars
+                        .get(id, o)
+                        .is_some_and(crate::state::Characteristics::is_creature);
                 // 704.5m: an Aura not legally attached goes to its owner's
                 // graveyard.
                 if let Some(spec) = enchant
                     // "Enchant creature you control" (Spirit Loop) is
                     // judged against the Aura's controller (CR 303.4c).
                     && !o.attached_to.is_some_and(|t| {
-                        self.is_legal_attachment_for(spec, t, o.controller)
+                        !creature && self.is_legal_attachment_for(spec, t, o.controller)
                             && self.other_aura_ok(spec, id, t)
                             && (def.aura_stays
                                 || !self.protected_attachment(id, t))
@@ -401,8 +408,9 @@ impl GameState {
                     // "Enchant opponent" (Psychic Possession): an opponent
                     // of the Aura's controller.
                     && !o.attached_player().is_some_and(|p| {
-                        (spec == TargetSpec::Player
-                            || (spec == TargetSpec::Opponent && p != o.controller))
+                        !creature
+                            && (spec == TargetSpec::Player
+                                || (spec == TargetSpec::Opponent && p != o.controller))
                             && self.player(p).lost.is_none()
                             // CR 702.16c: not enchanted by anything a
                             // player it has protection from controls, nor
@@ -414,7 +422,7 @@ impl GameState {
                     // CR 702.103f: a bestowed Aura not attached (or
                     // attached illegally) becomes unattached and is an
                     // enchantment creature again, staying put.
-                    if self.pool.get(o.card).bestow_face == Some(o.def) {
+                    if self.pool.get(o.card).bestow_face == Some(self.pool.unchanged_text(o.def)) {
                         unbestow.push(id);
                         continue;
                     }
