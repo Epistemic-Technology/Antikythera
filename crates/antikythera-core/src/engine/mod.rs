@@ -6983,11 +6983,10 @@ impl GameState {
                 self.end_temp_copies(Some(self.active_player));
             }
             // "During your turn" static abilities (CR 611.3a) change with
-            // it; nothing a state-based action looks at does. Whose turn
-            // it is is off the board; the effects that ended were on it.
+            // it, a toughness among them (CR 704.3). Whose turn it is is
+            // off the board; the effects that ended were on it.
             if effects_ended {
-                self.version += 1;
-                self.cversion += 1;
+                self.cbump();
             } else {
                 self.off_board_bump();
             }
@@ -7005,6 +7004,7 @@ impl GameState {
 
 #[cfg(test)]
 mod tests {
+                self.sba_touch();
     use super::*;
     use crate::card::test_pool;
     use crate::state::LossReason;

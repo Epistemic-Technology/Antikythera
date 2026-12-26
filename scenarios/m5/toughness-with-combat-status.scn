@@ -1,0 +1,44 @@
+# A toughness that depends on attacking, or on whose turn it is, changes with
+# no other event: state-based actions look again (CR 704.3, 704.5f-g).
+
+scenario "Gaea's Liege: the defending player has no Forest, so it dies attacking" {
+  # Ruling: "When being declared as an attacker, use the "not attacking" power and toughness. It only changes after declaration is complete."
+  battlefield A: "Gaea's Liege", 3 "Forest"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gaea's Liege"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gaea's Liege"
+  assert life B 20
+}
+
+scenario "Gaea's Liege: back to its smaller toughness after combat, its damage kills it" {
+  # CR 511.3, 704.5g
+  battlefield A: "Gaea's Liege", "Forest"
+  battlefield B: 4 "Forest", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gaea's Liege"
+  turn 1 B: block "Gaea's Liege" with "Hill Giant"
+  turn 1 combat_damage A: check damage "Gaea's Liege" 3
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Gaea's Liege"
+}
+
+scenario "Gaea's Liege: a Forest keeps it alive" {
+  battlefield A: "Gaea's Liege", 3 "Forest"
+  battlefield B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gaea's Liege"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gaea's Liege"
+  assert life B 19
+}
+
+scenario "Sporeback Wolf: its toughness is 0 once your turn is over" {
+  battlefield A: "Sporeback Wolf" with 2 -1/-1
+  start turn 1 A precombat_main
+  turn 1 end A: check battlefield A contains "Sporeback Wolf"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Sporeback Wolf"
+}

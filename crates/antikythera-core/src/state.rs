@@ -4178,7 +4178,9 @@ impl GameState {
     }
 
     /// Combat status changed: refresh characteristics only if a static
-    /// ability on the battlefield looks at attacking or blocking.
+    /// ability on the battlefield looks at attacking or blocking. A
+    /// toughness may be among them (Gaea's Liege), so state-based actions
+    /// look again (CR 704.3).
     pub fn combat_bump(&mut self) {
         self.version += 1;
         if self
@@ -4187,6 +4189,7 @@ impl GameState {
             .any(|id| self.pool.get(self.objects[*id].def).combat_static)
         {
             self.cversion += 1;
+            self.sba_dirty = true;
         }
     }
 
@@ -4206,7 +4209,9 @@ impl GameState {
     /// answer again, so the cache stays. The lists of mana sources, which
     /// read more than characteristics, are still worked out again.
     ///
-    /// Unlike `cbump` it leaves `sba_dirty` alone.
+    /// Unlike `cbump` it leaves `sba_dirty` alone: a caller whose change
+    /// can alter a toughness, a type or what an Aura may enchant pairs it
+    /// with `sba_touch`.
     pub fn off_board_bump(&mut self) {
         self.version += 1;
         let current = matches!(&*self.cache.0.borrow(),
