@@ -8266,9 +8266,8 @@ impl GameState {
         // can't exceed the other cards in hand.
         let add = self.additional_of(spell);
         let max_x = if add.discard_x {
-            let n = self
-                .discard_candidates(caster, add.discard_filter.as_ref(), spell)
-                .len();
+            // (Without the card jump-start or retrace discards, CR 601.2h.)
+            let n = self.discards_beside_rider(caster, spell, &add);
             max_x.min(u32::try_from(n).unwrap_or(MAX_X))
         } else {
             max_x

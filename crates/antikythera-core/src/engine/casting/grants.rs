@@ -863,6 +863,34 @@ impl GameState {
         all.len() >= (c.discard + own.discard) as usize
     }
 
+    /// How many cards `p` may discard for `own`, a cost of `spell`'s, and
+    /// still have one for the retrace or jump-start it is cast by
+    /// (`grave_cast_spells`): the most X can be for "discard X cards".
+    pub(in crate::engine) fn discards_beside_rider(
+        &self,
+        p: PlayerId,
+        spell: ObjId,
+        own: &Cost,
+    ) -> usize {
+        let mut all = self.discard_candidates(p, own.discard_filter.as_ref(), spell);
+        let most = all.len();
+        let rider = self
+            .grave_cast_spells
+            .iter()
+            .find(|(s, _)| *s == spell)
+            .map(|(_, r)| r.cost())
+            .filter(|c| c.discard > 0);
+        let Some(c) = rider else {
+            return most;
+        };
+        for o in self.discard_candidates(p, c.discard_filter.as_ref(), spell) {
+            if !all.contains(&o) {
+                all.push(o);
+            }
+        }
+        most.min(all.len().saturating_sub(c.discard as usize))
+    }
+
     /// Whether `p` could pay an additional cost of the card `id`'s own
     /// (either of two), cast as `def`, beside the card `r` discards (CR
     /// 118.9d, 601.2h).
