@@ -12739,12 +12739,18 @@ impl Compiler<'_> {
             // filter doesn't match it (a Frog that is a copy of Risen
             // Reef; "this creature or equipped creature"; "Syr Carah or an
             // instant or sorcery spell you control").
-            TriggerObj::ThisOr(f) if f.or.is_none() => {
+            // The last alternative: the filter may be several itself
+            // ("another nontoken historic permanent", Arbaaz Mir).
+            TriggerObj::ThisOr(f) => {
                 let mut g = self.filter(f);
-                g.or = Some(Box::new(ObjFilter::this()));
+                let mut last = &mut g.or;
+                while let Some(alt) = last {
+                    last = &mut alt.or;
+                }
+                *last = Some(Box::new(ObjFilter::this()));
                 CoreTriggerObj::Filter(g)
             }
-            TriggerObj::Filter(f) | TriggerObj::ThisOr(f) => CoreTriggerObj::Filter(self.filter(f)),
+            TriggerObj::Filter(f) => CoreTriggerObj::Filter(self.filter(f)),
         }
     }
 

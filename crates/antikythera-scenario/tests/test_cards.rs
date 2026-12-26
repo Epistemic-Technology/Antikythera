@@ -179,3 +179,61 @@ scenario "two static ones never stop, in combat" {
 "#,
     );
 }
+
+/// `this or outlaw`, `this or historic`: words that stand for several
+/// alternatives keep them all beside `this` (`trigger_obj`), as the permanent
+/// enters and, by its last known information, as it dies.
+#[test]
+fn this_or_a_word_of_several_alternatives() {
+    run_with(
+        r#"card "Test Hideout" {
+  cost {1}
+  type Enchantment
+  triggered whenever this or outlaw you control enters: you gain 1 life
+}
+card "Test Boss" {
+  cost {1}{B}
+  type Creature — Human
+  pt 2/2
+  triggered whenever this or nontoken outlaw you control dies: you gain 1 life
+}
+"#,
+        r#"
+scenario "this itself, and an outlaw of each type" {
+  battlefield A: 20 "Swamp", 6 "Mountain", 6 "Island"
+  hand A: "Test Hideout", "Royal Assassin", "Molting Harpy", "Spyglass Siren", "Zulaport Duelist", "Spiteful Hexmage"
+  turn 1 A: cast "Test Hideout"
+  turn 1 A: wait
+  turn 1 A: cast "Royal Assassin"
+  turn 1 A: wait
+  turn 1 A: cast "Molting Harpy"
+  turn 1 A: wait
+  turn 1 A: cast "Spyglass Siren"
+  turn 1 A: wait
+  turn 1 A: cast "Zulaport Duelist"
+  turn 1 A: wait
+  turn 1 A: cast "Spiteful Hexmage"
+  run_to turn 1 postcombat_main
+  assert life A 26
+}
+
+scenario "not a creature that is no outlaw" {
+  battlefield A: "Test Hideout", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "a Warlock, the last alternative, and this die" {
+  battlefield A: "Test Boss", "Spiteful Hexmage", "Grizzly Bears", 4 "Swamp"
+  hand A: "Damnation"
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Spiteful Hexmage"
+  assert life A 22
+}
+"#,
+    );
+}

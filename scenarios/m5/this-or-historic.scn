@@ -1,0 +1,49 @@
+# "Whenever Arbaaz Mir or another nontoken historic permanent you control
+# enters": legendary, artifact or Saga (CR 700.6).
+
+scenario "Arbaaz Mir: a legendary land entering triggers it" {
+  battlefield A: "Arbaaz Mir"
+  hand A: "Eiganjo Castle"
+  turn 1 A: play "Eiganjo Castle"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Arbaaz Mir: a legendary creature entering triggers it" {
+  battlefield A: "Arbaaz Mir", "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Arbaaz Mir: a Saga entering triggers it" {
+  battlefield A: "Arbaaz Mir", 3 "Island"
+  hand A: "Ballad of the Black Flag"
+  turn 1 A: cast "Ballad of the Black Flag"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Arbaaz Mir: an artifact entering triggers it, and so does he" {
+  battlefield A: "Plains", "Mountain"
+  hand A: "Arbaaz Mir", "Ornithopter"
+  turn 1 A: cast "Arbaaz Mir"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Arbaaz Mir: a creature that isn't historic doesn't trigger it" {
+  battlefield A: "Arbaaz Mir", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 20
+}
