@@ -774,6 +774,19 @@ impl GameState {
         if !self.block_bans.is_empty() && self.block_bans.contains(&(blocker, attacker)) {
             return false;
         }
+        // "Creatures without defender can't block this creature this turn."
+        if !self.block_group_bans.is_empty()
+            && self.block_group_bans.iter().any(|(f, src, who, a)| {
+                *a == attacker
+                    && self.characteristics(blocker).is_some_and(|c| {
+                        let by = self.objects[blocker].controller;
+                        f.matches(blocker, by, &c, Some(*src), Some(*who))
+                    })
+                    && self.status_ok(f, blocker)
+            })
+        {
+            return false;
+        }
         // "can't be blocked by creatures that player controls this turn".
         if !self.player_block_bans.is_empty()
             && self

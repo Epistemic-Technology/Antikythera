@@ -130,7 +130,7 @@ impl GameState {
     /// The filter a group recipient stands for, with what this resolution
     /// knows (its targets, choices and counts) filled in, to be judged again
     /// as the layers apply. None for a group the layers can't judge.
-    fn lasting_group(&self, ctx: &EffectCtx, to: Recipient) -> Option<ObjFilter> {
+    pub(super) fn lasting_group(&self, ctx: &EffectCtx, to: Recipient) -> Option<ObjFilter> {
         let f = match to {
             Recipient::EachCreature => {
                 return Some(ObjFilter {
@@ -144,6 +144,9 @@ impl GameState {
                     types: TypeSet::of([CardType::Creature]),
                     ..ObjFilter::default()
                 });
+            }
+            Recipient::EachPermanentYouControl => {
+                return Some(ObjFilter::default().who(Who::You));
             }
             Recipient::Group(f) => self.pool.filter(f),
             _ => return None,
@@ -471,6 +474,11 @@ impl GameState {
         what: Recipient,
         ban: TargetBan,
     ) {
+        if let Some(group) = self.lasting_group(ctx, what) {
+            self.untargetable_groups
+                .push((group, ctx.source, ctx.controller, ban));
+            return;
+        }
         for t in self.recipients(ctx, what) {
             if let Some(id) = on_battlefield(self, t) {
                 self.untargetable.push((id, ctx.controller, ban));

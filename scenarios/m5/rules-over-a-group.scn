@@ -121,3 +121,29 @@ scenario "Legion Loyalist: attackers that enter later can't be blocked by tokens
   assert has "Grizzly Bears" first_strike
   assert has not "Soldier" first_strike
 }
+
+# "{1}{R}: Creatures without defender can't block this creature this turn."
+scenario "Sabertooth Alley Cat: a creature that enters later can't block it either" {
+  battlefield A: "Sabertooth Alley Cat", 2 "Mountain"
+  battlefield B: 2 "Forest"
+  hand B: "Ambush Viper"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sabertooth Alley Cat"
+  turn 1 begin_combat B: cast "Ambush Viper"
+  turn 1 A: attack "Sabertooth Alley Cat"
+  illegal turn 1 B: block "Sabertooth Alley Cat" with "Ambush Viper"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Ambush Viper"
+  assert life B 18
+}
+
+scenario "Sabertooth Alley Cat: a creature with defender can block it" {
+  battlefield A: "Sabertooth Alley Cat", 2 "Mountain"
+  battlefield B: "Wall of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sabertooth Alley Cat"
+  turn 1 A: attack "Sabertooth Alley Cat"
+  turn 1 B: block "Sabertooth Alley Cat" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

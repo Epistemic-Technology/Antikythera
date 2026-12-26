@@ -2550,6 +2550,10 @@ pub struct GameState {
     /// "Target creature can't block this creature this turn": (blocker,
     /// attacker) restrictions for this turn (CR 509.1b).
     pub block_bans: Vec<(ObjId, ObjId)>,
+    /// The same for a group ("Creatures without defender can't block this
+    /// creature this turn."), judged as blockers are declared (CR 611.2c):
+    /// the group, the effect's source and controller, and the attacker.
+    pub block_group_bans: Vec<(crate::card::ObjFilter, ObjId, PlayerId, ObjId)>,
     /// "Target creature can't be blocked by creatures that player controls
     /// this turn" (The Black Gate): (attacker, player) restrictions for
     /// this turn, judged by who controls the blocker as blockers are
@@ -2808,6 +2812,17 @@ pub struct GameState {
     /// permanent, the effect's controller, and what can't target it;
     /// until end of turn. Empty in almost every game.
     pub untargetable: Vec<(ObjId, PlayerId, crate::card::TargetBan)>,
+    /// The same for a group ("Permanents you control can't be the targets
+    /// of ..."): it changes no characteristics, so it covers what fits at
+    /// the time, a permanent that enters later too (CR 611.2c). The group,
+    /// the effect's source and controller, and what can't target it; until
+    /// end of turn.
+    pub untargetable_groups: Vec<(
+        crate::card::ObjFilter,
+        ObjId,
+        PlayerId,
+        crate::card::TargetBan,
+    )>,
     /// Keywords players gained (`PlayerGrant`).
     pub player_grants: Vec<PlayerGrant>,
     /// Players who may activate loyalty abilities of their planeswalkers
@@ -5285,6 +5300,7 @@ impl GameState {
     fn target_ban_ok(&self, id: ObjId, caster: PlayerId, source: Option<ObjId>) -> bool {
         use crate::card::TargetBan;
         if self.untargetable.is_empty()
+            && self.untargetable_groups.is_empty()
             && self.player_static_sources == 0
             && self.player_rules.is_empty()
         {
@@ -5334,6 +5350,19 @@ impl GameState {
             .iter()
             .any(|(o, who, ban)| *o == id && banned(*who, *ban))
         {
+            return false;
+        }
+        if self.untargetable_groups.iter().any(|(f, src, who, ban)| {
+            banned(*who, *ban)
+                && self
+                    .objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                && self.characteristics(id).is_some_and(|c| {
+                    f.matches(id, self.objects[id].controller, &c, Some(*src), Some(*who))
+                })
+                && self.status_ok(f, id)
+        }) {
             return false;
         }
         self.player_static_sources == 0

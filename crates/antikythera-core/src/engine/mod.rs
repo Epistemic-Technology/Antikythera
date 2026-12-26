@@ -794,6 +794,7 @@ impl GameState {
             mana_spent_before_cast: [0; 4],
             block_demands: Vec::new(),
             block_bans: Vec::new(),
+            block_group_bans: Vec::new(),
             player_block_bans: Vec::new(),
             no_regen: Vec::new(),
             no_combat_damage: Vec::new(),
@@ -908,6 +909,7 @@ impl GameState {
             search_ban_ignored: Vec::new(),
             licids: Vec::new(),
             untargetable: Vec::new(),
+            untargetable_groups: Vec::new(),
             player_grants: Vec::new(),
             loyalty_any_time: Vec::new(),
             loyalty_twice: Vec::new(),
@@ -5882,6 +5884,7 @@ impl GameState {
                 .retain(|b| !b.duration.ends_at_cleanup(p, turn));
         }
         self.untargetable.clear();
+        self.untargetable_groups.clear();
         if !self.temp_copies.is_empty() {
             self.end_temp_copies(None);
         }
@@ -6627,6 +6630,7 @@ impl GameState {
             }
             self.block_demands.clear();
             self.block_bans.clear();
+            self.block_group_bans.clear();
             self.player_block_bans.clear();
             self.no_regen.clear();
             self.no_combat_damage.clear();
