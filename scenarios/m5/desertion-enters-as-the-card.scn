@@ -1,0 +1,29 @@
+# Desertion puts the card onto the battlefield: the permanent isn't the one the
+# spell would have become, so it is face up (CR 110.5b; 708.4) and has its
+# normal characteristics (CR 400.7, 718.4). No ruling covers either.
+
+# otherwise"; Desertion puts "that card" there, it isn't the face-down spell resolving (CR 708.4).
+scenario "Desertion: a face-down creature spell enters face up as the card it is" {
+  battlefield A: 3 "Mountain"
+  hand A: "Imperial Hellkite"
+  battlefield B: 5 "Island"
+  hand B: "Desertion"
+  turn 1 A: cast "Imperial Hellkite" face_down
+  turn 1 B: cast "Desertion" targeting "face-down creature"
+  run_to turn 1 end
+  assert battlefield B contains "Imperial Hellkite"
+  assert pt "Imperial Hellkite" 6 6
+}
+
+# a new object that wasn't cast (CR 400.7), with "only its normal characteristics" (CR 718.4).
+scenario "Desertion: a prototyped spell enters as the whole card" {
+  battlefield A: 4 "Forest"
+  hand A: "Woodcaller Automaton"
+  battlefield B: 5 "Island"
+  hand B: "Desertion"
+  turn 1 A: cast "Woodcaller Automaton" prototyped
+  turn 1 B: cast "Desertion" targeting "Woodcaller Automaton"
+  run_to turn 1 end
+  assert battlefield B contains "Woodcaller Automaton"
+  assert pt "Woodcaller Automaton" 8 8
+}

@@ -10153,7 +10153,7 @@ impl GameState {
     /// The player who cast `id`, a spell or the permanent it became (CR
     /// 601.2a): the one it entered under, unless another player's spell
     /// changed hands before (`cast_by_other`).
-    fn cast_by(&self, id: ObjId) -> Option<PlayerId> {
+    pub(crate) fn cast_by(&self, id: ObjId) -> Option<PlayerId> {
         if let Some((_, p)) = self.cast_by_other.iter().find(|(o, _)| *o == id) {
             return Some(*p);
         }
