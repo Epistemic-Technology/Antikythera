@@ -6167,6 +6167,12 @@ impl GameState {
         self.return_ended_control();
         self.sync_control();
         let acted = self.sba_loop();
+        // CR 603.8: a state trigger may be waiting for the turn's effects
+        // to end ("When you control no Islands, sacrifice this creature",
+        // 724.1f), and is put on the stack in this step.
+        if self.state_trigger_sources > 0 {
+            self.check_state_triggers();
+        }
         if acted || !self.pending_triggers.is_empty() {
             // CR 514.3a: players get priority, then another cleanup step.
             self.cleanup_repeat = true;
