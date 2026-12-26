@@ -17077,7 +17077,9 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::SourceHistory(
             antikythera_core::card::SourceHistory::DamagedOpponentThisTurn
             | antikythera_core::card::SourceHistory::AttackedOrBlockedThisTurn
-            | antikythera_core::card::SourceHistory::AttackedThisTurn,
+            | antikythera_core::card::SourceHistory::AttackedThisTurn
+            | antikythera_core::card::SourceHistory::WasBlockedThisTurn
+            | antikythera_core::card::SourceHistory::BlockedWithColorThisTurn(_),
         ) => Some(
             "this turn's attacks, blocks and damage are judged where they are read, not by a static ability",
         ),

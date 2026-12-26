@@ -6593,7 +6593,6 @@ impl GameState {
             self.mains_this_turn = 0;
             self.late_combats.clear();
             self.late_combats_queued.clear();
-            self.count_untapped_lands();
             for p in &mut self.players {
                 p.skip_combat_this_turn = 0;
                 p.fate_skip = 0;
@@ -6630,11 +6629,6 @@ impl GameState {
             // "Until your next turn, ..." outlasts the turn (CR 611.2b).
             self.turn_spell_changes
                 .retain(|tc| tc.until_turn_of.is_some());
-            // "As long as you've drawn two or more cards this turn" and
-            // the other this-turn statics start over (CR 611.3a).
-            if self.turn_static_sources > 0 {
-                self.cbump();
-            }
             self.mana_spent_this_turn = [0; 4];
             self.mana_spent_before_cast = [0; 4];
             self.prowl_damage.clear();
@@ -6660,6 +6654,13 @@ impl GameState {
             self.outside_plays.clear();
             self.cast_as.clear();
             self.turn_log = crate::state::TurnLog::default();
+            // "As long as you've drawn two or more cards this turn" and
+            // the other this-turn statics start over (CR 611.3a):
+            // once every record of the turn is cleared, and nothing above may
+            // ask for characteristics, which would read it half cleared.
+            if self.turn_static_sources > 0 {
+                self.cbump();
+            }
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();
                 e.one_of_plays.clear();
@@ -6941,6 +6942,8 @@ impl GameState {
             } else {
                 self.off_board_bump();
             }
+            // After the bump: it asks which permanents are lands now.
+            self.count_untapped_lands();
             self.step = Step::Untap;
             self.emit(Event::TurnBegin {
                 turn: self.turn_number,
