@@ -10,6 +10,7 @@ mod combat;
 mod control;
 mod designations;
 pub mod legality;
+mod loops;
 mod mutate;
 mod objects;
 mod replace;
@@ -18,6 +19,7 @@ mod seats;
 mod triggers;
 
 use combat::{block_assignments, block_choices, subsets};
+pub use loops::MAX_REPETITIONS;
 
 use std::sync::Arc;
 
@@ -58,6 +60,11 @@ pub struct GameConfig {
     /// Great Creator). Empty, or missing for a player, means none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sideboards: Vec<Vec<CardRef>>,
+    /// The player who takes the first turn, where something outside the
+    /// game settled it (a match's play/draw choice, CR 103.1). `None`: the
+    /// seed settles it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starting_player: Option<PlayerId>,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -152,6 +159,8 @@ pub struct Engine {
     /// State copies taken before an action, and how many of them met a
     /// question (`snapshot_counts`).
     snapshots: (u32, u32),
+    /// The turn's decisions, once they may be a loop (CR 732).
+    loops: loops::LoopWatch,
 }
 
 impl Engine {
@@ -159,7 +168,11 @@ impl Engine {
     pub fn new(pool: Arc<CardPool>, config: &GameConfig) -> Engine {
         assert_eq!(config.decks.len(), 2, "M1 supports exactly two players");
         let mut rng = ChaCha8Rng::seed_from_u64(config.seed);
-        let starting_player = PlayerId(u8::from(rand::Rng::random_bool(&mut rng, 0.5)));
+        // The coin is flipped even when it decides nothing, so that a seed
+        // shuffles the same either way.
+        let flipped = PlayerId(u8::from(rand::Rng::random_bool(&mut rng, 0.5)));
+        let starting_player = config.starting_player.unwrap_or(flipped);
+        assert!(starting_player.0 < 2, "no such starting player");
         let mut state = GameState::blank(
             pool,
             starting_player,
@@ -213,6 +226,7 @@ impl Engine {
             snapshot: None,
             controlled: None,
             snapshots: (0, 0),
+            loops: loops::LoopWatch::default(),
         };
         engine.advance(None, Vec::new());
         engine
@@ -437,6 +451,7 @@ impl Engine {
             snapshot: None,
             controlled: None,
             snapshots: (0, 0),
+            loops: loops::LoopWatch::default(),
         };
         engine.advance(None, Vec::new());
         engine
@@ -486,8 +501,10 @@ impl Engine {
         self.snapshot = None;
         self.state.determinize(viewer, seed);
         if self.state.mid.pending.is_none() {
+            let asked = std::mem::replace(&mut self.current, StepResult::Over(GameResult::Draw));
             self.current = self.state.run();
             self.redirect();
+            self.loop_after_determinize(asked);
         }
     }
 
@@ -533,19 +550,41 @@ impl Engine {
 
     /// Apply the chosen option of the current decision and run to the next.
     pub fn step(&mut self, choice: ChoiceId) -> Result<&StepResult, EngineError> {
-        let options = match &self.current {
-            StepResult::Decision(d) => d.options.len(),
-            StepResult::Over(_) => return Err(EngineError::GameOver),
+        let StepResult::Decision(d) = &self.current else {
+            return Err(EngineError::GameOver);
         };
-        if choice as usize >= options {
-            return Err(EngineError::BadChoice { choice, options });
+        let Some(option) = d.options.get(choice as usize) else {
+            return Err(EngineError::BadChoice {
+                choice,
+                options: d.options.len(),
+            });
+        };
+        let may_loop = self.may_loop(d.kind, option);
+        self.history.push(choice);
+        if may_loop && self.loop_question() {
+            self.answer_loop(choice as usize);
+            return Ok(&self.current);
         }
+        if may_loop {
+            self.note_for_loops(choice as usize);
+        }
+        self.take(choice);
+        if may_loop {
+            self.look_for_loop();
+        }
+        Ok(&self.current)
+    }
+
+    /// Take option `choice`, which the current decision has.
+    #[inline(always)]
+    #[allow(clippy::inline_always)] // every step
+    fn take(&mut self, choice: ChoiceId) {
         // The decision is taken, not its option cloned: `advance` always
         // sets `current` anew.
         let StepResult::Decision(decision) =
             std::mem::replace(&mut self.current, StepResult::Over(GameResult::Draw))
         else {
-            unreachable!("checked above");
+            return;
         };
         let player = self.controlled.take().unwrap_or(decision.player);
         let mut options = decision.options;
@@ -556,7 +595,6 @@ impl Engine {
         if options.capacity() <= 64 {
             self.state.spare_options = options;
         }
-        self.history.push(choice);
         if let Some(snap) = self.snapshot.take() {
             // Answering a question met in the middle of an event: replay the
             // action that raised it from the state before it (the current
@@ -568,7 +606,6 @@ impl Engine {
         } else {
             self.advance(Some((player, option)), Vec::new());
         }
-        Ok(&self.current)
     }
 
     /// Apply `action` (if any) and run to the next decision. If a decision
@@ -696,6 +733,7 @@ impl GameState {
             limited_granted_this_turn: Vec::new(),
             doing_once: None,
             token_pt: None,
+            token_sizes: Vec::new(),
             activated_ever: Vec::new(),
             modes_chosen: Vec::new(),
             attackers_this_turn: Vec::new(),
@@ -715,6 +753,10 @@ impl GameState {
             counters_put_this_turn: Vec::new(),
             lore_put_this_turn: Vec::new(),
             remembered_exiles: Vec::new(),
+            exiled_by: Vec::new(),
+            noted_types: Vec::new(),
+            counter_kinds: Vec::new(),
+            life_paid_round: Vec::new(),
             delayed_groups: Vec::new(),
             resolving_group: None,
             dealt_damage_ever: Vec::new(),
@@ -767,7 +809,9 @@ impl GameState {
             stays_tapped: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            damage_riders: Vec::new(),
             shield_counter_batch: Vec::new(),
+            next_time_batch: Vec::new(),
             after_damage_depth: 0,
             after_damage_waiting: std::collections::VecDeque::new(),
             bottomed: Vec::new(),
@@ -1761,6 +1805,30 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
+                Flow::ChoosingTargetType { spell, .. } => {
+                    let Some(obj) = self.objects.get(spell) else {
+                        self.flow = Flow::Priority;
+                        continue;
+                    };
+                    let player = obj.controller;
+                    let x = self.x_of(spell);
+                    let options: Vec<Choice> = self
+                        .target_types(spell)
+                        .into_iter()
+                        .filter(|(_, n)| *n >= x)
+                        .map(|(t, _)| Choice::Subtype(t))
+                        .collect();
+                    if options.is_empty() {
+                        self.undo_cast(spell, false);
+                        continue;
+                    }
+                    return StepResult::Decision(Decision {
+                        player,
+                        kind: DecisionKind::ChooseType,
+                        options,
+                        labels: Vec::new(),
+                    });
+                }
                 Flow::ChoosingGift { spell } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
@@ -2027,6 +2095,19 @@ impl GameState {
                     };
                     let (caster, def) = (obj.controller, obj.def);
                     let is_ability = obj.kind == ObjKind::Ability;
+                    if next_target == 0
+                        && !is_ability
+                        && self.pool.get(def).type_on_cast
+                        && self.objects[spell].chosen == crate::state::Chosen::None
+                        && self.x_of(spell) > 0
+                    {
+                        self.flow = Flow::ChoosingTargetType {
+                            spell,
+                            sacrifice,
+                            discard,
+                        };
+                        continue;
+                    }
                     let specs: Vec<TargetSpec> = self.targets_of(spell).to_vec();
                     if next_target >= specs.len() {
                         // CR 601.2d: a division is announced with the
@@ -2744,6 +2825,21 @@ impl GameState {
                     // Minotaur).
                     if self.pool.base_spec(spec) == TargetSpec::AnyOpponentChooses {
                         chooser = self.next_player_in_game(caster);
+                    }
+                    // "any target of their choice" (Pandemonium).
+                    if self.pool.base_spec(spec) == TargetSpec::AnyTheirChoice
+                        && let Some(p) = self.objects[spell]
+                            .ability
+                            .and_then(|a| a.trigger_obj)
+                            .and_then(|t| {
+                                self.objects
+                                    .get(t)
+                                    .filter(|o| o.zone == Zone::Battlefield)
+                                    .or_else(|| self.lki.get(&t).map(|l| &l.object))
+                                    .map(|o| o.controller)
+                            })
+                    {
+                        chooser = p;
                     }
                     if let TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } =
                         self.pool.base_spec(spec)
@@ -3915,6 +4011,22 @@ impl GameState {
             (Flow::ChoosingCasualty { spell, instance }, Choice::Decline) => {
                 self.flow = self.casualty_from(spell, instance + 1);
             }
+            (
+                Flow::ChoosingTargetType {
+                    spell,
+                    sacrifice,
+                    discard,
+                },
+                Choice::Subtype(t),
+            ) => {
+                self.objects[spell].chosen = crate::state::Chosen::Subtype(t);
+                self.flow = Flow::Casting {
+                    spell,
+                    next_target: 0,
+                    sacrifice,
+                    discard,
+                };
+            }
             // CR 702.174k: the gift was promised (kept as the kicker flag).
             (Flow::ChoosingGift { spell }, Choice::Accept) => {
                 // CR 702.174a: to the opponent chosen (there is one), kept
@@ -4917,7 +5029,7 @@ impl GameState {
             // "Once during each of your turns, you may play a land
             // or cast a spell from among the cards exiled with this
             // permanent" (Hauken's Insight): that permission is used.
-            if !self.linked_exiles.is_empty()
+            if (!self.linked_exiles.is_empty() || self.counter_play_sources > 0)
                 && let Some(used) = self.linked_land_once_use(player, id)
             {
                 self.activated_once.push(used);
@@ -5471,6 +5583,21 @@ impl GameState {
                 self.drawn_before_draw_step = self.tallied(crate::card::TurnEvent::Drew, active);
                 if !std::mem::take(&mut self.set_up_in_first_draw) {
                     self.draw_n(active, 1);
+                }
+                // "You draw a card during each opponent's draw step."
+                // (Teferi, Who Slows the Sunset's emblem): right after.
+                if self.player_static_sources > 0 {
+                    let more: Vec<PlayerId> = self
+                        .player_statics_of()
+                        .filter(|(who, kind, _)| {
+                            *who != active
+                                && *kind == crate::card::PlayerStaticKind::DrawInOpponentsDrawSteps
+                        })
+                        .map(|(who, ..)| who)
+                        .collect();
+                    for p in more {
+                        self.draw_n(p, 1);
+                    }
                 }
                 self.give_priority(active);
             }
@@ -7087,6 +7214,7 @@ mod tests {
             seed,
             logging: true,
             sideboards: Vec::new(),
+            starting_player: None,
         }
     }
 

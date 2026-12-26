@@ -23,11 +23,11 @@ Oracle-text gate.
       Historic and Timeless (`aky deck-check`)
 - [ ] Two-player games: a fuzz run over every covered card finishes with no
       panics and no unfinished games
-- [ ] Matches: best of three and best of five with sideboards, sideboarding
+- [x] Matches: best of three and best of five with sideboards, sideboarding
       between games as a decision, play/draw chosen by the loser of the
       previous game, drawn games, and a cap that ends a game that would not
       end
-- [ ] Loop shortcuts (CR 732): the engine detects a loop within a turn. A
+- [x] Loop shortcuts (CR 732): the engine detects a loop within a turn. A
       loop no player chose anything in is a draw. In an optional loop the
       player driving it names a number of repetitions, up to 1,000, and the
       engine carries them out; each opponent may accept or name a smaller
@@ -73,8 +73,8 @@ Oracle-text gate.
 - [ ] Statement of what 1.0 keeps stable: the card language, the scenario
       syntax, the MCP tools, the record format (drafted in
       [stability.md](stability.md); the owner has yet to approve it, and
-      matches and loop shortcuts will add decisions, MCP tools and a record
-      type to it)
+      loop shortcuts and matches over MCP will add decisions and tools to
+      it)
 - [ ] Licensing footing settled (design.md §12, question 13)
 - [ ] Install and usage documentation; release binaries (written:
       [install.md](install.md) and `.github/workflows/release.yml`. The

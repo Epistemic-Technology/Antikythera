@@ -9,6 +9,7 @@ description = "Baseline agents for Antikythera"
 
 [dependencies]
 antikythera-core = { path = "../antikythera-core" }
+antikythera-match = { path = "../antikythera-match" }
 rand.workspace = true
 rand_chacha.workspace = true
 thiserror.workspace = true

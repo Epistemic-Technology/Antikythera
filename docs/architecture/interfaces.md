@@ -10,6 +10,7 @@ The crates that use the engine. All of them go through the [decision interface](
 | [`antikythera-review`](../../crates/antikythera-review/src/lib.rs) | `aky-review`: list and play back recorded games | [README.md](../../README.md) |
 | [`antikythera-bench`](../../crates/antikythera-bench/src/main.rs) | `aky-bench`: rate language models | [BENCHMARK.md](../../BENCHMARK.md) |
 | [`antikythera-agents`](../../crates/antikythera-agents/src/lib.rs) | Random, greedy and IS-MCTS players | |
+| [`antikythera-match`](../../crates/antikythera-match/src/lib.rs) | Matches: games, sideboarding, the score | [Matches](#matches) |
 | [`antikythera-sim`](../../crates/antikythera-sim/src/lib.rs) | Many games in parallel | |
 
 ## Python
@@ -23,6 +24,31 @@ An action is an index into the current options, with a mask for the unused ones.
 The caller starts a game with `new_game`, then uses `act` with an option's number. A built-in agent plays the other seat unless the caller asks for both. The server keeps several games, each with a `game_id`. The logs and state it returns contain only what that seat may know.
 
 It serves stdio, or HTTP with `--http`. `--record-dir` saves each finished game.
+
+## Matches
+
+`Match` ([`antikythera-match`](../../crates/antikythera-match/src/lib.rs)) plays the best of any odd number of games. The rules it follows and the choices made are in [its decision record](../decisions/matches.md).
+
+```
+aky sim --best-of 3 --games 100 --deck1 file:a.txt --deck2 file:b.txt   # 100 matches
+aky play --best-of 3 --deck file:mine.txt --record match.json
+aky replay match.json
+```
+
+A deck list file's `Sideboard` section is the sideboard. `--max-games`, `--max-turns`, `--sideboard-from` and `--limited` change the settings.
+
+| Call | Does |
+|---|---|
+| `Match::new(pool, MatchConfig)` | Checks the settings and deck sizes, and runs to the first question |
+| `current()` | `Between(&MatchDecision)`, `Game(&Engine)` or `Over(result)` |
+| `step(option)` | Answers whichever question is open, between games or in one |
+| `sideboard(out, bring_in)` | Answers a whole sideboarding question at once, or changes nothing |
+| `with_game(f)` | Lends the game under way to a driver, then counts it if it ended |
+| `view(player)` | The score and that player's own deck, serializable. Nothing about the opponent's sideboarding |
+| `games()` | The finished games, each with its engine, so its final state and log can still be read |
+| `record()` | A `MatchRecord` of the match so far |
+
+`MatchDecision` has the player, the game it is about, `question()` and `describe_options()`. `seat::play_match` runs a match between two `Controller`s. A seat answers through `decide_between`, which keeps the deck and plays first unless overridden. If a seat fails, call `play_match` again to carry on. `antikythera_sim::matches::match_batch` runs many.
 
 ## Records and replay
 
@@ -53,6 +79,8 @@ the replay ends differently:
   result: recorded Some(Win { winner: PlayerId(1) }), current None
   turns: recorded 21, current 7
 ```
+
+A match record (it has a `match_format`) goes through the same command. Every answer between games, every game and the results are checked. `MatchRecord::replay_verified` returns the replayed `Match`, which can be played on if it wasn't over. Each entry of the record's `games` holds a complete game record.
 
 The numbers in brackets are hashes of the options' text. The record keeps those and not the text, so only the current side lists its options. A record from before versioning loads and is reported as unversioned; only its result and turn can be checked.
 

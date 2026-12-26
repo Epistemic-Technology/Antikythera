@@ -1,0 +1,6 @@
+card "Pandemonium" {
+  oracle_id 073551ca-2e84-4d49-8484-9890718cc483
+  cost {3}{R}
+  type Enchantment
+  triggered whenever creature enters: any target of their choice procedure power damage by its controller
+}

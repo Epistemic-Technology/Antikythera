@@ -3,6 +3,6 @@ card "Devoted Druid" {
   cost {1}{G}
   type Creature — Elf Druid
   pt 0/2
-  mana {G}
+  activated {T}: add {G}
   activated put 1 -1/-1 counter on this: untap this creature
 }
