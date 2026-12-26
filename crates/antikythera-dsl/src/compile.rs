@@ -9937,7 +9937,7 @@ impl Compiler<'_> {
                                 trigger_first: false,
                                 own_targets: None,
                                 ..
-                            }] if usize::from(*t) == *n
+                            }] if t == n
                         )
                     ) =>
             {
