@@ -3150,9 +3150,10 @@ impl GameState {
             .unwrap_or(0)
     }
 
-    /// `n` for an effect that sets a base power to it: a greatest power
-    /// below zero counts as it is (CR 107.1b; Arni Brokenbrow's ruling).
-    pub(super) fn eval_base_power(&self, n: crate::card::Num, ctx: &EffectCtx) -> i32 {
+    /// `n` for an effect that sets a base power or toughness to it: a power
+    /// or toughness below zero counts as it is (CR 107.1b; the rulings of
+    /// Arni Brokenbrow and Eldrazi Mimic).
+    pub(super) fn eval_base_pt(&self, n: crate::card::Num, ctx: &EffectCtx) -> i32 {
         use crate::card::CountExpr;
         let whole = || i32::try_from(self.eval_num(n, ctx)).unwrap_or(i32::MAX);
         let crate::card::Num::Count(i) = n else {
@@ -3164,16 +3165,25 @@ impl GameState {
             .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
             .map(|o| ctx.counts.unwrap_or(o.def))
             .and_then(|d| self.pool.get(d).counts.get(usize::from(i)));
-        let (plus, f) = match expr {
-            Some(CountExpr::GreatestPower(f)) => (0, f),
-            Some(CountExpr::Plus(k, inner)) => match &**inner {
-                CountExpr::GreatestPower(f) => (*k, f),
-                _ => return whole(),
-            },
+        let (plus, inner) = match expr {
+            Some(CountExpr::Plus(k, inner)) => (*k, &**inner),
+            Some(e) => (0, e),
+            None => return whole(),
+        };
+        let value = match inner {
+            CountExpr::GreatestPower(f) => self.greatest_power(f, ctx),
+            CountExpr::SourcePower
+            | CountExpr::SourceToughness
+            | CountExpr::TargetStat { .. }
+            | CountExpr::TriggerStat(_)
+            | CountExpr::CreatedStat(_)
+            | CountExpr::CardStat(_)
+            | CountExpr::AttachedStat(_) => {
+                i32::try_from(self.signed_count(inner, ctx)).unwrap_or(i32::MAX)
+            }
             _ => return whole(),
         };
-        self.greatest_power(f, ctx)
-            .saturating_add(i32::try_from(plus).unwrap_or(i32::MAX))
+        value.saturating_add(i32::try_from(plus).unwrap_or(i32::MAX))
     }
 
     /// `eval_count` as a term of a sum or difference: one object's power or
@@ -3191,7 +3201,11 @@ impl GameState {
                 Some(Target::Object(id)) => self.signed_stat(*id, Stat::Power),
                 _ => 0,
             },
-            CountExpr::TriggerStat(stat) => of(ctx.trigger_obj, *stat),
+            CountExpr::TriggerStat(stat) => of(
+                ctx.trigger_obj
+                    .map(|id| self.before_exile(id).unwrap_or(id)),
+                *stat,
+            ),
             CountExpr::CreatedStat(stat) => of(ctx.created.or(ctx.trigger_obj), *stat),
             CountExpr::CardStat(stat) => of(ctx.created, *stat),
             CountExpr::AttachedStat(stat) => of(self.attached_or_was(ctx.source), *stat),
