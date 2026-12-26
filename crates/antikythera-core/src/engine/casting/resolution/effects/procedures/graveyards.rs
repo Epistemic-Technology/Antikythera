@@ -556,7 +556,7 @@ impl GameState {
     }
 
     /// Exile `c` as a card exiled with `source` (CR 607.2a).
-    fn exile_with_this(&mut self, source: ObjId, c: ObjId) -> ObjId {
+    pub(super) fn exile_with_this(&mut self, source: ObjId, c: ObjId) -> ObjId {
         self.own_event();
         let new = self.move_object(c, Zone::Exile, false);
         if self.is_in(new, Zone::Exile) {
