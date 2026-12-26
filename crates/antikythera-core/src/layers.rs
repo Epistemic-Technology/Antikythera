@@ -1650,7 +1650,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             .is_none_or(|q| state.objects[**id].counters_match(q))
                         // "As long as you control a transformed permanent".
                         && (!filter.status.transformed
-                            || state.is_transformed(&state.objects[**id]))
+                            || state.is_transformed(**id, &state.objects[**id]))
                         // "As long as you control a token" (Druid of the
                         // Spade).
                         && is_token_ok(state, filter, **id)

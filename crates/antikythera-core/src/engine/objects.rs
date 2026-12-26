@@ -1429,6 +1429,14 @@ impl GameState {
             // neither door unlocked.
             match self.pool.get(old.def).doors.as_deref() {
                 Some(d) if d.root == old.def => (d.none, old.except),
+                // CR 712.13a's example: a copy enters with its own card's
+                // back face up, still the copy.
+                _ if self.is_copy(id) => {
+                    if self.daybound_entering(old.def, old.card, daybound_lost) != old.def {
+                        self.face_status_mut(id).back_up = true;
+                    }
+                    (old.def, old.except)
+                }
                 _ => (
                     self.daybound_entering(old.def, old.card, daybound_lost),
                     old.except,
@@ -1690,24 +1698,30 @@ impl GameState {
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }
+        // Put into a library by one of several moves at once, for a shuffle
+        // another of them brings (`shuffle_library_around`).
+        if to == Zone::Library && self.lookback.is_some() {
+            self.placed_together.push((id, new, to_top));
+        }
+        if to == Zone::Battlefield && !self.face_statuses.is_empty() {
+            for s in self.face_statuses.iter_mut().filter(|s| s.obj == id) {
+                s.obj = new;
+            }
+        }
         // A copy "until end of turn" as it enters (Cursed Mirror).
         if !self.copy_eot_pending.is_empty()
             && let Some(i) = self.copy_eot_pending.iter().position(|p| p.0 == id)
         {
             let (_, back, except, sized) = self.copy_eot_pending.swap_remove(i);
             if to == Zone::Battlefield {
-                let copied = self.objects[new].def;
-                self.temp_copies.push(crate::state::TempCopy {
-                    obj: new,
+                let own = self.pool.is_double_faced(self.objects[new].card);
+                let before = crate::state::Copiable {
                     def: back,
                     except,
                     sized,
-                    chosen: crate::state::Chosen::None,
-                    copied,
-                    next_turn_of: None,
-                    linked: None,
-                    end_step: false,
-                });
+                };
+                let before = (before, own, crate::state::Chosen::None);
+                self.temp_copy(new, before, None, None, false);
             }
         }
         // A copy of a merged permanent entering keeps its merged abilities
@@ -3100,6 +3114,10 @@ impl GameState {
                 self.front_if_transformed(o),
             )
         };
+        let status = self.face_status(of).copied();
+        let copy_back = status.filter(|s| s.copy).map(|s| s.back_up);
+        let single =
+            status.is_some_and(|s| s.single) || !self.pool.is_double_faced(self.objects[of].card);
         let x = self.except_over(except, was);
         let new = self.create_token_copy_of((def, front), x, sized, controller, tapped);
         self.copy_maker(of, new);
@@ -3108,13 +3126,29 @@ impl GameState {
         if !self.merged.is_empty() {
             self.inherit_merged(of, new);
         }
+        // CR 707.8a: the token is double-faced only if what it copies is.
+        // Of a double-faced card that is itself a copy, each face is.
+        if self.pool.is_double_faced(def)
+            && (copy_back.is_some() || single)
+            && self.objects.contains_key(new)
+        {
+            let s = self.face_status_mut(new);
+            s.copy = copy_back.is_some();
+            s.back_up = copy_back == Some(true);
+            s.single = single;
+        }
         new
     }
 
     /// The front face of `o`, on the battlefield or last known there, if
     /// its back face is up: a token copy of it has both (CR 707.8a).
     pub(super) fn front_if_transformed(&self, o: &crate::state::GameObject) -> Option<CardRef> {
-        self.is_transformed(o).then_some(o.card)
+        // Not a copy: its own card's back face shows.
+        let d = self.pool.get(o.card);
+        (o.zone == Zone::Battlefield
+            && d.layout == crate::card::Layout::Transform
+            && d.faces.first() == Some(&self.pool.unchanged_text(o.def)))
+        .then_some(o.card)
     }
 
     /// A token copy of the definition `def` with the copy exceptions of
@@ -3180,35 +3214,38 @@ impl GameState {
     pub(super) fn loses_abilities_face_up(&self, id: ObjId) -> bool {
         let mut st = Box::new(self.clone());
         let o = &st.objects[id];
-        let (old_flags, card) = (st.flags_of(o), o.card);
+        let (old_flags, card) = (st.flags_of(o), st.face_up_def(id));
         st.count_sources(old_flags, false, false);
         st.face_down_count = st.face_down_count.saturating_sub(1);
         st.objects[id].def = card;
         let flags = st.flags_of(&st.objects[id]);
-        let legend = st.pool.get(card).is_legendary();
+        let legend = st.legend_of(&st.objects[id]);
         st.count_sources(flags, legend, true);
         st.cbump();
         st.printed_abilities_lost(id)
     }
 
-    /// CR 708.8: a face-down permanent turns face up as the card it is;
-    /// megamorph adds a +1/+1 counter if its cost was `paid` (CR
-    /// 702.37b).
+    /// CR 708.8: a face-down permanent turns face up as the card it is, or
+    /// as what it copies (CR 708.10), still flipped if it was (CR 110.5c);
+    /// megamorph adds a +1/+1 counter if its cost was `paid` (CR 702.37b).
     pub(super) fn turn_face_up(&mut self, id: ObjId, paid: bool) {
-        let o = &self.objects[id];
-        let (old_flags, card) = (self.flags_of(o), o.card);
+        let old_flags = self.flags_of(&self.objects[id]);
+        let up = self.face_up_values(id);
+        let card = self.shown_half(id, up.def);
         self.count_sources(old_flags, false, false);
         self.face_down_count = self.face_down_count.saturating_sub(1);
-        self.objects[id].def = card;
-        // CR 613.7f: it receives a new timestamp as it turns face up.
-        let t = self.tick();
-        self.set_effect_timestamp(id, t);
-        let def = self.pool.get(card);
+        if let Some(s) = self.face_statuses.iter_mut().find(|s| s.obj == id) {
+            s.under = None;
+        }
+        let o = &mut self.objects[id];
+        o.def = card;
+        o.except = up.except;
+        o.sized = up.sized;
         let (flags, legend, mega) = (
             self.flags_of(&self.objects[id]),
-            def.is_legendary(),
+            self.legend_of(&self.objects[id]),
             matches!(
-                def.morph.as_deref(),
+                self.pool.get(card).morph.as_deref(),
                 Some((_, crate::card::MorphKind::Megamorph))
             ),
         );
@@ -3216,9 +3253,21 @@ impl GameState {
         // "As this creature enters or is turned face up, it becomes your
         // choice of 5/1 or 1/5." (Aquamorph Entity): chosen as it turns
         // face up (CR 708.8).
+        self.cbump();
+        // CR 613.7f: a new timestamp.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
+        // CR 708.11: only an ability it has once face up applies: none
+        // under Humility.
+        let d = self.pool.get(card);
+        let works = (d.choose_face_up
+            || d.abilities
+                .iter()
+                .any(|a| matches!(a, crate::card::AbilityDef::AsTurnedFaceUp { .. })))
+            && !self.printed_abilities_lost(id);
         let face_up_choice = {
             let d = self.pool.get(card);
-            if d.choose_face_up {
+            if works && d.choose_face_up {
                 d.enters_choice()
             } else {
                 None
@@ -3241,7 +3290,7 @@ impl GameState {
         let outer = self.effect_controller.replace(by);
         let paying = std::mem::replace(&mut self.paying_cost, false);
         for a in &pool.get(card).abilities {
-            if let crate::card::AbilityDef::AsTurnedFaceUp { kind, n } = a {
+            if works && let crate::card::AbilityDef::AsTurnedFaceUp { kind, n } = a {
                 let n = self.eval_num_of(*n, id, by);
                 self.add_counters(id, *kind, n);
             }
@@ -3407,25 +3456,36 @@ impl GameState {
 
     /// CR 708.2a: a face-up permanent turned face down by an effect that
     /// lists no characteristics is a 2/2 face-down creature with no text
-    /// (no ward, even if its card has disguise). It stays the same object;
+    /// (no ward, even if its card has disguise). It stays the same object,
+    /// and what it was is kept beside it (`FaceStatus::under`);
     /// what anyone has looked at is forgotten.
     pub(super) fn turn_face_down(&mut self, id: ObjId) {
         let o = &self.objects[id];
         let (old_flags, legend) = (self.flags_of(o), self.legend_of(o));
+        // CR 613.2b: the face-down status goes over any copy effect, which
+        // is still there once it is face up. (Bestowed or made an Aura, it
+        // is its card again.)
+        let mut under = self.copiable(id);
+        under.def = self.pool.aura_card(under.def).unwrap_or(under.def);
+        let own = self.face_up_values(id);
+        if under != own {
+            self.face_status_mut(id).under = Some(under);
+        }
         self.count_sources(old_flags, legend, false);
         let face_down = self.pool.face_down(false);
         let o = &mut self.objects[id];
         o.def = face_down;
         o.except = None;
+        o.sized = crate::state::TokenSize::PRINTED;
         o.revealed = 0;
         self.note_legend_shift(id);
         self.face_down_count += 1;
         self.turned_face_down.push(id);
-        // CR 613.7f: it receives a new timestamp as it turns face down.
-        let t = self.tick();
-        self.set_effect_timestamp(id, t);
         let flags = self.flags_of(&self.objects[id]);
         self.count_sources(flags, false, true);
+        // CR 613.7f: a new timestamp.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
         self.cbump();
     }
 
@@ -3439,6 +3499,7 @@ impl GameState {
         };
         let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(id));
+        self.mark_copy(id);
         self.set_copy_def(id, def, x, sized);
         self.mark_back_copy(id);
         // No choice was made for the abilities it copied, and one made for
@@ -3500,19 +3561,20 @@ impl GameState {
     /// its unlocked doors. CR 716.2, 719.3: a copy of a Class is level 1
     /// and a copy of a Case isn't solved, but a solved Case that becomes a
     /// copy of another Case stays solved. CR 710.1: a copy of a flip card
-    /// has both its halves, and is flipped only if the copying object is.
+    /// is that card, unflipped: `set_copy_def` puts the copying object's
+    /// own status over it.
     pub(super) fn undesignated_def(&self, def: CardRef, own: Option<ObjId>) -> CardRef {
         // CR 707.2: a bestowed permanent, or one an effect made an Aura
         // (Lightform, a Licid), is copied as what its card is: the effect
         // that changed its types isn't copied.
+        let def = self.pool.unchanged_text(def);
         let def = self.pool.aura_card(def).unwrap_or(def);
+        // CR 707.2, 110.5a: status isn't copied: the copy of a flipped
+        // permanent isn't flipped, that of a face-down one is face up.
         let def = self.pool.flip_card(def).unwrap_or(def);
+        let def = self.pool.face_up_copy(def);
         let d = self.pool.get(def);
-        if d.layout == crate::card::Layout::Flip {
-            let flipped = own.is_some_and(|id| self.is_flipped(id));
-            return d.faces.first().copied().filter(|_| flipped).unwrap_or(def);
-        }
-        let own = own.map(|id| self.objects[id].def);
+        let own = own.map(|id| self.copiable(id).def);
         if !d.stages.is_empty() {
             let kind = |r: CardRef| self.pool.get(r).subtypes.iter().any(|s| s == "Case");
             let at = own
@@ -3531,11 +3593,6 @@ impl GameState {
             .and_then(|o| Some(self.pool.get(o).doors.as_deref()?.unlocked(o)))
             .unwrap_or([false, false]);
         d.def_for(unlocked)
-    }
-
-    /// Whether the permanent `id` is flipped (CR 110.5, 710.4).
-    fn is_flipped(&self, id: ObjId) -> bool {
-        self.flipped.contains(&id) || self.pool.flip_card(self.objects[id].def).is_some()
     }
 
     /// CR 611.2b: the copy effects whose duration ends now (`None`: "until
@@ -3594,26 +3651,35 @@ impl GameState {
         // The latest first, so an earlier copy's values come back last.
         for t in ending.into_iter().rev() {
             // A copy of a Class or Case may have gained a level or been
-            // solved since, and a copy of a flip card have flipped; each
-            // keeps that.
+            // solved since, and it keeps that.
             let now = self
                 .objects
                 .get(t.obj)
-                .filter(|o| {
-                    o.zone == Zone::Battlefield
-                        && (o.def == t.copied
-                            || self.pool.get(t.copied).stages.contains(&o.def)
-                            || self.pool.flip_card(o.def) == Some(t.copied))
-                })
-                .map(|o| o.def);
+                .filter(|o| o.zone == Zone::Battlefield)
+                .map(|_| self.copiable(t.obj).def)
+                .filter(|now| *now == t.copied || self.pool.get(t.copied).stages.contains(now));
             if let Some(now) = now {
                 let staged = |d: CardRef| !self.pool.get(d).stages.is_empty();
-                let flips = self.pool.get(t.def).layout == crate::card::Layout::Flip;
-                let def = if flips || (staged(now) && staged(t.def)) {
+                let def = if staged(now) && staged(t.def) {
                     self.undesignated_def(t.def, Some(t.obj))
                 } else {
                     t.def
                 };
+                // A double-faced permanent is itself again, with the face up
+                // that is by now (CR 712.9's example).
+                let mut def = def;
+                if t.own
+                    && let Some(s) = self.face_statuses.iter_mut().find(|s| s.obj == t.obj)
+                {
+                    s.copy = false;
+                    let back = s.back_up;
+                    let card = self.objects[t.obj].card;
+                    if self.pool.is_double_faced(def)
+                        && let Some(b) = self.pool.get(card).faces.first()
+                    {
+                        def = if back { *b } else { card };
+                    }
+                }
                 let linked = !self.linked_exiles.is_empty();
                 if linked && !self.keeps_abilities(self.objects[t.obj].except) {
                     self.shelve_links(t.obj, None);
@@ -3626,6 +3692,100 @@ impl GameState {
             }
         }
         any
+    }
+
+    /// The entry of `id` in `face_statuses`, made if it has none.
+    pub(crate) fn face_status_mut(&mut self, id: ObjId) -> &mut crate::state::FaceStatus {
+        let i = self
+            .face_statuses
+            .iter()
+            .position(|s| s.obj == id)
+            .unwrap_or_else(|| {
+                self.face_statuses.push(crate::state::FaceStatus {
+                    obj: id,
+                    flipped: false,
+                    copy: false,
+                    back_up: false,
+                    single: false,
+                    turned_over: 0,
+                    under: None,
+                });
+                self.face_statuses.len() - 1
+            });
+        &mut self.face_statuses[i]
+    }
+
+    /// Whether the double-faced permanent `id` is a copy of something else.
+    pub(super) fn is_copy(&self, id: ObjId) -> bool {
+        self.face_status(id).is_some_and(|s| s.copy)
+    }
+
+    /// `id` is about to become a copy, or to enter as one: a double-faced
+    /// permanent keeps which of its own faces is up beside it.
+    pub(super) fn mark_copy(&mut self, id: ObjId) {
+        let o = &self.objects[id];
+        if !self.pool.is_double_faced(o.card) || self.is_copy(id) {
+            return;
+        }
+        let shown = self.pool.unchanged_text(o.def);
+        let back = self.pool.get(o.card).faces.first() == Some(&shown);
+        let s = self.face_status_mut(id);
+        s.copy = true;
+        s.back_up = back;
+    }
+
+    /// The copiable values of `id` apart from its status (CR 110.5a,
+    /// 707.3): a flipped permanent's unflipped card, and under a face-down
+    /// one what it is face up.
+    pub(super) fn copiable(&self, id: ObjId) -> crate::state::Copiable {
+        let o = &self.objects[id];
+        if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
+            return self.face_up_values(id);
+        }
+        // Nor is a text change copied (CR 707.2).
+        let def = self.pool.unchanged_text(o.def);
+        crate::state::Copiable {
+            def: self.pool.flip_card(def).unwrap_or(def),
+            except: o.except,
+            sized: o.sized,
+        }
+    }
+
+    /// What `temp_copy` is told of `id`, read before it becomes a copy: the
+    /// values to go back to, whether they are a double-faced card's own, and
+    /// the choice made for it.
+    pub(super) fn before_copy(
+        &self,
+        id: ObjId,
+    ) -> (crate::state::Copiable, bool, crate::state::Chosen) {
+        let o = &self.objects[id];
+        let own = self.pool.is_double_faced(o.card) && !self.is_copy(id);
+        (self.copiable(id), own, o.chosen)
+    }
+
+    /// `id` has just become a copy for a while: `before` comes back once
+    /// that ends (`TempCopy`).
+    pub(super) fn temp_copy(
+        &mut self,
+        id: ObjId,
+        (before, own, chosen): (crate::state::Copiable, bool, crate::state::Chosen),
+        next_turn_of: Option<PlayerId>,
+        linked: Option<(ObjId, bool)>,
+        end_step: bool,
+    ) {
+        let copied = self.copiable(id).def;
+        self.temp_copies.push(crate::state::TempCopy {
+            obj: id,
+            def: before.def,
+            except: before.except,
+            sized: before.sized,
+            chosen,
+            copied,
+            own,
+            next_turn_of,
+            linked,
+            end_step,
+        });
     }
 
     /// Whether a copy effect with the exceptions `x` leaves the permanent
@@ -3663,7 +3823,8 @@ impl GameState {
     }
 
     /// Give `id` the copiable values of `def` with `x`'s exceptions (and
-    /// an X/X token's X, `sized`).
+    /// an X/X token's X, `sized`), as a copy effect does or as one ends:
+    /// what it exiled isn't linked to the abilities it has now (CR 607.5).
     pub(super) fn set_copy_def(
         &mut self,
         id: ObjId,
@@ -3671,20 +3832,40 @@ impl GameState {
         x: Option<CardRef>,
         sized: crate::state::TokenSize,
     ) {
+        if !self.linked_exiles.is_empty() && !self.keeps_abilities(x) {
+            self.shelve_links(id, Some(self.copiable(id).def));
+        }
+        self.show_def(id, def, x, sized);
+    }
+
+    /// `id` has the values of `def` with `x`'s exceptions (and
+    /// an X/X token's X, `sized`), as its status modifies them (CR 707.3):
+    /// a flipped permanent has a flip card's flipped half, and a face-down
+    /// one stays as it is, to be that once it is face up (CR 708.10).
+    pub(super) fn show_def(
+        &mut self,
+        id: ObjId,
+        def: CardRef,
+        x: Option<CardRef>,
+        sized: crate::state::TokenSize,
+    ) {
+        let o = &self.objects[id];
+        if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
+            self.face_status_mut(id).under = Some(crate::state::Copiable {
+                def,
+                except: x,
+                sized,
+            });
+            self.note_legend_shift(id);
+            self.cbump();
+            return;
+        }
+        let def = self.shown_half(id, def);
         let (old_flags, old_legend) = {
             let o = &self.objects[id];
             (self.flags_of(o), self.legend_of(o))
         };
         self.count_sources(old_flags, old_legend, false);
-        if !self.linked_exiles.is_empty() && !self.keeps_abilities(x) {
-            self.shelve_links(id, Some(self.objects[id].def));
-        }
-        // CR 710.4: it stays flipped, whatever it copies.
-        if self.pool.flip_card(self.objects[id].def).is_some() && !self.flipped.contains(&id) {
-            let objects = &self.objects;
-            self.flipped.retain(|f| objects.contains_key(*f));
-            self.flipped.push(id);
-        }
         let o = &mut self.objects[id];
         o.def = def;
         o.except = x;
@@ -3696,6 +3877,7 @@ impl GameState {
         // A copy of a legend may end, or one stop being a copy.
         self.legends |= legend;
         self.legends_shift |= legend || old_legend;
+        self.note_legend_shift(id);
         self.count_sources(flags, legend, true);
         self.cbump();
     }
@@ -3863,6 +4045,36 @@ impl GameState {
             *lib = rest;
             self.bump();
         }
+    }
+
+    /// `shuffle_library` as part of an event that may also have put cards
+    /// on the top or bottom of that library (CR 701.24g): all but those are
+    /// shuffled, and they stay there. `shuffled` is the card this shuffle
+    /// is for.
+    pub(super) fn shuffle_library_around(&mut self, p: PlayerId, shuffled: Option<ObjId>) {
+        self.placed_together
+            .retain(|(_, new, _)| Some(*new) != shuffled);
+        let lookback = self.lookback.as_deref().unwrap_or_default();
+        let held: SmallVec<[(ObjId, bool); 2]> = self
+            .player(p)
+            .library
+            .iter()
+            .filter_map(|id| {
+                self.placed_together
+                    .iter()
+                    .find(|(old, new, _)| new == id && lookback.iter().any(|l| l.id == *old))
+                    .map(|(_, new, top)| (*new, *top))
+            })
+            .collect();
+        self.player_mut(p)
+            .library
+            .retain(|id| !held.iter().any(|(h, _)| h == id));
+        self.shuffle_library(p);
+        let lib = &mut self.player_mut(p).library;
+        let bottom = held.iter().filter(|(_, top)| !top).map(|(id, _)| *id);
+        lib.splice(0..0, bottom);
+        lib.extend(held.iter().filter(|(_, top)| *top).map(|(id, _)| *id));
+        self.bump();
     }
 
     pub(super) fn shuffle_library(&mut self, p: PlayerId) {

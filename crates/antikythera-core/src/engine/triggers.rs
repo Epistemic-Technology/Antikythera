@@ -5742,10 +5742,13 @@ impl GameState {
     #[cold]
     pub(super) fn choice_before_copy(&self, id: ObjId) -> Option<(ObjId, crate::state::Chosen)> {
         let sa = self.objects.get(id)?.ability?;
+        // A flipped permanent is noted as its card (`copiable`).
+        let def = self.pool.unchanged_text(sa.def);
+        let def = self.pool.flip_card(def).unwrap_or(def);
         self.temp_copies
             .iter()
             .rev()
-            .find(|t| t.obj == sa.source && t.def == sa.def)
+            .find(|t| t.obj == sa.source && t.def == def)
             .map(|t| (sa.source, t.chosen))
     }
 

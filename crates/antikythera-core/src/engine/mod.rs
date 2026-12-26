@@ -317,6 +317,11 @@ impl Engine {
                 if let Some(front) = front {
                     state.objects[id].card = front;
                 }
+                // Likewise a flip card's flipped half: that card, flipped.
+                if let Some(card) = state.pool.flip_card(placed) {
+                    state.objects[id].card = card;
+                    state.face_status_mut(id).flipped = true;
+                }
                 let printed_loyalty = {
                     let d = state.pool.get(placed);
                     d.types
@@ -826,7 +831,6 @@ impl GameState {
             aura_hosted: false,
             shield_batch: Vec::new(),
             combat_redirects: Vec::new(),
-            flipped: Vec::new(),
             damage_riders: Vec::new(),
             shield_counter_batch: Vec::new(),
             next_time_batch: Vec::new(),
@@ -1033,6 +1037,8 @@ impl GameState {
             exile_abilities: Vec::new(),
             face_down_count: 0,
             turned_face_down: Vec::new(),
+            face_statuses: Vec::new(),
+            placed_together: Vec::new(),
             room_count: 0,
             top_play_sources: 0,
             top_static_sources: 0,
@@ -6284,6 +6290,11 @@ impl GameState {
         self.untargetable_groups.clear();
         if !self.temp_copies.is_empty() {
             self.end_temp_copies(None);
+        }
+        self.placed_together.clear();
+        if !self.face_statuses.is_empty() {
+            let objects = &self.objects;
+            self.face_statuses.retain(|s| objects.contains_key(s.obj));
         }
         if !self.player_grants.is_empty() {
             self.player_grants.retain(|g| !g.duration.ends_with_turn());

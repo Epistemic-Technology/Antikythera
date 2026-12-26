@@ -119,6 +119,7 @@ impl GameState {
                 s.sized = ps;
                 s.kind = pk;
             }
+            self.face_status_below(perm, spell);
             self.merged[i].cards.insert(0, spell);
         } else {
             self.merged[i].cards.push(spell);
@@ -211,8 +212,8 @@ impl GameState {
                 m.cards
                     .iter()
                     .filter_map(|c| {
-                        let o = self.objects.get(*c)?;
-                        Some((*c, self.other_face(o.def, o.card)?))
+                        self.objects.get(*c)?;
+                        Some((*c, self.turns_to(*c)?))
                     })
                     .collect()
             })
@@ -229,12 +230,12 @@ impl GameState {
         under: &[(ObjId, crate::card::CardRef)],
     ) {
         self.count_permanent(id, false);
-        let was = self.objects[id].def;
+        let was = self.own_face(id);
         if let Some(top) = top {
-            self.objects[id].def = top;
+            self.turn_component(id, top);
         }
         for (c, face) in under {
-            self.objects[*c].def = *face;
+            self.turn_component(*c, *face);
         }
         if let Some(i) = self.merged.iter().position(|m| m.perm == id) {
             if !under.is_empty() {
@@ -248,6 +249,35 @@ impl GameState {
             self.join_abilities(i);
         }
         self.count_permanent(id, true);
+    }
+
+    /// `id`, a permanent or a component of one, has `face` of its own card
+    /// up: under a copy effect it doesn't show (CR 712.9).
+    fn turn_component(&mut self, id: ObjId, face: crate::card::CardRef) {
+        if self.is_copy(id) {
+            let s = self.face_status_mut(id);
+            s.back_up = !s.back_up;
+        } else {
+            self.objects[id].def = face;
+        }
+    }
+
+    /// The permanent `perm`'s top card is now a component under it, the
+    /// object `below`: what was noted of that card's faces goes with it.
+    /// That it is flipped or has turned over stays the permanent's.
+    fn face_status_below(&mut self, perm: ObjId, below: ObjId) {
+        let Some(was) = self.face_status(perm).copied() else {
+            return;
+        };
+        let s = self.face_status_mut(perm);
+        s.copy = false;
+        s.back_up = false;
+        s.single = false;
+        s.under = None;
+        let s = self.face_status_mut(below);
+        s.copy = was.copy;
+        s.back_up = was.back_up;
+        s.single = was.single;
     }
 
     /// The index of `id`'s entry in `GameState::merged`, made (with no
@@ -376,7 +406,14 @@ impl GameState {
         let Some((defs, flags)) = src.map(|m| (m.defs.clone(), m.flags)) else {
             return;
         };
-        let Some(top) = self.objects.get(to).map(|o| o.def) else {
+        // A face-down permanent has them once it is face up (CR 708.10).
+        let Some(top) = self.objects.get(to).map(|o| {
+            if self.pool.is_face_down(o.def) {
+                self.face_up_def(to)
+            } else {
+                o.def
+            }
+        }) else {
             return;
         };
         self.count_permanent(to, false);

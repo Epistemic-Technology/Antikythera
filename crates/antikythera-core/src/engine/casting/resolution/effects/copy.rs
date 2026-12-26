@@ -52,6 +52,7 @@ impl GameState {
             let ex = self.except_over(x, was);
             for id in copiers {
                 let def = self.undesignated_def(def, Some(id));
+                self.mark_copy(id);
                 self.set_copy_def(id, def, ex, sized);
                 self.mark_back_copy(id);
                 self.renew_abilities(id);
@@ -107,10 +108,7 @@ impl GameState {
             if Some(id) == of_obj {
                 continue;
             }
-            let (def, before, sized, chosen) = {
-                let o = &self.objects[id];
-                (o.def, o.except, o.sized, o.chosen)
-            };
+            let before = self.before_copy(id);
             // CR 611.2b: a copy effect lasting while its source is
             // there, or attached, doesn't begin if it isn't.
             let source_on = self
@@ -131,6 +129,7 @@ impl GameState {
                 (None, Some((d, ex, sz))) => {
                     let d = self.undesignated_def(d, Some(id));
                     let ex = self.except_over(x, ex);
+                    self.mark_copy(id);
                     self.set_copy_def(id, d, ex, sz);
                     self.mark_back_copy(id);
                     self.objects[id].chosen = crate::state::Chosen::None;
@@ -144,18 +143,13 @@ impl GameState {
                 CopyUntil::YourNextTurn => Some(ctx.controller),
                 _ => None,
             };
-            let copied = self.objects[id].def;
-            self.temp_copies.push(crate::state::TempCopy {
-                obj: id,
-                def,
-                except: before,
-                sized,
-                chosen,
-                copied,
+            self.temp_copy(
+                id,
+                before,
                 next_turn_of,
                 linked,
-                end_step: until == CopyUntil::NextEndStep,
-            });
+                until == CopyUntil::NextEndStep,
+            );
         }
     }
 

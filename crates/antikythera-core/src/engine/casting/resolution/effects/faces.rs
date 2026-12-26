@@ -3,11 +3,11 @@
 //! cloaking.
 
 use super::on_battlefield;
-use crate::card::{Layout, Num, Recipient};
+use crate::card::{CardRef, Layout, Num, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::event::Event;
-use crate::ids::{ObjId, PlayerId};
+use crate::ids::{ObjId, PlayerId, Timestamp};
 use crate::state::{GameState, ObjKind, Target, Zone};
 
 impl GameState {
@@ -30,17 +30,17 @@ impl GameState {
         // if it hasn't transformed since the ability was put on
         // the stack, or, a delayed one, since it was created
         // (three "transform Archangel Avacyn" at one upkeep).
-        let face_then = self
+        let ability = self
             .stack
             .last()
             .and_then(|s| self.objects.get(*s))
-            .and_then(|o| o.ability)
-            .filter(|a| a.source == ctx.source)
-            .map(|a| a.def);
+            .and_then(|o| Some((o.ability?, o.timestamp)))
+            .filter(|(a, _)| a.source == ctx.source)
+            .map(|(a, since)| (a.def, since));
         for t in self.recipients(ctx, what) {
             if let Target::Object(id) = t {
                 if id == ctx.source
-                    && face_then.is_some_and(|d| self.objects.get(id).is_some_and(|o| o.def != d))
+                    && ability.is_some_and(|(def, since)| self.has_turned_over(id, def, since))
                 {
                     continue;
                 }
@@ -168,6 +168,7 @@ impl GameState {
             let owner = o.owner;
             self.objects[id].def = self.pool.face_down(false);
             let new = self.put_onto_battlefield(id, owner);
+            self.note_returned_face_down(new);
             ctx.created = Some(new);
             if self
                 .objects
@@ -222,7 +223,9 @@ impl GameState {
             }
             self.objects[id].def = self.pool.face_down(false);
             self.objects[id].marks &= !crate::state::OBJ_FACE_DOWN_EXILE;
-            ctx.created = Some(self.put_onto_battlefield(id, who));
+            let new = self.put_onto_battlefield(id, who);
+            self.note_returned_face_down(new);
+            ctx.created = Some(new);
         }
     }
 
@@ -392,27 +395,60 @@ impl GameState {
 
 /// What only this family calls.
 impl GameState {
-    /// CR 710.2, 710.4: an unflipped flip card on the battlefield turns to
-    /// its flipped half; it stays the same object. Nothing for anything
-    /// else, nor for a flipped permanent (a flipped half is registered
-    /// just before its card).
-    pub(super) fn flip_now(&mut self, id: ObjId) {
+    /// A card returned to the battlefield face down is neither manifested
+    /// nor cloaked: only a morph or disguise cost turns it up (CR 702.37e,
+    /// 708.7), not its mana cost.
+    fn note_returned_face_down(&mut self, id: ObjId) {
+        if self
+            .objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield && self.pool.is_face_down(o.def))
+        {
+            self.turned_face_down.push(id);
+        }
+    }
+
+    /// Whether the permanent `id` has transformed since its ability, now
+    /// resolving, was put on the stack at `since` (CR 701.27f). A delayed
+    /// ability remembers only the definition `id` had as it was created:
+    /// it has if that is the other face of its card.
+    fn has_turned_over(&self, id: ObjId, def: CardRef, since: Timestamp) -> bool {
         let Some(o) = self.objects.get(id) else {
-            return;
+            return false;
         };
-        let d = self.pool.get(o.def);
-        if o.zone != Zone::Battlefield || d.layout != Layout::Flip {
+        let status = self.face_status(id);
+        if status.is_some_and(|s| s.turned_over > since) {
+            return true;
+        }
+        let back = self.pool.get(o.card).faces.first().copied();
+        let up = match status {
+            Some(s) if s.copy && s.back_up => back.unwrap_or(o.card),
+            Some(s) if s.copy => o.card,
+            _ => self.pool.unchanged_text(o.def),
+        };
+        let def = self.pool.unchanged_text(def);
+        up != def && (def == o.card || back == Some(def))
+    }
+
+    /// CR 710.4: the permanent `id` is flipped, for good, whatever it is a
+    /// copy of (CR 110.5c); it stays the same object. If what it is now is
+    /// a flip card and it is face up, it has its flipped half's
+    /// characteristics (CR 710.2).
+    pub(super) fn flip_now(&mut self, id: ObjId) {
+        if self
+            .objects
+            .get(id)
+            .is_none_or(|o| o.zone != Zone::Battlefield)
+            || self.face_status(id).is_some_and(|s| s.flipped)
+        {
             return;
         }
-        let Some(flipped) = d.faces.first().copied().filter(|f| f.0 < o.def.0) else {
-            return;
-        };
+        self.face_status_mut(id).flipped = true;
         let o = &self.objects[id];
-        self.count_sources(self.flags_of(o), self.legend_of(o), false);
-        self.objects[id].def = flipped;
-        let o = &self.objects[id];
-        self.count_sources(self.flags_of(o), self.legend_of(o), true);
-        self.cbump();
+        if !self.pool.is_face_down(o.def) {
+            let (def, except, sized) = (o.def, o.except, o.sized);
+            self.show_def(id, def, except, sized);
+        }
     }
 
     /// Player `p` manifests dread (CR 701.62a): looks at the top two cards

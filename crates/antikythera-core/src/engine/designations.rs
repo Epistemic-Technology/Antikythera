@@ -400,6 +400,13 @@ impl GameState {
             .iter()
             .copied()
             .filter(|id| self.marks_in_force(*id).has(wrong))
+            // A copy of the face, on a double-faced card with its other face
+            // up: only "front face up" (daybound) or "back face up"
+            // (nightbound) turns over.
+            .filter(|id| {
+                let back = wrong == Marks::NIGHTBOUND;
+                !self.is_copy(*id) || self.is_transformed(*id, &self.objects[*id]) == back
+            })
             .collect();
         let mut any = false;
         for id in turning {

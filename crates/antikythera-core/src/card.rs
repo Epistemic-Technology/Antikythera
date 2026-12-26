@@ -19485,7 +19485,7 @@ pub struct CardPool {
     /// (`CardDef::bestow_face`, `aura_face`), with that card
     /// (`aura_card`).
     aura_cards: Vec<(CardRef, CardRef)>,
-    /// Each flip card's flipped half, with that card (`flip_card`).
+    /// The flipped half of each flip card, with the card (CR 710.1b).
     flip_cards: Vec<(CardRef, CardRef)>,
     /// The cards whose names may be chosen (`nameable`), worked out at the
     /// first such choice and dropped when a definition is added.
@@ -19697,6 +19697,9 @@ pub struct CardPool {
     face_down_ward: CardRef,
     /// "They're 5/5 artifact creatures" (Tezzeret, Cruel Machinist).
     pub face_down_artifact: CardRef,
+    /// Face-up permanents that copied one of those (CR 707.2: the
+    /// characteristics are copied, the face-down status isn't), in order.
+    nameless: [CardRef; 3],
     /// The mark (as a copy exception, `GameObject::except`) of a copy of
     /// the back face or combined face its own card also has, which has
     /// mana value 0 and not its own card's (CR 202.3b, c).
@@ -19817,7 +19820,6 @@ impl CardPool {
             by_name: HashMap::new(),
             reserved: HashMap::new(),
             aura_cards: Vec::new(),
-            flip_cards: Vec::new(),
             nameable: OnceLock::new(),
             subtypes: Vec::new(),
             subtype_ids: HashMap::new(),
@@ -19885,6 +19887,8 @@ impl CardPool {
             face_down: CardRef(0),
             face_down_ward: CardRef(0),
             face_down_artifact: CardRef(0),
+            nameless: [CardRef(0); 3],
+            flip_cards: Vec::new(),
             back_copy: CardRef(0),
             dungeons: Vec::new(),
             desig: DesigBuiltins::default(),
@@ -20270,6 +20274,16 @@ impl CardPool {
                 .pt(5, 5)
                 .build(),
         );
+        // By the same name for the log and the views, which say what was
+        // copied; the name still finds the face-down one.
+        let named = pool.by_name.get(FACE_DOWN_NAME).copied();
+        pool.nameless = [pool.face_down, pool.face_down_ward, pool.face_down_artifact].map(|r| {
+            let def = pool.get(r).clone();
+            pool.add(def)
+        });
+        if let Some(r) = named {
+            pool.by_name.insert(FACE_DOWN_NAME.to_string(), r);
+        }
         // Nameless, so that no card list names it.
         pool.back_copy = pool.add(Builder::new("", "").build());
         pool.add_embalm_grant();
@@ -20749,6 +20763,27 @@ impl CardPool {
         def == self.face_down || def == self.face_down_ward || def == self.face_down_artifact
     }
 
+    /// Whether a definition has no name: a face-down one (CR 708.2a) or
+    /// that of a face-up copy of it (CR 707.2).
+    pub fn is_nameless(&self, def: CardRef) -> bool {
+        self.is_face_down(def) || self.nameless.contains(&def)
+    }
+
+    /// What copies the face-down definition `def`: the same values on a
+    /// permanent that isn't face down (CR 707.2). Any other as it is.
+    pub fn face_up_copy(&self, def: CardRef) -> CardRef {
+        let [plain, ward, artifact] = self.nameless;
+        if def == self.face_down {
+            plain
+        } else if def == self.face_down_ward {
+            ward
+        } else if def == self.face_down_artifact {
+            artifact
+        } else {
+            def
+        }
+    }
+
     /// Whether a face-down definition is a cloaked permanent's, or that of
     /// a card cast face down for disguise: a 2/2 with ward {2} (CR 701.58a,
     /// 702.168a).
@@ -21086,12 +21121,19 @@ impl CardPool {
             .map(|(_, card)| *card)
     }
 
-    /// The flip card whose flipped half `def` is (CR 710).
+    /// The flip card whose flipped half `def` is (CR 710.1b).
     pub fn flip_card(&self, def: CardRef) -> Option<CardRef> {
         self.flip_cards
             .iter()
+            .rev()
             .find(|(half, _)| *half == def)
             .map(|(_, card)| *card)
+    }
+
+    /// Whether `def` is a double-faced card, or a face of one, that may
+    /// transform (CR 712.2, 712.3): not a meld card.
+    pub fn is_double_faced(&self, def: CardRef) -> bool {
+        matches!(self.get(def).layout, Layout::Transform | Layout::ModalDfc)
     }
 
     /// The definition a card not yet compiled will have, for a card that
@@ -21518,9 +21560,7 @@ impl CardPool {
         self.nameable.get_or_init(|| {
             let mut cards: Vec<(&str, NameableCard)> = self
                 .iter()
-                .filter(|(r, d)| {
-                    !d.token && !d.emblem && d.has_one_name() && !self.is_face_down(*r)
-                })
+                .filter(|(r, d)| !d.token && !d.emblem && d.has_one_name() && !self.is_nameless(*r))
                 .map(|(def, d)| {
                     let card = NameableCard {
                         def,

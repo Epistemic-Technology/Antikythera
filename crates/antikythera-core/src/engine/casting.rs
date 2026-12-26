@@ -6710,7 +6710,11 @@ impl GameState {
         if o.zone != Zone::Battlefield {
             return false;
         }
-        let top = self.other_face(o.def, o.card);
+        // CR 712.15a: not face down.
+        if self.pool.is_face_down(o.def) {
+            return false;
+        }
+        let top = self.turns_to(id);
         let under = if o.marks & crate::state::OBJ_MERGED == 0 {
             SmallVec::new()
         } else {
@@ -6726,17 +6730,30 @@ impl GameState {
         {
             return false;
         }
+        // CR 712.9: a copy of something else turns over underneath the copy
+        // effect: its own card's other face, which doesn't show.
+        let shown: SmallVec<[crate::card::CardRef; 2]> = top
+            .filter(|_| !self.is_copy(id))
+            .into_iter()
+            .chain(
+                under
+                    .iter()
+                    .filter(|(c, _)| !self.is_copy(*c))
+                    .map(|(_, f)| *f),
+            )
+            .collect();
+        let turned_over = self.tick();
+        // CR 613.7g: a new timestamp.
+        self.set_effect_timestamp(id, turned_over);
+        self.face_status_mut(id).turned_over = turned_over;
         self.turn_faces(id, top, &under);
-        // CR 613.7g: it receives a new timestamp as it transforms.
-        let t = self.tick();
-        self.set_effect_timestamp(id, t);
         // Before the event: what watches it reads characteristics, and the
         // "can't transform" check above cached the other face's.
         self.cbump();
         // "As this creature transforms into Sephiroth, One-Winged Angel,
         // you get an emblem with ...": applied as it transforms, before
         // anything triggers on the transformation.
-        for face in top.into_iter().chain(under.iter().map(|(_, f)| *f)) {
+        for face in shown {
             if let Some(effects) = self.pool.get(face).as_transforms.clone() {
                 let mut ctx = EffectCtx::new(id, self.objects[id].controller);
                 self.apply_effects(&mut ctx, &effects, &[]);
@@ -6746,9 +6763,32 @@ impl GameState {
         true
     }
 
+    /// The face of its own card that `id`, a permanent or a component of
+    /// one, has up: under a copy effect it is noted beside its definition
+    /// (`FaceStatus::back_up`).
+    pub(super) fn own_face(&self, id: ObjId) -> crate::card::CardRef {
+        let o = &self.objects[id];
+        match self.face_status(id) {
+            Some(s) if s.copy => Some(o.card)
+                .filter(|_| !s.back_up)
+                .or_else(|| self.pool.get(o.card).faces.first().copied())
+                .unwrap_or(o.card),
+            _ => self.pool.unchanged_text(o.def),
+        }
+    }
+
+    /// The face `id`, a permanent or a component of one, turns to as it
+    /// transforms, if it can: not a token that copied only one face.
+    pub(super) fn turns_to(&self, id: ObjId) -> Option<crate::card::CardRef> {
+        if self.face_status(id).is_some_and(|s| s.single) {
+            return None;
+        }
+        self.other_face(self.own_face(id), self.objects[id].card)
+    }
+
     /// The face a permanent's component of the card `card`, now `def`,
     /// turns to as it transforms, if it can.
-    pub(super) fn other_face(
+    fn other_face(
         &self,
         def: crate::card::CardRef,
         card: crate::card::CardRef,
@@ -6756,13 +6796,7 @@ impl GameState {
         // CR 712.3: a modal double-faced card may transform too.
         // CR 701.27c: only a permanent represented by a double-faced card
         // or token transforms; a copy of one (Clone) doesn't.
-        let two = |c| {
-            matches!(
-                self.pool.get(c).layout,
-                Layout::Transform | Layout::ModalDfc
-            )
-        };
-        if !two(def) || !two(card) {
+        if !self.pool.is_double_faced(def) || !self.pool.is_double_faced(card) {
             return None;
         }
         // CR 701.27d: it doesn't transform into an instant or sorcery
@@ -13182,7 +13216,7 @@ impl GameState {
                             if !d.token
                                 && !d.emblem
                                 && d.has_one_name()
-                                && !self.pool.is_face_down(f)
+                                && !self.pool.is_nameless(f)
                                 && allowed(d.types, d.supertypes)
                                 && names.insert(d.name.as_str())
                             {
@@ -13533,6 +13567,7 @@ impl GameState {
             let o = &self.objects[obj];
             self.copy_eot_pending.push((obj, o.def, o.except, o.sized));
         }
+        self.mark_copy(obj);
         let s = &mut self.objects[obj];
         s.def = def;
         s.except = except;

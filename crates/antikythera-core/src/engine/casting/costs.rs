@@ -277,19 +277,22 @@ impl GameState {
         if !self.pool.is_face_down(o.def) || o.zone != Zone::Battlefield {
             return None;
         }
-        let card = self.pool.get(o.card);
-        if card.morph.is_some() && self.no_abilities_face_up(id) {
+        // CR 708.10, 702.37e: the morph cost it would have face up, a copy's
+        // the copied one.
+        let up = self.face_up_def(id);
+        let (card, face_up) = (self.pool.get(o.card), self.pool.get(up));
+        if face_up.morph.is_some() && self.no_abilities_face_up(id) {
             return None;
         }
-        match card.morph.as_deref() {
+        match face_up.morph.as_deref() {
             // "This cost is reduced by {1} for each instant and sorcery
             // card in your graveyard." (Fugitive Codebreaker).
-            Some((cost, _)) if card.morph_less.is_some() => {
-                let sc = card.morph_less.as_ref().expect("checked");
+            Some((cost, _)) if face_up.morph_less.is_some() => {
+                let sc = face_up.morph_less.as_ref().expect("checked");
                 // Counted by the card's own counts: face down, the
                 // permanent's definition has none.
                 let ctx = EffectCtx {
-                    counts: Some(o.card),
+                    counts: Some(up),
                     ..EffectCtx::new(id, o.controller)
                 };
                 let n = sc.per.saturating_mul(self.eval_num(sc.times, &ctx));
@@ -304,6 +307,8 @@ impl GameState {
             None if !self.turned_face_down.is_empty() && self.turned_face_down.contains(&id) => {
                 None
             }
+            // Nor cast face down, and a copy of a card without morph since.
+            None if up != o.card && o.cast.cast_from().is_some() => None,
             // "... if it's a creature card and it has a mana cost" (CR
             // 701.40b, 701.58b): not Dryad Arbor, a land, nor another card
             // without one.
@@ -362,7 +367,8 @@ impl GameState {
         }
         let card = self.pool.get(o.card);
         let costed = !card.is_land() && !card.no_mana_cost;
-        (card.morph.is_some() && card.is_creature() && costed).then(|| Cost {
+        let morph = self.pool.get(self.face_up_def(id)).morph.is_some();
+        (morph && card.is_creature() && costed).then(|| Cost {
             mana: card.mana_cost.clone(),
             ..Cost::default()
         })
