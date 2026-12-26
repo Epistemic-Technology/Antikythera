@@ -527,7 +527,7 @@ pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
             let names: Vec<String> = kinds.iter().map(|k| counter_name(*k).to_string()).collect();
             // "... as your Ring-bearer, put your choice of a counter from
             // among ... on Aragorn": the source by name again.
-            if *to == Recipient::This {
+            if *to == Recipient::Source {
                 ctx.source_mentioned = false;
             }
             Clause::imperative(format!(

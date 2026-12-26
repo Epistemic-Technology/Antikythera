@@ -115,7 +115,7 @@ scenario "Teferi, Who Slows the Sunset: -2 takes one of three" {
 }
 
 scenario "Teferi, Who Slows the Sunset: the emblem untaps and draws in the opponent's steps" {
-  battlefield A: "Teferi, Who Slows the Sunset" with 4 loyalty, "Forest" tapped, "Hill Giant" tapped
+  battlefield A: "Teferi, Who Slows the Sunset" with 7 loyalty, "Forest" tapped, "Hill Giant" tapped
   battlefield B: "Mountain" tapped
   library A: "Island", "Shock"
   library B: "Swamp", "Plains"
@@ -254,7 +254,7 @@ scenario "Aragorn: the ring tempts, another bearer, and his counter is shared" {
   turn 1 A: cast "Birthday Escape"
   turn 1 A: choose "Hill Giant"
   # The second of the four, vigilance.
-  turn 1 A: choose mode 2
+  turn 1 A: choose "mode 2"
   turn 1 A: trigger "Aragorn, Company Leader" targeting "Hill Giant"
   run_to turn 1 postcombat_main
   assert ring_bearer A "Hill Giant"
