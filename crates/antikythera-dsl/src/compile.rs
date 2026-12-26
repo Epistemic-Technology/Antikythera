@@ -10047,16 +10047,22 @@ impl Compiler<'_> {
                          that keyword>`",
                     );
                 };
-                // With a landwalk or protection family, or holders in a
-                // graveyard (whose "hexproof" takes in its variants,
-                // Bleeding Effect's ruling): one grant of what the holders
-                // have (`Effect::GrantShared`).
+                // With a keyword that has variants (landwalk, protection,
+                // hexproof: "this creature gains those specific variants",
+                // Majestic Myriarch's ruling), or holders in a graveyard:
+                // one grant of what the holders have
+                // (`Effect::GrantShared`).
                 if let Effect::IfCondition(cond, inner, _) = &**base
                     && let [s] = inner.as_slice()
                     && let [Effect::Grant { to, .. }] = s.effects.as_slice()
                     && (matches!(cond, StaticCond::GraveyardCards { .. })
-                        || keywords.iter().any(|k| {
-                            matches!(k, Keyword::LandwalkFilter | Keyword::ProtectionFromFilter)
+                        || std::iter::once(&first).chain(keywords).any(|k| {
+                            matches!(
+                                k,
+                                Keyword::LandwalkFilter
+                                    | Keyword::ProtectionFromFilter
+                                    | Keyword::Hexproof
+                            )
                         }))
                 {
                     let (filter, graveyard) = match cond {
