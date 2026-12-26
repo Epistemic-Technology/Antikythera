@@ -13120,6 +13120,11 @@ impl GraveRider {
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
 #[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub struct GraveRider {
+    /// "If you do, this creature enters with a +1/+1 counter on it."
+    /// (Undead Sprinter, cast by its own permission for another cost). Only
+    /// recorded on a spell, never written on a card.
+    #[serde(default)]
+    pub counter: bool,
     /// "by paying 3 life" in addition to the spell's other costs (CR
     /// 601.2f-h, 119.4).
     pub life: u32,
@@ -18156,6 +18161,11 @@ pub struct CardDef {
     /// card discarded, and the spell isn't exiled as it leaves the stack.
     #[serde(default)]
     pub retrace: bool,
+    /// Jump-start (CR 702.133): `flashback` is the card's mana cost and a
+    /// card discarded; the spell is exiled as with flashback, which it
+    /// isn't.
+    #[serde(default)]
+    pub jump_start: bool,
     /// Beam me up (Star Trek): `flashback` is the beam me up cost and
     /// "return a creature you control to its owner's hand" (a creature
     /// without "can't be beamed up", `Keyword::CantBeBeamedUp`); the spell
@@ -18804,13 +18814,16 @@ impl CardDef {
         !self.name.is_empty() && !self.name.contains(" // ")
     }
 
-    /// Whether the card has flashback (CR 702.34a): not retrace, nor a
+    /// Whether the card has flashback (CR 702.34a): not retrace, jump-start
+    /// or beam me up, nor a
     /// plain "You may cast this card from your graveyard" permission
     /// (Gravecrawler), which `flashback` also holds the cost of; a
     /// permission printed as flashback (Viral Spawning) has it.
     pub fn has_flashback(&self) -> bool {
         self.flashback.is_some()
             && !self.retrace
+            && !self.jump_start
+            && !self.beam_me_up
             && self.graveyard_cast.as_ref().is_none_or(|g| g.flashback)
     }
 
@@ -19066,6 +19079,10 @@ pub struct CardPool {
     /// Slots held for cards that an earlier card names and that are not
     /// compiled yet (`reserve`).
     reserved: HashMap<String, CardRef>,
+    /// Each Aura a card is by an effect or its bestow ability
+    /// (`CardDef::bestow_face`, `aura_face`), with that card
+    /// (`aura_card`).
+    aura_cards: Vec<(CardRef, CardRef)>,
     /// The cards whose names may be chosen (`nameable`), worked out at the
     /// first such choice and dropped when a definition is added.
     nameable: OnceLock<Vec<NameableCard>>,
@@ -19332,6 +19349,7 @@ impl CardPool {
             defs: Vec::new(),
             by_name: HashMap::new(),
             reserved: HashMap::new(),
+            aura_cards: Vec::new(),
             nameable: OnceLock::new(),
             subtypes: Vec::new(),
             subtype_ids: HashMap::new(),
@@ -20479,12 +20497,27 @@ impl CardPool {
         });
         self.by_name.insert(def.name.clone(), r);
         self.nameable.take();
+        for face in [def.bestow_face, def.aura_face].into_iter().flatten() {
+            self.aura_cards.push((face, r));
+        }
         if slot.is_some() {
             self.defs[r.0 as usize] = def;
         } else {
             self.defs.push(def);
         }
         r
+    }
+
+    /// The card whose bestowed Aura, or the Aura it became, `def` is: what
+    /// a copy of that permanent is (CR 707.2: the effect that changed its
+    /// types isn't copied). A face is registered before its card, so the
+    /// card itself comes last.
+    pub fn aura_card(&self, def: CardRef) -> Option<CardRef> {
+        self.aura_cards
+            .iter()
+            .rev()
+            .find(|(face, _)| *face == def)
+            .map(|(_, card)| *card)
     }
 
     /// The definition a card not yet compiled will have, for a card that
@@ -20967,8 +21000,10 @@ impl CardPool {
 
 /// CR 702.103b: what a creature card with bestow is as a bestowed Aura
 /// spell or permanent: an Aura enchantment with enchant creature, no
-/// longer a creature, without its creature types (these are copiable
-/// values); everything else (name, mana cost, abilities) as printed.
+/// longer a creature, without its creature types; everything else (name,
+/// mana cost, abilities) as printed. A copy of the spell is bestowed too
+/// (CR 702.103c); a copy of the permanent is the card (CR 707.2,
+/// `CardPool::aura_card`).
 fn bestowed_aura(def: &CardDef) -> CardDef {
     let mut face = def.clone();
     face.types = def
@@ -21168,6 +21203,7 @@ impl Builder {
             fading: 0,
             flashback: None,
             retrace: false,
+            jump_start: false,
             beam_me_up: false,
             exile_cast: false,
             exile_works: false,
@@ -22303,6 +22339,20 @@ impl Builder {
             ..beam_me_up_cost()
         }));
         self.0.beam_me_up = true;
+        self
+    }
+
+    /// Jump-start (CR 702.133a): cast from the graveyard for its mana cost
+    /// and a card discarded, then exiled as with flashback.
+    #[must_use]
+    pub fn jump_start(mut self) -> Self {
+        let mana = self.0.mana_cost.clone();
+        self.0.flashback = Some(Box::new(Cost {
+            mana,
+            discard: 1,
+            ..Cost::default()
+        }));
+        self.0.jump_start = true;
         self
     }
 

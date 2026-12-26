@@ -694,11 +694,10 @@ impl GameState {
         changers: &[ObjId],
     ) -> bool {
         let face = self.pool.get(face_ref);
-        // CR 601.3b: flash given to Aura spells covers it bestowed.
-        if def.bestow.is_none()
-            || !(self.permanent_timing_ok(p, def, id, sorcery_timing)
-                || self.has_flash(p, face, id))
-        {
+        // CR 702.103b: only what it is bestowed says whether it can be
+        // cast: flash given to creature spells (Prophet of Kruphix) doesn't
+        // cover it, flash given to Aura spells does (CR 601.3b).
+        if def.bestow.is_none() || !self.permanent_timing_ok(p, face, id, sorcery_timing) {
             return false;
         }
         // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix).
@@ -1996,9 +1995,17 @@ impl GameState {
         let Some(alt) = &def.alt_cost else {
             return false;
         };
+        // The spell is its prototype face (CR 718.3b) or its cleave face
+        // (CR 702.148a), as `CastAlt` casts it.
+        let face = def
+            .prototype_face
+            .or(def.cleave_face)
+            .map_or(def, |f| self.pool.get(f));
         // CR 702.48a: cast with its offering, any time an instant could be.
         // Qasali Ambusher: "... and as though it had flash" (CR 702.8a).
-        if !self.timing_ok(p, def, id, sorcery_timing || def.offering || alt.flash)
+        // CR 718.3a: only the prototyped spell's characteristics say
+        // whether it can be cast (Yeva's flash for green creature spells).
+        if !self.timing_ok(p, face, id, sorcery_timing || def.offering || alt.flash)
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
         {
@@ -2052,14 +2059,24 @@ impl GameState {
             return false;
         }
         // CR 601.2f: cost reductions (affinity) apply to an alternative
-        // cost too; the spell is its prototype face (CR 718.3b) or its
-        // cleave face (CR 702.148a), as `CastAlt` casts it.
-        let face = def
-            .prototype_face
-            .or(def.cleave_face)
-            .map_or(def, |f| self.pool.get(f));
+        // cost too.
         if !self.alt_payable(p, id, face, AltCast::AltCost, sources, changers) {
             return false;
+        }
+        // CR 601.2h: a tax paid beside it leaves the permanents it gives up
+        // to be given up (Hand of Emrakul's four Spawn).
+        // (An emerge or offering sacrifice changes the mana, and is judged
+        // with it above.)
+        if alt.cost.gives_up_chosen() && !def.emerge && !def.offering {
+            let basis = self.offer_basis(p, id, face, AltCast::AltCost);
+            let req = self.cost_of(&basis, changers);
+            let own = self.basis_sources(&basis, sources);
+            let srcs = own.as_ref().unwrap_or(sources);
+            if req.total() > 0
+                && !self.chosen_cost_leaves_mana(p, &alt.whole_cost(), id, srcs, &req, None)
+            {
+                return false;
+            }
         }
         // CR 702.148a: cleaved, the spell's targets are its cleave face's.
         let def = def.cleave_face.map_or(def, |f| self.pool.get(f));

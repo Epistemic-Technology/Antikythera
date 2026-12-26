@@ -405,7 +405,7 @@ impl GameState {
         // putting it anywhere else any time it would leave the stack": into
         // a library (Commit) or a hand as much as a graveyard.
         let off_stack = o.zone == Zone::Stack && to != Zone::Battlefield;
-        let to = if off_stack && self.flashback_exiles(o) {
+        let to = if off_stack && self.flashback_exiles(id, o) {
             Zone::Exile
         } else {
             to
@@ -3069,6 +3069,10 @@ impl GameState {
     /// and a copy of a Case isn't solved, but a solved Case that becomes a
     /// copy of another Case stays solved.
     pub(super) fn undesignated_def(&self, def: CardRef, own: Option<CardRef>) -> CardRef {
+        // CR 707.2: a bestowed permanent, or one an effect made an Aura
+        // (Lightform, a Licid), is copied as what its card is: the effect
+        // that changed its types isn't copied.
+        let def = self.pool.aura_card(def).unwrap_or(def);
         let d = self.pool.get(def);
         if !d.stages.is_empty() {
             let kind = |r: CardRef| self.pool.get(r).subtypes.iter().any(|s| s == "Case");
@@ -3284,7 +3288,7 @@ impl GameState {
         // One cast with flashback is exiled instead (CR 702.34a), with no
         // place in the library to choose. The library is shuffled all the
         // same (CR 701.24d).
-        if o.zone == Zone::Stack && (o.cast.copy() || self.flashback_exiles(o)) {
+        if o.zone == Zone::Stack && (o.cast.copy() || self.flashback_exiles(id, o)) {
             if o.cast.copy() {
                 self.remove_from_game(id);
             } else {

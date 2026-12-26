@@ -466,7 +466,7 @@ impl GameState {
         {
             return;
         }
-        let flashback = self.flashback_exiles(o);
+        let flashback = self.flashback_exiles(id, o);
         self.note_creature_spell_countered(id, controller);
         self.emit(Event::Countered { spell: id, def });
         if !self.objects[id].cast.copy() {

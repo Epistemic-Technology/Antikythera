@@ -759,6 +759,17 @@ impl GameState {
         })
     }
 
+    /// "Target creature can't block this creature this turn", and
+    /// "Creatures without defender can't block this creature this turn"
+    /// (judged now, CR 611.2c).
+    fn banned_from_blocking(&self, blocker: ObjId, attacker: ObjId) -> bool {
+        self.block_bans.contains(&(blocker, attacker))
+            || self
+                .block_group_bans
+                .iter()
+                .any(|(f, src, who, a)| *a == attacker && self.fits_now(f, *src, *who, blocker))
+    }
+
     /// Evasion: flying (CR 702.9b).
     pub(super) fn can_block(&self, blocker: ObjId, attacker: ObjId) -> bool {
         let (Some(b), Some(a)) = (
@@ -771,7 +782,7 @@ impl GameState {
             return false;
         }
         // "Target creature can't block this creature this turn".
-        if !self.block_bans.is_empty() && self.block_bans.contains(&(blocker, attacker)) {
+        if self.banned_from_blocking(blocker, attacker) {
             return false;
         }
         // "can't be blocked by creatures that player controls this turn".

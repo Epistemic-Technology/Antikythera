@@ -1172,11 +1172,20 @@ impl GameState {
             .filter(|_| o.cast.flashback() && !matches!(o.alt, AltCast::Flashback | AltCast::Free))
     }
 
-    /// Whether spell `o` is exiled as it leaves the stack for having been
-    /// cast with flashback (CR 702.34a). A card with retrace of its own
-    /// isn't (CR 702.81a), cast for that.
-    pub(in crate::engine) fn flashback_exiles(&self, o: &crate::state::GameObject) -> bool {
-        o.cast.flashback() && (!self.pool.get(o.def).retrace || o.alt != AltCast::None)
+    /// Whether spell `id`, `o`, is exiled as it leaves the stack for having
+    /// been cast with flashback (CR 702.34a), or by jump-start for another
+    /// cost (CR 702.133a). A card with retrace of its own isn't (CR
+    /// 702.81a), cast for that.
+    pub(in crate::engine) fn flashback_exiles(
+        &self,
+        id: ObjId,
+        o: &crate::state::GameObject,
+    ) -> bool {
+        (o.cast.flashback() && (!self.pool.get(o.def).retrace || o.alt != AltCast::None))
+            || self
+                .grave_cast_spells
+                .iter()
+                .any(|(s, r)| *s == id && r.jump_start && r.exile)
     }
 
     /// The additional cost a spell being cast pays: the second of two if

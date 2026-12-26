@@ -797,6 +797,7 @@ impl GameState {
             mana_spent_before_cast: [0; 4],
             block_demands: Vec::new(),
             block_bans: Vec::new(),
+            block_group_bans: Vec::new(),
             player_block_bans: Vec::new(),
             no_regen: Vec::new(),
             no_combat_damage: Vec::new(),
@@ -911,6 +912,7 @@ impl GameState {
             search_ban_ignored: Vec::new(),
             licids: Vec::new(),
             untargetable: Vec::new(),
+            untargetable_groups: Vec::new(),
             player_grants: Vec::new(),
             loyalty_any_time: Vec::new(),
             loyalty_twice: Vec::new(),
@@ -2073,14 +2075,15 @@ impl GameState {
                             } else {
                                 None
                             };
-                        let add = match &d.alt_cost {
+                        let whole_alt = d
+                            .alt_cost
+                            .as_ref()
+                            .filter(|_| self.objects[spell].alt == crate::state::AltCast::AltCost)
+                            .map(|alt| alt.whole_cost());
+                        let add = match &whole_alt {
                             _ if granted_rest.is_some() => granted_rest.as_ref().expect("checked"),
-                            Some(alt)
-                                if self.objects[spell].alt == crate::state::AltCast::AltCost =>
-                            {
-                                &alt.cost
-                            }
-                            _ => self.additional_of(spell),
+                            Some(alt) => alt,
+                            None => self.additional_of(spell),
                         };
                         if sacrifice.is_none()
                             && let Some(SacCost::Filter(f)) = &add.sacrifice
@@ -5548,7 +5551,7 @@ impl GameState {
             self.x_values.retain(|(id, _)| *id != spell);
             self.remove_from_game(spell);
         } else {
-            let back = if o.cast.flashback() {
+            let back = if o.cast.flashback() || o.cast.cast_from() == Some(Zone::Graveyard) {
                 Zone::Graveyard
             } else {
                 Zone::Hand
@@ -5563,6 +5566,9 @@ impl GameState {
             self.phyrexian_life.retain(|(id, _)| *id != spell);
             self.uncounterable_answers.retain(|(id, _)| *id != spell);
             self.splices.retain(|s| s.spell != spell);
+            // It was never cast, so nothing exiles it (CR 733.1).
+            self.grave_cast_spells.retain(|(id, _)| *id != spell);
+            self.objects[spell].cast.set_flashback(false);
             let card = self.move_object(spell, back, false);
             self.give_priority(controller);
             self.undone_cast = Some((card, self.version));
@@ -5883,6 +5889,7 @@ impl GameState {
                 .retain(|b| !b.duration.ends_at_cleanup(p, turn));
         }
         self.untargetable.clear();
+        self.untargetable_groups.clear();
         if !self.temp_copies.is_empty() {
             self.end_temp_copies(None);
         }
@@ -6628,6 +6635,7 @@ impl GameState {
             }
             self.block_demands.clear();
             self.block_bans.clear();
+            self.block_group_bans.clear();
             self.player_block_bans.clear();
             self.no_regen.clear();
             self.no_combat_damage.clear();

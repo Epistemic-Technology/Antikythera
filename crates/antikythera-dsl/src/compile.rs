@@ -1684,11 +1684,7 @@ impl Compiler<'_> {
                     if card.flashback.is_some() {
                         return self.err("jump-start and flashback together");
                     }
-                    b = b.flashback(antikythera_core::card::Cost {
-                        mana: card.cost.clone(),
-                        discard: 1,
-                        ..antikythera_core::card::Cost::default()
-                    });
+                    b = b.jump_start();
                 }
                 // CR 702.81a: retrace, "You may cast this card from your
                 // graveyard by discarding a land card in addition to paying

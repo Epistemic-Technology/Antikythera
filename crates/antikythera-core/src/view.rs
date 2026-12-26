@@ -180,12 +180,13 @@ impl GameState {
     }
 
     /// Whether the top card of `owner`'s library is revealed ("Play with
-    /// the top card of your library revealed.", `AbilityDef::TopRevealed`).
+    /// the top card of your library revealed.", `AbilityDef::TopRevealed`),
+    /// by a permanent that still has that ability (CR 613.1f).
     pub fn top_revealed(&self, owner: PlayerId) -> bool {
         self.battlefield.iter().any(|id| {
             let o = &self.objects[*id];
             self.flags_of(o).has_top_play()
-                && self.pool.get(o.def).ability_ids.iter().any(|a| {
+                && self.printed_in_force(*id).iter().any(|a| {
                     matches!(self.pool.ability(*a), crate::card::AbilityDef::TopRevealed { players, hands: false, .. }
                         if *players || o.controller == owner)
                 })
@@ -199,7 +200,7 @@ impl GameState {
         self.battlefield.iter().any(|id| {
             let o = &self.objects[*id];
             self.flags_of(o).has_top_play()
-                && self.pool.get(o.def).ability_ids.iter().any(|a| {
+                && self.printed_in_force(*id).iter().any(|a| {
                     matches!(
                         self.pool.ability(*a),
                         crate::card::AbilityDef::TopRevealed { hands: true, players, opponents }

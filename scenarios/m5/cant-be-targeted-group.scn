@@ -1,0 +1,61 @@
+# "... can't be the targets of ... this turn", of a group: an effect of a
+# resolving spell or ability that changes no characteristics changes the rules
+# of the game, so it covers whatever fits at the time, a permanent that arrives
+# later too (CR 611.2c).
+
+# Ruling: "will affect any permanent you happen to control at any point during
+# the rest of the turn"
+scenario "Display of Dominance: a permanent that arrives later is covered" {
+  battlefield A: 4 "Forest"
+  battlefield B: 2 "Swamp"
+  hand A: "Display of Dominance", "Grizzly Bears"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Display of Dominance" mode 2
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 begin_combat B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B contains "Doom Blade"
+}
+
+scenario "Display of Dominance: only blue and black spells, and only this turn" {
+  battlefield A: 2 "Forest", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Swamp", "Mountain"
+  hand A: "Display of Dominance"
+  hand B: "Shock", "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Display of Dominance" mode 2
+  turn 1 begin_combat B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 precombat_main B: cast "Doom Blade" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Veilstone Amulet: the creature spell that triggered it arrives covered" {
+  battlefield A: 2 "Forest", "Veilstone Amulet"
+  battlefield B: 2 "Swamp"
+  hand A: "Grizzly Bears"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 begin_combat B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Doom Blade"
+}
+
+# It is about creatures its controller controls: not one they no longer do.
+scenario "Veilstone Amulet: a creature its controller loses is no longer covered" {
+  battlefield A: "Forest", "Veilstone Amulet", "Grizzly Bears"
+  battlefield B: 4 "Swamp", 3 "Mountain"
+  hand A: "Giant Growth"
+  hand B: "Act of Treason", "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 2 begin_combat A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 2 postcombat_main B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+}

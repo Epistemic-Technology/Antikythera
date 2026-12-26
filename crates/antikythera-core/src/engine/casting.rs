@@ -1115,6 +1115,23 @@ impl GameState {
                     }
                     continue;
                 }
+                // CR 118.9d, 702.81a, 702.133a: the permission printed on it
+                // (retrace, jump-start, "You may cast this card from your
+                // graveyard") covers a cast for an alternative cost, the
+                // discard still paid.
+                if (def.retrace || def.jump_start)
+                    && (def.other_casts || (self.pool.alt_grants && !changers.is_empty()))
+                {
+                    self.graveyard_alt_options(
+                        p,
+                        *id,
+                        def,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                        &mut options,
+                    );
+                }
                 if def.flashback.is_none() {
                     // A land's mayhem: "You may play this card from your
                     // graveyard if you discarded it this turn. Timing rules
@@ -6963,7 +6980,7 @@ impl GameState {
     fn cast_to_be_exiled(&self, spell: ObjId) -> bool {
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
-        self.flashback_exiles(o)
+        self.flashback_exiles(spell, o)
             // CR 702.127a: an aftermath half cast from a graveyard, by
             // whatever let it be.
             || (o.cast.cast_from() == Some(Zone::Graveyard)
@@ -9493,7 +9510,7 @@ impl GameState {
             return c;
         }
         match &self.pool.get(o.def).alt_cost {
-            Some(alt) if o.alt == AltCast::AltCost => alt.cost.clone(),
+            Some(alt) if o.alt == AltCast::AltCost => alt.whole_cost(),
             _ => self.additional_of(spell).clone(),
         }
     }
@@ -11230,8 +11247,9 @@ impl GameState {
     }
 
     /// The counters a permanent spell enters with by the way it was cast:
-    /// a finality counter from the permission it was cast from a
-    /// graveyard by (`GameState::grave_cast_spells`, CR 122.1h). Free
+    /// a finality counter, or its own "+1/+1 counter", from the permission
+    /// it was cast from a graveyard by (`GameState::grave_cast_spells`, CR
+    /// 122.1h, 614.1c). Free
     /// unless such a spell is being cast.
     #[inline]
     fn cast_way_counters(&mut self, spell: ObjId) -> Option<(CounterKind, u32)> {
@@ -11243,6 +11261,9 @@ impl GameState {
             .iter()
             .position(|(s, _)| *s == spell)?;
         let (_, r) = self.grave_cast_spells.remove(i);
+        if r.counter {
+            return Some((CounterKind::PlusOnePlusOne, 1));
+        }
         r.finality.then_some((CounterKind::Finality, 1))
     }
 
@@ -12180,7 +12201,7 @@ impl GameState {
         let owner = o.owner;
         if self.pool.get(o.card).layout == Layout::Omen {
             // CR 702.34a: exiled instead of put anywhere else.
-            if self.flashback_exiles(o) {
+            if self.flashback_exiles(spell, o) {
                 self.leave_stack(spell);
                 return;
             }

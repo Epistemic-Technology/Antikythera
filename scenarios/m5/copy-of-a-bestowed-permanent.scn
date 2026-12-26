@@ -1,0 +1,64 @@
+# What a permanent that an effect made an Aura is as something copies it. The
+# copiable values are the printed ones (CR 707.2): that a bestowed permanent
+# is an Aura and no creature (CR 702.103b), or that an enchantment "becomes an
+# Aura", changes its types and isn't copied. A copy of a bestowed Aura spell
+# is bestowed (CR 702.103c).
+
+scenario "Copy Enchantment: a copy of a bestowed Nyxborn Shieldmate is a creature" {
+  battlefield A: "Grizzly Bears", 3 "Plains", 4 "Island"
+  hand A: "Nyxborn Shieldmate", "Copy Enchantment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nyxborn Shieldmate" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Nyxborn Shieldmate"
+  run_to turn 1 begin_combat
+  assert is newest A "Nyxborn Shieldmate" creature
+  assert is not oldest A "Nyxborn Shieldmate" creature
+  assert pt "Grizzly Bears" 3 4
+}
+
+# A token copy enters unattached, as the creature.
+scenario "Mirrormade beside its bestowed original: the original still falls off as a creature" {
+  battlefield A: "Grizzly Bears", 3 "Plains", 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Nyxborn Shieldmate", "Mirrormade"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nyxborn Shieldmate" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrormade"
+  turn 1 A: copy "Nyxborn Shieldmate"
+  turn 1 begin_combat B: cast "Shock" targeting newest A "Nyxborn Shieldmate"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mirrormade"
+  assert battlefield A contains 1 "Nyxborn Shieldmate"
+  assert pt "Grizzly Bears" 3 4
+}
+
+# "When Lightform enters, it becomes an Aura with enchant creature. Manifest
+# the top card of your library and attach Lightform to it." The copy enters as
+# the plain enchantment and does the same for itself.
+scenario "Copy Enchantment: a copy of an attached Lightform becomes an Aura of its own" {
+  battlefield A: 3 "Plains", 3 "Island"
+  hand A: "Lightform", "Copy Enchantment"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightform"
+  turn 1 A: wait
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Lightform"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Lightform"
+  assert library A count 1
+}
+
+scenario "Lithoform Engine: a copy of a bestowed spell is bestowed" {
+  battlefield A: "Lithoform Engine", "Grizzly Bears", 7 "Plains"
+  hand A: "Nyxborn Shieldmate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nyxborn Shieldmate" bestowed targeting "Grizzly Bears"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Nyxborn Shieldmate"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 6
+}

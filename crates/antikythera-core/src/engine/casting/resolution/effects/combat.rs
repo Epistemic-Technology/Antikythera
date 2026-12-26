@@ -160,6 +160,13 @@ impl GameState {
             .into_iter()
             .filter_map(|t| on_battlefield(self, t))
             .collect();
+        if let Some(group) = self.lasting_group(ctx, blocker) {
+            for a in attackers {
+                self.block_group_bans
+                    .push((group.clone(), ctx.source, ctx.controller, a));
+            }
+            return;
+        }
         for t in self.recipients(ctx, blocker) {
             if let Some(b) = on_battlefield(self, t) {
                 for a in &attackers {

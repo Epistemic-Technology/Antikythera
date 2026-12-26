@@ -1830,6 +1830,8 @@ impl CardPool {
         // cards delve exiles are asked as a spell is paid for, so the
         // granter counts too (`GameState::pick_cost_cards`).
         let pick_cost = def.picks_many_cost()
+            // Retrace's or jump-start's discard beside another cost.
+            || ((def.retrace || def.jump_start) && other_casts)
             || def.abilities.iter().any(|a| {
                 // A mana ability's graveyard exile is asked as payment
                 // activates it, during any action that pays.
@@ -1839,8 +1841,10 @@ impl CardPool {
                 matches!(a, AbilityDef::CostChange(cc)
                     if cc.grant.as_ref().is_some_and(|g| Keyword::helps_pay(g.keywords)
                         // "Spells you cast have an alternative cost:
-                        // collect evidence 10." (Conspiracy Unraveler).
-                        || g.alt.as_ref().is_some_and(|c| c.picks_many())))
+                        // collect evidence 10." (Conspiracy Unraveler); and
+                        // any such cost beside the discard of retrace or
+                        // jump-start, asked as it is paid.
+                        || g.alt.is_some()))
                     // "Each nonland card in your graveyard has escape."
                     // (Underworld Breach): escape's other cards are asked
                     // as a spell is paid for.

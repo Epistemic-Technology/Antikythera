@@ -243,7 +243,18 @@ impl GameState {
                 };
                 // "one or more creatures you control deal combat damage to
                 // a player": once per player dealt damage together.
-                let per_damage = once_per_damage(&t.trigger);
+                // "Whenever one or more loyalty counters are removed": by
+                // damage dealt at once, one removal (Chandra, Fire Artisan;
+                // CR 603.2c, 510.2, 120.3c).
+                let per_damage = once_per_damage(&t.trigger)
+                    || (self.lifelink_batch.is_some()
+                        && matches!(
+                            t.trigger,
+                            TriggerSpec::CountersRemoved {
+                                one_or_more: true,
+                                ..
+                            }
+                        ));
                 let at_least = match (&t.trigger, event) {
                     (
                         TriggerSpec::DealtDamageAtLeast(_, n),

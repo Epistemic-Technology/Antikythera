@@ -615,6 +615,18 @@ pub struct AltCost {
     pub flash: bool,
 }
 
+impl AltCost {
+    /// The cost with every permanent it takes ("sacrifice four Eldrazi
+    /// Spawn"): `cost` names one of `count`.
+    #[must_use]
+    pub fn whole_cost(&self) -> Cost {
+        Cost {
+            count: self.count,
+            ..self.cost.clone()
+        }
+    }
+}
+
 /// Beam me up's cost besides its mana: "return a creature you control to
 /// its owner's hand" (the creature chosen as the cost is paid; one that
 /// can't be beamed up isn't offered).

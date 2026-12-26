@@ -2839,9 +2839,17 @@ impl GameState {
                 // a graveyard." (Altar of the Lost): not a card cast by its
                 // own "You may cast this card from your graveyard"
                 // (Gravecrawler), which is cast as with flashback.
+                // Nor by retrace, jump-start, beam me up or harmonize.
                 if self.has_flashback_now(id)
                     || (o.cast.flashback()
-                        && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback))
+                        && !matches!(
+                            o.alt,
+                            AltCast::JumpStart
+                                | AltCast::Retrace
+                                | AltCast::BeamMeUp
+                                | AltCast::Harmonize
+                        )
+                        && (def.flashback.is_none() || o.alt != AltCast::None))
                 {
                     w.0 |= SpendWays::FLASHBACK;
                 }
