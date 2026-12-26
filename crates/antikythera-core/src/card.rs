@@ -16877,6 +16877,13 @@ pub enum AbilityDef {
     /// as it is declared, with the attacker as the source. Declaring it is
     /// choosing to pay; it is offered only while the cost can be paid.
     AttackCost(Vec<Effect>),
+    /// "You may exert this creature as it attacks. When you do, ..." (CR
+    /// 701.43), enlist (CR 702.154a): an optional cost to attack (CR
+    /// 508.1g), its "you may" asked of the attacker's controller as it is
+    /// declared, with the attacker as the source. The "when you do" that
+    /// may follow is an `Effect::Reflexive`, a linked triggered ability
+    /// that exists only if the cost was paid.
+    AttackOption(Vec<Effect>),
     /// An attack or block tax (CR 508.1d, 508.1g-h, 509.1d, 509.1f-g):
     /// "Creatures can't attack you unless their controller pays {2} for
     /// each creature they control that's attacking you", "Enchanted
@@ -17184,6 +17191,7 @@ impl AbilityDef {
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
             | AbilityDef::AttackCost(_)
+            | AbilityDef::AttackOption(_)
             | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
@@ -17238,6 +17246,7 @@ impl AbilityDef {
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
             | AbilityDef::AttackCost(_)
+            | AbilityDef::AttackOption(_)
             | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
@@ -19010,6 +19019,10 @@ pub struct CardPool {
     /// (`AbilityDef::AttackCost`): declaring attackers may then ask which
     /// permanents pay it (`GameState::may_need_mid_decision`).
     pub attack_costs: bool,
+    /// Whether some card has an optional cost to attack
+    /// (`AbilityDef::AttackOption`): declaring attackers may then ask
+    /// whether to pay it (`GameState::may_need_mid_decision`).
+    pub attack_options: bool,
     /// Whether some card has a mana ability activated by exiling it from
     /// the hand (Simian Spirit Guide): payment then looks in the hand for
     /// mana abilities (`GameState::ability_mana`).
@@ -19214,6 +19227,7 @@ impl CardPool {
             search_bans: false,
             draw_effects: false,
             attack_costs: false,
+            attack_options: false,
             hand_mana: false,
             may_replacements: false,
             enters_attacking: false,

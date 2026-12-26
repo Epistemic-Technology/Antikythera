@@ -194,11 +194,12 @@ impl GameState {
         }
         // Per game, not per pool: a flag on the pool made every game
         // snapshot at each attack and plan hand abilities at each payment.
-        if self.pool.attack_costs || self.pool.hand_mana {
-            let (mut attack, mut hand) = (0, 0);
+        if self.pool.attack_costs || self.pool.attack_options || self.pool.hand_mana {
+            let (mut attack, mut option, mut hand) = (0, 0, 0);
             for a in &self.pool.get(def).abilities {
                 match a {
                     crate::card::AbilityDef::AttackCost(_) => attack += 1,
+                    crate::card::AbilityDef::AttackOption(_) => option += 1,
                     crate::card::AbilityDef::Activated(ab)
                         if ab.from_hand && ab.cost.exile_hand && ab.is_mana_ability() =>
                     {
@@ -208,6 +209,7 @@ impl GameState {
                 }
             }
             self.attack_cost_cards += attack;
+            self.attack_option_cards += option;
             self.hand_mana_cards += hand;
         }
         // "If the amount of mana spent to cast that spell was less than its

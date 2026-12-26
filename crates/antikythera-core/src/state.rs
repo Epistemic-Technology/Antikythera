@@ -2631,6 +2631,9 @@ pub struct GameState {
     /// (`AbilityDef::AttackCost`). Only such a card, or a copy of one,
     /// can have the cost, so combat looks for it only when this is set.
     pub attack_cost_cards: u32,
+    /// Likewise for an optional cost to attack
+    /// (`AbilityDef::AttackOption`): exert, enlist.
+    pub attack_option_cards: u32,
     /// Cards in the game, in any zone, with a mana ability activated from
     /// the hand (Simian Spirit Guide): payment looks at hands only then.
     pub hand_mana_cards: u32,
@@ -6526,7 +6529,9 @@ impl GameState {
             || self.grave_order_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
-            || (self.attack_cost_cards > 0
+            // "You may exert this creature as it attacks" likewise (CR
+            // 508.1g).
+            || (self.attack_cost_cards + self.attack_option_cards > 0
                 && matches!(
                     self.flow,
                     Flow::DeclareAttackers { .. } | Flow::AttackTargets { .. }

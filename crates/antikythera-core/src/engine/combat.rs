@@ -585,6 +585,38 @@ impl GameState {
         }
     }
 
+    /// The optional costs to attack with each of `attackers` (CR 508.1g:
+    /// exert, enlist): its controller chooses for each as the attackers
+    /// are declared, once all of them are tapped.
+    #[cold]
+    #[inline(never)]
+    fn offer_attack_options(&mut self, attackers: &[(ObjId, Target)]) {
+        let pool = std::sync::Arc::clone(&self.pool);
+        for (id, _) in attackers {
+            let options: SmallVec<[crate::card::AbilityId; 1]> =
+                self.characteristics(*id).map_or_else(SmallVec::new, |c| {
+                    c.abilities
+                        .iter()
+                        .copied()
+                        .filter(|a| matches!(pool.ability(*a), AbilityDef::AttackOption(_)))
+                        .collect()
+                });
+            for a in options {
+                let AbilityDef::AttackOption(act) = pool.ability(a) else {
+                    continue;
+                };
+                // One may have cost the attacker itself.
+                if !self.objects.contains_key(*id) {
+                    break;
+                }
+                let mut ctx = self.attack_cost_ctx(*id, a);
+                for e in act {
+                    self.apply_effect(&mut ctx, e);
+                }
+            }
+        }
+    }
+
     /// The least attack tax `id` attacking one of `targets` asks for.
     pub(super) fn least_attack_tax(&self, id: ObjId, targets: &[Target]) -> u32 {
         targets
@@ -1542,6 +1574,11 @@ impl GameState {
         // Attacking status feeds filters ("attacking creatures get +1/+0"),
         // and the "attacks" triggers read characteristics.
         self.combat_bump();
+        // Asked with the attackers in combat: enlist taps one that isn't
+        // (CR 702.154a).
+        if self.attack_option_cards > 0 {
+            self.offer_attack_options(&events);
+        }
         // CR 702.22c: bands are formed as attackers are declared.
         if self.banding_sources > 0 && events.len() >= 2 && self.band_leader(&[]).is_some() {
             self.flow = crate::state::Flow::FormBands {

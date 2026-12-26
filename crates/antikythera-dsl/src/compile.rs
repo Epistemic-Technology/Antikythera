@@ -14731,8 +14731,6 @@ impl Compiler<'_> {
                 })
             }
             Ability::Replacement(r) => AbilityDef::Replacement(self.replacement(r)?),
-            // CR 701.43: modeled as an attack trigger: exerting is "it
-            // doesn't untap during your next untap step".
             // CR 702.24a: "At the beginning of your upkeep, put an age
             // counter on this permanent, then sacrifice it unless you pay
             // its upkeep cost for each age counter on it."
@@ -14752,43 +14750,30 @@ impl Compiler<'_> {
                     ])],
                 });
             }
+            // CR 701.43, 508.1g: exerting is an optional cost to attack;
+            // "when you do" is an ability of its own that triggers only if
+            // it was paid (CR 603.12), its targets chosen then.
             Ability::Exert(effects) | Ability::ExertIf(_, effects) => {
-                let condition = match a {
-                    Ability::ExertIf(c, _) => Some(crate::ast::TrigCond::Static(c.clone())),
-                    _ => None,
-                };
-                let exert = Sentence::new(vec![crate::ast::Effect::SkipNextUntap {
-                    to: Recipient::Source,
-                    steps: false,
-                }]);
-                // With targets: "you may exert it; when you do, ..." (the
-                // reflexive trigger's targets are chosen once it's exerted,
-                // CR 603.12).
-                if !crate::ast::exert_parts(effects).0.is_empty() {
-                    return exert_marked(self.ability(&Ability::Triggered {
-                        limit: antikythera_core::card::TurnLimit::None,
-                        from_graveyard: false,
-                        from_exile: false,
-                        trigger: Trigger::Attacks(TriggerObj::This),
-                        condition: condition.clone(),
-                        targets: Vec::new(),
-                        effects: vec![
-                            Sentence::new(vec![crate::ast::Effect::YouMay(vec![exert])]),
-                            effects[0].clone(),
-                        ],
-                    }));
+                let mut acts = vec![CoreEffect::YouMay(vec![CoreEffect::Exert])];
+                if !effects.is_empty() {
+                    let (targets, inner) = crate::ast::exert_parts(effects);
+                    let then = crate::ast::Effect::WhenYouDo {
+                        targets: targets.to_vec(),
+                        effects: inner.to_vec(),
+                        discarded: None,
+                        when: None,
+                        many: false,
+                    };
+                    self.effect(&then, &mut acts)?;
                 }
-                let mut inner = vec![exert];
-                inner.extend(effects.iter().cloned());
-                return exert_marked(self.ability(&Ability::Triggered {
-                    limit: antikythera_core::card::TurnLimit::None,
-                    from_graveyard: false,
-                    from_exile: false,
-                    trigger: Trigger::Attacks(TriggerObj::This),
-                    condition: condition.clone(),
-                    targets: Vec::new(),
-                    effects: vec![Sentence::new(vec![crate::ast::Effect::YouMay(inner)])],
-                }));
+                if let Ability::ExertIf(c, _) = a {
+                    let c = self.static_cond(c);
+                    acts = vec![CoreEffect::IfCondition(
+                        self.pool.intern_condition(c),
+                        acts,
+                    )];
+                }
+                AbilityDef::AttackOption(acts)
             }
             Ability::Static {
                 filter,
@@ -19301,27 +19286,6 @@ fn same_for_swap(base: &Effect, from: Keyword, to: Keyword) -> Effect {
         }
     }
     e
-}
-
-/// An exert ability's attack trigger (`Ability::Exert`): its "you may"
-/// exerts the source (`Effect::Exert`, CR 701.43a) rather than only
-/// keeping it tapped, so "Whenever you exert a creature" sees it.
-fn exert_marked(def: Result<AbilityDef, CompileError>) -> Result<AbilityDef, CompileError> {
-    let mut def = def?;
-    if let AbilityDef::Triggered(t) = &mut def
-        && let Some(CoreEffect::YouMay(inner)) = t.effects.first_mut()
-        && let Some(first) = inner.first_mut()
-        && matches!(
-            first,
-            CoreEffect::SkipNextUntap {
-                to: antikythera_core::card::Recipient::Source,
-                ..
-            }
-        )
-    {
-        *first = CoreEffect::Exert;
-    }
-    Ok(def)
 }
 
 /// The effect a following `if you win the flip` / `if you lose the flip`
