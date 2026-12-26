@@ -8293,9 +8293,19 @@ impl GameState {
     /// (`ObjFilter::name_unlike`): no other permanent `id`'s controller
     /// controls matching `g` has its name (its definition, CR 201.2).
     fn name_unlike_ok(&self, g: &crate::card::ObjFilter, id: ObjId, o: &GameObject) -> bool {
-        let Some(c) = self.characteristics(id) else {
-            return true;
-        };
+        self.characteristics(id)
+            .is_none_or(|c| self.name_unshared(g, id, o.controller, &c))
+    }
+
+    /// `name_unlike_ok` for `id` with the characteristics `c`, against what
+    /// `you` control (and, with that alternative, your graveyard).
+    fn name_unshared(
+        &self,
+        g: &crate::card::ObjFilter,
+        id: ObjId,
+        you: PlayerId,
+        c: &Characteristics,
+    ) -> bool {
         if self.pool.is_face_down(c.def) {
             return true;
         }
@@ -8307,11 +8317,11 @@ impl GameState {
             let mut alt = *g.or.take().expect("checked");
             alt.status.in_graveyard = false;
             alt.relation = crate::card::Relation::Any;
-            if self.player(o.controller).graveyard.iter().any(|&x| {
+            if self.player(you).graveyard.iter().any(|&x| {
                 x != id
                     && self.characteristics(x).is_some_and(|cx| {
                         self.pool.shares_name(cx.name, c.name)
-                            && alt.matches(x, o.controller, &cx, None, Some(o.controller))
+                            && alt.matches(x, you, &cx, None, Some(you))
                     })
             }) {
                 return false;
@@ -8323,10 +8333,10 @@ impl GameState {
         // in common is the same name).
         !self.battlefield.iter().any(|&x| {
             x != id
-                && self.objects[x].controller == o.controller
+                && self.objects[x].controller == you
                 && self.characteristics(x).is_some_and(|cx| {
                     self.pool.shares_name(cx.name, c.name)
-                        && g.matches(x, o.controller, &cx, None, Some(o.controller))
+                        && g.matches(x, you, &cx, None, Some(you))
                         && self.status_ok(&g, x)
                 })
         })
@@ -10101,6 +10111,27 @@ impl GameState {
             }) {
                 filled = self.with_same_of(f, Some(source));
                 &filled
+            } else {
+                f
+            };
+            // "if it doesn't have the same name as another creature you
+            // control or a creature card in your graveyard" (Guardian
+            // Project): its name as it is or last existed (CR 608.2h),
+            // against what the ability's controller has. Dead or flickered,
+            // its card is another object with that name.
+            let named_apart;
+            let f = if let Some(g) = &f.name_unlike {
+                if !trigger_obj.is_some_and(|t| {
+                    self.characteristics_or_lki(t)
+                        .is_some_and(|c| self.name_unshared(g, t, you, &c))
+                }) {
+                    return false;
+                }
+                named_apart = crate::card::ObjFilter {
+                    name_unlike: None,
+                    ..f.clone()
+                };
+                &named_apart
             } else {
                 f
             };
