@@ -956,6 +956,7 @@ impl GameState {
             linked_durations: 0,
             combat_durations: 0,
             undone_cast: None,
+            cast_origin: None,
             undone_actions: 0,
             top_hidden: None,
             exile_abilities: Vec::new(),
@@ -5628,10 +5629,19 @@ impl GameState {
             self.x_values.retain(|(id, _)| *id != spell);
             self.remove_from_game(spell);
         } else {
-            let back = if o.cast.flashback() || o.cast.cast_from() == Some(Zone::Graveyard) {
-                Zone::Graveyard
-            } else {
-                Zone::Hand
+            // Back to where it was cast from (CR 733.1); from outside the
+            // game, to the hand (KNOWN-ISSUES).
+            let back = match o.cast.cast_from() {
+                _ if o.cast.flashback() => Zone::Graveyard,
+                Some(z @ (Zone::Graveyard | Zone::Library)) => z,
+                Some(Zone::Exile)
+                    if self
+                        .cast_origin
+                        .is_none_or(|(s, _, z)| s != spell || z == Zone::Exile) =>
+                {
+                    Zone::Exile
+                }
+                _ => Zone::Hand,
             };
             self.x_values.retain(|(id, _)| *id != spell);
             self.divisions.retain(|(id, _)| *id != spell);
@@ -5646,7 +5656,22 @@ impl GameState {
             // It was never cast, so nothing exiles it (CR 733.1).
             self.grave_cast_spells.retain(|(id, _)| *id != spell);
             self.objects[spell].cast.set_flashback(false);
-            let card = self.move_object(spell, back, false);
+            // (Only the top card of a library is cast from it.)
+            let card = self.move_object(spell, back, back == Zone::Library);
+            // What let it be cast from exile lets it be cast again.
+            if back == Zone::Exile
+                && let Some((s, was, _)) = self.cast_origin
+                && s == spell
+            {
+                if let Some(e) = &mut self.exile_casts {
+                    for pe in e.playable.iter_mut().filter(|pe| pe.card == was) {
+                        pe.card = card;
+                    }
+                }
+                for l in self.linked_exiles.iter_mut().filter(|l| l.card == was) {
+                    l.card = card;
+                }
+            }
             self.give_priority(controller);
             self.undone_cast = Some((card, self.version));
             return;

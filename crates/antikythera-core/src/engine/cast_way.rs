@@ -818,6 +818,7 @@ impl GameState {
             && self.linked_permission(player, card).finality;
         let owner = self.objects[card].owner;
         let spell = self.move_object(card, Zone::Stack, true);
+        self.cast_origin = Some((spell, card, from));
         // CR 401.5: the new top card stays hidden until the spell is cast.
         if from == Zone::Library {
             self.top_hidden = self.player(owner).library.last().copied();
