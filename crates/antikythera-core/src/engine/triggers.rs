@@ -6483,7 +6483,11 @@ fn once_per_batch(spec: &TriggerSpec) -> bool {
         TriggerSpec::EntersBatch(_)
             | TriggerSpec::LeavesBatch { .. }
             | TriggerSpec::LeavesGraveyard(_)
-            | TriggerSpec::DiscardsBatch { .. }
+            // "Whenever a player discards one or more cards" is once for
+            // each player (`once_per_player`).
+            | TriggerSpec::DiscardsBatch {
+                whose: Who::You | Who::Opponents
+            }
             | TriggerSpec::CausedToDiscard
             | TriggerSpec::SacrificesBatch(_)
             | TriggerSpec::Batch(_)
@@ -6505,6 +6509,9 @@ fn once_per_player(spec: &TriggerSpec) -> bool {
             // at the same time (CR 119.3, 120.3a; "each creature deals 1
             // damage to its controller").
             | TriggerSpec::LosesLife { .. }
+            // "Whenever a player discards one or more cards"; "one or more
+            // players" is a `Batch`.
+            | TriggerSpec::DiscardsBatch { whose: Who::Any }
     ) || matches!(spec, TriggerSpec::Combat(c) if c.per_player())
 }
 
