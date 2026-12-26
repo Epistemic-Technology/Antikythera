@@ -1,0 +1,41 @@
+# The scenario runner: what a queued answer may answer, and which card's
+# face a `cast` line names.
+
+scenario "answer no waits for the ward payment, not the X of the cast" {
+  # Read as X, it would cast Blaze for 0, and pay for ward.
+  battlefield A: 6 "Mountain"
+  battlefield B: "Waterfall Aerialist"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  answer A: no
+  turn 1 A: cast "Blaze" x 3 targeting "Waterfall Aerialist"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Mountain" 4
+  assert graveyard A contains "Blaze"
+  assert battlefield B contains "Waterfall Aerialist"
+}
+
+scenario "answer yes waits for the ward payment, not the X of the cast" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Waterfall Aerialist"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  answer A: yes
+  turn 1 A: cast "Blaze" x 2 targeting "Waterfall Aerialist"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Mountain" 5
+  assert graveyard B contains "Waterfall Aerialist"
+}
+
+# The card is in its owner's exile, and the engine offers its Adventure to
+# the player who may cast it.
+scenario "Reno and Rude: an exiled adventurer card's Adventure is cast with any mana" {
+  battlefield A: "Reno and Rude", "Ornithopter", 2 "Swamp"
+  library B: "Bonecrusher Giant", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Reno and Rude"
+  turn 1 combat_damage A: choose "Ornithopter"
+  turn 1 postcombat_main A: cast "Stomp" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}

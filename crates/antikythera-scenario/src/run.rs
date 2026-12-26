@@ -1217,7 +1217,17 @@ impl Runner {
                     // "How many times" (multikicker, replicate, Phyrexian
                     // mana paid with life): XMage asks once for each, so
                     // the answer is the run of `yes` before a `no`.
+                    // A number itself (the value of X, how many counters)
+                    // is no such question: the answer waits for a later one.
                     if d.options.iter().all(|c| matches!(c, Choice::X(_))) {
+                        if !matches!(
+                            d.kind,
+                            DecisionKind::Multikicker { .. }
+                                | DecisionKind::Replicate { .. }
+                                | DecisionKind::PhyrexianLife { .. }
+                        ) {
+                            break;
+                        }
                         // Two kickers (CR 702.33f) are one question here,
                         // of which were paid: XMage asks about each.
                         if let DecisionKind::Multikicker { spell } = d.kind
@@ -3561,6 +3571,10 @@ impl Runner {
                             Err(e) => match self
                                 .offered_graveyard_face(d, name)
                                 .or_else(|| self.prepared_face(whose, name))
+                                // A half or an Adventure of a card in an
+                                // opponent's exile or graveyard that a
+                                // permission offers (Reno and Rude).
+                                .or_else(|| self.offered_face(d, name))
                             {
                                 Some(c) => c,
                                 None => Choice::Cast(
