@@ -345,6 +345,16 @@ pub enum Chosen {
 impl PlayableExile {
     /// `faces`: every way allowed.
     pub const FACES_ALL: u8 = 0;
+    /// The bit of `faces` for the card cast face down (CR 702.37c).
+    pub const FACE_DOWN: u8 = 1 << 7;
+
+    /// Whether the permission lets the card be cast face down for {3}: it
+    /// covers that spell, and leaves the player the choice of an
+    /// alternative cost (CR 118.9a).
+    pub fn allows_face_down(&self) -> bool {
+        !(self.free || self.rider.life || self.rider.waterbend || self.adventure)
+            && (self.faces == Self::FACES_ALL || self.faces & Self::FACE_DOWN != 0)
+    }
 
     /// The alternative cost the permission has a spell with the
     /// characteristics `def` cast for: "without paying its mana cost",
@@ -376,7 +386,7 @@ impl PlayableExile {
     pub const fn allows_face(&self, face: Option<usize>) -> bool {
         let bit = match face {
             None => 0,
-            Some(i) if i < 7 => i + 1,
+            Some(i) if i < 6 => i + 1,
             Some(_) => return false,
         };
         self.faces == Self::FACES_ALL || self.faces & (1 << bit) != 0
@@ -526,7 +536,8 @@ pub struct PlayableExile {
     /// Enlightened Master): the ways the permission's filter allows, each
     /// judged with the characteristics of the face cast (CR 715.3a-b,
     /// 712.11c). 0: every way; otherwise bit 0 the card itself and bit
-    /// `i + 1` its face `i` (`PlayableExile::FACES_ALL`).
+    /// `i + 1` its face `i` (`PlayableExile::FACES_ALL`), the last bit
+    /// the card face down (`FACE_DOWN`).
     pub faces: u8,
     /// "..., and mana of any type can be spent to cast that spell".
     pub rider: crate::card::CastRider,

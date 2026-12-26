@@ -1,0 +1,104 @@
+# CR 702.37c: "You can use a morph ability to cast a card from any zone from which
+# you could normally cast it." "Any effects or prohibitions that would apply to
+# casting a card with these characteristics (and not the face-up card's
+# characteristics) are applied to casting this card."
+
+# Colfenor's Plans' ruling (2007-10-01): "If an exiled card has morph, you may
+# cast it face down."
+scenario "Colfenor's Plans: an exiled card with morph is cast face down" {
+  battlefield A: 7 "Swamp"
+  hand A: "Colfenor's Plans"
+  library A: "Battering Craghorn", 6 "Plains", 9 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Colfenor's Plans"
+  turn 3 A: cast "Battering Craghorn" from exile face_down
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert power "face-down creature" 2
+  assert exile A contains 6 "Plains"
+}
+
+scenario "Colfenor's Plans: an exiled card without morph can't be cast face down" {
+  battlefield A: 7 "Swamp"
+  hand A: "Colfenor's Plans"
+  library A: "Hill Giant", 6 "Plains", 9 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Colfenor's Plans"
+  illegal turn 3 A: cast "Hill Giant" from exile face_down
+  run_to turn 3 postcombat_main
+  assert exile A contains "Hill Giant"
+}
+
+# "You may cast red spells from among them this turn": a face-down spell is
+# colorless (CR 708.2a), though the card is red.
+scenario "Chandra, Dressed to Kill: a red card exiled isn't cast face down" {
+  battlefield A: "Chandra, Dressed to Kill" with 7 loyalty, 4 "Mountain"
+  library A: "Battering Craghorn", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Dressed to Kill" ability 3
+  illegal turn 1 A: cast "Battering Craghorn" from exile face_down
+  turn 1 A: cast "Battering Craghorn" from exile
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Battering Craghorn"
+}
+
+# "Exile the top card of your library. You may play that card this turn."
+scenario "Reckless Impulse: an exiled card with morph is cast face down" {
+  battlefield A: 2 "Mountain", 3 "Swamp"
+  hand A: "Reckless Impulse"
+  library A: "Battering Craghorn", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reckless Impulse"
+  turn 1 A: cast "Battering Craghorn" from exile face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+# Muldrotha: "you may play a land and cast a permanent spell of each permanent
+# type from your graveyard": the face-down spell is a creature spell, and uses
+# that type up.
+scenario "Muldrotha, the Gravetide: a card with morph is cast face down from the graveyard" {
+  battlefield A: "Muldrotha, the Gravetide", 3 "Swamp", 2 "Forest"
+  graveyard A: "Battering Craghorn", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Grizzly Bears"
+  turn 1 A: cast "Battering Craghorn" from graveyard face_down
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# A land card with morph, by the same permission (no land play used).
+scenario "Muldrotha, the Gravetide: Zoetic Cavern is cast face down from the graveyard" {
+  battlefield A: "Muldrotha, the Gravetide", 3 "Swamp"
+  graveyard A: "Zoetic Cavern"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zoetic Cavern" from graveyard face_down
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert battlefield A contains "Forest"
+}
+
+# "a permanent spell with mana value 2 or less": the face-down spell's mana value
+# is 0 (CR 708.2a), the card's 4.
+scenario "Lurrus of the Dream-Den: a mana value 4 card with morph is cast face down" {
+  battlefield A: "Lurrus of the Dream-Den", 4 "Mountain"
+  graveyard A: "Battering Craghorn"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Battering Craghorn" from graveyard
+  turn 1 A: cast "Battering Craghorn" from graveyard face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "No permission: a card with morph isn't cast face down from the graveyard" {
+  battlefield A: "Karador, Ghost Chieftain", "Abandoned Sarcophagus", 3 "Swamp"
+  graveyard A: "Battering Craghorn"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Battering Craghorn" from graveyard face_down
+  run_to turn 2 end
+  assert graveyard A contains "Battering Craghorn"
+}

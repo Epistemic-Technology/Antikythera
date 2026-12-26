@@ -1168,16 +1168,26 @@ impl GameState {
                 Layout::Adventure | Layout::Omen | Layout::Split | Layout::ModalDfc
             )
         {
-            return main_ok.then_some(crate::state::PlayableExile::FACES_ALL);
+            // CR 702.37c: cast face down, it is judged as the face-down
+            // spell it would be ("red spells" doesn't allow that).
+            let down = def.morph.is_some() && {
+                let face = self.pool.face_down(false);
+                covers(&self.printed(face), self.pool.get(face))
+            };
+            return match (main_ok, down) {
+                (false, false) => None,
+                (true, false) if def.morph.is_some() => Some(1),
+                (false, true) => Some(crate::state::PlayableExile::FACE_DOWN),
+                (true, _) => Some(crate::state::PlayableExile::FACES_ALL),
+            };
         }
         let mut mask = u8::from(main_ok);
-        for (i, face) in def.faces.iter().enumerate().take(7) {
-            let fc = self.printed(*face);
-            if f.matches(id, o.owner, &fc, Some(source), Some(you)) {
+        for (i, face) in def.faces.iter().enumerate().take(6) {
+            if covers(&self.printed(*face), self.pool.get(*face)) {
                 mask |= 1 << (i + 1);
             }
         }
-        let all = (1u16 << (def.faces.len().min(7) + 1)) - 1;
+        let all = (1u16 << (def.faces.len().min(6) + 1)) - 1;
         match mask {
             0 => None,
             m if u16::from(m) == all => Some(crate::state::PlayableExile::FACES_ALL),

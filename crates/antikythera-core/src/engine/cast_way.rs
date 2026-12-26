@@ -556,6 +556,7 @@ impl GameState {
             | Choice::CastImpending(_)
             | Choice::CastWebSlinging(_)
             | Choice::CastOverload(_)
+            | Choice::CastFaceDown(_)
             | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
             Choice::CastAlt(_)
                 if way.alt == AltCast::Granted

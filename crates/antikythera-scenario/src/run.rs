@@ -3524,6 +3524,15 @@ impl Runner {
                         .flatten();
                     let choice = if let Some(c) = elsewhere {
                         c
+                    } else if *face_down && *from_graveyard {
+                        // CR 702.37c: from any zone it may be cast from.
+                        Choice::CastFaceDown(self.in_graveyard(a.line, whose, name)?)
+                    } else if *face_down
+                        && let Some(id) = self
+                            .playable_in_exile(whose, name, true)
+                            .filter(|_| *from_exile || self.in_hand(a.line, whose, name).is_err())
+                    {
+                        Choice::CastFaceDown(id)
                     } else if *face_down {
                         // Or the top card of the library, by a
                         // permission to cast it from there.

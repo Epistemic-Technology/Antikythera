@@ -46,6 +46,8 @@ pub(in crate::engine) struct ExiledPermission {
     /// The faces it may be cast as: itself, an Adventure or Omen, a split
     /// card's halves, a modal double-faced card's back.
     pub faces: SmallVec<[crate::card::CardRef; 3]>,
+    /// It may be cast face down (CR 702.37c).
+    pub face_down: bool,
     /// "... and you may cast them as though they had flash".
     pub flash: bool,
 }
@@ -56,6 +58,7 @@ impl ExiledPermission {
             card,
             land: false,
             faces: SmallVec::new(),
+            face_down: false,
             flash: false,
         }
     }
@@ -1548,6 +1551,24 @@ impl GameState {
         let filter = bounded.as_ref().unwrap_or(filter);
         let card = perm.card;
         let o = &self.objects[card];
+        // CR 702.37c: judged as the face-down spell it would be.
+        if self.pool.get(o.def).morph.is_some() {
+            let face = self.pool.face_down(false);
+            let def = self.pool.get(face);
+            if GameState::card_covered(
+                filter,
+                card,
+                p,
+                &self.printed(face),
+                0,
+                def,
+                Some(source),
+                p,
+            ) {
+                perm.face_down = true;
+                perm.flash |= flash;
+            }
+        }
         for face in self.effect_cast_faces(card) {
             let (chars, mv) = if face == o.def {
                 (self.card_characteristics(o), self.mana_value(o))

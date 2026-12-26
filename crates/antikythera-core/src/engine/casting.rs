@@ -513,6 +513,14 @@ impl GameState {
                         &mut options,
                     );
                 }
+                // CR 702.37c: face down, from any zone it may be cast from
+                // (a land card with disguise too).
+                if def.morph.is_some()
+                    && pe.allows_face_down()
+                    && !options.contains(&Choice::CastFaceDown(pe.card))
+                {
+                    self.face_down_option(p, pe.card, sorcery_timing, &sources, &mut options);
+                }
                 if def.is_land() {
                     if sorcery_timing
                         && self.may_play_another_land(p)
@@ -618,7 +626,7 @@ impl GameState {
                 if perm.land && sorcery_timing && self.may_play_another_land(p) {
                     self.land_plays_of(card, &mut options);
                 }
-                if perm.faces.is_empty() {
+                if perm.faces.is_empty() && !perm.face_down {
                     continue;
                 }
                 let main = self.objects[card].def;
@@ -638,6 +646,14 @@ impl GameState {
                         .is_some();
                 if !counters_ok {
                     continue;
+                }
+                // CR 702.37c: face down for {3}, an alternative cost of its
+                // own (CR 118.9a).
+                if perm.face_down
+                    && more.alternative() == AltCast::None
+                    && !options.contains(&Choice::CastFaceDown(card))
+                {
+                    self.face_down_option(p, card, timing, &sources, &mut options);
                 }
                 // CR 709.3, 712.11b, 715.3, 720.3a: as the card itself, or
                 // as another face that is a spell of its own.
@@ -905,7 +921,11 @@ impl GameState {
                 continue;
             };
             let def = self.pool.get(o.def);
-            if o.zone != Zone::Graveyard || o.owner != p || def.is_land() {
+            if o.zone != Zone::Graveyard || o.owner != p {
+                continue;
+            }
+            self.graveyard_face_down_option(p, *id, def, sorcery_timing, &sources, &mut options);
+            if def.is_land() {
                 continue;
             }
             // CR 715.3, 709.3, 712.11: the permission is to cast the card,

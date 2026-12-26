@@ -274,7 +274,7 @@ impl GameState {
             return;
         }
         let found = self
-            .grants_with_source(card)
+            .grants_with_source_as(card, face)
             .find_map(|(src, a, g)| match g {
                 GrantedWay::Cast(r) if r.each_type => {
                     let open = self.grave_types_open(p, src, a, card, face);
@@ -719,6 +719,31 @@ impl GameState {
             .or_else(|| self.discard_way_rider(card))
     }
 
+    /// The option to cast the graveyard card `id` face down for {3}, by a
+    /// permission to cast that spell from there (`alternative_permission`):
+    /// "You can use a morph ability to cast a card from any zone from which
+    /// you could normally cast it." (CR 702.37c), judged as the 2/2 it
+    /// would be.
+    #[inline]
+    pub(in crate::engine) fn graveyard_face_down_option(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        def: &crate::card::CardDef,
+        sorcery_timing: bool,
+        sources: &Sources,
+        options: &mut Vec<Choice>,
+    ) {
+        if def.morph.is_some()
+            && !options.contains(&Choice::CastFaceDown(id))
+            && self
+                .alternative_permission(p, id, Some(self.pool.face_down(false)))
+                .is_some_and(|r| self.additional_payable(p, &r.cost(), id))
+        {
+            self.face_down_option(p, id, sorcery_timing, sources, options);
+        }
+    }
+
     /// The options to cast the graveyard card `id` for its own alternative
     /// costs or one a permanent gives it (Fist of Suns), by what lets `p`
     /// cast it from there (`alternative_permission`).
@@ -948,6 +973,7 @@ impl GameState {
             {
                 options.push(Choice::CastFace { card: id, face: 0 });
             }
+            self.graveyard_face_down_option(p, id, def, sorcery_timing, sources, options);
             // CR 601.3, 305.1: "During your turn, you may play cards from
             // your graveyard." (Hades), a land with a land play.
             if def.is_land() {
