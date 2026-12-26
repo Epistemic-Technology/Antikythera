@@ -1,0 +1,9 @@
+card "Shay Cormac" {
+  oracle_id 95892392-2ed3-4c1a-bbaa-4083f526769c
+  cost {W}{B}
+  type Legendary Creature — Human Knight Rogue
+  pt 1/1
+  activated {1}: procedure opponents lose shields
+  triggered whenever creature an opponent controls becomes targeted by you: put 1 bounty counter on that creature
+  triggered whenever creature with bounty counter dies: put 2 +1/+1 counters on this
+}

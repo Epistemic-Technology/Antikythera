@@ -1,0 +1,11 @@
+card "Multiple Choice" {
+  oracle_id b4d23acf-ff1f-4a6a-9ede-2667a99e9665
+  cost {X}{U}
+  type Sorcery
+  spell {
+    procedure multiple choice one
+    procedure multiple choice two
+    procedure multiple choice three
+    procedure multiple choice all
+  }
+}

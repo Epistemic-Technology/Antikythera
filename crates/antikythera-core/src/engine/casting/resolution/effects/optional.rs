@@ -1298,12 +1298,16 @@ impl GameState {
                 vec![Choice::Accept, Choice::Decline],
             ) == 0;
         if paid {
+            // "for each {B} or {R} spent this way" (Balduvian Fallen).
+            let outer = self.spending.replace(crate::state::SpentMana::default());
             self.pay(p, &req);
+            let spent = std::mem::replace(&mut self.spending, outer).unwrap_or_default();
             self.emit(Event::Acted {
                 player: p,
                 obj: Some(id),
                 action: crate::card::KeywordAction::PaysCumulativeUpkeep,
-                n: 1,
+                n: u32::from(spent.colored[crate::mana::Color::Black as usize])
+                    + u32::from(spent.colored[crate::mana::Color::Red as usize]),
             });
         } else {
             self.sacrifice(id);

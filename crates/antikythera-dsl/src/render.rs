@@ -8166,7 +8166,21 @@ fn alt_cost_line(card: &Card, a: &crate::ast::AltCost) -> String {
             .as_ref()
             .map_or(String::new(), |f| card_filter_phrase(f, card) + " ");
         parts.push(if a.cost.discard == 1 {
-            format!("discard {}", with_article(&format!("{kind}card")))
+            // "discard a Mountain card or a red card" (Chandra's
+            // Regulator): a subtype or a color, each with its noun.
+            match kind.trim_end().split_once(" or ") {
+                Some((sub, color))
+                    if sub.starts_with(char::is_uppercase)
+                        && ["white", "blue", "black", "red", "green"].contains(&color) =>
+                {
+                    format!(
+                        "discard {} or {}",
+                        with_article(&format!("{sub} card")),
+                        with_article(&format!("{color} card"))
+                    )
+                }
+                _ => format!("discard {}", with_article(&format!("{kind}card"))),
+            }
         } else {
             format!(
                 "discard {} {kind}cards",
@@ -8836,7 +8850,17 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         if same { " with the same name" } else { "" }
                     ));
                 } else if let Some(f) = &cost.discard_filter {
-                    parts.push(format!("Discard {}", card_filter_a(f, ctx.card)));
+                    // "Discard a Mountain card or a red card" (Chandra's
+                    // Regulator): a subtype or a color, each with its noun.
+                    let what = card_filter_a(f, ctx.card);
+                    let each = what.strip_suffix(" card").and_then(|w| {
+                        let (sub, color) = w.split_once(" or ")?;
+                        let noun = sub.split_once(' ')?.1;
+                        (noun.starts_with(char::is_uppercase)
+                            && ["white", "blue", "black", "red", "green"].contains(&color))
+                        .then(|| format!("{sub} card or a {color} card"))
+                    });
+                    parts.push(format!("Discard {}", each.unwrap_or(what)));
                 } else if cost.discard > 0 {
                     parts.push(format!(
                         "Discard {} {}{}",
@@ -16322,6 +16346,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 | PlayUntil::WhileYouControlSource
                 | PlayUntil::WhileSourceRemains
                 | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "",
+            };
+            // "You may cast target creature card in a graveyard this turn."
+            // (Havengul Lich): cast from where it is.
+            let o = if *cast && o.starts_with("target ") {
+                o.sub(" card from a graveyard", " card in a graveyard")
+            } else {
+                o
             };
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
         }
@@ -30674,6 +30705,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ctx.source()
                 };
                 let o = ctx.obj(*of);
+                // A card put into a graveyard: "that card" (Lazav, Dimir
+                // Mastermind).
+                let o = if o == "it" && *of == Recipient::TriggeringObject {
+                    "that card".to_string()
+                } else {
+                    o
+                };
                 // "... you may have Lazav become a copy of that card until
                 // end of turn".
                 let until = match until {
@@ -31086,6 +31124,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ctx.delayed_that = *about == Recipient::TriggeringObject;
             let body = sentences(effects, ctx);
             (ctx.in_delayed, ctx.delayed_that) = was;
+            // "When you next cast an instant spell, cast a sorcery spell,
+            // or activate a loyalty ability this turn, copy that spell or
+            // ability twice." (Repeated Reverberation).
+            let body = if *trigger
+                == Trigger::OneOff(antikythera_core::card::OneOffTrigger::NextSpellOrLoyalty)
+            {
+                body.sub("opy that spell", "opy that spell or ability")
+            } else {
+                body
+            };
             let body = match player_first {
                 Some(who) if body.starts_with("That player ") => {
                     format!("{}{}", capitalize(&who), &body["That player".len()..])
@@ -31249,6 +31297,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .delayed_tail
                 .take()
                 .map_or_else(String::new, |s| format!(". {s}"));
+            let tail = match effects.as_slice() {
+                [s] => match s.effects.as_slice() {
+                    [Effect::Procedure { what, .. }] => format!("{}{tail}", what.tail()),
+                    _ => tail,
+                },
+                _ => tail,
+            };
             // "copy the next spell you cast this turn when you cast it"
             // (Flamehold Grappler): the effect first, the spell named in it.
             if !*trigger_first
@@ -32042,6 +32097,9 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         | ThisWayWording::IsDealtExcess
         | ThisWayWording::ItDealsExcess => {
             format!("{what} is {verb} this way")
+        }
+        ThisWayWording::IsPutOntoBattlefield => {
+            format!("{what} is put onto the battlefield this way")
         }
         ThisWayWording::IsPutIntoExile => format!("{what} is put into exile this way"),
         // "If at least one creature card was exiled this way".
@@ -35504,6 +35562,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string()
         }
         // Mila, Crafty Companion.
+        Trigger::OneOff(t) => t.text().replace("{this}", &this_ref(ctx.card)),
         Trigger::Seat(t) => t.text()[0].to_string(),
         Trigger::OpponentAttacksYourPlaneswalkers => {
             "whenever an opponent attacks one or more planeswalkers you control".to_string()
@@ -37352,6 +37411,9 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
                 }
                 antikythera_core::card::ObjEvent::PlusOneCountersPut => {
                     "+1/+1 counters have been put on that creature this turn"
+                }
+                antikythera_core::card::ObjEvent::Crewed => {
+                    unreachable!("no condition reads it")
                 }
             }
         ),
@@ -47591,6 +47653,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             {
                 ctx.attached_mentioned = true;
             }
+            // "When you play a card exiled with this creature, transform
+            // this creature." (Voltaic Visionary).
+            if *inner == Trigger::OneOff(antikythera_core::card::OneOffTrigger::PlaysExiledWith) {
+                ctx.source_mentioned = false;
+            }
             out.push_str(", ");
             let mut text = effects_after(effects, &mut ctx, true);
             // "remove an egg counter from it. Then if this card has no egg
@@ -51395,6 +51462,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::RoomsAgain => {
+                    "room abilities of dungeons you own trigger an additional time".to_string()
+                }
                 K::LethalByPower => "lethal damage dealt to creatures you control is determined by \
                                      their power rather than their toughness"
                     .to_string(),

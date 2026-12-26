@@ -1,0 +1,6 @@
+card "Repeated Reverberation" {
+  oracle_id 9a664735-6e38-407f-9d2f-a6d279cd6309
+  cost {2}{R}{R}
+  type Instant
+  spell: delayed this: when next you cast instant or sorcery or activate loyalty this turn, copy that spell times 2 new targets
+}

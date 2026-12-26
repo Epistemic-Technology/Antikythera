@@ -2244,6 +2244,10 @@ pub struct GameState {
     /// the counters it is to enter with, from its copy choice until it
     /// enters.
     pub copy_counters: Vec<(ObjId, crate::card::CounterKind, u32)>,
+    /// The counters the tokens being created enter with ("The token enters
+    /// with half that many +1/+1 counters on it", Ochre Jelly), while they
+    /// are.
+    pub token_counters: Option<(crate::card::CounterKind, u32)>,
     /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
     /// of that creature triggers, that ability triggers an additional
     /// time." (`Effect::TriggerAgainWhileTapped`): (the tapped source, the

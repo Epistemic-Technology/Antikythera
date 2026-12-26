@@ -1,0 +1,9 @@
+card "Ochre Jelly" {
+  oracle_id 2b757d32-09a3-49cd-ada4-84b5335178ce
+  cost {X}{G}
+  type Creature — Ooze
+  pt 0/0
+  keywords trample
+  enters with x +1/+1 counters
+  label "Split" triggered when this dies if this has 2 or more +1/+1 counters had: delayed that creature: procedure half countered copy at beginning of the next end step
+}

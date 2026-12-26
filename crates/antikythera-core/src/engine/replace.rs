@@ -4562,6 +4562,12 @@ impl GameState {
                         enter: Enter::default(),
                     });
                 }
+                if let Some((k, n)) = self.token_counters
+                    && n > 0
+                    && self.objects[obj].kind == crate::state::ObjKind::Token
+                {
+                    enter = enter.add_counters(k, n);
+                }
                 if !self.copy_counters.is_empty() {
                     for (_, k, n) in self.copy_counters.iter().filter(|e| e.0 == obj) {
                         enter = enter.add_counters(*k, *n);

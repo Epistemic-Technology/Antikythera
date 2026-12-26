@@ -8475,6 +8475,9 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         }
         ThisWayWording::AtLeastOneIs => format!("at least one {what} is {verb} this way"),
         ThisWayWording::Is => format!("{what} is {verb} this way"),
+        ThisWayWording::IsPutOntoBattlefield => {
+            format!("{what} is put onto battlefield this way")
+        }
         ThisWayWording::IsPutIntoExile => format!("{what} is put into exile this way"),
         ThisWayWording::IsLate => format!("{what} is {verb} this way late"),
         ThisWayWording::YouAtLeast { n, late } => format!(
@@ -11587,6 +11590,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             }
             | Trigger::HauntedDies
             | Trigger::BecomesPlotted
+            | Trigger::OneOff(antikythera_core::card::OneOffTrigger::PlaysThatCard)
             | Trigger::BecomesTarget(TriggerObj::This)
             | Trigger::When(_)
             | Trigger::BeginningOfStep { .. }
@@ -11816,6 +11820,7 @@ pub fn acts_words(
                 "resolves"
             }
         ),
+        A::Investigate => "whenever you investigate".to_string(),
         A::PaysCumulativeUpkeep => "whenever you pay this cumulative upkeep".to_string(),
     }
 }
@@ -13064,6 +13069,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             filter(f)
         ),
         Trigger::OpponentAttacksYourPlaneswalker => "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string(),
+        Trigger::OneOff(t) => t.words().to_string(),
         Trigger::Seat(t) => format!("whenever {}", t.words()),
         Trigger::OpponentAttacksYourPlaneswalkers => {
             "whenever an opponent attacks one or more planeswalkers you control".to_string()
@@ -15869,6 +15875,10 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                         antikythera_core::card::ObjEvent::ChargeCountersPut => {
                             " if first time charge counters this turn"
                         }
+                        // Counted for `OneOffTrigger::CrewedFirst`.
+                        antikythera_core::card::ObjEvent::Crewed => {
+                            unreachable!("no condition reads it")
+                        }
                     });
                 }
                 Some(antikythera_core::card::Condition::NotPrepared) => {
@@ -17949,6 +17959,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 K::NoSearch { pay } => format!("players can't search libraries ignore pay {{{pay}}}"),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::RoomsAgain => "room abilities trigger again".to_string(),
                 K::LethalByPower => "lethal damage by power".to_string(),
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),
                 K::DevotionPlusOne => "your devotion plus one".to_string(),

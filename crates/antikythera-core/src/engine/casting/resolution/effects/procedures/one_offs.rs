@@ -1,0 +1,312 @@
+//! Procedures that go with the triggers of `card/one_off.rs`, and a few
+//! more delayed or created by one ability of one card.
+
+use crate::card::{
+    AbilityDef, CounterKind, Effect, Modification, Num, PlayUntil, Procedure, Recipient, Subtype,
+};
+use crate::decision::{Choice, DecisionKind};
+use crate::engine::casting::EffectCtx;
+use crate::ids::{ObjId, PlayerId};
+use crate::mana::ManaCost;
+use crate::state::{Duration, GameState, Target, Zone};
+use smallvec::{SmallVec, smallvec};
+
+/// The Equipment of Helm of Kaldra's text.
+const KALDRA: [&str; 3] = ["Helm of Kaldra", "Sword of Kaldra", "Shield of Kaldra"];
+
+impl GameState {
+    /// The procedures of this module: `it` and `them` are the object and
+    /// the player `who` names.
+    #[cold]
+    #[allow(clippy::too_many_lines)] // one arm per procedure
+    pub(super) fn one_off_procedure(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Procedure,
+        it: Option<ObjId>,
+        them: Option<PlayerId>,
+    ) {
+        use Procedure as P;
+        let me = ctx.controller;
+        match what {
+            P::BoostPerBlackRed => {
+                let n = i32::try_from(ctx.trigger_amount).unwrap_or(i32::MAX);
+                if let Some(id) = self.source_permanent(ctx) {
+                    self.effect_until_end_of_turn(
+                        ctx,
+                        id,
+                        smallvec![Modification::ModifyPt {
+                            power: n,
+                            toughness: 0,
+                        }],
+                    );
+                }
+            }
+            P::InvestigateAgain => {
+                if let Some(clue) = self.pool.lookup("Clue") {
+                    self.create_token_effect(ctx, clue, Num::N(1), Recipient::You, false, None);
+                }
+            }
+            // CR 603.4: those it targets now, or did as it left the stack.
+            P::CopyOneTargeted => {
+                let Some(spell) = ctx.trigger_obj else { return };
+                let cands = self.targeted_others(spell, ctx.source, me);
+                if let Some(of) = self.pick_from(me, &cands) {
+                    self.token_copies(ctx, of, me, None);
+                }
+            }
+            // CR 611.2c: the permanents there now.
+            P::OpponentsLoseShields => {
+                let theirs: Vec<ObjId> = self
+                    .battlefield
+                    .iter()
+                    .copied()
+                    .filter(|c| self.objects[*c].controller != me)
+                    .collect();
+                for id in theirs {
+                    self.effect_until_end_of_turn(ctx, id, smallvec![Modification::RemoveShields]);
+                }
+            }
+            // "half that many": the counters it had as it died (CR 608.2h).
+            P::HalfCounteredCopy => {
+                let Some(of) = ctx.trigger_obj else { return };
+                let had = self
+                    .lki
+                    .get(&of)
+                    .map_or(0, |l| l.object.counters(CounterKind::PlusOnePlusOne));
+                self.token_counters = Some((CounterKind::PlusOnePlusOne, had / 2));
+                self.token_copies(ctx, of, me, None);
+                self.token_counters = None;
+            }
+            P::CreateKaldra => {
+                let mut gear: Vec<ObjId> = Vec::new();
+                for name in KALDRA {
+                    let named: Vec<ObjId> = self
+                        .permanents_of(me)
+                        .filter(|c| {
+                            self.name_of_or_lki(*c) == name
+                                && self
+                                    .characteristics(*c)
+                                    .is_some_and(|x| x.has_subtype(Subtype::EQUIPMENT))
+                        })
+                        .collect();
+                    if named.is_empty() {
+                        return;
+                    }
+                    gear.extend(named);
+                }
+                let Some(token) = self
+                    .pool
+                    .lookup("Kaldra, a legendary 4/4 colorless Avatar creature")
+                else {
+                    return;
+                };
+                self.create_token_effect(ctx, token, Num::N(1), Recipient::You, false, None);
+                if let Some(kaldra) = ctx.created {
+                    for g in gear {
+                        if self.is_in(kaldra, Zone::Battlefield) {
+                            self.attach(g, kaldra);
+                        }
+                    }
+                }
+            }
+            P::MultipleChoiceOne if ctx.x == 1 || ctx.x >= 4 => {
+                self.apply_effect(
+                    ctx,
+                    &Effect::Scry {
+                        count: Num::N(1),
+                        who: Recipient::You,
+                    },
+                );
+                self.draw_n(me, 1);
+            }
+            P::MultipleChoiceTwo if ctx.x == 2 || ctx.x >= 4 => {
+                let def = self.source_def(ctx);
+                let players: Vec<PlayerId> = self.in_turn_order();
+                let mut options: Vec<Choice> = players
+                    .iter()
+                    .map(|p| Choice::Target(Target::Player(*p)))
+                    .collect();
+                options.push(Choice::Done);
+                let k = self.choose_mid(me, DecisionKind::ChooseOption { def }, options);
+                let Some(p) = players.get(k).copied() else {
+                    return;
+                };
+                let theirs: Vec<ObjId> = self
+                    .creatures()
+                    .into_iter()
+                    .filter(|c| self.objects[*c].controller == p)
+                    .collect();
+                if let Some(c) = self.pick_from(p, &theirs) {
+                    self.move_object(c, Zone::Hand, true);
+                }
+            }
+            P::MultipleChoiceThree if ctx.x == 3 || ctx.x >= 4 => {
+                if let Some(t) = self.pool.lookup("4/4 blue and red Elemental creature") {
+                    self.create_token_effect(ctx, t, Num::N(1), Recipient::You, false, None);
+                }
+            }
+            // The last line says when the others apply.
+            P::MultipleChoiceOne
+            | P::MultipleChoiceTwo
+            | P::MultipleChoiceThree
+            | P::MultipleChoiceAll => {}
+            // CR 500.8, 501.1: its steps are untap, upkeep and draw.
+            P::BeginningPhase => {
+                self.extra_phases.insert(0, crate::turn::Step::Untap);
+            }
+            // Each card for the player who exiled it: its owner, from the
+            // top of their own library.
+            P::EachPlaysOwnExiled => {
+                for c in self.this_way_moved(|m| m.is(crate::card::ThisWay::Exiled)) {
+                    let Some(owner) = self.objects.get(c).map(|o| o.owner) else {
+                        continue;
+                    };
+                    self.let_play_until_end_step_of(ctx, c, owner);
+                }
+            }
+            P::GainsActivatedOfCast => {
+                let (Some(spell), Some(id)) = (ctx.trigger_obj, self.source_permanent(ctx)) else {
+                    return;
+                };
+                let Some(def) = self
+                    .objects
+                    .get(spell)
+                    .map(|o| o.card)
+                    .or_else(|| self.lki.get(&spell).map(|l| l.object.card))
+                else {
+                    return;
+                };
+                let parts: SmallVec<[Modification; 2]> = self
+                    .printed(def)
+                    .abilities
+                    .iter()
+                    .copied()
+                    .filter(|a| {
+                        matches!(
+                            self.pool.ability(*a),
+                            AbilityDef::Activated(_)
+                                | AbilityDef::TapForMana(_)
+                                | AbilityDef::SacForMana(_)
+                                | AbilityDef::RestrictedMana { .. }
+                        )
+                    })
+                    .map(Modification::AddAbility)
+                    .collect();
+                if !parts.is_empty() {
+                    self.effect_until_end_of_turn(ctx, id, parts);
+                }
+            }
+            P::IsntEquipment => {
+                if let Some(id) = self.source_permanent(ctx) {
+                    self.effect_on(
+                        ctx,
+                        id,
+                        smallvec![Modification::RemoveSubtype(Subtype::EQUIPMENT)],
+                        Duration::Permanent,
+                    );
+                }
+            }
+            P::ThreeMoreThen => {
+                if let Some(t) = it.map(Target::Object).or(them.map(Target::Player)) {
+                    self.deal_damage(ctx.source, t, 3, false);
+                }
+            }
+            // The creature with the ability is the one it was unattached
+            // from, as it is or as it last existed (CR 113.7a).
+            P::TakesUnlessNinja => {
+                let (Some(gear), Some(Target::Object(hit))) = (it, ctx.targets.first().copied())
+                else {
+                    return;
+                };
+                let ninja = self.pool.subtype_lookup("Ninja").is_some_and(|n| {
+                    self.characteristics_or_lki(ctx.source)
+                        .is_some_and(|c| c.has_subtype(n))
+                });
+                let taker = self
+                    .objects
+                    .get(hit)
+                    .map(|o| o.controller)
+                    .or_else(|| self.lki.get(&hit).map(|l| l.object.controller));
+                if let Some(p) = taker
+                    && !ninja
+                    && self.is_in(gear, Zone::Battlefield)
+                {
+                    let theirs = EffectCtx::new(ctx.source, p);
+                    self.effect_on(
+                        &theirs,
+                        gear,
+                        smallvec![Modification::Control],
+                        Duration::Permanent,
+                    );
+                    self.control_effects += 1;
+                    self.sync_control();
+                }
+            }
+            P::LosesTwoThen => {
+                if let Some(p) = them {
+                    self.lose_life(p, 2);
+                }
+            }
+            _ => unreachable!("not a procedure of this module"),
+        }
+    }
+
+    /// `card` may be played by `player` until the next end step of the
+    /// ability's controller.
+    fn let_play_until_end_step_of(&mut self, ctx: &EffectCtx, card: ObjId, player: PlayerId) {
+        self.exile_casts
+            .get_or_insert_with(Box::default)
+            .playable
+            .push(crate::state::PlayableExile {
+                one_of: None,
+                two: false,
+                card,
+                player,
+                until: PlayUntil::YourNextEndStep,
+                cond: None,
+                own_ends: u8::try_from(ctx.controller.index()).unwrap_or(0) + 1,
+                cast_only: false,
+                free: false,
+                source: ctx.source,
+                adventure: false,
+                faces: crate::state::PlayableExile::FACES_ALL,
+                rider: crate::card::CastRider::default(),
+            });
+    }
+
+    /// The delayed abilities `p` may stop by paying "before that step", as
+    /// a special action (Quenchable Fire's and Glass Asp's rulings): what
+    /// made each, with the cost.
+    pub(crate) fn stoppable_delayed(&self, p: PlayerId) -> Vec<(usize, ObjId, ManaCost)> {
+        let mut out = Vec::new();
+        for (i, dt) in self.delayed_triggers.iter().enumerate() {
+            let AbilityDef::Triggered(t) = self.pool.ability(dt.ability.ability) else {
+                continue;
+            };
+            let Some(cost) = t.effects.iter().find_map(|e| match e {
+                Effect::Procedure { what, .. } => what.stopped_by(),
+                _ => None,
+            }) else {
+                continue;
+            };
+            let payer = dt.ability.trigger_player.or_else(|| {
+                let o = dt.ability.trigger_obj?;
+                self.objects.get(o).map(|o| o.controller)
+            });
+            if payer != Some(p) {
+                continue;
+            }
+            // The object the source is now, for its name.
+            let mut src = dt.ability.source;
+            while !self.objects.contains_key(src) {
+                match self.lki.get(&src).and_then(|l| l.moved_to) {
+                    Some(next) => src = next,
+                    None => break,
+                }
+            }
+            out.push((i, src, ManaCost::parse(cost).unwrap_or_default()));
+        }
+        out
+    }
+}

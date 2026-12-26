@@ -1,0 +1,7 @@
+card "Shadow of the Second Sun" {
+  oracle_id 2ee9d018-02c7-43e7-ba2e-95e36d8ac0e8
+  cost {4}{U}{U}
+  type Enchantment — Aura
+  enchant player
+  triggered at beginning of each of enchanted player's postcombat main phases: procedure beginning phase
+}

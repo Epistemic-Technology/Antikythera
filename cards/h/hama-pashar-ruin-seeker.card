@@ -1,0 +1,7 @@
+card "Hama Pashar, Ruin Seeker" {
+  oracle_id c7371040-160c-4502-b7f9-77b7f54cc020
+  cost {1}{W}{U}
+  type Legendary Creature — Human Wizard
+  pt 2/3
+  room abilities trigger again
+}

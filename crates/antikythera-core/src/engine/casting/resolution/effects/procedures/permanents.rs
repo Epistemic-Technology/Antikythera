@@ -665,7 +665,7 @@ impl GameState {
 
     /// `maker` creates a token that's a copy of `of`: a permanent, a card,
     /// or a permanent as it last existed (CR 608.2h, 707.2).
-    fn token_copies(
+    pub(super) fn token_copies(
         &mut self,
         ctx: &mut EffectCtx,
         of: ObjId,

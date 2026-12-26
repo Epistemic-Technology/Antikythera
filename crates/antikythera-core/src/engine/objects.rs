@@ -3641,7 +3641,7 @@ impl GameState {
 
     /// Count an event about `id` this turn (`GameState::object_events`).
     #[cold]
-    fn note_object_event(&mut self, id: ObjId, what: crate::card::ObjEvent) {
+    pub(super) fn note_object_event(&mut self, id: ObjId, what: crate::card::ObjEvent) {
         match self
             .object_events
             .iter_mut()

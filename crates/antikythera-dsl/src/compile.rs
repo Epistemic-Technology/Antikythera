@@ -12959,6 +12959,8 @@ impl Compiler<'_> {
                 richer: *richer,
             },
             Trigger::Seat(t) => TriggerSpec::Seat(*t),
+            Trigger::OneOff(t) if t.next() => TriggerSpec::Next(Box::new(TriggerSpec::OneOff(*t))),
+            Trigger::OneOff(t) => TriggerSpec::OneOff(*t),
             Trigger::AttacksPlayerAlone(o) => TriggerSpec::AttacksPlayerAlone(self.trigger_obj(o)),
             Trigger::OneOrMoreAttack(f, player, min) => TriggerSpec::AttacksWithFilter {
                 filter: self.filter(f),

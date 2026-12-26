@@ -360,111 +360,101 @@ what to build next.
 
 ## Triggered abilities
 
-- **One-off trigger events and conditions.** [9] Each card needs its own
-  trigger event or condition; the entry does not say which. Cards: Shuriken;
-  Orvar, the All-Form ("if it targets one or more other permanents you
-  control", then a token copy of one of those targets, chosen as it resolves);
-  Heliod's Punishment; Dog Umbra; Helm of Kaldra; Dancing Sword; Inferno of
-  the Star Mounts; Quicksilver Fountain; Multiple Choice.
-- **Triggers on keyword actions and events that have no trigger.** [8] Each
-  card needs a trigger event the engine does not raise; the action is named
-  after each card. Cards: Erdwal Illuminator (you investigate); Savior of
-  Ollenbock (a creature trains); Grudge Keeper (players finish voting); Marvo,
-  Deep Operative (clash); Rohirrim Chargers (exerting a creature); Aegis of
-  the Legion (mentor); Kalamax, the Stormsire (copying an instant); Shah of
-  Naar Isle ("this creature's echo cost is paid").
-- **Zone-move triggers with zones or filters the trigger can't name.** [6] "Put
+- **One-off trigger events and conditions.** [1] Each card needs its own trigger
+  event or condition; the entry does not say which. Cards: Inferno of the Star
+  Mounts.
+- **Six triggered-ability cards looked at in the 2026-12-26 wave.** [6] The
+  one-off triggers and instructions they would use go in the tables of
+  `card/one_off.rs` and `card/procedures.rs`. Cards:
+  Dog Umbra ("As long as another player controls enchanted creature, it can't
+  attack or block. Otherwise, Dog Umbra has umbra armor": a static condition
+  on the enchanted creature's controller, and its negation on a `replace
+  destroy enchanted` line; `Replacement.cond` exists in the core, the parser
+  takes no condition there);
+  Heliod's Punishment ("loses all abilities and has '{T}: Remove a task
+  counter from this Aura. Then if it has no task counters on it, destroy this
+  Aura.'": inside a granted ability `granter` is no subject of a `then if`
+  condition in `parse.rs`; a procedure reading the granter would do);
+  Mindlink Mech (the trigger is in, `whenever this becomes crewed first time
+  each turn`; left: `becomes a copy of target nonlegendary creature that
+  crewed it this turn` until end of turn with exceptions, the filter `crewed
+  it` in a target);
+  God-Eternal Kefnet (a may-reveal in `draw_now`, `engine/objects.rs`, asked
+  with `choose_mid` as `dredge` does and queueing the trigger itself; then a
+  copy of the card in hand cast for {2} less, for which `offer_exile_cast_by`
+  has no reduced-cost `AltCast`);
+  Rampaging Raptor (a target "planeswalker that player controls or battle that
+  player protects": `protector` in `ObjFilter::status` is judged from the
+  effect's controller, not from the damaged player);
+  Quicksilver Fountain ("that player puts a flood counter on target non-Island
+  land they control of their choice": the active player choosing the target of
+  another's trigger, then "is an Island for as long as it has a flood
+  counter" replacing its types, where only `is Island in addition` exists).
+- **Triggers on keyword actions and events that have no trigger.** [7] Each card
+  needs a trigger event the engine does not raise; the action is named after
+  each card. Cards: Savior of Ollenbock (a creature trains); Grudge Keeper
+  (players finish voting); Marvo, Deep Operative (clash); Rohirrim Chargers
+  (exerting a creature); Aegis of the Legion (mentor); Kalamax, the Stormsire
+  (copying an instant); Shah of Naar Isle ("this creature's echo cost is paid").
+- **Zone-move triggers with zones or filters the trigger can't name.** [5] "Put
   into an opponent's graveyard from the battlefield" or "from anywhere"; "from
   anywhere other than the battlefield"; into any graveyard; "into a graveyard
-  from a library"; "exiled from the battlefield" or from a graveyard or
-  library, also batched; "put into a library from anywhere"; a filter on the
-  permanent's owner. Cards: Ultron's Auxiliary; Ultron the Annihilator; Disa
-  the Restless; Planar Void; The War Doctor; Lazav, Dimir Mastermind ("into an
-  opponent's graveyard from anywhere"; the trigger exists now, `whenever
-  creature card is put into an opponent's graveyard from anywhere`, the copy
-  with its exceptions does not).
+  from a library"; "exiled from the battlefield" or from a graveyard or library,
+  also batched; "put into a library from anywhere"; a filter on the permanent's
+  owner. Cards: Ultron's Auxiliary; Ultron the Annihilator; Disa the Restless;
+  Planar Void; The War Doctor.
 - **A trigger on a player attacking, or on a creature attacking one of your
   opponents.** [5] "Whenever a player attacks you", "attacks one of your
   opponents", "attacks enchanted player", "attacks a player who has more life
   than you". Cards: Suppressor Skyguard; Mazzy, Truesword Paladin; Avatar
   Roku, Firebender; Cunning Rhetoric; Combat Calligrapher.
 - **Damage triggers with a filter on the source, the recipient or the batch.**
-  [5] (`whenever this deals combat damage to one or more blocking creature`
+  [3] (`whenever this deals combat damage to one or more blocking creature`
   exists now: a batch to creatures matching a filter; so does `deals damage to
   opponent or battle`, noncombat only in use.) Noncombat damage; damage by a
-  spell as the source, or by one of two listed kinds; the first time each
-  turn; damage "to one or more creatures" as one event; to blocking creatures,
-  to "a player or planeswalker", to a battle; a creature dealt damage by
-  equipped creature dies; "those creatures" after combat damage. Cards:
-  Tephraderm; Heroes in a Half Shell; Spiritualize; Rampaging Raptor (combat
-  damage to an opponent, with a battle filter); Flame Channeler // Embodiment
-  of Flame (a spell as the source).
-- **Filtered cast triggers.** [5] The first {X} spell each turn; a spell
-  sharing a creature type; a spell "with one or more targets". Cards: Zimone,
-  Infinite Analyst; Owlin Spiralmancer; Sevinne, the Chronoclasm; Folk Hero;
-  Rocco, Street Chef (the trigger works; "Until your next end step, each
-  player may play the card they exiled this way" has no form).
+  spell as the source, or by one of two listed kinds; the first time each turn;
+  damage "to one or more creatures" as one event; to blocking creatures, to "a
+  player or planeswalker", to a battle; a creature dealt damage by equipped
+  creature dies; "those creatures" after combat damage. Cards: Tephraderm;
+  Heroes in a Half Shell; Spiritualize.
+- **Filtered cast triggers.** [4] The first {X} spell each turn; a spell sharing
+  a creature type; a spell "with one or more targets". Cards: Zimone, Infinite
+  Analyst; Owlin Spiralmancer; Sevinne, the Chronoclasm; Folk Hero.
 - **A trigger on activating an ability, with a filter on its source or cost.**
-  [5] An ability of an artifact, a graveyard card, the equipped creature or
-  any player's non-mana ability; a power-up ability; an ability with {X} in
-  its cost; `activates` takes no filter on the source. Cards: Neerdiv, Devious
-  Diver; Marvel Boy, Noh-Varr; Magus Lucea Kane; Artifact Possession (an
-  ability of the enchanted artifact "without {T} in its activation cost");
-  Chandra's Regulator ("a loyalty ability of a Chandra planeswalker", and
-  copying that ability).
-- **Other delayed triggers tied to an object.** [5] Cards: Reckless Blaze;
-  T'Pring, Never Parted; Coffin Queen; Havengul Lich; Infinite Authority.
+  [4] An ability of an artifact, a graveyard card, the equipped creature or any
+  player's non-mana ability; a power-up ability; an ability with {X} in its
+  cost; `activates` takes no filter on the source. Cards: Neerdiv, Devious
+  Diver; Marvel Boy, Noh-Varr; Magus Lucea Kane; Artifact Possession (an ability
+  of the enchanted artifact "without {T} in its activation cost").
+- **Other delayed triggers tied to an object.** [4] Cards: Reckless Blaze;
+  T'Pring, Never Parted; Coffin Queen; Infinite Authority.
 - **Triggers on a land being played or put onto the battlefield, with a
   filter.** [4] Cards: Hidden Herd; Tourach's Chant; Nature's Wrath; The
   Lost and the Damned. (`whenever you play Island`, a played land with a
   filter, exists now; these need "puts onto the battlefield" or a
   nonbasic-land opponent form with a self-type condition.)
-- **A trigger on a Vehicle becoming crewed.** [3] "Whenever this Vehicle
-  becomes crewed" exists now (`whenever this becomes crewed`); what is left
-  is the rest of each card: "for the first time each turn" and copying a
-  crewing creature (Mindlink Mech). Cards: Mindlink Mech; Ghost Ark; Mighty
-  Servant of Leuk-o.
-- **Batched discard and life-loss triggers with a filter.** [2] "One or more"
+- **A trigger on a Vehicle becoming crewed.** [2] "Whenever this Vehicle becomes
+  crewed" exists now (`whenever this becomes crewed`); what is left is the rest
+  of each card: "for the first time each turn" and copying a crewing creature
+  (Mindlink Mech). Cards: Ghost Ark; Mighty Servant of Leuk-o.
+- **Batched discard and life-loss triggers with a filter.** [1] "One or more"
   discards or life losses as one event, filtered by card type or by an exact
-  amount. Cards: Emet-Selch of the Third Seat; Ob Nixilis, Captive Kingpin
-  ("one or more opponents each lose exactly 1 life").
+  amount. Cards: Emet-Selch of the Third Seat.
 - **Two events in one trigger.** [2] "Enters or attacks"; "enters or becomes
   monstrous"; "attacks or dies"; the source dying or another object's zone
   move. Cards: Kindred Discovery; Protector of the Wastes.
-- **Becomes-the-target triggers with a filter on what is targeted or on the
-  targeting source.** [2] An opponent's creature targeted by your spell or
-  ability; the target of an ability of a named land. Cards: Shay Cormac
-  ("loses hexproof, indestructible, protection, shroud, and ward": losing
-  every protection and ward ability has no form); Skophos Maze-Warden ("an
-  ability of a land named Labyrinth of Skophos").
-- **Trigger doubling or countering by source or event.** [2] "Triggers an
+- **Trigger doubling or countering by source or event.** [1] "Triggers an
   additional time" in general and for other `TriggerCause`s ("if you drawing a
-  card causes a triggered ability to trigger"), and countering a trigger by
-  its cause. Cards: Hama Pashar, Ruin Seeker (a dungeon room ability); Strict
-  Proctor.
-- **Reflexive triggers on a card handled "this way".** [2] A reflexive trigger
-  on a card put, exiled, revealed or played by the same effect, sometimes with
-  that card as the source. Cards: Vivien's Invocation (the creature just put
-  onto the battlefield as the source); Fires of Mount Doom
-  ("when you play a card this way").
-- **Paying "before that step".** [2] A delayed effect a player can stop by
-  paying before the named step. Cards: Quenchable Fire; Glass Asp.
+  card causes a triggered ability to trigger"), and countering a trigger by its
+  cause. Cards: Strict Proctor.
 - **Delayed triggers and self triggers with parts the language lacks.** [2]
   Cards: Gaze of Pain (a turn-long trigger with a target and "if you do, it
   assigns no combat damage"); Unquenchable Fury ("put into your graveyard from
   the battlefield" for the source, returning it to its owner's hand).
-- **"When you play a card exiled with this creature".** [1] A trigger on
-  playing (a land or a spell) a card the source exiled, then "transform this
-  creature". Cards: Voltaic Visionary // Volt-Charged Berserker.
 - **State triggers.** [1] A trigger on a state being true rather than on an
   event. Cards: Floodgate.
 - **Delayed returns of several or other players' objects.** [1] Cards: Rescue
   from the Underworld.
-- **"The first time each turn" triggers.** [1] A trigger limited to the first
-  occurrence of its event each turn (`whenever you discard one or more cards
-  first time each turn` and the land-card graveyard batch exist now,
-  `TurnLimit::FirstTime` over a turn tally). Cards: Erdwal Illuminator
-  (investigating has no tally).
 - **Excess-damage triggers.** [1] A trigger on a creature or planeswalker
   being dealt excess damage, reading the excess amount. Cards: Aegar, the
   Freezing Flame (an opponent's creature or planeswalker dealt excess damage
@@ -473,23 +463,12 @@ what to build next.
   damage to it this turn", a record of which sources dealt it damage).
 - **Attack and block triggers with unsupported shapes.** [1] Cards: Canal
   Courier ("this and another creature attack different players").
-- **"Whenever you pay this enchantment's cumulative upkeep".** [1]
-  (`whenever you pay this cumulative upkeep` exists now, for a mana cost.)
-  Cards: Balduvian Fallen ("for each {B} or {R} spent this way").
 - **A trigger on a creature exploiting.** [1] (`whenever creature you
   control exploits a nontoken creature` exists now.) Cards: Henry Wu, InGen
   Geneticist.
-- **A delayed trigger on "when you next" do something this turn.** [1]
-  Cards: Repeated Reverberation ("when you next cast an instant, cast a
-  sorcery, or activate a loyalty ability this turn").
-- **Reveal a card as it is drawn.** [1] "Reveal the first card you draw each
-  turn" or "you may reveal it" as you draw, with a trigger or effect on the
-  reveal. Cards: God-Eternal Kefnet.
 - **A trigger on a mana ability resolving, with the mana produced.** [1] "A
   mana ability of this creature resolves", using the amount of mana produced.
   Cards: Tyvar the Bellicose.
-- **A trigger at an enchanted player's postcombat main phase.** [1] "Each of
-  enchanted player's postcombat main phases." Cards: Shadow of the Second Sun.
 - **A modal trigger with a common effect and "can't be blocked by more than
   one creature".** [1] Needs a "choose one and <common effect>" modal head
   (the common +1/+1 counter before the modes), the "must be blocked this
@@ -497,16 +476,6 @@ what to build next.
   combat this turn" (no until-end-of-turn form of either). Cards: Glorfindel,
   Dauntless Rescuer.
 - **A spell gaining a quoted trigger.** [1] Cards: Cherished Hatchling.
-- **A counter threshold and half the counters.** [1] The threshold is in
-  (`triggered when this dies if this has 2 or more +1/+1 counters had`), and
-  so is the delayed copy (`delayed that creature: at beginning of the next
-  end step, create token copy of it`, Esoteric Duplicator, printed with the
-  time first). Left: "The token enters with half that many +1/+1 counters on
-  it, rounded down": the dead creature's counter count (last known) carried
-  into the delayed trigger, and the time phrase after "a copy of it".
-  Cards: Ochre Jelly.
-- **Next-event alternatives.** [1] A delayed effect on the next of two or more
-  alternative events. Cards: Repeated Reverberation.
 - **"Whenever you give a gift".** A permanent's gift is given by its own
   enters trigger, so there is no event to trigger on. Cards: none named.
 - **"Whenever you discover" and "discover again for the same value".** Cards:
@@ -637,9 +606,9 @@ what to build next.
   "enchant card in a graveyard" (a type added in your graveyard only exists:
   `only in your graveyard`). Cards: Yixlid Jailer; Maestros Ascendancy;
   Spellweaver Volute (enchant card in a graveyard).
-- **Granted abilities that name the Aura or Equipment.** [2] An ability
-  granted to the enchanted or equipped creature whose text refers back to the
-  Aura or Equipment that grants it. Cards: Heliod's Punishment; Hankyu.
+- **Granted abilities that name the Aura or Equipment.** [1] An ability granted
+  to the enchanted or equipped creature whose text refers back to the Aura or
+  Equipment that grants it. Cards: Hankyu.
 - **Having all loyalty abilities of other planeswalkers.** [2] A
   loyalty-only sibling of `Modification::AddActivatedOf` (layers'
   `activated_of`, keeping `is_loyalty` abilities) serves both. Kasmina's -8
@@ -648,10 +617,9 @@ what to build next.
   +1 needs "each opponent exiles a card from their hand or a permanent they
   control" (each chooses in turn order, then all are exiled). Cards: Nicol
   Bolas, Dragon-God; Kasmina, Enigma Sage.
-- **Gaining other cards' activated abilities.** [2] Static grants of the
-  activated abilities of opponents' permanents, of creature cards exiled with
-  a permanent, or of another card. Cards: Havengul Lich; Quicksilver
-  Elemental.
+- **Gaining other cards' activated abilities.** [1] Static grants of the
+  activated abilities of opponents' permanents, of creature cards exiled with a
+  permanent, or of another card. Cards: Quicksilver Elemental.
 - **Cards in graveyards losing abilities.** [1] "Cards in graveyards lose all
   abilities" needs a layer-6 effect on graveyard cards; characteristics are
   derived for the battlefield only. Cards: Yixlid Jailer.
@@ -667,8 +635,6 @@ what to build next.
   the chosen color, parity or card type. Cards: Booby Trap.
 - **Animated lands: "that's still a land" against "It's still a land." and
   plural lands.** [1] *(wording)* Cards: Life // Death.
-- **Becomes effects with characteristics the language lacks.** [1] Cards:
-  Dancing Sword ("ward" inside a becomes and "isn't an Equipment").
 - **"For as long as" durations tied to a counter, an attachment or another
   state.** [1] "For as long as it has a flood counter on it", "for as long as
   this Equipment remains attached to it", "for as long as this remains
@@ -685,7 +651,6 @@ what to build next.
   Intelligence.
 - **Per-artifact equip {X}.** [1] Each artifact gains equip with X taken from
   that artifact. Cards: Bludgeon Brawl.
-- **Losing protection, shroud and ward.** [1] Cards: Shay Cormac.
 - **Giving control of a permanent to an opponent.** Cards: none named.
 - **Other effects lasting "until your next turn".** "Becomes a copy of ...
   until your next turn", cost changes until your next turn, and "can't cast"
@@ -719,9 +684,9 @@ what to build next.
   exception that applies only under a condition. Cards: Shelob, Child of Ungoliant (a Food that
   loses its other card types); Vizier of Many Faces (conditional, on embalm);
   Flesh Duplicate (conditional).
-- **A copy whose target is a given object.** [2] The copy is made with its
+- **A copy whose target is a given object.** [1] The copy is made with its
   target set to a specific object rather than chosen anew. Cards: Exterminator
-  Magmarch; Orvar, the All-Form.
+  Magmarch.
 - **"As this enters, exile cards" with a copy of them.** [2] The permanent
   enters as, or becomes, a copy of a card it exiled as it entered. Cards: The
   Mimeoplasm; Dermotaxi.
@@ -938,16 +903,16 @@ what to build next.
   these need another form. Cards: The Master, Transcendent; Mariposa Military
   Base ("you may have this land enter tapped. If you do"); Nuclear Fallout;
   The Ghoul, Gunslinger ("if that player is you").
-- **Counter kinds the card language lacks.** [2] `CounterKind` is a closed,
+- **Counter kinds the card language lacks.** [1] `CounterKind` is a closed,
   fixed-length list (corruption, valor, theft and training now exist). Kinds
   reported with no card named: impostor, bait, growth, fire, dread, invasion,
   devotion, eon, night, hope, acorn, palliation, hit, hatchling, harmony,
   isolation, gold, bribery, story, rope, slumber, everything, shadow, burden,
   feeding, saurian, reprieve, hourglass, bounty, fury, cell, elixir, takeover,
   winch, vortex, pain, strife, music, descent, cage, vitality, rally, kick,
-  wind, vow, contested, petal, bloodline, eyeball, pressure, hoofprint,
-  plague, ritual, tower, filibuster, invitation, knowledge, study, pin,
-  blessing, magnet, scream. Cards: Heliod's Punishment (task); Voodoo Doll.
+  wind, vow, contested, petal, bloodline, eyeball, pressure, hoofprint, plague,
+  ritual, tower, filibuster, invitation, knowledge, study, pin, blessing,
+  magnet, scream. Cards: Voodoo Doll.
 - **Player counters as targets or recipients.** [2] Counters on players as the
   thing an effect targets, moves, removes or adds to; "players can't get
   counters". Cards: Etched Slith; Price of Betrayal.
@@ -972,8 +937,6 @@ what to build next.
   counters among players (`that much` and a count's amount of poison
   counters given now parse: Etali, Primal Sickness). Cards: Vishgraz, the
   Doomhive.
-- **A token created with several named Equipment attached.** [1] Cards: Helm
-  of Kaldra.
 - **A token with the exiled artifacts' triggered abilities.** [1] Cards: The
   Book of Vile Darkness.
 - **Legendary named tokens.** "Create Mowu, a legendary ... token". Cards:
@@ -1012,17 +975,11 @@ what to build next.
 
 ## Turn structure
 
-- **A payment window before a future step.** [3] A player may pay before a
-  later step to avoid a delayed effect. Cards: Quenchable Fire; Nafs Asp;
-  Sabertooth Cobra.
+- **A payment window before a future step.** [2] A player may pay before a later
+  step to avoid a delayed effect. Cards: Nafs Asp; Sabertooth Cobra.
 - **"Skip your draw step".** [1] Cards: Island Sanctuary.
 - **"Each of your postcombat main phases" for "your second main phase".** [1]
   *(wording)* Cards: Brazen Cannonade.
-- **A trigger at an enchanted player's phases.** [1] "At the beginning of each
-  of enchanted player's postcombat main phases": the engine has the extra
-  phase, with no card-language form. Cards: Shadow of the Second Sun.
-- **An additional beginning phase.** [1] An extra beginning phase added to a
-  turn. Cards: Shadow of the Second Sun.
 
 ## Players, life and multiplayer
 
@@ -1140,7 +1097,6 @@ what to build next.
   true for" lists shared from one set of objects to another (landwalk and
   protection families exist: `has landwalk`, `has protection`). Cards: Altar
   of the Wretched // Wretched Bonemass.
-- **Dungeons.** [1] Cards: Hama Pashar, Ruin Seeker.
 - **Keyword designations read as conditions or references.** [1] Whether a
   creature was embalmed. Cards: Vizier of Many Faces (embalmed).
 - **The Ring.** [1] "The Ring tempts you" and Ring-bearers. Cards: Aragorn,
@@ -1212,9 +1168,6 @@ what to build next.
   creature or permanent chosen as the permanent enters, which it then copies,
   attaches to or takes abilities from. Cards: Metamorphic Alteration; Scheming
   Fence.
-- **Exact values of X as conditions, with "do all of the above".** [1] "If X
-  is 1 / 2 / 3" each with its own effect, and X of 4 or more doing all of
-  them. Cards: Multiple Choice.
 - **A chosen opponent and card name with a draw trigger.** [1] "Choose an
   opponent and a card name" as it enters; the chosen player reveals each card
   they draw, with a trigger on that player drawing the named card. Cards:
@@ -1323,9 +1276,8 @@ what to build next.
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
   Glorfindel, Dauntless Rescuer ("choose one and"); Tsagan, Raider Warlord.
-- **Cards listed without a description of what is missing.** [2] Cards:
-  Chandra's Regulator (its discard clause is not expressible); Apple of Eden,
-  Isu Relic.
+- **Cards listed without a description of what is missing.** [1] Cards: Apple of
+  Eden, Isu Relic.
 - **Names not in the card data snapshot.** [2] The names are
   ambiguous and no blocking feature is recorded. Cards: Summon; Sidequest.
 - **Pronouns and possessives.** [1] *(wording)* "him", "she", "they" in place

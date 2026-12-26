@@ -1,0 +1,5 @@
+token "Kaldra, a legendary 4/4 colorless Avatar creature" {
+  name "Kaldra"
+  type Legendary Creature — Avatar
+  pt 4/4
+}

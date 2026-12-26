@@ -1,0 +1,6 @@
+card "Vivien's Invocation" {
+  oracle_id 5e2b30d2-81e9-40cd-86dd-3ec5dd06ced0
+  cost {5}{G}{G}
+  type Sorcery
+  spell: dig 7 take 1 creature card may onto battlefield rest bottom random; when creature is put onto battlefield this way, it bites target creature an opponent controls
+}

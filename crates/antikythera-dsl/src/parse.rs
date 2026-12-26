@@ -5173,6 +5173,10 @@ impl P {
             }
             // "Lethal damage dealt to creatures you control is determined
             // by their power rather than their toughness." (Zilortha).
+            "room" if self.at_words(&["room", "abilities", "trigger", "again"]) => {
+                self.pos += 4;
+                self.player_static(antikythera_core::card::PlayerStaticKind::RoomsAgain)
+            }
             "lethal" if self.at_words(&["lethal", "damage", "by", "power"]) => {
                 self.pos += 4;
                 self.player_static(antikythera_core::card::PlayerStaticKind::LethalByPower)
@@ -17165,6 +17169,32 @@ impl P {
             if let Effect::WhenYouDo { when, many, .. } = &mut e {
                 *when = Some(c);
                 *many = true;
+            }
+            return Ok(e);
+        }
+        // "When a creature is put onto the battlefield this way" (Vivien's
+        // Invocation).
+        const PUT: [&str; 6] = ["is", "put", "onto", "battlefield", "this", "way"];
+        if self.at_word("when")
+            && (1..6).any(|k| {
+                PUT.iter()
+                    .enumerate()
+                    .all(|(i, w)| self.word_at(k + i).as_deref() == Some(*w))
+            })
+        {
+            self.pos += 1;
+            let filter = self.filter()?;
+            self.expect_words(&PUT)?;
+            let c = crate::ast::ThisWayCond {
+                verb: antikythera_core::card::ThisWay::PutOntoBattlefield,
+                filter: Some(filter),
+                card: false,
+                negated: false,
+                wording: crate::ast::ThisWayWording::IsPutOntoBattlefield,
+            };
+            let mut e = self.reflexive_body()?;
+            if let Effect::WhenYouDo { when, .. } = &mut e {
+                *when = Some(c);
             }
             return Ok(e);
         }
@@ -37472,6 +37502,21 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
 
     #[allow(clippy::too_many_lines)]
     fn trigger_one(&mut self) -> R<Trigger> {
+        // An event with a line of its own (`OneOffTrigger`), if nothing
+        // but the end of the trigger follows its words.
+        let at = self.pos;
+        if let Some(t) = self.seat_words(
+            antikythera_core::card::OneOffTrigger::ALL,
+            antikythera_core::card::OneOffTrigger::words,
+        ) {
+            if !matches!(self.peek(), Some(Tok::Word(_)))
+                || self.at_words(&["this", "turn"])
+                || self.at_word("if")
+            {
+                return Ok(Trigger::OneOff(t));
+            }
+            self.pos = at;
+        }
         if self.eat_words(&[
             "when",
             "the",

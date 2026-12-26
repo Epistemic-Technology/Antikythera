@@ -1,0 +1,14 @@
+card "Lazav, Dimir Mastermind" {
+  oracle_id 8027a610-613e-4640-9840-c8778694f312
+  cost {U}{U}{B}{B}
+  type Legendary Creature — Shapeshifter
+  pt 3/3
+  keywords hexproof
+  triggered whenever creature card is put into an opponent's graveyard from anywhere: you may this becomes a copy of that card with exceptions
+  except {
+    named this
+    legendary addition
+    keywords hexproof
+    triggered whenever creature card is put into an opponent's graveyard from anywhere: you may this becomes a copy of that card with exceptions
+  }
+}

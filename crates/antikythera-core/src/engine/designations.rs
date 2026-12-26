@@ -515,7 +515,17 @@ impl GameState {
             dungeon: def,
             room,
         });
-        self.queue(p, ability, (obj, def), None, Some(p));
+        // CR 603.2d: "trigger an additional time", once for each.
+        let again = if self.player_static_sources > 0 {
+            self.player_statics()
+                .filter(|(q, k)| *q == p && *k == crate::card::PlayerStaticKind::RoomsAgain)
+                .count()
+        } else {
+            0
+        };
+        for _ in 0..=again {
+            self.queue(p, ability, (obj, def), None, Some(p));
+        }
     }
 
     /// CR 309.7: `p`'s dungeon is removed from the game, completed.

@@ -1,0 +1,665 @@
+# Triggered abilities one or two cards print (`OneOffTrigger`), and the
+# procedures that go with them.
+
+# --- Balduvian Fallen: CR 702.24a, 106.3 ---
+
+scenario "Balduvian Fallen: +1/+0 for each black or red mana spent on its cumulative upkeep" {
+  battlefield A: "Balduvian Fallen" with 1 age, "Swamp", "Mountain"
+  turn 1 upkeep A: check pt "Balduvian Fallen" 3 5
+  run_to turn 1 precombat_main
+  assert counters "Balduvian Fallen" age 2
+  assert pt "Balduvian Fallen" 5 5
+  run_to turn 2 upkeep
+  assert pt "Balduvian Fallen" 3 5
+}
+
+scenario "Balduvian Fallen: green mana gives nothing" {
+  battlefield A: "Balduvian Fallen" with 1 age, "Swamp", "Forest"
+  run_to turn 1 precombat_main
+  assert pt "Balduvian Fallen" 4 5
+}
+
+scenario "Balduvian Fallen: not paid, it is sacrificed" {
+  battlefield A: "Balduvian Fallen", "Swamp"
+  turn 1 upkeep A: decline "Balduvian Fallen"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Balduvian Fallen"
+}
+
+# --- Erdwal Illuminator: CR 701.16a ---
+
+scenario "Erdwal Illuminator: the first investigation each turn brings one more" {
+  battlefield A: "Erdwal Illuminator", 6 "Plains"
+  hand A: "Thraben Inspector", "Thraben Inspector"
+  turn 1 A: cast "Thraben Inspector"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Clue"
+  turn 1 A: cast "Thraben Inspector"
+  turn 1 A: wait
+  run_to turn 1 end
+  assert battlefield A contains 3 "Clue"
+}
+
+scenario "Erdwal Illuminator: investigating three times at once brings one more" {
+  battlefield A: "Erdwal Illuminator", 5 "Island"
+  battlefield B: "Mountain"
+  hand A: "Confirm Suspicions"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main A: cast "Confirm Suspicions" targeting "Shock"
+  run_to turn 2 end
+  assert battlefield A contains 4 "Clue"
+}
+
+scenario "Erdwal Illuminator: not an opponent's investigation" {
+  battlefield B: "Erdwal Illuminator"
+  battlefield A: "Plains"
+  hand A: "Thraben Inspector"
+  turn 1 A: cast "Thraben Inspector"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Clue"
+  assert battlefield B lacks "Clue"
+}
+
+# --- Flame Channeler // Embodiment of Flame ---
+
+scenario "Flame Channeler: transforms when your spell deals damage, then gets a counter each time" {
+  battlefield A: "Flame Channeler", 3 "Mountain"
+  hand A: "Shock", "Shock"
+  library A: "Mountain", "Island"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Embodiment of Flame"
+  turn 1 A: check counters "Embodiment of Flame" flame 0
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check counters "Embodiment of Flame" flame 1
+  turn 1 A: activate "Embodiment of Flame"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  run_to turn 1 end
+  assert counters "Embodiment of Flame" flame 0
+  assert battlefield A contains 4 "Mountain"
+}
+
+scenario "Embodiment of Flame: damage to several creatures at once is one trigger" {
+  battlefield A: "Embodiment of Flame", 3 "Mountain"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert counters "Embodiment of Flame" flame 1
+}
+
+scenario "Flame Channeler: a creature that fights is not a spell dealing damage" {
+  battlefield A: "Flame Channeler", "Craw Wurm", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Prey Upon"
+  turn 1 A: cast "Prey Upon" targeting "Craw Wurm", "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Flame Channeler"
+}
+
+scenario "Flame Channeler: nor is an opponent's spell" {
+  battlefield A: "Flame Channeler"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 18
+  assert battlefield A contains "Flame Channeler"
+}
+
+# --- Ob Nixilis, Captive Kingpin ---
+
+scenario "Ob Nixilis, Captive Kingpin: exactly 1 life lost gives a counter and a card until your next end step" {
+  battlefield A: "Ob Nixilis, Captive Kingpin", "Prodigal Sorcerer"
+  library A: "Mountain", 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Mountain"
+  turn 1 A: play "Mountain"
+  run_to turn 1 end
+  assert counters "Ob Nixilis, Captive Kingpin" +1/+1 1
+  assert battlefield A contains "Mountain"
+}
+
+scenario "Ob Nixilis, Captive Kingpin: three 1/1 attackers make the opponent lose 3, not 1" {
+  battlefield A: "Ob Nixilis, Captive Kingpin", 3 "Raging Goblin"
+  turn 1 A: attack "Raging Goblin", "Raging Goblin", "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert counters "Ob Nixilis, Captive Kingpin" +1/+1 0
+}
+
+scenario "Ob Nixilis, Captive Kingpin: one 1/1 attacker does" {
+  battlefield A: "Ob Nixilis, Captive Kingpin", "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert counters "Ob Nixilis, Captive Kingpin" +1/+1 1
+}
+
+scenario "Ob Nixilis, Captive Kingpin: 2 damage doesn't, nor does your own loss of 1" {
+  battlefield A: "Ob Nixilis, Captive Kingpin", "Mountain"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 postcombat_main B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 1 end
+  assert life A 19
+  assert life B 18
+  assert counters "Ob Nixilis, Captive Kingpin" +1/+1 0
+}
+
+# --- Repeated Reverberation ---
+
+scenario "Repeated Reverberation: two copies of the next instant" {
+  battlefield A: 5 "Mountain"
+  hand A: "Repeated Reverberation", "Shock"
+  turn 1 A: cast "Repeated Reverberation"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 14
+}
+
+scenario "Repeated Reverberation: or of the next loyalty ability, once" {
+  battlefield A: 5 "Mountain", "Chandra, Acolyte of Flame" with 4 loyalty
+  hand A: "Repeated Reverberation", "Shock"
+  turn 1 A: cast "Repeated Reverberation"
+  turn 1 A: wait
+  turn 1 A: activate "Chandra, Acolyte of Flame" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 18
+  turn 1 A: check battlefield A contains 6 "Elemental"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# --- Skophos Maze-Warden, Labyrinth of Skophos ---
+
+scenario "Skophos Maze-Warden: fights the creature the Labyrinth targets" {
+  battlefield A: "Skophos Maze-Warden", "Labyrinth of Skophos", 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Labyrinth of Skophos" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Skophos Maze-Warden" 2
+  assert life A 20
+}
+
+scenario "Skophos Maze-Warden: another land's ability is nothing to it" {
+  battlefield A: "Skophos Maze-Warden", "Maze of Ith"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Maze of Ith" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# --- Fires of Mount Doom ---
+
+scenario "Fires of Mount Doom: 2 damage to each player as you play the exiled card" {
+  battlefield A: "Fires of Mount Doom", 3 "Mountain"
+  library A: "Island", 30 "Plains"
+  turn 1 A: activate "Fires of Mount Doom"
+  turn 1 A: wait
+  turn 1 A: check life A 20
+  turn 1 A: play "Island"
+  run_to turn 1 end
+  assert life A 18
+  assert life B 18
+}
+
+scenario "Fires of Mount Doom: also for a spell, and not for another card" {
+  battlefield A: "Fires of Mount Doom", 4 "Mountain"
+  hand A: "Swamp"
+  library A: "Raging Goblin", 30 "Plains"
+  turn 1 A: activate "Fires of Mount Doom"
+  turn 1 A: wait
+  turn 1 A: play "Swamp"
+  turn 1 A: check life B 20
+  turn 1 A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert battlefield A contains "Raging Goblin"
+  assert life A 18
+  assert life B 18
+}
+
+scenario "Fires of Mount Doom: enters with 2 damage and destroys the creature's Equipment" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant", "Bonesplitter" on "Hill Giant"
+  hand A: "Fires of Mount Doom"
+  turn 1 A: cast "Fires of Mount Doom"
+  turn 1 A: trigger "Fires of Mount Doom" targeting "Hill Giant"
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+  assert graveyard B contains "Bonesplitter"
+}
+
+# --- Voltaic Visionary // Volt-Charged Berserker ---
+
+scenario "Voltaic Visionary: transforms as you play the card it exiled" {
+  battlefield A: "Voltaic Visionary"
+  library A: "Island", 30 "Plains"
+  turn 1 A: activate "Voltaic Visionary"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Voltaic Visionary"
+  turn 1 A: play "Island"
+  run_to turn 1 end
+  assert life A 18
+  assert battlefield A contains "Volt-Charged Berserker"
+}
+
+scenario "Voltaic Visionary: another land doesn't transform it" {
+  battlefield A: "Voltaic Visionary"
+  hand A: "Swamp"
+  turn 1 A: activate "Voltaic Visionary"
+  turn 1 A: wait
+  turn 1 A: play "Swamp"
+  run_to turn 1 end
+  assert battlefield A contains "Voltaic Visionary"
+}
+
+scenario "Volt-Charged Berserker can't block" {
+  battlefield A: "Volt-Charged Berserker", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Volt-Charged Berserker"
+  run_to turn 2 postcombat_main
+}
+
+# --- Havengul Lich ---
+
+scenario "Havengul Lich: casts the card and gains its activated abilities" {
+  battlefield A: "Havengul Lich", 4 "Island"
+  graveyard B: "Prodigal Sorcerer"
+  turn 1 A: activate "Havengul Lich" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: check no_abilities "Grizzly Bears"
+  turn 1 A: cast "Prodigal Sorcerer" from graveyard
+  turn 1 A: wait
+  turn 1 A: activate "Havengul Lich" ability 2 targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Prodigal Sorcerer"
+  assert life B 19
+}
+
+# --- Orvar, the All-Form: CR 603.4 ---
+
+scenario "Orvar, the All-Form: a copy of the permanent your spell targets" {
+  battlefield A: "Orvar, the All-Form", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+scenario "Orvar, the All-Form: not for a spell targeting only itself or an opponent's creature" {
+  battlefield A: "Orvar, the All-Form", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Giant Growth", "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Orvar, the All-Form"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Orvar, the All-Form"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Orvar, the All-Form: discarded to an opponent's spell, a copy of any permanent" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: 3 "Swamp", "Craw Wurm"
+  hand A: "Orvar, the All-Form"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 precombat_main A: trigger "Orvar, the All-Form" targeting "Craw Wurm"
+  run_to turn 2 end
+  assert battlefield A contains "Craw Wurm"
+}
+
+# --- Shay Cormac ---
+
+scenario "Shay Cormac: opponents' permanents lose their protections until end of turn" {
+  battlefield A: "Shay Cormac", 2 "Swamp", "Plains"
+  battlefield B: "White Knight", "Darksteel Myr", "Invisible Stalker"
+  hand A: "Doom Blade"
+  illegal turn 1 upkeep A: cast "Doom Blade" targeting "White Knight"
+  turn 1 A: activate "Shay Cormac"
+  turn 1 A: wait
+  turn 1 A: check has not "Darksteel Myr" indestructible
+  turn 1 A: check has not "Invisible Stalker" hexproof
+  turn 1 A: cast "Doom Blade" targeting "White Knight"
+  run_to turn 2 upkeep
+  assert graveyard B contains "White Knight"
+  assert has "Darksteel Myr" indestructible
+  assert has "Invisible Stalker" hexproof
+}
+
+scenario "Shay Cormac: a ward ability is lost too, and the target gets a bounty" {
+  battlefield A: "Shay Cormac", 3 "Swamp"
+  battlefield B: "Waterfall Aerialist"
+  hand A: "Doom Blade"
+  turn 1 A: activate "Shay Cormac"
+  turn 1 A: wait
+  turn 1 A: cast "Doom Blade" targeting "Waterfall Aerialist"
+  run_to turn 1 end
+  assert graveyard B contains "Waterfall Aerialist"
+  assert counters "Shay Cormac" +1/+1 2
+}
+
+# --- Shadow of the Second Sun: CR 500.8, 505.1a ---
+
+scenario "Shadow of the Second Sun: untap, upkeep and draw after the second main phase" {
+  battlefield A: 2 "Island", 6 "Plains", "Forest", "Llanowar Elves" tapped
+  hand A: "Shadow of the Second Sun"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow of the Second Sun" targeting player A
+  run_to turn 1 end
+  assert tapped_count "Island" 0
+  assert untapped "Forest"
+  assert untapped "Llanowar Elves"
+  assert hand A count 1
+}
+
+# --- Rocco, Street Chef ---
+
+scenario "Rocco, Street Chef: each player may play the card they exiled, and each play gives a counter and a Food" {
+  battlefield A: "Rocco, Street Chef"
+  library A: "Forest", 30 "Plains"
+  library B: "Island", 30 "Plains"
+  turn 1 end A: wait
+  turn 2 B: play "Island"
+  turn 2 precombat_main A: trigger "Rocco, Street Chef" targeting "Rocco, Street Chef"
+  run_to turn 2 end
+  assert battlefield B contains "Island"
+  assert counters "Rocco, Street Chef" +1/+1 1
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "Rocco, Street Chef: not after its controller's next end step begins" {
+  battlefield A: "Rocco, Street Chef"
+  library B: "Swamp", "Mountain", 30 "Plains"
+  turn 4 B: check cannot_play "Swamp"
+  run_to turn 4 end
+  assert exile B contains "Swamp"
+}
+
+# --- Hama Pashar, Ruin Seeker: CR 309.4c, 603.2d ---
+
+scenario "Hama Pashar, Ruin Seeker: a room ability triggers twice, the marker moves once" {
+  battlefield A: "Hama Pashar, Ruin Seeker", "Dungeon Map", 3 "Plains"
+  turn 1 A: activate "Dungeon Map"
+  turn 1 A: choose "2"
+  run_to turn 1 end
+  assert dungeon A "Dungeon of the Mad Mage" "Yawning Portal"
+  assert life A 22
+}
+
+# --- Vivien's Invocation ---
+
+scenario "Vivien's Invocation: the creature put onto the battlefield deals damage equal to its power" {
+  battlefield A: 7 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Vivien's Invocation"
+  library A: "Craw Wurm", 30 "Forest"
+  turn 1 A: cast "Vivien's Invocation"
+  turn 1 precombat_main A: trigger "Vivien's Invocation" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Craw Wurm"
+  assert graveyard B contains "Hill Giant"
+}
+
+# --- Ochre Jelly ---
+
+scenario "Ochre Jelly: splits at the next end step, with half its counters rounded down" {
+  battlefield A: 6 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Ochre Jelly"
+  hand B: "Murder"
+  turn 1 A: cast "Ochre Jelly" x 5
+  turn 1 postcombat_main B: cast "Murder" targeting "Ochre Jelly"
+  run_to turn 1 cleanup
+  assert battlefield A contains 1 "Ochre Jelly"
+  assert pt "Ochre Jelly" 2 2
+}
+
+scenario "Ochre Jelly: with one counter it doesn't split" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Ochre Jelly"
+  hand B: "Shock"
+  turn 1 A: cast "Ochre Jelly" x 1
+  turn 1 postcombat_main B: cast "Shock" targeting "Ochre Jelly"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Ochre Jelly"
+}
+
+# --- Helm of Kaldra ---
+
+scenario "Helm of Kaldra: the three Equipment make Kaldra and are attached to it" {
+  battlefield A: "Helm of Kaldra", "Sword of Kaldra", "Shield of Kaldra", "Plains"
+  turn 1 A: activate "Helm of Kaldra"
+  run_to turn 1 end
+  assert pt "Kaldra" 9 9
+  assert is "Kaldra" legendary
+  assert has "Kaldra" haste
+  assert has "Kaldra" indestructible
+  assert attached "Sword of Kaldra" to "Kaldra"
+}
+
+scenario "Helm of Kaldra: without the Shield, nothing" {
+  battlefield A: "Helm of Kaldra", "Sword of Kaldra", "Plains"
+  turn 1 A: activate "Helm of Kaldra"
+  run_to turn 1 end
+  assert battlefield A lacks "Kaldra"
+}
+
+# --- Multiple Choice ---
+
+scenario "Multiple Choice: X is 1, scry 1 and draw" {
+  battlefield A: 2 "Island"
+  hand A: "Multiple Choice"
+  library A: "Forest", "Swamp", 30 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Multiple Choice" x 1
+  turn 1 A: scry "Forest"
+  run_to turn 1 end
+  assert hand A contains "Swamp"
+}
+
+scenario "Multiple Choice: X is 2, the chosen player returns a creature" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Multiple Choice"
+  turn 1 A: cast "Multiple Choice" x 2
+  turn 1 A: choose "player B"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert battlefield A lacks "Elemental"
+}
+
+scenario "Multiple Choice: X is 3, a 4/4 Elemental only" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Multiple Choice"
+  turn 1 A: cast "Multiple Choice" x 3
+  run_to turn 1 end
+  assert pt "Elemental" 4 4
+  assert hand A count 0
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Multiple Choice: X is 4, all of it" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Multiple Choice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Multiple Choice" x 4
+  turn 1 A: choose "player B"
+  run_to turn 1 end
+  assert pt "Elemental" 4 4
+  assert hand A count 1
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Multiple Choice: X is 0, nothing" {
+  battlefield A: "Island"
+  hand A: "Multiple Choice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Multiple Choice" x 0
+  run_to turn 1 end
+  assert hand A count 0
+  assert battlefield A lacks "Elemental"
+}
+
+# --- Quenchable Fire, Glass Asp: CR 116.2, 603.7 and their rulings ---
+
+scenario "Quenchable Fire: 3 more at the caster's next upkeep" {
+  battlefield A: 4 "Mountain"
+  hand A: "Quenchable Fire"
+  turn 1 A: cast "Quenchable Fire" targeting player B
+  run_to turn 2 end
+  assert life B 17
+  run_to turn 3 draw
+  assert life B 14
+}
+
+scenario "Quenchable Fire: not if the player pays {U} before then" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  hand A: "Quenchable Fire"
+  turn 1 A: cast "Quenchable Fire" targeting player B
+  turn 2 precombat_main B: ignore "Quenchable Fire"
+  illegal turn 2 postcombat_main B: ignore "Quenchable Fire"
+  run_to turn 3 draw
+  assert tapped "Island"
+  assert life B 17
+}
+
+scenario "Glass Asp: 2 life at the player's next draw step" {
+  battlefield A: "Glass Asp"
+  turn 1 A: attack "Glass Asp"
+  run_to turn 2 upkeep
+  assert life B 18
+  run_to turn 2 precombat_main
+  assert life B 16
+}
+
+scenario "Glass Asp: not if they pay {2} before then" {
+  battlefield A: "Glass Asp"
+  battlefield B: 2 "Island"
+  turn 1 A: attack "Glass Asp"
+  turn 2 upkeep B: ignore "Glass Asp"
+  run_to turn 2 precombat_main
+  assert life B 18
+}
+
+# --- Dancing Sword ---
+
+scenario "Dancing Sword: becomes a 2/1 flying Construct with ward, no longer an Equipment" {
+  battlefield A: "Grizzly Bears", "Dancing Sword" on "Grizzly Bears", "Plains"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: check pt "Grizzly Bears" 4 3
+  turn 1 postcombat_main B: cast "Murder" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: accept "Dancing Sword"
+  run_to turn 2 precombat_main
+  assert pt "Dancing Sword" 2 1
+  assert has "Dancing Sword" flying
+  assert is "Dancing Sword" artifact
+  assert is "Dancing Sword" construct
+  assert is not "Dancing Sword" equipment
+}
+
+scenario "Dancing Sword: declined, it stays an Equipment" {
+  battlefield A: "Grizzly Bears", "Dancing Sword" on "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 postcombat_main B: cast "Murder" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: decline "Dancing Sword"
+  run_to turn 1 end
+  assert is "Dancing Sword" equipment
+  assert is not "Dancing Sword" creature
+}
+
+# --- Chandra's Regulator ---
+
+scenario "Chandra's Regulator: pay {1} to copy a Chandra's loyalty ability" {
+  battlefield A: "Chandra's Regulator", "Chandra, Acolyte of Flame" with 4 loyalty, 2 "Mountain"
+  turn 1 A: activate "Chandra, Acolyte of Flame" ability 2
+  turn 1 A: accept "Chandra's Regulator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Elemental"
+  assert counters "Chandra, Acolyte of Flame" loyalty 4
+  assert untapped_count "Mountain" 1
+}
+
+scenario "Chandra's Regulator: discards a Mountain or a red card, nothing else" {
+  battlefield A: "Chandra's Regulator", "Forest"
+  hand A: "Mountain", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Chandra's Regulator" discarding "Plains"
+  turn 1 A: activate "Chandra's Regulator" discarding "Mountain"
+  run_to turn 1 end
+  assert graveyard A contains "Mountain"
+  assert hand A count 2
+}
+
+# --- Shuriken ---
+
+scenario "Shuriken: thrown by a creature that isn't a Ninja, the target's controller takes it" {
+  battlefield A: "Grizzly Bears", "Shuriken" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+  assert tapped "Grizzly Bears"
+  assert battlefield B contains "Shuriken"
+}
+
+scenario "Shuriken: thrown by a Ninja, it stays" {
+  battlefield A: "Ninja of the Deep Hours", "Shuriken" on "Ninja of the Deep Hours"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Ninja of the Deep Hours" targeting "Hill Giant"
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+  assert battlefield A contains "Shuriken"
+}
+
+# --- Lazav, Dimir Mastermind ---
+
+scenario "Lazav, Dimir Mastermind: becomes the card, keeping its name, hexproof and the ability" {
+  battlefield A: "Lazav, Dimir Mastermind", 3 "Swamp"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Doom Blade", "Shock"
+  turn 1 A: cast "Doom Blade" targeting "Craw Wurm"
+  turn 1 A: accept "Lazav, Dimir Mastermind"
+  run_to turn 1 end
+  assert pt "Lazav, Dimir Mastermind" 6 4
+  assert has "Lazav, Dimir Mastermind" hexproof
+  assert is "Lazav, Dimir Mastermind" legendary
+}
+
+scenario "Lazav, Dimir Mastermind: not your own graveyard, and only a creature card" {
+  battlefield A: "Lazav, Dimir Mastermind", "Mountain", "Craw Wurm"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B
+  turn 2 B: cast "Doom Blade" targeting "Craw Wurm"
+  run_to turn 2 end
+  assert pt "Lazav, Dimir Mastermind" 3 3
+}
