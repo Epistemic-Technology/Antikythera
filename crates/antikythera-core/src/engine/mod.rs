@@ -16,6 +16,7 @@ mod objects;
 mod replace;
 mod sba;
 mod seats;
+mod text;
 mod triggers;
 
 use combat::{block_assignments, block_choices, subsets};
@@ -376,6 +377,7 @@ impl Engine {
                 state.banding_sources += u32::from(def.flags().has_banding());
                 state.room_count += u32::from(def.flags().has_room());
                 state.saga_count += u32::from(def.flags().has_saga());
+                state.text_active |= def.flags().has_player_static();
                 state.player_static_sources += u32::from(def.flags().has_player_static());
                 state.top_play_sources += u32::from(def.flags().has_top_play());
                 state.top_static_sources += u32::from(def.flags().has_top_static());
@@ -409,6 +411,8 @@ impl Engine {
                 .unwrap_or_else(|| panic!("setup: no \"{name}\" on the battlefield to attach to"));
             state.objects[aura].attached_to = Some(target);
         }
+        // Yixlid Jailer, Swirl the Mists.
+        state.sync_text();
         state.cbump();
         state.turn_number = setup.turn_number;
         state.step = setup.step;
@@ -733,6 +737,7 @@ impl GameState {
             limited_granted_this_turn: Vec::new(),
             doing_once: None,
             token_pt: None,
+            token_sizes: Vec::new(),
             activated_ever: Vec::new(),
             modes_chosen: Vec::new(),
             attackers_this_turn: Vec::new(),
@@ -750,6 +755,10 @@ impl GameState {
             counters_put_this_turn: Vec::new(),
             lore_put_this_turn: Vec::new(),
             remembered_exiles: Vec::new(),
+            exiled_by: Vec::new(),
+            noted_types: Vec::new(),
+            counter_kinds: Vec::new(),
+            life_paid_round: Vec::new(),
             delayed_groups: Vec::new(),
             resolving_group: None,
             dealt_damage_ever: Vec::new(),
@@ -802,7 +811,9 @@ impl GameState {
             stays_tapped: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            damage_riders: Vec::new(),
             shield_counter_batch: Vec::new(),
+            next_time_batch: Vec::new(),
             after_damage_depth: 0,
             after_damage_waiting: std::collections::VecDeque::new(),
             bottomed: Vec::new(),
@@ -963,6 +974,10 @@ impl GameState {
             entered_under: Vec::new(),
             cast_by_other: Vec::new(),
             spell_colors: Vec::new(),
+            text_changes: Vec::new(),
+            text_active: false,
+            kept_at_three: None,
+            token_makers: Vec::new(),
             control_dirty: false,
             legendary_count: 0,
             renamed: false,
@@ -1797,6 +1812,30 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
+                Flow::ChoosingTargetType { spell, .. } => {
+                    let Some(obj) = self.objects.get(spell) else {
+                        self.flow = Flow::Priority;
+                        continue;
+                    };
+                    let player = obj.controller;
+                    let x = self.x_of(spell);
+                    let options: Vec<Choice> = self
+                        .target_types(spell)
+                        .into_iter()
+                        .filter(|(_, n)| *n >= x)
+                        .map(|(t, _)| Choice::Subtype(t))
+                        .collect();
+                    if options.is_empty() {
+                        self.undo_cast(spell, false);
+                        continue;
+                    }
+                    return StepResult::Decision(Decision {
+                        player,
+                        kind: DecisionKind::ChooseType,
+                        options,
+                        labels: Vec::new(),
+                    });
+                }
                 Flow::ChoosingGift { spell } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
@@ -2063,6 +2102,19 @@ impl GameState {
                     };
                     let (caster, def) = (obj.controller, obj.def);
                     let is_ability = obj.kind == ObjKind::Ability;
+                    if next_target == 0
+                        && !is_ability
+                        && self.pool.get(def).type_on_cast
+                        && self.objects[spell].chosen == crate::state::Chosen::None
+                        && self.x_of(spell) > 0
+                    {
+                        self.flow = Flow::ChoosingTargetType {
+                            spell,
+                            sacrifice,
+                            discard,
+                        };
+                        continue;
+                    }
                     let specs: Vec<TargetSpec> = self.targets_of(spell).to_vec();
                     if next_target >= specs.len() {
                         // CR 601.2d: a division is announced with the
@@ -2762,6 +2814,21 @@ impl GameState {
                     // Minotaur).
                     if self.pool.base_spec(spec) == TargetSpec::AnyOpponentChooses {
                         chooser = self.next_player_in_game(caster);
+                    }
+                    // "any target of their choice" (Pandemonium).
+                    if self.pool.base_spec(spec) == TargetSpec::AnyTheirChoice
+                        && let Some(p) = self.objects[spell]
+                            .ability
+                            .and_then(|a| a.trigger_obj)
+                            .and_then(|t| {
+                                self.objects
+                                    .get(t)
+                                    .filter(|o| o.zone == Zone::Battlefield)
+                                    .or_else(|| self.lki.get(&t).map(|l| &l.object))
+                                    .map(|o| o.controller)
+                            })
+                    {
+                        chooser = p;
                     }
                     if let TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } =
                         self.pool.base_spec(spec)
@@ -3933,6 +4000,22 @@ impl GameState {
             (Flow::ChoosingCasualty { spell, instance }, Choice::Decline) => {
                 self.flow = self.casualty_from(spell, instance + 1);
             }
+            (
+                Flow::ChoosingTargetType {
+                    spell,
+                    sacrifice,
+                    discard,
+                },
+                Choice::Subtype(t),
+            ) => {
+                self.objects[spell].chosen = crate::state::Chosen::Subtype(t);
+                self.flow = Flow::Casting {
+                    spell,
+                    next_target: 0,
+                    sacrifice,
+                    discard,
+                };
+            }
             // CR 702.174k: the gift was promised (kept as the kicker flag).
             (Flow::ChoosingGift { spell }, Choice::Accept) => {
                 // CR 702.174a: to the opponent chosen (there is one), kept
@@ -4935,7 +5018,7 @@ impl GameState {
             // "Once during each of your turns, you may play a land
             // or cast a spell from among the cards exiled with this
             // permanent" (Hauken's Insight): that permission is used.
-            if !self.linked_exiles.is_empty()
+            if (!self.linked_exiles.is_empty() || self.counter_play_sources > 0)
                 && let Some(used) = self.linked_land_once_use(player, id)
             {
                 self.activated_once.push(used);
@@ -5490,6 +5573,21 @@ impl GameState {
                 if !std::mem::take(&mut self.set_up_in_first_draw) {
                     self.draw_n(active, 1);
                 }
+                // "You draw a card during each opponent's draw step."
+                // (Teferi, Who Slows the Sunset's emblem): right after.
+                if self.player_static_sources > 0 {
+                    let more: Vec<PlayerId> = self
+                        .player_statics_of()
+                        .filter(|(who, kind, _)| {
+                            *who != active
+                                && *kind == crate::card::PlayerStaticKind::DrawInOpponentsDrawSteps
+                        })
+                        .map(|(who, ..)| who)
+                        .collect();
+                    for p in more {
+                        self.draw_n(p, 1);
+                    }
+                }
                 self.give_priority(active);
             }
             Step::BeginningOfCombat => {
@@ -6006,6 +6104,8 @@ impl GameState {
         self.effects
             .retain(|e| !e.duration.ends_at_cleanup(p, turn));
         let effects_ended = self.effects.len() != effects_before;
+        self.text_changes
+            .retain(|t| !t.duration.ends_at_cleanup(p, turn));
         self.replacements.retain(|e| !e.duration.ends_with_turn());
         self.rules.retain(|e| !e.duration.ends_with_turn());
         // "for the rest of the game" (Stigma Lasher) stays.

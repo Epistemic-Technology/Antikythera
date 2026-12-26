@@ -12,11 +12,13 @@ use serde::{Deserialize, Serialize};
 use crate::mana::{Color, ColorSet, Mana, ManaCost};
 
 mod targets;
+mod text;
 pub use targets::{
     CostTarget, ManyTargets, STACK_COLORLESS, STACK_FROM_COLORLESS, STACK_FROM_NONCREATURE,
     STACK_FROM_PERMANENT, STACK_LEGENDARY, STACK_LOYALTY, STACK_ONE_TARGET, STACK_OTHERS,
     SpellTargets, TargetChooser, TargetSpec, colors_distinct, spec_for, types_distinct,
 };
+pub use text::TextMap;
 
 mod cost_parts;
 mod costs;
@@ -558,6 +560,12 @@ pub enum Keyword {
     ChooseBackground,
     /// "Doctor's companion" (CR 702.124m): deck construction only.
     DoctorsCompanion,
+    /// "If this permanent would leave the battlefield, exile it instead of
+    /// putting it anywhere else.", gained (Llanowar Greenwidow): an ability
+    /// kept with the keywords, so that it is lost with the others (CR
+    /// 613.1f). The same said of a permanent outright is a mark on it
+    /// (`Effect::ExileOnLeave`).
+    ExiledOnLeave,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -988,7 +996,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 95] = [
+    pub const ALL: [Keyword; 96] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -1084,6 +1092,7 @@ impl Keyword {
         Keyword::Partner,
         Keyword::ChooseBackground,
         Keyword::DoctorsCompanion,
+        Keyword::ExiledOnLeave,
     ];
 
     /// The keyword as Oracle prints it.
@@ -1187,6 +1196,7 @@ impl Keyword {
             Keyword::Partner => "partner",
             Keyword::ChooseBackground => "choose a Background",
             Keyword::DoctorsCompanion => "doctor's companion",
+            Keyword::ExiledOnLeave => "is exiled if it would leave the battlefield",
             Keyword::AssignsAsUnblocked => "may assign combat damage as though it weren't blocked",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
@@ -3336,6 +3346,10 @@ pub enum SameWhat {
     /// Shares a card type (CR 205.2a: "two target permanents that share a
     /// card type").
     SharesType,
+    /// Shares a color, or has the same mana value (Thought Prison: "that
+    /// shares a color or mana value with the exiled card"). Only a relation
+    /// to exiled cards (`GameState::with_same_exiled`).
+    ColorOrManaValue,
     /// Shares a permanent type (CR 110.4a: artifact, battle, creature,
     /// enchantment, land, planeswalker; not kindred): "two target
     /// permanents that share a permanent type" (Role Reversal).
@@ -3666,6 +3680,7 @@ impl ObjFilter {
             | SameWhat::ManaValueAtMost
             | SameWhat::NotIt
             | SameWhat::TotalPowerToughness
+            | SameWhat::ColorOrManaValue
             | SameWhat::SharesTypeOtherController => {}
         }
         f
@@ -4878,6 +4893,11 @@ pub enum CountExpr {
     /// Takeno, Samurai General; CR 702.45b: its bushido abilities' N added
     /// up), as `ItsColors`.
     ItsBushido,
+    /// "the number of slime counters on Gutter Grime", of a token it made:
+    /// the counters of this kind on the permanent that created the token
+    /// (`GameState::token_makers`), none once that has left the
+    /// battlefield.
+    MakerCounters(CounterKind),
     /// The mana symbols of these colors in each affected object's mana
     /// cost ("Each creature you control gets +1/+1 for each white mana
     /// symbol in its mana cost", Light from Within; CR 107.4, a hybrid
@@ -4984,6 +5004,9 @@ pub enum PlayerCount {
     /// cards they drew this way", Malignant Growth): not those another
     /// player drew instead of them (CR 614.11, Notion Thief).
     DrawnThisWay,
+    /// The life they paid in this resolution's rounds ("for each 1 life
+    /// they paid this way", Plague of Vermin; `GameState::life_paid_round`).
+    LifePaidThisWay,
 }
 
 impl CountExpr {
@@ -5191,6 +5214,7 @@ impl CountExpr {
             | CountExpr::ItsManaValue
             | CountExpr::ItsCounters(_)
             | CountExpr::ItsBushido
+            | CountExpr::MakerCounters(_)
             | CountExpr::ItsSymbols(_)
             | CountExpr::SharesTypeWithIt(_)
             | CountExpr::NamedLikeIt(_)
@@ -5730,6 +5754,10 @@ pub struct PlayExiledMore {
     /// "cards you don't own": only cards another player owns.
     #[serde(default)]
     pub not_owned: bool,
+    /// "A card ... exiled by an ability you controlled" (Evelyn, the
+    /// Covetous; `GameState::exiled_by`), with `counter`.
+    #[serde(default)]
+    pub by_you: bool,
 }
 
 impl PlayExiledMore {
@@ -8284,6 +8312,10 @@ pub enum Effect {
     Meld {
         partner: Box<str>,
         into: Box<str>,
+        /// "If Mishra and a creature named Phyrexian Dragon Engine are
+        /// attacking, and you both own and control them, ... It enters
+        /// tapped and attacking."
+        attacking: bool,
     },
     /// "Flip this creature" (CR 710): an unflipped flip card on the
     /// battlefield gets its flipped half's characteristics, for as long as
@@ -9065,6 +9097,15 @@ pub enum Effect {
         types: TypeSet,
         supertype: Option<Supertype>,
     },
+    /// "Change the text of target permanent by replacing all instances of
+    /// one color word with another or one basic land type with another"
+    /// (CR 612, layer 3), chosen as it happens.
+    ChangeText {
+        to: Recipient,
+        colors: bool,
+        lands: bool,
+        until_eot: bool,
+    },
     /// "becomes blue until end of turn", "becomes colorless" (layer 5).
     BecomeColor {
         to: Recipient,
@@ -9837,9 +9878,12 @@ pub enum Effect {
     /// "If it would leave the battlefield, exile it instead of putting it
     /// anywhere else" (unearth, CR 702.84a): each recipient on the
     /// battlefield is marked (`OBJ_EXILE_ON_LEAVE`) and exiled instead
-    /// whenever it would leave for another zone.
+    /// whenever it would leave for another zone. `granted`: "It gains \"If
+    /// this permanent would leave ...\"", an ability it can lose
+    /// (`Keyword::ExiledOnLeave`).
     ExileOnLeave {
         what: Recipient,
+        granted: bool,
     },
     /// "Each player loses 2 life unless they discard a card" (`unless`
     /// `None`) / "... unless they sacrifice a creature, artifact, or land
@@ -10693,15 +10737,13 @@ pub enum Effect {
     /// fixes X as the effect resolves, before the token exists (CR
     /// 608.2h); the next `CreateToken`'s tokens of its own definition get
     /// base power and toughness X/X (CR 111.3: the values the creating
-    /// effect defines; a layer-7b effect from their creation on).
+    /// effect defines, copiable; `GameObject::sized`).
     TokenPtX(Num),
     /// "Create a black Zombie creature token. Its power is equal to that
     /// card's power and its toughness is equal to that card's toughness."
-    /// (Ritual of the Returned): the tokens the `CreateToken` before it
-    /// created get base power `power` and toughness `toughness`, fixed as
-    /// this resolves (CR 608.2h), a layer-7b effect lasting
-    /// indefinitely (not a copiable value: a copy of the token is 0/0).
-    CreatedPt {
+    /// (Ritual of the Returned): as `TokenPtX`, with an amount for each,
+    /// negative where it is (CR 107.1b).
+    TokenPt {
         power: Num,
         toughness: Num,
     },
@@ -12146,6 +12188,9 @@ impl ChooseAct {
 pub enum ChoiceKind {
     /// A color ("choose a color other than white").
     Color { except: Option<Color> },
+    /// A color word ("As this enchantment enters, choose a color word.",
+    /// Swirl the Mists).
+    ColorWord,
     /// One or more colors ("the color or colors of your choice"): only
     /// `Effect::OfChoice` asks this, a color at a time.
     Colors,
@@ -12496,6 +12541,18 @@ pub enum PlayerStaticKind {
     /// sacrifice by the controller during the resolution of a spell or
     /// ability an opponent controls doesn't happen.
     NoOpponentSacrifice,
+    /// "If your life total would be reduced to 0 or less, instead transform
+    /// this creature and your life total becomes 3. Then if this creature
+    /// didn't transform this way, you lose the game." (Enduring Angel):
+    /// `GameState::change_life`.
+    TransformInsteadOfZero,
+    /// "Cards in graveyards lose all abilities." (Yixlid Jailer):
+    /// `GameState::sync_text`.
+    GraveyardsBare,
+    /// "All instances of color words in the text of spells and permanents
+    /// are changed to the chosen color word." (Swirl the Mists, CR 612):
+    /// `GameState::sync_text`.
+    ColorWordsChosen,
     /// "Spells and abilities your opponents control can't cause you to
     /// discard cards or sacrifice permanents." (Tamiyo, Collector of
     /// Tales; CR 701.9, 701.21): as `NoOpponentSacrifice`, and a discard
@@ -12627,6 +12684,16 @@ pub enum PlayerStaticKind {
     /// controller casts nothing during another player's turn, nor a third
     /// spell in a turn.
     OwnTurnTwoSpells,
+    /// "Each opponent who cast a spell this turn can't attack with
+    /// creatures." (Angelic Arbiter; CR 508.1c).
+    CastersCantAttack,
+    /// "You draw a card during each opponent's draw step." (Teferi, Who
+    /// Slows the Sunset's emblem): after that player's draw, with no
+    /// priority between (its ruling).
+    DrawInOpponentsDrawSteps,
+    /// "Each opponent who attacked with a creature this turn can't cast
+    /// spells." (Angelic Arbiter; CR 101.2).
+    AttackersCantCast,
     /// "Your opponents can't play land cards from graveyards." (Tomik):
     /// no permission lets them play a land from any graveyard (CR 305.1).
     OpponentsNoGraveyardLands,
@@ -15599,6 +15666,9 @@ impl TriggerCause {
 /// Which activated abilities a `TriggerSpec::Activates` trigger sees.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum ActivationKind {
+    /// "an ability, if ... that ability's activation cost contains {X}"
+    /// (Unbound Flourishing): the mana symbol, not an X of another cost.
+    XCost,
     /// "an ability of a creature": the source is a creature (mana
     /// abilities included, CR 605.3a).
     OfCreature,
@@ -17636,6 +17706,10 @@ pub struct CardDef {
     /// chooses X of 1 or more.
     #[serde(default)]
     pub x_nonzero: bool,
+    /// "X target creatures of the creature type of your choice" (Selective
+    /// Snare): its caster chooses the type before the targets.
+    #[serde(default)]
+    pub type_on_cast: bool,
     /// A kicker cost that isn't mana ("Kicker—Sacrifice two lands.", CR
     /// 702.33a): paid with the other costs when the spell is kicked, a
     /// permanent it chooses settled after targets like an additional
@@ -19367,6 +19441,8 @@ pub struct CardPool {
     /// Activate only as a sorcery." The exceptions are `embalm_except`'s.
     embalm_grant: AbilityId,
     embalm_except: CardRef,
+    /// Definitions with changed text (CR 612).
+    texts: OnceLock<Box<text::Texts>>,
 }
 
 /// The inherent triggered abilities of the monarch (CR 725.2), the
@@ -19410,6 +19486,41 @@ pub struct DesigBuiltins {
     /// The ability of rad counters (CR 728.1).
     pub radiate: AbilityId,
     pub radiation: CardRef,
+}
+
+impl CardDef {
+    /// Take from `old` what `CardPool::add` worked out, for the same
+    /// definition with words of its text changed (`text`): none of it
+    /// depends on which color or basic land type a word names.
+    fn keep_derived(&mut self, old: &CardDef) {
+        self.except_flags = old.except_flags;
+        self.bestow_face = old.bestow_face;
+        self.mutate_face = old.mutate_face;
+        self.mutating = old.mutating;
+        self.aura_face = old.aura_face;
+        self.overload_face = old.overload_face;
+        self.awaken_face = old.awaken_face;
+        self.cleave_face = old.cleave_face;
+        self.printed = old.printed;
+        self.flags = old.flags;
+        self.combat_static = old.combat_static;
+        self.grants_player_static = old.grants_player_static;
+        self.hand_static = old.hand_static;
+        self.pick_cost = old.pick_cost;
+        self.grave_order = old.grave_order;
+        self.targeted_life = old.targeted_life;
+        self.mana_req = old.mana_req;
+        self.step_static = old.step_static;
+        self.any_static = old.any_static;
+        self.history_static = old.history_static;
+        self.other_casts = old.other_casts;
+        self.spent = old.spent;
+        self.spend_from.clone_from(&old.spend_from);
+        self.final_chapter = old.final_chapter;
+        for (r, o) in self.rooms.iter_mut().zip(&old.rooms) {
+            r.id = o.id;
+        }
+    }
 }
 
 impl Default for CardPool {
@@ -19495,6 +19606,7 @@ impl CardPool {
             prowl_types: Vec::new(),
             embalm_grant: AbilityId(0),
             embalm_except: CardRef(0),
+            texts: OnceLock::new(),
         };
         for c in Color::ALL {
             let id = pool.subtype(c.basic_land_type());
@@ -19927,13 +20039,13 @@ impl CardPool {
     /// Whether batched ability `id` names its batch's objects
     /// (`Effect::names_batch`): it keeps them as it triggers.
     pub fn ability_keeps_batch(&self, id: AbilityId) -> bool {
-        self.keeps_batch[id.0 as usize]
+        self.keeps_batch[self.first_ability(id).0 as usize]
     }
 
     /// Whether ability `id` names the Aura or Equipment granting it
     /// (`AbilityDef::names_granter`): each grant is its own instance.
     pub fn ability_names_granter(&self, id: AbilityId) -> bool {
-        self.granter_abilities && self.names_granter[id.0 as usize]
+        self.granter_abilities && self.names_granter[self.first_ability(id).0 as usize]
     }
 
     /// The number of abilities registered so far, for
@@ -19953,20 +20065,26 @@ impl CardPool {
     /// The definition whose counts ability `id`'s `Num::Count`s index,
     /// when not its source's (see `counts_owner`).
     pub fn counts_owner(&self, id: AbilityId) -> Option<CardRef> {
-        self.counts_owner.get(id.0 as usize).copied().flatten()
+        match self.counts_owner.get(id.0 as usize) {
+            Some(o) => *o,
+            None if id.0 as usize >= self.abilities.len() && self.texts.get().is_some() => {
+                self.text_counts_owner(id)
+            }
+            None => None,
+        }
     }
 
     /// Whether resolving this ability may put onto the battlefield a
     /// permanent with its own entering replacement (CR 614.1c), which could
     /// meet another replacement effect and need an order chosen (CR 616.1).
     pub fn ability_enters(&self, id: AbilityId) -> bool {
-        self.enters[id.0 as usize]
+        self.enters[self.first_ability(id).0 as usize]
     }
 
     /// Whether resolving this ability may ask its controller a question
     /// in the middle of resolution ("you may").
     pub fn ability_asks(&self, id: AbilityId) -> bool {
-        self.asks[id.0 as usize]
+        self.asks[self.first_ability(id).0 as usize]
     }
 
     /// The layers static ability `id` has parts in (`Layer::bit`); 0 if it
@@ -19974,7 +20092,7 @@ impl CardPool {
     /// of every object in every layer.
     #[inline]
     pub fn static_layers(&self, id: AbilityId) -> u16 {
-        self.static_layers[id.0 as usize]
+        self.static_layers[self.first_ability(id).0 as usize]
     }
 
     /// Register an ability that is not printed on a card: a delayed
@@ -19993,7 +20111,10 @@ impl CardPool {
     }
 
     pub fn filter(&self, i: u16) -> &ObjFilter {
-        &self.filters[i as usize]
+        match self.filters.get(i as usize) {
+            Some(f) => f,
+            None => self.text_filter(i),
+        }
     }
 
     /// The filter of a target spec that has one (of an optional or variable
@@ -20088,6 +20209,14 @@ impl CardPool {
         TargetSpec::UpTo(u16::try_from(i).expect("few optional specs"))
     }
 
+    /// The spec behind `TargetSpec::UpTo(i)` and `Random(i)`.
+    fn up_to(&self, i: u16) -> TargetSpec {
+        match self.up_to.get(i as usize) {
+            Some(s) => *s,
+            None => self.text_up_to(i),
+        }
+    }
+
     /// Intern a variable target group for `TargetSpec::Many`.
     pub fn intern_many(&mut self, m: ManyTargets) -> TargetSpec {
         let i = if let Some(i) = self.many.iter().position(|x| *x == m) {
@@ -20101,7 +20230,10 @@ impl CardPool {
 
     /// The variable target group behind `TargetSpec::Many(i)`.
     pub fn many(&self, i: u16) -> ManyTargets {
-        self.many[i as usize]
+        match self.many.get(i as usize) {
+            Some(m) => *m,
+            None => self.text_many(i),
+        }
     }
 
     /// Intern a condition for `Replacement::EnterTappedUnless` and friends.
@@ -20116,14 +20248,17 @@ impl CardPool {
     }
 
     pub fn condition(&self, i: u16) -> &StaticCondition {
-        &self.conditions[i as usize]
+        match self.conditions.get(i as usize) {
+            Some(c) => c,
+            None => self.text_condition(i),
+        }
     }
 
     /// The spec an optional target must meet; other specs are themselves.
     pub fn base_spec(&self, spec: TargetSpec) -> TargetSpec {
         match spec {
-            TargetSpec::UpTo(i) | TargetSpec::Random(i) => self.up_to[i as usize],
-            TargetSpec::Many(i) => self.many[i as usize].spec,
+            TargetSpec::UpTo(i) | TargetSpec::Random(i) => self.up_to(i),
+            TargetSpec::Many(i) => self.many(i).spec,
             s => s,
         }
     }
@@ -20651,7 +20786,10 @@ impl CardPool {
     }
 
     pub fn get(&self, r: CardRef) -> &CardDef {
-        &self.defs[r.0 as usize]
+        match self.defs.get(r.0 as usize) {
+            Some(d) => d,
+            None => self.text_def(r),
+        }
     }
 
     pub fn lookup(&self, name: &str) -> Option<CardRef> {
@@ -20991,7 +21129,10 @@ impl CardPool {
     }
 
     pub fn ability(&self, id: AbilityId) -> &AbilityDef {
-        &self.abilities[id.0 as usize]
+        match self.abilities.get(id.0 as usize) {
+            Some(a) => a,
+            None => self.text_ability(id),
+        }
     }
 
     /// Every definition with a name a player may choose: not a token's, an
@@ -21166,6 +21307,7 @@ impl Builder {
             kicker2: None,
             kicker_x_nonzero: false,
             x_nonzero: false,
+            type_on_cast: false,
             kicker_cost: None,
             kicker_targets: None,
             self_cost: None,
@@ -21451,6 +21593,14 @@ impl Builder {
     #[must_use]
     pub fn x_nonzero(mut self) -> Self {
         self.0.x_nonzero = true;
+        self
+    }
+
+    /// The creature type of its targets is chosen as it is cast
+    /// (`CardDef::type_on_cast`).
+    #[must_use]
+    pub fn type_on_cast(mut self) -> Self {
+        self.0.type_on_cast = true;
         self
     }
 

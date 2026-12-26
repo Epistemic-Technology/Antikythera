@@ -129,15 +129,17 @@ impl GameState {
                                 self.attach(id, h);
                             }
                             // CR 111.3: "an X/X ... token", X part of
-                            // its copiable values (CR 707.2).
+                            // its copiable values (CR 707.2), before
+                            // anything sees it enter.
                             if def == token
                                 && let Some(v) = sized
                                 && self.objects[id].zone == Zone::Battlefield
                             {
-                                self.objects[id].sized = u8::try_from(v.max(0)).unwrap_or(u8::MAX);
+                                self.objects[id].sized = v;
                                 self.cbump();
                             }
                             ctx.created = Some(id);
+                            self.note_maker(id, ctx.source);
                             ctx.created_tokens.push(id);
                         }
                     }
@@ -311,38 +313,6 @@ impl GameState {
             }
         };
         self.add_counters(id, CounterKind::Loyalty, n);
-    }
-
-    /// `Effect::CreatedPt`.
-    pub(in crate::engine::casting) fn created_pt_effect(
-        &mut self,
-        ctx: &EffectCtx,
-        power: Num,
-        toughness: Num,
-    ) {
-        let p = i32::try_from(self.eval_num(power, ctx)).unwrap_or(i32::MAX);
-        let t = i32::try_from(self.eval_num(toughness, ctx)).unwrap_or(i32::MAX);
-        let tokens: Vec<ObjId> = ctx
-            .created_tokens
-            .iter()
-            .copied()
-            .filter(|id| {
-                self.objects
-                    .get(*id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-            })
-            .collect();
-        for id in tokens {
-            self.effect_on(
-                ctx,
-                id,
-                smallvec::smallvec![Modification::SetPt {
-                    power: PtValue::Fixed(p),
-                    toughness: PtValue::Fixed(t),
-                }],
-                Duration::Permanent,
-            );
-        }
     }
 
     /// `Effect::Incubate`.
@@ -529,15 +499,17 @@ impl GameState {
                 })
             {
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
+                let front = self.front_if_transformed(&l.object);
                 let over = self.except_over(x, was);
                 for (d, k) in self.copies_to_create(maker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
-                            self.create_token_copy_of(def, over, sized, maker, *tapped)
+                            self.create_token_copy_of((def, front), over, sized, maker, *tapped)
                         } else {
                             self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
+                        self.note_maker(new, ctx.source);
                         ctx.created_tokens.push(new);
                     }
                 }
@@ -578,6 +550,7 @@ impl GameState {
                             self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
+                        self.note_maker(new, ctx.source);
                         ctx.created_tokens.push(new);
                     }
                 }
@@ -592,15 +565,17 @@ impl GameState {
                 // (Supplant Form): the copiable values it last had
                 // on the battlefield (CR 608.2h, 707.2).
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
+                let front = self.front_if_transformed(&l.object);
                 let over = self.except_over(x, was);
                 for (d, k) in self.copies_to_create(maker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
-                            self.create_token_copy_of(def, over, sized, maker, *tapped)
+                            self.create_token_copy_of((def, front), over, sized, maker, *tapped)
                         } else {
                             self.create_token_with(d, maker, *tapped)
                         };
                         ctx.created = Some(new);
+                        self.note_maker(new, ctx.source);
                         ctx.created_tokens.push(new);
                     }
                 }

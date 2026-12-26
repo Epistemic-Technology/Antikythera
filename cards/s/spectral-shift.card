@@ -1,0 +1,10 @@
+card "Spectral Shift" {
+  oracle_id 99eb4f63-841f-4b6b-9794-82bc2ed7b758
+  cost {1}{U}
+  type Instant
+  choose one {
+    mode: change text of target spell or permanent: land type
+    mode: change text of target spell or permanent: color word
+  }
+  entwine {2}
+}

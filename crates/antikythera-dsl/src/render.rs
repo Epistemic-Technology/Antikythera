@@ -937,6 +937,18 @@ fn bare_spell(f: &Filter, card: &Card) -> String {
 
 #[allow(clippy::too_many_lines)] // one branch per wording
 fn a_spell(f: &Filter, card: &Card) -> String {
+    // "a spell that shares a color or mana value with the exiled card"
+    // (Thought Prison).
+    if matches!(f.same, Some(SameRef::ExiledColorOrValue(_))) {
+        let mut g = f.clone();
+        g.same = None;
+        let a = if g == Filter::default() {
+            "a spell".to_string()
+        } else {
+            a_spell(&g, card)
+        };
+        return format!("{a}{}", same_phrase(f, card, false));
+    }
     // "a spell that's one or more colors without {X} in its mana cost"
     // (Titans' Nest).
     if f.color_count == Some(antikythera_core::card::ColorCount::Colored) && f.or.is_none() {
@@ -1638,8 +1650,37 @@ fn top_play_text(
     card: &Card,
 ) -> (String, String) {
     use crate::ast::TopWording;
+    // "Once each turn, you may cast a spell from the top of your library if
+    // it shares a card type with a card exiled with this creature."
+    // (Cemetery Illuminator): the relation after the place.
+    let related = spells.filter(|f| {
+        once && matches!(
+            f.same,
+            Some(SameRef::ExiledName(_) | SameRef::ExiledType(_) | SameRef::ExiledColor(_))
+        )
+    });
+    let bare;
+    let spells = if let Some(f) = related {
+        bare = Filter {
+            same: None,
+            ..f.clone()
+        };
+        Some(&bare)
+    } else {
+        spells
+    };
+    let if_related = related.map_or_else(String::new, |f| {
+        let rel = Filter {
+            same: f.same,
+            ..Filter::default()
+        };
+        let rel = same_phrase(&rel, card, false);
+        format!(" if it{}", rel.strip_prefix(" that").unwrap_or(&rel))
+    });
     let spells = spells.map(|f| {
-        if once {
+        if once && *f == Filter::default() {
+            "a spell".to_string()
+        } else if once {
             a_spell(f, card)
         } else {
             top_spells(f, card)
@@ -1661,7 +1702,7 @@ fn top_play_text(
                 (false, Some(s)) => format!("cast {s}"),
                 (false, None) => String::new(),
             };
-            format!("{what} from the top of your library")
+            format!("{what} from the top of your library{if_related}")
         }
     };
     let body = if more.look {
@@ -4903,6 +4944,8 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::AnyOpponentChooses
+            | TargetSpec::AnyTheirChoice
+            | TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent
             | TargetSpec::AnyNotTriggering => {
                 "permanent or player".to_string()
             }
@@ -5069,6 +5112,10 @@ pub fn target_phrase(s: TargetSpec) -> String {
             "any other target"
         }
         TargetSpec::AnyDamaged => "any target that was dealt damage this turn",
+        TargetSpec::AnyTheirChoice => "any target of their choice",
+        TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent => {
+            "target artifact, creature, planeswalker, or opponent"
+        }
         TargetSpec::AnyOpponentChooses => "any target of an opponent's choice",
         TargetSpec::AnyNotTriggering => "any target other than that permanent",
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
@@ -7327,7 +7374,12 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(SameRef::SameController) => " controlled by the same player".to_string(),
         Some(SameRef::SameOpponent) => " controlled by the same opponent".to_string(),
         Some(SameRef::WithSameController) => " with the same controller".to_string(),
-        Some(r @ (SameRef::ExiledName(a) | SameRef::ExiledType(a) | SameRef::ExiledColor(a))) => {
+        Some(
+            r @ (SameRef::ExiledName(a)
+            | SameRef::ExiledType(a)
+            | SameRef::ExiledColor(a)
+            | SameRef::ExiledColorOrValue(a)),
+        ) => {
             let card_ref = if a {
                 format!("a card exiled with {}", this_ref(card))
             } else {
@@ -7337,6 +7389,9 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             match r {
                 SameRef::ExiledName(_) => format!(" with the same name as {card_ref}"),
                 SameRef::ExiledType(_) => format!(" that {share} a card type with {card_ref}"),
+                SameRef::ExiledColorOrValue(_) => {
+                    format!(" that {share} a color or mana value with {card_ref}")
+                }
                 _ => format!(" that {share} a color with {card_ref}"),
             }
         }
@@ -7760,6 +7815,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         }
         ChoiceKind::LandType(lands) if lands.len() == 5 => "a basic land type".to_string(),
         ChoiceKind::Named(names) => or_list(names),
+        ChoiceKind::ColorWord => "a color word".to_string(),
         ChoiceKind::Parity => "odd or even".to_string(),
         ChoiceKind::NotedLife => "your life total".to_string(),
         ChoiceKind::TwoColors => "two colors".to_string(),
@@ -10915,6 +10971,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ItsColors => ("of its colors".to_string(), "its colors".to_string()),
         CountExpr::ItsManaValue => return "its mana value".to_string(),
         CountExpr::ItsAllCounters => ("counter on it".to_string(), "counters on it".to_string()),
+        CountExpr::MakerCounters(kind, name) => (
+            format!("{} counter on {name}", kind.name()),
+            format!("{} counters on {name}", kind.name()),
+        ),
         CountExpr::ItsBushido => (
             "point of bushido it has".to_string(),
             "points of bushido it has".to_string(),
@@ -11722,6 +11782,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             antikythera_core::card::PlayerCount::LifeLostThisTurn => {
                 return "the life that player lost this turn".to_string();
             }
+            antikythera_core::card::PlayerCount::LifePaidThisWay => (
+                "1 life they paid this way".to_string(),
+                "1 life they paid this way".to_string(),
+            ),
             antikythera_core::card::PlayerCount::Poison => (
                 "poison counter they have".to_string(),
                 "poison counters they have".to_string(),
@@ -18055,7 +18119,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 inner.trigger = ctx.trigger;
                 out.push_str("\n• ");
                 push_mode_name(&mut out, m);
-                out.push_str(&sentences(&m.effects, &mut inner));
+                let text = sentences(&m.effects, &mut inner);
+                // "Glorfindel can't be blocked by more than one creature
+                // each combat this turn."
+                if matches!(
+                    e,
+                    Effect::ModesOf(crate::ast::ModeHead::Boosted, _)
+                ) {
+                    out.push_str(&text.sub(
+                        "more than one creature this turn",
+                        "more than one creature each combat this turn",
+                    ));
+                } else {
+                    out.push_str(&text);
+                }
             }
             Clause::imperative(out)
         }
@@ -21902,6 +21979,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let second = ctx.obj(Recipient::Target(a + 1));
             Clause::imperative(format!("choose {first} and {second}"))
         }
+        // "Choose up to one target artifact, up to one target creature, and
+        // up to one target land." (Teferi, Who Slows the Sunset).
+        Effect::ChooseTarget(Recipient::Targets(a, 3))
+            if ctx.targets.get(*a) != ctx.targets.get(a + 1)
+                && ctx.targets.get(a + 1) != ctx.targets.get(a + 2) =>
+        {
+            ctx.chose_targets = true;
+            let [x, y, z] = [*a, a + 1, a + 2].map(|i| ctx.obj(Recipient::Target(i)));
+            Clause::imperative(format!("choose {x}, {y}, and {z}"))
+        }
         // "Choose target nonland permanent you control and up to two
         // target nonland permanents you don't control." (Capricious
         // Efreet).
@@ -22638,6 +22725,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ..
         } => {
             let o = match what {
+                Recipient::TriggeringObject if matches!(ctx.trigger, Some(Trigger::CastOrActivateX)) => {
+                    "that spell or ability".to_string()
+                }
                 // "Whenever you activate an ability that targets ..., copy
                 // that ability." (Ertha Jo, Frontier Mentor).
                 Recipient::TriggeringObject
@@ -25749,7 +25839,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             partner,
             into,
             pay: None,
+            partner_type: _,
+            attacking: true,
+        } => Clause::imperative(format!(
+            "if {} and a creature named {partner} are attacking, and you both own and control them, exile them, then meld them into {into}. It enters tapped and attacking",
+            ctx.card.name,
+        )),
+        Effect::Meld {
+            partner,
+            into,
+            pay: None,
             partner_type,
+            attacking: false,
         } => Clause::imperative(format!(
             "if you both own and control {} and {} named {partner}, exile them, then meld them into {into}",
             this_ref(ctx.card),
@@ -25763,6 +25864,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             into,
             pay: Some(m),
             partner_type,
+            attacking: _,
         } => Clause::imperative(format!(
             "if you both own and control {} and {} named {partner}, you may pay {m}. If you do, exile them, then meld them into {into}",
             this_ref(ctx.card),
@@ -27578,6 +27680,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             clause
         }
+        Effect::ChangeText {
+            to,
+            colors,
+            lands,
+            until_eot,
+        } => Clause::imperative(format!(
+            "change the text of {} by replacing all instances of {}{}",
+            ctx.obj(*to),
+            match (colors, lands) {
+                (true, true) =>
+                    "one color word with another or one basic land type with another",
+                (true, false) => "one color word with another",
+                _ => "one basic land type with another",
+            },
+            if *until_eot { " until end of turn" } else { "" }
+        )),
         Effect::BecomeColor {
             to,
             colors,
@@ -27635,6 +27753,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "the creature type of your choice".to_string()
                 }
                 ChoiceKind::Named(names) => or_list(names),
+                ChoiceKind::ColorWord => "a color word".to_string(),
                 ChoiceKind::Parity => "odd or even".to_string(),
                 ChoiceKind::NotedLife => "the noted life total".to_string(),
                 ChoiceKind::TwoColors => "two colors".to_string(),
@@ -34830,6 +34949,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         }
         Trigger::Next(inner) => trigger_text(inner, ctx, next)
             .sub_n("whenever you cast", "when you next cast", 1)
+            // "a creature spell of that type" (Long List of the Ents).
+            .sub_n(" of that type spell", " spell of that type", 1)
             .sub_n("whenever you attack", "when you next attack", 1)
             .sub_n("whenever you activate", "when you next activate", 1),
         // CR 603.2c.
@@ -35368,6 +35489,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             from: antikythera_core::card::SpellFrom::Exile,
             ..
         } => "whenever you play a card from exile".to_string(),
+        Trigger::PlaysNamesake => {
+            "whenever you play a card with the same name as one of the exiled cards".to_string()
+        }
         Trigger::PlaysLand {
             play_card: true, ..
         } => "whenever you play a card".to_string(),
@@ -35755,6 +35879,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::YouTap(f) => format!("whenever you tap {}", filter_a(f, ctx.card)),
         // "Whenever you activate a loyalty ability, if you removed two or
         // more loyalty counters to activate it, draw a card."
+        Trigger::CastOrActivateX => "whenever you cast an instant or sorcery spell or activate an ability, if that spell's mana cost or that ability's activation cost contains {X}".to_string(),
         Trigger::Activates {
             whose,
             kind: antikythera_core::card::ActivationKind::LoyaltyRemoving(n),
@@ -36822,6 +36947,22 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 Who::Any if enchanted => "enchanted player casts",
                 Who::Any => "a player casts",
             };
+            // "a permanent spell with a mana cost that contains {X}"
+            // (Unbound Flourishing).
+            if base
+                == (Filter {
+                    not_types: vec![CardType::Instant, CardType::Sorcery],
+                    status: antikythera_core::card::StatusQuals {
+                        x_in_cost: true,
+                        ..Default::default()
+                    },
+                    ..Filter::default()
+                })
+            {
+                return format!(
+                    "whenever {who} a permanent spell with a mana cost that contains {{X}}"
+                );
+            }
             let targeting = base.targeting.take();
             // "a spell with mana value, power, or toughness equal to the
             // chosen number" (Talion): after the noun.
@@ -37151,7 +37292,7 @@ fn trigger_subject(o: &TriggerObj, ctx: &mut Ctx) -> String {
             // enters": a legendary source by name (CR 201.5).
             // "this creature or a commander you control" (Ironsoul
             // Enforcer).
-            if f.status.commander.is_some() {
+            if f.status.commander.is_some() || f.alt_article {
                 return format!("{} or a {p}", this_ref(ctx.card));
             }
             format!("{} or another {p}", this_ref(ctx.card))
@@ -40658,7 +40799,13 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         } else {
             what
         };
-        return format!("Untap {what} during each other player's untap step.");
+        // (Teferi, Who Slows the Sunset's emblem prints "each opponent's".)
+        let whose = if card.kind == Kind::Emblem {
+            "each opponent's"
+        } else {
+            "each other player's"
+        };
+        return format!("Untap {what} during {whose} untap step.");
     }
     // "Creatures don't untap during their controllers' untap steps."
     // (Intruder Alarm): a group of anyone's permanents.
@@ -44878,6 +45025,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::SourceSuspended => "this card is suspended".to_string(),
         StaticCond::SourceInGraveyard => "this card is in your graveyard".to_string(),
         StaticCond::SourceOnBattlefield => format!("{} is on the battlefield", this_ref(card)),
+        StaticCond::HappilyEverAfter => "there are five colors among permanents you control, there are six or more card types among permanents you control and/or cards in your graveyard, and your life total is greater than or equal to your starting life total".to_string(),
         StaticCond::MostCommonColor(c) => format!(
             "{} is the most common color among all permanents or is tied for most common",
             format!("{c:?}").to_lowercase()
@@ -50196,6 +50344,26 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "During your turn, you may play cards you don't own with
             // stash counters on them from exile, and mana of any type can
             // be spent to cast those spells." (Tinybones, Bauble Burglar).
+            // "Once each turn, you may play a card from exile with a
+            // collection counter on it if it was exiled by an ability you
+            // controlled, and you may spend mana ..." (Evelyn, the
+            // Covetous).
+            if let Some(k) = more.counter
+                && more.by_you
+                && more.once
+                && *lands
+                && all
+            {
+                let spend = if more.any_color {
+                    ", and you may spend mana as though it were mana of any color to cast it"
+                } else {
+                    ""
+                };
+                return format!(
+                    "Once each turn, you may play a card from exile with {} counter on it if it was exiled by an ability you controlled{spend}.",
+                    with_article(k.name())
+                );
+            }
             if let Some(k) = more.counter {
                 let whose = if more.not_owned {
                     "cards you don't own"
@@ -51428,6 +51596,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::LandsUntargetableByOpponents => "lands on the battlefield and land cards in graveyards can't be the targets of spells or abilities your opponents control".to_string(),
                 K::OpponentsNoGraveyardLands => "your opponents can't play land cards from graveyards".to_string(),
+                K::DrawInOpponentsDrawSteps => "you draw a card during each opponent's draw step".to_string(),
+                K::CastersCantAttack => "each opponent who cast a spell this turn can't attack with creatures".to_string(),
+                K::AttackersCantCast => "each opponent who attacked with a creature this turn can't cast spells".to_string(),
                 K::OwnTurnTwoSpells => "you can cast spells only during your turn and you can cast no more than two spells each turn".to_string(),
                 K::ActivateAsHaste => "you may activate abilities of creatures you control as though those creatures had haste".to_string(),
                 K::Flagbearer => "while an opponent is choosing targets as part of casting a spell they control or activating an ability they control, that player must choose at least one Flagbearer on the battlefield if able".to_string(),
@@ -51532,6 +51703,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "if you would lose the game, instead exile {} and your life total becomes equal to your starting life total",
                     lowercase_first(&this_ref(card))
                 ),
+                K::TransformInsteadOfZero => format!(
+                    "if your life total would be reduced to 0 or less, instead transform {0} and your life total becomes 3. Then if {0} didn't transform this way, you lose the game",
+                    lowercase_first(&this_ref(card))
+                ),
+                K::GraveyardsBare => "cards in graveyards lose all abilities".to_string(),
+                K::ColorWordsChosen => "all instances of color words in the text of spells and permanents are changed to the chosen color word".to_string(),
                 K::NoOpponentSacrifice => {
                     "spells and abilities your opponents control can't cause you to sacrifice permanents"
                         .to_string()
@@ -53703,6 +53880,7 @@ fn is_instant_or_sorcery(card: &Card) -> bool {
 fn mode_head_text(head: crate::ast::ModeHead) -> String {
     match head {
         crate::ast::ModeHead::OneOrMore => "choose one or more".to_string(),
+        crate::ast::ModeHead::Boosted => "choose one".to_string(),
         crate::ast::ModeHead::AnyNumber => "choose any number".to_string(),
         crate::ast::ModeHead::OneOrBoth => "choose one or both".to_string(),
         crate::ast::ModeHead::UpTo(n) => {
@@ -53758,6 +53936,10 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
 /// Trials).
 fn mode_head_full(head: crate::ast::ModeHead, ctx: &mut Ctx) -> String {
     match head {
+        crate::ast::ModeHead::Boosted => format!(
+            "choose one and {} gets +1/+1 until end of turn.",
+            this_ref(ctx.card)
+        ),
         crate::ast::ModeHead::Repeat { .. }
         | crate::ast::ModeHead::ReturnTargets(_)
         | crate::ast::ModeHead::DifferentPlayers(_) => mode_head_text(head),

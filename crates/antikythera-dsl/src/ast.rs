@@ -1050,6 +1050,9 @@ pub enum CountExpr {
     /// `its bushido`: "for each point of bushido it has" (each affected
     /// creature's own; Takeno, Samurai General).
     ItsBushido,
+    /// `slime counters on "Gutter Grime"`: the counters on the permanent
+    /// that made this token, by its name.
+    MakerCounters(CounterKind, String),
     /// `counters on affected`: "for each counter on it" (the counters of
     /// every kind on each affected object, Luxior, Giada's Gift's equipped
     /// creature; as `ItsCounters`).
@@ -2812,6 +2815,9 @@ pub enum SameRef {
     /// `that shares color with exiled card`: "that shares a color with the
     /// exiled card".
     ExiledColor(bool),
+    /// `that shares color or mana value with exiled card`: "that shares a
+    /// color or mana value with the exiled card" (Thought Prison).
+    ExiledColorOrValue(bool),
     /// `that shares card type with the sacrificed permanent`: "that shares
     /// a card type with the sacrificed permanent" (Fatal Grudge: the
     /// permanent the cost sacrificed).
@@ -2914,6 +2920,8 @@ pub enum PerHand {
 /// Wall]`, `land type` (all five basic land types) or `Plains or Island`.
 #[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ChoiceKind {
+    /// `color word` (Swirl the Mists).
+    ColorWord,
     Color {
         except: Option<Color>,
     },
@@ -4782,6 +4790,9 @@ pub struct PlayExiledMore {
     /// (`PlayExiledMore::counter`); `not owned`: "cards you don't own".
     pub counter: Option<antikythera_core::card::CounterKind>,
     pub not_owned: bool,
+    /// `by you`: "exiled by an ability you controlled" (Evelyn, the
+    /// Covetous).
+    pub by_you: bool,
     /// `among` with a counter: "You may play lands and cast spells from
     /// among cards you own in exile with croak counters on them."
     /// (Grolnok, the Omnivore; wording only).
@@ -5086,6 +5097,9 @@ pub enum ModeHead {
     /// `choose one or more`: "Choose one or more —", any nonempty set of
     /// the modes.
     OneOrMore,
+    /// `choose one and this gets +1/+1`: "choose one and Glorfindel gets
+    /// +1/+1 until end of turn.", each mode with the bonus first.
+    Boosted,
     /// `choose any number`: "choose any number —" (Rankle, Master of
     /// Pranks), any set of the modes, none included (CR 700.2).
     AnyNumber,
@@ -6386,6 +6400,9 @@ pub enum Trigger {
         /// ruling).
         play_card: bool,
     },
+    /// `whenever you play a card with same name as one of the exiled
+    /// cards` (Search the City): a land played or a spell cast.
+    PlaysNamesake,
     /// `whenever you play Island` (Jokulmorder), `whenever an opponent
     /// plays nonbasic land`: "Whenever you play an Island" (CR 305.1), a
     /// land matching the filter.
@@ -6578,6 +6595,9 @@ pub enum Trigger {
         whose: Who,
         kind: antikythera_core::card::ActivationKind,
     },
+    /// `whenever you cast instant or sorcery or activate an ability with X
+    /// cost` (Unbound Flourishing).
+    CastOrActivateX,
     /// `whenever you activate a loyalty ability of a Chandra planeswalker`,
     /// `... an ability of a Sarkhan planeswalker`, `... an ability of an
     /// Elemental` (`TriggerSpec::ActivatesOfSubtype`).
@@ -8149,7 +8169,8 @@ pub enum Effect {
     /// instead of putting it anywhere else." (CR 702.84a's replacement).
     /// `leaving exiles target 1 granted`: "It gains \"If this creature
     /// would leave the battlefield, exile it instead of putting it
-    /// anywhere else.\"" (Geth, Thane of Contracts), wording only.
+    /// anywhere else.\"" (Geth, Thane of Contracts), an ability it can
+    /// lose.
     ExileOnLeave {
         what: Recipient,
         granted: bool,
@@ -8990,6 +9011,10 @@ pub enum Effect {
     Meld {
         partner: String,
         into: String,
+        /// `meld attacking with ...`: "If Mishra, Claimed by Gix and a
+        /// creature named Phyrexian Dragon Engine are attacking, and you
+        /// both own and control them, ... It enters tapped and attacking."
+        attacking: bool,
         /// `... paying {3}{B}{G}`: "if you both own and control Vanille and
         /// a creature named Fang, Fearless l'Cie, you may pay {3}{B}{G}. If
         /// you do, exile them, then meld them into Ragnarok, Divine
@@ -9352,6 +9377,14 @@ pub enum Effect {
         bare: bool,
     },
     /// `this becomes blue`, `becomes colorless` (until end of turn).
+    /// `change text of target permanent: color word or land type`
+    /// [`this turn`].
+    ChangeText {
+        to: Recipient,
+        colors: bool,
+        lands: bool,
+        until_eot: bool,
+    },
     BecomeColor {
         to: Recipient,
         colors: Vec<Color>,
@@ -9939,7 +9972,7 @@ pub enum Effect {
     /// toughness of that target 1`, after a `create`: "Its power is equal
     /// to that card's power and its toughness is equal to that card's
     /// toughness." (Ritual of the Returned): the created tokens' base
-    /// power and toughness, fixed as it resolves.
+    /// power and toughness, fixed as they are created.
     CreatedPt {
         power: Num,
         toughness: Num,

@@ -820,13 +820,21 @@ impl GameState {
                     self.face_down_option(p, top, sorcery_timing || flash, &sources, &mut options);
                 }
             }
-            // CR 715.3, 709.3: its Adventure, Omen, or other half, when a
-            // permission covers the spell that face would be.
+            // CR 715.3, 709.3, 712.11b: its Adventure, Omen, or other half,
+            // or a modal double-faced card's back, when a permission covers
+            // the spell that face would be.
             let def = self.pool.get(self.objects[top].def);
             if !def.faces.is_empty()
-                && matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split)
+                && matches!(
+                    def.layout,
+                    Layout::Adventure | Layout::Omen | Layout::Split | Layout::ModalDfc
+                )
             {
                 for (i, f) in def.faces.iter().enumerate() {
+                    // A land back is played, not cast (above).
+                    if self.pool.get(*f).is_land() {
+                        continue;
+                    }
                     // CR 702.127a, 702.102a: an aftermath half only from a
                     // graveyard, fused halves only from a hand.
                     if self.pool.get(*f).keywords.contains(Keyword::Aftermath)
@@ -1547,13 +1555,24 @@ impl GameState {
                 // The host has left: what was attached to it then, the Auras
                 // gone to the graveyard since included (CR 608.2h; Valduk's
                 // ruling).
-                let among: &[ObjId] = was.unwrap_or(&self.battlefield);
+                let there: Vec<ObjId>;
+                let among: &[ObjId] = match was {
+                    Some(w) => {
+                        there = w.iter().map(|a| a.id).collect();
+                        &there
+                    }
+                    None => &self.battlefield,
+                };
                 among
                     .iter()
                     .filter(|id| {
+                        // As it was attached: a bestowed Aura has since
+                        // become a creature.
+                        let then = was.and_then(|w| w.iter().find(|a| a.id == **id));
                         let Some(o) = self.object_or_lki(**id) else {
                             return false;
                         };
+                        let controller = then.map_or(o.controller, |a| a.controller);
                         let gone = self
                             .lki
                             .get(id)
@@ -1561,18 +1580,21 @@ impl GameState {
                         let side = if f.status.that_owns {
                             o.owner
                         } else {
-                            o.controller
+                            controller
                         };
                         that.is_none_or(|p| side == p)
-                            && (!all_targets || players.contains(&o.controller))
+                            && (!all_targets || players.contains(&controller))
                             && (!f.status.you_own || o.owner == you)
                             && (!f.status.not_own || o.owner != you)
                             && (was.is_some()
                                 || host.is_none_or(|h| h.is_some() && o.attached_to == h))
                             && (!to_you || o.attached_player() == Some(you))
-                            && self.characteristics_or_lki(**id).is_some_and(|c| {
-                                f.matches(**id, o.controller, &c, Some(ctx.source), Some(you))
-                            })
+                            && then
+                                .map(|a| a.characteristics)
+                                .or_else(|| self.characteristics_or_lki(**id))
+                                .is_some_and(|c| {
+                                    f.matches(**id, controller, &c, Some(ctx.source), Some(you))
+                                })
                             && match gone {
                                 Some(l) => self.lki_status_ok(f, **id, l),
                                 None => self.status_ok(f, **id),
@@ -1620,29 +1642,7 @@ impl GameState {
             // "for each Aura you controlled that was attached to it"
             // (Hateful Eidolon): on the battlefield still, or as they last
             // existed.
-            CountExpr::TriggerYourAuras => ctx.trigger_obj.map_or(0, |t| {
-                let aura = crate::card::Subtype::AURA;
-                self.battlefield
-                    .iter()
-                    .filter(|id| {
-                        let o = &self.objects[**id];
-                        o.attached_to == Some(t)
-                            && o.controller == you
-                            && self
-                                .characteristics(**id)
-                                .is_some_and(|c| c.has_subtype(aura))
-                    })
-                    .count()
-                    + self
-                        .lki
-                        .values()
-                        .filter(|l| {
-                            l.object.attached_to == Some(t)
-                                && l.object.controller == you
-                                && l.characteristics.has_subtype(aura)
-                        })
-                        .count()
-            }),
+            CountExpr::TriggerYourAuras => ctx.trigger_obj.map_or(0, |t| self.auras_on(t, you)),
             CountExpr::EnergyPaid => ctx.x as usize,
             CountExpr::TimesMutated => self.times_mutated(ctx.source) as usize,
             CountExpr::TimesKicked => self
@@ -1876,6 +1876,7 @@ impl GameState {
                     .get(ctx.source)
                     .map_or(0, |o| o.counters(*kind));
             }
+            CountExpr::MakerCounters(kind) => return self.maker_counters(ctx.source, *kind),
             CountExpr::ItsBushido => {
                 return self
                     .characteristics(ctx.source)
@@ -2193,6 +2194,13 @@ impl GameState {
                     crate::card::PlayerCount::Life => {
                         return u32::try_from(ps.life.max(0)).unwrap_or(0);
                     }
+                    crate::card::PlayerCount::LifePaidThisWay => {
+                        return self
+                            .life_paid_round
+                            .iter()
+                            .find(|(q, _)| *q == p)
+                            .map_or(0, |(_, n)| *n);
+                    }
                     crate::card::PlayerCount::LifeLostThisTurn => {
                         return self.tallied(crate::card::TurnEvent::LifeLost, p);
                     }
@@ -2403,15 +2411,18 @@ impl GameState {
                 .count(),
             CountExpr::DifferentlyNamed(f) => {
                 let f = &*self.chosen_filter(f, ctx);
-                let mut names: SmallVec<[&str; 8]> = SmallVec::new();
+                let mut names: SmallVec<[crate::card::NameId; 8]> = SmallVec::new();
                 for id in &self.battlefield {
                     let o = &self.objects[*id];
                     if let Some(c) = self.characteristics(*id)
                         && f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
                         && self.status_ok(f, *id)
                     {
-                        let name = self.name_of(*id);
-                        if !name.is_empty() && !names.contains(&name) {
+                        // A face-down permanent has no name (CR 708.2a).
+                        if let Some(name) = self.name_key(&c)
+                            && !self.pool.name_text(name).is_empty()
+                            && !names.contains(&name)
+                        {
                             names.push(name);
                         }
                     }
@@ -2422,17 +2433,21 @@ impl GameState {
             // one another" (Mechanized Production).
             CountExpr::MostSameNamed(f) => {
                 let f = &*self.chosen_filter(f, ctx);
-                let mut names: SmallVec<[(&str, usize); 8]> = SmallVec::new();
+                let mut names: SmallVec<[(crate::card::NameId, usize); 8]> = SmallVec::new();
                 for id in &self.battlefield {
                     let o = &self.objects[*id];
                     if let Some(c) = self.characteristics(*id)
                         && f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
                         && self.status_ok(f, *id)
                     {
-                        let name = self.name_of(*id);
-                        if name.is_empty() {
+                        // Those with no name, a face-down permanent among
+                        // them, share none (CR 201.2a, 708.2a).
+                        let Some(name) = self
+                            .name_key(&c)
+                            .filter(|n| !self.pool.name_text(*n).is_empty())
+                        else {
                             continue;
-                        }
+                        };
                         match names.iter_mut().find(|(n, _)| *n == name) {
                             Some((_, k)) => *k += 1,
                             None => names.push((name, 1)),
@@ -4503,6 +4518,7 @@ impl GameState {
                 };
                 if self.objects.contains_key(new) {
                     ctx.created = Some(new);
+                    self.note_maker(new, ctx.source);
                     ctx.created_tokens.push(new);
                 }
             }
@@ -6282,6 +6298,7 @@ impl GameState {
                         card: new,
                         until: false,
                         to_hand: false,
+                        to_graveyard: false,
                         chosen: false,
                         turn: self.turn_number,
                         on_return: None,
@@ -6503,10 +6520,21 @@ impl GameState {
     /// both are still the pair's cards in exile (CR 701.42b-c: a token, or
     /// a card a replacement moved elsewhere, isn't melded; the cards stay
     /// where they are).
-    fn meld(&mut self, source: ObjId, you: PlayerId, partner: &str, into: &str) {
+    /// `attacking`: only if both are attacking, and what they become
+    /// attacks too (CR 508.4), the player, planeswalker or battle its
+    /// controller chooses.
+    fn meld(&mut self, source: ObjId, you: PlayerId, partner: &str, into: &str, attacking: bool) {
         let Some(other) = self.meld_partner(source, you) else {
             return;
         };
+        let at = self
+            .combat
+            .as_ref()
+            .and_then(|c| c.attacker(other).and(c.attacker(source)))
+            .map(|a| a.attacking);
+        if attacking && at.is_none() {
+            return;
+        }
         let Some(into) = self.pool.lookup(into) else {
             return;
         };
@@ -6532,7 +6560,17 @@ impl GameState {
             return;
         }
         self.objects[a].def = into;
-        let new = self.put_onto_battlefield(a, you);
+        let at = at.filter(|_| attacking && you == self.active_player);
+        let at = at.map(|d| self.choose_entering_defender(you, d));
+        let new = self.put_onto_battlefield_with(
+            a,
+            you,
+            crate::engine::replace::Enter {
+                tapped: attacking,
+                attacking_at: at,
+                ..crate::engine::replace::Enter::default()
+            },
+        );
         if self
             .objects
             .get(new)
@@ -7957,7 +7995,7 @@ impl GameState {
                 trigger_amount: 0,
             }),
             revealed: 0,
-            sized: 0,
+            sized: crate::state::TokenSize::PRINTED,
         });
         self.stack.push(obj);
         self.bump();
@@ -8111,6 +8149,31 @@ impl GameState {
                 }))
     }
 
+    /// Each creature type `spell`'s last target can have, its own type not
+    /// chosen yet, with how many legal targets have it (CR 205.3m).
+    pub(super) fn target_types(&self, spell: ObjId) -> Vec<(crate::card::Subtype, u32)> {
+        let Some(spec) = self.targets_of(spell).last().copied() else {
+            return Vec::new();
+        };
+        let them: Vec<crate::state::Characteristics> = self
+            .legal_targets(self.objects[spell].controller, spec, Some(spell))
+            .into_iter()
+            .filter_map(|t| match t {
+                Target::Object(id) => self.characteristics(id),
+                Target::Player(_) => None,
+            })
+            .collect();
+        (0..self.pool.subtype_count())
+            .filter_map(|i| u16::try_from(i).ok().map(crate::card::Subtype))
+            .filter(|t| t.is_creature_type())
+            .map(|t| {
+                let n = them.iter().filter(|c| c.has_subtype(t)).count();
+                (t, u32::try_from(n).unwrap_or(u32::MAX))
+            })
+            .filter(|(_, n)| *n > 0)
+            .collect()
+    }
+
     /// The values of X the caster can pay for (CR 601.2b, 601.2h), in
     /// increasing order.
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
@@ -8195,7 +8258,18 @@ impl GameState {
         // target (CR 601.2c).
         let max_x = match self.targets_of(spell).last() {
             Some(s @ TargetSpec::Many(i)) if self.pool.many(*i).min == crate::card::Num::X => {
-                u32::try_from(self.legal_targets(caster, *s, Some(spell)).len()).unwrap_or(MAX_X)
+                // "X target creatures of the creature type of your choice"
+                // (Selective Snare): as many as share one.
+                if self.pool.get(self.objects[spell].def).type_on_cast {
+                    self.target_types(spell)
+                        .into_iter()
+                        .map(|(_, n)| n)
+                        .max()
+                        .unwrap_or(0)
+                } else {
+                    u32::try_from(self.legal_targets(caster, *s, Some(spell)).len())
+                        .unwrap_or(MAX_X)
+                }
             }
             _ => MAX_X,
         };
@@ -11082,7 +11156,9 @@ impl GameState {
             let target = obj.targets.first().copied();
             let legal = target
                 .is_some_and(|t| self.is_legal_target_for(obj.controller, spec, t, Some(spell)));
-            if !legal && self.pool.get(obj.card).bestow_face == Some(obj.def) {
+            if !legal
+                && self.pool.get(obj.card).bestow_face == Some(self.pool.unchanged_text(obj.def))
+            {
                 // CR 702.103e (608.3b): a bestowed Aura spell with an
                 // illegal target stops being bestowed and resolves as the
                 // enchantment creature spell it is.
@@ -11152,7 +11228,7 @@ impl GameState {
         // CR 702.96a: an overloaded spell's "target" reads "each".
         let overloaded = (obj.alt == AltCast::Overload)
             .then(|| pool.get(obj.card))
-            .filter(|c| c.overload_face == Some(obj.def))
+            .filter(|c| c.overload_face == Some(self.pool.unchanged_text(obj.def)))
             .and_then(|c| c.cast_targets().first().copied());
         if let Some((specs, effects)) = parts {
             let specs = spliced.as_ref().map_or(specs, |s| s.targets.as_slice());
@@ -12794,7 +12870,7 @@ impl GameState {
                     self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
                 return Chosen::CardType(types[k.min(types.len() - 1)]);
             }
-            ChoiceKind::Colors => (
+            ChoiceKind::Colors | ChoiceKind::ColorWord => (
                 DecisionKind::ChooseColor,
                 Color::ALL.into_iter().map(Choice::Color).collect(),
             ),
@@ -13208,7 +13284,7 @@ impl GameState {
         let of = candidates.get(k).copied()?;
         let (def, except, sized) = {
             let t = &self.objects[of];
-            (t.def, t.except, t.sized)
+            (self.pool.unchanged_text(t.def), t.except, t.sized)
         };
         let def = self.undesignated_def(def, Some(self.objects[obj].def));
         // "If you do, it enters with additional counters on it equal to
@@ -14884,7 +14960,11 @@ impl GameState {
     /// What was attached to the permanent a filter's "attached to" names,
     /// if that permanent has left the battlefield (CR 608.2h): the source
     /// or the triggering object as it last was.
-    fn attached_was(&self, ctx: &EffectCtx, a: crate::card::AttachedTo) -> Option<&[ObjId]> {
+    fn attached_was(
+        &self,
+        ctx: &EffectCtx,
+        a: crate::card::AttachedTo,
+    ) -> Option<&[crate::state::AttachedWas]> {
         use crate::card::AttachedTo;
         let id = match a {
             AttachedTo::Source => ctx.source,
@@ -14978,7 +15058,7 @@ impl GameState {
                 })
                 .filter(|id| !other_than_created || !ctx.created_tokens.contains(id))
                 .filter(|id| match was {
-                    Some(w) => w.contains(id),
+                    Some(w) => w.iter().any(|a| a.id == *id),
                     None => host.is_none_or(|h| self.objects[*id].attached_to == h),
                 })
                 .filter(|id| !to_you || self.objects[*id].attached_player() == Some(ctx.controller))
@@ -15164,6 +15244,10 @@ impl GameState {
         f: &'f crate::card::ObjFilter,
         ctx: &EffectCtx,
     ) -> std::borrow::Cow<'f, crate::card::ObjFilter> {
+        let names_others = f
+            .name_like
+            .as_ref()
+            .is_some_and(|l| l.relation == crate::card::Relation::Other);
         if !f.chosen
             && f.same.is_none()
             && !f.status.mana_value_x
@@ -15172,8 +15256,15 @@ impl GameState {
             && !f.status.except_your_tokens
             && !f.status.controller_combat_damaged
             && !f.asks_defending()
+            && !names_others
         {
             return std::borrow::Cow::Borrowed(f);
+        }
+        // "with the same name as another creature you control" (Pattern
+        // Matcher): other than the source, which `status_ok` doesn't know.
+        if names_others {
+            let g = self.with_names_of_others(f, ctx.source, ctx.controller);
+            return std::borrow::Cow::Owned(self.chosen_filter(&g, ctx).into_owned());
         }
         // "each land defending player controls" (CR 508.5).
         if f.asks_defending() {
@@ -16141,7 +16232,9 @@ impl GameState {
         self.batch_kind = kind;
         if !self.damage_run {
             self.new_damage();
+            self.next_time_batch.clear();
         }
+        self.follow_damage_riders();
         self.shield_batch.clear();
         self.shield_counter_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
@@ -16320,8 +16413,12 @@ impl GameState {
             }
             Effect::Scry { count, who } => self.scry_effect(ctx, *count, *who),
             Effect::Search { .. } => self.search_effect(ctx, effect),
-            Effect::Meld { partner, into } => {
-                self.meld(ctx.source, ctx.controller, partner, into);
+            Effect::Meld {
+                partner,
+                into,
+                attacking,
+            } => {
+                self.meld(ctx.source, ctx.controller, partner, into, *attacking);
             }
             Effect::Flip { what } => self.flip_effect(ctx, *what),
             Effect::Transform { what } => self.transform_effect(ctx, *what),
@@ -16728,6 +16825,12 @@ impl GameState {
             Effect::Unattach { what } => self.unattach_effect(ctx, *what),
             Effect::Animate { .. } => self.animate_effect(ctx, effect),
             Effect::Assimilated { to, borg } => self.assimilated_effect(ctx, *to, *borg),
+            Effect::ChangeText {
+                to,
+                colors,
+                lands,
+                until_eot,
+            } => self.change_text_effect(ctx, *to, *colors, *lands, *until_eot),
             Effect::BecomeColor {
                 to,
                 colors,
@@ -16965,7 +17068,9 @@ impl GameState {
             Effect::AttackDemand { who, aim, span } => {
                 self.attack_demand_effect(ctx, *who, *aim, *span);
             }
-            Effect::ExileOnLeave { what } => self.exile_on_leave_effect(ctx, *what),
+            Effect::ExileOnLeave { what, granted } => {
+                self.exile_on_leave_effect(ctx, *what, *granted);
+            }
             Effect::PunishEach { life, unless } => self.punish_each(ctx, *life, unless.as_ref()),
             Effect::DrawCastOne { count } => self.draw_cast_one(ctx, *count),
             Effect::CastAmong { .. } => self.cast_among_effect(ctx, effect),
@@ -17055,10 +17160,17 @@ impl GameState {
             Effect::Harness => self.harness_effect(ctx),
             Effect::ExchangeControl { a, b } => self.exchange_control_effect(ctx, *a, *b),
             Effect::TokenPtX(n) => {
-                self.token_pt = Some(i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX));
+                let x = u8::try_from(self.eval_num(*n, ctx)).unwrap_or(u8::MAX);
+                self.token_pt = Some(self.token_size(crate::state::CreatedSize::X(x)));
             }
-            Effect::CreatedPt { power, toughness } => {
-                self.created_pt_effect(ctx, *power, *toughness);
+            Effect::TokenPt { power, toughness } => {
+                let clamp =
+                    |n: i32| i16::try_from(n).unwrap_or(if n < 0 { i16::MIN } else { i16::MAX });
+                let size = crate::state::CreatedSize::Pt(
+                    clamp(self.eval_base_pt(*power, ctx)),
+                    clamp(self.eval_base_pt(*toughness, ctx)),
+                );
+                self.token_pt = Some(self.token_size(size));
             }
             Effect::ExchangeLife { with } => self.exchange_life_effect(ctx, *with),
             Effect::ExchangeLifePt {
@@ -18272,6 +18384,7 @@ impl GameState {
             {
                 run = Some(self.begin_simultaneous_damage());
                 self.new_damage();
+                self.next_time_batch.clear();
                 self.damage_run = true;
                 // A later mode's targets are its own: each of its
                 // instructions lists its damage by itself.

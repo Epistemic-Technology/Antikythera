@@ -318,6 +318,7 @@ impl Effect {
             | Effect::ExileChosen { .. }
             | Effect::PlayerChooses { .. }
             | Effect::ChooseFor(..)
+            | Effect::ChangeText { .. }
             | Effect::Balance(..)
             | Effect::PermanentPilesSacrifice { .. }
             | Effect::SacrificeAllBut { .. }
@@ -621,7 +622,7 @@ impl Effect {
             | Effect::GraveyardToHand { .. }
             | Effect::Airbend { .. }
             | Effect::TokenPtX(..)
-            | Effect::CreatedPt { .. }
+            | Effect::TokenPt { .. }
             | Effect::ExchangeControl { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifePt { .. }

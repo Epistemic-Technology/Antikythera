@@ -411,10 +411,6 @@ touch the most played cards come first.
   ends, not applied as a layer-1 effect with a timestamp (CR 613.2a). A second
   copy effect on the same permanent before the first ends keeps the first from
   being undone.
-- **A copy of a token sized by `created pt` is 0/0.** The token (Ritual of the
-  Returned, Gemini Engine) has no copiable power and toughness. The fix
-  needs copiable power and toughness on the object apart from the one
-  `GameObject::sized` X/X value.
 - **"As this creature enters, it becomes your choice of ..." isn't a copiable
   value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay, Aquamorph
   Entity: a creature already on the battlefield that becomes a copy of one
@@ -607,6 +603,15 @@ touch the most played cards come first.
   Porphyry Nodes and a single creature, Momentary Blink exiling and returning
   it should trigger "When there are no creatures on the battlefield" (its
   ruling), and doesn't.
+- **What a changed text and Yixlid Jailer don't reach.** A text change
+  rewrites the object's definition (`CardPool::with_text`): abilities a copy
+  effect's exceptions add ("except it has ...", CR 707.9a) keep their words,
+  and Swirl the Mists also changes cards in hands, graveyards and exile, so
+  that a spell's targets are offered by the words it will have. Yixlid Jailer
+  takes a graveyard card's own abilities; ones an effect granted it before
+  the Jailer entered (Snapcaster Mage's flashback) stay, where the later
+  timestamp should remove them (CR 613.7).
+  `scenarios/m5/text-changing.scn`, `scenarios/m5/h5-batch.scn`.
 
 ## 3. The engine chooses for the player
 
@@ -936,10 +941,6 @@ the feature they also need.
 - **`cast free it` from the graveyard gates and does not work.** Thunderblade
   Charge, whose trigger casts it from the graveyard without paying its mana
   cost, is written `cast free this`.
-- **A creature type chosen for a spell is chosen on resolution rather than on
-  cast.** Selective Snare's type should be chosen as the spell is cast; the
-  card is not in. Backlog: "The type chosen as the spell is cast" in [Choices
-  and randomness](docs/coverage-backlog.md#choices-and-randomness).
 - **`unless they sacrifice another creature` on an Aura allows the enchanted
   creature.** "Another" is read relative to the Aura: Unnatural Hunger
   gates, but its enchanted creature can be the one sacrificed.

@@ -2052,6 +2052,15 @@ impl Compiler<'_> {
         if let Some(k) = &card.kicker2 {
             b = b.kicker2(k.clone());
         }
+        // "X target creatures of the creature type of your choice".
+        if card.abilities.iter().any(|a| {
+            matches!(a, Ability::Spell { targets, .. } if targets.iter().any(|t| {
+                matches!(t.base(), crate::ast::Target::Filter(f)
+                    if f.chosen == Some(crate::ast::OfChosen::CreatureTypeOfChoice))
+            }))
+        }) {
+            b = b.type_on_cast();
+        }
         if card.x_nonzero {
             b = b.x_nonzero();
         }
@@ -3309,6 +3318,7 @@ impl Compiler<'_> {
                     | SameRef::OtherPlayerSharesType
                     | SameRef::ExiledType(_)
                     | SameRef::ExiledColor(_)
+                    | SameRef::ExiledColorOrValue(_)
                     | SameRef::SacrificedType
                     | SameRef::ShareCardType
                     | SameRef::SharePermanentType
@@ -3445,6 +3455,10 @@ impl Compiler<'_> {
                     SameRef::ExiledColor(a) => Same {
                         of: SameOf::Exiled(a),
                         what: SameWhat::Color,
+                    },
+                    SameRef::ExiledColorOrValue(a) => Same {
+                        of: SameOf::Exiled(a),
+                        what: SameWhat::ColorOrManaValue,
                     },
                     SameRef::SacrificedType => Same {
                         of: SameOf::Sacrificed,
@@ -3872,6 +3886,20 @@ impl Compiler<'_> {
                 }
                 return Ok(singles);
             }
+            // "choose one and Glorfindel gets +1/+1 until end of turn."
+            ModeHead::Boosted => {
+                for m in &mut singles {
+                    m.effects.insert(
+                        0,
+                        CoreEffect::Pump {
+                            power: 1,
+                            toughness: 1,
+                            to: CoreRecipient::Source,
+                        },
+                    );
+                }
+                return Ok(singles);
+            }
             ModeHead::OneOrMore | ModeHead::AnyNumber | ModeHead::UpToNum(_) => n,
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
@@ -3957,8 +3985,8 @@ impl Compiler<'_> {
         ) {
             out.push(combined_mode(&[]));
         }
-        if out.len() > 32 {
-            return self.err("at most thirty-two sets of modes");
+        if out.len() > 64 {
+            return self.err("at most sixty-four sets of modes");
         }
         Ok(out)
     }
@@ -3990,8 +4018,8 @@ impl Compiler<'_> {
         }
         let mut sets = Vec::new();
         combos(singles.len(), 0, k, &mut Vec::new(), &mut sets);
-        if sets.len() > 32 {
-            return self.err("at most thirty-two sets of modes");
+        if sets.len() > 64 {
+            return self.err("at most sixty-four sets of modes");
         }
         Ok(sets
             .iter()
@@ -4036,8 +4064,8 @@ impl Compiler<'_> {
         if up_to {
             out.push(combined_mode(&[]));
         }
-        if out.len() > 32 {
-            return self.err("at most thirty-two sets of modes");
+        if out.len() > 64 {
+            return self.err("at most sixty-four sets of modes");
         }
         Ok(out)
     }
@@ -4942,6 +4970,7 @@ impl Compiler<'_> {
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
             StaticCond::SourceInGraveyard => StaticCondition::SourceInGraveyard,
+            StaticCond::HappilyEverAfter => StaticCondition::HappilyEverAfter,
             StaticCond::MostCommonColor(c) => StaticCondition::MostCommonColor(*c),
             StaticCond::SourceOnBattlefield => StaticCondition::ThisOnBattlefield,
             StaticCond::NotOwned => StaticCondition::SourceNotOwned,
@@ -5416,6 +5445,7 @@ impl Compiler<'_> {
             A::ItsManaValue => C::ItsManaValue,
             A::ItsCounters(k) | A::ItsCountersIt(k) => C::ItsCounters(*k),
             A::ItsBushido => C::ItsBushido,
+            A::MakerCounters(kind, _) => C::MakerCounters(*kind),
             A::ItsAllCounters => C::ItsCounters(antikythera_core::card::CounterKind::Any),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
@@ -6965,6 +6995,7 @@ impl Compiler<'_> {
                 look: *look,
             },
             ChoiceKind::CardNameOf(k) => CoreChoiceKind::CardNameOf(*k),
+            ChoiceKind::ColorWord => CoreChoiceKind::ColorWord,
             ChoiceKind::Parity => CoreChoiceKind::Parity,
             ChoiceKind::NotedLife => CoreChoiceKind::NotedLife,
             ChoiceKind::TwoColors => CoreChoiceKind::TwoColors,
@@ -8089,8 +8120,11 @@ impl Compiler<'_> {
                     span: *span,
                 });
             }
-            Effect::ExileOnLeave { what, .. } => {
-                out.push(CoreEffect::ExileOnLeave { what: r(*what) });
+            Effect::ExileOnLeave { what, granted } => {
+                out.push(CoreEffect::ExileOnLeave {
+                    what: r(*what),
+                    granted: *granted,
+                });
             }
             Effect::TurnFaceUp { what } => out.push(CoreEffect::TurnFaceUp { what: r(*what) }),
             Effect::ColorOfChoiceHexproof { to } => {
@@ -9236,11 +9270,16 @@ impl Compiler<'_> {
             }
             Effect::Flip { what } => out.push(CoreEffect::Flip { what: r(*what) }),
             Effect::Meld {
-                partner, into, pay, ..
+                partner,
+                into,
+                pay,
+                attacking,
+                ..
             } => {
                 let meld = CoreEffect::Meld {
                     partner: partner.as_str().into(),
                     into: into.as_str().into(),
+                    attacking: *attacking,
                 };
                 // "you may pay {3}{B}{G}. If you do, exile them, then meld
                 // them into ...": the payment, then the meld.
@@ -9700,6 +9739,17 @@ impl Compiler<'_> {
                     });
                 }
             }
+            Effect::ChangeText {
+                to,
+                colors,
+                lands,
+                until_eot,
+            } => out.push(CoreEffect::ChangeText {
+                to: r(*to),
+                colors: *colors,
+                lands: *lands,
+                until_eot: *until_eot,
+            }),
             Effect::BecomeColor {
                 to,
                 colors,
@@ -11292,10 +11342,30 @@ impl Compiler<'_> {
             }
             Effect::CreatedAttack => out.push(CoreEffect::CreatedAttack),
             Effect::ReduceMaxHandSize(n) => out.push(CoreEffect::ReduceMaxHandSize { by: *n }),
-            Effect::CreatedPt { power, toughness } => out.push(CoreEffect::CreatedPt {
-                power: *power,
-                toughness: *toughness,
-            }),
+            // CR 111.3: the token is created with that size, so it is fixed
+            // before the `create` this follows.
+            Effect::CreatedPt { power, toughness } => {
+                // "If that creature dies this way, create ..." (Kalitas,
+                // Bloodchief of Ghet) holds the `create`.
+                let list = match out.last_mut() {
+                    Some(CoreEffect::IfThisWay { then, .. }) => then,
+                    _ => &mut *out,
+                };
+                let Some(at) = list
+                    .iter()
+                    .rposition(|e| !matches!(e, CoreEffect::CreatedAttack))
+                    .filter(|i| matches!(list[*i], CoreEffect::CreateToken { .. }))
+                else {
+                    return self.err("`created pt` follows a `create`");
+                };
+                list.insert(
+                    at,
+                    CoreEffect::TokenPt {
+                        power: *power,
+                        toughness: *toughness,
+                    },
+                );
+            }
             Effect::EmpowerJace { count } => {
                 let Some(token) = self.pool.lookup(JACE_TOKEN) else {
                     return self.err(format!("unknown token \"{JACE_TOKEN}\""));
@@ -13155,6 +13225,16 @@ impl Compiler<'_> {
                 what: self.trigger_obj(obj),
                 kind: *kind,
             })),
+            // "one or more counters on this creature": once however many
+            // kinds are put on it at once (CR 603.2c).
+            Trigger::YouPutCounters {
+                obj: obj @ TriggerObj::This,
+                kind: None,
+                ..
+            } => TriggerSpec::Batch(Box::new(TriggerSpec::YouPutCounters {
+                what: self.trigger_obj(obj),
+                kind: None,
+            })),
             Trigger::YouPutCounters { obj, kind, .. } => TriggerSpec::YouPutCounters {
                 what: self.trigger_obj(obj),
                 kind: *kind,
@@ -13191,6 +13271,28 @@ impl Compiler<'_> {
                 filter: self.filter(filter),
                 combat: *combat,
             },
+            Trigger::CastOrActivateX => {
+                let mut filter = antikythera_core::card::ObjFilter {
+                    types: antikythera_core::card::TypeSet::default(),
+                    any_types: antikythera_core::card::TypeSet::of([
+                        antikythera_core::card::CardType::Instant,
+                        antikythera_core::card::CardType::Sorcery,
+                    ]),
+                    ..antikythera_core::card::ObjFilter::default()
+                };
+                filter.status.x_in_cost = true;
+                TriggerSpec::Either(Box::new((
+                    TriggerSpec::CastsFiltered {
+                        whose: Who::You,
+                        filter,
+                        from: antikythera_core::card::SpellFrom::Anywhere,
+                    },
+                    TriggerSpec::Activates {
+                        whose: Who::You,
+                        kind: antikythera_core::card::ActivationKind::XCost,
+                    },
+                )))
+            }
             Trigger::CastsFiltered {
                 whose,
                 filter,
@@ -13311,6 +13413,31 @@ impl Compiler<'_> {
                 } else {
                     land
                 }
+            }
+            Trigger::PlaysNamesake => {
+                let namesake = |token| ObjFilter {
+                    same: Some(antikythera_core::card::Same {
+                        of: antikythera_core::card::SameOf::Exiled(true),
+                        what: antikythera_core::card::SameWhat::Name,
+                    }),
+                    status: antikythera_core::card::StatusQuals {
+                        token,
+                        ..Default::default()
+                    },
+                    ..ObjFilter::default()
+                };
+                TriggerSpec::Either(Box::new((
+                    TriggerSpec::PlaysLandFiltered {
+                        whose: Who::You,
+                        filter: namesake(None),
+                    },
+                    // A copy of a card is no card (as for `play_card`).
+                    TriggerSpec::CastsFiltered {
+                        whose: Who::You,
+                        filter: namesake(Some(false)),
+                        from: antikythera_core::card::SpellFrom::Anywhere,
+                    },
+                )))
             }
             Trigger::CastsNotOwned { whose } => TriggerSpec::CastsNotOwned { whose: *whose },
             Trigger::PlaysLandFiltered { whose, filter } => TriggerSpec::PlaysLandFiltered {
@@ -17169,6 +17296,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     this_turn: more.this_turn,
                     counter: more.counter,
                     not_owned: more.not_owned,
+                    by_you: more.by_you,
                 },
             },
             Ability::TopRevealed {
