@@ -1408,6 +1408,8 @@ impl GameState {
         // {U}{B}, or {B}{B}", the filter lands) is matched to mana of
         // either color; the other kinds of symbol aren't planned.
         let plain_or_hybrid = req.two_hybrid == [0; 5]
+            && req.two_hybrid_life == [0; 5]
+            && req.any_phyrexian == 0
             && req.phyrexian == [0; 5]
             && req.hybrid_phyrexian == [0; 10]
             && req.snow == 0;
