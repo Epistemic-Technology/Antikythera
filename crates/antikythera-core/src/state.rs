@@ -3602,6 +3602,11 @@ pub struct GameState {
     /// effect say how (`Effect::CumulativeUpkeepDo`): counters put so
     /// aren't put by an effect (Doubling Season's ruling).
     pub paying_cost: bool,
+    /// Counters are being put by wither or infect damage, a result of the
+    /// damage (CR 120.3d) and not of an effect ("if an effect would put
+    /// one or more counters", Doubling Season; Selesnya Loft Gardens'
+    /// ruling), though `effect_controller` says whose they are.
+    pub damage_counters: bool,
     /// While a source with lifelink causes its controller to gain life
     /// (CR 702.15b): that source, for "Whenever a white instant or sorcery
     /// spell causes you to gain life" (`TriggerSpec::GainsLifeFrom`).

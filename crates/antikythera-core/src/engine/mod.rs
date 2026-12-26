@@ -1098,6 +1098,7 @@ impl GameState {
             extra_turn_now: false,
             effect_controller: None,
             paying_cost: false,
+            damage_counters: false,
             life_source: None,
             lifelink_batch: None,
             wither_batch: Vec::new(),

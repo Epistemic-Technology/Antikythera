@@ -3925,6 +3925,8 @@ fn apply_counters(work: &mut Work<'_>, layer: Layer) {
                 dt = dt.saturating_add(t.saturating_mul(n));
             } else if *k == crate::card::CounterKind::Hone
                 && let Some(to) = o.attached_to
+                // CR 122.1j: not one on an Aura or a Fortification.
+                && work.chars[i].has_subtype(crate::card::Subtype::EQUIPMENT)
             {
                 hone.push((to, *n));
             }

@@ -2157,7 +2157,9 @@ impl GameState {
                     && match by {
                         crate::card::CountersBy::Any => true,
                         crate::card::CountersBy::Effect => {
-                            self.effect_controller.is_some() && !self.paying_cost
+                            self.effect_controller.is_some()
+                                && !self.paying_cost
+                                && !self.damage_counters
                         }
                         crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers => {
                             self.effect_controller
