@@ -320,7 +320,7 @@ impl GameState {
         {
             return None;
         }
-        let chars = self.base_characteristics(o);
+        let chars = self.zone_characteristics(spell, o);
         let mut cap: Option<u32> = None;
         for (src, who, a, g) in self.card_grants_in_force() {
             let crate::card::GrantedWay::Cast(r) = &g.grant else {
@@ -460,7 +460,9 @@ impl GameState {
         });
         let chars = o.map(|o| match face {
             Some(f) => self.printed(f),
-            None => self.base_characteristics(o),
+            // "power or toughness 1 or less" (Leonardo, Sewer Samurai) of a
+            // card whose power an ability defines (CR 604.3).
+            None => self.zone_characteristics(card, o),
         });
         // "with mana value 2 or less" (Lurrus of the Dream-Den): the
         // card's mana value, X as 0 (CR 202.3e; `grave_cast_x_cap` bounds
@@ -1426,7 +1428,7 @@ impl GameState {
         self.timing_ok(p, def, id, sorcery_timing)
             && self.basis_payable(b, sources, changers)
             && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
-                || self.way_targets_available(p, def, id))
+                || self.way_targets_available(b))
     }
 
     /// The options to activate `ab` (ability `a`) of the card `id` in
@@ -1744,12 +1746,7 @@ impl GameState {
         if !other || !self.alt_payable(p, id, def, AltCast::Granted, sources, changers) {
             return false;
         }
-        match def.modes() {
-            Some(modes) => modes
-                .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(id))),
-            None => self.spell_targets_available(p, def, id),
-        }
+        self.way_targets_available(&self.offer_basis(p, id, def, AltCast::Granted))
     }
 
     /// `granted_alt_castable` for the other faces of the card `id` that are

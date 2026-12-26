@@ -1127,11 +1127,13 @@ impl GameState {
         } else {
             0
         };
-        let copy_except = except.and_then(|e| self.pool.get(e).copy_except.as_ref());
-        let loyalty = if let Some(l) = copy_except.and_then(|x| x.loyalty) {
+        let set = self
+            .excepts(except)
+            .find_map(|e| self.pool.get(e).copy_except.as_ref()?.loyalty);
+        let loyalty = if let Some(l) = set {
             // "except ... its starting loyalty is 1" (Jace, Mirror Mage).
             Some(l)
-        } else if copy_except.is_some_and(|x| x.loyalty_x) && old.zone == Zone::Stack {
+        } else if old.zone == Zone::Stack && self.any_except(except, |x| x.loyalty_x) {
             // "The copy ... has starting loyalty X." (Ob Nixilis, the
             // Adversary): the spell's X.
             Some(x_spent)
@@ -2583,10 +2585,11 @@ impl GameState {
         except: Option<CardRef>,
         tapped: bool,
     ) -> ObjId {
-        let (def, x, sized) = {
+        let (def, was, sized) = {
             let o = &self.objects[of];
-            (o.def, except.or(o.except), o.sized)
+            (o.def, o.except, o.sized)
         };
+        let x = self.except_over(except, was);
         let new = self.create_token_copy_of(def, x, sized, controller, tapped);
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values.
@@ -2889,10 +2892,11 @@ impl GameState {
     /// (CR 707.9b). Counters, damage, and attachments stay; the board
     /// counts follow the new definition.
     pub(super) fn become_copy(&mut self, id: ObjId, of: ObjId, except: Option<CardRef>) {
-        let (def, x, sized) = {
+        let (def, was, sized) = {
             let o = &self.objects[of];
-            (o.def, except.or(o.except), o.sized)
+            (o.def, o.except, o.sized)
         };
+        let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(self.objects[id].def));
         self.set_copy_def(id, def, x, sized);
         if !self.merged.is_empty() {

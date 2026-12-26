@@ -1,0 +1,50 @@
+# CR 601.2a, 601.2e: the spell is on the stack when it is checked whether it may
+# be cast, so a card cast from the graveyard doesn't count itself there.
+
+# Ruling: "there need to be seven other cards in your graveyard to cast it."
+scenario "Proft, Sinister Mastermind: six other cards are too few" {
+  battlefield A: "Muldrotha, the Gravetide", 3 "Swamp"
+  graveyard A: "Proft, Sinister Mastermind", 6 "Island"
+  illegal turn 1 A: cast "Proft, Sinister Mastermind" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Proft, Sinister Mastermind"
+}
+
+scenario "Proft, Sinister Mastermind: seven other cards are enough" {
+  battlefield A: "Muldrotha, the Gravetide", 3 "Swamp"
+  graveyard A: "Proft, Sinister Mastermind", 7 "Island"
+  turn 1 A: cast "Proft, Sinister Mastermind" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Proft, Sinister Mastermind"
+}
+
+scenario "Proft, Sinister Mastermind: from hand, seven cards are enough" {
+  battlefield A: 3 "Swamp"
+  hand A: "Proft, Sinister Mastermind"
+  graveyard A: 7 "Island"
+  turn 1 A: cast "Proft, Sinister Mastermind"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Proft, Sinister Mastermind"
+}
+
+# Ruling: "you need two other instant and/or sorcery cards in your graveyard to
+# cast it as though it had flash."
+scenario "Swift Reckoning: with one other sorcery card, no flash from the graveyard" {
+  battlefield A: "Lier, Disciple of the Drowned", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Swift Reckoning", "Divination"
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 declare_attackers A: cast "Swift Reckoning" from graveyard targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Swift Reckoning: with two other sorcery cards, flash from the graveyard" {
+  battlefield A: "Lier, Disciple of the Drowned", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Swift Reckoning", 2 "Divination"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Swift Reckoning" from graveyard targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
