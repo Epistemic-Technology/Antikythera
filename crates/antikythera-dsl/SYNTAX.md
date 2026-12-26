@@ -7363,7 +7363,9 @@ creature you own returned this way` "for each creature returned to your
 hand this way"; as the count of tokens a delayed ability creates, `delayed
 this: at beginning of next upkeep, create count each creature you own
 returned this way "..."`, it is fixed as the delayed trigger is created,
-CR 608.2h, The Eagles Are Coming!), `count equal
+CR 608.2h, The Eagles Are Coming!; a form that prints only "returned
+this way" also counts a permanent a replacement effect sent elsewhere, an
+unearthed one, Flood of Tears; "returned to a hand" doesn't), `count equal
 life lost this way` ("life equal to the
 life lost this way"), `count that many discarded this way` ("draw that
 many cards"; `discard up to 2 cards chosen then draw count that many

@@ -416,14 +416,25 @@ impl GameState {
             self.remove_from_game(id);
             return id;
         }
-        self.propose(Proposed::ZoneChange {
-            obj: id,
-            to,
-            to_top,
-            controller,
-            enter: Enter::default(),
-        })
-        .unwrap_or(id)
+        let returned = to == Zone::Hand && o.zone == Zone::Battlefield;
+        let new = self
+            .propose(Proposed::ZoneChange {
+                obj: id,
+                to,
+                to_top,
+                controller,
+                enter: Enter::default(),
+            })
+            .unwrap_or(id);
+        // "If you return four or more nontoken permanents you control this
+        // way": wherever a replacement effect sent it.
+        if returned
+            && let Some(log) = &mut self.this_way
+            && let Some(m) = log.moved.iter_mut().rev().find(|m| m.old == id)
+        {
+            m.returned = true;
+        }
+        new
     }
 
     /// Put a permanent onto the battlefield under `controller`'s control
@@ -1676,6 +1687,7 @@ impl GameState {
                 destroyed: false,
                 milled: false,
                 drawn: false,
+                returned: false,
                 modified: false,
             });
         }

@@ -1596,6 +1596,9 @@ pub struct Moved {
     pub milled: bool,
     /// It was drawn (CR 121.1), not found, returned or put into the hand.
     pub drawn: bool,
+    /// An instruction returned it from the battlefield to a hand, wherever
+    /// a replacement effect sent it.
+    pub returned: bool,
     /// It was modified (CR 700.9) as it was sacrificed: "If the modified
     /// creature was sacrificed" (Lethal Throwdown). Its Equipment and
     /// Auras come off before the spell resolves, so it is noted then.
@@ -1881,13 +1884,15 @@ impl Moved {
         match verb {
             // A permanent sacrificed or destroyed that a replacement
             // effect sent to exile (Rest in Peace) was sacrificed or
-            // destroyed, not exiled this way (Living End).
+            // destroyed, not exiled this way (Living End); one returned to
+            // a hand (unearth) likewise.
             ThisWay::Exiled => {
                 self.to == Zone::Exile
                     && self.from != Zone::Exile
                     && !self.sacrificed
                     && !self.destroyed
                     && !self.milled
+                    && !self.returned
             }
             ThisWay::Sacrificed => self.sacrificed,
             ThisWay::Destroyed => self.destroyed,
@@ -1899,6 +1904,7 @@ impl Moved {
                     && (self.to == Zone::Graveyard || self.milled && self.to == Zone::Exile)
             }
             ThisWay::PutInHand => self.to == Zone::Hand && self.from != Zone::Hand,
+            ThisWay::Returned => self.returned || self.is(ThisWay::PutInHand),
             ThisWay::Tapped => self.from == Zone::Battlefield && self.to == Zone::Battlefield,
             ThisWay::Shuffled => self.to == Zone::Library && self.from != Zone::Library,
             // Not a zone change: a card revealed from a hand to pay a

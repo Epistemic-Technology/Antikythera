@@ -575,6 +575,20 @@ fn add_stages(
     Ok(())
 }
 
+/// The core `ThisWay` of `returned this way`: "returned this way" counts a
+/// permanent whose return a replacement effect turned into another move;
+/// "returned to your hand this way" doesn't.
+fn returned_this_way(
+    verb: antikythera_core::card::ThisWay,
+    to_hand: bool,
+) -> antikythera_core::card::ThisWay {
+    use antikythera_core::card::ThisWay;
+    match verb {
+        ThisWay::PutInHand if !to_hand => ThisWay::Returned,
+        v => v,
+    }
+}
+
 /// A Class's levels (CR 716) or a Case's unsolved and solved states (CR
 /// 719), each the card with the abilities it has then; empty for any
 /// other card. A Class at level N has the abilities before its level N+1
@@ -5206,7 +5220,7 @@ impl Compiler<'_> {
             A::HostHand => C::HostHand,
             A::TheyLostThisTurn => C::Their(antikythera_core::card::PlayerCount::LifeLostThisTurn),
             A::OpponentsControlledThisWay { verb, filter } => C::OpponentsControlledThisWay {
-                verb: *verb,
+                verb: returned_this_way(*verb, false),
                 filter: self.filter(filter),
             },
             A::PlayersDidntDiscard { n, filter, .. } => C::PlayersDidntDiscard {
@@ -5277,8 +5291,18 @@ impl Compiler<'_> {
                 controller: *controller,
                 filter: filter.as_ref().map(|f| self.filter(f)),
             },
+            // `permanent returned this way` and `... you own returned this
+            // way` print "returned to its owner's hand this way" and
+            // "returned to your hand this way", and `returned this way`
+            // "put into your hand this way" (`render`).
             A::ThisWay { verb, filter } => {
-                C::ThisWay(*verb, filter.as_ref().map(|f| self.filter(f)))
+                let to_hand = filter
+                    .as_ref()
+                    .is_none_or(|f| f.status.you_own || *f == crate::ast::Filter::default());
+                C::ThisWay(
+                    returned_this_way(*verb, to_hand),
+                    filter.as_ref().map(|f| self.filter(f)),
+                )
             }
             A::CardsExiledThisWay(f) => C::ThisWay(
                 antikythera_core::card::ThisWay::Exiled,
@@ -6863,20 +6887,23 @@ impl Compiler<'_> {
         &mut self,
         c: &crate::ast::ThisWayCond,
     ) -> antikythera_core::card::ThisWayCond {
+        let by_you = matches!(
+            c.wording,
+            crate::ast::ThisWayWording::You
+                | crate::ast::ThisWayWording::YouNow
+                | crate::ast::ThisWayWording::Returned
+                | crate::ast::ThisWayWording::ReturnedNow
+                | crate::ast::ThisWayWording::Drew
+                | crate::ast::ThisWayWording::DrewAtLeast(_)
+                | crate::ast::ThisWayWording::YouAtLeast { .. }
+        );
         antikythera_core::card::ThisWayCond {
-            verb: c.verb,
+            // "you put a card into your hand", "you return it to your
+            // hand", "you draw cards": these wordings name the hand.
+            verb: returned_this_way(c.verb, by_you),
             filter: c.filter.as_ref().map(|f| Box::new(self.filter(f))),
             negated: c.negated,
-            by_you: matches!(
-                c.wording,
-                crate::ast::ThisWayWording::You
-                    | crate::ast::ThisWayWording::YouNow
-                    | crate::ast::ThisWayWording::Returned
-                    | crate::ast::ThisWayWording::ReturnedNow
-                    | crate::ast::ThisWayWording::Drew
-                    | crate::ast::ThisWayWording::DrewAtLeast(_)
-                    | crate::ast::ThisWayWording::YouAtLeast { .. }
-            ),
+            by_you,
             at_least: match c.wording {
                 crate::ast::ThisWayWording::YouAtLeast { n, .. }
                 | crate::ast::ThisWayWording::DrewAtLeast(n) => n,
