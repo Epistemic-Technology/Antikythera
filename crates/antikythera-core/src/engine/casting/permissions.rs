@@ -441,6 +441,9 @@ impl GameState {
         // are cast and no abilities other than mana abilities activated;
         // special actions remain (CR 702.61b), and passing.
         if pro.split_second
+            && !matches!(c, Choice::Activate { ability, .. }
+                if matches!(self.pool.ability(*ability),
+                    AbilityDef::Activated(a) if a.is_mana_ability()))
             && !matches!(
                 c,
                 Choice::TurnFaceUp(_)
