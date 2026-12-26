@@ -6720,6 +6720,46 @@ impl GameState {
         })
     }
 
+    /// Whether the exile an object brings by itself (`own_exile`) and
+    /// another replacement of its move to a graveyard could meet, their
+    /// controller choosing (CR 616.1): some effect in play replaces such
+    /// moves with anything but a plain exile, and an object has its own, or
+    /// something may resolve that gives it one.
+    fn own_exile_may_meet(&self, action: Option<&crate::decision::Choice>) -> bool {
+        use crate::card::{AbilityDef, Replacement, ReplacementAbility};
+        // `replaces_kind`'s bit for a move to a graveyard.
+        let other = |r: &ReplacementAbility| {
+            replaces_kind(&r.replaces) & (1 << 4) != 0
+                && !(r.replacement == Replacement::Instead(Zone::Exile) && r.then.is_empty())
+        };
+        let granted = self.grant_sources > 0;
+        let met = self.replacements.iter().any(|e| other(&e.ability))
+            || (self.replacement_sources > 0
+                && self.battlefield.iter().any(|id| {
+                    (granted || self.flags_of(&self.objects[*id]).has_replacements())
+                        && self.characteristics(*id).is_some_and(|c| {
+                            c.abilities.iter().any(|a| {
+                                matches!(self.pool.ability(*a),
+                                    AbilityDef::Replacement(r) if other(r))
+                            })
+                        })
+                }));
+        met && ((!self.stack.is_empty() && !self.stack_stays(action))
+            || self.objects.values().any(|o| self.own_exile(o)))
+    }
+
+    /// Whether `o` is exiled instead if it would be put into a graveyard,
+    /// by its own card ("If this would be put into a graveyard from
+    /// anywhere, exile it instead.", a disturbed card's back face, CR
+    /// 702.146), by a finality counter (CR 122.1h), or because it was
+    /// unearthed or returned so (CR 702.84a). Not whether it has lost the
+    /// card's ability (`graveyard_exile_lost`).
+    pub(crate) fn own_exile(&self, o: &GameObject) -> bool {
+        self.pool.get(o.def).graveyard_exile
+            || (o.zone == Zone::Battlefield
+                && (o.counters(CounterKind::Finality) > 0 || o.exile_on_leave()))
+    }
+
     /// With two or more legendary permanents on the battlefield, whether
     /// an action with nothing new entering could meet the legend rule (CR
     /// 704.5j): two of them already share a name (a change of control, or
@@ -6926,6 +6966,7 @@ impl GameState {
                             crate::card::AbilityDef::Activated(ab) if ab.cost.picks_many())
                     }))
             || (self.own_graveyard_replacers > 0 && replacers >= 1)
+            || (replacers >= 1 && self.own_exile_may_meet(action))
             // "If you would draw a card, instead look at the top three
             // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
             // "you may prevent X of that damage" (Battletide Alchemist):

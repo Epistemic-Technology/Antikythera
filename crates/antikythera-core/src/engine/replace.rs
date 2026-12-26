@@ -404,6 +404,8 @@ enum Key {
     Compleated,
     /// The discarded card's own (`Enter::discard_enters`).
     DiscardEnters,
+    /// The exile the object brings itself (`GameState::own_exile`).
+    OwnExile,
     /// One of the resolving spell's own (`Enter::own_ways`).
     Own(OwnWay),
 }
@@ -638,7 +640,12 @@ impl GameState {
             // a permanent's own "enters tapped" and "enters with counters"
             // give the same result in either order ("This land enters
             // tapped with two depletion counters on it").
-            let i = if candidates.len() == 1 || Self::commute(&candidates) {
+            let i = if candidates.len() == 1
+                || self.commute(&candidates)
+                // No question was foreseen (`own_exile_may_meet`): its own
+                // exile stands.
+                || (candidates[0].key == Key::OwnExile && !self.mid.armed)
+            {
                 0
             } else {
                 let player = ev.affected_player(self);
@@ -1760,6 +1767,41 @@ impl GameState {
                     ability: ReplacementAbility {
                         replaces: Replaces::Enters,
                         replacement: Replacement::MinusOne,
+                        then: Vec::new(),
+                        condition: None,
+                        joined: false,
+                        may: false,
+                    },
+                },
+            );
+        }
+        // CR 616.1: the exile it brings itself, the first option; alone, it
+        // happens in the zone change (`move_object_now`).
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            enter,
+            ..
+        } = ev
+            && !out.is_empty()
+            && !enter.component
+            && !applied.contains(&Key::OwnExile)
+            && let Some(o) = self.objects.get(*obj)
+            && self.own_exile(o)
+            && (o.zone == Zone::Battlefield
+                && (o.counters(CounterKind::Finality) > 0 || o.exile_on_leave())
+                || !self.graveyard_exile_lost(*obj))
+        {
+            out.insert(
+                0,
+                Candidate {
+                    key: Key::OwnExile,
+                    def: o.def,
+                    source: *obj,
+                    controller: o.controller,
+                    ability: ReplacementAbility {
+                        replaces: Replaces::ThisToGraveyard,
+                        replacement: Replacement::Instead(Zone::Exile),
                         then: Vec::new(),
                         condition: None,
                         joined: false,
@@ -3191,6 +3233,7 @@ impl GameState {
                         | Key::Shield(_)
                         | Key::Compleated
                         | Key::DiscardEnters
+                        | Key::OwnExile
                         | Key::Own(_),
                     ) => None,
                 };
@@ -5094,7 +5137,19 @@ impl GameState {
     /// and "enters with counters" effects, whose order changes nothing;
     /// nor does compleated's among them (it takes from the counters the
     /// planeswalker's own rules give).
-    fn commute(candidates: &[Candidate]) -> bool {
+    /// An object's own exile and others that only exile it (Rest in Peace)
+    /// do the same too, but for one that keeps track of the card.
+    fn commute(&self, candidates: &[Candidate]) -> bool {
+        if candidates[0].key == Key::OwnExile
+            && candidates[1..].iter().all(|c| {
+                c.ability.replacement == Replacement::Instead(Zone::Exile)
+                    && c.ability.then.is_empty()
+                    && !c.ability.may
+                    && !self.pool.get(c.def).links_exile
+            })
+        {
+            return true;
+        }
         // Two doublings of a loss of life (two Bloodletters of Aclazotz):
         // nothing to ask, also while a cost is being paid.
         if candidates.iter().all(|c| {

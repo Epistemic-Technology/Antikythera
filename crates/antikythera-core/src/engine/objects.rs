@@ -952,7 +952,7 @@ impl GameState {
     /// as it was before any left.
     #[cold]
     #[inline(never)]
-    fn graveyard_exile_lost(&self, id: ObjId) -> bool {
+    pub(super) fn graveyard_exile_lost(&self, id: ObjId) -> bool {
         match self.lookback.iter().flatten().find(|l| l.id == id) {
             Some(l) => l.graveyard_exile_lost,
             None => self.printed_abilities_lost(id),
