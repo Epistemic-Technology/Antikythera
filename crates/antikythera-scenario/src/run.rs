@@ -273,6 +273,8 @@ struct Runner {
     pending_mode: Option<usize>,
     /// The scripted X, sacrifice, and discard of the spell being cast.
     pending_x: Option<u32>,
+    /// The place the last `loop N at K` line of an opponent names.
+    loop_place: usize,
     /// `x N multikicked M`: the multikicker count, asked apart from X.
     pending_kicks: Option<u32>,
     pending_sacrifice: Option<String>,
@@ -508,6 +510,7 @@ impl Runner {
             legal_after_illegal: None,
             pending_mode: None,
             pending_x: None,
+            loop_place: 1,
             pending_kicks: None,
             pending_division: Vec::new(),
             targets_done: None,
@@ -1843,6 +1846,12 @@ impl Runner {
 
     #[allow(clippy::too_many_lines)] // one arm per decision kind
     fn decide(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        if let DecisionKind::LoopCount
+        | DecisionKind::LoopResponse { .. }
+        | DecisionKind::LoopPlace { .. } = d.kind
+        {
+            return self.choose_loop(d, pos);
+        }
         if let Some((line, way)) = self.pending_way.take() {
             return match d.labels.iter().position(|l| l.ends_with(way)) {
                 Some(i) => Ok(idx_u32(i)),
@@ -1991,6 +2000,9 @@ impl Runner {
             | DecisionKind::Replicate { .. }
             | DecisionKind::Multikicker { .. } => self.choose_x(d),
             DecisionKind::Divide { .. } => self.choose_division(d),
+            DecisionKind::LoopCount
+            | DecisionKind::LoopResponse { .. }
+            | DecisionKind::LoopPlace { .. } => self.choose_loop(d, pos),
             DecisionKind::PhyrexianLife { .. } => self.choose_life(d),
             DecisionKind::ChooseSacrifice { .. } => self.choose_cost(d, "sacrifice"),
             DecisionKind::ChooseDiscardCost { .. } => self.choose_cost(d, "discard"),
@@ -2055,6 +2067,36 @@ impl Runner {
                 Ok(index_of(d, &want).unwrap_or(0))
             }
         }
+    }
+
+    /// A question about a loop (CR 732): as the player's next `loop` line
+    /// says; unscripted, the loop isn't repeated, and an opponent accepts.
+    fn choose_loop(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        if let DecisionKind::LoopPlace { .. } = d.kind {
+            let at = std::mem::replace(&mut self.loop_place, 1);
+            return index_of(d, &Choice::Mode(at - 1))
+                .ok_or_else(|| self.unexpected(d, &format!("no place {at} to stop the loop at")));
+        }
+        let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Loop { .. }));
+        let Some(&i) = idxs.first() else {
+            return Ok(0);
+        };
+        let line = self.actions[i].line;
+        if self.actions[i].illegal {
+            return fail(line, "the loop can be repeated here");
+        }
+        self.fired[i] = true;
+        let Action::Loop { times, at } = self.actions[i].action else {
+            unreachable!()
+        };
+        self.loop_place = at;
+        index_of(d, &Choice::X(times)).ok_or_else(|| Failure {
+            line,
+            message: format!(
+                "{times} is not a number offered for the loop (there are {})",
+                d.options.len() - 1
+            ),
+        })
     }
 
     /// Whether to kick the spell being cast: yes if scripted `kicked`
@@ -2345,6 +2387,7 @@ impl Runner {
                     | Action::Cast { .. }
                     | Action::Activate { .. }
                     | Action::Check(_) => true,
+                    Action::Loop { .. } => !b.illegal,
                     Action::Wait | Action::WaitOne => !self.state().stack.is_empty(),
                     _ => false,
                 }
@@ -3307,6 +3350,14 @@ impl Runner {
             _ => false,
         });
         for i in candidates {
+            // What is written after a `loop` line waits for the loop.
+            if self
+                .matching(d.player, pos, false, |a| matches!(a, Action::Loop { .. }))
+                .iter()
+                .any(|l| *l < i && !self.actions[*l].illegal)
+            {
+                break;
+            }
             // One the lines above this one were holding back comes first.
             if !self.held.is_empty()
                 && let Some(k) = self.special_action(d, pos)?

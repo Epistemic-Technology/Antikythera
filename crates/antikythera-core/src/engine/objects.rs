@@ -1139,6 +1139,22 @@ impl GameState {
             SmallVec::new()
         };
         let stacked = old.zone == Zone::Stack;
+        let host_left = old.zone == Zone::Battlefield
+            && old.attached_to.is_some_and(|h| {
+                self.objects
+                    .get(h)
+                    .is_none_or(|o| o.zone != Zone::Battlefield)
+                    // Not one leaving at the same time.
+                    && !self
+                        .lookback
+                        .as_ref()
+                        .is_some_and(|lb| lb.iter().any(|l| l.id == h))
+            });
+        let mutations = if old.marks & crate::state::OBJ_MERGED == 0 {
+            0
+        } else {
+            u8::try_from(self.times_mutated(id)).unwrap_or(u8::MAX)
+        };
         self.lki.insert(
             id,
             LastKnown {
@@ -1148,6 +1164,8 @@ impl GameState {
                 attacking,
                 blocking,
                 attached,
+                host_left,
+                mutations,
                 x: if old.zone == Zone::Stack {
                     self.x_of(id)
                 } else {
@@ -5366,6 +5384,7 @@ impl GameState {
                 (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
             });
             let object = self.objects[id].clone();
+            let mutations = u8::try_from(self.times_mutated(id)).unwrap_or(u8::MAX);
             self.lki.insert(
                 id,
                 LastKnown {
@@ -5375,6 +5394,8 @@ impl GameState {
                     attacking,
                     blocking,
                     attached: attached.clone(),
+                    host_left: false,
+                    mutations,
                     x: 0,
                     spliced: None,
                     division: None,

@@ -14,6 +14,7 @@ use antikythera_core::card::{AbilityDef, AbilityId};
 use antikythera_core::decision::{Choice, ChoiceId, Decision};
 use antikythera_core::ids::ObjId;
 use antikythera_core::state::GameState;
+use antikythera_match::{MatchChoice, MatchDecision, MatchDecisionKind, MatchView};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -28,6 +29,13 @@ pub trait Agent {
         decision: &Decision,
     ) -> ChoiceId {
         self.choose(engine.state(), decision)
+    }
+
+    /// Answer a question between the games of a match. As written it keeps
+    /// the deck as it is and plays first: option 0 is `Done` or
+    /// `PlayFirst` whenever the deck has not been touched.
+    fn choose_between(&mut self, _view: &MatchView, _decision: &MatchDecision) -> ChoiceId {
+        0
     }
 }
 
@@ -45,6 +53,10 @@ impl<T: Agent + ?Sized> Agent for Box<T> {
     ) -> ChoiceId {
         (**self).choose_in(engine, decision)
     }
+
+    fn choose_between(&mut self, view: &MatchView, decision: &MatchDecision) -> ChoiceId {
+        (**self).choose_between(view, decision)
+    }
 }
 
 /// Keeps an agent from activating a free ability ("{0}: ...", a cost with
@@ -57,6 +69,8 @@ impl<T: Agent + ?Sized> Agent for Box<T> {
 pub struct ActivationGuard {
     turn: u32,
     counts: HashMap<(ObjId, AbilityId), u32>,
+    /// A loop was repeated this turn.
+    looped: bool,
 }
 
 impl ActivationGuard {
@@ -66,12 +80,33 @@ impl ActivationGuard {
     /// maker), so every ability has a ceiling.
     pub const PAID_LIMIT: u32 = 50;
 
-    /// Whether the agent may still pick this option.
-    pub fn allows(&mut self, state: &GameState, choice: &Choice) -> bool {
+    fn begin(&mut self, state: &GameState) {
         if state.turn_number != self.turn {
             self.turn = state.turn_number;
             self.counts.clear();
+            self.looped = false;
         }
+    }
+
+    /// The answer to `DecisionKind::LoopCount`: enough repetitions to get
+    /// past an opponent's life and creatures, the first time in a turn;
+    /// none after that.
+    pub fn repetitions(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
+        self.begin(state);
+        if std::mem::replace(&mut self.looped, true) {
+            return 0;
+        }
+        let them = state.opponent(d.player);
+        let life = u32::try_from(state.player(them).life).unwrap_or(0);
+        let creatures = u32::try_from(state.creatures_of(them).count()).unwrap_or(0);
+        let most = u32::try_from(d.options.len() - 1).unwrap_or(0);
+        // Option `n` is `n` times.
+        (life.saturating_add(creatures) + 20).min(most)
+    }
+
+    /// Whether the agent may still pick this option.
+    pub fn allows(&mut self, state: &GameState, choice: &Choice) -> bool {
+        self.begin(state);
         match choice {
             Choice::Activate {
                 source, ability, ..
@@ -171,6 +206,38 @@ impl Agent for RandomAgent {
         };
         self.guard.note(&decision.options[i]);
         u32::try_from(i).unwrap_or(0)
+    }
+
+    /// Plays or draws at random. Sideboards by random swaps, one or two on
+    /// average, so that fuzzed matches use their sideboards.
+    fn choose_between(&mut self, _view: &MatchView, decision: &MatchDecision) -> ChoiceId {
+        let n = decision.options.len();
+        let MatchDecisionKind::Sideboard { sideboard, .. } = decision.kind else {
+            return u32::try_from(self.rng.random_range(0..n)).unwrap_or(0);
+        };
+        let done = decision.options[0] == MatchChoice::Done;
+        if done && (sideboard == 0 || self.rng.random_bool(0.4)) {
+            return 0;
+        }
+        // From a legal deck, take a card out; then bring cards in until it
+        // is legal again.
+        let wanted = |c: &MatchChoice| match c {
+            MatchChoice::In(_) => !done,
+            MatchChoice::Out(_) => done,
+            _ => false,
+        };
+        let count = decision.options.iter().filter(|c| wanted(c)).count();
+        if count == 0 {
+            return 0;
+        }
+        let k = self.rng.random_range(0..count);
+        decision
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| wanted(c))
+            .nth(k)
+            .map_or(0, |(i, _)| u32::try_from(i).unwrap_or(0))
     }
 }
 

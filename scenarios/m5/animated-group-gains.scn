@@ -1,0 +1,12 @@
+scenario "Sarkhan the Masterless: controlled since the turn began, he and the others attack in the air" {
+  # "each planeswalker you control becomes a 4/4 red Dragon creature and gains flying": one group, fixed as the effect begins (CR 611.2c).
+  battlefield A: "Sarkhan the Masterless", "Jace Beleren"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Sarkhan the Masterless" ability 1
+  turn 1 A: attack "Sarkhan the Masterless", "Jace Beleren"
+  illegal turn 1 B: block "Sarkhan the Masterless" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert has "Sarkhan the Masterless" flying
+  assert has "Jace Beleren" flying
+}

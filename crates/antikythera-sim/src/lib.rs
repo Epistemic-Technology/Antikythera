@@ -1,6 +1,7 @@
 //! Batch simulation and fuzzing (design §7.2 item 6, §8).
 
 pub mod decks;
+pub mod matches;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
@@ -74,14 +75,7 @@ fn play_out(
     }));
     let outcome = match result {
         Ok(o) => o,
-        Err(payload) => {
-            let message = payload
-                .downcast_ref::<String>()
-                .cloned()
-                .or_else(|| payload.downcast_ref::<&str>().map(|s| (*s).to_string()))
-                .unwrap_or_else(|| "non-string panic".to_string());
-            Outcome::Panicked(message)
-        }
+        Err(payload) => Outcome::Panicked(panic_message(&*payload)),
     };
     let summary = GameSummary {
         seed: config.seed,
@@ -92,6 +86,27 @@ fn play_out(
         elapsed: start.elapsed(),
     };
     (summary, engine)
+}
+
+/// What a caught panic said.
+fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    payload
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| payload.downcast_ref::<&str>().map(|s| (*s).to_string()))
+        .unwrap_or_else(|| "non-string panic".to_string())
+}
+
+/// The two named baseline agents as they play the game or match of `seed`.
+///
+/// # Panics
+/// If an agent name is unknown.
+fn agents_for(names: [&str; 2], seed: u64) -> [Box<dyn Agent>; 2] {
+    let one = |k: usize| -> Box<dyn Agent> {
+        antikythera_agents::by_name(names[k], seed.wrapping_mul(31).wrapping_add(k as u64 + 1))
+            .unwrap_or_else(|| panic!("unknown agent {}", names[k]))
+    };
+    [one(0), one(1)]
 }
 
 #[derive(Clone, Debug, Default)]
@@ -227,13 +242,9 @@ pub fn batch_with(
                 seed,
                 logging,
                 sideboards: sideboards.to_vec(),
+                starting_player: None,
             };
-            let mut agents: [Box<dyn Agent>; 2] = [
-                antikythera_agents::by_name(agent_names[0], seed.wrapping_mul(31).wrapping_add(1))
-                    .expect("checked above"),
-                antikythera_agents::by_name(agent_names[1], seed.wrapping_mul(31).wrapping_add(2))
-                    .expect("checked above"),
-            ];
+            let mut agents = agents_for(agent_names, seed);
             let (summary, engine) = play_out(pool, &config, &mut agents);
             if let Some(f) = on_game {
                 f(&summary, GameRecord::from_engine(&engine, pool, &config));
@@ -317,6 +328,7 @@ pub fn legality_batch(
                 seed,
                 logging: false,
                 sideboards: sideboards.to_vec(),
+                starting_player: None,
             };
             let checked = std::cell::Cell::new(0);
             let found = std::cell::RefCell::new(Vec::new());
@@ -376,6 +388,7 @@ pub fn clone_cost(
         seed,
         logging: false,
         sideboards: Vec::new(),
+        starting_player: None,
     };
     let mut engine = Engine::new(pool.clone(), &config);
     let mut agent = RandomAgent::new(seed);
@@ -508,6 +521,7 @@ mod tests {
                     seed,
                     logging: true,
                     sideboards: Vec::new(),
+                    starting_player: None,
                 };
                 let mut agents = [RandomAgent::new(seed), RandomAgent::new(seed + 1)];
                 let mut engine = Engine::new(pool.clone(), &config);
