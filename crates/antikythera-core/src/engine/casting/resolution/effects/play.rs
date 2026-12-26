@@ -1128,7 +1128,7 @@ impl GameState {
     /// is (an Adventure, Omen, split half, or modal back face), judged
     /// with that face's (CR 715.3a-b, 709.3a, 712.11c); a prototype counts
     /// as the first face. `None`: no way.
-    fn permitted_faces(
+    pub(super) fn permitted_faces(
         &self,
         f: &crate::card::ObjFilter,
         id: ObjId,
