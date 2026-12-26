@@ -3295,6 +3295,10 @@ impl<'a> Ctx<'a> {
                 self.source_mentioned = true;
                 "this card".to_string()
             }
+            Recipient::SourceCardInYourGraveyard => {
+                self.source_mentioned = true;
+                "this card from your graveyard".to_string()
+            }
             // "When enchanted creature is dealt damage, destroy it."
             Recipient::TriggeringObject if self.trigger_is_enchanted() => "it".to_string(),
             // "Whenever enchanted creature deals damage to a creature,
@@ -45911,16 +45915,6 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
                 &format!("If that permanent was a {pw} planeswalker, her controller"),
             );
         }
-    }
-    // "When this creature dies, you may gain 1 life for each creature card
-    // in your graveyard. If you do, exile this card from your graveyard."
-    // (Skyfisher Spider): `exile this card` paid for by an optional effect
-    // of a dies trigger names the graveyard it leaves.
-    if text.starts_with("When this creature dies, ")
-        && text.ends_with(". If you do, exile this card.")
-    {
-        text.truncate(text.len() - 1);
-        text.push_str(" from your graveyard.");
     }
     // "Put a +1/+1 counter and a lifelink counter on that creature and a
     // +1/+1 counter and a lifelink counter on Arwen." (Arwen, Mortal

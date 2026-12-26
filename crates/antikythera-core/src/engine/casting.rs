@@ -13737,6 +13737,16 @@ impl GameState {
                     out.push(Target::Object(ctx.source));
                 }
             }
+            Recipient::SourceInYourGraveyard => {
+                out.extend(
+                    self.source_now(ctx)
+                        .filter(|id| {
+                            let o = &self.objects[*id];
+                            o.zone == Zone::Graveyard && o.owner == ctx.controller
+                        })
+                        .map(Target::Object),
+                );
+            }
             // "counter all abilities" (Summary Dismissal).
             Recipient::StackAbilities => {
                 out.extend(

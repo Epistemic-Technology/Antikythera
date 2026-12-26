@@ -7219,6 +7219,10 @@ pub enum Recipient {
     /// `this card`: the source printed "this card" (its card in a
     /// graveyard: "When this creature dies, ... Exile this card.").
     SourceCard,
+    /// `this card from your graveyard`, after `exile`: the source's card
+    /// while it is in the ability's controller's graveyard (Skyfisher
+    /// Spider).
+    SourceCardInYourGraveyard,
     /// `it` in a spell or an activated ability: the source as "it" even at
     /// its first mention ("If this spell was kicked, it deals 2 damage").
     SourceIt,

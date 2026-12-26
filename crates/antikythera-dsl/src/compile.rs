@@ -6386,6 +6386,7 @@ impl Compiler<'_> {
             | Recipient::SourceCard
             | Recipient::SourceIt
             | Recipient::SourceAnd(_) => CoreRecipient::Source,
+            Recipient::SourceCardInYourGraveyard => CoreRecipient::SourceInYourGraveyard,
             Recipient::TriggeringCard => CoreRecipient::TriggeringCard,
             Recipient::TriggeringController { .. } | Recipient::TheTriggeringController => {
                 CoreRecipient::TriggeringController

@@ -25626,6 +25626,12 @@ impl P {
                         hand,
                     });
                 }
+                // `exile this card from your graveyard` (Skyfisher Spider).
+                if self.eat_words(&["this", "card", "from", "your", "graveyard"]) {
+                    return Ok(Effect::Exile {
+                        what: vec![Recipient::SourceCardInYourGraveyard],
+                    });
+                }
                 let what = self.recipients()?;
                 // "until this enchantment leaves the battlefield" (CR 610.3).
                 if self.eat_words(&["until", "this", "leaves"]) {

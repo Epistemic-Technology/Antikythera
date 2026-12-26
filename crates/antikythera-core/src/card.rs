@@ -7396,6 +7396,10 @@ pub enum Recipient {
     /// libraries" (Void Stalker) moves nothing of a source that has died
     /// since the ability was activated.
     SourcePermanent,
+    /// The source's card only while it is in its controller's graveyard
+    /// ("exile this card from your graveyard", Skyfisher Spider): not one
+    /// that died under another player's control (CR 109.5, 404.1).
+    SourceInYourGraveyard,
     /// "If an ability of an artifact, creature, or planeswalker is
     /// countered this way, that permanent ..." (Tishana's Tidebinder): the
     /// sources of the abilities this resolution countered
