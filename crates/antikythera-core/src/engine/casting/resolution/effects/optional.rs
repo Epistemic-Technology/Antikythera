@@ -519,7 +519,12 @@ impl GameState {
             let actor = if have_you { you } else { p };
             ctx.controller = actor;
             let possible = effects.iter().all(|e| match e {
-                Effect::Pay { mana, life, .. } => {
+                Effect::Pay {
+                    mana,
+                    life,
+                    life_count: None,
+                    ..
+                } => {
                     (*life == 0
                         || self.payable_life(actor) >= i32::try_from(*life).unwrap_or(i32::MAX))
                         && self.can_pay(actor, &mana.requirements(0))
