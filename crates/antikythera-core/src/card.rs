@@ -8741,6 +8741,12 @@ pub enum Effect {
         /// With `player`: the library alone is searched (Haunting Echoes).
         #[serde(default)]
         library: bool,
+        /// "If the exiled card is a God card, search its controller's
+        /// graveyard, hand, and library for ... cards with the same name as
+        /// that card" (Deicide): the name of the card the target became,
+        /// not of the permanent it was.
+        #[serde(default)]
+        card: bool,
     },
     /// "Choose a card name. Search target opponent's graveyard, hand, and
     /// library for up to four cards with that name and exile them. Then

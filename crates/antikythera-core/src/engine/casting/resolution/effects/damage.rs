@@ -222,6 +222,10 @@ impl GameState {
             let left = match source {
                 Recipient::Source => Some(ctx.source),
                 Recipient::TriggeringObject => ctx.trigger_obj,
+                // "If the enchanted creature leaves the battlefield before
+                // [the] ability resolves, use its power as it last existed"
+                // (Pain for All's ruling).
+                Recipient::Attached => self.attached_or_was(ctx.source),
                 _ => None,
             };
             sources.extend(left.filter(|o| {
@@ -307,10 +311,7 @@ impl GameState {
             Recipient::Granter => self.this_way.as_ref().and_then(|l| l.granter),
             // "Damage is dealt even if that creature is also not on
             // the battlefield" (Bind the Monster's ruling).
-            Recipient::Attached => match self.objects.get(ctx.source) {
-                Some(o) if o.zone == Zone::Battlefield => o.attached_to,
-                _ => self.lki.get(&ctx.source).and_then(|l| l.object.attached_to),
-            },
+            Recipient::Attached => self.attached_or_was(ctx.source),
             _ => None,
         };
         // "Each creature you control deals 1 damage to that
