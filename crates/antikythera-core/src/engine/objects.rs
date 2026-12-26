@@ -796,10 +796,10 @@ impl GameState {
         if d.types.contains(crate::card::CardType::Battle) {
             add(CounterKind::Defense, d.defense);
         }
-        // CR 714.3a: a Saga enters with a lore counter (with read ahead's
-        // others, CR 702.155a).
+        // CR 714.3a: a Saga enters with a lore counter; with read ahead, with
+        // the chosen number of them (CR 714.3b), all one effect's.
         if d.final_chapter > 0 {
-            add(CounterKind::Lore, 1);
+            add(CounterKind::Lore, 1 + u32::from(enter.read_ahead));
         }
         // CR 702.43a, 702.58a: modular's and graft's counters; CR 702.63a:
         // vanishing's time counters; CR 702.32a: fading's fade counters.

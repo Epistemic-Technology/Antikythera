@@ -125,6 +125,9 @@ pub(crate) struct Enter {
     /// replacement effects change them (CR 122.6), in the order they were
     /// applied (CR 616.1): `None`s last.
     pub own_scales: [Option<OwnScales>; 8],
+    /// The lore counters read ahead's choice adds to a Saga's first, of the
+    /// same one effect (CR 714.3b).
+    pub read_ahead: u8,
     /// The kind of counter `own_kind_less` is about.
     pub own_kind: Option<CounterKind>,
     /// Then this many taken away ("prevent": all of them).
@@ -4775,16 +4778,15 @@ impl GameState {
                     0
                 };
                 // One more comes with every Saga (CR 714.3a).
-                let more = u32::try_from(k).unwrap_or(0);
+                let more = u8::try_from(k).unwrap_or(0);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: if more == 0 {
-                        enter
-                    } else {
-                        enter.add_counters(CounterKind::Lore, more)
+                    enter: Enter {
+                        read_ahead: more,
+                        ..enter
                     },
                 })
             }
