@@ -1999,7 +1999,8 @@ pub struct Designations {
     /// How many times the Ring has tempted each player (CR 701.54c).
     pub tempted: [u8; 4],
     /// Each player's Ring-bearer, as chosen (CR 701.54a); it stops being
-    /// one as it leaves the battlefield or changes control.
+    /// one as it leaves the battlefield, and for good as another player
+    /// gains control of it.
     pub ring_bearer: [Option<ObjId>; 4],
     /// Each player's emblem named The Ring (CR 701.54c), the source of
     /// its triggered abilities.
