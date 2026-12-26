@@ -4406,8 +4406,8 @@ impl GameState {
     }
 
     /// Fabricate N (CR 702.123a): N +1/+1 counters on the source if its
-    /// controller wants them and it is still on the battlefield, otherwise
-    /// N Servos.
+    /// controller wants them, it is still on the battlefield, and they can
+    /// be put there (not under Solemnity), otherwise N Servos.
     fn fabricate(&mut self, ctx: &mut EffectCtx, n: u32, token: crate::card::CardRef) {
         let p = ctx.controller;
         let here = self
@@ -4416,6 +4416,7 @@ impl GameState {
             .filter(|o| o.zone == Zone::Battlefield)
             .map(|o| o.def);
         if let Some(def) = here
+            && !self.counters_denied(ctx.source, CounterKind::PlusOnePlusOne)
             && self.choose_mid(
                 p,
                 DecisionKind::YouMay { def },
