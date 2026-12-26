@@ -1,0 +1,9 @@
+card "Godsend" {
+  oracle_id dd91f4f2-ea46-48c5-8a80-0dc4ae5b79c4
+  cost {1}{W}{W}
+  type Legendary Artifact — Equipment
+  static equipped creature: +3/+3
+  triggered whenever equipped creature blocks or becomes blocked by one or more creature: procedure may exile one of those creatures
+  spells with same name as card exiled with this can't be cast by opponents
+  equip {3}
+}

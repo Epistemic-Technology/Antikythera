@@ -152,6 +152,13 @@ pub enum Flow {
     ChoosingKicker {
         spell: ObjId,
     },
+    /// Choosing the creature type of a spell's targets (Selective Snare),
+    /// after X and before the targets.
+    ChoosingTargetType {
+        spell: ObjId,
+        sacrifice: Option<ObjId>,
+        discard: Option<ObjId>,
+    },
     /// Choosing whether to promise a gift (CR 702.174a), after the kicker.
     ChoosingGift {
         spell: ObjId,

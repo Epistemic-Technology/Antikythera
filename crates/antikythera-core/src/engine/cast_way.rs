@@ -605,7 +605,7 @@ impl GameState {
         // "Once each turn, you may cast a spell ... from among cards exiled
         // with Maralen this turn": that permission is used.
         if from == Zone::Exile
-            && !self.linked_exiles.is_empty()
+            && (!self.linked_exiles.is_empty() || self.counter_play_sources > 0)
             && linked
             && let Some(used) = self.linked_once_use(player, way.card)
         {

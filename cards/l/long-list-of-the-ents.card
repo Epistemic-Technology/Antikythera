@@ -1,0 +1,6 @@
+card "Long List of the Ents" {
+  oracle_id 01376449-5cd2-4079-8aaa-5128634ef20b
+  cost {G}
+  type Enchantment — Saga
+  triggered chapter 1, 2, 3, 4, 5, 6: procedure note a creature type; delayed this: when next you cast creature of that type spell this turn, that spell enters with 1 additional +1/+1 counter
+}

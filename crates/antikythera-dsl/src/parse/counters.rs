@@ -112,6 +112,7 @@ impl P {
     pub(super) fn put_choice_counter(&mut self, plus_one: bool) -> R<Effect> {
         self.pos += if plus_one { 3 } else { 2 };
         let short = self.eat_word("short");
+        let among = !short && self.eat_word("among");
         let mut kinds = Vec::new();
         loop {
             let k = if let Some(Tok::Pt {
@@ -158,6 +159,7 @@ impl P {
             count: Num::N(1),
             plus_one,
             short,
+            among,
         }))
     }
 
@@ -229,6 +231,7 @@ impl P {
             count,
             plus_one: false,
             short: false,
+            among: false,
         }))
     }
 

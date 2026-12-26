@@ -1,0 +1,13 @@
+card "Teferi, Who Slows the Sunset" {
+  oracle_id 98c389ed-b960-42e2-9c76-a062f77c9a78
+  cost {2}{W}{U}
+  type Legendary Planeswalker — Teferi
+  loyalty 4
+  loyalty +1: choose up to 1 target artifact, up to 1 target creature, and up to 1 target land; procedure untap yours tap theirs; you gain 2 life
+  loyalty -2: dig 3 take card rest bottom
+  loyalty -7: emblem "Teferi, Who Slows the Sunset emblem"
+}
+emblem "Teferi, Who Slows the Sunset emblem" {
+  static permanent you control: has untaps during each other player's untap step
+  you draw during each opponent's draw step
+}

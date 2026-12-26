@@ -820,13 +820,21 @@ impl GameState {
                     self.face_down_option(p, top, sorcery_timing || flash, &sources, &mut options);
                 }
             }
-            // CR 715.3, 709.3: its Adventure, Omen, or other half, when a
-            // permission covers the spell that face would be.
+            // CR 715.3, 709.3, 712.11b: its Adventure, Omen, or other half,
+            // or a modal double-faced card's back, when a permission covers
+            // the spell that face would be.
             let def = self.pool.get(self.objects[top].def);
             if !def.faces.is_empty()
-                && matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split)
+                && matches!(
+                    def.layout,
+                    Layout::Adventure | Layout::Omen | Layout::Split | Layout::ModalDfc
+                )
             {
                 for (i, f) in def.faces.iter().enumerate() {
+                    // A land back is played, not cast (above).
+                    if self.pool.get(*f).is_land() {
+                        continue;
+                    }
                     // CR 702.127a, 702.102a: an aftermath half only from a
                     // graveyard, fused halves only from a hand.
                     if self.pool.get(*f).keywords.contains(Keyword::Aftermath)
@@ -2184,6 +2192,13 @@ impl GameState {
                     crate::card::PlayerCount::Graveyard => self.cards_in_graveyard(p),
                     crate::card::PlayerCount::Life => {
                         return u32::try_from(ps.life.max(0)).unwrap_or(0);
+                    }
+                    crate::card::PlayerCount::LifePaidThisWay => {
+                        return self
+                            .life_paid_round
+                            .iter()
+                            .find(|(q, _)| *q == p)
+                            .map_or(0, |(_, n)| *n);
                     }
                     crate::card::PlayerCount::LifeLostThisTurn => {
                         return self.tallied(crate::card::TurnEvent::LifeLost, p);
@@ -6280,6 +6295,7 @@ impl GameState {
                         card: new,
                         until: false,
                         to_hand: false,
+                        to_graveyard: false,
                         chosen: false,
                         turn: self.turn_number,
                         on_return: None,
@@ -8109,6 +8125,31 @@ impl GameState {
                 }))
     }
 
+    /// Each creature type `spell`'s last target can have, its own type not
+    /// chosen yet, with how many legal targets have it (CR 205.3m).
+    pub(super) fn target_types(&self, spell: ObjId) -> Vec<(crate::card::Subtype, u32)> {
+        let Some(spec) = self.targets_of(spell).last().copied() else {
+            return Vec::new();
+        };
+        let them: Vec<crate::state::Characteristics> = self
+            .legal_targets(self.objects[spell].controller, spec, Some(spell))
+            .into_iter()
+            .filter_map(|t| match t {
+                Target::Object(id) => self.characteristics(id),
+                Target::Player(_) => None,
+            })
+            .collect();
+        (0..self.pool.subtype_count())
+            .filter_map(|i| u16::try_from(i).ok().map(crate::card::Subtype))
+            .filter(|t| t.is_creature_type())
+            .map(|t| {
+                let n = them.iter().filter(|c| c.has_subtype(t)).count();
+                (t, u32::try_from(n).unwrap_or(u32::MAX))
+            })
+            .filter(|(_, n)| *n > 0)
+            .collect()
+    }
+
     /// The values of X the caster can pay for (CR 601.2b, 601.2h), in
     /// increasing order.
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
@@ -8193,7 +8234,18 @@ impl GameState {
         // target (CR 601.2c).
         let max_x = match self.targets_of(spell).last() {
             Some(s @ TargetSpec::Many(i)) if self.pool.many(*i).min == crate::card::Num::X => {
-                u32::try_from(self.legal_targets(caster, *s, Some(spell)).len()).unwrap_or(MAX_X)
+                // "X target creatures of the creature type of your choice"
+                // (Selective Snare): as many as share one.
+                if self.pool.get(self.objects[spell].def).type_on_cast {
+                    self.target_types(spell)
+                        .into_iter()
+                        .map(|(_, n)| n)
+                        .max()
+                        .unwrap_or(0)
+                } else {
+                    u32::try_from(self.legal_targets(caster, *s, Some(spell)).len())
+                        .unwrap_or(MAX_X)
+                }
             }
             _ => MAX_X,
         };

@@ -1,0 +1,11 @@
+card "Planewide Celebration" {
+  oracle_id af23d348-adc9-451e-af08-bf9b1986c591
+  cost {5}{G}{G}
+  type Sorcery
+  spell: choose 4 repeat {
+    mode: create 1 "2/2 Citizen creature that's all colors"
+    mode: return target permanent card from your graveyard to hand
+    mode: proliferate
+    mode: you gain 4 life
+  }
+}

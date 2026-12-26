@@ -1212,7 +1212,11 @@ impl GameState {
                 };
                 // "creature spells of the chosen type" (Realmwalker).
                 let spells = spells.as_ref().map(|f| {
-                    if f.chosen {
+                    if f.same.is_some() {
+                        // "if it shares a card type with a card exiled with
+                        // this creature" (Cemetery Illuminator).
+                        std::borrow::Cow::Owned(self.with_same_of(f, Some(*src)))
+                    } else if f.chosen {
                         std::borrow::Cow::Owned(f.with_chosen(s.chosen, &self.pool))
                     } else {
                         std::borrow::Cow::Borrowed(f)
@@ -1611,7 +1615,9 @@ impl GameState {
                 let Some(kind) = more.counter else {
                     continue;
                 };
-                if *your_turn && self.active_player != p {
+                if *your_turn && self.active_player != p
+                    || more.once && self.activated_once.contains(&(s, *a))
+                {
                     continue;
                 }
                 for q in self.players_in_game() {
@@ -1620,6 +1626,7 @@ impl GameState {
                         if o.counters(kind) == 0
                             || (*owned && o.owner != p)
                             || (more.not_owned && o.owner == p)
+                            || (more.by_you && !self.exiled_by.contains(&(card, p)))
                         {
                             continue;
                         }
@@ -1666,8 +1673,37 @@ impl GameState {
         id: ObjId,
         out: &mut crate::card::PlayExiledMore,
     ) {
+        for (_, _, more, ..) in self.counter_plays(p, id) {
+            out.spend = out.spend.or(more.spend);
+            out.flash |= more.flash;
+        }
+    }
+
+    /// The permissions by a counter (`counter_permissions`) that cover the
+    /// exiled card `id` for `p` now, a once-each-turn one already used too
+    /// (the spell cast by it still reads its riders): each with its source, its ability, and whether it covers lands
+    /// and spells.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn counter_plays(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+    ) -> SmallVec<
+        [(
+            ObjId,
+            crate::card::AbilityId,
+            crate::card::PlayExiledMore,
+            bool,
+            bool,
+        ); 1],
+    > {
+        let mut out = SmallVec::new();
+        if self.counter_play_sources == 0 {
+            return out;
+        }
         let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Exile) else {
-            return;
+            return out;
         };
         for s in self.permanents_of(p) {
             let sdef = self.pool.get(self.objects[s].def);
@@ -1676,6 +1712,8 @@ impl GameState {
             }
             for a in self.printed_in_force(s) {
                 if let AbilityDef::PlayExiled {
+                    lands,
+                    spells,
                     your_turn,
                     owned,
                     more,
@@ -1686,12 +1724,13 @@ impl GameState {
                     && !(*your_turn && self.active_player != p)
                     && !(*owned && o.owner != p)
                     && !(more.not_owned && o.owner == p)
+                    && !(more.by_you && !self.exiled_by.contains(&(id, p)))
                 {
-                    out.spend = out.spend.or(more.spend);
-                    out.flash |= more.flash;
+                    out.push((s, *a, *more, *lands, spells.is_some()));
                 }
             }
         }
+        out
     }
 
     /// CR 117.1a, 304.5, 307.1: whether this is a time `p` may cast `def`'s

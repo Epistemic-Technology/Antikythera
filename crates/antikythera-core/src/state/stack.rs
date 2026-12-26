@@ -319,9 +319,10 @@ impl SpentMana {
 /// A spell's chosen mode (CR 700.2, the low six bits) and cast flags:
 /// kicked (CR 702.33c; kept by the permanent it becomes, for "if it was
 /// kicked") and cast with flashback (CR 702.34a; exiled as it leaves the
-/// stack). Four bytes; `GameObject` stays within its size bound.
+/// stack). `GameObject` stays within its size bound. The second field is
+/// the mode's sixth bit (thirty-five sets of modes: Planewide Celebration).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
-pub struct CastInfo(u32);
+pub struct CastInfo(u32, #[serde(default)] u8);
 
 impl CastInfo {
     /// Cast with its offspring cost paid (CR 702.175a); kept by the
@@ -630,6 +631,7 @@ impl CastInfo {
         CastInfo(
             (self.0 & !(Self::CAST_MASK | Self::CONSPIRED | Self::AS_CAST | controlled))
                 | Self::COPY,
+            self.1,
         )
     }
 
@@ -660,18 +662,19 @@ impl CastInfo {
     pub const fn mode(self) -> u8 {
         let high = if self.0 & Self::MODE_HIGH != 0 { 8 } else { 0 };
         let top = if self.0 & Self::MODE_TOP != 0 { 16 } else { 0 };
-        (self.0 & Self::MODE) as u8 | high | top
+        (self.0 & Self::MODE) as u8 | high | top | (self.1 << 5)
     }
 
-    /// The chosen mode, 0 to 31.
+    /// The chosen mode, 0 to 63.
     pub fn set_mode(&mut self, mode: u8) {
-        debug_assert!(mode < 32, "at most thirty-two modes");
+        debug_assert!(mode < 64, "at most sixty-four modes");
         let high = if mode & 8 != 0 { Self::MODE_HIGH } else { 0 };
         let top = if mode & 16 != 0 { Self::MODE_TOP } else { 0 };
         self.0 = (self.0 & !(Self::MODE | Self::MODE_HIGH | Self::MODE_TOP))
             | (u32::from(mode) & Self::MODE)
             | high
             | top;
+        self.1 = mode >> 5;
     }
 
     pub const fn beheld(self) -> bool {
@@ -739,6 +742,7 @@ impl CastInfo {
                     // main phase" (Sentinel's Mark).
                     | Self::AS_CAST
                     | Self::CAST_MASK),
+            0,
         )
     }
 }

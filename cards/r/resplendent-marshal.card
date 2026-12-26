@@ -1,0 +1,8 @@
+card "Resplendent Marshal" {
+  oracle_id 1fb4c1c1-b10c-463f-a97d-eca9f978e371
+  cost {1}{W}{W}
+  type Creature — Angel Warrior
+  pt 3/3
+  keywords flying
+  triggered when this enters or dies: you may exile 1 another creature card from your graveyard chosen; when you do, procedure counters on those sharing exiled type
+}

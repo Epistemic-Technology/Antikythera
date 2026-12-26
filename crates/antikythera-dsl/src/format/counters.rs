@@ -250,11 +250,13 @@ impl Fmt {
                 to,
                 plus_one,
                 short,
+                among,
                 ..
             } => format!(
-                "put {}choice {}{} counter on {}",
+                "put {}choice {}{}{} counter on {}",
                 if *plus_one { "plus " } else { "" },
                 if *short { "short " } else { "" },
+                if *among { "among " } else { "" },
                 kinds
                     .iter()
                     .map(|k| k.name())

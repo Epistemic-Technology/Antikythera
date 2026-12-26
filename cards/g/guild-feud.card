@@ -1,0 +1,6 @@
+card "Guild Feud" {
+  oracle_id fc5d0e18-2d10-47df-9742-2ea6c6d44431
+  cost {5}{R}
+  type Enchantment
+  triggered at beginning of your upkeep: target opponent procedure guild feud
+}

@@ -767,7 +767,23 @@ impl GameState {
         }
         // "... for each of those cards that are still exiled": the
         // cards this resolution exiled, remembered for it.
-        let remembered = if self.pool.get(def).counts.iter().any(|c| {
+        let returns_both = matches!(self.pool.ability(ability), AbilityDef::Triggered(t)
+        if t.effects.iter().any(|e| matches!(e, Effect::Procedure {
+            what: crate::card::Procedure::ReturnBothUnderYou,
+            ..
+        })));
+        let remembered = if returns_both {
+            // "That card and the sacrificed card": the cost's sacrifice.
+            let group = self.this_way.as_ref().map_or_else(SmallVec::new, |log| {
+                log.moved
+                    .iter()
+                    .filter(|m| m.is(crate::card::ThisWay::Sacrificed))
+                    .map(|m| m.new)
+                    .collect()
+            });
+            self.remembered_exiles.push(group);
+            u32::try_from(self.remembered_exiles.len()).unwrap_or(0)
+        } else if self.pool.get(def).counts.iter().any(|c| {
             matches!(c, crate::card::CountExpr::ThoseStillExiled)
                 || matches!(c, crate::card::CountExpr::Times(_, inner)
                     if matches!(**inner, crate::card::CountExpr::ThoseStillExiled))

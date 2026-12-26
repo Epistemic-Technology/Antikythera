@@ -316,6 +316,10 @@ counter_effects! {
             /// target Dinosaur`: "put your choice of a reach, menace,
             /// trample, or haste counter on ..." (Owen Grady). Wording only.
             short: bool,
+            /// `put choice among first strike, vigilance counter on this`:
+            /// "put your choice of a counter from among first strike and
+            /// vigilance on ..." (Aragorn, Company Leader). Wording only.
+            among: bool,
         }
         /// `distribute 3 stun counters among any number of tapped creature
         /// your opponents control`: "distribute three stun counters among any

@@ -1,0 +1,8 @@
+card "Auspicious Starrix" {
+  oracle_id 8432df19-dbf4-457b-8c0b-1f4b3a0a37d2
+  cost {4}{G}
+  type Creature — Elk Beast
+  pt 6/6
+  mutate {5}{G}
+  triggered whenever this mutates: procedure exile until permanents per mutation
+}

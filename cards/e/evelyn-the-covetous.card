@@ -1,0 +1,9 @@
+card "Evelyn, the Covetous" {
+  oracle_id 4ab6f615-1f04-4ed2-88b2-49faa8356dd0
+  cost {2}{U/B}{B}{B/R}
+  type Legendary Creature — Vampire Rogue
+  pt 2/5
+  keywords flash
+  triggered whenever this or Vampire you control enters: procedure exile tops with collection counters
+  play exiled by you with collection counter once any color lands and spells
+}
