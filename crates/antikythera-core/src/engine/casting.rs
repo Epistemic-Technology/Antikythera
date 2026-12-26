@@ -4663,7 +4663,7 @@ impl GameState {
             _ => None,
         };
         let mut out: SmallVec<[ObjId; 2]> = match r {
-            Recipient::Source => self.current_object(ctx.source).into_iter().collect(),
+            Recipient::Source => self.source_now(ctx).into_iter().collect(),
             Recipient::Target(i) => target(i).into_iter().collect(),
             Recipient::Targets(first, n) => (usize::from(first)..)
                 .take(usize::from(n))
