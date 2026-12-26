@@ -919,8 +919,12 @@ impl GameState {
         if times > 1 {
             // Three times as much of that mana: of a permanent making
             // mana of known kinds, as much again of the same kinds.
+            // One mana of a choice of kinds: more of the kind chosen.
             if own.iter().any(|r| r.kinds.count_ones() != 1) {
-                return None;
+                if amount(own) != 1 || !triggers.is_empty() {
+                    return None;
+                }
+                tie = Tie::Same;
             }
             let snow = self.is_snow(tapped);
             for r in own {
@@ -1525,9 +1529,12 @@ impl GameState {
             && self.mana_trigger_sources > 0
             && let Some((extra, extra_tie)) = self.boost_outs(p, id, &out)
         {
-            if tie != Tie::Free || extra_tie != Tie::Free {
+            // One mana and more of the kind chosen for it are tied; more
+            // than one can't be planned so.
+            if tie != Tie::Free || (extra_tie != Tie::Free && amount(&out) != 1) {
                 return None;
             }
+            tie = extra_tie;
             if out.iter().fold(0, |k, m| k | m.kinds).count_ones() > 1 {
                 ask_from = u8::try_from(out.len()).ok();
             }
@@ -1782,6 +1789,53 @@ impl GameState {
         barred: Barred<'_>,
     ) -> Option<AbilityPlan> {
         self.ability_plan_tapping(p, sources, pool, req, life, barred, &[])
+    }
+
+    /// `plan`, a payment of `req` that taps each of its permanents for one
+    /// mana, paid instead with fewer of the same permanents, counting the
+    /// mana triggered mana abilities and multipliers add (four Mountains
+    /// under Mana Flare make eight mana: two pay {3}{R}). `sources` is
+    /// what `plan` was made from. `None` if it takes them all.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn fewer_taps(
+        &self,
+        p: PlayerId,
+        plan: &[(ObjId, Mana)],
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+    ) -> Option<AbilityPlan> {
+        let mut boosted = Vec::new();
+        self.boosted_taps(p, Barred::default(), &mut boosted);
+        boosted.retain(|a| plan.iter().any(|(id, _)| *id == a.id));
+        if boosted.is_empty() {
+            return None;
+        }
+        // The last tapped (those with other uses, those sacrificed) are
+        // the first spared.
+        boosted.sort_by_key(|a| plan.iter().position(|(id, _)| *id == a.id));
+        let mut rest: Sources = sources
+            .iter()
+            .copied()
+            .filter(|(id, _)| {
+                plan.iter().any(|(t, _)| t == id) && boosted.iter().all(|a| a.id != *id)
+            })
+            .collect();
+        let pool = &self.player(p).mana_pool;
+        let mut acts: SmallVec<[&AbilityMana; 4]> = boosted.iter().collect();
+        // Permanents making one mana are spared before those making more.
+        while let Some((last, _)) = rest.last().copied() {
+            let fewer: Sources = rest.iter().copied().filter(|(id, _)| *id != last).collect();
+            let plain = plain_units(&fewer, &fewer, &[]);
+            if match_payment(&plain, pool, req, 0, &acts, false).is_none() {
+                break;
+            }
+            rest = fewer;
+        }
+        let plain = plain_units(&rest, &rest, &[]);
+        acts.sort_by_key(|a| a.sac);
+        let best = fewest(&plain, pool, req, 0, acts)?;
+        (best.taps.len() + best.acts.len() < plan.len()).then_some(best)
     }
 
     /// `ability_plan` once the permanents `gone` are tapped for a cost

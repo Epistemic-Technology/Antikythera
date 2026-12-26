@@ -161,13 +161,14 @@ touch the most played cards come first.
   multiplier: a Forest under Nyxbloom Ancient and Damping Sphere makes
   {G}{G}{G}, though the tripled event is a tap for three mana and should
   make {C} (CR 616.1e).
-- **A mana multiplier is foreseen by payment only when each mana the permanent
-  makes is of one known kind.** `Replaces::TappedForMana` (Nyxbloom Ancient,
-  Mana Reflection, Virtue of Strength). A dual land is tapped as one mana and
-  the extra goes into the pool afterwards, so a spell that needs the extra
-  can't be cast with it; an activated mana ability making one of several
-  kinds, tapped while paying, gets no extra; restricted mana from a `mana ...
-  only to` ability is multiplied, but only once the payment has been made.
+- **A mana multiplier isn't foreseen for some permanents that make several
+  kinds of mana.** `Replaces::TappedForMana` (Nyxbloom Ancient, Mana
+  Reflection, Virtue of Strength). A dual land's mana is multiplied in the
+  color chosen for it, but not where a triggered mana ability adds to it as
+  well: it is then tapped as one mana and the extra goes into the pool
+  afterwards, so a spell that needs the extra can't be cast with it.
+  Restricted mana from a `mana ... only to` ability is multiplied, but only
+  once the payment has been made.
 - **Mana from a triggered mana ability isn't foreseen where the permanent's
   own mana can't pay.** With Mirari's Wake and an Unclaimed Territory naming
   Elf as the only land, Lightning Bolt isn't offered, though the land could be

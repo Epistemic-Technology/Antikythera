@@ -4213,6 +4213,22 @@ impl GameState {
         } else {
             (plan, req)
         };
+        // Lands under Mana Flare or Mana Reflection make more than the one
+        // mana each that the plan counts: tap no more of them than the
+        // cost takes.
+        if self.mana_trigger_sources > 0
+            && plan.len() > 1
+            && plan.iter().all(|(id, _)| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| !self.flags_of(o).has_restricted_mana())
+            })
+            && let Some(mut fewer) = self.fewer_taps(p, plan, sources, &req)
+        {
+            fewer.life = life;
+            self.pay_with_abilities(p, fewer);
+            return;
+        }
         self.tap_for_plan(p, plan);
         self.finish_payment(p, &req, life);
     }

@@ -42,3 +42,37 @@ scenario "six Sol Rings make twelve mana" {
   run_to turn 1 end
   assert life B 8
 }
+
+scenario "Gauntlet of Power: a four-mana spell needs only two of the lands" {
+  # CR 601.2g: the player activates the mana abilities they choose.
+  battlefield A: 9 "Mountain"
+  hand A: "Gauntlet of Power", "Hill Giant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gauntlet of Power"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert untapped_count "Mountain" 2
+}
+
+scenario "Mana Reflection doubles a dual land's mana of the color chosen for it" {
+  # Two Taigas make {R}{R} and {G}{G}: enough for Bloodbraid Elf ({2}{R}{G}).
+  battlefield A: "Mana Reflection", 2 "Taiga"
+  hand A: "Bloodbraid Elf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Bloodbraid Elf"
+}
+
+scenario "Mana Reflection makes no two colors of one land" {
+  # One Taiga makes {R}{R} or {G}{G}, not {R}{G}.
+  battlefield A: "Mana Reflection", "Taiga"
+  hand A: "Burning-Tree Emissary", "Rip-Clan Crasher"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Rip-Clan Crasher"
+  turn 1 A: cast "Burning-Tree Emissary"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Burning-Tree Emissary"
+}
