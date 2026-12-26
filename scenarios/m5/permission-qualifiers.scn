@@ -1,0 +1,225 @@
+# A permission to cast spells of some kind from a graveyard, the top of the
+# library or exile covers only those (CR 601.3: "A player can begin to cast a
+# spell only if a rule or effect allows that player to cast it"): each
+# qualifier beside a card it leaves out and one it covers, both payable.
+
+# "You may cast spells that have a cycling ability from your graveyard."
+scenario "Abandoned Sarcophagus: only cards with cycling are cast from the graveyard" {
+  battlefield A: "Abandoned Sarcophagus", 4 "Forest", 4 "Mountain", 2 "Island"
+  graveyard A: "Grizzly Bears", "Shock", "Striped Riverwinder"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: cast "Striped Riverwinder" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Striped Riverwinder"
+}
+
+# "Once during each of your turns, you may cast a permanent spell with mana
+# value 2 or less from your graveyard."
+scenario "Lurrus of the Dream-Den: only permanent spells with mana value 2 or less" {
+  battlefield A: "Lurrus of the Dream-Den", 5 "Mountain", "Forest"
+  graveyard A: "Hill Giant", "Shock", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Hill Giant"
+  turn 1 A: check can_cast "Grizzly Bears"
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+}
+
+# "Once during each of your turns, you may cast an instant or sorcery spell from
+# your graveyard."
+scenario "Kess, Dissident Mage: only instant and sorcery spells" {
+  battlefield A: "Kess, Dissident Mage", 2 "Mountain", 2 "Forest"
+  graveyard A: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: check can_cast "Shock"
+  run_to turn 1 postcombat_main
+}
+
+# "Each instant and sorcery card in your graveyard has flashback."
+scenario "Lier, Disciple of the Drowned: only instant and sorcery cards have flashback" {
+  battlefield A: "Lier, Disciple of the Drowned", 2 "Mountain", 2 "Forest"
+  graveyard A: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: check can_cast "Shock"
+  run_to turn 1 postcombat_main
+}
+
+# "Once during each of your turns, you may cast a creature spell from your
+# graveyard."
+scenario "Karador, Ghost Chieftain: only creature spells" {
+  battlefield A: "Karador, Ghost Chieftain", 4 "Forest"
+  graveyard A: "Mind Stone", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Mind Stone"
+  turn 1 A: check can_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# "Once during each of your turns, you may cast an Aura or Equipment spell from
+# your graveyard."
+scenario "Danitha, New Benalia's Light: only Aura and Equipment spells" {
+  battlefield A: "Danitha, New Benalia's Light", 4 "Forest"
+  graveyard A: "Mind Stone", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Mind Stone"
+  turn 1 A: check can_cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+}
+
+# "Once during each of your turns, you may cast a Zombie creature spell from your
+# graveyard."
+scenario "Gisa and Geralf: only Zombie creature spells" {
+  battlefield A: "Gisa and Geralf", 4 "Swamp", 2 "Forest"
+  graveyard A: "Grizzly Bears", "Walking Corpse"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: check can_cast "Walking Corpse"
+  run_to turn 1 postcombat_main
+}
+
+# "Once during each of your turns, you may cast a Dragon creature spell from your
+# graveyard."
+scenario "Rivaz of the Claw: only Dragon creature spells" {
+  battlefield A: "Rivaz of the Claw", 6 "Mountain"
+  graveyard A: "Hill Giant", "Shivan Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Hill Giant"
+  turn 1 A: check can_cast "Shivan Dragon"
+  run_to turn 1 postcombat_main
+}
+
+# "As long as Haakon is on the battlefield, you may cast Knight spells from your
+# graveyard."
+scenario "Haakon, Stromgald Scourge: only Knight spells" {
+  battlefield A: "Haakon, Stromgald Scourge", 4 "Plains", 2 "Forest"
+  graveyard A: "Grizzly Bears", "White Knight"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: check can_cast "White Knight"
+  run_to turn 1 postcombat_main
+}
+
+# "You may cast artifact spells from your graveyard by paying 3 life in addition
+# to paying their other costs."
+scenario "Noctis, Prince of Lucis: only artifact spells" {
+  battlefield A: "Noctis, Prince of Lucis", 4 "Forest"
+  graveyard A: "Grizzly Bears", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: check can_cast "Mind Stone"
+  run_to turn 1 postcombat_main
+}
+
+# "You may play lands and cast spells with mana value 4 or greater from the top of
+# your library."
+scenario "Glarb, Calamity's Augur: not Grizzly Bears from the top of the library" {
+  battlefield A: "Glarb, Calamity's Augur", 5 "Forest"
+  library A: "Grizzly Bears", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# "You may play lands and cast spells with mana value 4 or greater from the top of
+# your library."
+scenario "Glarb, Calamity's Augur: Giant Spider from the top of the library" {
+  battlefield A: "Glarb, Calamity's Augur", 5 "Forest"
+  library A: "Giant Spider", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Giant Spider"
+  run_to turn 1 postcombat_main
+}
+
+# "Once each turn, you may cast a creature spell with power 2 or less from the top
+# of your library."
+scenario "Assemble the Players: not Hill Giant from the top of the library" {
+  battlefield A: "Assemble the Players", 5 "Forest", 2 "Mountain"
+  library A: "Hill Giant", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+# "Once each turn, you may cast a creature spell with power 2 or less from the top
+# of your library."
+scenario "Assemble the Players: Grizzly Bears from the top of the library" {
+  battlefield A: "Assemble the Players", 5 "Forest", 2 "Mountain"
+  library A: "Grizzly Bears", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# "You may cast spells with flash or flying from the top of your library."
+scenario "Errant and Giada: not Grizzly Bears from the top of the library" {
+  battlefield A: "Errant and Giada", 5 "Island", 2 "Forest"
+  library A: "Grizzly Bears", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# "You may cast spells with flash or flying from the top of your library."
+scenario "Errant and Giada: Wind Drake from the top of the library" {
+  battlefield A: "Errant and Giada", 5 "Island", 2 "Forest"
+  library A: "Wind Drake", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Wind Drake"
+  run_to turn 1 postcombat_main
+}
+
+# "You may play historic lands and cast historic spells from the top of your
+# library."
+scenario "Crystal Skull, Isu Spyglass: not Grizzly Bears from the top of the library" {
+  battlefield A: "Crystal Skull, Isu Spyglass", 4 "Forest"
+  library A: "Grizzly Bears", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# "You may play historic lands and cast historic spells from the top of your
+# library."
+scenario "Crystal Skull, Isu Spyglass: Mind Stone from the top of the library" {
+  battlefield A: "Crystal Skull, Isu Spyglass", 4 "Forest"
+  library A: "Mind Stone", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Mind Stone"
+  run_to turn 1 postcombat_main
+}
+
+# "You may cast Goblin spells from the top of your library."
+scenario "Conspicuous Snoop: not Hill Giant from the top of the library" {
+  battlefield A: "Conspicuous Snoop", 5 "Mountain"
+  library A: "Hill Giant", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+# "You may cast Goblin spells from the top of your library."
+scenario "Conspicuous Snoop: Goblin Piker from the top of the library" {
+  battlefield A: "Conspicuous Snoop", 5 "Mountain"
+  library A: "Goblin Piker", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Goblin Piker"
+  run_to turn 1 postcombat_main
+}
+
+# "Exile the top five cards of your library. You may cast red spells from among
+# them this turn."
+scenario "Chandra, Dressed to Kill: only the red cards exiled" {
+  battlefield A: "Chandra, Dressed to Kill" with 7 loyalty, 4 "Mountain", 2 "Forest"
+  library A: "Grizzly Bears", "Hill Giant", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Dressed to Kill" ability 3
+  turn 1 postcombat_main A: check cannot_cast "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Hill Giant" from exile
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+}

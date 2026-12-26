@@ -1164,7 +1164,10 @@ impl GameState {
                     life: bool|
          -> Option<u32> {
             let spell_fits = || {
-                let f = spells.filter(|f| f.matches(card, p, chars, src, Some(p)))?;
+                let f = spells.filter(|f| {
+                    f.matches(card, p, chars, src, Some(p))
+                        && GameState::card_quals_ok(&f.status, def)
+                })?;
                 // The mana value isn't a characteristic `matches` sees.
                 let Some((cmp, n)) = f.mana_value else {
                     return Some(0);
@@ -1388,13 +1391,9 @@ impl GameState {
             Some(f) => (self.printed(f), self.pool.get(f).mana_cost.mana_value()),
             None => (self.zone_characteristics(card, o), self.mana_value(o)),
         };
+        let def = self.pool.get(face.unwrap_or(o.def));
         for (who, f, _) in &self.next_spell_free {
-            if *who == p
-                && !top
-                && f.mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
-                && f.matches(card, p, &chars, None, Some(p))
-            {
+            if *who == p && !top && GameState::card_covered(f, card, p, &chars, mv, def, None, p) {
                 return Some(FreeUse::Any);
             }
         }
@@ -1435,12 +1434,16 @@ impl GameState {
                 if !ok_player {
                     continue;
                 }
-                // The mana value isn't a characteristic `matches` sees.
-                if !spells
-                    .mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
-                    || !spells.matches(card, p, &chars, Some(*src), Some(s.controller))
-                {
+                if !GameState::card_covered(
+                    spells,
+                    card,
+                    p,
+                    &chars,
+                    mv,
+                    def,
+                    Some(*src),
+                    s.controller,
+                ) {
                     continue;
                 }
                 if let Some(m) = max {
@@ -1554,12 +1557,9 @@ impl GameState {
                     self.pool.get(face).mana_cost.mana_value(),
                 )
             };
-            // The mana value isn't a characteristic `matches` sees.
-            if !self.pool.get(face).is_land()
-                && filter
-                    .mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
-                && filter.matches(card, p, &chars, Some(source), Some(p))
+            let def = self.pool.get(face);
+            if !def.is_land()
+                && GameState::card_covered(filter, card, p, &chars, mv, def, Some(source), p)
             {
                 if !perm.faces.contains(&face) {
                     perm.faces.push(face);

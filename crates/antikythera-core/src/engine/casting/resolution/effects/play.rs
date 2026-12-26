@@ -1136,13 +1136,26 @@ impl GameState {
         } else {
             self.zone_characteristics(id, o)
         };
-        let main_ok = f.matches(id, o.owner, &c, Some(source), Some(you));
         let def = self.pool.get(o.def);
+        // Each way's mana value and qualities are its own face's.
+        let covers = |c: &crate::state::Characteristics, d: &crate::card::CardDef| {
+            GameState::card_covered(
+                f,
+                id,
+                o.owner,
+                c,
+                d.mana_cost.mana_value(),
+                d,
+                Some(source),
+                you,
+            )
+        };
+        let main_ok = covers(&c, def);
         // CR 718.3a-b: a prototyped spell has the prototype's color, cost,
         // power, and toughness, and whether it may be cast is judged by
         // those ("red spells", Frogmyr Enforcer).
         if let Some(face) = def.prototype_face {
-            let prototyped = f.matches(id, o.owner, &self.printed(face), Some(source), Some(you));
+            let prototyped = covers(&self.printed(face), self.pool.get(face));
             return match (main_ok, prototyped) {
                 (false, false) => None,
                 (true, true) => Some(crate::state::PlayableExile::FACES_ALL),

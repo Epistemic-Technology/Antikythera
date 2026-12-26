@@ -6327,6 +6327,38 @@ impl GameState {
         false
     }
 
+    /// Whether a permission's spell filter `f` covers the card `card` of
+    /// `owner`'s cast as `def`, with the characteristics `c` and mana value
+    /// `mv`: what `ObjFilter::matches` sees, and the mana value and the
+    /// card's own qualities ("that has cycling", Abandoned Sarcophagus),
+    /// which it leaves to the state. Each alternative is judged whole.
+    #[allow(clippy::too_many_arguments)] // the card, and whose permission
+    pub(crate) fn card_covered(
+        f: &crate::card::ObjFilter,
+        card: ObjId,
+        owner: PlayerId,
+        c: &Characteristics,
+        mv: u32,
+        def: &crate::card::CardDef,
+        source: Option<ObjId>,
+        you: PlayerId,
+    ) -> bool {
+        let side = |g: &crate::card::ObjFilter| {
+            g.mana_value
+                .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                && Self::card_quals_ok(&g.status, def)
+                && g.matches(card, owner, c, source, Some(you))
+        };
+        if f.or.is_none() {
+            return side(f);
+        }
+        std::iter::successors(Some(f), |g| g.or.as_deref()).any(|g| {
+            let mut one = g.clone();
+            one.or = None;
+            side(&one)
+        })
+    }
+
     /// Whether card `id` can't enter the battlefield from its zone:
     /// "Creature cards in graveyards and libraries can't enter the
     /// battlefield." (`PlayerStaticKind::CantEnterFrom`). Judged by the card

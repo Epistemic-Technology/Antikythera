@@ -127,8 +127,12 @@ impl GameState {
                     Some(f) => self.printed(f),
                     None => self.zone_characteristics(card, o),
                 };
+                let def = self.pool.get(face.unwrap_or(o.def));
+                let mv = def.mana_cost.mana_value();
                 for (who, f, r) in &self.grave_turn_grants {
-                    if *who == p && f.matches(card, o.owner, &chars, None, Some(p)) {
+                    if *who == p
+                        && GameState::card_covered(f, card, o.owner, &chars, mv, def, None, p)
+                    {
                         take(r, &mut found);
                     }
                 }
@@ -340,6 +344,7 @@ impl GameState {
                 || !g
                     .cards
                     .matches(spell, o.owner, &chars, Some(src), Some(who))
+                || !GameState::card_quals_ok(&g.cards.status, def)
                 || (r.once && !self.activated_once.contains(&(src, a)))
             {
                 continue;
@@ -475,21 +480,27 @@ impl GameState {
         });
         // "with mana value 2 or less" (Lurrus of the Dream-Den): the
         // card's mana value, X as 0 (CR 202.3e; `grave_cast_x_cap` bounds
-        // the X of a spell cast this way). `ObjFilter::matches` leaves a
-        // mana value to the state.
-        let mv = o.map(|o| self.pool.get(face.unwrap_or(o.def)).mana_cost.mana_value());
+        // the X of a spell cast this way).
+        let def = o.map(|o| self.pool.get(face.unwrap_or(o.def)));
         self.card_grants_in_force()
             .filter(move |(src, who, _, g)| {
-                let (Some(o), Some(zone), Some(c), Some(mv)) = (o, zone, chars.as_ref(), mv) else {
+                let (Some(o), Some(zone), Some(c), Some(def)) = (o, zone, chars.as_ref(), def)
+                else {
                     return false;
                 };
                 (g.zone == zone
                     || matches!(g.grant, GrantedWay::Madness) && zone != Zone::Battlefield)
                     && (g.players || o.owner == *who)
-                    && g.cards.matches(card, o.owner, c, Some(*src), Some(*who))
-                    && g.cards
-                        .mana_value
-                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                    && GameState::card_covered(
+                        &g.cards,
+                        card,
+                        o.owner,
+                        c,
+                        def.mana_cost.mana_value(),
+                        def,
+                        Some(*src),
+                        *who,
+                    )
             })
             .map(|(src, _, a, g)| (src, a, &g.grant))
     }
@@ -1317,13 +1328,22 @@ impl GameState {
             return None;
         }
         let chars = self.zone_characteristics(card, o);
+        let def = self.pool.get(o.def);
         self.card_grants_in_force()
             .find(|(src, who, a, g)| {
                 *who == p
                     && matches!(&g.grant, GrantedWay::Cast(r)
                         if r.outside && (!r.once || self.grave_once_open(p, *src, *a)))
-                    && g.cards
-                        .matches(card, o.owner, &chars, Some(*src), Some(*who))
+                    && GameState::card_covered(
+                        &g.cards,
+                        card,
+                        o.owner,
+                        &chars,
+                        def.mana_cost.mana_value(),
+                        def,
+                        Some(*src),
+                        *who,
+                    )
             })
             .map(|(src, _, a, _)| (src, a))
     }
