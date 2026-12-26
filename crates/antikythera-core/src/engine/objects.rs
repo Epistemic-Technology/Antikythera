@@ -1364,7 +1364,7 @@ impl GameState {
                 let mut c = CastInfo::default();
                 c.set_entered_from(old.zone);
                 c
-            } else if to == Zone::Graveyard && old.zone == Zone::Battlefield {
+            } else if to == Zone::Graveyard && (old.zone == Zone::Battlefield || enter.component) {
                 // "that was put there from the battlefield this turn".
                 let mut c = CastInfo::default();
                 c.set_entered_from(Zone::Battlefield);
@@ -2092,6 +2092,21 @@ impl GameState {
         if old.zone == Zone::Battlefield && !self.phased_out.is_empty() {
             self.phase_in_until(id);
         }
+        // CR 730.3, 712.21: the one permanent left, and each of its cards was
+        // put into the new zone from the battlefield, by the same event:
+        // what replaced it (Rest in Peace, Dauthi Voidwalker's void counter)
+        // did so for each (CR 730.3d).
+        let part = Enter {
+            component: true,
+            redirected: enter.redirected,
+            counters: enter.counters.filter(|_| to == Zone::Exile),
+            more: if to == Zone::Exile {
+                enter.more
+            } else {
+                Default::default()
+            },
+            ..Enter::default()
+        };
         if !components.is_empty() {
             let mut siblings: SmallVec<[ObjId; 3]> = SmallVec::new();
             for c in components {
@@ -2101,7 +2116,7 @@ impl GameState {
                     .is_some_and(|o| o.zone == Zone::PhasedOut)
                 {
                     let owner = self.objects[c].owner;
-                    siblings.push(self.move_object_now(c, to, to_top, owner, Enter::default()));
+                    siblings.push(self.move_object_now(c, to, to_top, owner, part));
                 }
             }
             if matches!(to, Zone::Library | Zone::Graveyard) && !siblings.is_empty() {
@@ -2130,7 +2145,7 @@ impl GameState {
                 .is_some_and(|o| o.zone == Zone::PhasedOut)
             {
                 let owner = self.objects[other].owner;
-                let sibling = self.move_object_now(other, to, to_top, owner, Enter::default());
+                let sibling = self.move_object_now(other, to, to_top, owner, part);
                 // CR 712.21c: an effect that finds the new object finds
                 // both cards (`merged_siblings`).
                 if to != Zone::Battlefield {

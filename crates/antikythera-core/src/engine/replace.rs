@@ -136,6 +136,10 @@ pub(crate) struct Enter {
     /// Peace), not by the resolving ability's instruction: a card exiled
     /// so isn't "exiled with" that ability's source (CR 607.2a).
     pub redirected: bool,
+    /// Not entering: a merged permanent's card under the top one, or a
+    /// melded permanent's second, held out of every zone until now, going
+    /// where the permanent went from the battlefield (CR 730.3, 712.21).
+    pub component: bool,
     /// Not yet entering: a card an opponent's spell or ability makes its
     /// owner discard, whose own "put it onto the battlefield instead of
     /// putting it into your graveyard" may still replace the move

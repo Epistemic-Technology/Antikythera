@@ -3587,9 +3587,11 @@ impl GameState {
                 .filter(|id| {
                     filter.relation != crate::card::Relation::Other
                         || !self.this_way.as_ref().is_some_and(|l| {
-                            l.moved[l.paid.min(l.moved.len())..]
-                                .iter()
-                                .any(|m| m.new == *id && m.from == Zone::Battlefield)
+                            l.moved[l.paid.min(l.moved.len())..].iter().any(|m| {
+                                m.new == *id
+                                        // Or a card of a merged permanent.
+                                        && matches!(m.from, Zone::Battlefield | Zone::PhasedOut)
+                            })
                         })
                 })
                 .collect(),

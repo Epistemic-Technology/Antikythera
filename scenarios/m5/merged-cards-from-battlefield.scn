@@ -1,0 +1,79 @@
+# A merged or melded permanent leaves the battlefield as one, and each of
+# its cards is put into the new zone from there (CR 730.3, 712.21).
+
+scenario "Brokkos: a merged permanent's two cards both come back with Brought Back" {
+  # CR 730.3: each card was put into the graveyard from the battlefield this turn.
+  battlefield A: 5 "Forest", "Island", "Grizzly Bears", "Swamp", "Mountain", 2 "Plains"
+  hand A: "Terminate", "Brought Back"
+  graveyard A: "Brokkos, Apex of Forever"
+  turn 1 A: cast "Brokkos, Apex of Forever" from graveyard mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Terminate" targeting "Brokkos, Apex of Forever"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Brought Back" targeting "Brokkos, Apex of Forever", "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Brokkos, Apex of Forever"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Faith's Reward: a merged permanent's two cards both return" {
+  # CR 730.3: each component card was put into the graveyard from the battlefield this turn.
+  battlefield A: 5 "Forest", "Island", "Grizzly Bears", "Swamp", "Mountain", 4 "Plains"
+  hand A: "Terminate", "Faith's Reward"
+  graveyard A: "Brokkos, Apex of Forever"
+  turn 1 A: cast "Brokkos, Apex of Forever" from graveyard mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Terminate" targeting "Brokkos, Apex of Forever"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Faith's Reward"
+  run_to turn 1 end
+  assert battlefield A contains "Brokkos, Apex of Forever"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Faith's Reward: a melded permanent's two cards both return" {
+  # CR 712.21: the melded permanent leaves as one and both its cards are put into the graveyard, from the battlefield.
+  battlefield A: "Gisela, the Broken Blade", "Bruna, the Fading Light", "Swamp", "Mountain", 4 "Plains"
+  hand A: "Terminate", "Faith's Reward"
+  turn 1 end A: wait
+  turn 1 end A: check battlefield A contains "Brisela, Voice of Nightmares"
+  turn 1 end A: cast "Terminate" targeting "Brisela, Voice of Nightmares"
+  turn 1 end A: wait
+  turn 1 end A: check graveyard A contains "Gisela, the Broken Blade"
+  turn 1 end A: check graveyard A contains "Bruna, the Fading Light"
+  turn 1 end A: cast "Faith's Reward"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Gisela, the Broken Blade"
+  assert battlefield A contains "Bruna, the Fading Light"
+}
+
+scenario "No Rest for the Wicked: both cards return, and the creature died once" {
+  # CR 730.3: one permanent dies (Blood Artist triggers once), two cards are put into the graveyard.
+  battlefield A: 5 "Forest", "Island", "Grizzly Bears", "Swamp", "Mountain", "No Rest for the Wicked", "Blood Artist"
+  hand A: "Terminate"
+  graveyard A: "Brokkos, Apex of Forever"
+  turn 1 A: cast "Brokkos, Apex of Forever" from graveyard mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Terminate" targeting "Brokkos, Apex of Forever"
+  turn 1 postcombat_main A: trigger "Blood Artist" targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "No Rest for the Wicked"
+  run_to turn 1 end
+  assert hand A contains "Brokkos, Apex of Forever"
+  assert hand A contains "Grizzly Bears"
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Dauthi Voidwalker: each card of a melded permanent is exiled with a void counter" {
+  # CR 730.3d, 712.21: what replaces the event does so for each card.
+  battlefield A: "Gisela, the Broken Blade", "Bruna, the Fading Light"
+  battlefield B: "Dauthi Voidwalker", 5 "Swamp"
+  hand B: "Flesh to Dust"
+  turn 2 upkeep B: cast "Flesh to Dust" targeting "Brisela, Voice of Nightmares"
+  run_to turn 2 precombat_main
+  assert exile A contains "Gisela, the Broken Blade"
+  assert exile A contains "Bruna, the Fading Light"
+  assert counters "Gisela, the Broken Blade" void 1
+  assert counters "Bruna, the Fading Light" void 1
+}
