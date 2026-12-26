@@ -1101,7 +1101,8 @@ impl GameState {
         if found.is_empty() {
             return out;
         }
-        let copied = except.map(|x| self.printed_with_except(def, Some(x), 0));
+        let copied = except
+            .map(|x| self.printed_with_except(def, Some(x), crate::state::TokenSize::PRINTED));
         let covers = |state: &GameState,
                       d: CardRef,
                       creature: bool,
@@ -1373,6 +1374,59 @@ impl GameState {
             .any(|c| matches!(c.key, Key::Ability { source, .. } if source != id))
     }
 
+    /// Whether a card whose static abilities work from the graveyard has
+    /// left it for the battlefield in the event now being carried out
+    /// (`GameState::entered_together`).
+    fn graveyard_static_entering(&self) -> bool {
+        self.held_enters.iter().flatten().any(|e| {
+            matches!(e, Event::ZoneChange { def, from: Zone::Graveyard, .. }
+                if self.pool.get(*def).graveyard_statics)
+        })
+    }
+
+    /// The replacement abilities of cards in graveyards that apply to `ev`:
+    /// one whose condition asks for the graveyard works there, its owner's
+    /// (CR 113.6b).
+    #[cold]
+    #[inline(never)]
+    fn graveyard_candidates(&self, ev: &Proposed) -> Vec<Candidate> {
+        let mut out = Vec::new();
+        for p in 0..self.num_players() {
+            let p = PlayerId(u8::try_from(p).unwrap_or(0));
+            for id in &self.player(p).graveyard {
+                let o = &self.objects[*id];
+                if !self.pool.get(o.def).graveyard_statics {
+                    continue;
+                }
+                let Some(c) = self.characteristics(*id) else {
+                    continue;
+                };
+                for ability in c.abilities.iter().copied() {
+                    let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
+                        continue;
+                    };
+                    if r.condition.is_none() {
+                        continue;
+                    }
+                    let key = Key::Ability {
+                        source: *id,
+                        ability,
+                    };
+                    if self.applies(r, ev, *id, o.owner, Lock::default()) {
+                        out.push(Candidate {
+                            key,
+                            def: o.def,
+                            source: *id,
+                            controller: o.owner,
+                            ability: r.clone(),
+                        });
+                    }
+                }
+            }
+        }
+        out
+    }
+
     #[allow(clippy::too_many_lines)] // one block per place a replacement can come from
     fn candidates(&self, ev: &Proposed, applied: &Applied) -> Vec<Candidate> {
         let mut out = Vec::new();
@@ -1430,45 +1484,32 @@ impl GameState {
             }
         }
         // "As long as this creature is in your graveyard, ..." (Dearly
-        // Departed; CR 113.6b): a card's replacement ability whose
-        // condition asks for the graveyard works there, its owner's.
-        if self.graveyard_static_cards > 0 {
-            for p in 0..self.num_players() {
-                let p = PlayerId(u8::try_from(p).unwrap_or(0));
-                for id in &self.player(p).graveyard {
-                    let o = &self.objects[*id];
-                    if !self.pool.get(o.def).graveyard_statics {
-                        continue;
+        // Departed; CR 113.6b).
+        if matches!(
+            ev,
+            Proposed::ZoneChange {
+                to: Zone::Battlefield,
+                ..
+            }
+        ) && self.graveyard_static_entering()
+        {
+            // One that left the graveyard to enter at the same time was
+            // there just before the event (CR 614.12).
+            let mut before = self.clone();
+            let back = before.rewind_entering();
+            let mut found = before.graveyard_candidates(ev);
+            for c in &mut found {
+                if let Some((_, was)) = back.iter().find(|(new, _)| *new == c.source) {
+                    if let Key::Ability { source, .. } = &mut c.key {
+                        *source = *was;
                     }
-                    let Some(c) = self.characteristics(*id) else {
-                        continue;
-                    };
-                    for ability in c.abilities.iter().copied() {
-                        let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
-                            continue;
-                        };
-                        if r.condition.is_none() {
-                            continue;
-                        }
-                        let key = Key::Ability {
-                            source: *id,
-                            ability,
-                        };
-                        if applied.contains(&key) {
-                            continue;
-                        }
-                        if self.applies(r, ev, *id, o.owner, Lock::default()) {
-                            out.push(Candidate {
-                                key,
-                                def: o.def,
-                                source: *id,
-                                controller: o.owner,
-                                ability: r.clone(),
-                            });
-                        }
-                    }
+                    c.source = *was;
                 }
             }
+            out.extend(found.into_iter().filter(|c| !applied.contains(&c.key)));
+        } else if self.graveyard_static_cards > 0 {
+            let found = self.graveyard_candidates(ev);
+            out.extend(found.into_iter().filter(|c| !applied.contains(&c.key)));
         }
         // CR 603.10a, 616.1: permanents leaving the battlefield at once
         // leave as one event, so a "would die" effect of one that has
@@ -1682,6 +1723,9 @@ impl GameState {
                     | Replacement::Regenerate
                     | Replacement::Redirect { next: Some(_), .. }
             ) && e.remaining == 0
+                // The rest of the damage dealt at once with what used up a
+                // "next time" shield is the same time (CR 510.2).
+                && !self.next_time_batch.contains(&e.timestamp)
             {
                 continue;
             }
@@ -3094,11 +3138,11 @@ impl GameState {
                     ..
                 },
             ) => {
-                if let Key::Stored(i) = c.key {
-                    self.replacements[i].remaining = 0;
+                // Damage from several sources at once destroys it once.
+                if !self.use_next_time(c.key) {
+                    self.emit(Event::Replaced { by: c.def });
+                    self.destroy(id);
                 }
-                self.emit(Event::Replaced { by: c.def });
-                self.destroy(id);
                 Outcome::Nothing
             }
             (
@@ -3110,12 +3154,10 @@ impl GameState {
                     ..
                 },
             ) => {
-                // CR 615.7: the shield applies to one damage event and is
-                // used up, even where nothing could be prevented
-                // (CR 615.12).
-                if let Key::Stored(i) = c.key {
-                    self.replacements[i].remaining = 0;
-                }
+                // CR 615.7: the shield applies to one damage event (to all
+                // it deals at once) and is used up, even where nothing
+                // could be prevented (CR 615.12).
+                self.use_next_time(c.key);
                 if unpreventable {
                     Outcome::Event(ev)
                 } else {
@@ -3167,8 +3209,8 @@ impl GameState {
                         let moved = match (next, c.key) {
                             // "The next time ...": all of this event, and
                             // the effect is used up.
-                            (Some(crate::card::REDIRECT_NEXT_TIME), Key::Stored(i)) => {
-                                self.replacements[i].remaining = 0;
+                            (Some(crate::card::REDIRECT_NEXT_TIME), Key::Stored(_)) => {
+                                self.use_next_time(c.key);
                                 amount
                             }
                             (Some(_), Key::Stored(i)) => {
@@ -3393,8 +3435,8 @@ impl GameState {
                 },
             ) => {
                 let down = r == Replacement::PreventHalfDownNextTime;
-                if down && let Key::Stored(i) = c.key {
-                    self.replacements[i].remaining = 0;
+                if down {
+                    self.use_next_time(c.key);
                 }
                 let prevented = if down { amount / 2 } else { amount.div_ceil(2) };
                 if unpreventable || prevented == 0 {
@@ -4989,6 +5031,7 @@ impl GameState {
         // of the damage being dealt at once (CR 615.13) is kept aside.
         let batch = std::mem::take(&mut self.shield_batch);
         let counters = std::mem::take(&mut self.shield_counter_batch);
+        let next_time = std::mem::take(&mut self.next_time_batch);
         let ahead = std::mem::take(&mut self.damage_ahead);
         // While damage is dealt at once: what these effects sacrifice
         // (`GameState::damage_sacrificed`).
@@ -4998,6 +5041,7 @@ impl GameState {
             Vec::new()
         };
         for effect in &effects {
+            self.next_time_batch.clear();
             // "... remove that many +1/+1 counters from it. When one or
             // more counters are removed from this creature this way,
             // it deals that much damage to any target." (Magma
@@ -5020,6 +5064,7 @@ impl GameState {
         }
         self.shield_batch = batch;
         self.shield_counter_batch = counters;
+        self.next_time_batch = next_time;
         self.damage_ahead = ahead;
         // "instead put that many +1/+1 counters on Szadek" in the middle
         // of combat damage: what the effects changed is read afresh.
@@ -5029,6 +5074,23 @@ impl GameState {
             self.damage_sacrificed
                 .extend(there.into_iter().filter(|id| !objects.contains_key(*id)));
         }
+    }
+
+    /// The stored "next time" shield `key` is used up by the damage being
+    /// dealt now (`GameState::next_time_batch`). Whether it had applied to
+    /// some of it already.
+    fn use_next_time(&mut self, key: Key) -> bool {
+        let Key::Stored(i) = key else {
+            return false;
+        };
+        let e = &mut self.replacements[i];
+        e.remaining = 0;
+        let id = e.timestamp;
+        if self.next_time_batch.contains(&id) {
+            return true;
+        }
+        self.next_time_batch.push(id);
+        false
     }
 
     /// Whether damage can be redirected to `t` (CR 614.9): a creature or
@@ -5325,11 +5387,13 @@ impl GameState {
                     .copied()
                     .filter(|id| self.objects[*id].owner == p && !spared.contains(id)),
             );
+            let together = self.begin_together(cards.len());
             for id in cards {
                 if self.objects.get(id).is_some_and(|o| o.owner == p) {
                     self.move_object(id, Zone::Library, true);
                 }
             }
+            self.end_together(together);
             self.shuffle_library(p);
             // CR 704.5b: the draw that brought it here is dealt with.
             self.player_mut(p).drew_from_empty_library = false;
@@ -5480,17 +5544,7 @@ impl GameState {
             return holds(self);
         }
         let mut before = self.clone();
-        let there: Vec<ObjId> = before
-            .battlefield
-            .iter()
-            .copied()
-            .filter(|id| !self.entered_together(*id))
-            .collect();
-        if there.len() == before.battlefield.len() {
-            return holds(self);
-        }
-        before.battlefield = there;
-        before.cbump();
+        before.rewind_entering();
         holds(&before)
     }
 
@@ -5521,23 +5575,67 @@ impl GameState {
 
     /// What `f` finds as a permanent enters: what enters at the same time
     /// isn't on the battlefield yet (CR 614.12,
-    /// `GameState::entered_together`), so it is left out meanwhile.
-    fn before_entering<T>(&mut self, f: impl FnOnce(&Self) -> T) -> T {
+    /// `GameState::entered_together`), but where it came from.
+    fn before_entering<T>(&self, f: impl FnOnce(&Self) -> T) -> T {
         if !self.entering_together() {
             return f(self);
         }
-        let all = self.battlefield.clone();
-        let before = all
+        let mut before = self.clone();
+        before.rewind_entering();
+        f(&before)
+    }
+
+    /// Takes what has entered in the event now being carried out
+    /// (`GameState::entered_together`) off the battlefield, and puts the
+    /// cards that came from a graveyard, a hand or exile back there: "if it
+    /// enters the battlefield at the same time as another Zombie card
+    /// enters the battlefield from your graveyard, the ability will count
+    /// that other Zombie" (Diregraf Colossus's ruling; CR 614.12). For a
+    /// copy of the state: the cards that are back are new objects, each
+    /// listed with the object it was.
+    fn rewind_entering(&mut self) -> Vec<(ObjId, ObjId)> {
+        let there = self
+            .battlefield
             .iter()
             .copied()
             .filter(|id| !self.entered_together(*id))
             .collect();
-        self.battlefield = before;
+        self.battlefield = there;
+        let from: Vec<(ObjId, Zone)> = self
+            .held_enters
+            .iter()
+            .flatten()
+            .filter_map(|e| match e {
+                Event::ZoneChange {
+                    old,
+                    from: from @ (Zone::Graveyard | Zone::Hand | Zone::Exile),
+                    to: Zone::Battlefield,
+                    ..
+                } => Some((*old, *from)),
+                _ => None,
+            })
+            .collect();
+        let mut back = Vec::new();
+        for (id, zone) in from {
+            let Some(l) = self.lki.get(&id) else {
+                continue;
+            };
+            if l.object.kind != crate::state::ObjKind::Card {
+                continue;
+            }
+            // The card itself, not what it enters as a copy of.
+            let mut o = l.object.clone();
+            o.zone = zone;
+            o.def = o.card;
+            o.except = None;
+            o.sized = crate::state::TokenSize::PRINTED;
+            let owner = o.owner;
+            let new = self.objects.insert(o);
+            self.player_mut(owner).zone_mut(zone).push(new);
+            back.push((new, id));
+        }
         self.cbump();
-        let found = f(self);
-        self.battlefield = all;
-        self.cbump();
-        found
+        back
     }
 
     /// CR 614.12: the characteristics `obj` would have on the battlefield

@@ -1,0 +1,58 @@
+# "Its power is equal to that card's power and its toughness is equal to that
+# card's toughness": the token is created with those values (CR 111.3), which are
+# part of what a copy of it copies (CR 707.2).
+
+scenario "Ritual of the Returned: a negative power is kept" {
+  # CR 107.1b: a negative number may set a creature's power.
+  battlefield A: 4 "Swamp"
+  graveyard A: "Char-Rumbler"
+  hand A: "Ritual of the Returned"
+  turn 1 A: cast "Ritual of the Returned" targeting "Char-Rumbler"
+  run_to turn 1 postcombat_main
+  assert pt "Zombie" -1 3
+}
+
+scenario "Ritual of the Returned: the token enters with its power, so a 4/4 isn't a creature with power 2 or less" {
+  # "Create a black Zombie creature token. Its power is equal to that card's power": CR 111.3, the token is created with those values.
+  battlefield A: 4 "Swamp", "Mentor of the Meek", "Plains", "Garruk's Packleader"
+  graveyard A: "Serra Angel"
+  hand A: "Ritual of the Returned"
+  turn 1 A: cast "Ritual of the Returned" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert pt "Zombie" 4 4
+  # Garruk's Packleader draws a card; Mentor of the Meek has nothing to be paid for
+  assert hand A count 1
+  assert untapped "Plains"
+}
+
+scenario "Kalitas, Bloodchief of Ghet: the Vampire enters with its power, negative where it is" {
+  battlefield A: "Kalitas, Bloodchief of Ghet", 3 "Swamp"
+  battlefield B: "Char-Rumbler"
+  turn 1 A: activate "Kalitas, Bloodchief of Ghet" targeting "Char-Rumbler"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Char-Rumbler"
+  assert pt "Vampire" -1 3
+}
+
+scenario "Kalitas, Bloodchief of Ghet: a 4/4 Vampire is no creature with power 2 or less as it enters" {
+  battlefield A: "Kalitas, Bloodchief of Ghet", 3 "Swamp", "Mentor of the Meek", "Plains"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Kalitas, Bloodchief of Ghet" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert pt "Vampire" 4 4
+  assert untapped "Plains"
+}
+
+scenario "Ritual of the Returned: a copy of the Zombie has its size" {
+  battlefield A: 4 "Swamp", 4 "Island"
+  graveyard A: "Serra Angel"
+  hand A: "Ritual of the Returned", "Clone"
+  turn 1 A: cast "Ritual of the Returned" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Zombie"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Clone"
+  assert pt all "Zombie" 4 4
+  assert battlefield A contains 2 "Zombie"
+}

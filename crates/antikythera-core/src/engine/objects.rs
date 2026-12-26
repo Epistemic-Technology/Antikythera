@@ -268,7 +268,7 @@ impl GameState {
             attached_to: None,
             ability: None,
             revealed: 0,
-            sized: 0,
+            sized: crate::state::TokenSize::PRINTED,
         })
     }
 
@@ -1427,7 +1427,7 @@ impl GameState {
             sized: if to == Zone::Battlefield {
                 old.sized
             } else {
-                0
+                crate::state::TokenSize::PRINTED
             },
         });
         if prepared {
@@ -2788,7 +2788,7 @@ impl GameState {
         &mut self,
         def: CardRef,
         x: Option<CardRef>,
-        sized: u8,
+        sized: crate::state::TokenSize,
         controller: PlayerId,
         tapped: bool,
     ) -> ObjId {
@@ -3008,7 +3008,10 @@ impl GameState {
                 self.objects[id].revealed |= bit;
             }
         }
-        self.bump();
+        // Face down it has no characteristics (CR 406.3a): what counts the
+        // cards in exile counts them again (Crackling Drake).
+        self.off_board_bump();
+        self.sba_touch();
     }
 
     /// Whether a permanent with this definition lets its controller look
@@ -3247,7 +3250,13 @@ impl GameState {
 
     /// Give `id` the copiable values of `def` with `x`'s exceptions (and
     /// an X/X token's X, `sized`).
-    pub(super) fn set_copy_def(&mut self, id: ObjId, def: CardRef, x: Option<CardRef>, sized: u8) {
+    pub(super) fn set_copy_def(
+        &mut self,
+        id: ObjId,
+        def: CardRef,
+        x: Option<CardRef>,
+        sized: crate::state::TokenSize,
+    ) {
         let (old_flags, old_legend) = {
             let o = &self.objects[id];
             (self.flags_of(o), self.legend_of(o))

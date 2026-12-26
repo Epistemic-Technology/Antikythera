@@ -10693,15 +10693,13 @@ pub enum Effect {
     /// fixes X as the effect resolves, before the token exists (CR
     /// 608.2h); the next `CreateToken`'s tokens of its own definition get
     /// base power and toughness X/X (CR 111.3: the values the creating
-    /// effect defines; a layer-7b effect from their creation on).
+    /// effect defines, copiable; `GameObject::sized`).
     TokenPtX(Num),
     /// "Create a black Zombie creature token. Its power is equal to that
     /// card's power and its toughness is equal to that card's toughness."
-    /// (Ritual of the Returned): the tokens the `CreateToken` before it
-    /// created get base power `power` and toughness `toughness`, fixed as
-    /// this resolves (CR 608.2h), a layer-7b effect lasting
-    /// indefinitely (not a copiable value: a copy of the token is 0/0).
-    CreatedPt {
+    /// (Ritual of the Returned): as `TokenPtX`, with an amount for each,
+    /// negative where it is (CR 107.1b).
+    TokenPt {
         power: Num,
         toughness: Num,
     },

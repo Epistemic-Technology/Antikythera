@@ -7956,7 +7956,7 @@ impl GameState {
                 trigger_amount: 0,
             }),
             revealed: 0,
-            sized: 0,
+            sized: crate::state::TokenSize::PRINTED,
         });
         self.stack.push(obj);
         self.bump();
@@ -16140,6 +16140,7 @@ impl GameState {
         self.batch_kind = kind;
         if !self.damage_run {
             self.new_damage();
+            self.next_time_batch.clear();
         }
         self.shield_batch.clear();
         self.shield_counter_batch.clear();
@@ -17052,10 +17053,17 @@ impl GameState {
             Effect::Harness => self.harness_effect(ctx),
             Effect::ExchangeControl { a, b } => self.exchange_control_effect(ctx, *a, *b),
             Effect::TokenPtX(n) => {
-                self.token_pt = Some(i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX));
+                let x = u8::try_from(self.eval_num(*n, ctx)).unwrap_or(u8::MAX);
+                self.token_pt = Some(self.token_size(crate::state::CreatedSize::X(x)));
             }
-            Effect::CreatedPt { power, toughness } => {
-                self.created_pt_effect(ctx, *power, *toughness);
+            Effect::TokenPt { power, toughness } => {
+                let clamp =
+                    |n: i32| i16::try_from(n).unwrap_or(if n < 0 { i16::MIN } else { i16::MAX });
+                let size = crate::state::CreatedSize::Pt(
+                    clamp(self.eval_base_pt(*power, ctx)),
+                    clamp(self.eval_base_pt(*toughness, ctx)),
+                );
+                self.token_pt = Some(self.token_size(size));
             }
             Effect::ExchangeLife { with } => self.exchange_life_effect(ctx, *with),
             Effect::ExchangeLifePt {
@@ -18266,6 +18274,7 @@ impl GameState {
             {
                 run = Some(self.begin_simultaneous_damage());
                 self.new_damage();
+                self.next_time_batch.clear();
                 self.damage_run = true;
                 // A later mode's targets are its own: each of its
                 // instructions lists its damage by itself.

@@ -1,0 +1,22 @@
+# Cards exiled face down have no characteristics (CR 406.3a), so what counts cards
+# in exile doesn't count them, from the moment they are turned face down.
+
+scenario "Crackling Drake: a foretold instant isn't counted until it is cast" {
+  battlefield A: "Crackling Drake", 4 "Island"
+  battlefield B: 3 "Mountain", "Island"
+  graveyard A: "Shock"
+  exile A: "Opt"
+  graveyard B: "Shock"
+  hand A: "Saw It Coming"
+  hand B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Crackling Drake" 2 4
+  turn 1 A: foretell "Saw It Coming"
+  turn 1 A: check face_down "Saw It Coming"
+  turn 1 A: check pt "Crackling Drake" 2 4
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Saw It Coming" from exile targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Crackling Drake" 3 4
+}

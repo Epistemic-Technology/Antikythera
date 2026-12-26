@@ -129,12 +129,13 @@ impl GameState {
                                 self.attach(id, h);
                             }
                             // CR 111.3: "an X/X ... token", X part of
-                            // its copiable values (CR 707.2).
+                            // its copiable values (CR 707.2), before
+                            // anything sees it enter.
                             if def == token
                                 && let Some(v) = sized
                                 && self.objects[id].zone == Zone::Battlefield
                             {
-                                self.objects[id].sized = u8::try_from(v.max(0)).unwrap_or(u8::MAX);
+                                self.objects[id].sized = v;
                                 self.cbump();
                             }
                             ctx.created = Some(id);
@@ -311,38 +312,6 @@ impl GameState {
             }
         };
         self.add_counters(id, CounterKind::Loyalty, n);
-    }
-
-    /// `Effect::CreatedPt`.
-    pub(in crate::engine::casting) fn created_pt_effect(
-        &mut self,
-        ctx: &EffectCtx,
-        power: Num,
-        toughness: Num,
-    ) {
-        let p = i32::try_from(self.eval_num(power, ctx)).unwrap_or(i32::MAX);
-        let t = i32::try_from(self.eval_num(toughness, ctx)).unwrap_or(i32::MAX);
-        let tokens: Vec<ObjId> = ctx
-            .created_tokens
-            .iter()
-            .copied()
-            .filter(|id| {
-                self.objects
-                    .get(*id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-            })
-            .collect();
-        for id in tokens {
-            self.effect_on(
-                ctx,
-                id,
-                smallvec::smallvec![Modification::SetPt {
-                    power: PtValue::Fixed(p),
-                    toughness: PtValue::Fixed(t),
-                }],
-                Duration::Permanent,
-            );
-        }
     }
 
     /// `Effect::Incubate`.

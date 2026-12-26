@@ -11292,10 +11292,30 @@ impl Compiler<'_> {
             }
             Effect::CreatedAttack => out.push(CoreEffect::CreatedAttack),
             Effect::ReduceMaxHandSize(n) => out.push(CoreEffect::ReduceMaxHandSize { by: *n }),
-            Effect::CreatedPt { power, toughness } => out.push(CoreEffect::CreatedPt {
-                power: *power,
-                toughness: *toughness,
-            }),
+            // CR 111.3: the token is created with that size, so it is fixed
+            // before the `create` this follows.
+            Effect::CreatedPt { power, toughness } => {
+                // "If that creature dies this way, create ..." (Kalitas,
+                // Bloodchief of Ghet) holds the `create`.
+                let list = match out.last_mut() {
+                    Some(CoreEffect::IfThisWay { then, .. }) => then,
+                    _ => &mut *out,
+                };
+                let Some(at) = list
+                    .iter()
+                    .rposition(|e| !matches!(e, CoreEffect::CreatedAttack))
+                    .filter(|i| matches!(list[*i], CoreEffect::CreateToken { .. }))
+                else {
+                    return self.err("`created pt` follows a `create`");
+                };
+                list.insert(
+                    at,
+                    CoreEffect::TokenPt {
+                        power: *power,
+                        toughness: *toughness,
+                    },
+                );
+            }
             Effect::EmpowerJace { count } => {
                 let Some(token) = self.pool.lookup(JACE_TOKEN) else {
                     return self.err(format!("unknown token \"{JACE_TOKEN}\""));

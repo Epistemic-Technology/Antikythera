@@ -411,10 +411,6 @@ touch the most played cards come first.
   ends, not applied as a layer-1 effect with a timestamp (CR 613.2a). A second
   copy effect on the same permanent before the first ends keeps the first from
   being undone.
-- **A copy of a token sized by `created pt` is 0/0.** The token (Ritual of the
-  Returned, Gemini Engine) has no copiable power and toughness. The fix
-  needs copiable power and toughness on the object apart from the one
-  `GameObject::sized` X/X value.
 - **"As this creature enters, it becomes your choice of ..." isn't a copiable
   value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay, Aquamorph
   Entity: a creature already on the battlefield that becomes a copy of one
