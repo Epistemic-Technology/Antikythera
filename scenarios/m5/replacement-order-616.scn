@@ -53,6 +53,23 @@ scenario "616.1: a disturbed creature's own exile chosen over Kalitas: no Zombie
   assert battlefield B lacks "Zombie"
 }
 
+scenario "616.1: a stolen spell leaves the stack: its controller, not its owner, chooses" {
+  # "the affected object's controller (or its owner if it has no controller)": a spell has one (CR 109.4).
+  battlefield A: 3 "Island"
+  battlefield B: 6 "Island", 2 "Plains", "Rest in Peace"
+  hand A: "Divination"
+  hand B: "Aethersnatch", "Wheel of Sun and Moon"
+  library A: 5 "Plains"
+  start turn 2 B
+  turn 2 B: cast "Wheel of Sun and Moon" targeting player A
+  turn 3 A: cast "Divination"
+  turn 3 precombat_main B: cast "Aethersnatch" targeting "Divination"
+  turn 3 B: apply "Wheel of Sun and Moon"
+  run_to turn 3 postcombat_main
+  assert hand B count 3
+  assert library A contains "Divination"
+}
+
 # CR 616.1c: the copy effect is applied first, though Metallic Mimic is older.
 scenario "616.1c: Metallic Mimic naming Goblin, older than Essence of the Wild: no counter for a Goblin that enters as Essence" {
   battlefield A: 6 "Mountain", 8 "Forest"

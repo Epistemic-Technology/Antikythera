@@ -368,17 +368,19 @@ impl Proposed {
             }
             | Proposed::AddCounters { obj: id, .. }
             | Proposed::Destroy { obj: id, .. } => controller_of(*id),
+            // A spell has a controller too, whoever owns it (CR 109.4:
+            // one Aethersnatch took); entering, a permanent's is the player
+            // it would enter under.
             Proposed::ZoneChange {
                 obj,
+                to,
                 controller,
-                enter,
                 ..
             } => {
-                if state
-                    .objects
-                    .get(*obj)
-                    .is_some_and(|o| o.zone == Zone::Battlefield || enter.own_ways != 0)
-                {
+                if state.objects.get(*obj).is_some_and(|o| {
+                    o.zone == Zone::Battlefield
+                        || (o.zone == Zone::Stack && *to != Zone::Battlefield)
+                }) {
                     controller_of(*obj)
                 } else {
                     *controller
