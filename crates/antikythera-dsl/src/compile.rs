@@ -13301,6 +13301,19 @@ impl Compiler<'_> {
                     {
                         CoreAffects::Permanents(g)
                     }
+                    // "an instant or sorcery spell" (Energy Storm).
+                    (CoreAffects::Objects(g), w)
+                        if *w != crate::ast::DamageWording::FromSource
+                            && std::iter::successors(Some(&g), |g| g.or.as_deref()).any(|g| {
+                                let spell = antikythera_core::card::TypeSet::of([
+                                    antikythera_core::card::CardType::Instant,
+                                    antikythera_core::card::CardType::Sorcery,
+                                ]);
+                                g.types.union(g.any_types).intersects(spell)
+                            }) =>
+                    {
+                        CoreAffects::SpellsAndPermanents(g)
+                    }
                     (a, _) => a,
                 }),
                 to: self.affects(to),

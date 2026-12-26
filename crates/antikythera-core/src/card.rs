@@ -13309,6 +13309,10 @@ pub enum Affects {
     /// last was ("artifacts", "a creature"; CR 109.2), where `Objects`
     /// takes an "artifact source" in any zone (CR 609.7).
     Permanents(ObjFilter),
+    /// Of a source of damage: a spell or permanent matching a filter ("an
+    /// instant or sorcery spell"), not a card elsewhere whose ability deals
+    /// it (a cycled Slice and Dice; CR 112.1).
+    SpellsAndPermanents(ObjFilter),
     /// The controller and objects matching a filter ("you and creatures
     /// you control").
     YouAnd(ObjFilter),
@@ -13691,6 +13695,7 @@ impl Affects {
         match self {
             Affects::Objects(f)
             | Affects::Permanents(f)
+            | Affects::SpellsAndPermanents(f)
             | Affects::YouAnd(f)
             | Affects::OpponentsAnd(f)
             | Affects::PlayersAnd(f)
