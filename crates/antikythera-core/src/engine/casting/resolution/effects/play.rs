@@ -1734,6 +1734,17 @@ impl GameState {
             return;
         }
         let cap = mv.map(|n| self.eval_num(n, ctx));
+        // "if the two spells have the same mana value" (Powerbalance): the
+        // count as the effect happens.
+        let filled = filter
+            .and_then(|f| f.status.bound.map(|b| (f, b)))
+            .map(|(f, b)| {
+                let mut g = f.clone();
+                let v = self.eval_num(b.n, ctx);
+                GameState::fill_bound(&mut g, v);
+                g
+            });
+        let filter = filled.as_ref().or(filter);
         let source = ctx.source;
         // "the exiled cards"; also the milled ones ("target opponent mills
         // five cards. You may cast an instant or sorcery spell from among

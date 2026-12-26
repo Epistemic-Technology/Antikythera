@@ -16053,8 +16053,43 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     )
                 }
             };
-            // "... if it's an instant or sorcery spell" (Galvanoth).
+            // `with mana value equal to`: a bound and nothing else.
+            let same_mv = filter
+                .as_ref()
+                .filter(|_| matches!(words, AmongWords::It | AmongWords::ThatCard))
+                .and_then(|f| {
+                    let mut g = f.clone();
+                    let b = g.status.bound.take();
+                    b.filter(|_| g == Filter::default())
+                });
+            let count_of = |n: &Num| match n {
+                Num::Count(i) => {
+                    count_phrase_in(&ctx.card.counts[usize::from(*i)].expr, ctx, false)
+                }
+                n => digits(*n),
+            };
             let bound = match (words, filter) {
+                // "... if the two spells have the same mana value"
+                // (Powerbalance).
+                _ if same_mv.is_some() => {
+                    let n = same_mv.map_or(String::new(), |b| count_of(&b.n));
+                    if n == "that spell's mana value" {
+                        " if the two spells have the same mana value".to_string()
+                    } else {
+                        format!(" if the spell's mana value is equal to {n}")
+                    }
+                }
+                // "... if it's a spell with lesser mana value" (Rashmi,
+                // Eternities Crafter).
+                (AmongWords::It, None)
+                    if *below
+                        && mv
+                            .as_ref()
+                            .is_some_and(|n| count_of(n) == "that spell's mana value") =>
+                {
+                    " if it's a spell with lesser mana value".to_string()
+                }
+                // "... if it's an instant or sorcery spell" (Galvanoth).
                 (AmongWords::It, Some(f)) => format!(
                     "{bound} if it's {}",
                     with_article(&format!("{} spell", card_filter_phrase(f, ctx.card).trim()))
@@ -47601,23 +47636,6 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "that player sacrifices it. If the player does, this creature deals {n} damage to the player."
                 );
             }
-            // "reveal the top card of your library. You may cast it without
-            // paying its mana cost if it's a spell with lesser mana value.
-            // If you don't cast it, put it into your hand." (Rashmi,
-            // Eternities Crafter).
-            text = text.sub_n(
-                "reveal the top card of your library. If it's a nonland card with lesser mana value, you may cast it without paying its mana cost. If you don't, put it into your hand.",
-                "reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand.",
-                1,
-            );
-            // "you may reveal the top card of your library. If you do, you
-            // may cast that card without paying its mana cost if the two
-            // spells have the same mana value." (Powerbalance).
-            text = text.sub_n(
-                "you may reveal the top card of your library. If a nonland card with that spell's mana value is revealed this way, you may cast it without paying its mana cost.",
-                "you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value.",
-                1,
-            );
             // "Toralf deals damage equal to the excess to any target other
             // than that permanent." (Toralf, God of Fury).
             if matches!(trigger, Trigger::DealtExcess { .. }) {

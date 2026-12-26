@@ -1,0 +1,108 @@
+# "You may cast it ... if it's a spell with lesser mana value" (Rashmi) and "if
+# the two spells have the same mana value" (Powerbalance) judge the spell the
+# card is cast as, not the card: a split card's half (CR 709.3a-b), a modal
+# double-faced card's back (712.11c), an Adventure (715.3a-b).
+
+scenario "Rashmi: a half of a split card is a spell with lesser mana value" {
+  # "You may cast it ... if it's a spell with lesser mana value": the spell cast
+  # is judged; Fire has mana value 2 though Fire // Ice has 4 (CR 709.3a-b).
+  battlefield A: "Rashmi, Eternities Crafter", 3 "Island"
+  hand A: "Divination"
+  library A: "Fire // Ice", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Fire // Ice"
+}
+
+scenario "Rashmi: the back face of a modal double-faced card is judged by its own mana value" {
+  # "You may cast it ... if it's a spell with lesser mana value." Tibalt, Cosmic
+  # Impostor has mana value 7, more than Divination's 3: only Valki (2) could be
+  # cast, and Academic Probation forbids that name. So the card goes to the hand.
+  battlefield A: "Rashmi, Eternities Crafter", 3 "Island"
+  battlefield B: 2 "Plains"
+  hand A: "Divination"
+  hand B: "Academic Probation"
+  library A: "Plains", "Valki, God of Lies", "Plains", "Plains", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Academic Probation" mode 1
+  turn 2 B: choose "Valki, God of Lies"
+  turn 3 A: cast "Divination"
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Tibalt, Cosmic Impostor"
+  assert hand A contains "Valki, God of Lies"
+}
+
+# Brazen Borrower is 3, Petty Theft 2.
+scenario "Rashmi: an adventurer card is cast as its Adventure when only that is lesser" {
+  battlefield A: "Rashmi, Eternities Crafter", 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Divination"
+  library A: "Plains", "Brazen Borrower", "Plains", "Plains", "Plains"
+  start turn 3 A
+  turn 3 A: cast "Divination"
+  target A: "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert hand B contains "Grizzly Bears"
+  assert exile A contains "Brazen Borrower"
+}
+
+scenario "Rashmi: a land goes to the hand" {
+  battlefield A: "Rashmi, Eternities Crafter", 3 "Island"
+  hand A: "Divination"
+  library A: "Forest", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 begin_combat
+  assert hand A contains "Forest"
+  assert battlefield A lacks "Forest"
+}
+
+scenario "Powerbalance: a split card has both halves' mana value, but one half may match" {
+  # Ruling: "you can still cast that card because the resulting spell does have
+  # the same mana value". Wear is 2 and Tear 1.
+  battlefield A: "Powerbalance"
+  library A: "Wear // Tear", "Forest"
+  battlefield B: "Mountain", "Ornithopter", "Glorious Anthem"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  target A: "Glorious Anthem"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Glorious Anthem"
+  assert graveyard A contains "Wear // Tear"
+}
+
+scenario "Powerbalance: a split card whose halves together match can't be cast" {
+  # Ruling: "while a split card is on the stack, its mana value is determined by the mana cost of the half that was chosen to be cast." Wear is 2 and Tear 1; the opponent's spell is 3.
+  battlefield A: "Powerbalance"
+  library A: "Wear // Tear", "Forest"
+  battlefield B: 3 "Island", "Glorious Anthem", "Ornithopter"
+  hand B: "Cancel"
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Shock" targeting player B
+  turn 2 B: cast "Cancel" targeting "Shock" in response to "Shock"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Shock"
+  assert library A contains "Wear // Tear"
+  assert battlefield B contains "Glorious Anthem"
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "Powerbalance: an adventurer card may be cast as its Adventure when that matches" {
+  # Same ruling's reasoning; CR 715.3a-b: the Adventure's characteristics are the spell's. Stomp is mana value 2.
+  battlefield A: "Powerbalance"
+  library A: "Bonecrusher Giant", "Forest"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Stomp" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}

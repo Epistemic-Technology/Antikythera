@@ -13282,8 +13282,27 @@ impl P {
             };
             (words, count, filter)
         };
+        let mut filter = filter;
         let (mv, below) = if self.eat_words(&["with", "mana", "value", "up", "to"]) {
             (Some(self.num()?), false)
+        } else if matches!(words, AmongWords::It | AmongWords::ThatCard)
+            && filter.is_none()
+            && self.eat_words(&["with", "mana", "value", "equal", "to"])
+        {
+            // `cast free that card with mana value equal to count equal mana
+            // value of that spell`: "if the two spells have the same mana
+            // value" (Powerbalance), judged of the spell it is cast as.
+            let mut f = Filter::default();
+            f.status.bound = Some(antikythera_core::card::StatBound {
+                stat: antikythera_core::card::Stat::ManaValue,
+                cmp: Cmp::Exactly,
+                n: self.num()?,
+                strict: false,
+                its_controller: false,
+                granted: false,
+            });
+            filter = Some(f);
+            (None, false)
         } else if self.eat_words(&["with", "mana", "value", "below"]) {
             (Some(self.num()?), true)
         } else {

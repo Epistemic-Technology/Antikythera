@@ -2236,14 +2236,27 @@ impl Fmt {
                     "cast now "
                 }
                 .to_string();
+                // `with mana value equal to`: a bound and nothing else.
+                let same_mv = f.as_ref().and_then(|f| {
+                    let mut g = f.clone();
+                    let b = g.status.bound.take();
+                    b.filter(|_| g == crate::ast::Filter::default())
+                });
                 match words {
                     AmongWords::It => {
                         s.push_str("it");
-                        if let Some(f) = f {
+                        if let Some(b) = same_mv {
+                            let _ = write!(s, " with mana value equal to {}", num(b.n));
+                        } else if let Some(f) = f {
                             let _ = write!(s, " that is {} spell", filter(f));
                         }
                     }
-                    AmongWords::ThatCard => s.push_str("that card"),
+                    AmongWords::ThatCard => {
+                        s.push_str("that card");
+                        if let Some(b) = same_mv {
+                            let _ = write!(s, " with mana value equal to {}", num(b.n));
+                        }
+                    }
                     AmongWords::ExiledCard if *cost == AmongCost::Free => {
                         s.push_str("just exiled card");
                     }
