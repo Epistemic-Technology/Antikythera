@@ -3102,7 +3102,7 @@ impl GameState {
 
     /// The permanent `source` is attached to, or was as it last existed
     /// (CR 608.2h), whether or not that permanent is still there.
-    pub(super) fn attached_or_was(&self, source: ObjId) -> Option<ObjId> {
+    pub(crate) fn attached_or_was(&self, source: ObjId) -> Option<ObjId> {
         match self.objects.get(source) {
             Some(o) if o.zone == Zone::Battlefield => o.attached_to,
             _ => self.lki.get(&source).and_then(|l| l.object.attached_to),
@@ -3321,11 +3321,9 @@ impl GameState {
                         || self.this_way.as_ref().and_then(|l| l.granter) != Some(*id)
                 })
                 // "a permanent other than that creature or this Equipment"
-                // (Saw): not what the source is attached to.
-                .filter(|id| {
-                    !filter.not_attached
-                        || self.objects.get(ctx.source).and_then(|o| o.attached_to) != Some(*id)
-                })
+                // (Saw): not what the source is attached to, or was as it
+                // last existed (CR 608.2h).
+                .filter(|id| !filter.not_attached || self.attached_or_was(ctx.source) != Some(*id))
                 .filter(|id| {
                     (act != ChooseAct::Tap || !self.objects[*id].tapped)
                         && (act != ChooseAct::Untap || self.objects[*id].tapped)
@@ -14376,7 +14374,7 @@ impl GameState {
                 crate::card::SameOf::Source | crate::card::SameOf::Exiled(_) => Some(ctx.source),
                 // "that shares a creature type with equipped creature": what
                 // the source is attached to, or was as it left.
-                crate::card::SameOf::Host => self.host_or_lki(ctx.source),
+                crate::card::SameOf::Host => self.attached_or_was(ctx.source),
                 crate::card::SameOf::TopOfLibrary => {
                     self.player(ctx.controller).library.last().copied()
                 }

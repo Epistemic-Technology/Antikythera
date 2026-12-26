@@ -11455,16 +11455,6 @@ impl GameState {
         g
     }
 
-    /// What `source` is attached to, or was as it last existed (CR
-    /// 608.2h): "equipped creature" in a relation (`SameOf::Host`).
-    pub fn host_or_lki(&self, source: ObjId) -> Option<ObjId> {
-        self.objects
-            .get(source)
-            .map(|o| o.attached_to)
-            .or_else(|| self.lki.get(&source).map(|l| l.object.attached_to))
-            .flatten()
-    }
-
     /// `f` with a `SameOf::YouControl` relation filled in from the
     /// creatures `you` control (legendary ones with `legendary`), as they
     /// are now: a color or card type any of them has, a creature type any
@@ -13022,10 +13012,7 @@ impl GameState {
                             && self.combat_with_ok(f.combat_with, source, id)
                             // "other than enchanted creature".
                             && !(f.not_attached
-                                && source
-                                    .and_then(|s| self.objects.get(s))
-                                    .and_then(|s| s.attached_to)
-                                    == Some(id))
+                                && source.and_then(|s| self.attached_or_was(s)) == Some(id))
                     }
                     TargetSpec::SpellFiltered(_)
                     | TargetSpec::GraveyardCard { .. }
