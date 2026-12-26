@@ -245,7 +245,10 @@ impl GameState {
             None if !self.turned_face_down.is_empty() && self.turned_face_down.contains(&id) => {
                 None
             }
-            None if card.is_creature() => Some(Cost {
+            // "... if it's a creature card and it has a mana cost" (CR
+            // 701.40b, 701.58b): not Dryad Arbor, a land, nor another card
+            // without one.
+            None if card.is_creature() && !card.is_land() && !card.no_mana_cost => Some(Cost {
                 mana: card.mana_cost.clone(),
                 ..Cost::default()
             }),
@@ -300,7 +303,8 @@ impl GameState {
             return None;
         }
         let card = self.pool.get(o.card);
-        (card.morph.is_some() && card.is_creature()).then(|| Cost {
+        let costed = !card.is_land() && !card.no_mana_cost;
+        (card.morph.is_some() && card.is_creature() && costed).then(|| Cost {
             mana: card.mana_cost.clone(),
             ..Cost::default()
         })
