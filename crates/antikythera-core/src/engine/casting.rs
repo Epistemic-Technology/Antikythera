@@ -9030,9 +9030,24 @@ impl GameState {
                 if def.mode_cost.is_some()
                     && o.kind == ObjKind::Card
                     && let Some(c) = self.mode_cost_for(spell, u8::try_from(*i).unwrap_or(0))
-                    && !self.mode_cost_payable(spell, c)
                 {
-                    return false;
+                    if !self.mode_cost_payable(spell, c) {
+                        return false;
+                    }
+                    // "Escalate—Tap an untapped creature you control.": not
+                    // one the mana needs (CR 601.2h).
+                    if c.taps_chosen() {
+                        let req = self.spell_requirements_mode(
+                            spell,
+                            0,
+                            o.cast.other_cost(),
+                            u8::try_from(*i).unwrap_or(0),
+                        );
+                        let sources = self.spell_sources(spell);
+                        if !self.cost_option_payable(o.controller, c, spell, &sources, req, false) {
+                            return false;
+                        }
+                    }
                 }
                 if m.split.is_none() || o.kind == ObjKind::Ability {
                     return true;
@@ -9811,16 +9826,23 @@ impl GameState {
         // the mana is paid, so they don't also tap for it (CR 601.2h).
         let mut sacrifice = sacrifice;
         let mut tapped_paid: SmallVec<[ObjId; 4]> = SmallVec::new();
-        if let (true, Some(SacCost::Filter(f))) = (
-            self.additional_of(spell).taps_chosen(),
-            &self.additional_of(spell).sacrifice,
-        ) {
+        // "{W} and tap four untapped creatures you control with flying
+        // rather than pay this spell's mana cost" (Sephara) likewise.
+        let alt_taps = def
+            .alt_cost
+            .as_deref()
+            .filter(|a| self.objects[spell].alt == AltCast::AltCost && a.cost.taps_chosen())
+            .map(crate::card::AltCost::whole_cost);
+        let tapping = alt_taps
+            .as_ref()
+            .unwrap_or_else(|| self.additional_of(spell));
+        if let (true, Some(SacCost::Filter(f))) = (tapping.taps_chosen(), &tapping.sacrifice) {
             // "tap any number of untapped creatures you control": X of
             // them (CR 601.2b), none for 0.
-            let n = if self.additional_of(spell).sacrifice_any > 0 {
+            let n = if tapping.sacrifice_any > 0 {
                 x as usize
             } else {
-                self.additional_of(spell).chosen_count()
+                tapping.chosen_count()
             };
             let sources = self.spell_sources(spell);
             let f = f.clone();
@@ -10303,7 +10325,10 @@ impl GameState {
                 let mut chosen: Vec<ObjId> = sacrifice.into_iter().collect();
                 // "sacrifice three black creatures": the caster's choice
                 // of each.
-                if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice {
+                // Those to tap were tapped before the mana was paid.
+                if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice
+                    && !alt.cost.taps_chosen()
+                {
                     let cands = s.sacrifice_candidates(caster, f, spell);
                     chosen = s
                         .choose_cost_picks(
@@ -10351,6 +10376,9 @@ impl GameState {
                 s != spell
                     && self.characteristics(s).is_some_and(|c| {
                         b.filter.matches(
+                if one.taps_chosen() {
+                    one.sacrifice = None;
+                }
                             s,
                             self.objects[s].controller,
                             &c,

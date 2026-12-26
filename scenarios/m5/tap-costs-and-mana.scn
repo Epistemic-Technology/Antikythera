@@ -1,0 +1,81 @@
+# CR 601.2h, 602.2b: one permanent can't be tapped both for a cost and for
+# the mana of the same cost.
+
+scenario "Sephara: Birds of Paradise as the fourth flier can't pay the {W} too" {
+  battlefield A: "Birds of Paradise", 3 "Suntail Hawk"
+  hand A: "Sephara, Sky's Blade"
+  illegal turn 1 A: cast "Sephara, Sky's Blade" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sephara, Sky's Blade"
+}
+
+scenario "Sephara: with a Plains for the {W}, Birds of Paradise is the fourth flier" {
+  battlefield A: "Birds of Paradise", 3 "Suntail Hawk", "Plains"
+  hand A: "Sephara, Sky's Blade"
+  turn 1 A: cast "Sephara, Sky's Blade" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sephara, Sky's Blade"
+  assert tapped "Birds of Paradise"
+  assert tapped "Plains"
+}
+
+scenario "Sephara: with a fifth flier, Birds of Paradise pays the {W}" {
+  battlefield A: "Birds of Paradise", 4 "Suntail Hawk"
+  hand A: "Sephara, Sky's Blade"
+  turn 1 A: cast "Sephara, Sky's Blade" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sephara, Sky's Blade"
+  assert tapped_count "Suntail Hawk" 4
+}
+
+scenario "Zahid: the only artifact can't be tapped for the mana and for the cost" {
+  battlefield A: 2 "Island", "Sol Ring"
+  hand A: "Zahid, Djinn of the Lamp"
+  illegal turn 1 A: cast "Zahid, Djinn of the Lamp" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Zahid, Djinn of the Lamp"
+}
+
+scenario "Zahid: another artifact pays the tap" {
+  battlefield A: 2 "Island", "Sol Ring", "Ornithopter"
+  hand A: "Zahid, Djinn of the Lamp"
+  turn 1 A: cast "Zahid, Djinn of the Lamp" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Zahid, Djinn of the Lamp"
+  assert tapped "Ornithopter"
+}
+
+scenario "Collective Effort: the only third mana can't escalate too" {
+  battlefield A: 2 "Plains", "Birds of Paradise"
+  battlefield B: "Craw Wurm"
+  hand A: "Collective Effort"
+  illegal turn 1 A: cast "Collective Effort" mode 5 sacrificing "Birds of Paradise" targeting "Craw Wurm", player A
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "Collective Effort: one mode with the same mana" {
+  battlefield A: 2 "Plains", "Birds of Paradise"
+  battlefield B: "Craw Wurm"
+  hand A: "Collective Effort"
+  turn 1 A: cast "Collective Effort" mode 1 targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Blood Tribute: the only sixth mana can't be the Vampire tapped for the kicker" {
+  battlefield A: 5 "Swamp", "Vampire Nighthawk", "Cryptolith Rite"
+  hand A: "Blood Tribute"
+  illegal turn 1 A: cast "Blood Tribute" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "Blood Tribute: kicked with a sixth Swamp" {
+  battlefield A: 6 "Swamp", "Vampire Nighthawk", "Cryptolith Rite"
+  hand A: "Blood Tribute"
+  turn 1 A: cast "Blood Tribute" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 30
+  assert tapped "Vampire Nighthawk"
+}

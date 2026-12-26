@@ -1561,6 +1561,17 @@ impl GameState {
         };
         kicked.cast.set_kicked(true);
         let req = self.cost_of(&kicked, &self.cost_changers());
+        // "Kicker—Tap an untapped Vampire you control.": not one the mana
+        // needs (CR 601.2h).
+        if let Some(c) = def.kicker_cost.as_deref()
+            && c.taps_chosen()
+        {
+            let mut sources = self.mana_sources(p);
+            sources.extend(self.cost_helpers(p, spell));
+            if !self.cost_option_payable(p, c, spell, &sources, req, false) {
+                return false;
+            }
+        }
         self.kicker_req_payable(p, spell, req)
     }
 
@@ -1811,7 +1822,7 @@ impl GameState {
                 // A pick that makes mana by an activated ability (Ring
                 // of the Lucii) is no plain source, but payment would
                 // have used it.
-                *x != source
+                (*x != source || !ab.cost.tap)
                     && (sources.iter().any(|(s, _)| s == x) || self.has_mana_ability_now(*x))
             })
             || self.payable_tapping(p, &without(sources, &picks), req, Some(source), &picks)

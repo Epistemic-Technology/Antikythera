@@ -985,7 +985,7 @@ impl GameState {
         if b.alt == AltCast::AltCost
             && let Some(alt) = self.card_def(b).alt_cost.as_deref()
             && alt.cost.taps_chosen()
-            && !self.cost_option_payable(p, &alt.cost, id, srcs, req, false)
+            && !self.cost_option_payable(p, &alt.whole_cost(), id, srcs, req, false)
         {
             return false;
         }

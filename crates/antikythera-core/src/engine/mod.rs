@@ -2161,12 +2161,13 @@ impl GameState {
                             .map(Choice::Sacrifice)
                             .collect();
                             if options.is_empty() {
-                                if spare.is_some() {
-                                    // Paid neither way (CR 733.1).
-                                    self.undo_cast(spell, false);
-                                    continue;
-                                }
-                                unreachable!("cast offered without a permanent to sacrifice");
+                                // The cost can't be paid, though the cast was
+                                // offered (a total cost that grew with the
+                                // card on the stack, or an offer that missed
+                                // something): the cast is illegal and is
+                                // reversed (CR 733.1), as in `finish_cast`.
+                                self.undo_cast(spell, false);
+                                continue;
                             }
                             return StepResult::Decision(Decision {
                                 player: caster,
@@ -2189,7 +2190,9 @@ impl GameState {
                                 })
                                 .collect();
                             if options.is_empty() {
-                                unreachable!("cast offered without a card to discard");
+                                // CR 733.1, as for a permanent above.
+                                self.undo_cast(spell, false);
+                                continue;
                             }
                             return StepResult::Decision(Decision {
                                 player: caster,
