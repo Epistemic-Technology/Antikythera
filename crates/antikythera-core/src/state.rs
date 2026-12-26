@@ -9359,8 +9359,9 @@ impl GameState {
             return false;
         }
         // "with a morph ability" (CR 702.37): a face-down permanent has no
-        // abilities (CR 708.2).
-        if q.morph && !self.pool.get(o.def).has_morph() {
+        // abilities (CR 708.2), nor has one that lost them
+        // (Turn to Frog, CR 613.1f).
+        if q.morph && (!self.pool.get(o.def).has_morph() || self.printed_abilities_lost(id)) {
             return false;
         }
         // "with toxic" (CR 702.164): a toxic ability among its current ones.
