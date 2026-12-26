@@ -399,7 +399,13 @@ impl GameState {
     /// it on top of a library or stack; otherwise at the bottom. A permanent
     /// entering this way is controlled by its owner.
     pub(super) fn move_object(&mut self, id: ObjId, to: Zone, to_top: bool) -> ObjId {
-        let o = &self.objects[id];
+        // CR 400.7, 101.3: what has moved already is another object, which
+        // this instruction doesn't find (a card revealed from the library
+        // that Ashiok, Wicked Manipulator exiled for the life paid as
+        // another of them entered).
+        let Some(o) = self.objects.get(id) else {
+            return id;
+        };
         let controller = o.owner;
         // CR 702.34a: a spell cast with flashback is exiled "instead of
         // putting it anywhere else any time it would leave the stack": into
@@ -489,6 +495,9 @@ impl GameState {
         // that attaches it itself says so (`aura_hosted`); "enchant
         // player" is that effect's to place.
         let hosted = std::mem::take(&mut self.aura_hosted);
+        if !self.objects.contains_key(id) {
+            return id;
+        }
         // CR 304.4, 307.4: an instant or sorcery card can't enter the
         // battlefield; it stays where it is. (Face down it has no such
         // type, and a spell on the stack resolves by its own rules.)
@@ -586,7 +595,10 @@ impl GameState {
                 self.objects[id].targets.push(Target::Object(h));
             }
         }
+        let entering = self.entering.len();
+        self.entering.push(id);
         let new = self.put_onto_battlefield_inner(id, controller, enter);
+        self.entering.truncate(entering);
         if let Some(h) = host
             && self
                 .objects
@@ -4080,7 +4092,7 @@ impl GameState {
             && self.player(p).library.len() >= usize::try_from(life).unwrap_or(usize::MAX)
         {
             for _ in 0..life {
-                let Some(top) = self.player(p).library.last().copied() else {
+                let Some(top) = self.library_top_below_entering(p) else {
                     break;
                 };
                 self.move_object(top, Zone::Exile, true);
@@ -4817,7 +4829,7 @@ impl GameState {
         let n = self.mill_count(p, n);
         let mut milled = 0;
         for _ in 0..n {
-            let Some(top) = self.player(p).library.last().copied() else {
+            let Some(top) = self.library_top_below_entering(p) else {
                 break;
             };
             milled += 1;

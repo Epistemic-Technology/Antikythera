@@ -3461,6 +3461,13 @@ pub struct GameState {
     /// the others there (CR 603.6a; Valakut with six Mountains from
     /// Scapeshift). `None` outside an instruction.
     pub held_enters: Option<Vec<Event>>,
+    /// The objects entering the battlefield now, or put there or elsewhere
+    /// by the same instruction, that may still be where they were: no
+    /// choice made as one of them enters can move another (CR 614.13a),
+    /// and cards milled or exiled from the top of a library then are the
+    /// ones under them (CR 614.13c). An instruction drops what it added
+    /// (`GameState::apply_effect`).
+    pub entering: Vec<ObjId>,
     /// The permanents whose held enters events are happening now
     /// (`release_enters`): they entered at once, so none was on the
     /// battlefield as another of the cards left a graveyard (CR 603.10a).
@@ -7908,6 +7915,20 @@ impl GameState {
     #[inline]
     pub fn entering_together(&self) -> bool {
         self.held_enters.as_ref().is_some_and(|h| !h.is_empty())
+    }
+
+    /// The top card of `p`'s library but for those entering the battlefield
+    /// now (`GameState::entering`): what is milled, or exiled from the top
+    /// of the library, as a permanent enters from there (CR 614.13c:
+    /// Breeding Pool played off the library with Ashiok, Wicked
+    /// Manipulator).
+    pub fn library_top_below_entering(&self, p: PlayerId) -> Option<ObjId> {
+        self.player(p)
+            .library
+            .iter()
+            .rev()
+            .copied()
+            .find(|c| !self.entering.contains(c))
     }
 
     /// `add_zone_types` for a spell or card of `who`'s with

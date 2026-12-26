@@ -1432,6 +1432,7 @@ impl GameState {
                 puts.push((id, owner, host));
             }
         }
+        self.entering.extend(puts.iter().map(|(id, ..)| *id));
         for (id, owner, host) in puts {
             self.aura_hosted = true;
             let new = self.put_onto_battlefield_with(id, owner, enter);

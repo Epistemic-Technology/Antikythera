@@ -4143,6 +4143,7 @@ impl GameState {
             .partition(|id| self.pool.get(self.objects[*id].def).is_aura());
         for group in [others, auras] {
             let together = self.begin_together(group.len());
+            self.entering.extend(&group);
             for id in group {
                 if in_library(self, id) {
                     self.put_onto_battlefield(id, p);
@@ -4740,7 +4741,7 @@ impl GameState {
                 .player(p)
                 .hand
                 .iter()
-                .filter(|id| !picks.contains(id))
+                .filter(|id| !picks.contains(id) && !self.entering.contains(id))
                 .map(|id| Choice::Discard {
                     card: *id,
                     def: self.objects[*id].def,
@@ -16144,6 +16145,7 @@ impl GameState {
         self.shield_batch.clear();
         self.shield_counter_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
+        let entering = self.entering.len();
         // What this instruction puts onto the battlefield enters at once
         // (`GameState::held_enters`). An instruction inside this one is
         // its own: what entered before it has entered.
@@ -16179,6 +16181,7 @@ impl GameState {
         if !holding {
             self.held_enters = None;
         }
+        self.entering.truncate(entering);
         // An instruction inside this one set its own kind.
         self.batch_kind = kind;
         self.effect_controller = outer;
@@ -17762,6 +17765,9 @@ impl GameState {
         let mut last = None;
         // CR 303.4g, 614.17: a card that can't enter stays where it is.
         let mut stayed = false;
+        if matches!(to, CardDest::Battlefield { .. }) {
+            self.entering.extend(&cards);
+        }
         for id in cards {
             let Some(o) = self.objects.get(id) else {
                 continue;

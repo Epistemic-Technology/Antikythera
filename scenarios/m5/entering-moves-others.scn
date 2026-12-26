@@ -1,0 +1,206 @@
+# What a permanent does as it enters can't move it, nor what enters at the
+# same time (CR 614.13a, 614.13c).
+
+# CR 614.13a, 614.12b: the second can't sacrifice the first, which is entering at the same time; one gets the Forests, the other goes to the graveyard.
+scenario "614.13a two Lotus Vales entering together with two untapped lands" {
+  battlefield A: 2 "Lotus Vale" tapped, 3 "Island", 2 "Forest"
+  start turn 1 A precombat_main
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting oldest "Lotus Vale", newest "Lotus Vale"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Lotus Vale"
+  assert graveyard A contains 1 "Lotus Vale"
+}
+
+# CR 614.13c, the rule's own example (Ashiok, Wicked Manipulator and Breeding Pool).
+scenario "614.13c Ashiok exiles the two cards under the Breeding Pool played from the library" {
+  battlefield A: "Ashiok, Wicked Manipulator", "Courser of Kruphix"
+  library A: "Breeding Pool", "Forest", "Island", "Swamp"
+  turn 1 A: play "Breeding Pool"
+  turn 1 A: accept "Breeding Pool"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Breeding Pool"
+  assert untapped "Breeding Pool"
+  assert exile A contains "Forest"
+  assert exile A contains "Island"
+  assert library A contains "Swamp"
+  assert exile A lacks "Swamp"
+  assert life A 21
+}
+
+# CR 614.13a: an untapped land entering with Lotus Vale isn't there to be sacrificed.
+scenario "614.13a Lotus Vale can't sacrifice a land entering with it" {
+  battlefield A: "Lotus Vale" tapped, "Forest", 3 "Island", "Swamp"
+  start turn 1 A precombat_main
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Swamp", "Lotus Vale"
+  run_to turn 1 end
+  assert graveyard A contains "Lotus Vale"
+  assert battlefield A contains "Swamp"
+}
+
+# CR 614.13a: a Forest entering with Wood Elemental can't be sacrificed to it.
+scenario "614.13a Wood Elemental can't sacrifice a Forest entering with it" {
+  battlefield A: "Wood Elemental" with 1 +1/+1, "Forest", 3 "Island"
+  start turn 1 A precombat_main
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Forest", "Wood Elemental"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert graveyard A contains "Wood Elemental"
+}
+
+# CR 614.13c: the entering Vents can't be one of the cards exiled.
+scenario "614.13c Ashiok: Steam Vents fetched, three other cards in the library" {
+  battlefield A: "Ashiok, Wicked Manipulator", "Forest"
+  library A: "Steam Vents", "Swamp", "Swamp", "Swamp"
+  hand A: "Crop Rotation"
+  turn 1 A: cast "Crop Rotation" sacrificing "Forest"
+  turn 1 A: choose "Steam Vents"
+  turn 1 A: accept "Steam Vents"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Steam Vents"
+  assert untapped "Steam Vents"
+  assert exile A contains 2 "Swamp"
+  assert life A 20
+}
+
+# CR 614.13c: neither can any land entering at the same time.
+scenario "614.13c Ashiok: two shock lands off Genesis Wave, four other cards exiled" {
+  battlefield A: "Ashiok, Wicked Manipulator", 5 "Forest"
+  library A: "Steam Vents", "Blood Crypt", "Swamp", "Shock", "Hill Giant", "Serra Angel", "Craw Wurm"
+  hand A: "Genesis Wave"
+  turn 1 A: cast "Genesis Wave" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Steam Vents"
+  assert battlefield A contains "Blood Crypt"
+  assert exile A contains "Swamp"
+  assert exile A contains "Shock"
+  assert exile A contains "Hill Giant"
+  assert exile A contains "Serra Angel"
+  assert library A contains "Craw Wurm"
+  assert life A 20
+}
+
+# Its ruling and CR 614.13a: a permanent entering at the same time as Shimatsu can't be sacrificed.
+scenario "614.13a Shimatsu flickered with the Bears can't sacrifice them" {
+  battlefield A: "Shimatsu the Bloodcloaked" with 1 +1/+1, "Grizzly Bears", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Grizzly Bears", "Shimatsu the Bloodcloaked"
+  illegal turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# CR 614.13a: the two Vales enter at once; one gets the Forests.
+scenario "614.13a two Lotus Vales put onto the battlefield by Manabond" {
+  battlefield A: "Manabond", 2 "Forest"
+  hand A: 2 "Lotus Vale"
+  turn 1 end A: accept "Manabond"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Lotus Vale"
+}
+
+# Revealed, not entering: exiled for the life paid, so it isn't put into the graveyard after.
+scenario "614.13c Ashiok: Genesis Wave's other revealed cards are the library's top" {
+  battlefield A: "Ashiok, Wicked Manipulator", 6 "Forest"
+  library A: "Shock", "Steam Vents", "Murder", "Hill Giant"
+  hand A: "Genesis Wave"
+  turn 1 A: cast "Genesis Wave" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Steam Vents"
+  assert exile A contains "Shock"
+  assert exile A contains "Murder"
+  assert graveyard A lacks "Shock"
+  assert library A contains "Hill Giant"
+  assert life A 20
+}
+
+# Its ruling: devour applies as it enters, so not to creatures entering with it.
+scenario "614.13a Skullmulcher can't devour a creature entering with it" {
+  battlefield A: "Skullmulcher", "Grizzly Bears", "Hill Giant", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Grizzly Bears", "Skullmulcher"
+  illegal turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Skullmulcher" +1/+1 0
+}
+
+scenario "614.13a Skullmulcher entering with a creature can devour another" {
+  battlefield A: "Skullmulcher", "Grizzly Bears", "Hill Giant", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Grizzly Bears", "Skullmulcher"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert counters "Skullmulcher" +1/+1 1
+}
+
+# Its ruling: only a permanent already on the battlefield.
+scenario "614.13a Rescuer Sphinx can't return a permanent entering with it" {
+  battlefield A: "Rescuer Sphinx", "Grizzly Bears", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Grizzly Bears", "Rescuer Sphinx"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Rescuer Sphinx" +1/+1 0
+}
+
+# Its ruling: the other creature enters face up.
+scenario "614.12 Ixidron doesn't turn a creature entering with it face down" {
+  battlefield A: "Ixidron" with 1 +1/+1, "Grizzly Bears", "Hill Giant", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Grizzly Bears", "Ixidron"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 2 2
+  assert battlefield A lacks "Hill Giant"
+}
+
+# Its ruling: an artifact entering with it can't get the counter.
+scenario "614.12 Phylactery Lich and an artifact entering together: no counter, so it is sacrificed" {
+  battlefield A: "Phylactery Lich", "Ornithopter" with 1 phylactery, 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Ornithopter", "Phylactery Lich"
+  run_to turn 1 end
+  assert battlefield A contains "Ornithopter"
+  assert graveyard A contains "Phylactery Lich"
+}
+
+# CR 614.13a's own example.
+scenario "614.13a Sutured Ghoul can't exile a creature card returning with it" {
+  battlefield A: 9 "Swamp"
+  graveyard A: "Runeclaw Bear", "Sutured Ghoul"
+  hand A: "Rise of the Dark Realms"
+  turn 1 A: cast "Rise of the Dark Realms"
+  run_to turn 1 end
+  assert battlefield A contains "Runeclaw Bear"
+  assert exile A lacks "Runeclaw Bear"
+}
+
+# The rest of the hand, not the card that is entering.
+scenario "614.13 Heightened Awareness put onto the battlefield from the hand" {
+  battlefield A: 3 "Island"
+  hand A: "Show and Tell", "Heightened Awareness", "Shock"
+  turn 1 A: cast "Show and Tell"
+  turn 1 A: choose "Heightened Awareness"
+  run_to turn 1 end
+  assert battlefield A contains "Heightened Awareness"
+  assert graveyard A contains "Shock"
+}
+
+# CR 616.1: two "enters" replacements of one permanent, in either order.
+scenario "616.1 Rescuer Sphinx entering under an opponent's Authority of the Consuls" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: "Authority of the Consuls"
+  hand A: "Rescuer Sphinx"
+  turn 1 A: cast "Rescuer Sphinx"
+  turn 1 A: apply "Authority of the Consuls"
+  turn 1 A: accept "Rescuer Sphinx"
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert tapped "Rescuer Sphinx"
+  assert counters "Rescuer Sphinx" +1/+1 1
+}

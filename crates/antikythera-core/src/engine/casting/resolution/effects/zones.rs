@@ -320,6 +320,7 @@ impl GameState {
                 }
             }
         }
+        self.entering.extend(chosen.iter().map(|(id, _)| *id));
         for (id, p) in chosen {
             if self
                 .objects
@@ -1081,6 +1082,16 @@ impl GameState {
         let group = matches!(what, crate::card::Recipient::ExiledWith(_));
         let mut entered: Vec<ObjId> = Vec::new();
         let mut any = false;
+        for t in &found {
+            if let Target::Object(id) = t {
+                let now = if self.objects.contains_key(*id) {
+                    Some(*id)
+                } else {
+                    self.current_object(*id)
+                };
+                self.entering.extend(now);
+            }
+        }
         for t in found {
             let Target::Object(id) = t else {
                 continue;
@@ -1622,6 +1633,7 @@ impl GameState {
             };
             puts.push((id, owner, host));
         }
+        self.entering.extend(puts.iter().map(|(id, ..)| *id));
         for (id, owner, host) in puts {
             self.aura_hosted = true;
             let new = self.put_onto_battlefield_with(

@@ -1075,6 +1075,7 @@ impl GameState {
             damage_excess: 0,
             batch_kind: 0,
             held_enters: None,
+            entering: Vec::new(),
             entered_at_once: Vec::new(),
             worlds_at_once: Vec::new(),
             held_keep: false,

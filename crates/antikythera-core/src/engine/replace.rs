@@ -4342,27 +4342,31 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let mut cands: Vec<ObjId> = self
-                    .battlefield
-                    .iter()
-                    .copied()
-                    .filter(|id| {
-                        *id != obj
-                            && self.objects[*id].controller == controller
-                            && self.characteristics(*id).is_some_and(|c| {
-                                c.types.contains(kind) || also.is_some_and(|a| c.types.contains(a))
-                            })
-                    })
-                    .collect();
-                let eaten = self.choose_some(controller, &mut cands, Choice::Sacrifice);
-                // Sacrificed at once: each sees the others die (CR 603.10a).
-                let together = self.begin_together(eaten.len());
-                for id in &eaten {
-                    self.sacrifice(*id);
-                    self.enter_notes
-                        .push((obj, crate::state::EnterNote::Devoured(*id)));
-                }
-                self.end_together(together);
+                let eaten = self.as_before_entering(|st| {
+                    let mut cands: Vec<ObjId> = st
+                        .battlefield
+                        .iter()
+                        .copied()
+                        .filter(|id| {
+                            *id != obj
+                                && st.objects[*id].controller == controller
+                                && st.characteristics(*id).is_some_and(|c| {
+                                    c.types.contains(kind)
+                                        || also.is_some_and(|a| c.types.contains(a))
+                                })
+                        })
+                        .collect();
+                    let eaten = st.choose_some(controller, &mut cands, Choice::Sacrifice);
+                    // Sacrificed at once: each sees the others die (CR 603.10a).
+                    let together = st.begin_together(eaten.len());
+                    for id in &eaten {
+                        st.sacrifice(*id);
+                        st.enter_notes
+                            .push((obj, crate::state::EnterNote::Devoured(*id)));
+                    }
+                    st.end_together(together);
+                    eaten
+                });
                 let m = n * u32::try_from(eaten.len()).unwrap_or(0);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
@@ -4393,7 +4397,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        *id != obj && {
+                        !self.entering.contains(id) && {
                             let c = self.base_characteristics(&self.objects[*id]);
                             c.subtypes
                                 .iter()
@@ -4441,7 +4445,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        *id != obj
+                        !self.entering.contains(id)
                             && self
                                 .base_characteristics(&self.objects[*id])
                                 .types
@@ -4487,7 +4491,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        *id != obj
+                        !self.entering.contains(id)
                             && self
                                 .base_characteristics(&self.objects[*id])
                                 .types
@@ -4544,9 +4548,11 @@ impl GameState {
                     controller: Some(controller),
                     ..Default::default()
                 });
-                for effect in &c.ability.then {
-                    self.apply_effect(&mut ctx, effect);
-                }
+                self.as_before_entering(|st| {
+                    for effect in &c.ability.then {
+                        st.apply_effect(&mut ctx, effect);
+                    }
+                });
                 self.this_way = outer;
                 // "If you don't, put it into its owner's graveyard."
                 // (Lotus Vale): it never enters.
@@ -5569,6 +5575,33 @@ impl GameState {
             return c;
         }
         crate::layers::compute_entering(self, obj, controller)
+    }
+
+    /// `f` as a permanent enters, with what enters at the same time left
+    /// off the battlefield while it runs: what `f` has chosen or done
+    /// happens before any of them enters (CR 614.12a, 614.13a: Lotus Vale
+    /// can't sacrifice a land, nor Rescuer Sphinx return a permanent,
+    /// entering with it), and an instruction inside `f` doesn't take them
+    /// to have entered (`apply_effect` releases held enters events).
+    fn as_before_entering<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        if !self.entering_together() {
+            return f(self);
+        }
+        let (before, together): (Vec<ObjId>, Vec<ObjId>) = self
+            .battlefield
+            .iter()
+            .copied()
+            .partition(|id| !self.entered_together(*id));
+        let held = self.held_enters.take();
+        let keep = std::mem::replace(&mut self.held_keep, false);
+        self.battlefield = before;
+        self.cbump();
+        let out = f(self);
+        self.battlefield.extend(together);
+        self.held_enters = held;
+        self.held_keep = keep;
+        self.cbump();
+        out
     }
 }
 
