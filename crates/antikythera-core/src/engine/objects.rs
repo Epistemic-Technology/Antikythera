@@ -1678,11 +1678,15 @@ impl GameState {
             self.spent_mana[i].0 = new;
         }
         // CR 609.7a: a permanent spell chosen as a source of damage is still
-        // the chosen source as the permanent it becomes.
+        // the chosen source as the permanent it becomes. CR 400.7b: so is a
+        // targeted one whose damage is prevented (Shieldmage Elder, Hallow).
         if old.zone == Zone::Stack && to == Zone::Battlefield {
             for r in &mut self.replacements {
                 if r.chosen == Some(id) {
                     r.chosen = Some(new);
+                }
+                if r.target == Some(Target::Object(id)) {
+                    r.target = Some(Target::Object(new));
                 }
             }
         }
