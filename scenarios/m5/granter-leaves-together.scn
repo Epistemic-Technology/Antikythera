@@ -1,0 +1,199 @@
+# Leaves-the-battlefield abilities look back in time (CR 603.10a): of several
+# permanents that leave in one event, each has the abilities it had just
+# before it, also those another of them granted, whichever the engine moves
+# first (permanents are moved in the order they are listed here).
+# Mikaeus's ruling: "If a non-Human creature you control without a +1/+1
+# counter dies at the same time as Mikaeus, that creature's undying ability
+# granted by Mikaeus triggers and will return it to the battlefield."
+
+scenario "Mikaeus and Damnation: the granter moved first" {
+  battlefield A: "Mikaeus, the Unhallowed", "Grizzly Bears", "Elite Vanguard", 4 "Swamp"
+  hand A: "Damnation"
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mikaeus, the Unhallowed"
+  assert graveyard A contains "Elite Vanguard"
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Mikaeus and Damnation: the granter moved last" {
+  battlefield A: "Grizzly Bears", "Elite Vanguard", "Mikaeus, the Unhallowed", 4 "Swamp"
+  hand A: "Damnation"
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Elite Vanguard"
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Mikaeus and Damnation: a +1/+1 counter, and an opponent's creature, get no return" {
+  battlefield A: "Mikaeus, the Unhallowed", "Grizzly Bears" with 1 +1/+1, 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Damnation"
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Mikaeus: both die in combat, Mikaeus first" {
+  battlefield A: "Mikaeus, the Unhallowed", "Grizzly Bears"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  turn 2 B: attack "Craw Wurm", "Hill Giant"
+  turn 2 A: block "Craw Wurm" with "Mikaeus, the Unhallowed"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Mikaeus, the Unhallowed"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Mikaeus and Barter in Blood: sacrificed together" {
+  battlefield A: "Mikaeus, the Unhallowed", "Grizzly Bears", 4 "Swamp"
+  hand A: "Barter in Blood"
+  turn 1 A: cast "Barter in Blood"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mikaeus, the Unhallowed"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Not in the same event: nothing grants undying any more.
+scenario "Mikaeus killed before Damnation grants nothing" {
+  battlefield A: "Mikaeus, the Unhallowed", "Grizzly Bears", 7 "Swamp"
+  hand A: "Murder", "Damnation"
+  turn 1 A: cast "Murder" targeting "Mikaeus, the Unhallowed"
+  turn 1 A: wait
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mikaeus, the Unhallowed"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Isilu: persist granted by a creature dying with the Bears" {
+  battlefield A: "Isilu, Carrier of Twilight", "Grizzly Bears", 4 "Swamp"
+  hand A: "Damnation"
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 1 1
+}
+
+scenario "Endless Whispers: destroyed together with the Bears" {
+  battlefield A: "Endless Whispers", "Grizzly Bears", "Nevinyrral's Disk", "Mountain"
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Endless Whispers"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Endless Whispers: an opponent's, moved first" {
+  battlefield B: "Endless Whispers"
+  battlefield A: "Grizzly Bears", "Nevinyrral's Disk", "Mountain"
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Endless Whispers"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Endless Whispers destroyed before the Bears die" {
+  battlefield A: "Endless Whispers", "Grizzly Bears", 2 "Plains", 4 "Swamp"
+  hand A: "Disenchant", "Damnation"
+  turn 1 A: cast "Disenchant" targeting "Endless Whispers"
+  turn 1 A: wait
+  turn 1 A: cast "Damnation"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# The Aura is another player's, listed first: it goes before its host.
+scenario "Infernal Scarring: the Aura destroyed with its host, the Aura first" {
+  battlefield B: "Infernal Scarring" on "Grizzly Bears"
+  battlefield A: "Grizzly Bears", "Nevinyrral's Disk", "Mountain"
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Infernal Scarring"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+  assert hand B count 0
+}
+
+scenario "Infernal Scarring: the Aura destroyed with its host, the host first" {
+  battlefield A: "Grizzly Bears", "Infernal Scarring" on "Grizzly Bears", "Nevinyrral's Disk", "Mountain"
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+# Its own afterlife and the one it gives the Bears.
+scenario "Indebted Spirit: bestowed, destroyed with its host" {
+  battlefield A: "Grizzly Bears", "Nevinyrral's Disk", 4 "Plains"
+  hand A: "Indebted Spirit"
+  turn 1 A: cast "Indebted Spirit" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Indebted Spirit"
+  assert battlefield A contains 2 "Spirit"
+}
+
+# "As long as you control a Cleric": it did, just before the event. Soul
+# Warden and the Bears die.
+scenario "Relic Vial: destroyed with the Cleric that gave it its ability" {
+  battlefield A: "Soul Warden", "Relic Vial", "Grizzly Bears", "Nevinyrral's Disk", "Mountain"
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 18
+}
+
+# Each of the pair has the ability: 1 card for Doom Weaver, 2 for the Bears.
+scenario "Doom Weaver: dying with the creature it is paired with" {
+  battlefield A: "Doom Weaver", 2 "Forest", 4 "Swamp"
+  hand A: "Grizzly Bears", "Damnation"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Doom Weaver"
+  assert hand A count 3
+}
+
+# An effect's grant outlasts its source.
+scenario "Cauldron of Souls: destroyed with the creature it gave persist" {
+  battlefield A: "Cauldron of Souls", "Grizzly Bears", "Nevinyrral's Disk", "Mountain"
+  turn 1 A: activate "Cauldron of Souls" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cauldron of Souls"
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 1 1
+}
+
+# The Aura's own trigger, not a granted one.
+scenario "Unholy Indenture: destroyed with its host, the Aura first" {
+  battlefield B: "Unholy Indenture" on "Grizzly Bears"
+  battlefield A: "Grizzly Bears", "Nevinyrral's Disk", "Mountain"
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Unholy Indenture"
+  assert battlefield B contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Elephant Guide: destroyed with its host, the host first" {
+  battlefield A: "Grizzly Bears", "Elephant Guide" on "Grizzly Bears", "Nevinyrral's Disk", "Mountain"
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Elephant Guide"
+  assert battlefield A contains 1 "Elephant"
+}
+
+scenario "Gift of Immortality: destroyed with its host" {
+  battlefield B: "Gift of Immortality" on "Grizzly Bears"
+  battlefield A: "Grizzly Bears", "Nevinyrral's Disk", "Mountain"
+  turn 1 A: activate "Nevinyrral's Disk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Gift of Immortality"
+}

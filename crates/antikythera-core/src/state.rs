@@ -90,6 +90,10 @@ pub struct Lookback {
     pub tapped: bool,
     pub characteristics: Characteristics,
     pub except: Option<CardRef>,
+    /// Whether permanents could have triggered abilities their definitions
+    /// lack then (`GameState::trigger_grants_exist`): what granted them may
+    /// have left first of the batch.
+    pub granted: bool,
 }
 
 /// The greatest X `GameState::spell_cant_be_cast` tries for a spell with
@@ -4665,13 +4669,6 @@ impl GameState {
     /// cards.", or a "can't draw more than one card each turn" once they
     /// have drawn one.
     pub fn cant_draw(&self, p: PlayerId) -> bool {
-        self.rule_in_force(RuleKind::NoDraw)
-            || self.player_static_sources > 0
-                && self
-                    .tallied(crate::card::TurnEvent::Drew, p)
-                    .saturating_add(n.max(1))
-                    > 1
-                && self.player_statics_of().any(|(who, kind, src)| {
         self.cant_draw_all(p, 1)
     }
 
@@ -4680,6 +4677,13 @@ impl GameState {
     /// draw, even if they could draw one card this way", Narset, Parter of
     /// Veils' ruling). An empty library doesn't matter.
     pub fn cant_draw_all(&self, p: PlayerId, n: u32) -> bool {
+        self.rule_in_force(RuleKind::NoDraw)
+            || self.player_static_sources > 0
+                && self
+                    .tallied(crate::card::TurnEvent::Drew, p)
+                    .saturating_add(n.max(1))
+                    > 1
+                && self.player_statics_of().any(|(who, kind, src)| {
                     matches!(kind, crate::card::PlayerStaticKind::DrawLimit(ps)
                         if self.rule_players_include(ps, who, src, p))
                 })
