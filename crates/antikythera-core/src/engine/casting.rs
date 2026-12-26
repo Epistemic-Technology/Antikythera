@@ -7113,11 +7113,19 @@ impl GameState {
         // "If the creature with exploit isn't on the battlefield as the
         // exploit ability resolves ... its other triggered ability won't
         // trigger" (Silumgar Butcher's ruling). Sacrificing itself, it is.
-        let def = self
-            .objects
-            .get(ctx.source)
-            .filter(|o| o.zone == Zone::Battlefield)
-            .map(|o| o.def);
+        // Its abilities are those it has now, not its card's (CR 603.2,
+        // 613.1f), and its controller's (CR 603.3a), who may no longer be
+        // the player who sacrificed.
+        let exploiter = |s: &GameState| {
+            let o = s.objects.get(ctx.source)?;
+            (o.zone == Zone::Battlefield).then_some(())?;
+            Some((
+                o.def,
+                o.controller,
+                s.characteristics(ctx.source)?.abilities,
+            ))
+        };
+        let before = exploiter(self);
         // "Whenever a creature you control exploits a nontoken creature"
         // (Skull Skaab): emitted as the sacrifice happens, so a Skaab that
         // exploits itself still sees it (it looks back in time).
@@ -7127,15 +7135,17 @@ impl GameState {
         });
         self.exploited.push((ctx.source, victim));
         self.sacrifice(victim);
-        let Some(def) = def else {
+        // Having exploited itself, it is looked back at (CR 603.10a).
+        let Some((def, controller, abilities)) = before.and_then(|b| exploiter(self).or(Some(b)))
+        else {
             return;
         };
         let pool = std::sync::Arc::clone(&self.pool);
-        for a in &pool.get(def).ability_ids {
+        for a in &abilities {
             if let AbilityDef::Triggered(t) = pool.ability(*a)
                 && t.trigger == crate::card::TriggerSpec::Exploits
             {
-                self.queue_builtin(p, *a, ctx.source, def);
+                self.queue_builtin(controller, *a, ctx.source, def);
                 // "the exploited creature's toughness" (Profaner of the
                 // Dead): the sacrificed creature is the triggering object,
                 // read as it last existed (CR 608.2h).
