@@ -35033,6 +35033,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         n,
                         strict,
                         its_controller,
+                        granted: false,
                     });
                 }
                 // "with three or more level counters on it".

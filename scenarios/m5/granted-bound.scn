@@ -1,0 +1,49 @@
+# A target's bound in an ability an effect grants ("Angels you control gain
+# '{T}: Destroy target creature with power less than this creature's power'",
+# Firja's Retribution) counts what the granting card says, of the creature that
+# has the ability, as it last existed if it has left (CR 608.2h).
+
+scenario "Firja's Retribution: the Angel gone, its last power counts" {
+  battlefield A: "Firja's Retribution" with 1 lore, "Serra Angel"
+  battlefield B: "Hill Giant", 2 "Swamp"
+  hand B: "Ultimate Price"
+  start turn 3 A
+  turn 3 A: activate "Serra Angel" targeting "Hill Giant"
+  turn 3 B: cast "Ultimate Price" targeting "Serra Angel" in response to trigger "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Firja's Retribution: Goldnight Redeemer alone, its power is 4, not its own count" {
+  battlefield A: "Firja's Retribution" with 1 lore, "Goldnight Redeemer"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: wait
+  turn 3 A: activate "Goldnight Redeemer" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Firja's Retribution: Goldnight Redeemer with nine others can't target power 6" {
+  battlefield A: "Firja's Retribution" with 1 lore, "Goldnight Redeemer", 9 "Memnite"
+  battlefield B: "Craw Wurm"
+  start turn 3 A
+  turn 3 A: wait
+  illegal turn 3 A: activate "Goldnight Redeemer" targeting "Craw Wurm"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+}
+
+# The same with its own count: the last power of Goldnight Redeemer.
+scenario "Firja's Retribution: Goldnight Redeemer gone, its last power counts" {
+  battlefield A: "Firja's Retribution" with 1 lore, "Goldnight Redeemer"
+  battlefield B: "Hill Giant", 2 "Swamp"
+  hand B: "Ultimate Price"
+  start turn 3 A
+  turn 3 A: activate "Goldnight Redeemer" targeting "Hill Giant"
+  turn 3 B: cast "Ultimate Price" targeting "Goldnight Redeemer" in response to trigger "Goldnight Redeemer"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Goldnight Redeemer"
+  assert graveyard B contains "Hill Giant"
+}

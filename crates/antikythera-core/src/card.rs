@@ -3017,6 +3017,12 @@ pub struct StatBound {
     /// and again as the effect resolves (CR 608.2b).
     #[serde(default)]
     pub its_controller: bool,
+    /// In a target of an ability an effect grants ("Angels you control gain
+    /// '{T}: Destroy target creature with power less than this creature's
+    /// power'", Firja's Retribution): `n` is a count of the granting card,
+    /// not of the card that has the ability (`GameState::bound_def`).
+    #[serde(default)]
+    pub granted: bool,
 }
 
 impl StatBound {
@@ -19752,6 +19758,78 @@ impl CardPool {
 
     pub fn filter(&self, i: u16) -> &ObjFilter {
         &self.filters[i as usize]
+    }
+
+    /// The filter of a target spec that has one (of an optional or variable
+    /// one, that of each target).
+    pub fn spec_filter(&self, spec: TargetSpec) -> Option<&ObjFilter> {
+        match self.base_spec(spec) {
+            TargetSpec::Filtered(f)
+            | TargetSpec::SpellFiltered(f)
+            | TargetSpec::SpellOr(f)
+            | TargetSpec::PermanentOrSuspended(f)
+            | TargetSpec::PermanentOrGraveyard(f)
+            | TargetSpec::GraveyardCard { filter: f, .. }
+            | TargetSpec::ExileCard { filter: f, .. } => Some(self.filter(f)),
+            _ => None,
+        }
+    }
+
+    /// `spec`, a target of a granted ability: a bound of its filter reads
+    /// the granting card's counts (`StatBound::granted`).
+    pub fn granted_spec(&mut self, spec: TargetSpec) -> TargetSpec {
+        if !self
+            .spec_filter(spec)
+            .is_some_and(|f| f.status.bound.is_some())
+        {
+            return spec;
+        }
+        let mut mark = |i: u16| {
+            let mut f = self.filter(i).clone();
+            if let Some(b) = &mut f.status.bound {
+                b.granted = true;
+            }
+            self.intern_filter(f)
+        };
+        match spec {
+            TargetSpec::Filtered(f) => TargetSpec::Filtered(mark(f)),
+            TargetSpec::SpellFiltered(f) => TargetSpec::SpellFiltered(mark(f)),
+            TargetSpec::SpellOr(f) => TargetSpec::SpellOr(mark(f)),
+            TargetSpec::PermanentOrSuspended(f) => TargetSpec::PermanentOrSuspended(mark(f)),
+            TargetSpec::PermanentOrGraveyard(f) => TargetSpec::PermanentOrGraveyard(mark(f)),
+            TargetSpec::GraveyardCard {
+                filter,
+                who,
+                graveyards,
+            } => TargetSpec::GraveyardCard {
+                filter: mark(filter),
+                who,
+                graveyards,
+            },
+            TargetSpec::ExileCard {
+                filter,
+                who,
+                linked,
+            } => TargetSpec::ExileCard {
+                filter: mark(filter),
+                who,
+                linked,
+            },
+            TargetSpec::UpTo(_) => {
+                let inner = self.granted_spec(self.base_spec(spec));
+                self.intern_up_to(inner)
+            }
+            TargetSpec::Random(_) => {
+                let inner = self.granted_spec(self.base_spec(spec));
+                self.intern_random(inner)
+            }
+            TargetSpec::Many(i) => {
+                let mut m = self.many(i);
+                m.spec = self.granted_spec(m.spec);
+                self.intern_many(m)
+            }
+            s => s,
+        }
     }
 
     /// Intern an optional target spec for `TargetSpec::UpTo`.

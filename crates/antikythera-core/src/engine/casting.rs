@@ -1176,15 +1176,21 @@ impl GameState {
         controller: PlayerId,
         trigger_obj: Option<ObjId>,
     ) -> u32 {
-        self.eval_num_trigger_amount(n, source, controller, trigger_obj, 0)
+        let ctx = EffectCtx {
+            trigger_obj,
+            ..EffectCtx::new(source, controller)
+        };
+        self.eval_num(n, &ctx)
     }
 
-    /// `eval_num_triggered` with the triggering event's amount ("target
-    /// creature card with mana value X or less, where X is the amount of
-    /// damage this creature dealt to that player", Venerable Warsinger).
-    pub(crate) fn eval_num_trigger_amount(
+    /// The count of a target's bound in an ability of `source`'s, or in one
+    /// it was granted (`bound_def`), with the triggering event's object and
+    /// amount ("target creature card with mana value X or less, where X is
+    /// the amount of damage this creature dealt to that player", Venerable
+    /// Warsinger).
+    pub(crate) fn eval_bound(
         &self,
-        n: crate::card::Num,
+        b: crate::card::StatBound,
         source: ObjId,
         controller: PlayerId,
         trigger_obj: Option<ObjId>,
@@ -1193,9 +1199,14 @@ impl GameState {
         let ctx = EffectCtx {
             trigger_obj,
             trigger_amount,
+            counts: if b.granted {
+                self.bound_def(b, source)
+            } else {
+                None
+            },
             ..EffectCtx::new(source, controller)
         };
-        self.eval_num(n, &ctx)
+        self.eval_num(b.n, &ctx)
     }
 
     /// A count for `source`'s controller outside any resolution (a
@@ -1291,9 +1302,8 @@ impl GameState {
 
     /// A count the source's own definition doesn't have, outside a
     /// resolution that names its definition: one of an ability another
-    /// card granted it ("Each Angel you control gains '{T}: Destroy target
-    /// creature with power less than this creature's power'", Firja's
-    /// Retribution), judged as its targets are chosen.
+    /// card granted it, judged as its targets are chosen (a bound on the
+    /// target itself: `bound_def`).
     fn granted_count(&self, ctx: &EffectCtx, i: usize) -> Option<&crate::card::CountExpr> {
         if ctx.counts.is_some() {
             return None;
