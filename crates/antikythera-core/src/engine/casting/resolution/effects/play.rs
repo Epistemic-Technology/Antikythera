@@ -469,6 +469,7 @@ impl GameState {
     }
 
     /// `Effect::MayPlayCard`.
+    #[allow(clippy::too_many_lines)] // one kind of permission after another
     pub(in crate::engine::casting) fn may_play_card_effect(
         &mut self,
         ctx: &EffectCtx,
