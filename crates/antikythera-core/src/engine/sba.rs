@@ -377,8 +377,14 @@ impl GameState {
                     annihilate.push((id, plus.min(minus)));
                 }
                 let def = self.pool.get(o.def);
-                // Read once: the Aura checks below both want it.
-                let enchant = def.enchant();
+                // Read once: the Aura checks below both want it. (CR
+                // 704.5p: one that isn't an Aura now, whatever its card,
+                // isn't judged as one.)
+                let enchant = def.enchant().filter(|_| {
+                    chars
+                        .get(id, o)
+                        .is_none_or(|c| c.has_subtype(Subtype::AURA))
+                });
                 // 704.5m: an Aura not legally attached goes to its owner's
                 // graveyard.
                 if let Some(spec) = enchant
@@ -423,41 +429,50 @@ impl GameState {
                 {
                     roles.push((host, o.controller, o.timestamp, id));
                 }
-                // 704.5n: an Equipment attached to something it cannot
-                // equip becomes unattached.
-                // CR 301.5c: so does an Equipment that is also a creature.
-                if def.is_equipment()
-                    && o.attached_to.is_some_and(|t| {
-                        !self.is_legal_attachment(TargetSpec::Creature, t)
-                            || self.protected_attachment(id, t)
-                            || !self.can_be_equipped(t)
-                            || !self.attach_only_ok(id, t)
-                            || chars
-                                .get(id, o)
-                                .is_some_and(crate::state::Characteristics::is_creature)
-                    })
-                {
-                    unattach.push(id);
-                }
-                // CR 301.6, 704.5n: a Fortification attached to anything
-                // but a land becomes unattached.
-                if enchant.is_none()
-                    && !def.is_equipment()
-                    && let Some(t) = o.attached_to
-                    && chars
-                        .get(id, o)
-                        .is_some_and(|c| c.has_subtype(Subtype::FORTIFICATION))
-                    && !self
-                        .objects
-                        .get(t)
-                        .and_then(|h| chars.get(t, h))
-                        .is_some_and(crate::state::Characteristics::is_land)
-                {
-                    unattach.push(id);
-                }
                 let Some(c) = chars.get(id, o) else {
                     continue;
                 };
+                // By what it is now, not by its card: a copy effect may
+                // have made it something else (Saheeli, Sublime Artificer).
+                if enchant.is_none()
+                    && let Some(t) = o.attached_to
+                    && !c.has_subtype(Subtype::AURA)
+                {
+                    let legal = if c.is_creature() {
+                        // CR 301.5c, 704.5p: a creature isn't attached to
+                        // anything, though it is an Equipment.
+                        false
+                    } else if c.has_subtype(Subtype::EQUIPMENT) {
+                        // 704.5n: an Equipment attached to something it
+                        // cannot equip becomes unattached.
+                        self.is_legal_attachment(TargetSpec::Creature, t)
+                            && !self.protected_attachment(id, t)
+                            && self.can_be_equipped(t)
+                            && self.attach_only_ok(id, t)
+                    } else {
+                        // CR 301.6, 704.5n: so does a Fortification
+                        // attached to anything but a land; 704.5p: and
+                        // what is none of these.
+                        c.has_subtype(Subtype::FORTIFICATION)
+                            && self
+                                .objects
+                                .get(t)
+                                .and_then(|h| chars.get(t, h))
+                                .is_some_and(crate::state::Characteristics::is_land)
+                    };
+                    if !legal {
+                        unattach.push(id);
+                    }
+                }
+                // 704.5p: what enchanted a player and is no longer an Aura.
+                if enchant.is_none()
+                    && def.enchant().is_none()
+                    && o.def != o.card
+                    && o.attached_player().is_some()
+                    && !c.has_subtype(Subtype::AURA)
+                {
+                    unattach.push(id);
+                }
                 // 704.5i: a planeswalker with no loyalty goes to the graveyard.
                 if c.is_planeswalker()
                     && o.counters(CounterKind::Loyalty) == 0
@@ -521,6 +536,9 @@ impl GameState {
             }
             for id in unattach {
                 let from = self.objects[id].attached_to.take();
+                if from.is_none() {
+                    self.objects[id].targets.clear();
+                }
                 self.cbump();
                 if let Some(from) = from {
                     self.unattached_from.push((id, from));

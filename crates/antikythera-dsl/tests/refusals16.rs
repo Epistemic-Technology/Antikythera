@@ -215,3 +215,23 @@ fn that_card_in_a_graveyard_trigger_needs_an_antecedent() {
     );
     assert!(r.is_ok(), "{r:?}");
 }
+
+#[test]
+fn a_copy_after_a_leading_duration_says_how_long_it_lasts() {
+    // "Until end of turn, Oko becomes a copy of target creature you
+    // control." lasted for good.
+    let kind = "Artifact";
+    let e = load_card(
+        kind,
+        "activated {1}: until end of turn, this becomes a copy of target creature you control",
+    )
+    .unwrap_err();
+    assert!(e.contains("leading duration"), "{e}");
+    for line in [
+        "activated {1}: until end of turn, this becomes a copy of target creature you control until end of turn",
+        "activated {1}: this becomes a copy of target creature you control",
+    ] {
+        let r = load_card(kind, line);
+        assert!(r.is_ok(), "{r:?}");
+    }
+}

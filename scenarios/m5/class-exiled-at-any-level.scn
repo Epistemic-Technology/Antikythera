@@ -1,0 +1,18 @@
+# "You may play cards exiled with this Class" (Rogue Class's third level):
+# any it exiled, at whatever level it was then (CR 607.2a, 716.2).
+
+scenario "Rogue Class: at level 3 a land from exile is your land for the turn" {
+  battlefield A: "Rogue Class", "Grizzly Bears", 5 "Plains", 3 "Island", 3 "Swamp"
+  hand A: "Forest"
+  library B: "Mountain", "Island"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Rogue Class"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check cannot_play "Mountain"
+  turn 1 postcombat_main A: activate "Rogue Class"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: check cannot_play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Mountain"
+}

@@ -1,0 +1,78 @@
+# CR 616.1b: of the replacement effects of a permanent entering, one that
+# changes under whose control it enters applies first; the others are then
+# those that apply under its new controller, who makes their choices.
+
+scenario "Essence of the Wild under the opponent and Gather Specimens: it enters as itself under your control" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Forest", "Essence of the Wild"
+  hand A: "Gather Specimens"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains 1 "Essence of the Wild"
+}
+
+scenario "Gather Specimens: you choose what a Clone copies" {
+  # Ruling: "you choose which creature it copies as it enters under your control."
+  battlefield A: 6 "Island", "Hill Giant"
+  battlefield B: 4 "Island", "Serra Angel"
+  hand A: "Gather Specimens"
+  hand B: "Clone"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Clone"
+  turn 2 A: copy "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains 1 "Serra Angel"
+}
+
+scenario "Gather Specimens: you sacrifice for devour" {
+  # Ruling: "you choose and sacrifice your creatures as it enters under your control."
+  battlefield A: 6 "Island", "Grizzly Bears"
+  battlefield B: 6 "Mountain", "Raging Goblin"
+  hand A: "Gather Specimens"
+  hand B: "Predator Dragon"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Predator Dragon"
+  turn 2 A: choose "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Predator Dragon"
+  assert counters "Predator Dragon" +1/+1 2
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Raging Goblin"
+}
+
+scenario "Gather Specimens: the opponent's Sage of Fables doesn't apply" {
+  # Ruling: "the Wizard will not enter with a +1/+1 counter on it as it enters under your control."
+  battlefield A: 6 "Island"
+  battlefield B: 3 "Island", "Sage of Fables"
+  hand A: "Gather Specimens"
+  hand B: "Fugitive Wizard"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Fugitive Wizard"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Fugitive Wizard"
+  assert counters "Fugitive Wizard" +1/+1 0
+}
+
+scenario "Gather Specimens: you choose the creature type" {
+  # "As this creature enters, choose a creature type.": its new controller
+  # does (CR 614.12a).
+  battlefield A: 6 "Island", "Elvish Visionary"
+  battlefield B: 4 "Island", "Raging Goblin"
+  hand A: "Gather Specimens"
+  hand B: "Roaming Throne"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Roaming Throne"
+  turn 2 A: choose Elf
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Roaming Throne"
+  assert is "Roaming Throne" Elf
+}

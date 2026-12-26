@@ -614,7 +614,8 @@ impl Engine {
             self.state.apply_choice(p, c);
         }
         let result = self.state.run();
-        if let Some(pending) = self.state.mid.pending.take() {
+        if let Some(mut pending) = self.state.mid.pending.take() {
+            pending.label_new_objects(&snapshot, &self.state);
             let answers = std::mem::take(&mut self.state.mid.answers);
             let zones = std::mem::take(&mut self.state.mid.seen);
             self.restore(snapshot, log_len);

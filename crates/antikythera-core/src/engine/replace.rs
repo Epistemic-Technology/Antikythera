@@ -76,6 +76,11 @@ pub(crate) struct Enter {
     /// Dominion Saboteur): at most fourteen kinds in all, the twelve
     /// keywords of Indominus Rex, Alpha and two more.
     pub more: [Option<(CounterKind, u32)>; 13],
+    /// The +1/+1 counters the player who paid tribute puts on it (CR
+    /// 702.104a), apart from those its controller does: what replaces
+    /// counters "you put" or "an opponent puts" tells them apart
+    /// (Vorinclex, Monstrous Raider).
+    pub tribute: Option<(PlayerId, u32)>,
     /// Riot's haste was chosen (CR 702.136a).
     pub haste: bool,
     /// "This creature enters prepared." (CR 722.3a).
@@ -226,12 +231,16 @@ impl Enter {
         }
     }
 
-    /// The counters of each kind the event gives it.
+    /// The counters of each kind the event gives it; tribute's apart from
+    /// the others of their kind.
     pub(crate) fn all_counters(&self) -> impl Iterator<Item = (CounterKind, u32)> + '_ {
-        self.slots().flatten()
+        self.slots()
+            .flatten()
+            .chain(self.tribute.map(|(_, n)| (CounterKind::PlusOnePlusOne, n)))
     }
 
-    /// Each kind's counters changed by `f`.
+    /// Each kind's counters changed by `f`, but tribute's
+    /// (`GameState::replace_tribute`).
     pub(crate) fn map_counters(
         self,
         mut f: impl FnMut(Option<(CounterKind, u32)>) -> Option<(CounterKind, u32)>,
@@ -522,6 +531,34 @@ impl GameState {
         }
     }
 
+    /// What may apply to `ev` next: `candidates`, but for a permanent
+    /// entering only what changes its controller while anything does (CR
+    /// 616.1b); what applies then, and who chooses, is as that player's
+    /// (Gather Specimens).
+    fn candidates_in_order(&mut self, ev: &Proposed, applied: &Applied) -> Vec<Candidate> {
+        let mut candidates = self.candidates(ev, applied);
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Battlefield,
+            controller,
+            ..
+        } = *ev
+        {
+            let control = |c: &Candidate| {
+                matches!(
+                    c.ability.replacement,
+                    Replacement::EnterUnderYou | Replacement::EnterUnderOpponent
+                )
+            };
+            if candidates.iter().any(control) {
+                candidates.retain(control);
+            } else if self.choose_entering_early(obj, controller) {
+                candidates = self.candidates(ev, applied);
+            }
+        }
+        candidates
+    }
+
     #[allow(clippy::too_many_lines)] // one pass over the replacements
     fn propose_with(&mut self, mut ev: Proposed, applied: &mut Applied) -> Option<ObjId> {
         // CR 607.2a: a card a static "instead exile it" exiles is linked to
@@ -539,16 +576,7 @@ impl GameState {
             if ev.is_nothing() {
                 return None;
             }
-            if let Proposed::ZoneChange {
-                obj,
-                to: Zone::Battlefield,
-                controller,
-                ..
-            } = ev
-            {
-                self.choose_entering_early(obj, controller);
-            }
-            let mut candidates = self.candidates(&ev, applied);
+            let mut candidates = self.candidates_in_order(&ev, applied);
             self.add_departed(&mut candidates, &mut others, applied);
             if candidates.is_empty() {
                 let new = self.perform(ev);
@@ -719,18 +747,19 @@ impl GameState {
     /// when its own static abilities read the choice ("This creature is
     /// the chosen type in addition to its other types.", Roaming Throne):
     /// Metallic Mimic set to Bear then sees a Bear entering. The zone
-    /// change uses the answer (`GameState::entering_chosen`).
+    /// change uses the answer (`GameState::entering_chosen`). Whether it
+    /// was chosen now.
     #[cold]
     #[inline(never)]
-    fn choose_entering_early(&mut self, obj: ObjId, controller: PlayerId) {
+    fn choose_entering_early(&mut self, obj: ObjId, controller: PlayerId) -> bool {
         let Some(o) = self.objects.get(obj) else {
-            return;
+            return false;
         };
         if o.zone == Zone::Battlefield
             || !self.flags_of(o).has_type_statics()
             || self.entering_chosen.is_some_and(|(x, _)| x == obj)
         {
-            return;
+            return false;
         }
         let def = o.def;
         // A chosen creature type or color only adds to what it is; a land
@@ -744,10 +773,10 @@ impl GameState {
             | crate::card::ChoiceKind::Color { .. }),
         ) = self.pool.get(def).enters_choice()
         else {
-            return;
+            return false;
         };
         if self.entering_choice_lost(obj, controller) {
-            return;
+            return false;
         }
         let ch = self.choose_kind(controller, k, def);
         self.entering_chosen = Some((obj, ch));
@@ -756,6 +785,7 @@ impl GameState {
             o.chosen = ch;
         }
         self.cbump();
+        true
     }
 }
 
@@ -1224,6 +1254,33 @@ impl GameState {
             self.emit(Event::Replaced { by });
         }
         out
+    }
+
+    /// Under whose control `obj` would enter instead of `controller`'s, by
+    /// "it enters under your control instead" effects (Gather Specimens),
+    /// each applied once: for what is chosen before the event is proposed,
+    /// which applies them itself.
+    pub(super) fn enters_under(&self, obj: ObjId, controller: PlayerId) -> PlayerId {
+        let mut applied = Applied::new();
+        let mut controller = controller;
+        loop {
+            let ev = Proposed::ZoneChange {
+                obj,
+                to: Zone::Battlefield,
+                to_top: true,
+                controller,
+                enter: Enter::default(),
+            };
+            let candidates = self.candidates(&ev, &applied);
+            let Some(c) = candidates
+                .iter()
+                .find(|c| c.ability.replacement == Replacement::EnterUnderYou)
+            else {
+                return controller;
+            };
+            applied.push(c.key);
+            controller = c.controller;
+        }
     }
 
     /// Whether the copy exception of `except` has the permanent enter with X
@@ -2001,7 +2058,7 @@ impl GameState {
                     && self.filter_matches(on, *obj, source, controller)
             }
             (
-                Replaces::AnyCounters { on, by, kind },
+                Replaces::AnyCounters { on, kind, .. },
                 Proposed::ZoneChange {
                     obj,
                     to: Zone::Battlefield,
@@ -2013,29 +2070,30 @@ impl GameState {
                 // CR 122.6: counters it enters with count as being put on
                 // it, by the replacement effect that has it enter so (or
                 // by its own rules: a planeswalker's loyalty).
-                (match kind {
-                    // One kind only (Lt. Cmdr. Geordi La Forge): the
-                    // counters a replacement has it enter with.
-                    Some(k) => {
-                        enter.all_counters().any(|(c, n)| c == *k && n > 0)
-                            || self
-                                .objects
-                                .get(*obj)
-                                .is_some_and(|o| self.enters_with_own_counters_of(o.def, *k))
-                    }
-                    None => {
-                        enter.all_counters().any(|(_, n)| n > 0)
-                            || self
-                                .objects
-                                .get(*obj)
-                                .is_some_and(|o| self.enters_with_own_counters(o.def))
-                    }
-                }) && (!matches!(
-                    by,
-                    crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers
-                ) || self.effect_controller.unwrap_or(*ctl) == controller)
-                    && (*by != crate::card::CountersBy::OpponentsOrPlayers
-                        || self.effect_controller.unwrap_or(*ctl) != controller)
+                (kind.is_none_or(|k| k == CounterKind::PlusOnePlusOne)
+                    && Self::tribute_covered(&r.replaces, controller, enter)
+                    || match kind {
+                        // One kind only (Lt. Cmdr. Geordi La Forge): the
+                        // counters a replacement has it enter with.
+                        Some(k) => {
+                            enter.slots().flatten().any(|(c, n)| c == *k && n > 0)
+                                || self
+                                    .objects
+                                    .get(*obj)
+                                    .is_some_and(|o| self.enters_with_own_counters_of(o.def, *k))
+                        }
+                        None => {
+                            enter.slots().flatten().any(|(_, n)| n > 0)
+                                || self
+                                    .objects
+                                    .get(*obj)
+                                    .is_some_and(|o| self.enters_with_own_counters(o.def))
+                        }
+                    } && Self::covers_putter(
+                        &r.replaces,
+                        controller,
+                        self.effect_controller.unwrap_or(*ctl),
+                    ))
                     && self.objects.contains_key(*obj)
                     && on.matches(
                         *obj,
@@ -2141,9 +2199,7 @@ impl GameState {
             }),
             (
                 Replaces::PlusCounters {
-                    on,
-                    you,
-                    modular: false,
+                    on, modular: false, ..
                 },
                 Proposed::ZoneChange {
                     obj,
@@ -2156,13 +2212,19 @@ impl GameState {
                 // CR 122.6: counters it enters with count as being put on
                 // it, those the event gives and those by its own rules
                 // (modular, CR 702.43a).
-                (enter
-                    .all_counters()
-                    .any(|(k, n)| k == CounterKind::PlusOnePlusOne && n > 0)
-                    || self.objects.get(*obj).is_some_and(|o| {
-                        self.enters_with_own_counters_of(o.def, CounterKind::PlusOnePlusOne)
-                    }))
-                    && (!*you || self.effect_controller.unwrap_or(*ctl) == controller)
+                (Self::tribute_covered(&r.replaces, controller, enter)
+                    || (enter
+                        .slots()
+                        .flatten()
+                        .any(|(k, n)| k == CounterKind::PlusOnePlusOne && n > 0)
+                        || self.objects.get(*obj).is_some_and(|o| {
+                            self.enters_with_own_counters_of(o.def, CounterKind::PlusOnePlusOne)
+                        }))
+                        && Self::covers_putter(
+                            &r.replaces,
+                            controller,
+                            self.effect_controller.unwrap_or(*ctl),
+                        ))
                     && self.objects.contains_key(*obj)
                     && on.matches(
                         *obj,
@@ -2225,6 +2287,77 @@ impl GameState {
             // (handled in `candidates`), never from the battlefield.
             _ => false,
         }
+    }
+
+    /// Whether the counter replacement `r` of `controller`'s covers
+    /// counters `by` puts.
+    fn covers_putter(r: &Replaces, controller: PlayerId, by: PlayerId) -> bool {
+        use crate::card::CountersBy;
+        match r {
+            Replaces::PlusCounters { you, .. } => !*you || by == controller,
+            Replaces::AnyCounters { by: whose, .. } => match whose {
+                CountersBy::Any | CountersBy::Effect => true,
+                CountersBy::You | CountersBy::YouOrPlayers => by == controller,
+                CountersBy::OpponentsOrPlayers => by != controller,
+            },
+            _ => false,
+        }
+    }
+
+    /// Whether `r` of `controller`'s covers the counters tribute gives
+    /// (`Enter::tribute`), put by the player who paid it (CR 702.104a).
+    fn tribute_covered(r: &Replaces, controller: PlayerId, enter: &Enter) -> bool {
+        enter
+            .tribute
+            .is_some_and(|(p, n)| n > 0 && Self::covers_putter(r, controller, p))
+    }
+
+    /// The counter replacement `c` applied to tribute's share of the
+    /// counters in `ev` (`Enter::tribute`). Whether that is all of it: the
+    /// others are put by a player it doesn't cover.
+    fn replace_tribute(&self, c: &Candidate, ev: &mut Proposed) -> bool {
+        let Proposed::ZoneChange {
+            to: Zone::Battlefield,
+            controller,
+            enter,
+            ..
+        } = ev
+        else {
+            return false;
+        };
+        let r = &c.ability.replaces;
+        let Some((p, n)) = enter.tribute else {
+            return false;
+        };
+        let of_kind = match r {
+            Replaces::PlusCounters { .. } => true,
+            Replaces::AnyCounters { kind, .. } => {
+                kind.is_none_or(|k| k == CounterKind::PlusOnePlusOne)
+            }
+            _ => return false,
+        };
+        let others = Self::covers_putter(
+            r,
+            c.controller,
+            self.effect_controller.unwrap_or(*controller),
+        );
+        if of_kind && Self::covers_putter(r, c.controller, p) {
+            // "That many plus one" is one more of the kind in all.
+            let shared = others
+                && enter
+                    .slots()
+                    .flatten()
+                    .any(|(k, n)| k == CounterKind::PlusOnePlusOne && n > 0);
+            let n = match c.ability.replacement {
+                Replacement::Prevent => 0,
+                Replacement::HalfDown => n / 2,
+                Replacement::PlusOne | Replacement::MinusOne if shared => n,
+                Replacement::MinusOne => n.saturating_sub(1),
+                r => many(r, n),
+            };
+            enter.tribute = (n > 0).then_some((p, n));
+        }
+        !others
     }
 
     /// Whether `target` is among what `to` covers.
@@ -2719,6 +2852,11 @@ impl GameState {
                     enter,
                 });
             }
+            return Outcome::Event(ev);
+        }
+        let mut ev = ev;
+        if self.replace_tribute(c, &mut ev) {
+            self.emit(Event::Replaced { by: c.def });
             return Outcome::Event(ev);
         }
         let outcome = match (c.ability.replacement, ev) {
@@ -4420,14 +4558,16 @@ impl GameState {
                         many.get(k).copied()
                     }
                 };
-                let paid = chosen.is_some_and(|p| {
+                // "The player chosen to pay tribute puts those counters on
+                // it, not the creature's controller" (its rulings).
+                let tribute = chosen.filter(|p| {
                     self.choose_mid(
-                        p,
+                        *p,
                         DecisionKind::YouMay { def },
                         vec![Choice::Accept, Choice::Decline],
                     ) == 0
                 });
-                if paid {
+                if tribute.is_some() {
                     self.enter_notes
                         .push((obj, crate::state::EnterNote::TributePaid));
                 }
@@ -4436,10 +4576,9 @@ impl GameState {
                     to,
                     to_top,
                     controller,
-                    enter: if paid {
-                        enter.add_counters(CounterKind::PlusOnePlusOne, n)
-                    } else {
-                        enter
+                    enter: Enter {
+                        tribute: tribute.map(|p| (p, n)),
+                        ..enter
                     },
                 })
             }

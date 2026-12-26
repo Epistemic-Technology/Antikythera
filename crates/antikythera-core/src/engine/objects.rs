@@ -617,9 +617,8 @@ impl GameState {
         // already (`choose_copy_on_resolving`).
         if self.enters_choice_cards > 0 && self.objects[id].zone != Zone::Stack {
             let card = self.objects[id].card;
-            if let Some((_, way)) = self.pool.get(card).enters_as_copy()
-                && self.choose_copy_on_entering(id, controller)
-                && way.tapped
+            if self.pool.get(card).enters_as_copy().is_some()
+                && self.choose_copy_on_entering(id, controller) == Some(true)
             {
                 enter.tapped = true;
             }
@@ -734,8 +733,13 @@ impl GameState {
             return counters;
         }
         for (kind, n) in enter.all_counters() {
-            if n > 0 {
-                counters.push((kind, n));
+            if n == 0 {
+                continue;
+            }
+            // (Tribute's beside others of the kind.)
+            match counters.iter_mut().find(|(k, _)| *k == kind) {
+                Some((_, m)) => *m += n,
+                None => counters.push((kind, n)),
             }
         }
         // Its own rules' counters, apart from those the event gives.
@@ -1910,6 +1914,13 @@ impl GameState {
                 .unwrap_or(self.objects[new].controller);
             for (kind, n) in entered {
                 if n > 0 {
+                    // Tribute's are put by the player who paid it (CR
+                    // 702.104a); beside others of the kind, one event of
+                    // the controller's stands for both.
+                    let by = match enter.tribute {
+                        Some((p, t)) if kind == CounterKind::PlusOnePlusOne && t >= n => p,
+                        _ => by,
+                    };
                     if kind == CounterKind::PlusOnePlusOne {
                         self.log_event(TurnEvent::PlusCountersBy, by, 1);
                         let on = self.objects[new].controller;

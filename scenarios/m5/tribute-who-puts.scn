@@ -1,0 +1,33 @@
+# CR 702.104a: the player who pays tribute puts the counters on the
+# creature, so what replaces counters by who puts them sees that player.
+
+scenario "Shrike Harpy: the opponent puts the tribute counters, so your Vorinclex halves them" {
+  # Ruling: "the player chosen to pay tribute puts those counters on it, not the creature's controller."
+  battlefield A: 5 "Swamp", "Vorinclex, Monstrous Raider"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shrike Harpy"
+  turn 1 A: cast "Shrike Harpy"
+  turn 1 B: accept "Shrike Harpy"
+  run_to turn 1 postcombat_main
+  assert counters "Shrike Harpy" +1/+1 1
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Pharagax Giant: the opponent's Vorinclex doubles the counters they put" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Pharagax Giant"
+  turn 1 A: cast "Pharagax Giant"
+  turn 1 B: accept "Pharagax Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Pharagax Giant" +1/+1 4
+}
+
+scenario "Pharagax Giant: Hardened Scales looks only at whose creature it is" {
+  battlefield A: 5 "Mountain", "Hardened Scales"
+  hand A: "Pharagax Giant"
+  turn 1 A: cast "Pharagax Giant"
+  turn 1 B: accept "Pharagax Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Pharagax Giant" +1/+1 3
+}

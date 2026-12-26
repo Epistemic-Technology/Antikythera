@@ -1635,6 +1635,9 @@ pub struct ThisWayLog {
     /// ability of an artifact ... is countered this way, that permanent
     /// ..." (`Recipient::CounteredSources`).
     pub countered_sources: Vec<ObjId>,
+    /// The spells and abilities it would have countered that can't be, for
+    /// "the spell countered this way" (Psychic Rebuttal).
+    pub uncountered: Vec<ObjId>,
     /// The Auras and Equipment the resolution attached, each with what it
     /// became attached to (CR 701.3; `ThisWay::Attached`).
     pub attached: Vec<(ObjId, ObjId)>,

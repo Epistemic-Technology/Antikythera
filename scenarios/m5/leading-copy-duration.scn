@@ -1,0 +1,28 @@
+# "Until end of turn, ... becomes a copy of ..." (CR 611.2a): the copy ends
+# with the turn.
+
+scenario "Mirror of the Forebears is itself again the next turn" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  hand A: "Mirror of the Forebears"
+  turn 1 A: cast "Mirror of the Forebears"
+  turn 1 A: choose Bear
+  turn 1 A: wait
+  turn 1 A: activate "Mirror of the Forebears" targeting "Grizzly Bears"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains "Mirror of the Forebears"
+}
+
+scenario "Oko, the Trickster is itself again the next turn" {
+  battlefield A: "Grizzly Bears", "Oko, the Trickster"
+  turn 1 A: activate "Oko, the Trickster" ability 2 targeting "Grizzly Bears"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains "Oko, the Trickster"
+}

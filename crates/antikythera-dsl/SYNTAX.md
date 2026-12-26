@@ -4645,7 +4645,8 @@ turn`, "Each other creature becomes ..."; `until end of turn` and `until
 your next turn` end the copy effect (`until end of turn, target 1 becomes
 a copy of up to 1 another target creature until end of turn` prints
 "Until end of turn, it becomes a copy of up to one other target
-creature."; the same target kind twice, `target artifact you control
+creature.", and without the trailing duration, which is the one that
+counts, it is refused; the same target kind twice, `target artifact you control
 becomes a copy of target artifact you control with exceptions until end of
 turn`, prints "... a copy of a second target artifact you control ...",
 two different artifacts), the permanent getting back what it

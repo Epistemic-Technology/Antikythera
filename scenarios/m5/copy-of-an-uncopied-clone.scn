@@ -1,0 +1,120 @@
+# CR 707.5: a copied ability that replaces the entering ("you may have this
+# creature enter as a copy of ...") takes effect too, and CR 616.1f: the
+# replacement effects are looked for again until none applies. Glorious Anthem
+# keeps a Clone that copied nothing alive as a 1/1.
+
+# The Metamorph prototyped is 3/3; the Clone copies that, then may copy the
+# Mind Stone with "its power and toughness are equal to this creature's".
+scenario "Hulking Metamorph: a Clone copying it may itself enter as a copy of an artifact" {
+  battlefield A: 8 "Island", "Mind Stone"
+  hand A: "Hulking Metamorph", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hulking Metamorph" prototyped
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hulking Metamorph"
+  turn 1 A: copy "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Mind Stone"
+  assert pt newest A "Mind Stone" 3 3
+}
+
+scenario "Clone: a Clone copying a Clone that copied nothing may copy a creature" {
+  battlefield A: 8 "Island", "Glorious Anthem"
+  battlefield B: "Serra Angel"
+  hand A: "Clone", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Clone: having copied a Clone, it may stay one" {
+  battlefield A: 8 "Island", "Glorious Anthem"
+  battlefield B: "Serra Angel"
+  hand A: "Clone", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy nothing
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Clone"
+}
+
+# A token copy of a Clone chooses as it enters; choosing a second Clone, it
+# chooses again.
+scenario "Self-Reflection: a token copy of a Clone copies a Clone, then a creature" {
+  battlefield A: 14 "Island", "Glorious Anthem"
+  battlefield B: "Serra Angel"
+  hand A: "Clone", "Self-Reflection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Self-Reflection" targeting "Clone"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Clone"
+  assert battlefield A contains "Serra Angel"
+}
+
+# The Clone's copy effect has no duration, so it outlasts the Mirror's.
+scenario "Cursed Mirror copying a Clone, then a creature, stays that creature" {
+  battlefield A: 4 "Island", 3 "Mountain", "Glorious Anthem"
+  battlefield B: "Serra Angel"
+  hand A: "Clone", "Cursed Mirror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Cursed Mirror"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Serra Angel"
+}
+
+# The other way round: the copied Mirror's ability lasts until end of turn,
+# after which the Metamorph is still a copy of the Mirror.
+scenario "Phyrexian Metamorph copying a Cursed Mirror is a creature until end of turn" {
+  battlefield A: 4 "Island", 3 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Cursed Mirror", "Phyrexian Metamorph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cursed Mirror"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Phyrexian Metamorph"
+  turn 1 A: copy "Cursed Mirror"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Cursed Mirror"
+}
+
+# The second Vesuva copies the first untapped or not at all, but enters
+# tapped for the copy.
+scenario "Vesuva copying a Vesuva that copied nothing, then a Forest, enters tapped" {
+  battlefield A: "Forest", "Vesuva"
+  hand A: "Vesuva"
+  start turn 1 A precombat_main
+  turn 1 A: play "Vesuva"
+  turn 1 A: copy "Vesuva"
+  turn 1 A: copy "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Forest"
+  assert tapped newest A "Forest"
+}

@@ -13148,6 +13148,26 @@ impl P {
                 }
             }
         }
+        // A leading duration only prints for "becomes a copy": the clause
+        // says how long the copy lasts, or it would be for good.
+        if eot_first
+            && clauses.iter().any(|c| {
+                matches!(
+                    c,
+                    Effect::BecomeCopy {
+                        until: antikythera_core::card::CopyUntil::Permanent,
+                        ..
+                    }
+                )
+            })
+        {
+            return Err(ParseError {
+                line: self.line(),
+                message: "`becomes a copy` after a leading duration needs its own: `until end \
+                          of turn, this becomes a copy of ... until end of turn`"
+                    .to_string(),
+            });
+        }
         // "Until end of turn, whenever ..., <effects>": a delayed trigger
         // that lasts the turn (CR 603.7c), as `whenever ... this turn`;
         // "Until your next turn, whenever ..." and "Until the end of your

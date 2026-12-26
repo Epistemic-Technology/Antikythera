@@ -1,0 +1,12 @@
+# An option that is a token the same resolution created goes by its name.
+
+scenario "Scion of Vitu-Ghazi: populate the Bird it created, or an older token" {
+  battlefield A: 5 "Plains", 3 "Forest", 1 "Plains"
+  hand A: "Coursers' Accord", "Scion of Vitu-Ghazi"
+  turn 1 A: cast "Coursers' Accord"
+  turn 3 A: cast "Scion of Vitu-Ghazi"
+  turn 3 A: choose "Bird"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Bird"
+  assert battlefield A contains 2 "Centaur"
+}

@@ -670,6 +670,27 @@ pub struct Decision {
 }
 
 impl Decision {
+    /// Labels, by name, the options that are objects `before` doesn't have:
+    /// what the action itself made before asking (a token created, then
+    /// "populate"), as it is in `after`. `before` is the state shown while
+    /// the question is open. Options labeled already keep their labels.
+    pub(crate) fn label_new_objects(&mut self, before: &GameState, after: &GameState) {
+        for (i, c) in self.options.iter().enumerate() {
+            let Choice::Target(Target::Object(id)) = c else {
+                continue;
+            };
+            if before.obj(*id).is_some() || after.obj(*id).is_none() {
+                continue;
+            }
+            if self.labels.is_empty() {
+                self.labels = vec![String::new(); self.options.len()];
+            }
+            if let Some(l) = self.labels.get_mut(i).filter(|l| l.is_empty()) {
+                *l = after.name_of(*id).to_string();
+            }
+        }
+    }
+
     /// Option `i` in words a player can choose by: its label if the
     /// question gave one, a mode's own text for a modal spell or ability
     /// (the whole set, for "choose one or more"), an additional cost's
