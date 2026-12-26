@@ -320,18 +320,13 @@ impl GameState {
     /// The state-based parts of daybound and nightbound (CR 702.145), and
     /// of start your engines! (CR 702.179a): a permanent with it gives its
     /// controller a speed of 1.
-    pub(super) fn designation_sba(&mut self) -> bool {
+    ///
+    /// `marked` are the permanents that ask for it as the check began
+    /// (`designation_marks`): one that dies in the same check counts (CR
+    /// 704.3).
+    pub(super) fn designation_sba(&mut self, marked: &[(ObjId, PlayerId, Marks)]) -> bool {
         let mut acted = false;
-        let marked: SmallVec<[(ObjId, PlayerId, Marks); 4]> = self
-            .battlefield
-            .iter()
-            .filter_map(|id| {
-                let o = &self.objects[*id];
-                let m = self.pool.get(o.def).marks;
-                (!m.is_empty()).then_some((*id, o.controller, m))
-            })
-            .collect();
-        for (id, p, m) in marked {
+        for &(id, p, m) in marked {
             // CR 702.145c-d, f-g: with a daybound permanent, it becomes
             // day if it's neither; at night it transforms. With a
             // nightbound one, it becomes night if it's neither (there is
@@ -344,7 +339,10 @@ impl GameState {
                     acted = true;
                 }
                 let wrong = if day { DayNight::Night } else { DayNight::Day };
-                if self.desig.day_night == wrong && self.transform_now(id) {
+                if self.desig.day_night == wrong
+                    && self.is_in(id, Zone::Battlefield)
+                    && self.transform_now(id)
+                {
                     acted = true;
                 }
             }
@@ -354,6 +352,18 @@ impl GameState {
             }
         }
         acted
+    }
+
+    /// The permanents `designation_sba` is about.
+    pub(super) fn designation_marks(&self) -> SmallVec<[(ObjId, PlayerId, Marks); 4]> {
+        self.battlefield
+            .iter()
+            .filter_map(|id| {
+                let o = &self.objects[*id];
+                let m = self.pool.get(o.def).marks;
+                (!m.is_empty()).then_some((*id, o.controller, m))
+            })
+            .collect()
     }
 
     // ----- day and night ----------------------------------------------------

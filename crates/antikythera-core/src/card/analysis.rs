@@ -1957,7 +1957,7 @@ pool_caps! {
     static_player_grants,
     coin_ignorers,
     worlds,
-    loss_shufflers,
+    loss_replacers,
     player_counter_mods,
     outside_play,
     each_type_grants,
@@ -2057,11 +2057,12 @@ impl CardPool {
             }
             _ => false,
         });
-        let loss_shufflers = def.abilities.iter().any(|a| {
+        let loss_replacers = def.abilities.iter().any(|a| {
             matches!(
                 a,
                 AbilityDef::PlayerStatic {
-                    kind: PlayerStaticKind::ShuffleInsteadOfLosing,
+                    kind: PlayerStaticKind::ShuffleInsteadOfLosing
+                        | PlayerStaticKind::ExileInsteadOfLosing,
                     ..
                 }
             )
@@ -2147,7 +2148,7 @@ impl CardPool {
             static_player_grants: facts.grants_player_static,
             coin_ignorers,
             worlds,
-            loss_shufflers,
+            loss_replacers,
             player_counter_mods,
             outside_play,
             each_type_grants,

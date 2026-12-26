@@ -3550,6 +3550,13 @@ pub struct GameState {
     /// rule (CR 704.5k), until state-based actions are checked. Kept only
     /// with a world card in the game (`CardPool::worlds`).
     pub worlds_at_once: Vec<ObjId>,
+    /// The permanents that had the supertype world at the last check of
+    /// state-based actions, each with the time it got it (CR 704.5k). Kept
+    /// as `worlds_at_once` is.
+    pub world_since: Vec<(ObjId, Timestamp)>,
+    /// `next_timestamp` as of that check: what entered since has a later
+    /// timestamp.
+    pub worlds_judged: Timestamp,
     /// The permanents that have left the battlefield in the event now being
     /// carried out, for what lasts "until this leaves the battlefield"
     /// (`Engine::end_untils`). Empty between events.
@@ -7329,17 +7336,22 @@ impl GameState {
     /// as they go to a library or graveyard (CR 730.3); counters given to
     /// a player with two replacements of them (Vorinclex and Winding
     /// Constrictor) ask their order; Lich's Mirror replacing a loss as a
-    /// creature its player owns dies in the same check asks which happens.
+    /// creature its player owns dies in the same check asks which happens,
+    /// and so does Exquisite Archangel dying in it.
     fn rare_mid_choices(&self) -> bool {
         !self.merged.is_empty()
             || (self.pool.player_counter_mods
                 && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
                     || self.replacement_sources >= 2)
                 && (self.player_counter_mods_in_play() || self.asking_replacement_in_play()))
-            || (self.pool.loss_shufflers
+            || (self.pool.loss_replacers
                 && self.player_static_sources > 0
                 && self.player_static_in_play(|k| {
-                    k == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                    matches!(
+                        k,
+                        crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                            | crate::card::PlayerStaticKind::ExileInsteadOfLosing
+                    )
                 }))
     }
 
