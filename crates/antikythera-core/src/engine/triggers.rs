@@ -684,8 +684,11 @@ impl GameState {
                 AbilityDef::Triggered(t) => match &t.trigger {
                     // "the end step on your next turn".
                     TriggerSpec::OnNextTurn(inner) => match &**inner {
-                        TriggerSpec::BeginningOfStep { step: s, .. } => {
-                            *s == step && active == dt.controller && self.turn_number > dt.turn
+                        // "the next turn's upkeep": any player's.
+                        TriggerSpec::BeginningOfStep { step: s, whose } => {
+                            *s == step
+                                && (active == dt.controller || *whose == Who::Any)
+                                && self.turn_number > dt.turn
                         }
                         _ => false,
                     },

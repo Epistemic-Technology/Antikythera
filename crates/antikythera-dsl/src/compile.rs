@@ -10948,7 +10948,18 @@ impl Compiler<'_> {
                     return Ok(());
                 }
                 let trigger_ast = trigger;
-                let trigger = self.trigger(trigger);
+                let trigger = match self.trigger(trigger) {
+                    // "at the beginning of the next turn's upkeep" (Sapphire
+                    // Charm): not an additional upkeep of this turn, as "the
+                    // next upkeep" may be.
+                    step @ TriggerSpec::BeginningOfStep {
+                        step: antikythera_core::turn::Step::Upkeep,
+                        whose: Who::Any,
+                    } if !matches!(trigger_ast, Trigger::NextUpkeep) => {
+                        TriggerSpec::OnNextTurn(Box::new(step))
+                    }
+                    trigger => trigger,
+                };
                 // "When Merieke Ri Berit leaves the battlefield or becomes
                 // untapped": either event of the source.
                 let trigger = if *dies_word == crate::ast::DiesWord::SourceOrUntapped {
@@ -12529,11 +12540,12 @@ impl Compiler<'_> {
                 step,
                 n,
                 after_phase,
-                ..
+                who,
             } => out.push(CoreEffect::ExtraSteps {
                 step: *step,
                 n: *n,
                 after_phase: *after_phase,
+                yours: *who == Some(Recipient::You),
             }),
             Effect::CantBeRegenerated { to } => {
                 out.push(CoreEffect::CantBeRegenerated { to: r(*to) });

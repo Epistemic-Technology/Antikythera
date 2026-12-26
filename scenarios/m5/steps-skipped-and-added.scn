@@ -1,0 +1,221 @@
+# Skipped and additional steps and phases (CR 500.5-500.11, 503, 614.10).
+
+scenario "500.5 an effect until the end of your next upkeep ends with an additional upkeep of the same turn" {
+  # CR 500.5: "As a step or phase ends, if there are effects that last until the end of that step or phase, those effects expire."
+  # Halfdane: "... until the end of your next upkeep." With Paradox Haze the next upkeep is this turn's second one.
+  battlefield A: "Halfdane", 3 "Island", 3 "Swamp"
+  battlefield B: "Air Elemental"
+  hand A: "Paradox Haze", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 upkeep A: trigger "Halfdane" targeting "Air Elemental"
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: check pt "Halfdane" 4 4
+  turn 3 upkeep A: cast "Murder" targeting "Air Elemental"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Air Elemental"
+  assert pt "Halfdane" 3 3
+}
+
+scenario "500.8 Bumi's trigger copied: both additional combats are for land creatures only" {
+  # Each copy adds a combat phase with its own restriction.
+  battlefield A: "Bumi, Unleashed", "Strionic Resonator", 2 "Forest", "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers combat 1 A: attack "Bumi, Unleashed"
+  turn 1 combat_damage A: activate "Strionic Resonator" targeting "Bumi, Unleashed"
+  illegal turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  illegal turn 1 declare_attackers combat 3 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "500.10a 'you get additional upkeep steps' on another player's turn adds none" {
+  # CR 500.10a: "If an effect that says 'you get' an additional step or phase would add a step or phase to a turn other than its controller's, no steps or phases are added."
+  # Sivvi's Valor redirects Obeka's combat damage to B, on B's turn.
+  battlefield A: "Obeka, Splitter of Seconds", "Phyrexian Arena"
+  battlefield B: "Hill Giant", "Phyrexian Arena", 3 "Plains"
+  hand B: "Sivvi's Valor"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Obeka, Splitter of Seconds"
+  turn 2 declare_blockers B: cast "Sivvi's Valor" targeting "Hill Giant"
+  run_to turn 2 end
+  assert life B 18
+  assert life A 20
+}
+
+scenario "500.11, 614.10a three skipped combat phases take Full Throttle's two and the regular one" {
+  # CR 614.10a: each "skips their next combat phase" is used up by its own occurrence. Juggernaut attacks each combat if able.
+  battlefield A: 6 "Mountain", "Juggernaut"
+  battlefield B: 12 "Plains"
+  hand A: "Full Throttle"
+  hand B: 3 "Stonehorn Dignitary"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stonehorn Dignitary"
+  turn 2 B: wait
+  turn 2 B: cast "Stonehorn Dignitary"
+  turn 2 B: wait
+  turn 2 B: cast "Stonehorn Dignitary"
+  turn 3 A: cast "Full Throttle"
+  run_to turn 4 upkeep
+  assert life B 20
+}
+
+scenario "500.11 Eon Hub entering during the first upkeep: the additional upkeep is skipped" {
+  # "Players skip their upkeep steps." covers a step Paradox Haze adds too.
+  battlefield A: "Vedalken Orrery", "Phyrexian Arena", 8 "Island"
+  hand A: "Paradox Haze", "Eon Hub"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 upkeep A: cast "Eon Hub"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Eon Hub"
+  assert life A 19
+}
+
+scenario "500.11 Gibbering Descent: the last card discarded in the first upkeep, the additional one is skipped" {
+  # "Hellbent — Skip your upkeep step if you have no cards in hand."
+  battlefield A: "Gibbering Descent", 3 "Island"
+  hand A: "Paradox Haze", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  run_to turn 3 draw
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "500.11, 616.1 Fatigue and a static skip: the player chooses which one skips the draw step" {
+  # Two effects would replace the same draw step (CR 614.10: skipping is a replacement effect); the affected player
+  # chooses (CR 616.1). With Fatigue's applied it is used up, and the draw step of turn 5 happens once Dragon Appeasement has gone.
+  battlefield A: "Dragon Appeasement", 2 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Disenchant"
+  hand B: "Fatigue"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fatigue" targeting player A
+  turn 3 upkeep A: apply "Fatigue"
+  turn 3 precombat_main A: cast "Disenchant" targeting "Dragon Appeasement"
+  run_to turn 5 precombat_main
+  assert hand A count 1
+}
+
+scenario "500.11 the main phase skipped by Fatespinner, the combat phase by Stonehorn Dignitary" {
+  # Both are skipped: the turn goes from the draw step to the end step. Juggernaut attacks each combat if able.
+  battlefield A: "Fatespinner", 4 "Plains"
+  battlefield B: "Juggernaut"
+  hand A: "Stonehorn Dignitary"
+  turn 1 A: cast "Stonehorn Dignitary"
+  turn 2 upkeep B: choose "main phase"
+  run_to turn 3 upkeep
+  assert life A 20
+}
+
+scenario "500.8 Bumi with double strike: both additional combats are for land creatures only" {
+  # Two triggers, one in each combat damage step.
+  battlefield A: "Bumi, Unleashed", "Fireshrieker" on "Bumi, Unleashed", "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers combat 1 A: attack "Bumi, Unleashed"
+  illegal turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  illegal turn 1 declare_attackers combat 3 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 10
+}
+
+scenario "500.11 Fatespinner's main phases and Moment of Silence: no combat phase either" {
+  battlefield A: "Fatespinner", "Plains"
+  battlefield B: "Juggernaut"
+  hand A: "Moment of Silence"
+  start turn 2 B upkeep
+  turn 2 upkeep B: choose "main phase"
+  turn 2 draw A: cast "Moment of Silence" targeting player B
+  run_to turn 3 upkeep
+  assert life A 20
+}
+
+# "at the beginning of the next turn's upkeep" is not this turn's additional one.
+scenario "503.1a Sapphire Charm: the next turn's upkeep, not Obeka's this turn" {
+  battlefield A: "Obeka, Splitter of Seconds", "Island"
+  hand A: "Sapphire Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sapphire Charm" mode 1 targeting player A
+  turn 1 A: attack "Obeka, Splitter of Seconds"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  run_to turn 2 draw
+  assert hand A count 1
+}
+
+# Halfdane: "until the end of your next upkeep"
+scenario "503.1 Halfdane: the additional upkeep step is your next upkeep, and the effect ends with it" {
+  battlefield A: "Halfdane", 3 "Island", 2 "Swamp"
+  battlefield B: "Craw Wurm"
+  hand A: "Paradox Haze", "Terror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: check pt "Halfdane" 6 4
+  turn 3 upkeep A: cast "Terror" targeting "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert pt "Halfdane" 3 3
+}
+
+scenario "503.2 Reset in Paradox Haze's additional upkeep, the first upkeep step being over" {
+  battlefield A: 5 "Island"
+  hand A: "Reset", "Paradox Haze"
+  battlefield B: "Vedalken Orrery", "Forest"
+  hand B: "Fountain of Renewal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player B
+  turn 2 upkeep B: cast "Fountain of Renewal"
+  turn 2 upkeep A: cast "Reset" in response to trigger "Fountain of Renewal"
+  run_to turn 2 draw
+  assert graveyard A contains "Reset"
+  assert untapped_count "Island" 5
+}
+
+scenario "503.1a Sapphire Charm cast in the first of two upkeep steps: the draw is for the next turn's upkeep" {
+  battlefield A: 4 "Island"
+  hand A: "Sapphire Charm", "Paradox Haze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 upkeep A: cast "Sapphire Charm" mode 1 targeting player A
+  run_to turn 3 precombat_main
+  assert hand A count 1
+  run_to turn 4 draw
+  assert hand A count 2
+}
+
+# An upkeep step after the main phase is scripted by its number.
+scenario "500.8 Obeka: a spell cast in the second added upkeep step" {
+  battlefield A: "Obeka, Splitter of Seconds", "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Obeka, Splitter of Seconds"
+  turn 1 upkeep 3 A: cast "Opt"
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Opt"
+}
+
+scenario "500.8 Obeka: an instant is legal in the added upkeep steps, a sorcery isn't" {
+  battlefield A: "Obeka, Splitter of Seconds", 3 "Island"
+  hand A: "Opt", "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Obeka, Splitter of Seconds"
+  illegal turn 1 upkeep 2 A: cast "Divination"
+  turn 1 upkeep 2 A: cast "Opt"
+  run_to turn 1 end
+  assert graveyard A contains "Opt"
+}
+
+# CR 614.10a: waiting for the first upkeep of a later turn that isn't skipped.
+scenario "503.1a, 614.10a Sapphire Charm: the next turn's upkeep skipped, the draw waits" {
+  battlefield A: "Island", "Eon Hub", 2 "Plains"
+  hand A: "Sapphire Charm", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sapphire Charm" mode 1 targeting player A
+  turn 2 precombat_main A: cast "Disenchant" targeting "Eon Hub"
+  run_to turn 2 end
+  assert hand A count 0
+  run_to turn 3 draw
+  assert hand A count 2
+}

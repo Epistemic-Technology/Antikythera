@@ -11174,7 +11174,8 @@ pub enum Effect {
     /// end step after this step.", CR 500.10), `you get that much additional upkeep
     /// steps after this phase` ("you get that many additional upkeep
     /// steps after this phase"), `that player gets additional upkeep step
-    /// after this step`. `who` is wording only.
+    /// after this step`. For `you get` nothing is added on another player's
+    /// turn (CR 500.10a); any other `who` is wording only.
     ExtraSteps {
         step: Step,
         n: Num,

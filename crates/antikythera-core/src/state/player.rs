@@ -8,12 +8,66 @@ use super::Zone;
 use crate::ids::ObjId;
 use crate::mana::ManaPool;
 
-/// `PlayerState::fate_skip`: draw steps.
-pub const FATE_SKIP_DRAW: u8 = 1;
-/// `PlayerState::fate_skip`: main phases.
-pub const FATE_SKIP_MAIN: u8 = 2;
-/// `PlayerState::fate_skip`: combat phases.
-pub const FATE_SKIP_COMBAT: u8 = 4;
+/// Which creatures don't untap during a player's next untap step, each
+/// more than the one before.
+#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Debug, Default)]
+pub enum HeldCreatures {
+    #[default]
+    None,
+    /// "Creatures target player controls don't untap during that player's
+    /// next untap step." (Misstep).
+    Own,
+    /// "Creatures don't untap during target player's next untap step."
+    /// (Blinding Beam): whoever controls them.
+    All,
+}
+
+/// A step or phase an effect skips (`StepSkip`).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+pub enum SkipPart {
+    Draw,
+    Main,
+    Combat,
+}
+
+impl SkipPart {
+    /// The step or phase that begins with `step`.
+    #[must_use]
+    pub fn begun_by(step: crate::turn::Step) -> Option<Self> {
+        use crate::turn::Step;
+        match step {
+            Step::Draw => Some(Self::Draw),
+            Step::PrecombatMain | Step::PostcombatMain => Some(Self::Main),
+            Step::BeginningOfCombat => Some(Self::Combat),
+            _ => None,
+        }
+    }
+}
+
+/// Which of them it skips (`StepSkip`).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+pub enum SkipSpan {
+    /// "their next draw step": used up as it skips one (CR 614.10a).
+    Next,
+    /// "their next combat phase this turn".
+    NextThisTurn,
+    /// "each instance of the chosen step or phase this turn"
+    /// (Fatespinner).
+    ThisTurn,
+    /// "all combat phases of their next turn" (False Peace): `ThisTurn`
+    /// once that turn begins.
+    NextTurn,
+}
+
+/// A step or phase of `player`'s that an effect skips (CR 500.11, 614.10),
+/// `def` the card whose effect it is.
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub struct StepSkip {
+    pub player: crate::ids::PlayerId,
+    pub part: SkipPart,
+    pub span: SkipSpan,
+    pub def: crate::card::CardRef,
+}
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum LossReason {
@@ -101,30 +155,13 @@ pub struct PlayerState {
     pub energy: u32,
     pub lost: Option<LossReason>,
     pub mulligans_taken: u8,
-    /// Draw steps this player skips (CR 500.11): "Target player skips
-    /// their next draw step."
-    pub skip_draw: u8,
-    /// Combat phases this player skips: "Target opponent skips their next
-    /// combat phase."
-    pub skip_combat: u8,
-    /// Untap steps of this player's in which no creature untaps:
-    /// "Creatures don't untap during target player's next untap step."
-    pub skip_creature_untap: u8,
+    /// The creatures that don't untap in this player's next untap step.
+    pub creatures_held: HeldCreatures,
     /// Untap steps this player skips (CR 500.11): "Each opponent skips
     /// their next untap step."
     pub skip_untap: u8,
     /// Turns this player skips (CR 500.11): "You skip your next turn."
     pub skip_turns: u32,
-    /// Combat phases this player skips this turn only ("... skips their
-    /// next combat phase this turn"); cleared as the turn ends.
-    pub skip_combat_this_turn: u8,
-    /// "Target player skips all combat phases of their next turn." (False
-    /// Peace): the turns of theirs to come it applies to, one each.
-    pub skip_combats_turns: u8,
-    /// What this player skips each instance of this turn (Fatespinner):
-    /// `FATE_SKIP_DRAW`, `FATE_SKIP_MAIN`, `FATE_SKIP_COMBAT`; cleared as
-    /// the turn ends.
-    pub fate_skip: u8,
     /// Red mana in the pool that lasts until end of combat (firebending,
     /// CR 702.189a): at most this much red stays as each combat step
     /// ends (the player spends their other mana first).

@@ -31,7 +31,7 @@ pub use pending::{DamageAssignment, Flow, MidDecision};
 
 mod player;
 pub use player::{
-    FATE_SKIP_COMBAT, FATE_SKIP_DRAW, FATE_SKIP_MAIN, HandSizeEffect, LossReason, PlayerState,
+    HandSizeEffect, HeldCreatures, LossReason, PlayerState, SkipPart, SkipSpan, StepSkip,
 };
 
 mod verify;
@@ -825,6 +825,9 @@ pub struct CombatState {
     /// aren't proposed again.
     pub refused_blocks: Vec<Vec<(ObjId, ObjId)>>,
     pub refused_attacks: Vec<Vec<ObjId>>,
+    /// Whether this combat has come to its declare blockers step: not if
+    /// the step was skipped, no creature having attacked (CR 508.8).
+    pub blockers_step: bool,
 }
 
 impl CombatState {
@@ -924,8 +927,9 @@ pub enum Duration {
     /// cleanup step of that player's next turn, a turn after the given
     /// one (the turn the effect began).
     UntilEndOfYourNextTurn(PlayerId, u32),
-    /// "until the end of your next upkeep" (Halfdane): the player and the
-    /// turn it began in, whose upkeep doesn't end it.
+    /// "until the end of your next upkeep" (Halfdane): the player and how
+    /// many upkeep steps had begun as it did (`GameState::upkeeps_begun`),
+    /// the last of which doesn't end it.
     UntilEndOfYourNextUpkeep(PlayerId, u32),
     /// "For as long as that creature is enchanted" (CR 611.2b, 303.4):
     /// while that object is a permanent with an Aura attached to it.
@@ -3542,10 +3546,10 @@ pub struct GameState {
     /// `PostcombatMain`, CR 505.1a), in the order they come.
     pub extra_phases: Vec<Step>,
     /// "Only land creatures can attack during that combat phase": the
-    /// restriction waiting for its additional combat phase, the one with
+    /// restrictions waiting each for its additional combat phase, the one with
     /// this many queued phases after it, and the one on the combat phase
     /// under way (CR 508.1c).
-    pub pending_combat_attackers: Option<(crate::card::ObjFilter, usize)>,
+    pub pending_combat_attackers: Vec<(crate::card::ObjFilter, usize)>,
     pub combat_attackers: Option<crate::card::ObjFilter>,
     /// While additional phases run: the step the turn goes on with after
     /// them (what would have followed the phase they were added after).
@@ -3559,6 +3563,12 @@ pub struct GameState {
     /// Upkeep steps begun this turn ("enchanted player's first upkeep
     /// each turn", Paradox Haze).
     pub upkeeps_this_turn: u8,
+    /// Upkeep steps begun this game (`Duration::UntilEndOfYourNextUpkeep`).
+    pub upkeeps_begun: u32,
+    /// Whether a combat phase was skipped this turn (CR 506.8e).
+    pub combat_skipped: bool,
+    /// Steps and phases that effects skip (CR 500.11).
+    pub step_skips: Vec<StepSkip>,
     /// Main phases begun this turn (World at War's "the second main
     /// phase").
     pub mains_this_turn: u8,
@@ -4791,14 +4801,18 @@ impl GameState {
                 })
     }
 
-    /// Whether a static ability skips `p`'s `step` (CR 500.11): "Skip
+    /// The permanent whose static ability skips `p`'s `step` (CR 500.11): "Skip
     /// your draw step.", "Players skip their upkeep steps."
-    pub fn step_skipped(&self, p: PlayerId, step: crate::turn::Step) -> bool {
-        self.player_static_sources > 0
-            && self.player_statics_of().any(|(who, kind, src)| {
+    pub fn step_skipped_by(&self, p: PlayerId, step: crate::turn::Step) -> Option<ObjId> {
+        if self.player_static_sources == 0 {
+            return None;
+        }
+        self.player_statics_of()
+            .find(|(who, kind, src)| {
                 matches!(kind, crate::card::PlayerStaticKind::SkipStep { players, step: s }
-                    if s == step && self.rule_players_include(players, who, src, p))
+                    if *s == step && self.rule_players_include(*players, *who, *src, p))
             })
+            .map(|(_, _, src)| src)
     }
 
     /// Whether `p` may cast no more spells this turn: "Each player can't
@@ -11504,23 +11518,54 @@ impl GameState {
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
                 .is_some_and(|o| o.chosen == Chosen::Option(*i)),
+            // CR 508.6: attacked by a creature declared as an attacker, still
+            // attacking or not; not by one put onto the battlefield
+            // attacking (CR 508.4).
             C::During(crate::card::TurnTime::AttackedThisStep) => {
                 self.step == crate::turn::Step::DeclareAttackers
-                    && self.combat.as_ref().is_some_and(|c| {
-                        c.attackers
-                            .iter()
-                            .any(|a| a.attacking == Target::Player(you))
-                    })
+                    && self
+                        .player_attackers_this_turn
+                        .get(self.combat_attacks_from..)
+                        .is_some_and(|now| now.iter().any(|(_, p)| *p == you))
+            }
+            // CR 503.2: any time after the turn's first upkeep step.
+            C::During(t @ crate::card::TurnTime::OpponentAfterUpkeep) => {
+                t.now(self.step, self.active_player, you)
+                    || self.active_player != you
+                        && self.step == crate::turn::Step::Upkeep
+                        && self.upkeeps_this_turn > 1
+            }
+            // CR 506.8f: not in a combat phase without a declare blockers
+            // step.
+            C::During(t @ crate::card::TurnTime::AfterBlockers) => {
+                t.now(self.step, self.active_player, you)
+                    && self.combat.as_ref().is_some_and(|c| c.blockers_step)
+            }
+            // CR 506.8d: after the first combat phase, a step or phase
+            // added after it too.
+            C::During(t @ crate::card::TurnTime::AfterCombat) => {
+                t.now(self.step, self.active_player, you)
+                    || self.combats_this_turn > 1
+                    || self.combats_this_turn == 1 && self.combat.is_none()
             }
             // "Cast this spell only before attackers are declared." (Master
             // Warcraft): before the turn's first combat's declaration (the
-            // card's rulings), not a later combat's beginning.
+            // card's rulings, CR 506.8d), not a later combat's beginning or
+            // a step that comes after the first; before the end of the
+            // precombat main phase if that combat was skipped (CR 506.8e).
             C::During(
                 t @ (crate::card::TurnTime::BeforeAttackers
                 | crate::card::TurnTime::BeforeCombatDamage
                 | crate::card::TurnTime::OpponentBeforeAttackers
-                | crate::card::TurnTime::OpponentBeforeCombat),
-            ) => self.combats_this_turn <= 1 && t.now(self.step, self.active_player, you),
+                | crate::card::TurnTime::OpponentBeforeCombat
+                | crate::card::TurnTime::YourTurnBeforeAttackers),
+            ) => {
+                t.now(self.step, self.active_player, you)
+                    && match self.combats_this_turn {
+                        0 => !self.combat_skipped,
+                        n => n == 1 && self.combat.is_some(),
+                    }
+            }
             C::During(t) => t.now(self.step, self.active_player, you),
             C::NotYourMainPhase => !(self.active_player == you && self.step.is_main()),
             // Before any spell is cast, a card not yet cast would be the

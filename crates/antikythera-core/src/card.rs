@@ -11360,6 +11360,10 @@ pub enum Effect {
         step: crate::turn::Step,
         n: Num,
         after_phase: bool,
+        /// "you get": nothing is added on another player's turn (CR
+        /// 500.10a).
+        #[serde(default)]
+        yours: bool,
     },
     /// "Only land creatures can attack during that combat phase." (Bumi,
     /// Unleashed, CR 508.1c): in the next additional combat phase to
@@ -11762,9 +11766,8 @@ pub enum SkipWhat {
     /// step, whoever controls it.
     CreatureUntap,
     /// "Creatures target player controls don't untap during that player's
-    /// next untap step." (Misstep): the same rule as `CreatureUntap` (CR
-    /// 502.3: only the active player's permanents untap), worded by the
-    /// player's creatures.
+    /// next untap step." (Misstep): the other players' creatures with
+    /// "untap during each other player's untap step" do.
     ControlledCreatureUntap,
     /// "Each opponent skips their next untap step." (CR 500.11): the
     /// whole step doesn't happen, so nothing untaps.
@@ -15018,8 +15021,9 @@ pub enum TriggerSpec {
     /// in the older wording).
     Each(Box<TriggerSpec>),
     /// "At the beginning of the end step on your next turn" (a delayed
-    /// trigger's step, `BeginningOfStep` of yours): not in the turn the
-    /// delayed trigger was created.
+    /// trigger's step, `BeginningOfStep` of yours), "at the beginning of the
+    /// next turn's upkeep" (of any player's): not in the turn the delayed
+    /// trigger was created.
     OnNextTurn(Box<TriggerSpec>),
     /// "Whenever you put one or more +1/+1 counters on a creature you
     /// control", "... counters on a Goblin, Orc, or Army you control"

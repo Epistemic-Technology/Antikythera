@@ -16538,13 +16538,14 @@ impl GameState {
             // (in front of it) don't change.
             Effect::AddedCombatAttackers(f) => {
                 let after = self.extra_phases.len().saturating_sub(1);
-                self.pending_combat_attackers = Some((f.clone(), after));
+                self.pending_combat_attackers.push((f.clone(), after));
             }
             Effect::ExtraSteps {
                 step,
                 n,
                 after_phase,
-            } => self.extra_steps_effect(ctx, *step, *n, *after_phase),
+                yours,
+            } => self.extra_steps_effect(ctx, *step, *n, *after_phase, *yours),
             Effect::ChooseSkipThisTurn { who } => self.choose_skip_this_turn_effect(ctx, *who),
             Effect::SkipNextUntap { to, yours } => self.skip_next_untap_effect(ctx, *to, *yours),
             Effect::LoseLandTypes { to } => self.lose_land_types_effect(ctx, *to),

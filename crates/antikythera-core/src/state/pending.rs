@@ -80,6 +80,13 @@ pub enum Flow {
     ChoosingUntapType {
         chosen: Vec<crate::card::CardType>,
     },
+    /// Several effects would skip the step or phase that `next` begins
+    /// (`extra`: an additional step, CR 500.9): the active player chooses
+    /// which does (CR 614.10, 616.1), `Choice::Replacement`.
+    ChoosingSkip {
+        next: crate::turn::Step,
+        extra: bool,
+    },
     /// Perform the turn-based actions of the current step.
     BeginStep,
     /// `priority` holds priority and must act.
