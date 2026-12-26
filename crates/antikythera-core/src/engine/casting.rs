@@ -11286,6 +11286,13 @@ impl GameState {
                 x: self.x_of(spell),
                 ..EffectCtx::new(spell, obj.controller)
             };
+            // The spell's own effects see its own targets ("those creatures"
+            // of a variable group run to the end of the list).
+            let all = spliced.is_some().then(|| ctx.clone());
+            if let Some(sp) = &spliced {
+                ctx.targets.truncate(sp.own);
+                ctx.legal.truncate(sp.own);
+            }
             let split = self.mode_splits_of(spell);
             let outer = self.begin_this_way(spell);
             // "The damage can't be prevented" covers the spell's damage
@@ -11342,8 +11349,8 @@ impl GameState {
                 Some(spec) => self.apply_overloaded(&mut ctx, spec, effects),
                 None => self.apply_effects(&mut ctx, effects, &split),
             }
-            if let Some(sp) = &spliced {
-                self.apply_spliced(&ctx, sp, crate::state::targets_in(&pool, &obj).len());
+            if let (Some(sp), Some(all)) = (&spliced, &all) {
+                self.apply_spliced(all, sp);
             }
             self.order_pending_casts();
             self.end_this_way(outer);
@@ -12297,8 +12304,7 @@ impl GameState {
     }
 
     fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
-        let specs: Vec<TargetSpec> =
-            crate::state::targets_in(&self.pool, &self.objects[copy]).to_vec();
+        let specs: Vec<TargetSpec> = self.targets_of(copy).to_vec();
         // CR 115.3: two like "target" words may name one object here too.
         let free_targets = self.free_targets_of(copy);
         let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
@@ -12529,9 +12535,10 @@ impl GameState {
     }
 
     /// CR 702.47a: a spliced card's effects, as part of the resolving
-    /// spell, each card with its own slice of the spell's targets (from
-    /// `start`, after the spell's own).
-    fn apply_spliced(&mut self, ctx: &EffectCtx, sp: &crate::state::Spliced, mut start: usize) {
+    /// spell, each card with its own slice of the spell's targets, after
+    /// the spell's own.
+    fn apply_spliced(&mut self, ctx: &EffectCtx, sp: &crate::state::Spliced) {
+        let mut start = sp.own;
         let pool = std::sync::Arc::clone(&self.pool);
         for (_, d) in &sp.cards {
             let def = pool.get(*d);
