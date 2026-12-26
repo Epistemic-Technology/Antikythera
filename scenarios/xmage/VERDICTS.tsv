@@ -21,7 +21,7 @@ RoomCardTest.testNameMatchOnStack	engine	A split card's halves aren't compared a
 IdentityThiefTest.testCopyPrimalClay	engine	"As this creature enters, it becomes your choice of ..." isn't a copiable value
 MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
 MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
-ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	engine	"Whenever you activate an ability of a creature" misses automatic mana payment
+ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	engine	Which lands pay a cost is chosen for the player
 BarracksOfTheThousandTest.trigger_onceTwice_doublemana	engine	"Whenever you cast a spell using mana produced by this" sees only the permanents payment tapped for the spell
 VenserFerventForgerTest.testCantCopyOwnSpell	rules	CR 700.2a: a mode that can't be given legal targets can't be chosen; the test picks one
 TokenLimitTest.testOnePlayerHitsLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500

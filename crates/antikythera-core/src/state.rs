@@ -428,6 +428,10 @@ pub struct ExileCasts {
     /// Whether the resolving spell's own text exiles it after the pending
     /// casts.
     pub then_exile: bool,
+    /// The unfinished ability exiles its source and returns it once the
+    /// pending casts are done: the source, the controller and the
+    /// instructions (The Great Synthesis).
+    pub then_return: Option<(ObjId, PlayerId, Vec<crate::card::Effect>)>,
     /// Library cards put into their owner's graveyard once nothing is
     /// pending ("You may cast ... from among them. Then that player puts
     /// the rest into their graveyard.", Talent of the Telepath).
@@ -676,6 +680,8 @@ pub enum PhaseLock {
 #[derive(Clone, Debug)]
 pub struct Attacker {
     pub id: ObjId,
+    /// The null object once the planeswalker or battle it attacked was
+    /// removed from combat: it attacks nothing (CR 506.4c).
     pub attacking: Target,
     pub blockers: SmallVec<[ObjId; 4]>,
     /// Set once blockers are declared; stays true even if blockers leave
@@ -1742,6 +1748,13 @@ pub enum EnterNote {
     Devoured(ObjId),
     /// Its tribute was paid (CR 702.104b).
     TributePaid,
+    /// It enters under this player's control, settled before it became a
+    /// copy (CR 616.1b): Gather Specimens and a Clone that copies an
+    /// uncrewed Vehicle. Used up as it enters, as is the next.
+    Under(PlayerId),
+    /// A permanent spell that enters tapped as the copy it became (a Clone
+    /// of a Vesuva).
+    Tapped,
 }
 
 /// A merged permanent (CR 730.2) or a copy of one (`GameState::merged`).
@@ -1940,6 +1953,30 @@ pub struct LastKnown {
     /// The division it had there, for a copy made once it has left (CR
     /// 608.2h, 707.10).
     pub division: Option<Vec<u32>>,
+}
+
+/// The effects that follow a replaced or prevented event, with what they
+/// know of it ("If damage is prevented this way, ~ deals that much damage
+/// to any target", CR 615.5).
+#[derive(Clone, Debug)]
+pub struct AfterDamage {
+    /// The source of the replacement or prevention effect.
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub targets: Vec<Target>,
+    /// Per target: still legal.
+    pub legal: Vec<bool>,
+    /// The damaged permanent, or the source of damage to a player.
+    pub damaged: Option<ObjId>,
+    /// The damaged player, or the player who would draw.
+    pub player: Option<PlayerId>,
+    /// The damage's source.
+    pub by: Option<ObjId>,
+    /// "That much".
+    pub amount: u32,
+    pub effects: Vec<crate::card::Effect>,
+    /// They happen instead of the damage (`Replacement::DamageInstead`).
+    pub instead: bool,
 }
 
 /// A turn in which this many spells and abilities resolve is a loop, and
@@ -2445,6 +2482,15 @@ pub struct GameState {
     /// without its rider or its condition again (CR 615.13). Wolverine,
     /// Fierce Fighter's too, which heals once.
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
+    /// The permanents a shield counter has protected from the damage being
+    /// dealt at once: the rest of it is prevented as well, for the one
+    /// counter (CR 122.1c, 615.13).
+    pub shield_counter_batch: Vec<ObjId>,
+    /// How many effects that follow prevented or replaced damage are being
+    /// carried out, one inside another (`GameState::after_damage`).
+    pub after_damage_depth: u8,
+    /// Those that wait for the outermost to finish. Empty between events.
+    pub after_damage_waiting: std::collections::VecDeque<AfterDamage>,
     /// Cards Wheel of Sun and Moon has put on the bottom of a library, not
     /// yet ordered (`GameState::order_bottomed`).
     pub bottomed: Vec<ObjId>,

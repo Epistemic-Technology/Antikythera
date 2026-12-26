@@ -3212,9 +3212,16 @@ impl GameState {
             (
                 TriggerSpec::YouPutCounters { what, kind },
                 Event::CountersAdded {
-                    obj, kind: k, by, ..
+                    obj,
+                    kind: k,
+                    by,
+                    share,
+                    ..
                 },
             ) => {
+                if *share == crate::event::CounterShare::Total {
+                    return None;
+                }
                 if *by != w.controller || kind.is_some_and(|kind| kind != *k) {
                     return None;
                 }
@@ -3238,6 +3245,15 @@ impl GameState {
                 (*player == w.controller && (!*your_turn || self.active_player == *player))
                     .then_some((None, Some(*player)))
             }
+            // One player's share of the counters put at once: the other
+            // abilities see them all together.
+            (
+                _,
+                Event::CountersAdded {
+                    share: crate::event::CounterShare::Part,
+                    ..
+                },
+            ) => None,
             // CR 122.1: "Whenever one or more +1/+1 counters are put on
             // this creature": once per event, however many counters.
             // `CounterKind::Any`: "Whenever a counter is put on a creature
@@ -4932,6 +4948,47 @@ impl GameState {
                 let ok = c.has_subtype(*sub)
                     && (!*planeswalker || c.types.contains(crate::card::CardType::Planeswalker));
                 ok.then_some((Some(*obj), Some(activator)))
+            }
+            // CR 605.3a: a mana ability activated to pay a cost.
+            (
+                TriggerSpec::ActivatesOfSubtype {
+                    whose,
+                    sub,
+                    loyalty: false,
+                    planeswalker,
+                },
+                Event::PaidByManaAbility { player, source },
+            ) => {
+                let c = self
+                    .characteristics(*source)
+                    .or_else(|| self.lki.get(source).map(|l| l.characteristics))?;
+                (whose_ok(*whose, *player)
+                    && c.has_subtype(*sub)
+                    && (!*planeswalker || c.types.contains(crate::card::CardType::Planeswalker)))
+                .then_some((Some(*source), Some(*player)))
+            }
+            (
+                TriggerSpec::Activates {
+                    whose,
+                    kind:
+                        kind @ (crate::card::ActivationKind::OfCreature
+                        | crate::card::ActivationKind::OfChosenName),
+                },
+                Event::PaidByManaAbility { player, source },
+            ) => {
+                let ok = whose_ok(*whose, *player)
+                    && if *kind == crate::card::ActivationKind::OfCreature {
+                        self.objects
+                            .get(*source)
+                            .is_some_and(|s| s.zone == Zone::Battlefield)
+                            && self
+                                .characteristics(*source)
+                                .is_some_and(|c| c.is_creature())
+                    } else {
+                        let d = self.objects.get(w.source)?.chosen.card_ref()?;
+                        self.name_of_or_lki(*source) == self.pool.get(d).name
+                    };
+                ok.then_some((Some(*source), Some(*player)))
             }
             (TriggerSpec::Activates { whose, kind }, Event::Activated { obj, source, .. }) => {
                 let o = self.objects.get(*obj)?;

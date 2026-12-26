@@ -162,3 +162,26 @@ scenario "Oracle of Bones: a free spell, as Solemnity keeps tribute from being p
   assert graveyard A contains "Divination"
   assert power "Oracle of Bones" 3
 }
+
+# Ruling: "the player chosen to pay tribute puts those counters on it, not the
+# creature's controller." Master Biomancer's are its controller's.
+scenario "Pharagax Giant: Casey Jones counts only the counters you put" {
+  battlefield A: 5 "Mountain", "Casey Jones, Back Alley Brute", "Master Biomancer"
+  hand A: "Pharagax Giant"
+  turn 1 B: accept "Pharagax Giant"
+  turn 1 A: cast "Pharagax Giant"
+  turn 1 A: trigger "Casey Jones, Back Alley Brute" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Pharagax Giant" +1/+1 4
+  assert life B 18
+}
+
+scenario "Pharagax Giant: tribute alone isn't counters you put" {
+  battlefield A: 5 "Mountain", "Casey Jones, Back Alley Brute"
+  hand A: "Pharagax Giant"
+  turn 1 B: accept "Pharagax Giant"
+  turn 1 A: cast "Pharagax Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Pharagax Giant" +1/+1 2
+  assert life B 20
+}

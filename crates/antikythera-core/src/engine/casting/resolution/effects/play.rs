@@ -1404,7 +1404,7 @@ impl GameState {
         let any_face = |st: &Self, id: ObjId| -> bool {
             st.objects.contains_key(id)
                 && st
-                    .effect_cast_faces(id)
+                    .resolving_cast_faces(id)
                     .iter()
                     .any(|f| face_fits(st, id, *f))
         };
@@ -1529,7 +1529,7 @@ impl GameState {
                         break;
                     };
                     chosen.push(card);
-                    let mut faces = self.effect_cast_faces(card);
+                    let mut faces = self.resolving_cast_faces(card);
                     if first.is_empty() {
                         faces.retain(|f| face_fits(self, card, *f));
                     } else {
@@ -1609,7 +1609,7 @@ impl GameState {
                 }
             } else if let Some(&card) = castable.get(k) {
                 chosen.push(card);
-                let mut faces = self.effect_cast_faces(card);
+                let mut faces = self.resolving_cast_faces(card);
                 faces.retain(|f| face_fits(self, card, *f));
                 self.choose_cast_face(p, card, &faces);
                 self.exile_casts
@@ -1835,7 +1835,7 @@ impl GameState {
         };
         let (castable, rest): (Vec<(ObjId, ObjId)>, Vec<_>) =
             cards.into_iter().partition(|(id, _)| {
-                self.effect_cast_faces(*id)
+                self.resolving_cast_faces(*id)
                     .iter()
                     .any(|f| fits(self, *id, *f))
             });
@@ -1844,7 +1844,7 @@ impl GameState {
         let mut later: Vec<(ObjId, ObjId)> = rest
             .into_iter()
             .filter(|(id, _)| {
-                self.effect_cast_faces(*id)
+                self.resolving_cast_faces(*id)
                     .iter()
                     .any(|f| !self.pool.get(*f).is_land() && allowed(self, *id, *f))
             })
@@ -1867,7 +1867,7 @@ impl GameState {
                 vec![Choice::Accept, Choice::Decline],
             );
             if k == 0 {
-                let mut faces = self.effect_cast_faces(card);
+                let mut faces = self.resolving_cast_faces(card);
                 faces.retain(|f| fits(self, card, *f));
                 let face = self.choose_cast_face(p, card, &faces);
                 chosen.push((card, s, face));
@@ -1885,7 +1885,7 @@ impl GameState {
             let mut then = self.as_if_cast(p, &first);
             while chosen.len() < most {
                 let Some(i) = later.iter().position(|(id, _)| {
-                    then.effect_cast_faces(*id)
+                    then.resolving_cast_faces(*id)
                         .iter()
                         .any(|f| fits(&then, *id, *f))
                 }) else {
@@ -1898,7 +1898,7 @@ impl GameState {
                     vec![Choice::Accept, Choice::Decline],
                 );
                 if k == 0 {
-                    let mut faces = self.effect_cast_faces(card);
+                    let mut faces = self.resolving_cast_faces(card);
                     faces.retain(|f| fits(&then, card, *f));
                     let face = self.choose_cast_face(p, card, &faces);
                     then.suppose_cast(p, card, face);

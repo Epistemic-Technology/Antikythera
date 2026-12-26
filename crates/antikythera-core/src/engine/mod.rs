@@ -765,6 +765,9 @@ impl GameState {
             stays_tapped: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            shield_counter_batch: Vec::new(),
+            after_damage_depth: 0,
+            after_damage_waiting: std::collections::VecDeque::new(),
             bottomed: Vec::new(),
             hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
@@ -5396,13 +5399,16 @@ impl GameState {
             }
             Step::DeclareBlockers => {
                 let defender = self.opponent(active);
-                let any_attackers = self
+                // CR 508.8: with no attackers left the step still happens,
+                // and there is nothing to block.
+                if !self.creatures_attacked() {
+                    self.flow = Flow::EndStep;
+                } else if self
                     .combat
                     .as_ref()
-                    .is_some_and(|c| !c.attackers.is_empty());
-                if !any_attackers {
-                    self.flow = Flow::EndStep;
-                } else if self.eligible_blockers(defender).next().is_some() {
+                    .is_some_and(|c| !c.attackers.is_empty())
+                    && self.eligible_blockers(defender).next().is_some()
+                {
                     self.flow = Flow::DeclareBlockers {
                         chosen: Vec::new(),
                         incremental: false,
@@ -5412,11 +5418,7 @@ impl GameState {
                 }
             }
             Step::FirstStrikeDamage => {
-                let any_attackers = self
-                    .combat
-                    .as_ref()
-                    .is_some_and(|c| !c.attackers.is_empty());
-                if any_attackers && self.any_first_strike_in_combat() {
+                if self.any_first_strike_in_combat() {
                     let struck: Vec<ObjId> = self
                         .combat
                         .as_ref()
@@ -5440,11 +5442,7 @@ impl GameState {
                 }
             }
             Step::CombatDamage => {
-                let any_attackers = self
-                    .combat
-                    .as_ref()
-                    .is_some_and(|c| !c.attackers.is_empty());
-                if any_attackers {
+                if self.creatures_attacked() {
                     self.start_damage_assignment(false);
                 } else {
                     self.flow = Flow::EndStep;

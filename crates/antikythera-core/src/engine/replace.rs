@@ -33,7 +33,18 @@ use crate::card::{
 use crate::decision::{Choice, Decision, DecisionKind};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{GameState, LossReason, Target, Zone};
+use crate::state::{AfterDamage, GameState, LossReason, Target, Zone};
+
+/// How deep the effects that follow prevented or replaced damage nest
+/// before the rest wait their turn (`GameState::after_damage`).
+const AFTER_DAMAGE_DEPTH: u8 = 4;
+/// How many may wait their turn after one event before the loop they make
+/// ends the game in a draw (CR 104.4b). Shields for a limited amount of
+/// damage run out long before.
+const MAX_AFTER_DAMAGE: u32 = 1000;
+/// After this many, an optional one ("you may have ~ deal that much
+/// damage") isn't offered again.
+const MAX_AFTER_DAMAGE_MAY: u32 = 50;
 
 /// How a permanent enters the battlefield, as modified by replacement
 /// effects (CR 614.1c, 614.12).
@@ -526,7 +537,9 @@ impl GameState {
             // permanent.
             Proposed::Damage { .. } | Proposed::Destroy { .. } => Self::shield_object(ev)
                 .and_then(|id| self.objects.get(id))
-                .is_some_and(|o| o.counters(CounterKind::Shield) > 0),
+                .is_some_and(|o| {
+                    o.counters(CounterKind::Shield) > 0 || self.shield_counter_applied(ev)
+                }),
             _ => false,
         }
     }
@@ -1776,7 +1789,7 @@ impl GameState {
             && !applied.contains(&Key::Shield(obj))
             && let Some(o) = self.objects.get(obj)
             && o.zone == Zone::Battlefield
-            && o.counters(CounterKind::Shield) > 0
+            && (o.counters(CounterKind::Shield) > 0 || self.shield_counter_applied(ev))
         {
             out.push(Candidate {
                 key: Key::Shield(obj),
@@ -1817,6 +1830,19 @@ impl GameState {
                 .get(*obj)
                 .is_some_and(|o| self.pool.get(o.def).compleated))
         .then_some(*obj)
+    }
+
+    /// Whether a shield counter has applied to the damage being dealt at
+    /// once to `ev`'s permanent: that is one event (CR 122.1c, 615.13), so
+    /// the rest of it is prevented too, with no other counter removed.
+    fn shield_counter_applied(&self, ev: &Proposed) -> bool {
+        matches!(
+            ev,
+            Proposed::Damage {
+                target: Target::Object(id),
+                ..
+            } if self.shield_counter_batch.contains(id)
+        )
     }
 
     /// The permanent a shield counter would protect from `ev`: one dealt
@@ -2801,7 +2827,12 @@ impl GameState {
         // remove a shield counter from it" (the counter is removed even
         // where the damage can't be prevented, CR 615.12).
         if let Key::Shield(obj) = c.key {
-            self.remove_counters(obj, CounterKind::Shield, 1);
+            if !self.shield_counter_applied(&ev) {
+                self.remove_counters(obj, CounterKind::Shield, 1);
+                if matches!(ev, Proposed::Damage { .. }) {
+                    self.shield_counter_batch.push(obj);
+                }
+            }
             return match ev {
                 Proposed::Damage {
                     source,
@@ -4704,84 +4735,170 @@ impl GameState {
                     .collect(),
                 _ => vec![true; targets.len()],
             };
-            let mut ctx = EffectCtx {
+            let after = AfterDamage {
+                source: c.source,
+                controller: c.controller,
                 targets,
                 legal,
-                trigger_obj: damaged,
+                damaged,
                 // "... and that player mills that many cards" (Szadek,
                 // Lord of Secrets): the damaged player.
-                trigger_player: match &ev_target {
+                player: match &ev_target {
                     Some(Target::Player(p)) => Some(*p),
                     _ => ev_drawer,
                 },
                 // The damage's source: "that source's controller"
                 // (`Recipient::DamageSourceController`).
-                trigger_other: ev_source,
-                trigger_amount: that_much,
-                ..EffectCtx::new(c.source, c.controller)
+                by: ev_source,
+                amount: that_much,
+                effects: c.ability.then.clone(),
+                instead: c.ability.replacement == Replacement::DamageInstead,
             };
-            // A draw the effects make isn't replaced by this ability again
-            // (CR 614.5).
-            let draw_key = match (c.key, c.ability.replacement) {
-                (Key::Ability { source, ability }, Replacement::DrawEffects { .. }) => {
-                    Some((source, ability))
-                }
-                _ => None,
-            };
-            if let Some(k) = draw_key {
-                self.replacing_draw.push(k);
-            }
-            if let (Key::Stored(i), Replaces::Draw { next: true, .. }) =
-                (c.key, &c.ability.replaces)
-            {
-                self.replacements[i].remaining = 0;
-            }
-            // While damage is dealt at once: what these effects sacrifice
-            // (`GameState::damage_sacrificed`).
-            let there: Vec<ObjId> = if c.ability.replacement == Replacement::DamageInstead
-                && self.lifelink_batch.is_some()
-            {
-                self.battlefield.clone()
+            if ev_target.is_some() {
+                self.after_damage(after);
             } else {
-                Vec::new()
-            };
-            for effect in &c.ability.then {
-                // "... remove that many +1/+1 counters from it. When one or
-                // more counters are removed from this creature this way,
-                // it deals that much damage to any target." (Magma
-                // Pummeler): the reflexive ability triggers only if a counter
-                // was removed, and "that much" stays the damage (its
-                // ruling: more damage than counters still deals all of it).
-                if let crate::card::Effect::RemoveCounters { kind, to, .. } = effect
-                    && let Some(id) = self.recipients(&ctx, *to).first().and_then(|t| match t {
-                        Target::Object(id) => Some(*id),
-                        Target::Player(_) => None,
-                    })
-                {
-                    let before = self.objects.get(id).map_or(0, |o| o.counters(*kind));
-                    self.apply_effect(&mut ctx, effect);
-                    let after = self.objects.get(id).map_or(0, |o| o.counters(*kind));
-                    ctx.did = after < before;
-                    continue;
+                // A draw the effects make isn't replaced by this ability
+                // again (CR 614.5).
+                let draw_key = match (c.key, c.ability.replacement) {
+                    (Key::Ability { source, ability }, Replacement::DrawEffects { .. }) => {
+                        Some((source, ability))
+                    }
+                    _ => None,
+                };
+                if let Some(k) = draw_key {
+                    self.replacing_draw.push(k);
                 }
-                self.apply_effect(&mut ctx, effect);
-            }
-            if draw_key.is_some() {
-                self.replacing_draw.pop();
-            }
-            // "instead put that many +1/+1 counters on Szadek" in the middle
-            // of combat damage: what the effects changed is read afresh.
-            if c.ability.replacement == Replacement::DamageInstead {
-                self.cbump();
-                let objects = &self.objects;
-                self.damage_sacrificed
-                    .extend(there.into_iter().filter(|id| !objects.contains_key(*id)));
+                if let (Key::Stored(i), Replaces::Draw { next: true, .. }) =
+                    (c.key, &c.ability.replaces)
+                {
+                    self.replacements[i].remaining = 0;
+                }
+                self.after_damage_now(after);
+                if draw_key.is_some() {
+                    self.replacing_draw.pop();
+                }
             }
         }
         if let Some(k) = fixed_rider {
             self.shield_batch.push(k);
         }
         outcome
+    }
+
+    /// The effects that follow replaced or prevented damage (CR 615.5).
+    /// Damage they deal may be prevented in turn, with effects of its own
+    /// that deal damage (two Channel Harms, each aimed at the other
+    /// player's creature): past `AFTER_DAMAGE_DEPTH` of these inside one
+    /// another they wait here for the outermost to finish instead of
+    /// recursing, so no number of them can exhaust the native stack.
+    fn after_damage(&mut self, after: AfterDamage) {
+        // A question is open: the action is rolled back to ask it, and
+        // nothing from here on is kept.
+        if self.mid.pending.is_some() {
+            return;
+        }
+        if self.after_damage_depth >= AFTER_DAMAGE_DEPTH {
+            self.after_damage_waiting.push_back(after);
+            return;
+        }
+        self.after_damage_depth += 1;
+        self.after_damage_now(after);
+        self.after_damage_depth -= 1;
+        if self.after_damage_depth > 0 {
+            return;
+        }
+        let mut done = 0;
+        while let Some(next) = self.after_damage_waiting.pop_front() {
+            if self.mid.pending.is_some() {
+                self.after_damage_waiting.clear();
+                break;
+            }
+            done += 1;
+            // CR 104.4b: a loop of mandatory actions is a draw.
+            if done > MAX_AFTER_DAMAGE {
+                self.after_damage_waiting.clear();
+                self.resolutions_this_turn = crate::state::MAX_RESOLUTIONS_PER_TURN;
+                break;
+            }
+            // CR 732.2a: a loop a player can leave is repeated a finite
+            // number of times. They have said yes that often: it stops.
+            if done > MAX_AFTER_DAMAGE_MAY
+                && matches!(next.effects.as_slice(), [crate::card::Effect::YouMay(_)])
+            {
+                continue;
+            }
+            self.after_damage_depth = AFTER_DAMAGE_DEPTH;
+            self.after_damage_now(next);
+            self.after_damage_depth = 0;
+        }
+    }
+
+    /// Carry out what follows a replaced event (`after_damage`; a replaced
+    /// draw's too).
+    fn after_damage_now(&mut self, after: AfterDamage) {
+        let AfterDamage {
+            source,
+            controller,
+            targets,
+            legal,
+            damaged,
+            player,
+            by,
+            amount,
+            effects,
+            instead,
+        } = after;
+        let mut ctx = EffectCtx {
+            targets,
+            legal,
+            trigger_obj: damaged,
+            trigger_player: player,
+            trigger_other: by,
+            trigger_amount: amount,
+            ..EffectCtx::new(source, controller)
+        };
+        // Damage these deal is another event: what has applied to the rest
+        // of the damage being dealt at once (CR 615.13) is kept aside.
+        let batch = std::mem::take(&mut self.shield_batch);
+        let counters = std::mem::take(&mut self.shield_counter_batch);
+        // While damage is dealt at once: what these effects sacrifice
+        // (`GameState::damage_sacrificed`).
+        let there: Vec<ObjId> = if instead && self.lifelink_batch.is_some() {
+            self.battlefield.clone()
+        } else {
+            Vec::new()
+        };
+        for effect in &effects {
+            // "... remove that many +1/+1 counters from it. When one or
+            // more counters are removed from this creature this way,
+            // it deals that much damage to any target." (Magma
+            // Pummeler): the reflexive ability triggers only if a counter
+            // was removed, and "that much" stays the damage (its
+            // ruling: more damage than counters still deals all of it).
+            if let crate::card::Effect::RemoveCounters { kind, to, .. } = effect
+                && let Some(id) = self.recipients(&ctx, *to).first().and_then(|t| match t {
+                    Target::Object(id) => Some(*id),
+                    Target::Player(_) => None,
+                })
+            {
+                let before = self.objects.get(id).map_or(0, |o| o.counters(*kind));
+                self.apply_effect(&mut ctx, effect);
+                let after = self.objects.get(id).map_or(0, |o| o.counters(*kind));
+                ctx.did = after < before;
+                continue;
+            }
+            self.apply_effect(&mut ctx, effect);
+        }
+        self.shield_batch = batch;
+        self.shield_counter_batch = counters;
+        // "instead put that many +1/+1 counters on Szadek" in the middle
+        // of combat damage: what the effects changed is read afresh.
+        if instead {
+            self.cbump();
+            let objects = &self.objects;
+            self.damage_sacrificed
+                .extend(there.into_iter().filter(|id| !objects.contains_key(*id)));
+        }
     }
 
     /// Whether damage can be redirected to `t` (CR 614.9): a creature or

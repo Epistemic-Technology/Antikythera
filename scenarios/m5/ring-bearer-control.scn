@@ -19,3 +19,20 @@ scenario "a stolen Ring-bearer is one no more" {
   assert ring_bearer A none
   assert is not "Grizzly Bears" legendary
 }
+
+# CR 701.54c: "Whenever your Ring-bearer becomes blocked by a creature, the
+# blocking creature's controller sacrifices it at end of combat." One put onto
+# the battlefield blocking it blocks it too (CR 509.3d).
+scenario "Flash Foliage's Saproling blocks the Ring-bearer and is sacrificed" {
+  battlefield A: "Ornithopter", 3 "Call of the Ring"
+  battlefield B: "Hill Giant", 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 3 A
+  turn 3 A: attack "Ornithopter"
+  turn 3 declare_blockers B: cast "Flash Foliage" targeting "Ornithopter"
+  turn 3 combat_damage A: check battlefield B contains "Saproling"
+  run_to turn 3 postcombat_main
+  assert ring_bearer A "Ornithopter"
+  assert battlefield B lacks "Saproling"
+  assert battlefield B contains "Hill Giant"
+}

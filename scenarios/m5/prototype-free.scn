@@ -56,3 +56,41 @@ scenario "free prototyped: One with the Multiverse, from the library, once" {
   run_to turn 1 postcombat_main
   assert pt "Blitz Automaton" 3 2
 }
+
+# CR 702.160a and Blitz Automaton's ruling: "if an effect allows you to cast an
+# artifact card without paying its mana cost, you could either cast Blitz
+# Automaton normally, or as a prototyped spell." So for a resolving effect.
+scenario "Powerbalance: a prototype card may be cast prototyped when only that matches" {
+  # Ruling: "if an opponent casts a spell with mana value 4 and you reveal Frogmyr Enforcer ..., you can cast Frogmyr Enforcer as a prototyped spell"
+  battlefield A: "Powerbalance"
+  library A: "Frogmyr Enforcer", "Forest"
+  battlefield B: 4 "Mountain"
+  hand B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Frogmyr Enforcer"
+  assert pt "Frogmyr Enforcer" 2 2
+}
+
+scenario "Maelstrom Archangel: Blitz Automaton prototyped" {
+  battlefield A: "Maelstrom Archangel"
+  hand A: "Blitz Automaton"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Maelstrom Archangel"
+  answer A: "Blitz Automaton"
+  answer A: "cast Blitz Automaton prototyped"
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 3 2
+}
+
+scenario "Maelstrom Archangel: Blitz Automaton as printed" {
+  battlefield A: "Maelstrom Archangel"
+  hand A: "Blitz Automaton"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Maelstrom Archangel"
+  answer A: "Blitz Automaton"
+  answer A: "cast Blitz Automaton"
+  run_to turn 1 postcombat_main
+  assert pt "Blitz Automaton" 6 4
+}

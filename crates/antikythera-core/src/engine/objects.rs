@@ -520,6 +520,7 @@ impl GameState {
             .filter(|_| self.enters_choice_cards > 0)
             .map(|o| (o.def, o.except, o.sized));
         self.copy_before_entering(id, controller, &mut enter);
+        let controller = self.settled_entering(id, controller, &mut enter);
         if let Some((kind, n)) = if_x.filter(|_| self.has_x_in_cost(id)) {
             enter = enter.add_counters(kind, n);
         }
@@ -623,6 +624,32 @@ impl GameState {
                 enter.tapped = true;
             }
         }
+    }
+
+    /// What was settled about `id` entering as it became a copy
+    /// (`EnterNote::Under`, `EnterNote::Tapped`): under whose control.
+    fn settled_entering(
+        &mut self,
+        id: ObjId,
+        mut controller: PlayerId,
+        enter: &mut Enter,
+    ) -> PlayerId {
+        use crate::state::EnterNote;
+        if self.enter_notes.is_empty() {
+            return controller;
+        }
+        self.enter_notes.retain(|(o, n)| match n {
+            EnterNote::Under(p) if *o == id => {
+                controller = *p;
+                false
+            }
+            EnterNote::Tapped if *o == id => {
+                enter.tapped = true;
+                false
+            }
+            _ => true,
+        });
+        controller
     }
 
     fn put_onto_battlefield_inner(
@@ -1942,12 +1969,34 @@ impl GameState {
             for (kind, n) in entered {
                 if n > 0 {
                     // Tribute's are put by the player who paid it (CR
-                    // 702.104a); beside others of the kind, one event of
-                    // the controller's stands for both.
-                    let by = match enter.tribute {
-                        Some((p, t)) if kind == CounterKind::PlusOnePlusOne && t >= n => p,
-                        _ => by,
+                    // 702.104a), beside its controller's of the kind.
+                    let tribute = enter
+                        .tribute
+                        .filter(|_| kind == CounterKind::PlusOnePlusOne)
+                        .filter(|(p, _)| *p != by);
+                    let (by, other) = match tribute {
+                        Some((p, t)) if t >= n => (p, None),
+                        Some(other) => (by, Some(other)),
+                        None => (by, None),
                     };
+                    if let Some((p, t)) = other {
+                        self.log_event(TurnEvent::PlusCountersBy, p, 1);
+                        if self.tallied(TurnEvent::CountersOnCreatureBy, p) == 0
+                            && self.characteristics(new).is_some_and(|c| c.is_creature())
+                        {
+                            self.log_event(TurnEvent::CountersOnCreatureBy, p, 1);
+                        }
+                        for (by, n) in [(by, n - t), (p, t)] {
+                            self.emit(Event::CountersAdded {
+                                obj: new,
+                                kind,
+                                n,
+                                by,
+                                before: 0,
+                                share: crate::event::CounterShare::Part,
+                            });
+                        }
+                    }
                     if kind == CounterKind::PlusOnePlusOne {
                         self.log_event(TurnEvent::PlusCountersBy, by, 1);
                         let on = self.objects[new].controller;
@@ -1984,6 +2033,11 @@ impl GameState {
                         n: n - before,
                         by,
                         before,
+                        share: if other.is_some() {
+                            crate::event::CounterShare::Total
+                        } else {
+                            crate::event::CounterShare::All
+                        },
                     });
                     if kind == CounterKind::Lore {
                         self.note_final_chapter(new, before, n - before);
@@ -4606,6 +4660,7 @@ impl GameState {
             n,
             by,
             before,
+            share: crate::event::CounterShare::All,
         });
         if kind == CounterKind::Lore {
             self.note_final_chapter(id, before, n);

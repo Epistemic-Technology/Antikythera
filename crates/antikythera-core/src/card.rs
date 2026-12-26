@@ -7142,6 +7142,9 @@ pub enum Recipient {
     /// didn't", "Each opponent who can't discards a card";
     /// `ThisWayLog::declined`).
     Declined,
+    /// Of those, the controller's opponents: "Each player discards a card.
+    /// Each opponent who can't loses 3 life." (Liliana, Waker of the Dead).
+    DeclinedOpponents,
     /// Each player who controls the most permanents matching the pool's
     /// `n`th interned filter, ties included ("Each player who controls the
     /// most creatures investigates.", No Witnesses), judged as the effect
@@ -15739,6 +15742,23 @@ impl TriggerSpec {
             TriggerSpec::TapsForMana { .. } => true,
             TriggerSpec::Either(pair) => pair.0.taps_for_mana() || pair.1.taps_for_mana(),
             _ => false,
+        }
+    }
+
+    /// Whether mana abilities activated while paying a cost may trigger it:
+    /// `taps_for_mana`, or an ability's activation, mana abilities
+    /// included, told by its source.
+    pub fn sees_mana_abilities(&self) -> bool {
+        match self {
+            TriggerSpec::Activates {
+                kind: ActivationKind::OfCreature | ActivationKind::OfChosenName,
+                ..
+            }
+            | TriggerSpec::ActivatesOfSubtype { loyalty: false, .. } => true,
+            TriggerSpec::Either(pair) => {
+                pair.0.sees_mana_abilities() || pair.1.sees_mana_abilities()
+            }
+            _ => self.taps_for_mana(),
         }
     }
 

@@ -1,0 +1,141 @@
+# CR 122.1c: any number of shield counters make "a single prevention effect":
+# "If damage would be dealt to this permanent, prevent that damage and remove
+# a shield counter from it." Damage dealt at once by several sources is one
+# event to it (CR 510.2, 615.13; Undergrowth Champion's ruling on the same
+# wording: "all of the damage is prevented and only one +1/+1 counter is
+# removed").
+
+scenario "Disciplined Duelist: two blockers' damage takes one of two counters" {
+  battlefield A: "Disciplined Duelist" with 2 shield
+  battlefield B: 2 "Hill Giant"
+  turn 1 A: attack "Disciplined Duelist"
+  turn 1 B: block "Disciplined Duelist" with "Hill Giant"
+  turn 1 B: block "Disciplined Duelist" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Disciplined Duelist"
+  assert counters "Disciplined Duelist" shield 1
+  assert damage "Disciplined Duelist" 0
+}
+
+scenario "Disciplined Duelist: one counter prevents both blockers' damage" {
+  battlefield A: "Disciplined Duelist" with 1 shield
+  battlefield B: 2 "Hill Giant"
+  turn 1 A: attack "Disciplined Duelist"
+  turn 1 B: block "Disciplined Duelist" with "Hill Giant"
+  turn 1 B: block "Disciplined Duelist" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Disciplined Duelist"
+  assert counters "Disciplined Duelist" shield 0
+}
+
+scenario "Boon of Safety: damage of two blockers at once costs one counter" {
+  battlefield A: "Grizzly Bears", "Plains"
+  battlefield B: 2 "Hill Giant"
+  hand A: "Boon of Safety"
+  turn 1 A: cast "Boon of Safety" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert counters "Grizzly Bears" shield 0
+}
+
+scenario "Boon of Safety: two counters, damage of two blockers at once removes only one" {
+  battlefield A: "Grizzly Bears" with 2 shield
+  battlefield B: 2 "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" shield 1
+}
+
+# First-strike damage and the rest are dealt at two times (CR 510.4): a
+# counter each.
+scenario "shield counters: first strike and regular damage take one each" {
+  battlefield A: "Grizzly Bears" with 3 shield
+  battlefield B: "Hill Giant", "Youthful Knight"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Youthful Knight"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" shield 1
+  assert damage "Grizzly Bears" 0
+}
+
+# Ruling: "If a permanent with a shield counter is dealt unpreventable damage,
+# that damage will be dealt and a shield counter will still be removed." One
+# counter, also for two sources.
+scenario "shield counters: unpreventable damage from two sources takes one" {
+  battlefield A: "Colossal Dreadmaw" with 2 shield
+  battlefield B: 2 "Grizzly Bears", "Leyline of Punishment"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Colossal Dreadmaw" shield 1
+  assert damage "Colossal Dreadmaw" 4
+}
+
+# CR 702.19b: the damage that would be prevented counts as lethal, so the
+# rest tramples over.
+scenario "shield counters: trample over a blocker with one" {
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Grizzly Bears" with 1 shield
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 A: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Grizzly Bears" shield 0
+}
+
+# A planeswalker attacked by two creatures.
+scenario "shield counters: a planeswalker attacked by two keeps its loyalty" {
+  battlefield A: 2 "Hill Giant"
+  battlefield B: "Jace Beleren" with 3 loyalty and 1 shield
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+  assert counters "Jace Beleren" shield 0
+}
+
+# "If this permanent would be destroyed as the result of an effect, instead
+# remove a shield counter from it": each permanent's own, one for one effect.
+scenario "shield counters: a board wipe takes one from each creature" {
+  battlefield A: 4 "Plains", "Grizzly Bears" with 2 shield, "Hill Giant" with 1 shield, "Serra Angel"
+  hand A: "Day of Judgment"
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" shield 1
+  assert counters "Hill Giant" shield 0
+  assert graveyard A contains "Serra Angel"
+}
+
+# Two damage events, two counters.
+scenario "shield counters: two spells take one each" {
+  battlefield A: "Grizzly Bears" with 2 shield
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Shock"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" shield 0
+}
+
+# Two creatures dealing damage to one permanent as a single instruction.
+scenario "Band Together: two creatures' damage takes one counter" {
+  battlefield A: 3 "Forest", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel" with 2 shield
+  hand A: "Band Together"
+  turn 1 A: cast "Band Together" targeting "Grizzly Bears", "Hill Giant", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert counters "Serra Angel" shield 1
+  assert damage "Serra Angel" 0
+}

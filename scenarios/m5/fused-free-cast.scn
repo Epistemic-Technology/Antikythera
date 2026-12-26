@@ -143,3 +143,16 @@ scenario "One with the Multiverse: one half from the top of the library, never f
   run_to turn 1 postcombat_main
   assert life B 18
 }
+
+scenario "Maelstrom Archangel: Alive // Well fused" {
+  battlefield A: "Maelstrom Archangel"
+  hand A: "Alive // Well"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Maelstrom Archangel"
+  answer A: "Alive // Well"
+  answer A: "cast Alive // Well"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield A contains "Centaur"
+  assert life A 24
+}

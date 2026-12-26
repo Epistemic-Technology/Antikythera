@@ -1,0 +1,63 @@
+# CR 506.4, 506.4c: an attacked planeswalker that stops being one or changes
+# controller is removed from combat. Its attacker keeps attacking, can be
+# blocked, and deals no combat damage if it isn't.
+
+scenario "Spark Rupture: entering in combat, an attacked planeswalker leaves combat; its attacker deals no damage" {
+  # Ruling: "that planeswalker will be removed from combat ... Creatures that
+  # were attacking that planeswalker remain attacking and can be blocked, but
+  # they won't deal combat damage if unblocked."
+  battlefield A: "Gideon, Martial Paragon", "Leyline of Anticipation", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Spark Rupture"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant" at "Gideon, Martial Paragon"
+  turn 2 declare_attackers A: cast "Spark Rupture"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Spark Rupture"
+  assert life A 20
+  assert counters "Gideon, Martial Paragon" loyalty 5
+  assert damage "Gideon, Martial Paragon" 0
+}
+
+scenario "Word of Seizing: an attacked planeswalker that changes control leaves combat" {
+  # CR 506.4: "A permanent is removed from combat ... if its controller
+  # changes"; CR 506.4c: the attacker deals no combat damage.
+  battlefield A: "Hill Giant"
+  battlefield B: "Jace Beleren"
+  battlefield A: 5 "Mountain"
+  hand A: "Word of Seizing"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Word of Seizing" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 3
+  assert life B 20
+  assert life A 20
+}
+
+scenario "Spark Rupture: the attacker of what was a planeswalker can be blocked by it" {
+  # Ruling: "If blockers haven't been declared yet, the resulting creature may
+  # block. Creatures that were attacking that planeswalker remain attacking and
+  # can be blocked".
+  battlefield A: "Gideon, Martial Paragon", "Leyline of Anticipation", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Spark Rupture"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant" at "Gideon, Martial Paragon"
+  turn 2 declare_attackers A: cast "Spark Rupture"
+  turn 2 A: block "Hill Giant" with "Gideon, Martial Paragon"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Gideon, Martial Paragon" 3
+  assert counters "Gideon, Martial Paragon" loyalty 5
+}
+
+scenario "an attacked planeswalker left alone loses loyalty" {
+  battlefield A: "Hill Giant", 5 "Mountain"
+  battlefield B: "Gideon, Martial Paragon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Gideon, Martial Paragon"
+  run_to turn 1 postcombat_main
+  assert counters "Gideon, Martial Paragon" loyalty 2
+}
