@@ -2642,6 +2642,13 @@ pub struct GameState {
     /// without its rider or its condition again (CR 615.13). Wolverine,
     /// Fierce Fighter's too, which heals once.
     pub shield_batch: Vec<(ObjId, crate::card::AbilityId)>,
+    /// The redirection chosen among several for the combat damage that would
+    /// be dealt to each of these: it takes all of the damage dealt at once
+    /// (Pariah's ruling). Empty except while combat damage is dealt.
+    pub(crate) combat_redirects: Vec<(Target, crate::engine::ReplacementKey)>,
+    /// Flipped permanents that became a copy of something else since: still
+    /// flipped, should they copy a flip card (CR 707.2, 710.4).
+    pub flipped: Vec<ObjId>,
     /// While damage is dealt at once: what follows the prevention of it by
     /// an ability that removes "that many" counters (Ugin's Conjurant),
     /// with the damage it has prevented so far. Carried out once, for all

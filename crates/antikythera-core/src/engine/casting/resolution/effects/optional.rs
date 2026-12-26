@@ -533,7 +533,12 @@ impl GameState {
             let actor = if have_you { you } else { p };
             ctx.controller = actor;
             let possible = effects.iter().all(|e| match e {
-                Effect::Pay { mana, life, .. } => {
+                Effect::Pay {
+                    mana,
+                    life,
+                    life_count: None,
+                    ..
+                } => {
                     (*life == 0
                         || self.payable_life(actor) >= i32::try_from(*life).unwrap_or(i32::MAX))
                         && self.can_pay(actor, &mana.requirements(0))
@@ -1417,6 +1422,10 @@ impl GameState {
                     to: Recipient::Source,
                     ..
                 } => !self.counters_denied(id, *kind),
+                Effect::GainLife {
+                    who: Recipient::EachOpponent,
+                    ..
+                } => !self.life_gainers(ctx.controller).is_empty(),
                 _ => self.can_do(ctx, e),
             });
         let paid = payable
@@ -1450,6 +1459,27 @@ impl GameState {
                                 hosts.get(k).copied()
                             }
                         };
+                    } else if let Effect::GainLife {
+                        amount,
+                        who: Recipient::EachOpponent,
+                    } = e
+                    {
+                        // "an opponent gains 1 life": one of the payer's
+                        // choice.
+                        let able = self.life_gainers(ctx.controller);
+                        let k = if able.len() > 1 {
+                            let options = able
+                                .iter()
+                                .map(|p| Choice::Target(Target::Player(*p)))
+                                .collect();
+                            self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options)
+                        } else {
+                            0
+                        };
+                        if let Some(p) = able.get(k).copied() {
+                            let n = self.eval_num(*amount, ctx);
+                            self.gain_life(p, n);
+                        }
                     } else {
                         self.apply_effect(ctx, e);
                     }
@@ -1811,5 +1841,13 @@ impl GameState {
             }
             l.moved = all;
         }
+    }
+
+    /// The opponents of `p` who can gain life: "a cost that involves having
+    /// that player gain life can't be paid" for one who can't (CR 119.7).
+    fn life_gainers(&self, p: PlayerId) -> SmallVec<[PlayerId; 4]> {
+        self.players_in_game()
+            .filter(|q| *q != p && !self.cant_gain_life(*q) && !self.life_cant_change(*q))
+            .collect()
     }
 }

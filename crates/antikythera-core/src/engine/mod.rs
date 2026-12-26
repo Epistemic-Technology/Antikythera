@@ -18,6 +18,8 @@ mod sba;
 mod seats;
 mod triggers;
 
+pub(crate) use replace::Key as ReplacementKey;
+
 use combat::{block_assignments, block_choices, subsets};
 pub use loops::MAX_REPETITIONS;
 
@@ -808,6 +810,8 @@ impl GameState {
             stays_tapped: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            combat_redirects: Vec::new(),
+            flipped: Vec::new(),
             damage_riders: Vec::new(),
             shield_counter_batch: Vec::new(),
             next_time_batch: Vec::new(),
@@ -5283,7 +5287,7 @@ impl GameState {
             .filter(|id| {
                 let o = &self.objects[*id];
                 o.tapped
-                    && o.marks & crate::state::OBJ_SKIP_UNTAP == 0
+                    && !self.skips_untap(*id, active)
                     && self.characteristics(*id).is_some_and(|c| {
                         !c.has(Keyword::Phasing)
                             && !c.has(Keyword::DoesntUntap)
@@ -5355,7 +5359,7 @@ impl GameState {
         self.permanents_of(active).find(|id| {
             let o = &self.objects[*id];
             o.tapped
-                && o.marks & crate::state::OBJ_SKIP_UNTAP == 0
+                && !self.skips_untap(*id, active)
                 && !asked.contains(id)
                 && self.characteristics(*id).is_some_and(|c| {
                     c.has(Keyword::MayNotUntap)
@@ -5366,29 +5370,34 @@ impl GameState {
         })
     }
 
+    /// Whether `id`, which `active` controls, stays tapped in `active`'s next
+    /// untap step because of an effect about that one step.
+    fn skips_untap(&self, id: ObjId, active: PlayerId) -> bool {
+        self.objects[id].marks & crate::state::OBJ_SKIP_UNTAP != 0
+            || self.exerted.contains(&(id, active))
+            || self.stays_tapped.contains(&(id, active))
+    }
+
     /// Marks the permanents in `list` that stay tapped in `active`'s untap
-    /// step, beginning now; those that do so in another player's stay
-    /// listed, and untap in this one.
+    /// step, beginning now, if `active` still controls them: if another
+    /// player does, the effect does nothing, now or later (Arbalest Elite's
+    /// ruling). Those of another player's untap step stay listed, and
+    /// untap in this one.
     fn mark_staying_tapped(
         &mut self,
-        list: Vec<(ObjId, PlayerId)>,
+        mut list: Vec<(ObjId, PlayerId)>,
         active: PlayerId,
     ) -> Vec<(ObjId, PlayerId)> {
-        let mut later = Vec::new();
-        for (id, p) in list {
+        list.retain(|&(id, p)| {
             let Some(o) = self.objects.get_mut(id) else {
-                continue;
+                return false;
             };
-            if p == active {
+            if p == active && o.controller == active {
                 o.marks |= crate::state::OBJ_SKIP_UNTAP;
-            } else {
-                if o.controller == active {
-                    o.marks &= !crate::state::OBJ_SKIP_UNTAP;
-                }
-                later.push((id, p));
             }
-        }
-        later
+            p != active
+        });
+        list
     }
 
     /// CR 502.1, 502.3: the active player's permanents phase (CR 702.26a),

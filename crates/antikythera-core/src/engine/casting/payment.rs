@@ -3458,9 +3458,8 @@ impl GameState {
         // CR 701.43a: an exerted permanent won't untap during its
         // controller's next untap step.
         if cost.exert
-            && let Some(o) = self.objects.get_mut(this)
+            && let Some(o) = self.objects.get(this)
         {
-            o.marks |= crate::state::OBJ_SKIP_UNTAP;
             let by = o.controller;
             self.exerted.push((this, by));
             self.note_exert(this);

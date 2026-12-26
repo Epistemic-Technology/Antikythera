@@ -7258,12 +7258,13 @@ impl GameState {
 
     /// What of its own may replace the move of `spell`, an instant or
     /// sorcery that resolves, to the graveyard (`OwnWay` bits): 0 for one
-    /// that only the way it was cast exiles, which `leave_stack` sees to.
+    /// that only the way it was cast exiles, which `leave_stack` sees to, or
+    /// that only being an Adventure or Omen moves (`finish_adventure`).
     pub(crate) fn own_ways(&self, spell: ObjId) -> u8 {
         let Some(o) = self.objects.get(spell) else {
             return 0;
         };
-        if o.cast.copy() || o.cast.adventure() || o.ability.is_some() {
+        if o.cast.copy() || o.ability.is_some() {
             return 0;
         }
         let def = self.pool.get(o.def);
@@ -7300,6 +7301,14 @@ impl GameState {
         if ways != 0 && self.cast_to_be_exiled(spell) {
             ways |= OwnWay::Cast.bit();
         }
+        // CR 715.3d, 720.3d: an Adventure or Omen spell's own move is one
+        // more; flashback exiles an Omen wherever it would go.
+        if ways != 0
+            && o.cast.adventure()
+            && !(self.pool.get(o.card).layout == Layout::Omen && self.flashback_exiles(spell, o))
+        {
+            ways |= OwnWay::Adventure.bit();
+        }
         ways
     }
 
@@ -7313,7 +7322,7 @@ impl GameState {
             .find(|(s, _)| *s == spell)
             .map(|e| e.1);
         self.exile_on_resolve.retain(|(s, _)| *s != spell);
-        let controller = self.objects[spell].controller;
+        let (controller, owner) = (self.objects[spell].controller, self.objects[spell].owner);
         let (new, way) = self.leave_resolved(spell, ways);
         // One effect replaces the move; the others then have nothing to
         // replace.
@@ -7323,6 +7332,11 @@ impl GameState {
             .position(|e| e.spell == spell)
             .map(|i| self.exile_then_on_resolve.swap_remove(i));
         self.exile_then_on_resolve.retain(|e| e.spell != spell);
+        // An Omen, shuffled in (CR 720.3d).
+        if way == Some(OwnWay::Adventure) && self.is_in(new, Zone::Library) {
+            self.shuffle_library(owner);
+            return;
+        }
         if self.objects.get(new).is_none_or(|o| o.zone != Zone::Exile) {
             return;
         }
@@ -7359,6 +7373,7 @@ impl GameState {
             // as it resolves. If you do, it becomes plotted."
             Some(OwnWay::Plot) => self.mark_plotted(new),
             Some(OwnWay::Rebound) => self.rebound(new, controller),
+            Some(OwnWay::Adventure) => self.go_on_adventure(new, controller, owner),
             Some(OwnWay::Buyback | OwnWay::Cast) | None => {}
         }
     }
@@ -8236,7 +8251,7 @@ impl GameState {
             Some(s @ TargetSpec::Many(i)) if self.pool.many(*i).min == crate::card::Num::X => {
                 // "X target creatures of the creature type of your choice"
                 // (Selective Snare): as many as share one.
-                if self.pool.get(self.objects[spell].def).type_on_cast {
+                let n = if self.pool.get(self.objects[spell].def).type_on_cast {
                     self.target_types(spell)
                         .into_iter()
                         .map(|(_, n)| n)
@@ -8245,7 +8260,16 @@ impl GameState {
                 } else {
                     u32::try_from(self.legal_targets(caster, *s, Some(spell)).len())
                         .unwrap_or(MAX_X)
-                }
+                };
+                // "deals 8 damage divided as you choose among X targets":
+                // each is dealt at least 1 (CR 601.2d; Meteor Swarm).
+                (0..=n)
+                    .rev()
+                    .find(|x| {
+                        self.divided_total_of(spell, self.effects_of(spell), *x)
+                            .is_none_or(|t| *x <= t)
+                    })
+                    .unwrap_or(0)
             }
             _ => MAX_X,
         };
@@ -11514,12 +11538,12 @@ impl GameState {
             // CR 707.10a: a copy ceases to exist off the stack (no
             // buyback to hand, no adventure in exile).
             self.leave_stack(spell);
-        } else if cast.adventure() {
-            self.finish_adventure(spell);
         } else if let ways = self.own_ways(spell)
             && ways != 0
         {
             self.finish_own_way(spell, ways);
+        } else if cast.adventure() {
+            self.finish_adventure(spell);
         } else if def.keywords.contains(Keyword::Paradigm) {
             self.paradigm(spell);
         } else if !(def.keywords.contains(Keyword::Cipher) && self.encode(spell, controller)) {
@@ -12660,6 +12684,12 @@ impl GameState {
         }
         let controller = o.controller;
         let new = self.move_object(spell, Zone::Exile, true);
+        self.go_on_adventure(new, controller, owner);
+    }
+
+    /// CR 715.3d: `new`, exiled as the Adventure spell `controller`
+    /// controlled resolved, may be played by that player from exile.
+    fn go_on_adventure(&mut self, new: ObjId, controller: PlayerId, owner: PlayerId) {
         if controller != owner {
             // CR 715.3d: the spell's controller exiles it and is the
             // player who may play it, though not as an Adventure, for as
@@ -13260,7 +13290,7 @@ impl GameState {
             let t = &self.objects[of];
             (t.def, t.except, t.sized)
         };
-        let def = self.undesignated_def(def, Some(self.objects[obj].def));
+        let def = self.undesignated_def(def, Some(obj));
         // "If you do, it enters with additional counters on it equal to
         // the same number and kinds of counters the copied permanent has
         // on it." (Dominion Saboteur): taken up by

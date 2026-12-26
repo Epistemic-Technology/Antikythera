@@ -3127,7 +3127,7 @@ impl GameState {
             (o.def, o.except, o.sized)
         };
         let x = self.except_over(except, was);
-        let def = self.undesignated_def(def, Some(self.objects[id].def));
+        let def = self.undesignated_def(def, Some(id));
         self.set_copy_def(id, def, x, sized);
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
@@ -3179,17 +3179,24 @@ impl GameState {
 
     /// What an object copying `def` becomes, without the designations that
     /// aren't copiable and that a definition here stands for; those of
-    /// `own`, what the copying object was, stay with it (`None` for a new
+    /// `own`, the copying object as it was, stay with it (`None` for a new
     /// token). CR 709.5b-d: a copy of a Room has both its halves but not
     /// its unlocked doors. CR 716.2, 719.3: a copy of a Class is level 1
     /// and a copy of a Case isn't solved, but a solved Case that becomes a
-    /// copy of another Case stays solved.
-    pub(super) fn undesignated_def(&self, def: CardRef, own: Option<CardRef>) -> CardRef {
+    /// copy of another Case stays solved. CR 710.1: a copy of a flip card
+    /// has both its halves, and is flipped only if the copying object is.
+    pub(super) fn undesignated_def(&self, def: CardRef, own: Option<ObjId>) -> CardRef {
         // CR 707.2: a bestowed permanent, or one an effect made an Aura
         // (Lightform, a Licid), is copied as what its card is: the effect
         // that changed its types isn't copied.
         let def = self.pool.aura_card(def).unwrap_or(def);
+        let def = self.pool.flip_card(def).unwrap_or(def);
         let d = self.pool.get(def);
+        if d.layout == crate::card::Layout::Flip {
+            let flipped = own.is_some_and(|id| self.is_flipped(id));
+            return d.faces.first().copied().filter(|_| flipped).unwrap_or(def);
+        }
+        let own = own.map(|id| self.objects[id].def);
         if !d.stages.is_empty() {
             let kind = |r: CardRef| self.pool.get(r).subtypes.iter().any(|s| s == "Case");
             let at = own
@@ -3208,6 +3215,11 @@ impl GameState {
             .and_then(|o| Some(self.pool.get(o).doors.as_deref()?.unlocked(o)))
             .unwrap_or([false, false]);
         d.def_for(unlocked)
+    }
+
+    /// Whether the permanent `id` is flipped (CR 110.5, 710.4).
+    fn is_flipped(&self, id: ObjId) -> bool {
+        self.flipped.contains(&id) || self.pool.flip_card(self.objects[id].def).is_some()
     }
 
     /// CR 611.2b: the copy effects whose duration ends now (`None`: "until
@@ -3266,21 +3278,25 @@ impl GameState {
         // The latest first, so an earlier copy's values come back last.
         for t in ending.into_iter().rev() {
             // A copy of a Class or Case may have gained a level or been
-            // solved since, and keeps that.
+            // solved since, and a copy of a flip card have flipped; each
+            // keeps that.
             let now = self
                 .objects
                 .get(t.obj)
                 .filter(|o| {
                     o.zone == Zone::Battlefield
-                        && (o.def == t.copied || self.pool.get(t.copied).stages.contains(&o.def))
+                        && (o.def == t.copied
+                            || self.pool.get(t.copied).stages.contains(&o.def)
+                            || self.pool.flip_card(o.def) == Some(t.copied))
                 })
                 .map(|o| o.def);
             if let Some(now) = now {
                 let staged = |d: CardRef| !self.pool.get(d).stages.is_empty();
-                let def = if !staged(now) || !staged(t.def) {
-                    t.def
+                let flips = self.pool.get(t.def).layout == crate::card::Layout::Flip;
+                let def = if flips || (staged(now) && staged(t.def)) {
+                    self.undesignated_def(t.def, Some(t.obj))
                 } else {
-                    self.undesignated_def(t.def, Some(now))
+                    t.def
                 };
                 self.set_copy_def(t.obj, def, t.except, t.sized);
             }
@@ -3302,6 +3318,12 @@ impl GameState {
             (self.flags_of(o), self.legend_of(o))
         };
         self.count_sources(old_flags, old_legend, false);
+        // CR 710.4: it stays flipped, whatever it copies.
+        if self.pool.flip_card(self.objects[id].def).is_some() && !self.flipped.contains(&id) {
+            let objects = &self.objects;
+            self.flipped.retain(|f| objects.contains_key(*f));
+            self.flipped.push(id);
+        }
         let o = &mut self.objects[id];
         o.def = def;
         o.except = x;
