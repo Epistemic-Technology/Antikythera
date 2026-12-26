@@ -1,0 +1,43 @@
+# CR 702.61a: split second works only while the spell with it is on the stack; an
+# ability of a card that has it is not that spell.
+
+scenario "Quagnoth: gone from the graveyard before the ability resolves" {
+  # Cremate may be cast in response to the discard trigger.
+  # Ruling: "Quagnoth leaves its new zone after its ability triggers, the ability
+  # will have no effect when it resolves."
+  battlefield B: 4 "Swamp"
+  hand A: "Quagnoth", "Island"
+  hand B: "Mind Rot", "Cremate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 B: cast "Cremate" targeting "Quagnoth" in response to trigger "Quagnoth"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Quagnoth"
+  assert hand A count 0
+}
+
+scenario "Celestial Crusader: an ability it was given isn't a split second spell" {
+  battlefield A: "Celestial Crusader", "Quicksilver Dagger" on "Celestial Crusader"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Celestial Crusader" targeting player B
+  turn 1 B: cast "Lightning Bolt" targeting "Celestial Crusader" in response to trigger "Celestial Crusader"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Celestial Crusader"
+  assert life B 19
+}
+
+# The spell itself still stops them.
+scenario "Quagnoth: the spell has split second" {
+  battlefield A: 6 "Forest"
+  battlefield B: 2 "Mountain"
+  hand A: "Quagnoth"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quagnoth"
+  illegal turn 1 B: cast "Lightning Bolt" targeting player A in response to "Quagnoth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Quagnoth"
+}
