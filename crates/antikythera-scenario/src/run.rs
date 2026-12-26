@@ -153,13 +153,15 @@ struct ScryScript {
     each: bool,
 }
 
-/// Whether `want` names a card called `name`: its name or, for a card of
-/// several faces, one of theirs.
+/// Whether `want` names a card called `name`: its name or, for a double-
+/// faced one, its front face's, the only name it has in most zones (CR
+/// 712.8a). A later half of a split card isn't enough: it is what a cast of
+/// the card is asked next.
 fn is_card_name(name: &str, want: &str) -> bool {
     name.eq_ignore_ascii_case(want)
         || name
-            .split(" // ")
-            .any(|face| face.eq_ignore_ascii_case(want))
+            .split_once(" // ")
+            .is_some_and(|(front, _)| front.eq_ignore_ascii_case(want))
 }
 
 /// The option whose label is `want` (`Decision::labels`): a card the
