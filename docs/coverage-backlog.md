@@ -37,7 +37,7 @@ what to build next.
 | Replacement and prevention | 16 | 33 |
 | Continuous effects and characteristics | 27 | 36 |
 | Copying | 11 | 19 |
-| Zones, digs and searches | 18 | 20 |
+| Zones, digs and searches | 19 | 21 |
 | Combat | 20 | 33 |
 | Counters and tokens | 15 | 31 |
 | Card faces, face-down and merged permanents | 9 | 9 |
@@ -741,6 +741,14 @@ what to build next.
 
 ## Zones, digs and searches
 
+- **A cast trigger whose spell shares something with the exiled card.** [1]
+  *(wording)* Cards: Thought Prison (it parses as `label "Imprint" triggered
+  when this enters: target player procedure reveal hand imprint nonland` and
+  `triggered whenever a player casts spell that shares color or mana value with
+  exiled card: this deals 2 damage to that player`, and plays right; the last
+  `Trigger::CastsFiltered` arm of `trigger_text` in `render.rs` prints "casts a
+  that shares a color or mana value spell with the exiled card", so it needs
+  the relation after the noun, as `a_spell` has it).
 - **Records on the cards exiled with a permanent beyond what exists.** [3]
   Turning exiled cards face up, counters by name, copies of linked cards,
   cards exiled and linked to their source for later casting, and "all other
