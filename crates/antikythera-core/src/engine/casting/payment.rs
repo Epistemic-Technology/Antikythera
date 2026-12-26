@@ -155,7 +155,7 @@ fn act_unit_id(perm: ObjId, j: usize) -> ObjId {
 }
 
 /// The permanent and unit `act_unit_id` made `id` from, if it did.
-fn act_unit(id: ObjId) -> Option<(ObjId, usize)> {
+pub(super) fn act_unit(id: ObjId) -> Option<(ObjId, usize)> {
     use slotmap::Key;
     let ffi = id.data().as_ffi();
     let tag = (ffi >> 28) & 0xF;
@@ -168,7 +168,7 @@ fn act_unit(id: ObjId) -> Option<(ObjId, usize)> {
 
 /// What paying `req` as a cost of no spell or ability is, for restricted
 /// mana: a cost with {C} or {X} if it has one.
-const fn cost_spend<'a>(req: &ManaRequirement) -> Spend<'a> {
+pub(super) const fn cost_spend<'a>(req: &ManaRequirement) -> Spend<'a> {
     Spend::Special(crate::card::SpendWays::of_requirement(req))
 }
 
@@ -208,7 +208,7 @@ pub(super) enum Spend<'a> {
 impl Spend<'_> {
     /// The same, paying `req`: "costs that contain {X}" is asked of the
     /// whole cost being paid.
-    fn paying(self, req: &ManaRequirement) -> Self {
+    pub(super) fn paying(self, req: &ManaRequirement) -> Self {
         use crate::card::SpendWays;
         let has = SpendWays::of_requirement(req);
         let with = |w: SpendWays| SpendWays(w.0 & !(SpendWays::COST_C | SpendWays::COST_X) | has.0);
@@ -222,7 +222,7 @@ impl Spend<'_> {
     }
 }
 
-fn payment_plan_from(
+pub(super) fn payment_plan_from(
     sources: &[(ObjId, Mana)],
     pool: &crate::mana::ManaPool,
     req: &ManaRequirement,
@@ -818,7 +818,7 @@ impl GameState {
     /// costs chosen (CR 601.2f; `SpendWays::of_requirement`).
     #[cold]
     #[inline(never)]
-    fn spell_cost_ways(&self, spell: ObjId) -> crate::card::SpendWays {
+    pub(super) fn spell_cost_ways(&self, spell: ObjId) -> crate::card::SpendWays {
         let cast = self.objects[spell].cast;
         self.basis_cost_ways(&self.spell_basis(spell, 0, cast.other_cost(), cast.mode()))
     }
@@ -2732,7 +2732,11 @@ impl GameState {
     /// making it, unless another of its abilities makes it freely.
     #[cold]
     #[inline(never)]
-    fn restriction_on(&self, id: ObjId, mana: Mana) -> Option<Box<crate::card::ManaRestriction>> {
+    pub(super) fn restriction_on(
+        &self,
+        id: ObjId,
+        mana: Mana,
+    ) -> Option<Box<crate::card::ManaRestriction>> {
         let o = self.objects.get(id)?;
         if self.restricted_mana_sources == 0 {
             return None;
@@ -3072,7 +3076,7 @@ impl GameState {
     /// unrestricted pool and before tapping permanents.
     #[cold]
     #[inline(never)]
-    fn pool_units_for(&self, p: PlayerId, spend: Spend, out: &mut Sources) {
+    pub(super) fn pool_units_for(&self, p: PlayerId, spend: Spend, out: &mut Sources) {
         let mut units = Sources::new();
         for (i, u) in self.restricted_pool.iter().enumerate() {
             if u.player != p {
@@ -3433,7 +3437,12 @@ impl GameState {
             // "Remove two +1/+1 counters from among artifacts you
             // control".
             if let Some(f) = &cost.remove_among {
-                for (from, m) in self.counters_among(p, f, k, n, this).unwrap_or_default() {
+                let picks = if self.pays_by_hand(p) {
+                    self.counters_by_hand(p, f, k, n, this)
+                } else {
+                    self.counters_among(p, f, k, n, this).unwrap_or_default()
+                };
+                for (from, m) in picks {
                     self.remove_counters(from, k, m);
                 }
             } else if let Some(from) = if cost.remove_from_creature {
@@ -4115,7 +4124,8 @@ impl GameState {
             generic: n,
             ..Default::default()
         };
-        loop {
+        // A player who pays by hand is asked by `pay`.
+        while !self.pays_by_hand(p) {
             let ps = self.player(p);
             let (pool, life) = (ps.mana_pool, ps.life);
             if pool.total() >= generic {
@@ -4205,11 +4215,43 @@ impl GameState {
         sources: &Sources,
         barred: Barred<'_>,
     ) {
-        // Riders count only for the spell this payment casts.
+        self.begin_payment();
+        // CR 601.2g-h: the player chooses; what they leave is paid as ever.
+        if self.pays_by_hand(p) {
+            let mut sources = sources.clone();
+            let (req, life) = self.pay_steps(p, req, &mut sources, barred);
+            self.pay_rest(p, &req, &sources, barred);
+            self.pay_symbols_life(p, life);
+            return;
+        }
+        self.pay_rest(p, req, sources, barred);
+    }
+
+    /// Forget what the last payment spent: riders count only for the spell
+    /// this payment casts.
+    fn begin_payment(&mut self) {
         if !self.spent_riders.is_empty() {
             self.spent_riders.clear();
         }
         self.spent_uncounterable = false;
+    }
+
+    /// The life a payment by hand settled on for Phyrexian symbols (CR
+    /// 107.4f).
+    fn pay_symbols_life(&mut self, p: PlayerId, life: u32) {
+        if life > 0 {
+            self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));
+        }
+    }
+
+    /// The canonical payment of `req`, or of what a payment by hand left.
+    fn pay_rest(
+        &mut self,
+        p: PlayerId,
+        req: &ManaRequirement,
+        sources: &Sources,
+        barred: Barred<'_>,
+    ) {
         let ps = self.player(p);
         if req.snow > 0
             && let Some((plan, req, life)) = self.snow_payment(sources, &ps.mana_pool, req, ps.life)
@@ -4464,7 +4506,7 @@ impl GameState {
     /// own source may be snow: Glittering Frost) is `ability_plan`'s.
     #[cold]
     #[inline(never)]
-    fn snow_payment(
+    pub(super) fn snow_payment(
         &self,
         sources: &[(ObjId, Mana)],
         pool: &crate::mana::ManaPool,
@@ -4531,7 +4573,7 @@ impl GameState {
 
     /// Whether `id` is a Cave, for "mana from a Cave".
     #[cold]
-    fn is_cave(&self, id: ObjId) -> bool {
+    pub(super) fn is_cave(&self, id: ObjId) -> bool {
         self.characteristics(id)
             .is_some_and(|c| c.has_subtype(crate::card::Subtype::CAVE))
     }
@@ -4567,7 +4609,7 @@ impl GameState {
     /// player would choose; if not, it is what is left.
     #[cold]
     #[inline(never)]
-    fn spend_treasure_mana(
+    pub(super) fn spend_treasure_mana(
         &mut self,
         p: PlayerId,
         before: &crate::mana::ManaPool,
@@ -4624,9 +4666,18 @@ impl GameState {
         if self.mana_from_watchers > 0 && barred.source.is_none() {
             self.cast_sources.clear();
         }
+        self.begin_payment();
+        let mut sources = sources.clone();
+        // CR 601.2g-h: the player chooses; what they leave is paid as ever.
+        let rest;
+        let (req, by_hand_life) = if self.pays_by_hand(p) {
+            rest = self.pay_steps(p, req, &mut sources, barred);
+            (&rest.0, rest.1)
+        } else {
+            (req, 0)
+        };
         let ps = self.player(p);
         let (pool, life) = (ps.mana_pool, ps.life);
-        let mut sources = sources.clone();
         if want.cave {
             // Caves first, so generic mana is paid with them.
             let mut first: Sources = sources
@@ -4720,7 +4771,8 @@ impl GameState {
                 }
             }
         }
-        self.pay_from_barred(p, &r, &sources, barred);
+        self.pay_rest(p, &r, &sources, barred);
+        self.pay_symbols_life(p, by_hand_life);
         if self.mana_from_watchers > 0 && barred.source.is_none() {
             for e in &mut self.cast_sources {
                 if slotmap::Key::is_null(&e.0) {
@@ -4772,7 +4824,7 @@ impl GameState {
     /// recorded is paid for: "mana from a Cave", and "using mana produced
     /// by this" (`cast_sources`).
     #[inline(never)]
-    fn note_spent_source(&mut self, id: ObjId, n: usize) {
+    pub(super) fn note_spent_source(&mut self, id: ObjId, n: usize) {
         if self.mana_from_watchers > 0 && !self.cast_sources.iter().any(|e| e.1 == id) {
             self.cast_sources.push((ObjId::default(), id));
         }
@@ -4868,7 +4920,7 @@ impl GameState {
     #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
     #[inline(always)]
     #[allow(clippy::too_many_lines)]
-    fn tap_for_plan(&mut self, p: PlayerId, plan: &Sources) {
+    pub(super) fn tap_for_plan(&mut self, p: PlayerId, plan: &Sources) {
         let acted;
         let plan = if self.restricted_mana_sources > 0
             && plan.iter().any(|(id, _)| act_unit(*id).is_some())

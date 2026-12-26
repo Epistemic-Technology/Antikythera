@@ -1854,7 +1854,20 @@ impl Conv<'_> {
                         .collect();
                     sources.dedup();
                     if let [source] = sources.as_slice() {
-                        let line = format!("# mana turn {turn} {step} {p}: activate \"{source}\"");
+                        let color = match line.trim_start_matches("{T}: Add ") {
+                            "{W}" => Some("white"),
+                            "{U}" => Some("blue"),
+                            "{B}" => Some("black"),
+                            "{R}" => Some("red"),
+                            "{G}" => Some("green"),
+                            "{C}" => Some("colorless"),
+                            _ => None,
+                        };
+                        let act = match color {
+                            Some(c) => format!("tap \"{source}\" for {c}"),
+                            None => format!("activate \"{source}\""),
+                        };
+                        let line = format!("# mana turn {turn} {step} {p}: {act}");
                         self.actions.push(line);
                     }
                     Ok(())

@@ -417,6 +417,27 @@ fn with_lenient_targets(
         })
 }
 
+/// `text` with both players asked how costs are paid (`pay_by_hand`), as
+/// `XMage` asks, if it passes so.
+fn with_payment_by_hand(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    text: &str,
+) -> Option<String> {
+    let mut lines: Vec<&str> = text.lines().collect();
+    let at = lines
+        .iter()
+        .position(|l| l.trim_start().starts_with("# from "))?;
+    lines.splice(at + 1..=at, ["  pay_by_hand A", "  pay_by_hand B"]);
+    let text = lines.join("\n") + "\n";
+    let parsed = antikythera_scenario::parse(&text).ok()?;
+    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        parsed
+            .iter()
+            .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+    }));
+    matches!(failure, Ok(None)).then_some(text)
+}
+
 /// `text` with the lands the test tapped by hand tapped so (the `# mana`
 /// comments the converter leaves), alone or with `lenient targets`, if it
 /// passes so. The engine's own payment is as legal, but a test may count on
@@ -477,6 +498,7 @@ fn run_converted(
             // opponent.
             None => with_lenient_targets(pool, &c.text)
                 .or_else(|| with_mana_taps(pool, &c.text))
+                .or_else(|| with_payment_by_hand(pool, &c.text))
                 .map_or(Converted::Fails(message), Converted::PassesLenient),
         }
     };

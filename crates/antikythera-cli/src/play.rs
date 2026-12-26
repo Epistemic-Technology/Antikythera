@@ -14,7 +14,7 @@ use anyhow::{Result, bail};
 
 const HUMAN: PlayerId = PlayerId(0);
 
-pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64) -> Result<()> {
+pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64, by_hand: bool) -> Result<()> {
     let pool = Arc::new(builtin_pool());
     let Some(d1) = antikythera_sim::decks::by_name(&pool, deck) else {
         bail!("unknown deck {deck}");
@@ -33,6 +33,7 @@ pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64) -> Result<()> {
         sideboards: Vec::new(),
     };
     let mut engine = Engine::new(pool, &config);
+    engine.set_pay_by_hand(HUMAN, by_hand);
     let stdin = std::io::stdin();
     let mut lines = stdin.lock().lines();
     let mut log_from = 0;

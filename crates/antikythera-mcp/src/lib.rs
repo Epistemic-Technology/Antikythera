@@ -262,6 +262,7 @@ impl Games {
         seed: u64,
         seat: u8,
         opponent: &str,
+        pay_by_hand: bool,
     ) -> Result<String, String> {
         let (d1, s1) = antikythera_sim::decks::with_sideboard_seeded(&self.pool, deck_a, seed)
             .ok_or_else(|| format!("unknown deck {deck_a:?}"))?;
@@ -287,7 +288,12 @@ impl Games {
             logging: true,
             sideboards: vec![s1, s2],
         };
-        let engine = Engine::new(self.pool.clone(), &config);
+        let mut engine = Engine::new(self.pool.clone(), &config);
+        if pay_by_hand {
+            for p in [PlayerId(0), PlayerId(1)] {
+                engine.set_pay_by_hand(p, agent.is_none() || p == PlayerId(seat));
+            }
+        }
         let mut game = Game {
             engine,
             config,
@@ -353,6 +359,11 @@ pub struct NewGameParams {
     /// to play both seats yourself.
     #[serde(default)]
     pub opponent: Option<String>,
+    /// Choose how your costs are paid: which lands to tap, mana abilities
+    /// to activate and mana to spend, a step at a time, and tap lands for
+    /// mana whenever you have priority (default false: the engine pays).
+    #[serde(default)]
+    pub pay_by_hand: Option<bool>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -505,7 +516,11 @@ impl MtgServer {
         let seed = p.seed.unwrap_or(0);
         let seat = p.seat.unwrap_or(0);
         let opponent = p.opponent.as_deref().unwrap_or("greedy");
-        match self.games.start(&p.deck_a, &p.deck_b, seed, seat, opponent) {
+        let by_hand = p.pay_by_hand.unwrap_or(false);
+        match self
+            .games
+            .start(&p.deck_a, &p.deck_b, seed, seat, opponent, by_hand)
+        {
             Err(e) => Self::fail(e),
             Ok(id) => self
                 .games

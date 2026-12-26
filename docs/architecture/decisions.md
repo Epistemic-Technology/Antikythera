@@ -18,7 +18,7 @@ Some lists would be too long, so the engine changes the question:
 |---|---|---|
 | Attackers, blockers | One option for each legal declaration | One creature at a time, above `MAX_SET_OPTIONS` declarations |
 | Dividing combat damage | Every division | A limited set of divisions, above `MAX_DIVISION_OPTIONS` |
-| Paying mana | The engine picks a plan | |
+| Paying mana | The engine picks a plan; a player who [pays by hand](../decisions/payment-by-hand.md) is asked for each step (`PayMana`) | |
 
 Casting is several decisions in a row; see [Casting and resolution](casting-and-resolution.md).
 

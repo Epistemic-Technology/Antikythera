@@ -79,7 +79,7 @@ A step with a new choice belongs in this chain, so that the order can be read in
 4. Delve and permanents tapped as a cost come first, then mana, including convoke and improvise (`pay_from`), then other costs (`pay_other_costs`). A permanent tapped or chosen for one cost can't also make mana.
 5. It records the cast, emits `Event::Cast`, queues triggers such as storm and cascade, and gives the caster priority.
 
-Mana is paid by a plan the engine picks (`payment_plan_from`), not by tapping lands one at a time. If no plan of plain mana sources works, it looks for one that uses mana abilities with costs.
+Mana is paid by a plan the engine picks (`payment_plan_from`), not by tapping lands one at a time. A player who pays by hand is asked first, step by step, and the plan pays what they leave ([`casting/by_hand.rs`](../../crates/antikythera-core/src/engine/casting/by_hand.rs), [decision](../decisions/payment-by-hand.md)). If no plan of plain mana sources works, it looks for one that uses mana abilities with costs.
 
 The steps of the payment are in `finish_cast`, in `casting.rs`; what each step calls is in `casting/payment.rs`. Payment doesn't ask again whether the spell may be cast. It does decide which mana abilities may be activated to pay, with the tests the offer uses: every list of mana sources leaves out a permanent that is summoning sick or whose abilities can't be activated (`summoning_sick`, `mana_abilities_barred`; CR 302.6, 602.5), and a mana ability with a cost of its own is judged by `activation_permitted`.
 

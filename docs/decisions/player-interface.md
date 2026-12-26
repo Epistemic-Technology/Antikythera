@@ -14,6 +14,8 @@ A decision lists all legal choices and nothing else. Learning agents can mask ex
 
 The engine picks which lands to tap. Offering each tap as a choice would add many decisions that rarely matter. The cost is that a player sometimes can't choose which land to leave untapped. Where it matters more, such as Phyrexian mana, the engine asks.
 
+A player who wants to choose can: payment by hand asks about each cost, step by step ([payment by hand](payment-by-hand.md)). It is off unless asked for.
+
 ## Attack and block in one choice
 
 Each option is a whole set of attackers or blockers, which suits masking. The number of sets doubles with each creature, so large boards choose one creature at a time.

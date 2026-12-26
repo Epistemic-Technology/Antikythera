@@ -475,6 +475,33 @@ impl Engine {
         self.snapshots
     }
 
+    /// Whether `p` chooses how costs are paid (CR 601.2g-h): each payment
+    /// then asks which permanents to tap, mana abilities to activate and
+    /// mana to spend (`DecisionKind::PayMana`, whose first option leaves
+    /// the rest to the engine), and tapping a land for mana is offered at
+    /// priority. Off by default: the engine pays. A game whose record is
+    /// to be replayed sets it before the first choice (the record keeps
+    /// it, `GameRecord::by_hand`).
+    pub fn set_pay_by_hand(&mut self, p: PlayerId, on: bool) {
+        let bit = 1u8 << p.index().min(7);
+        let asks = if on {
+            self.state.pay_asks | bit
+        } else {
+            self.state.pay_asks & !bit
+        };
+        if asks == self.state.pay_asks {
+            return;
+        }
+        self.state.pay_asks = asks;
+        // The options at priority depend on it.
+        if self.snapshot.is_none()
+            && matches!(&self.current, StepResult::Decision(d) if d.kind == DecisionKind::PriorityAction)
+        {
+            self.current = self.state.run();
+            self.redirect();
+        }
+    }
+
     pub fn is_over(&self) -> bool {
         self.current.is_over()
     }
@@ -939,6 +966,8 @@ impl GameState {
             restricted_pool: Vec::new(),
             spent_riders: Vec::new(),
             spent_uncounterable: false,
+            pay_asks: 0,
+            paying: None,
             uncounterable_spells: Vec::new(),
             mana_trigger_sources: 0,
             eot_mana_triggers: 0,
@@ -4040,6 +4069,10 @@ impl GameState {
                 },
             ) => {
                 self.activate(player, source, ability, sacrifice, discard);
+            }
+            // CR 605.3a: a mana ability activated at priority.
+            (Flow::Priority, Choice::TapForMana { source, mana }) => {
+                self.tap_for_mana_now(player, source, mana);
             }
             (
                 Flow::Casting {

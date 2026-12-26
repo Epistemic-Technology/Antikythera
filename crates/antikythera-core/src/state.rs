@@ -3043,6 +3043,14 @@ pub struct GameState {
     /// The payment being made has spent mana whose restriction says "and
     /// that spell can't be countered" (`SpendWays::UNCOUNTERABLE`).
     pub spent_uncounterable: bool,
+    /// The players who choose how costs are paid (CR 601.2g-h), a bit for
+    /// each: every payment asks them (`DecisionKind::PayMana`), and tapping
+    /// a land for mana is offered at priority (`Choice::TapForMana`). 0,
+    /// the default, leaves payment to the engine. `Engine::set_pay_by_hand`.
+    pub pay_asks: u8,
+    /// While such a payment is made: the spell or ability on the stack it
+    /// is for (`None`: a cost that is neither's).
+    pub paying: Option<ObjId>,
     /// Spells cast with such mana (Cavern of Souls): they can't be
     /// countered. Emptied as steps end, when the stack is empty.
     pub uncounterable_spells: Vec<ObjId>,
@@ -6851,6 +6859,8 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.rare_mid_choices()
+            // A player who pays by hand is asked during any payment.
+            || self.pay_asks != 0
             || self.dredge_cards > 0
             || self.grave_order_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones

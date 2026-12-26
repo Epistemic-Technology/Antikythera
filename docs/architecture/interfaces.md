@@ -16,11 +16,11 @@ The crates that use the engine. All of them go through the [decision interface](
 
 `Engine` wraps the step function. `MtgEnv` in [`env.py`](../../crates/antikythera-py/python/antikythera/env.py) is a PettingZoo AEC environment: players act in turn, never at once.
 
-An action is an index into the current options, with a mask for the unused ones. Each option also comes with features (its kind, cards, targets and cost), so a policy can judge it by content instead of position. The encoding is in [`encode.rs`](../../crates/antikythera-py/src/encode.rs). `simulate_batch` plays whole games in parallel without holding the GIL.
+An action is an index into the current options, with a mask for the unused ones. Each option also comes with features (its kind, cards, targets and cost), so a policy can judge it by content instead of position. The encoding is in [`encode.rs`](../../crates/antikythera-py/src/encode.rs). `simulate_batch` plays whole games in parallel without holding the GIL. `Engine(..., pay_by_hand=True)`, or `set_pay_by_hand(player)` before the first step, has the player choose how costs are paid.
 
 ## MCP server
 
-The caller starts a game with `new_game`, then uses `act` with an option's number. A built-in agent plays the other seat unless the caller asks for both. The server keeps several games, each with a `game_id`. The logs and state it returns contain only what that seat may know.
+The caller starts a game with `new_game`, then uses `act` with an option's number. A built-in agent plays the other seat unless the caller asks for both. The server keeps several games, each with a `game_id`. With `pay_by_hand` the caller chooses which lands to tap and what mana to spend. The logs and state it returns contain only what that seat may know.
 
 It serves stdio, or HTTP with `--http`. `--record-dir` saves each finished game.
 

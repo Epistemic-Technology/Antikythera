@@ -165,6 +165,26 @@ pub enum DecisionKind {
     /// life each (CR 601.2b, 107.4f): `X` options, the counts the rest of
     /// the cost can then be paid with, fewest first.
     PhyrexianLife { spell: ObjId },
+    /// How to go on paying a mana cost (CR 601.2g-h), asked again after
+    /// each step of players who pay by hand (`Engine::set_pay_by_hand`):
+    /// `Done`, always the first option, leaves the rest to the engine;
+    /// `TapForMana`, `SpendMana` and `ActivateForMana` options are the
+    /// steps that leave the rest payable. The labels say what each does,
+    /// the first what is left to pay. `spell` is the spell or ability
+    /// being paid for; a null id for any other cost.
+    PayMana { spell: ObjId },
+}
+
+/// A mana ability activated while a cost is paid, as one of the ways it
+/// can turn out (`Choice::ActivateForMana`).
+#[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub struct ManaActivation {
+    pub source: ObjId,
+    pub ability: AbilityId,
+    /// The permanent or card given up for its cost.
+    pub given: Option<ObjId>,
+    /// The mana it adds: white, blue, black, red, green, colorless.
+    pub made: [u8; 6],
 }
 
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -254,6 +274,23 @@ pub enum Choice {
     Order(Vec<ObjId>),
     /// A color of mana to add (CR 106.4), or a chosen color.
     Color(crate::mana::Color),
+    /// Tap this permanent for one mana of this kind (`mana` is a color or
+    /// colorless): at priority, or for the cost being paid
+    /// (`DecisionKind::PayMana`), where a creature or artifact tapped for
+    /// convoke, improvise or waterbend is named so too. Only for players
+    /// who pay by hand (`Engine::set_pay_by_hand`).
+    TapForMana {
+        source: ObjId,
+        mana: crate::mana::Mana,
+    },
+    /// Pay one symbol of the cost with a mana of this kind from the pool;
+    /// `restricted`: one that may be spent only on some things (CR 106.6).
+    SpendMana {
+        mana: crate::mana::Mana,
+        restricted: bool,
+    },
+    /// Activate a mana ability while paying a cost (CR 605.3a).
+    ActivateForMana(Box<ManaActivation>),
     /// Colorless mana, beside the colors, for "one mana of any type"
     /// (Reflecting Pool, CR 106.1b).
     Colorless,
@@ -587,6 +624,15 @@ impl Choice {
             }
             Choice::Color(c) => format!("{c:?}").to_lowercase(),
             Choice::Colorless => "colorless".into(),
+            Choice::TapForMana { source, mana } => {
+                format!("tap {} for {}", name(source), mana_symbol(*mana))
+            }
+            Choice::SpendMana { mana, restricted } => format!(
+                "spend {}{} from the mana pool",
+                if *restricted { "restricted " } else { "" },
+                mana_symbol(*mana)
+            ),
+            Choice::ActivateForMana(a) => format!("activate {} for mana", name(&a.source)),
             Choice::Subtype(s) => state.pool.subtype_name(*s).to_string(),
             Choice::CastFace { card, face } => {
                 let name = state
@@ -640,6 +686,19 @@ impl Choice {
             }
             Choice::NoCopy => "copy nothing".into(),
         }
+    }
+}
+
+/// One mana as a symbol: `{G}`.
+pub(crate) const fn mana_symbol(m: crate::mana::Mana) -> &'static str {
+    use crate::mana::{Color, Mana};
+    match m {
+        Mana::Colored(Color::White) => "{W}",
+        Mana::Colored(Color::Blue) => "{U}",
+        Mana::Colored(Color::Black) => "{B}",
+        Mana::Colored(Color::Red) => "{R}",
+        Mana::Colored(Color::Green) => "{G}",
+        _ => "{C}",
     }
 }
 
@@ -863,6 +922,10 @@ impl Decision {
                 "Choose how many Phyrexian mana symbols of {} to pay with 2 life each.",
                 obj(spell)
             ),
+            K::PayMana { spell } if state.obj(spell).is_some() => {
+                format!("Choose how to pay for {}.", obj(spell))
+            }
+            K::PayMana { .. } => "Choose how to pay the cost.".into(),
         }
     }
 
@@ -885,7 +948,7 @@ impl Decision {
             ..crate::card::Cost::default()
         };
         let idle = self.options.iter().all(|c| match c {
-            Choice::Pass => true,
+            Choice::Pass | Choice::TapForMana { .. } => true,
             Choice::Activate {
                 ability,
                 sacrifice: None,

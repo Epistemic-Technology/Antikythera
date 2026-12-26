@@ -39,6 +39,11 @@ fn is_zero_u32(x: &u32) -> bool {
     *x == 0
 }
 
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde's signature
+fn is_zero_u8(x: &u8) -> bool {
+    *x == 0
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GameRecord {
     /// [`RECORD_FORMAT`] as the record was written; 0 in a record from
@@ -58,6 +63,10 @@ pub struct GameRecord {
     /// Sideboards as card names, one list per player (`GameConfig::sideboards`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sideboards: Vec<Vec<String>>,
+    /// The players who paid their costs by hand, a bit for each
+    /// (`Engine::set_pay_by_hand`): they were asked how.
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub by_hand: u8,
     pub actions: Vec<ChoiceId>,
     pub result: Option<GameResult>,
     pub turns: u32,
@@ -330,6 +339,7 @@ impl GameRecord {
             starting_life: config.starting_life,
             decks: names(&config.decks),
             sideboards: names(&config.sideboards),
+            by_hand: engine.state().pay_asks,
             actions: engine.history().to_vec(),
             result: engine.state().result,
             turns: engine.state().turn_number,
@@ -371,13 +381,24 @@ impl GameRecord {
         })
     }
 
+    /// The game at its first decision, paid for as it was.
+    fn start(&self, pool: Arc<CardPool>, config: &GameConfig) -> Engine {
+        let mut engine = Engine::new(pool, config);
+        for i in 0..2 {
+            if self.by_hand & (1 << i) != 0 {
+                engine.set_pay_by_hand(PlayerId(i), true);
+            }
+        }
+        engine
+    }
+
     /// Re-simulate the record, checking nothing: the recorded indices are
     /// applied to whatever this build offers. Returns the engine positioned
     /// after the last recorded action. For a replay that says whether it
     /// is the recorded game, see [`GameRecord::replay_verified`].
     pub fn replay(&self, pool: Arc<CardPool>, logging: bool) -> Result<Engine, ReplayError> {
         let config = self.config_or_err(&pool, logging)?;
-        let mut engine = Engine::new(pool, &config);
+        let mut engine = self.start(pool, &config);
         for (i, a) in self.actions.iter().enumerate() {
             engine
                 .step(*a)
@@ -447,7 +468,7 @@ impl GameRecord {
 
     fn make_trace(&self, pool: &Arc<CardPool>) -> Option<Trace> {
         let config = self.config(pool, false)?;
-        let mut engine = Engine::new(pool.clone(), &config);
+        let mut engine = self.start(pool.clone(), &config);
         let mut trace = Trace {
             decisions: Vec::with_capacity(self.actions.len()),
             state_every: STATE_HASH_EVERY,
@@ -496,7 +517,7 @@ impl GameRecord {
             return Err(ReplayError::Incompatible(Mismatches(mismatches)));
         }
         let config = self.config_or_err(&pool, true)?;
-        let mut engine = Engine::new(pool, &config);
+        let mut engine = self.start(pool, &config);
         let trace = self.trace.as_ref();
         let mut divergence: Option<Divergence> = None;
         let mut applied = 0;
