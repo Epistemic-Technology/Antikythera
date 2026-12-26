@@ -435,7 +435,12 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
                 obj(state, *card)
             )
         }
-        Event::EffectEnded { .. }
+        // The counters all together have an event of their own.
+        Event::CountersAdded {
+            share: crate::event::CounterShare::Part,
+            ..
+        }
+        | Event::EffectEnded { .. }
         | Event::Replaced { .. }
         | Event::Targeted { .. }
         | Event::PlayerTargeted { .. } => {

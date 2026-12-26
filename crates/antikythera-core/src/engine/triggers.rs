@@ -3212,9 +3212,16 @@ impl GameState {
             (
                 TriggerSpec::YouPutCounters { what, kind },
                 Event::CountersAdded {
-                    obj, kind: k, by, ..
+                    obj,
+                    kind: k,
+                    by,
+                    share,
+                    ..
                 },
             ) => {
+                if *share == crate::event::CounterShare::Total {
+                    return None;
+                }
                 if *by != w.controller || kind.is_some_and(|kind| kind != *k) {
                     return None;
                 }
@@ -3238,6 +3245,15 @@ impl GameState {
                 (*player == w.controller && (!*your_turn || self.active_player == *player))
                     .then_some((None, Some(*player)))
             }
+            // One player's share of the counters put at once: the other
+            // abilities see them all together.
+            (
+                _,
+                Event::CountersAdded {
+                    share: crate::event::CounterShare::Part,
+                    ..
+                },
+            ) => None,
             // CR 122.1: "Whenever one or more +1/+1 counters are put on
             // this creature": once per event, however many counters.
             // `CounterKind::Any`: "Whenever a counter is put on a creature

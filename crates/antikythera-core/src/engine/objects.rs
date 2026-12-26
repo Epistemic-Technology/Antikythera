@@ -1969,12 +1969,34 @@ impl GameState {
             for (kind, n) in entered {
                 if n > 0 {
                     // Tribute's are put by the player who paid it (CR
-                    // 702.104a); beside others of the kind, one event of
-                    // the controller's stands for both.
-                    let by = match enter.tribute {
-                        Some((p, t)) if kind == CounterKind::PlusOnePlusOne && t >= n => p,
-                        _ => by,
+                    // 702.104a), beside its controller's of the kind.
+                    let tribute = enter
+                        .tribute
+                        .filter(|_| kind == CounterKind::PlusOnePlusOne)
+                        .filter(|(p, _)| *p != by);
+                    let (by, other) = match tribute {
+                        Some((p, t)) if t >= n => (p, None),
+                        Some(other) => (by, Some(other)),
+                        None => (by, None),
                     };
+                    if let Some((p, t)) = other {
+                        self.log_event(TurnEvent::PlusCountersBy, p, 1);
+                        if self.tallied(TurnEvent::CountersOnCreatureBy, p) == 0
+                            && self.characteristics(new).is_some_and(|c| c.is_creature())
+                        {
+                            self.log_event(TurnEvent::CountersOnCreatureBy, p, 1);
+                        }
+                        for (by, n) in [(by, n - t), (p, t)] {
+                            self.emit(Event::CountersAdded {
+                                obj: new,
+                                kind,
+                                n,
+                                by,
+                                before: 0,
+                                share: crate::event::CounterShare::Part,
+                            });
+                        }
+                    }
                     if kind == CounterKind::PlusOnePlusOne {
                         self.log_event(TurnEvent::PlusCountersBy, by, 1);
                         let on = self.objects[new].controller;
@@ -2011,6 +2033,11 @@ impl GameState {
                         n: n - before,
                         by,
                         before,
+                        share: if other.is_some() {
+                            crate::event::CounterShare::Total
+                        } else {
+                            crate::event::CounterShare::All
+                        },
                     });
                     if kind == CounterKind::Lore {
                         self.note_final_chapter(new, before, n - before);
@@ -4629,6 +4656,7 @@ impl GameState {
             n,
             by,
             before,
+            share: crate::event::CounterShare::All,
         });
         if kind == CounterKind::Lore {
             self.note_final_chapter(id, before, n);
