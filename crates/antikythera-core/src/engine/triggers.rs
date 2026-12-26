@@ -2324,11 +2324,14 @@ impl GameState {
             };
             // "Whenever a land an opponent controls with the same name as
             // the exiled card enters" (CR 607.2a).
+            // "another creature with the same name" as the source (Pirated
+            // Copy).
             let exiled;
-            let f = if f
-                .same
-                .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
-            {
+            let f = if f.same.is_some_and(|s| {
+                matches!(s.of, crate::card::SameOf::Exiled(_))
+                    || (s.of == crate::card::SameOf::Source
+                        && s.what == crate::card::SameWhat::Name)
+            }) {
                 exiled = self.with_same_of(f, Some(w.source));
                 &exiled
             } else {

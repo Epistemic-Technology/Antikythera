@@ -12873,6 +12873,14 @@ impl Compiler<'_> {
             // ("another nontoken historic permanent", Arbaaz Mir).
             TriggerObj::ThisOr(f) => {
                 let mut g = self.filter(f);
+                // "Whenever this creature or another creature with the same
+                // name deals combat damage" (Pirated Copy): as the source.
+                if std::mem::take(&mut g.status.same_name) {
+                    g.same = Some(Same {
+                        of: SameOf::Source,
+                        what: SameWhat::Name,
+                    });
+                }
                 let mut last = &mut g.or;
                 while let Some(alt) = last {
                     last = &mut alt.or;
