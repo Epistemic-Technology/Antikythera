@@ -1,0 +1,25 @@
+# Max speed (CR 702.178) and level symbols (CR 711.2) give an object its abilities by a
+# static ability, which works only on the battlefield (CR 113.6).
+
+scenario "702.178b Necrotic Ooze: a card in a graveyard doesn't have the ability its max speed ability would give on the battlefield" {
+  # Endrider Catalyzer's "Max speed — {T}: Add {R}{R}." functions only on the battlefield (CR 113.6, 702.178b),
+  # so the card in the graveyard has no activated ability for the Ooze to share.
+  battlefield A: "Necrotic Ooze"
+  graveyard A: "Endrider Catalyzer"
+  speed A: 4
+  illegal turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 end
+  assert untapped "Necrotic Ooze"
+}
+
+scenario "711.2 Necrotic Ooze: a leveler in a graveyard shares only level up" {
+  # The level symbol's ability is one the card has only as a creature with the counters.
+  battlefield A: "Necrotic Ooze", 4 "Mountain"
+  graveyard A: "Brimstone Mage"
+  turn 1 A: activate "Necrotic Ooze"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Necrotic Ooze" targeting player B
+  run_to turn 1 end
+  assert counters "Necrotic Ooze" level 1
+  assert life B 20
+}

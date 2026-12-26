@@ -1,0 +1,144 @@
+# "Spells and abilities your opponents control can't cause their controller to
+# search their library." (Ashiok, Dream Render), "Players can't search
+# libraries." (Leonin Arbiter): no effect that searches finds anything, and a
+# search that can't happen isn't one (CR 101.2, 701.23a): nothing that looks
+# for a search sees it. A search of several zones still goes through the others.
+
+scenario "Signal the Clans: Ashiok, Dream Render stops the search" {
+  # "Spells and abilities your opponents control can't cause their controller to search their library."
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Signal the Clans"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Signal the Clans"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert library A count 3
+}
+
+scenario "Signal the Clans: a search that can't happen isn't a search" {
+  # Leonin Arbiter: "Players can't search libraries." No search, so Ob Nixilis, Unshackled ("Whenever an opponent searches
+  # their library, that player sacrifices a creature and loses 10 life.") doesn't trigger.
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Leonin Arbiter", "Ob Nixilis, Unshackled"
+  hand A: "Signal the Clans"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Signal the Clans"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Doubling Chant: Ashiok, Dream Render stops the search" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Doubling Chant"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doubling Chant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Doubling Chant: a search that can't happen isn't a search" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  battlefield B: "Leonin Arbiter", "Ob Nixilis, Unshackled"
+  hand A: "Doubling Chant"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doubling Chant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "Signal the Clans: without a ban it finds three and keeps one" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Ob Nixilis, Unshackled"
+  hand A: "Signal the Clans"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Signal the Clans"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert life A 10
+}
+
+scenario "Stranglehold: Diabolic Tutor finds nothing and is no search" {
+  # Stranglehold: "Your opponents can't search libraries."
+  battlefield A: 4 "Swamp"
+  battlefield B: "Stranglehold", "Ob Nixilis, Unshackled"
+  hand A: "Diabolic Tutor"
+  library A: "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Diabolic Tutor"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Captain Kirk: Ashiok stops the library, not the graveyard" {
+  battlefield A: "Captain Kirk, Boldly Going"
+  battlefield B: "Ashiok, Dream Render"
+  graveyard A: "Forest"
+  library A: "Island", "Plains"
+  turn 1 A: attack "Captain Kirk, Boldly Going"
+  turn 1 declare_attackers A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "Captain Kirk: nothing in the graveyard, Ashiok stops the search" {
+  battlefield A: "Captain Kirk, Boldly Going"
+  battlefield B: "Ashiok, Dream Render", "Ob Nixilis, Unshackled"
+  library A: "Island", "Plains"
+  turn 1 A: attack "Captain Kirk, Boldly Going"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Liliana's Scorn: Ashiok stops the library, not the graveyard" {
+  # "search your library and/or graveyard for a card named ...".
+  battlefield A: 5 "Swamp"
+  battlefield B: "Ashiok, Dream Render", "Hill Giant"
+  hand A: "Liliana's Scorn"
+  library A: "Liliana, Death Mage"
+  turn 1 A: cast "Liliana's Scorn" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 0
+  assert library A contains "Liliana, Death Mage"
+}
+
+scenario "Archive Trap: an opponent who searched another player's library didn't search theirs" {
+  battlefield B: 5 "Island"
+  hand A: "Archive Trap"
+  hand B: "Bribery"
+  library A: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Bribery" targeting player A
+  turn 2 B: choose "Hill Giant"
+  turn 2 postcombat_main A: check cannot_cast "Archive Trap"
+  run_to turn 2 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "The Five Doctors: Ashiok stops the library, not the graveyard" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "The Five Doctors"
+  graveyard A: "The Sixth Doctor"
+  library A: "The Third Doctor", "Forest"
+  turn 1 A: cast "The Five Doctors"
+  turn 1 A: choose "The Sixth Doctor"
+  run_to turn 1 begin_combat
+  assert hand A contains "The Sixth Doctor"
+  assert hand A count 1
+  assert library A count 2
+}

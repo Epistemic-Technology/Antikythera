@@ -1,0 +1,1678 @@
+# Rules audit R22: CR 702.127 aftermath, 702.128 embalm, 702.129 eternalize,
+# 702.130 afflict, 702.131 ascend, 702.133 jump-start, 702.134 mentor,
+# 702.135 afterlife. (702.132 assist isn't here: the engine never has the opponent pay.)
+
+# ----- 702.127 Aftermath ---------------------------------------------------
+
+scenario "R22 702.127a: aftermath under an opponent's Drannith Magistrate: a graveyard isn't a hand" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Drannith Magistrate"
+  graveyard A: "Cut // Ribbons"
+  # "Your opponents can't cast spells from anywhere other than their hands."
+  turn 1 A: check cannot_cast "Cut // Ribbons"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cut // Ribbons"
+}
+
+scenario "R22 702.127a: the opponent's own aftermath card isn't bound by their Magistrate" {
+  battlefield A: 6 "Swamp", "Drannith Magistrate"
+  graveyard A: "Cut // Ribbons"
+  turn 1 A: cast "Ribbons" from graveyard x 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Cut // Ribbons"
+}
+
+scenario "R22 702.127a: Grafdigger's Cage stops the aftermath half" {
+  battlefield A: 6 "Swamp", "Grafdigger's Cage"
+  graveyard A: "Cut // Ribbons"
+  # "Players can't cast spells from graveyards or libraries."
+  turn 1 A: check cannot_cast "Cut // Ribbons"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cut // Ribbons"
+}
+
+scenario "R22 702.127a: a tax applies to the aftermath half, five mana aren't enough for Dawn" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: "Dusk // Dawn", "Grizzly Bears"
+  turn 1 A: check cannot_cast "Dusk // Dawn"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R22 702.127a: with the tax paid, Dawn is cast" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: "Dusk // Dawn", "Grizzly Bears"
+  turn 1 A: cast "Dawn" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert tapped_count "Plains" 6
+  assert exile A contains "Dusk // Dawn"
+}
+
+scenario "R22 702.127a: Memory Plunder casts the aftermath half from an opponent's graveyard, and it is exiled" {
+  battlefield A: 4 "Island"
+  battlefield B: "Forest"
+  hand A: "Memory Plunder"
+  graveyard B: "Never // Return", "Hill Giant"
+  # "This half can't be cast from any zone other than a graveyard" allows any
+  # graveyard; "if this spell was cast from a graveyard, exile it".
+  turn 1 A: cast "Memory Plunder" targeting "Never // Return"
+  target A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Never // Return"
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "R22 702.127a: Memory Plunder casts the first half: without aftermath, it goes back to its owner's graveyard" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Memory Plunder"
+  graveyard B: "Never // Return"
+  # Only "this half" has aftermath's third ability (CR 702.127a, 709.3b).
+  turn 1 A: cast "Memory Plunder" targeting "Never // Return"
+  target A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Never // Return"
+  assert exile B count 0
+}
+
+scenario "R22 702.127a: Narset's Reversal: an aftermath spell returned to hand is exiled, the copy resolves" {
+  battlefield A: 5 "Swamp"
+  battlefield B: 2 "Island"
+  hand B: "Narset's Reversal"
+  graveyard A: "Cut // Ribbons"
+  turn 1 A: cast "Ribbons" from graveyard x 3
+  turn 1 B: cast "Narset's Reversal" targeting "Ribbons"
+  run_to turn 1 postcombat_main
+  # B's copy: "Each opponent loses X life."
+  assert life A 17
+  assert life B 20
+  assert exile A contains "Cut // Ribbons"
+  assert hand A count 0
+}
+
+scenario "R22 702.127a: Memory Lapse on an aftermath spell: exiled, not put on the library" {
+  battlefield A: 5 "Swamp"
+  battlefield B: 2 "Island"
+  hand B: "Memory Lapse"
+  graveyard A: "Cut // Ribbons"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Ribbons" from graveyard x 3
+  turn 1 B: cast "Memory Lapse" targeting "Ribbons"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Cut // Ribbons"
+  assert library A count 2
+}
+
+scenario "R22 702.127a: the first half cast from the hand and lapsed goes on top of the library" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Cut // Ribbons"
+  hand B: "Memory Lapse"
+  library A: "Forest"
+  turn 1 A: cast "Cut" targeting "Hill Giant"
+  turn 1 B: cast "Memory Lapse" targeting "Cut"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert library A contains "Cut // Ribbons"
+  assert exile A count 0
+}
+
+scenario "R22 702.127a: under Rest in Peace the first half is exiled, so there is no aftermath" {
+  battlefield A: 5 "Swamp", 2 "Mountain", "Rest in Peace"
+  battlefield B: "Hill Giant"
+  hand A: "Cut // Ribbons"
+  turn 1 A: cast "Cut" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Cut // Ribbons"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Cut // Ribbons"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R22 702.127a: Quicken lets a sorcery aftermath half be cast on the opponent's turn" {
+  battlefield A: "Island", 5 "Swamp"
+  hand A: "Quicken"
+  graveyard A: "Cut // Ribbons"
+  start turn 2 B
+  # Aftermath gives a zone, not a time; Quicken's "next sorcery spell you
+  # cast" may be cast from any zone it can be cast from.
+  turn 2 upkeep A: cast "Quicken"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Ribbons" from graveyard x 3
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert exile A contains "Cut // Ribbons"
+}
+
+scenario "R22 702.127a: you can't cast the aftermath half of a card in an opponent's graveyard" {
+  battlefield A: 5 "Swamp"
+  graveyard B: "Cut // Ribbons"
+  turn 1 A: check cannot_cast "Cut // Ribbons"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R22 702.127a: the same card can't be used twice, two cards are cast one after the other" {
+  battlefield A: 6 "Swamp"
+  graveyard A: 2 "Cut // Ribbons"
+  turn 1 A: cast "Ribbons" from graveyard x 1
+  turn 1 A: wait
+  turn 1 A: cast "Ribbons" from graveyard x 1
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Cut // Ribbons"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains 2 "Cut // Ribbons"
+}
+
+scenario "R22 702.127a: Twincast copies an aftermath spell; the copy ceases to exist, only the card is exiled" {
+  battlefield A: 5 "Swamp", 2 "Island"
+  hand A: "Twincast"
+  graveyard A: "Never // Return", "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Return" from graveyard targeting "Hill Giant"
+  turn 1 A: cast "Twincast" targeting "Return"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Zombie"
+  assert exile A count 3
+  assert graveyard A contains "Twincast"
+}
+
+scenario "R22 702.127a: Return can exile another copy of its own card" {
+  battlefield A: 4 "Swamp"
+  graveyard A: 2 "Never // Return"
+  # On the stack the card is no longer in the graveyard; the other one is a
+  # legal target.
+  turn 1 A: cast "Return" from graveyard targeting "Never // Return"
+  run_to turn 1 postcombat_main
+  assert exile A contains 2 "Never // Return"
+  assert graveyard A count 0
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "R22 702.127a: Return with only itself in a graveyard has no target" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Never // Return"
+  # CR 601.2a: the card is on the stack before targets are chosen.
+  turn 1 A: check cannot_cast "Never // Return"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Never // Return"
+}
+
+scenario "R22 702.127a: Rule of Law counts the first half, so the aftermath half waits for another turn" {
+  battlefield A: 6 "Swamp", 2 "Mountain", "Rule of Law"
+  battlefield B: "Hill Giant"
+  hand A: "Cut // Ribbons"
+  turn 1 A: cast "Cut" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Cut // Ribbons"
+  turn 3 A: cast "Ribbons" from graveyard x 2
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+# ----- 702.133 Jump-start --------------------------------------------------
+
+scenario "R22 702.133a: Grafdigger's Cage stops a jump-start" {
+  battlefield A: 3 "Mountain", "Grafdigger's Cage"
+  hand A: "Forest"
+  graveyard A: "Direct Current"
+  turn 1 A: check cannot_cast "Direct Current"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R22 702.133a: an opponent's Drannith Magistrate stops a jump-start" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Forest"
+  graveyard A: "Direct Current"
+  turn 1 A: check cannot_cast "Direct Current"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R22 702.133a: a tax is paid on top of the jump-start's discard" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Forest"
+  graveyard A: "Direct Current"
+  turn 1 A: cast "Direct Current" from graveyard discarding "Forest" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped_count "Mountain" 4
+  assert exile A contains "Direct Current"
+  assert graveyard A contains "Forest"
+}
+
+scenario "R22 702.133a: with the tax unpaid there is no jump-start" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Forest"
+  graveyard A: "Direct Current"
+  turn 1 A: check cannot_cast "Direct Current"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R22 702.133a: a madness card discarded for the jump-start is cast, and resolves first" {
+  battlefield A: 4 "Mountain"
+  hand A: "Fiery Temper"
+  graveyard A: "Direct Current"
+  # CR 702.35a: discarded to exile, the madness trigger goes above the spell.
+  turn 1 A: cast "Direct Current" from graveyard discarding "Fiery Temper" targeting player B
+  turn 1 A: cast "Fiery Temper" targeting player B
+  turn 1 A: wait one
+  turn 1 A: check stack top "Fiery Temper"
+  turn 1 A: wait one
+  turn 1 A: check life B 17
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Fiery Temper"
+  assert exile A contains "Direct Current"
+}
+
+scenario "R22 702.133a: Loxodon Smiter discarded for your own jump-start stays in the graveyard" {
+  battlefield A: 3 "Mountain"
+  hand A: "Loxodon Smiter"
+  graveyard A: "Direct Current"
+  turn 1 A: cast "Direct Current" from graveyard discarding "Loxodon Smiter" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Loxodon Smiter"
+  assert battlefield A lacks "Loxodon Smiter"
+}
+
+scenario "R22 702.133a: Bone Miser sees the discard; its trigger resolves before the spell" {
+  battlefield A: 3 "Mountain", "Bone Miser"
+  hand A: "Grizzly Bears"
+  graveyard A: "Direct Current"
+  turn 1 A: cast "Direct Current" from graveyard discarding "Grizzly Bears" targeting player B
+  turn 1 A: wait one
+  turn 1 A: check battlefield A contains "Zombie"
+  turn 1 A: check life B 20
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R22 702.133a: a card that would be discarded to exile still pays for the jump-start" {
+  battlefield A: 3 "Mountain", "Rest in Peace"
+  hand A: "Forest"
+  graveyard A: "Direct Current"
+  turn 1 A: cast "Direct Current" from graveyard discarding "Forest" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Forest"
+  assert exile A contains "Direct Current"
+}
+
+scenario "R22 702.133a: Memory Plunder isn't the jump-start ability: nothing is discarded and the card isn't exiled" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Memory Plunder", "Forest"
+  graveyard B: "Direct Current"
+  # "If this spell was cast using its jump-start ability, exile this card."
+  turn 1 A: cast "Memory Plunder" targeting "Direct Current"
+  turn 1 A: cast "Direct Current" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Forest"
+  assert graveyard B contains "Direct Current"
+}
+
+scenario "R22 702.133a: Torrential Gearhulk casts a jump-start card without a discard; its own effect exiles it" {
+  battlefield A: 6 "Island"
+  hand A: "Torrential Gearhulk"
+  graveyard A: "Radical Idea"
+  turn 1 A: cast "Torrential Gearhulk"
+  turn 1 A: trigger "Torrential Gearhulk" targeting "Radical Idea"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert exile A contains "Radical Idea"
+}
+
+scenario "R22 702.133a: Kess's permission needs no discard, and exiles the card by her own effect" {
+  battlefield A: 3 "Mountain", "Kess, Dissident Mage"
+  graveyard A: "Direct Current"
+  turn 1 A: cast "Direct Current" from graveyard permitted targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Direct Current"
+}
+
+scenario "R22 702.133a: beside Kess, the jump-start is still open after her one spell" {
+  battlefield A: 6 "Mountain", "Kess, Dissident Mage"
+  hand A: "Forest"
+  graveyard A: 2 "Direct Current"
+  turn 1 A: cast "Direct Current" from graveyard permitted targeting player B
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: cast "Direct Current" from graveyard discarding "Forest" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 0
+  assert exile A contains 2 "Direct Current"
+}
+
+scenario "R22 702.133a: Lier's flashback casts a jump-start card with an empty hand" {
+  battlefield A: 3 "Mountain", "Lier, Disciple of the Drowned"
+  graveyard A: "Direct Current"
+  turn 1 A: cast "Direct Current" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Direct Current"
+}
+
+scenario "R22 702.133a: Niv-Mizzet gives a two-color modal double-faced card jump-start: the instant is cast, the land isn't played" {
+  battlefield A: 3 "Island", "Niv-Mizzet, Supreme"
+  hand A: "Forest"
+  graveyard A: "Rush of Inspiration // Crackling Falls"
+  # "if the resulting spell is an instant or sorcery spell"; playing a land
+  # is no spell at all.
+  turn 1 A: check cannot_play "Crackling Falls"
+  turn 1 A: cast "Rush of Inspiration" from graveyard discarding "Forest"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Rush of Inspiration // Crackling Falls"
+  assert graveyard A contains "Forest"
+}
+
+scenario "R22 702.133a: Niv-Mizzet: a split card of two colors is jump-started as its first half" {
+  battlefield A: 2 "Mountain", "Niv-Mizzet, Supreme"
+  battlefield B: "Hill Giant"
+  hand A: "Forest"
+  graveyard A: "Cut // Ribbons"
+  # CR 709.4b: in the graveyard the card is black and red; the half cast is
+  # only red and is still cast with jump-start.
+  turn 1 A: cast "Cut" from graveyard discarding "Forest" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Forest"
+  assert exile A contains "Cut // Ribbons"
+}
+
+scenario "R22 702.133a: Niv-Mizzet: the aftermath half of the same card is cast without a discard" {
+  battlefield A: 4 "Swamp", "Niv-Mizzet, Supreme"
+  hand A: "Forest"
+  graveyard A: "Cut // Ribbons"
+  turn 1 A: cast "Ribbons" from graveyard x 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Cut // Ribbons"
+}
+
+scenario "R22 702.133a: the discard is on top of the spell's own additional cost, a sacrifice" {
+  battlefield A: 2 "Mountain", "Swamp", "Niv-Mizzet, Supreme", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Forest"
+  graveyard A: "Spontaneous Combustion"
+  turn 1 A: cast "Spontaneous Combustion" from graveyard sacrificing "Grizzly Bears" discarding "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert exile A contains "Spontaneous Combustion"
+}
+
+scenario "R22 702.133a: Channeled Force with jump-start: X cards and one more" {
+  battlefield A: 2 "Mountain", 2 "Island", "Niv-Mizzet, Supreme"
+  battlefield B: "Hill Giant"
+  hand A: "Forest", "Swamp", "Plains"
+  graveyard A: "Channeled Force"
+  library A: "Shock", "Opt", "Grizzly Bears"
+  # CR 601.2b, 601.2h: "discard X cards" for X = 2, and a card for jump-start.
+  turn 1 A: cast "Channeled Force" from graveyard x 2 targeting player A, "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+  assert hand A count 2
+  assert damage "Hill Giant" 2
+  assert exile A contains "Channeled Force"
+}
+
+scenario "R22 702.133a: Clan Defiance with jump-start: X and the modes are chosen as from the hand" {
+  battlefield A: 3 "Mountain", 2 "Forest", "Niv-Mizzet, Supreme"
+  battlefield B: "Hill Giant"
+  hand A: "Swamp"
+  graveyard A: "Clan Defiance"
+  # Modes 2 and 3 as bits: 2 + 4.
+  turn 1 A: cast "Clan Defiance" from graveyard mode 6 x 3 discarding "Swamp" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Clan Defiance"
+}
+
+scenario "R22 702.133a: Niv-Mizzet gone in response: the spell was cast with jump-start and is still exiled" {
+  battlefield A: 3 "Mountain", "Swamp", "Niv-Mizzet, Supreme"
+  battlefield B: 2 "Swamp", 2 "Mountain"
+  hand A: "Forest"
+  hand B: "Terminate"
+  graveyard A: "Terminate"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Terminate" from graveyard discarding "Forest" targeting "Hill Giant"
+  turn 1 B: cast "Terminate" targeting "Niv-Mizzet, Supreme"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Niv-Mizzet, Supreme"
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Terminate"
+}
+
+scenario "R22 702.133a: Memory Lapse on a jump-started spell: exiled, not put on the library" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Forest"
+  hand B: "Memory Lapse"
+  graveyard A: "Direct Current"
+  library A: "Swamp"
+  turn 1 A: cast "Direct Current" from graveyard discarding "Forest" targeting player B
+  turn 1 B: cast "Memory Lapse" targeting "Direct Current"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Direct Current"
+  assert library A count 1
+}
+
+scenario "R22 702.133a: Quicken lets a sorcery be jump-started on the opponent's turn" {
+  battlefield A: "Island", 3 "Mountain"
+  hand A: "Quicken", "Forest"
+  graveyard A: "Direct Current"
+  library A: "Swamp", "Swamp", "Swamp"
+  start turn 2 B
+  turn 2 upkeep A: cast "Quicken"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Direct Current" from graveyard discarding "Forest" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert exile A contains "Direct Current"
+}
+
+scenario "R22 702.133a: one jump-start card discarded for another, which is then jump-started in turn" {
+  battlefield A: 6 "Mountain", 4 "Island"
+  hand A: "Radical Idea", "Forest"
+  graveyard A: "Direct Current"
+  library A: "Swamp", "Plains"
+  turn 1 A: cast "Direct Current" from graveyard discarding "Radical Idea" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Radical Idea" from graveyard discarding "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Swamp"
+  assert exile A contains "Radical Idea"
+  assert exile A contains "Direct Current"
+  assert graveyard A count 1
+}
+
+scenario "R22 702.133a: no jump-start for a card in an opponent's graveyard" {
+  battlefield A: 3 "Mountain"
+  hand A: "Forest"
+  graveyard B: "Direct Current"
+  turn 1 A: check cannot_cast "Direct Current"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R22 702.133a: cast from the hand, nothing is discarded and Memory Lapse puts it on the library" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Direct Current", "Forest"
+  hand B: "Memory Lapse"
+  library A: "Swamp"
+  turn 1 A: cast "Direct Current" targeting player B
+  turn 1 B: cast "Memory Lapse" targeting "Direct Current"
+  run_to turn 1 postcombat_main
+  assert library A contains "Direct Current"
+  assert hand A contains "Forest"
+}
+
+# ----- 702.134 Mentor ------------------------------------------------------
+
+scenario "R22 702.134b: Blade Instructor with Nyxborn Unicorn has two mentors, for two different creatures" {
+  battlefield A: "Blade Instructor", "Grizzly Bears", "Hill Giant", 4 "Plains"
+  hand A: "Nyxborn Unicorn"
+  turn 1 A: cast "Nyxborn Unicorn" bestowed targeting "Blade Instructor"
+  turn 1 A: attack "Blade Instructor", "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: trigger "Blade Instructor" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Blade Instructor" targeting "Hill Giant"
+  turn 1 declare_attackers A: check stack count 2
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R22 702.134b: two instances at one creature: after the first its power is no longer less" {
+  battlefield A: "Boros Challenger", "Hill Giant", 4 "Plains"
+  hand A: "Nyxborn Unicorn"
+  turn 1 A: cast "Nyxborn Unicorn" bestowed targeting "Boros Challenger"
+  # The Challenger is 4/5. The first mentor makes the 3/3 a 4/4; the second
+  # finds an illegal target (CR 608.2b).
+  turn 1 A: attack "Boros Challenger", "Hill Giant"
+  turn 1 declare_attackers A: trigger "Boros Challenger" targeting "Hill Giant"
+  turn 1 declare_attackers A: trigger "Boros Challenger" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R22 702.134b: two instances at one creature that stays smaller: two counters" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", 4 "Plains"
+  hand A: "Nyxborn Unicorn"
+  turn 1 A: cast "Nyxborn Unicorn" bestowed targeting "Hammer Dropper"
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "R22 702.134a: Strionic Resonator copies mentor for another target, still less than the same source's power" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", "Hill Giant", "Strionic Resonator", 2 "Plains"
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: trigger "Hammer Dropper" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Hammer Dropper"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R22 702.134a: the mentor turned into a 1/1 Frog in response: the target's power isn't less any more" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  # The ability is on the stack and stays there, but its target is judged
+  # against the source's power now, 1.
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Hammer Dropper"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "R22 702.134a: a Frog with greater power than the target still mentors" {
+  battlefield A: "Hammer Dropper", "Ornithopter"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Hammer Dropper", "Ornithopter"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Hammer Dropper"
+  run_to turn 1 postcombat_main
+  assert counters "Ornithopter" +1/+1 1
+}
+
+scenario "R22 702.134a: equal power at 0 isn't less: no target" {
+  battlefield A: "Boros Challenger", "Sensory Deprivation" on "Boros Challenger", "Ornithopter" with 1 -1/-1, "Glorious Anthem"
+  # The Challenger is 2-3+1 = 0, the Ornithopter 0-1+1 = 0: not less.
+  turn 1 A: attack "Boros Challenger", "Ornithopter"
+  turn 1 declare_attackers A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert power "Ornithopter" 0
+}
+
+scenario "R22 702.134a: negative powers are compared as they are (CR 107.1b)" {
+  battlefield A: "Sunhome Stalwart", "Sensory Deprivation" on "Sunhome Stalwart", "Ornithopter", "Sensory Deprivation" on "Ornithopter"
+  # The Stalwart is 2-3 = -1, the Ornithopter 0-3 = -3, which is less.
+  turn 1 A: attack "Sunhome Stalwart", "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert counters "Ornithopter" +1/+1 1
+  assert power "Ornithopter" -2
+}
+
+scenario "R22 702.134a: the target removed from combat in response is no attacking creature: no counter" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", "Reconnaissance"
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert life B 15
+}
+
+scenario "R22 702.134a: the mentor itself removed from combat: the target still attacks and gets its counter" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", "Reconnaissance"
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Hammer Dropper"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert life B 17
+}
+
+scenario "R22 702.134a: a second combat phase, a second mentor" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", 4 "Mountain"
+  hand A: "Relentless Assault"
+  turn 1 declare_attackers combat 1 A: attack "Hammer Dropper", "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Hammer Dropper", "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  # 5 + 3, then 5 + 4.
+  assert life B 3
+}
+
+scenario "R22 702.134a: Doubling Season gives the mentored creature two counters" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", "Doubling Season"
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "R22 702.134a: a mentor put onto the battlefield attacking wasn't declared: no trigger" {
+  battlefield A: "Alesha, Who Smiles at Death", "Ornithopter", 2 "Plains"
+  graveyard A: "Sunhome Stalwart"
+  # CR 508.3a: "Whenever this creature attacks" needs a declaration.
+  turn 1 A: attack "Alesha, Who Smiles at Death", "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert counters "Ornithopter" +1/+1 0
+}
+
+scenario "R22 702.134a: a red mentor can't target an attacker with protection from red" {
+  battlefield A: "Barging Sergeant", "Silver Knight"
+  turn 1 A: attack "Barging Sergeant", "Silver Knight"
+  turn 1 declare_attackers A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert counters "Silver Knight" +1/+1 0
+}
+
+scenario "R22 702.134a: mentor given after the attack was declared doesn't trigger" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", "Ornithopter", "Forest", "Island", "Plains"
+  hand A: "Cytoshape"
+  # The Bears become a Hammer Dropper once attackers are declared: only the
+  # original triggers.
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears", "Ornithopter"
+  turn 1 declare_attackers A: trigger "Hammer Dropper" targeting "Ornithopter"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Hammer Dropper"
+  run_to turn 1 postcombat_main
+  assert counters "Ornithopter" +1/+1 1
+  assert life B 9
+}
+
+scenario "R22 702.134a: with the mentor alone, or against its betters, there is no target and nothing on the stack" {
+  battlefield A: "Goblin Banneret", "Grizzly Bears"
+  turn 1 A: attack "Goblin Banneret", "Grizzly Bears"
+  turn 1 declare_attackers A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert counters "Goblin Banneret" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "R22 702.134a: the Banneret pumped with its trigger on the stack doesn't widen the choice made" {
+  battlefield A: "Goblin Banneret", "Ornithopter", "Grizzly Bears", 2 "Mountain"
+  turn 1 A: attack "Goblin Banneret", "Ornithopter", "Grizzly Bears"
+  illegal turn 1 declare_attackers A: trigger "Goblin Banneret" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Goblin Banneret" targeting "Ornithopter"
+  turn 1 declare_attackers A: activate "Goblin Banneret"
+  run_to turn 1 postcombat_main
+  assert counters "Ornithopter" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+  assert life B 14
+}
+
+scenario "R22 702.134a: under Solemnity mentor puts no counter" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", "Solemnity"
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert life B 13
+}
+
+# ----- 702.130 Afflict -----------------------------------------------------
+
+scenario "R22 702.130a: blocked by a spell, without a blocker, afflict triggers (CR 509.3c)" {
+  battlefield A: "Khenra Eternal", 3 "Plains"
+  hand A: "Dazzling Beauty"
+  turn 1 A: attack "Khenra Eternal"
+  turn 1 declare_blockers A: cast "Dazzling Beauty" targeting "Khenra Eternal"
+  run_to turn 1 postcombat_main
+  # Afflict 1, and no combat damage.
+  assert life B 19
+}
+
+scenario "R22 702.130a: blocked by a token that enters blocking, afflict triggers" {
+  battlefield A: "Khenra Eternal"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Khenra Eternal"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Khenra Eternal"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield B lacks "Saproling"
+}
+
+scenario "R22 702.130a: a creature already blocked doesn't become blocked again" {
+  battlefield A: "Frontline Devastator"
+  battlefield B: "Wall of Omens", 3 "Forest"
+  hand B: "Flash Foliage"
+  # CR 509.3c: "only if the attacking creature was an unblocked creature at
+  # that time."
+  turn 1 A: attack "Frontline Devastator"
+  turn 1 B: block "Frontline Devastator" with "Wall of Omens"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Frontline Devastator"
+  turn 1 combat_damage A: assign "Frontline Devastator" to "Wall of Omens" 3
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R22 702.130b: a creature's own afflict and one an Equipment gives are two triggers" {
+  battlefield A: "Frontline Devastator", "Dagger of the Worthy" on "Frontline Devastator"
+  battlefield B: "Wall of Omens", 3 "Island"
+  hand B: "Disallow"
+  turn 1 A: attack "Frontline Devastator"
+  turn 1 B: block "Frontline Devastator" with "Wall of Omens"
+  turn 1 declare_blockers A: check stack count 2
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R22 702.130b: countering one instance leaves the other" {
+  battlefield A: "Khenra Eternal", "Dagger of the Worthy" on "Khenra Eternal"
+  battlefield B: "Wall of Omens", 3 "Island"
+  hand B: "Disallow"
+  turn 1 A: attack "Khenra Eternal"
+  turn 1 B: block "Khenra Eternal" with "Wall of Omens"
+  turn 1 declare_blockers B: cast "Disallow" targeting "Khenra Eternal"
+  run_to turn 1 postcombat_main
+  # Afflict 1 twice, one of them countered.
+  assert graveyard B contains "Disallow"
+  assert life B 19
+}
+
+scenario "R22 702.130a: Strionic Resonator copies afflict" {
+  battlefield A: "Neheb, the Eternal", "Strionic Resonator", 2 "Mountain"
+  battlefield B: "Wall of Omens"
+  turn 1 A: attack "Neheb, the Eternal"
+  turn 1 B: block "Neheb, the Eternal" with "Wall of Omens"
+  turn 1 declare_blockers A: activate "Strionic Resonator" targeting "Neheb, the Eternal"
+  run_to turn 1 end_combat
+  assert life B 14
+}
+
+scenario "R22 702.130a: a player whose life total can't change loses nothing to afflict" {
+  battlefield A: "Neheb, the Eternal"
+  battlefield B: "Platinum Emperion", "Wall of Omens"
+  turn 1 A: attack "Neheb, the Eternal"
+  turn 1 B: block "Neheb, the Eternal" with "Wall of Omens"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R22 702.130a: afflict is loss of life: Exquisite Blood gains it, once for each instance" {
+  battlefield A: "Frontline Devastator", "Dagger of the Worthy" on "Frontline Devastator", "Exquisite Blood"
+  battlefield B: "Wall of Omens"
+  turn 1 A: attack "Frontline Devastator"
+  turn 1 B: block "Frontline Devastator" with "Wall of Omens"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+scenario "R22 702.130a: Bloodletter of Aclazotz doubles afflict's loss" {
+  battlefield A: "Neheb, the Eternal", "Bloodletter of Aclazotz"
+  battlefield B: "Wall of Omens"
+  turn 1 A: attack "Neheb, the Eternal"
+  turn 1 B: block "Neheb, the Eternal" with "Wall of Omens"
+  run_to turn 1 end_combat
+  assert life B 14
+}
+
+scenario "R22 702.130a: removed from combat in response, its defending player is the one it was attacking (CR 508.5)" {
+  battlefield A: "Neheb, the Eternal", "Reconnaissance"
+  battlefield B: "Wall of Omens"
+  turn 1 A: attack "Neheb, the Eternal"
+  turn 1 B: block "Neheb, the Eternal" with "Wall of Omens"
+  turn 1 declare_blockers A: activate "Reconnaissance" targeting "Neheb, the Eternal"
+  run_to turn 1 end_combat
+  assert life B 17
+}
+
+scenario "R22 702.130a: taken by the defending player in response, they still lose the life" {
+  battlefield A: "Neheb, the Eternal"
+  battlefield B: "Wall of Omens", 4 "Mountain"
+  hand B: "Grab the Reins"
+  # The trigger is controlled by A; the defending player is still B.
+  turn 1 A: attack "Neheb, the Eternal"
+  turn 1 B: block "Neheb, the Eternal" with "Wall of Omens"
+  turn 1 declare_blockers B: cast "Grab the Reins" mode 1 targeting "Neheb, the Eternal"
+  run_to turn 1 end_combat
+  assert life B 17
+  assert life A 20
+  assert battlefield B contains "Neheb, the Eternal"
+}
+
+scenario "R22 702.130a: turned into a Frog with the trigger on the stack, afflict still happens" {
+  battlefield A: "Neheb, the Eternal"
+  battlefield B: "Wall of Omens", 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Neheb, the Eternal"
+  turn 1 B: block "Neheb, the Eternal" with "Wall of Omens"
+  turn 1 declare_blockers B: cast "Turn to Frog" targeting "Neheb, the Eternal"
+  run_to turn 1 end_combat
+  assert life B 17
+}
+
+scenario "R22 702.130a: the planeswalker it attacked destroyed in response: its controller was the defending player" {
+  battlefield A: "Neheb, the Eternal", 3 "Swamp"
+  battlefield B: "Wall of Omens", "Jace Beleren" with 3 loyalty
+  hand A: "Hero's Downfall"
+  turn 1 A: attack "Neheb, the Eternal" at "Jace Beleren"
+  turn 1 B: block "Neheb, the Eternal" with "Wall of Omens"
+  turn 1 declare_blockers A: cast "Hero's Downfall" targeting "Jace Beleren"
+  run_to turn 1 end_combat
+  assert graveyard B contains "Jace Beleren"
+  assert life B 17
+}
+
+scenario "R22 702.130a: blocked in each of two combat phases, it triggers twice" {
+  battlefield A: "Khenra Eternal", 4 "Mountain"
+  battlefield B: "Wall of Omens"
+  hand A: "Relentless Assault"
+  turn 1 declare_attackers combat 1 A: attack "Khenra Eternal"
+  turn 1 declare_blockers combat 1 B: block "Khenra Eternal" with "Wall of Omens"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Khenra Eternal"
+  turn 1 declare_blockers combat 2 B: block "Khenra Eternal" with "Wall of Omens"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "R22 702.130a: two afflict creatures blocked at once are two triggers" {
+  battlefield A: "Khenra Eternal", "Neheb, the Eternal"
+  battlefield B: 2 "Wall of Omens"
+  turn 1 A: attack "Khenra Eternal", "Neheb, the Eternal"
+  turn 1 B: block "Khenra Eternal" with "Wall of Omens"
+  turn 1 B: block "Neheb, the Eternal" with "Wall of Omens"
+  turn 1 declare_blockers A: check stack count 2
+  run_to turn 1 end_combat
+  assert life B 16
+}
+
+scenario "R22 702.130a: becoming a creature with afflict after blocks is too late (CR 509.3f)" {
+  battlefield A: "Neheb, the Eternal", "Grizzly Bears", "Khenra Eternal", "Forest", "Island", "Plains"
+  battlefield B: "Wall of Omens"
+  hand A: "Cytoshape"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Omens"
+  turn 1 declare_blockers A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 declare_blockers A: choose "Khenra Eternal"
+  run_to turn 1 end_combat
+  assert battlefield A contains 2 "Khenra Eternal"
+  assert life B 20
+}
+
+# ----- 702.135 Afterlife ---------------------------------------------------
+
+scenario "R22 702.135a: a noncreature permanent with afterlife put into a graveyard leaves its Spirits" {
+  battlefield A: "Ministrant of Obligation"
+  battlefield B: 4 "Island", 2 "Forest"
+  hand B: "One with the Stars", "Naturalize"
+  start turn 2 B
+  # "When this permanent is put into a graveyard from the battlefield": the
+  # Ministrant is only an enchantment, with its abilities.
+  turn 2 B: cast "One with the Stars" targeting "Ministrant of Obligation"
+  turn 2 B: wait
+  turn 2 B: check is not "Ministrant of Obligation" creature
+  turn 2 B: cast "Naturalize" targeting "Ministrant of Obligation"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ministrant of Obligation"
+  assert battlefield A contains 2 "Spirit"
+}
+
+scenario "R22 702.135a: imprisoned in the Moon it has no afterlife as it is destroyed" {
+  battlefield A: "Ministrant of Obligation"
+  battlefield B: 3 "Island", 3 "Mountain"
+  hand B: "Imprisoned in the Moon", "Stone Rain"
+  start turn 2 B
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Ministrant of Obligation"
+  turn 2 B: wait
+  turn 2 B: cast "Stone Rain" targeting "Ministrant of Obligation"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ministrant of Obligation"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R22 702.135b: afterlife 2 and a granted afterlife 1 trigger separately" {
+  battlefield A: "Ministrant of Obligation", "Swamp", "Plains", "Mountain", "Swamp"
+  hand A: "Afterlife Insurance", "Shock"
+  turn 1 A: cast "Afterlife Insurance"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Ministrant of Obligation"
+  turn 1 A: wait one
+  turn 1 A: check stack count 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+}
+
+scenario "R22 702.135b: one of two afterlives countered, the other makes its Spirit" {
+  battlefield A: "Imperious Oligarch", "Swamp", "Plains", "Mountain", "Swamp"
+  battlefield B: 3 "Island"
+  hand A: "Afterlife Insurance", "Shock"
+  hand B: "Disallow"
+  turn 1 A: cast "Afterlife Insurance"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Imperious Oligarch"
+  turn 1 B: cast "Disallow" targeting "Imperious Oligarch" in response to trigger "Imperious Oligarch"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Disallow"
+  assert battlefield A contains 1 "Spirit"
+}
+
+scenario "R22 702.135a: Hushbringer stops afterlife" {
+  battlefield A: "Ministrant of Obligation", "Mountain"
+  battlefield B: "Hushbringer"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Ministrant of Obligation"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ministrant of Obligation"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R22 702.135a: a token with afterlife leaves a Spirit as well" {
+  battlefield A: "Imperious Oligarch", 3 "Island", 4 "Plains"
+  hand A: "Quasiduplicate", "Day of Judgment"
+  turn 1 A: cast "Quasiduplicate" targeting "Imperious Oligarch"
+  turn 1 A: wait
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Imperious Oligarch"
+  assert battlefield A contains 2 "Spirit"
+}
+
+scenario "R22 702.135a: exiled instead of dying (Kalitas), no Spirits" {
+  battlefield A: "Ministrant of Obligation"
+  battlefield B: "Kalitas, Traitor of Ghet", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Ministrant of Obligation"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Ministrant of Obligation"
+  assert battlefield A lacks "Spirit"
+  assert battlefield B contains 1 "Zombie"
+}
+
+scenario "R22 702.135a: a face-down Ministrant has no afterlife as it dies" {
+  battlefield A: 2 "Plains", "Mountain"
+  hand A: "Soul Summons", "Shock"
+  library A: "Ministrant of Obligation", "Forest"
+  # CR 603.10a: the ability is looked for on the 2/2 as it last existed.
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ministrant of Obligation"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R22 702.135a: a creature that is a copy of the Ministrant as it dies has afterlife 2" {
+  battlefield A: "Ministrant of Obligation", "Grizzly Bears", "Forest", "Island", "Plains", "Mountain"
+  hand A: "Cytoshape", "Shock"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Ministrant of Obligation"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest "Ministrant of Obligation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Spirit"
+}
+
+scenario "R22 702.135a: the Ministrant dying as a copy of Grizzly Bears has none" {
+  battlefield A: "Ministrant of Obligation", "Forest", "Island", "Plains", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Cytoshape", "Shock"
+  turn 1 A: cast "Cytoshape" targeting "Ministrant of Obligation"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ministrant of Obligation"
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R22 702.135a: a merged permanent with one afterlife dies once: two Spirits" {
+  battlefield A: "Debtors' Transport", 4 "Swamp", 3 "Swamp"
+  battlefield B: "Swamp"
+  hand A: "Cavern Whisperer", "Hero's Downfall"
+  turn 1 A: cast "Cavern Whisperer" mutated targeting "Debtors' Transport"
+  turn 1 A: wait
+  turn 1 A: cast "Hero's Downfall" targeting "Cavern Whisperer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Debtors' Transport"
+  assert graveyard A contains "Cavern Whisperer"
+  assert battlefield A contains 2 "Spirit"
+}
+
+scenario "R22 702.135a: Doubling Season doubles the Spirits" {
+  battlefield A: "Ministrant of Obligation", "Doubling Season", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Ministrant of Obligation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Spirit"
+}
+
+scenario "R22 702.135a: sacrificed to Living Death, its Spirits come afterwards and stay" {
+  battlefield A: "Ministrant of Obligation", 5 "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Living Death"
+  turn 1 A: cast "Living Death"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Ministrant of Obligation"
+  assert battlefield A contains 2 "Spirit"
+}
+
+scenario "R22 702.135a: phasing out isn't dying" {
+  battlefield A: "Ministrant of Obligation", 2 "Island"
+  hand A: "Reality Ripple"
+  turn 1 A: cast "Reality Ripple" targeting "Ministrant of Obligation"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Spirit"
+  assert graveyard A lacks "Ministrant of Obligation"
+}
+
+scenario "R22 702.135a: the Spirit is a 1/1 white and black flier; a Spirit has no afterlife itself" {
+  battlefield A: "Imperious Oligarch", 2 "Mountain"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting "Imperious Oligarch"
+  turn 1 A: wait
+  turn 1 A: check pt "Spirit" 1 1
+  turn 1 A: check is "Spirit" white
+  turn 1 A: check is "Spirit" black
+  turn 1 A: check has "Spirit" flying
+  turn 1 A: cast "Shock" targeting "Spirit"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Spirit"
+}
+
+scenario "R22 702.135a: Strionic Resonator copies afterlife" {
+  battlefield A: "Ministrant of Obligation", "Strionic Resonator", "Mountain", 2 "Plains"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Ministrant of Obligation"
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Ministrant of Obligation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Spirit"
+}
+
+# ----- 702.131 Ascend ------------------------------------------------------
+
+scenario "R22 702.131b: a creature that becomes a copy of one with ascend gives the blessing, for good" {
+  battlefield A: "Grizzly Bears", 7 "Forest", "Island", "Island"
+  battlefield B: "Snubhorn Sentry"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Snubhorn Sentry"
+  turn 1 A: wait
+  turn 1 A: check blessing A yes
+  turn 1 A: check pt A "Snubhorn Sentry" 3 3
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert blessing A yes
+  assert blessing B no
+}
+
+scenario "R22 702.131b: a phased-out permanent isn't controlled, ten come with its return" {
+  battlefield A: 9 "Island"
+  hand A: "Reality Ripple", "Snubhorn Sentry", "Forest"
+  battlefield A: "Plains"
+  turn 1 A: cast "Reality Ripple" targeting any "Island"
+  turn 1 A: wait
+  turn 1 A: cast "Snubhorn Sentry"
+  run_to turn 1 postcombat_main
+  # Eight Islands, the Plains and the Sentry: ten.
+  assert blessing A yes
+}
+
+scenario "R22 702.131b: with a permanent phased out there are only nine" {
+  battlefield A: 8 "Island", "Plains"
+  hand A: "Reality Ripple", "Snubhorn Sentry"
+  turn 1 A: cast "Reality Ripple" targeting any "Island"
+  turn 1 A: wait
+  turn 1 A: cast "Snubhorn Sentry"
+  run_to turn 2 upkeep
+  # CR 702.26b: treated as though it doesn't exist.
+  assert blessing A no
+  run_to turn 3 upkeep
+  assert blessing A yes
+}
+
+scenario "R22 702.131b: a creature taken for a turn is the tenth permanent" {
+  battlefield A: "Snubhorn Sentry", 8 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason"
+  turn 1 A: check blessing A no
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert blessing A yes
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert blessing A yes
+}
+
+scenario "R22 702.131b: an ascend creature taken by a player with nine others blesses the taker, not its owner" {
+  battlefield A: "Snubhorn Sentry", 8 "Forest"
+  battlefield B: 9 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B
+  turn 2 B: cast "Act of Treason" targeting "Snubhorn Sentry"
+  run_to turn 3 upkeep
+  assert blessing B yes
+  assert blessing A no
+  assert pt "Snubhorn Sentry" 0 3
+}
+
+scenario "R22 702.131c: both players may have the city's blessing at the same time" {
+  battlefield A: "Snubhorn Sentry", 9 "Forest"
+  battlefield B: "Spire Winder", 9 "Forest"
+  run_to turn 1 precombat_main
+  assert blessing A yes
+  assert blessing B yes
+  assert pt "Snubhorn Sentry" 3 3
+  assert pt "Spire Winder" 3 4
+}
+
+scenario "R22 702.131b: Clone as the tenth permanent, a copy of the opponent's Snubhorn Sentry" {
+  battlefield A: 9 "Island"
+  battlefield B: "Snubhorn Sentry"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Snubhorn Sentry"
+  run_to turn 1 postcombat_main
+  assert blessing A yes
+  assert pt A "Snubhorn Sentry" 3 3
+  assert blessing B no
+}
+
+scenario "R22 702.131b: a face-down card has no ascend; turned face up it gives the blessing" {
+  battlefield A: 9 "Plains"
+  hand A: "Soul Summons"
+  library A: "Snubhorn Sentry", "Forest"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: check blessing A no
+  turn 1 A: unmorph "Snubhorn Sentry"
+  run_to turn 1 postcombat_main
+  assert blessing A yes
+  assert pt "Snubhorn Sentry" 3 3
+}
+
+scenario "R22 702.131b: a Treasure sacrificed to cast the tenth permanent leaves nine" {
+  battlefield A: "Treasure", 8 "Forest"
+  hand A: "Snubhorn Sentry"
+  turn 1 A: cast "Snubhorn Sentry"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert blessing A no
+}
+
+scenario "R22 702.131a: ascend on a spell looks once: nine permanents as it resolves, ten later" {
+  battlefield A: 3 "Island", 6 "Forest"
+  hand A: "Secrets of the Golden City", "Forest"
+  library A: 5 "Swamp"
+  turn 1 A: cast "Secrets of the Golden City"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert blessing A no
+  assert hand A count 2
+}
+
+scenario "R22 702.131a: a copy of an ascend spell blesses the player who controls the copy" {
+  battlefield A: 3 "Island"
+  battlefield B: 10 "Island"
+  hand A: "Secrets of the Golden City"
+  hand B: "Twincast"
+  library B: 5 "Swamp"
+  turn 1 A: cast "Secrets of the Golden City"
+  turn 1 B: cast "Twincast" targeting "Secrets of the Golden City"
+  run_to turn 1 postcombat_main
+  assert blessing B yes
+  assert blessing A no
+  assert hand B count 3
+  assert hand A count 2
+}
+
+# ----- 702.128 Embalm, 702.129 Eternalize ----------------------------------
+
+scenario "R22 702.128a: Pithing Needle names a card in a graveyard: no embalm" {
+  battlefield A: "Plains"
+  battlefield B: "Mountain"
+  hand B: "Pithing Needle"
+  graveyard A: "Sacred Cat"
+  start turn 2 B
+  # "Activated abilities of sources with the chosen name can't be activated":
+  # the source is the card, wherever it is.
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Sacred Cat"
+  turn 3 A: check cannot_activate "Sacred Cat"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Sacred Cat"
+}
+
+scenario "R22 702.128a: with another name chosen the Cat is embalmed" {
+  battlefield A: "Plains"
+  battlefield B: "Mountain"
+  hand B: "Pithing Needle"
+  graveyard A: "Sacred Cat"
+  start turn 2 B
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Proven Combatant"
+  turn 3 A: activate "Sacred Cat"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Sacred Cat"
+}
+
+scenario "R22 702.129a: Phyrexian Revoker stops eternalize" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Mountain"
+  hand B: "Phyrexian Revoker"
+  graveyard A: "Proven Combatant"
+  start turn 2 B
+  turn 2 B: cast "Phyrexian Revoker"
+  turn 2 B: choose "Proven Combatant"
+  turn 3 A: check cannot_activate "Proven Combatant"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Proven Combatant"
+}
+
+scenario "R22 702.128a: Cursed Totem and Linvala speak of creatures on the battlefield, not of a creature card" {
+  battlefield A: "Plains"
+  battlefield B: "Cursed Totem", "Linvala, Keeper of Silence"
+  graveyard A: "Sacred Cat"
+  # CR 109.2: "creature" without "card" is a permanent.
+  turn 1 A: activate "Sacred Cat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Sacred Cat"
+}
+
+scenario "R22 702.128a: Rings of Brighthearth copies embalm: two tokens of the one card" {
+  battlefield A: 3 "Plains", "Rings of Brighthearth"
+  graveyard A: "Sacred Cat"
+  turn 1 A: activate "Sacred Cat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Sacred Cat"
+  assert is any "Sacred Cat" Zombie
+  assert exile A count 1
+}
+
+scenario "R22 702.129a: Rings of Brighthearth copies eternalize: two 4/4 tokens" {
+  battlefield A: 8 "Island", "Rings of Brighthearth"
+  graveyard A: "Proven Combatant"
+  turn 1 A: activate "Proven Combatant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Proven Combatant"
+  assert pt all "Proven Combatant" 4 4
+}
+
+scenario "R22 702.128a: Heartstone and Training Grounds don't reduce embalm, the card is no creature" {
+  battlefield A: 4 "Plains", "Heartstone", "Training Grounds"
+  graveyard A: "Unwavering Initiate"
+  # Embalm {4}{W}; four mana.
+  turn 1 A: check cannot_activate "Unwavering Initiate"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Unwavering Initiate"
+}
+
+scenario "R22 702.128a: the embalmed Temmet beside the real one: the legend rule" {
+  battlefield A: "Temmet, Vizier of Naktamun", 4 "Plains", "Island"
+  graveyard A: "Temmet, Vizier of Naktamun"
+  turn 1 A: activate "Temmet, Vizier of Naktamun"
+  turn 1 A: keep newest "Temmet, Vizier of Naktamun"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Temmet, Vizier of Naktamun"
+  assert is "Temmet, Vizier of Naktamun" Zombie
+  assert graveyard A contains "Temmet, Vizier of Naktamun"
+  assert exile A contains "Temmet, Vizier of Naktamun"
+}
+
+scenario "R22 702.128a: a card in an opponent's graveyard isn't yours to embalm" {
+  battlefield A: "Plains"
+  graveyard B: "Sacred Cat"
+  turn 1 A: check cannot_activate "Sacred Cat"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sacred Cat"
+}
+
+scenario "R22 702.128a: died under another player's control, its owner embalms it" {
+  battlefield A: "Plains", "Mountain"
+  battlefield B: 3 "Mountain"
+  battlefield A: "Sacred Cat"
+  hand A: "Shock"
+  hand B: "Act of Treason"
+  start turn 2 B
+  turn 2 B: cast "Act of Treason" targeting "Sacred Cat"
+  turn 2 begin_combat A: cast "Shock" targeting "Sacred Cat"
+  turn 2 postcombat_main B: check cannot_activate "Sacred Cat"
+  turn 3 A: activate "Sacred Cat"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Sacred Cat"
+}
+
+scenario "R22 702.128a: with a spell on the stack embalm must wait" {
+  battlefield A: "Plains", "Island"
+  hand A: "Opt"
+  graveyard A: "Sacred Cat"
+  turn 1 A: cast "Opt"
+  turn 1 A: check cannot_activate "Sacred Cat"
+  turn 1 A: wait
+  turn 1 A: activate "Sacred Cat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Sacred Cat"
+}
+
+scenario "R22 702.128a: a populated copy of the embalmed token is white and a Zombie too" {
+  battlefield A: 4 "Plains"
+  hand A: "Rootborn Defenses"
+  graveyard A: "Sacred Cat"
+  # CR 707.9b: the exceptions are copiable values.
+  turn 1 A: activate "Sacred Cat"
+  turn 1 A: wait
+  turn 1 A: cast "Rootborn Defenses"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Sacred Cat"
+  assert is oldest "Sacred Cat" Zombie
+  assert is newest "Sacred Cat" Zombie
+  assert is newest "Sacred Cat" Cat
+}
+
+scenario "R22 702.128a: an embalmed Delver is a double-faced token and transforms (CR 707.8a)" {
+  battlefield A: "Cursecloth Wrappings", "Island"
+  graveyard A: "Delver of Secrets"
+  library A: "Shock", "Shock", "Shock", "Shock"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Delver of Secrets"
+  turn 1 A: wait
+  turn 1 A: activate "Delver of Secrets"
+  turn 1 A: wait
+  turn 1 A: check is "Delver of Secrets" white
+  turn 1 A: check pt "Delver of Secrets" 2 2
+  turn 3 upkeep A: accept "Delver of Secrets"
+  run_to turn 3 draw
+  assert battlefield A contains "Insectile Aberration"
+  assert has "Insectile Aberration" flying
+}
+
+scenario "R22 702.128a: a devoid creature embalmed is white: its color ability isn't copied (CR 707.9d)" {
+  battlefield A: "Cursecloth Wrappings", 3 "Island"
+  graveyard A: "Benthic Infiltrator"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Benthic Infiltrator"
+  turn 1 A: wait
+  turn 1 A: activate "Benthic Infiltrator"
+  run_to turn 1 postcombat_main
+  assert is "Benthic Infiltrator" white
+  assert is "Benthic Infiltrator" Zombie
+  assert is not "Benthic Infiltrator" blue
+}
+
+scenario "R22 702.128a: Tarmogoyf embalmed keeps the ability that sets its size" {
+  battlefield A: "Cursecloth Wrappings", 2 "Forest"
+  graveyard A: "Tarmogoyf", "Shock", "Forest"
+  # Embalm sets no power or toughness: instant and land are left, 2/3, and
+  # +1/+1 from the Wrappings.
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Tarmogoyf"
+  turn 1 A: wait
+  turn 1 A: activate "Tarmogoyf"
+  run_to turn 1 postcombat_main
+  assert is "Tarmogoyf" white
+  assert pt "Tarmogoyf" 3 4
+}
+
+scenario "R22 702.128a: an embalmed Clone enters as a plain copy: the token's exceptions are overwritten" {
+  battlefield A: "Cursecloth Wrappings", 4 "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: "Clone"
+  # The token is a copy of Clone, white and a Zombie; its own replacement
+  # effect then makes it a copy of Hill Giant, red, a Giant, {3}{R}. Vizier
+  # of Many Faces needs its "if this creature was embalmed" for this reason.
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: activate "Clone"
+  turn 1 A: copy B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is A "Hill Giant" red
+  assert is not A "Hill Giant" white
+  assert is not A "Hill Giant" Zombie
+  assert pt A "Hill Giant" 3 3
+}
+
+scenario "R22 702.128a: Triskelion embalmed enters with its counters, a white artifact creature" {
+  battlefield A: "Cursecloth Wrappings", 6 "Plains"
+  graveyard A: "Triskelion"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Triskelion"
+  turn 1 A: wait
+  turn 1 A: activate "Triskelion"
+  run_to turn 1 postcombat_main
+  assert counters "Triskelion" +1/+1 3
+  assert is "Triskelion" artifact
+  assert is "Triskelion" white
+  assert is "Triskelion" Construct
+  assert pt "Triskelion" 5 5
+}
+
+scenario "R22 702.129a: eternalize whose cost has a discard can't be activated with an empty hand" {
+  battlefield A: 5 "Island"
+  graveyard A: "Sinuous Striker"
+  turn 1 A: check cannot_activate "Sinuous Striker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sinuous Striker"
+}
+
+scenario "R22 702.129a: a madness card may pay that discard" {
+  battlefield A: 5 "Island", "Mountain"
+  hand A: "Fiery Temper"
+  graveyard A: "Sinuous Striker"
+  turn 1 A: activate "Sinuous Striker" discarding "Fiery Temper"
+  turn 1 A: cast "Fiery Temper" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Sinuous Striker" 4 4
+  assert is "Sinuous Striker" black
+  assert is not "Sinuous Striker" blue
+}
+
+scenario "R22 702.129a: 4/4 is a base size: Humility makes the token 1/1, a counter adds to it" {
+  battlefield A: 6 "Island", "Doubling Season", "Humility"
+  graveyard A: "Proven Combatant"
+  turn 1 A: activate "Proven Combatant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Proven Combatant"
+  assert pt all "Proven Combatant" 1 1
+}
+
+scenario "R22 702.129a: a token copy of the eternalized token is a 4/4 black Zombie" {
+  battlefield A: 9 "Island"
+  hand A: "Quasiduplicate"
+  graveyard A: "Proven Combatant"
+  turn 1 A: activate "Proven Combatant"
+  turn 1 A: wait
+  turn 1 A: cast "Quasiduplicate" targeting "Proven Combatant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Proven Combatant"
+  assert pt all "Proven Combatant" 4 4
+  assert is newest "Proven Combatant" black
+  assert is newest "Proven Combatant" Zombie
+}
+
+scenario "R22 702.127a: Underworld Breach: the first half escaped goes back to the graveyard, the aftermath half then has its own way" {
+  battlefield A: 2 "Mountain", 4 "Swamp", "Underworld Breach"
+  battlefield B: "Hill Giant"
+  graveyard A: "Cut // Ribbons", 3 "Forest"
+  # Escape's exile is of three other cards, not of the spell (CR 702.138a);
+  # only the half with aftermath is exiled.
+  turn 1 A: cast "Cut" from graveyard targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Cut // Ribbons"
+  turn 1 A: cast "Ribbons" from graveyard x 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 18
+  assert exile A contains "Cut // Ribbons"
+}
+
+scenario "R22 702.134a: the mentor blinked in response: its power as it left counts" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Cloudshift" targeting "Hammer Dropper"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert life B 17
+}
+
+scenario "R22 702.134a: the target blinked in response is a new object: no counter" {
+  battlefield A: "Hammer Dropper", "Grizzly Bears", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Hammer Dropper", "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Cloudshift" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "R22 702.130a: blinked in response, the afflict creature was attacking its defending player" {
+  battlefield A: "Neheb, the Eternal", "Plains"
+  battlefield B: "Wall of Omens"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Neheb, the Eternal"
+  turn 1 B: block "Neheb, the Eternal" with "Wall of Omens"
+  turn 1 declare_blockers A: cast "Cloudshift" targeting "Neheb, the Eternal"
+  run_to turn 1 end_combat
+  assert life B 17
+  assert untapped "Neheb, the Eternal"
+}
+
+scenario "R22 702.128a: Dryad Arbor has no mana cost, so the embalm it is given can't be paid (CR 118.6)" {
+  battlefield A: "Cursecloth Wrappings", 6 "Forest"
+  graveyard A: "Dryad Arbor"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Dryad Arbor"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+}
+
+scenario "R22 702.128a: an embalm cost with a Phyrexian mana symbol may be paid with life" {
+  battlefield A: "Cursecloth Wrappings", "Plains"
+  graveyard A: "Vault Skirge"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Vault Skirge"
+  turn 1 A: wait
+  turn 1 A: activate "Vault Skirge" paying_life 1
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert is "Vault Skirge" white
+  assert is not "Vault Skirge" black
+  assert pt "Vault Skirge" 2 2
+}
+
+scenario "R22 702.128a: an adventurer card embalmed is its creature" {
+  battlefield A: "Cursecloth Wrappings", 3 "Mountain"
+  graveyard A: "Bonecrusher Giant"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Bonecrusher Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Bonecrusher Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Bonecrusher Giant" 5 4
+  assert is "Bonecrusher Giant" Zombie
+  assert is "Bonecrusher Giant" Giant
+  assert is "Bonecrusher Giant" white
+}
+
+scenario "R22 702.128a: a card with bestow embalmed is an enchantment creature, no Aura" {
+  battlefield A: "Cursecloth Wrappings", 2 "Plains", "Hill Giant"
+  graveyard A: "Nyxborn Unicorn"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Nyxborn Unicorn"
+  turn 1 A: wait
+  turn 1 A: activate "Nyxborn Unicorn"
+  run_to turn 1 postcombat_main
+  assert is "Nyxborn Unicorn" enchantment
+  assert is "Nyxborn Unicorn" creature
+  assert is "Nyxborn Unicorn" Zombie
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R22 702.128a: a copied embalm ability wasn't activated: Vizier of the Anointed draws one card" {
+  battlefield A: "Vizier of the Anointed", "Rings of Brighthearth", 3 "Plains"
+  graveyard A: "Sacred Cat"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: activate "Sacred Cat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Sacred Cat"
+  assert hand A count 1
+}
+
+scenario "R22 702.128a: a creature card that dies again: the Ministrant's embalmed token leaves its Spirits" {
+  battlefield A: "Cursecloth Wrappings", 3 "Plains", 3 "Swamp"
+  hand A: "Hero's Downfall"
+  graveyard A: "Ministrant of Obligation"
+  turn 1 A: activate "Cursecloth Wrappings" targeting "Ministrant of Obligation"
+  turn 1 A: wait
+  turn 1 A: activate "Ministrant of Obligation"
+  turn 1 A: wait
+  turn 1 A: cast "Hero's Downfall" targeting "Ministrant of Obligation"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Ministrant of Obligation"
+  assert graveyard A lacks "Ministrant of Obligation"
+  assert battlefield A contains 2 "Spirit"
+}
+
+scenario "R22 702.131b: a control Aura and what it takes are the ninth and tenth permanents" {
+  battlefield A: "Snubhorn Sentry", 7 "Island"
+  battlefield B: "Grizzly Bears", "Plains", "Plains"
+  hand A: "Threads of Disloyalty"
+  hand B: "Disenchant"
+  turn 1 A: cast "Threads of Disloyalty" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check blessing A yes
+  turn 1 postcombat_main B: cast "Disenchant" targeting "Threads of Disloyalty"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert blessing A yes
+}
+
+scenario "R22 702.131b: Donate gives the opponent a tenth permanent, and their ascend creature the blessing" {
+  battlefield A: 3 "Island", "Hill Giant"
+  battlefield B: "Snubhorn Sentry", 8 "Forest"
+  hand A: "Donate"
+  turn 1 A: cast "Donate" targeting player B, "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert blessing B yes
+  assert blessing A no
+  assert pt "Snubhorn Sentry" 3 3
+}
+
+scenario "R22 702.131b: a merged permanent is one permanent, not two" {
+  battlefield A: "Arch of Orazca", "Grizzly Bears", 4 "Swamp", 3 "Forest"
+  hand A: "Cavern Whisperer"
+  turn 1 A: cast "Cavern Whisperer" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert blessing A no
+}
+
+scenario "R22 702.131b: one more land beside the merged permanent makes ten" {
+  battlefield A: "Arch of Orazca", "Grizzly Bears", 4 "Swamp", 3 "Forest"
+  hand A: "Cavern Whisperer", "Forest"
+  turn 1 A: cast "Cavern Whisperer" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert blessing A yes
+}
+
+scenario "R22 702.131b: the ascend card kept on top of a merged permanent, a tenth permanent gives the blessing" {
+  battlefield A: "Snubhorn Sentry", 4 "Swamp", 4 "Forest"
+  hand A: "Cavern Whisperer", "Forest"
+  turn 1 A: cast "Cavern Whisperer" mutated targeting "Snubhorn Sentry"
+  turn 1 A: decline "Cavern Whisperer"
+  turn 1 A: wait
+  turn 1 A: check blessing A no
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert blessing A yes
+  assert pt "Snubhorn Sentry" 3 3
+}
+
+scenario "R22 702.133a: with one card in hand, Channeled Force is jump-started for X 0" {
+  battlefield A: 2 "Mountain", 2 "Island", "Niv-Mizzet, Supreme"
+  hand A: "Forest"
+  graveyard A: "Channeled Force"
+  turn 1 A: cast "Channeled Force" from graveyard x 0 targeting player A, none
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A contains "Forest"
+  assert exile A contains "Channeled Force"
+}

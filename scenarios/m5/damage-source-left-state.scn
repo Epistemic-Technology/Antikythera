@@ -1,0 +1,29 @@
+# A source of damage that has left is judged as it last existed (CR 608.2h).
+
+scenario "Heavy Fog: Hellrider killed while attacking, its damage is still prevented" {
+  battlefield A: 2 "Forest", 3 "Swamp"
+  battlefield B: "Hellrider"
+  hand A: "Heavy Fog", "Murder"
+  start turn 2 B
+  turn 2 B: attack "Hellrider"
+  turn 2 declare_attackers A: cast "Heavy Fog" in response to "Hellrider"
+  turn 2 declare_attackers A: wait one
+  turn 2 declare_attackers A: cast "Murder" targeting "Hellrider" in response to "Hellrider"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hellrider"
+  assert life A 20
+}
+
+scenario "Al-abara's Carpet: Hellrider killed while attacking" {
+  battlefield A: 5 "Island", 3 "Swamp", "Al-abara's Carpet"
+  battlefield B: "Hellrider"
+  hand A: "Murder"
+  start turn 2 B
+  turn 2 B: attack "Hellrider"
+  turn 2 declare_attackers A: activate "Al-abara's Carpet" in response to "Hellrider"
+  turn 2 declare_attackers A: wait one
+  turn 2 declare_attackers A: cast "Murder" targeting "Hellrider" in response to "Hellrider"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hellrider"
+  assert life A 20
+}

@@ -1,0 +1,22 @@
+# "During your turn, before attackers are declared": the first combat's.
+
+scenario "Xiahou Dun: not before a second combat phase" {
+  battlefield A: "Xiahou Dun, the One-Eyed", 4 "Mountain"
+  graveyard A: "Murder"
+  hand A: "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Xiahou Dun, the One-Eyed"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 begin_combat combat 2 A: check cannot_activate "Xiahou Dun, the One-Eyed"
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "Xiahou Dun: before the first combat phase" {
+  battlefield A: "Xiahou Dun, the One-Eyed"
+  graveyard A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: activate "Xiahou Dun, the One-Eyed" targeting "Murder"
+  run_to turn 1 end
+  assert hand A contains "Murder"
+}

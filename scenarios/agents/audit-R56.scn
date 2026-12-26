@@ -1,0 +1,907 @@
+# Rules audit: CR 501 Beginning Phase, 502 Untap Step, 503 Upkeep Step.
+
+scenario "R56 502.1 Marble Titan phases in first: a power-3 creature stays tapped" {
+  battlefield A: "Marble Titan", "Vanishing" on "Marble Titan", "Hill Giant" tapped, "Grizzly Bears" tapped, 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vanishing"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Marble Titan"
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R56 503.2 Reset can't be cast in the first upkeep" {
+  battlefield A: 2 "Island"
+  hand A: "Reset"
+  start turn 2 B
+  turn 2 upkeep A: check cannot_cast "Reset"
+  turn 2 draw A: check can_cast "Reset"
+  run_to turn 2 precombat_main
+}
+
+# 502.3: an exerted creature doesn't untap, so it can't be the one Stoic Angel lets untap.
+scenario "R56 502.3 Stoic Angel: an exerted creature isn't the one that untaps" {
+  battlefield A: "Gust Walker", "Hill Giant" tapped
+  battlefield B: "Stoic Angel" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  run_to turn 3 upkeep
+  assert tapped "Gust Walker"
+  assert untapped "Hill Giant"
+}
+
+# Smoke's ruling: "untapping an animated land will count as the one creature and the one land"
+scenario "R56 502.3 Smoke and Winter Orb: Dryad Arbor chosen is the one creature and the one land" {
+  battlefield A: "Dryad Arbor" tapped, "Grizzly Bears" tapped, "Forest" tapped
+  battlefield B: "Smoke", "Winter Orb"
+  start turn 3 A
+  turn 3 untap A: choose "Dryad Arbor"
+  run_to turn 3 upkeep
+  assert untapped "Dryad Arbor"
+  assert tapped "Grizzly Bears"
+  assert tapped "Forest"
+}
+
+scenario "R56 502.3 Dovin Baan's emblem and Winter Orb: two permanents, at most one a land" {
+  battlefield A: "Dovin Baan" with 7 loyalty, "Winter Orb"
+  battlefield B: "Forest" tapped, "Mountain" tapped, "Grizzly Bears" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dovin Baan" ability 3
+  run_to turn 2 upkeep
+  assert untapped "Grizzly Bears"
+  assert untapped "Forest"
+  assert tapped "Mountain"
+}
+
+scenario "R56 502.3-503.1 Rubinia kept tapped: Serendib Efreet deals its damage in your upkeep" {
+  battlefield A: "Rubinia Soulsinger"
+  battlefield B: "Serendib Efreet"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rubinia Soulsinger" targeting "Serendib Efreet"
+  turn 3 untap A: accept "Rubinia Soulsinger"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Serendib Efreet"
+  assert life A 19
+}
+
+scenario "R56 502.3 Lantern-Lit Graveyard doesn't untap, so it isn't the land Winter Orb lets untap" {
+  battlefield A: "Lantern-Lit Graveyard", "Forest" tapped
+  battlefield B: "Winter Orb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lantern-Lit Graveyard"
+  run_to turn 3 upkeep
+  assert tapped "Lantern-Lit Graveyard"
+  assert untapped "Forest"
+}
+
+scenario "R56 502.3 Crippling Chill's creature isn't the one Stoic Angel lets untap" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
+  battlefield B: "Stoic Angel" tapped, 3 "Island"
+  hand B: "Crippling Chill"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Crippling Chill" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+scenario "R56 502.3 Rubinia and the stolen creature untap together, both under your control" {
+  battlefield A: "Rubinia Soulsinger", "Wake Thrasher"
+  battlefield B: "Hill Giant" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rubinia Soulsinger" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert untapped "Hill Giant"
+  assert pt "Wake Thrasher" 3 3
+}
+
+# 502.3: what keeps a permanent tapped is judged before any untaps.
+scenario "R56 502.3 Rust Tick on your own artifact: both would untap, the artifact stays tapped that step" {
+  battlefield A: "Rust Tick", "Sol Ring", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rust Tick" targeting "Sol Ring"
+  run_to turn 3 upkeep
+  assert untapped "Rust Tick"
+  assert tapped "Sol Ring"
+  run_to turn 5 upkeep
+  assert untapped "Sol Ring"
+}
+
+# 500.11: a skipped untap step is another player's untap step that never was.
+scenario "R56 502.3 Seedborn Muse untaps nothing when the other player's untap step is skipped" {
+  battlefield A: "Seedborn Muse", "Forest" tapped
+  battlefield B: "Avizoa"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Avizoa"
+  run_to turn 2 upkeep
+  assert tapped "Forest"
+  run_to turn 3 upkeep
+  assert untapped "Forest"
+}
+
+scenario "R56 502.3 Seedborn Muse: a stun counter comes off in the other player's untap step, another in yours" {
+  battlefield A: "Seedborn Muse", "Hill Giant" tapped with 2 stun
+  start turn 2 B
+  run_to turn 2 upkeep
+  assert counters "Hill Giant" stun 1
+  assert tapped "Hill Giant"
+  run_to turn 3 upkeep
+  assert counters "Hill Giant" stun 0
+  assert tapped "Hill Giant"
+  run_to turn 4 upkeep
+  assert untapped "Hill Giant"
+}
+
+scenario "R56 502.3 a permanent with a stun counter chosen under Stoic Angel only loses the counter" {
+  battlefield A: "Hill Giant" tapped with 1 stun, "Grizzly Bears" tapped
+  battlefield B: "Stoic Angel"
+  start turn 3 A
+  turn 3 untap A: choose "Hill Giant"
+  run_to turn 3 upkeep
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 0
+  assert tapped "Grizzly Bears"
+}
+
+scenario "R56 502.3 Seedborn Muse and an extra turn: your own extra turn isn't another player's untap step" {
+  battlefield A: 5 "Island", "Mungha Wurm" tapped, "Wake Thrasher", "Seedborn Muse"
+  hand A: "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Time Warp" targeting player A
+  run_to turn 2 precombat_main
+  assert untapped_count "Island" 1
+  assert pt "Wake Thrasher" 3 3
+  run_to turn 3 upkeep
+  assert untapped_count "Island" 5
+}
+
+scenario "R56 502.3 Urban Burgeoning: only the enchanted land untaps in the opponent's untap step" {
+  battlefield A: "Forest" tapped, "Urban Burgeoning" on "Forest", "Mountain" tapped
+  start turn 2 B
+  run_to turn 2 upkeep
+  assert untapped "Forest"
+  assert tapped "Mountain"
+}
+
+# 502.1 then 502.3
+scenario "R56 502.1,502.3 a tapped land that phases in untaps in the same step" {
+  battlefield A: "Forest" tapped, 2 "Island"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Forest"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Forest"
+  run_to turn 3 upkeep
+  assert untapped "Forest"
+}
+
+scenario "R56 502.1 Seedborn Muse doesn't make your permanents phase in during the opponent's untap step" {
+  battlefield A: "Seedborn Muse", "Forest" tapped, 2 "Island"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Forest"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Forest"
+}
+
+scenario "R56 502.1 a tapped permanent with phasing phases out tapped and untaps as it comes back" {
+  battlefield A: "Tolarian Drake" tapped, "Mesmeric Orb"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A lacks "Tolarian Drake"
+  assert graveyard A count 0
+  run_to turn 3 precombat_main
+  assert untapped "Tolarian Drake"
+  assert graveyard A count 1
+}
+
+# 502.2
+scenario "R56 502.2 a skipped untap step has no day/night check: it stays day" {
+  battlefield A: 4 "Island", "Avizoa"
+  hand A: "Firmament Sage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firmament Sage"
+  turn 1 A: wait
+  turn 1 A: activate "Avizoa"
+  run_to turn 3 precombat_main
+  assert daynight day
+  run_to turn 4 upkeep
+  assert daynight night
+}
+
+scenario "R56 502.2 night: a fused split card is one spell, it stays night" {
+  battlefield A: 4 "Island", 4 "Volcanic Island"
+  battlefield B: "Hill Giant"
+  hand A: "Firmament Sage", "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firmament Sage"
+  turn 3 A: cast "Turn // Burn" targeting "Hill Giant", player B
+  run_to turn 3 end
+  assert daynight night
+  assert life B 18
+  run_to turn 4 precombat_main
+  assert daynight night
+}
+
+scenario "R56 502.2 night: one spell each from both players on one turn, it stays night" {
+  battlefield A: 4 "Island", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Firmament Sage", "Shock"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firmament Sage"
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 B: cast "Shock" targeting player A
+  run_to turn 4 precombat_main
+  assert life A 18
+  assert daynight night
+}
+
+scenario "R56 502.2 night: a suspended card cast in the upkeep is one of the turn's two spells" {
+  battlefield A: 4 "Island", 2 "Mountain"
+  hand A: "Firmament Sage", "Rift Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firmament Sage"
+  turn 1 A: wait
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert daynight night
+  assert life B 15
+  run_to turn 4 upkeep
+  assert daynight day
+}
+
+scenario "R56 502.2 day: playing a land and activating abilities is no spell, night falls" {
+  battlefield A: 4 "Island", "Prodigal Sorcerer"
+  hand A: "Firmament Sage", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Firmament Sage"
+  turn 2 B: cast "Shock" targeting player A
+  turn 3 A: play "Forest"
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 end
+  assert daynight day
+  run_to turn 4 upkeep
+  assert daynight night
+}
+
+scenario "R56 502.2 the previous turn is the one before, not the turn that was skipped" {
+  battlefield A: 5 "Island", "Magosi, the Waterveil"
+  hand A: "Firmament Sage"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magosi, the Waterveil"
+  turn 1 A: wait
+  turn 1 A: cast "Firmament Sage"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 3 upkeep
+  assert life A 18
+  assert daynight day
+  run_to turn 4 upkeep
+  assert daynight night
+}
+
+# 501.1, 503.1: the draw step comes after the last upkeep step.
+scenario "R56 501.1 the draw step comes after the additional upkeep step" {
+  battlefield A: 3 "Island", "Fountain of Renewal"
+  hand A: "Paradox Haze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 upkeep A: check hand A count 0
+  turn 3 draw A: check life A 22
+  turn 3 draw A: check hand A count 1
+  run_to turn 3 precombat_main
+  assert hand A count 1
+}
+
+scenario "R56 501.1 untap, upkeep, draw: in the upkeep the permanents are untapped and the card isn't drawn" {
+  battlefield A: "Mountain" tapped
+  library A: "Shock", "Forest"
+  start turn 3 A
+  turn 3 upkeep A: check untapped "Mountain"
+  turn 3 upkeep A: check hand A count 0
+  turn 3 draw A: cast "Shock" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 18
+}
+
+# 502.4, 503.1a: triggers of the untap step and of the upkeep go on the stack together, in any order.
+scenario "R56 503.1a an untap-step trigger put on the stack before an upkeep trigger" {
+  battlefield A: "Oreskos Sun Guide" tapped, "Serendib Efreet"
+  start turn 3 A
+  turn 3 upkeep A: trigger "Oreskos Sun Guide"
+  turn 3 upkeep A: check stack count 2
+  turn 3 upkeep A: check stack top "Serendib Efreet"
+  run_to turn 3 draw
+  assert life A 21
+}
+
+scenario "R56 503.1a an upkeep trigger put on the stack before an untap-step trigger" {
+  battlefield A: "Oreskos Sun Guide" tapped, "Serendib Efreet"
+  start turn 3 A
+  turn 3 upkeep A: trigger "Serendib Efreet"
+  turn 3 upkeep A: check stack count 2
+  turn 3 upkeep A: check stack top "Oreskos Sun Guide"
+  run_to turn 3 draw
+  assert life A 21
+}
+
+scenario "R56 503.1a at 1 life the untap-step trigger resolving first saves the player" {
+  life A 1
+  battlefield A: "Oreskos Sun Guide" tapped, "Serendib Efreet"
+  start turn 3 A
+  turn 3 upkeep A: trigger "Serendib Efreet"
+  run_to turn 3 precombat_main
+  assert life A 2
+}
+
+scenario "R56 503.1a at 1 life the upkeep trigger resolving first is lethal" {
+  life A 1
+  battlefield A: "Oreskos Sun Guide" tapped, "Serendib Efreet"
+  start turn 3 A
+  turn 3 upkeep A: trigger "Oreskos Sun Guide"
+  run_to turn 3 precombat_main
+  assert winner B
+}
+
+# 603.3b with 503.1a: the active player's go on the stack first, whichever step they triggered in.
+scenario "R56 503.1a the active player's untap-step trigger is under the other player's upkeep trigger" {
+  battlefield A: "Oreskos Sun Guide" tapped
+  battlefield B: "Copper Tablet"
+  start turn 3 A
+  run_to turn 3 upkeep
+  assert stack count 2
+  assert stack top "Copper Tablet"
+}
+
+scenario "R56 503.1a the other player's untap-step trigger is over the active player's upkeep trigger" {
+  battlefield A: "Serendib Efreet", "Forest" tapped
+  battlefield B: "Mesmeric Orb"
+  start turn 3 A
+  run_to turn 3 upkeep
+  assert stack count 2
+  assert stack top "Mesmeric Orb"
+}
+
+scenario "R56 502.4,503.1a Deepwater Hypnotist's trigger takes its target in the upkeep, a creature phased in in that untap step" {
+  battlefield A: "Deepwater Hypnotist" tapped, 2 "Island"
+  battlefield B: "Hill Giant"
+  start turn 3 A
+  turn 3 upkeep A: trigger "Deepwater Hypnotist" targeting "Hill Giant"
+  run_to turn 3 draw
+  assert pt "Hill Giant" 0 3
+}
+
+scenario "R56 502.4 Kragma Butcher: untapped in the untap step, the bonus comes in the upkeep and lasts the turn" {
+  battlefield A: "Kragma Butcher" tapped
+  start turn 3 A
+  turn 3 upkeep A: check pt "Kragma Butcher" 2 3
+  run_to turn 3 end
+  assert pt "Kragma Butcher" 4 3
+  run_to turn 4 upkeep
+  assert pt "Kragma Butcher" 2 3
+}
+
+scenario "R56 502.4 Shimmering Efreet phasing in triggers in the upkeep; its target phases out then" {
+  battlefield A: "Shimmering Efreet", "Tolarian Drake", "Hill Giant"
+  start turn 1 A
+  turn 3 upkeep A: trigger "Shimmering Efreet" targeting "Hill Giant"
+  turn 3 upkeep A: check battlefield A contains "Hill Giant"
+  run_to turn 3 draw
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A contains "Shimmering Efreet"
+  run_to turn 5 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+# 503.1a: a permanent that phases in in the untap step is there as the upkeep begins.
+scenario "R56 503.1a phased in in the untap step, Serendib Efreet triggers in that upkeep" {
+  battlefield A: "Serendib Efreet", "Vanishing" on "Serendib Efreet", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vanishing"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Serendib Efreet"
+  assert life A 19
+}
+
+scenario "R56 503.1a phased out in the untap step, Serendib Efreet doesn't trigger; two turns later it does" {
+  battlefield A: "Serendib Efreet", "Cloak of Invisibility" on "Serendib Efreet"
+  start turn 1 A precombat_main
+  run_to turn 3 precombat_main
+  assert life A 20
+  run_to turn 5 precombat_main
+  assert life A 19
+}
+
+scenario "R56 503.1a Warping Wurm: phased in, its counter and its upkeep payment on the same stack" {
+  battlefield A: "Warping Wurm"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A lacks "Warping Wurm"
+  turn 3 upkeep A: check stack count 2
+  run_to turn 3 draw
+  assert battlefield A lacks "Warping Wurm"
+}
+
+# 603.2: what comes after the upkeep has begun has missed it, but not an additional one.
+scenario "R56 503.1a a permanent that enters during the upkeep doesn't trigger in it" {
+  battlefield A: "Vedalken Orrery", "Forest"
+  hand A: "Fountain of Renewal"
+  start turn 3 A
+  turn 3 upkeep A: cast "Fountain of Renewal"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Fountain of Renewal"
+  assert life A 20
+}
+
+scenario "R56 503.1a it triggers in the additional upkeep step of that turn" {
+  battlefield A: "Vedalken Orrery", "Forest", 3 "Island"
+  hand A: "Paradox Haze", "Fountain of Renewal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 upkeep A: cast "Fountain of Renewal"
+  run_to turn 3 precombat_main
+  assert life A 21
+}
+
+# 503.1: both players get priority; sorcery timing isn't available.
+scenario "R56 503.1 no land, creature spell or sorcery-speed ability in the upkeep" {
+  battlefield A: 3 "Forest", "Leonin Scimitar", "Grizzly Bears"
+  hand A: "Forest", "Grizzly Bears"
+  start turn 3 A
+  turn 3 upkeep A: check cannot_play "Forest"
+  turn 3 upkeep A: check cannot_cast "Grizzly Bears"
+  turn 3 upkeep A: check cannot_activate "Leonin Scimitar"
+  turn 3 A: check can_play "Forest"
+  turn 3 A: check can_cast "Grizzly Bears"
+  turn 3 A: check can_activate "Leonin Scimitar"
+  run_to turn 3 postcombat_main
+}
+
+scenario "R56 503.1 the active player acts first in the upkeep, then the other, last in first out" {
+  battlefield A: "Mountain"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  hand B: "Shock"
+  start turn 3 A
+  turn 3 upkeep A: cast "Shock" targeting player B
+  turn 3 upkeep B: cast "Shock" targeting player A in response to "Shock"
+  turn 3 upkeep B: check stack count 2
+  run_to turn 3 draw
+  assert life A 18
+  assert life B 18
+}
+
+# "Activate only during your upkeep [and only once each turn]"
+scenario "R56 503.1 Gate to Phyrexia: once each turn, though there are two upkeep steps" {
+  battlefield A: 3 "Island", "Gate to Phyrexia", 2 "Grizzly Bears"
+  battlefield B: "Sol Ring", "Mind Stone", "Fountain of Renewal"
+  hand A: "Paradox Haze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 upkeep A: activate "Gate to Phyrexia" sacrificing "Grizzly Bears" targeting "Sol Ring"
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: check cannot_activate "Gate to Phyrexia"
+  run_to turn 3 precombat_main
+  assert graveyard B contains "Sol Ring"
+  assert graveyard A count 1
+}
+
+# 603.7b: "your next upkeep" may be an additional one this turn.
+scenario "R56 503.1a Slaughter Pact: Obeka's additional upkeep this turn is your next upkeep" {
+  battlefield A: "Obeka, Splitter of Seconds", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Slaughter Pact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Slaughter Pact" targeting "Hill Giant"
+  turn 1 A: attack "Obeka, Splitter of Seconds"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Swamp" 3
+  assert not game_over
+  run_to turn 3 precombat_main
+  assert untapped_count "Swamp" 3
+  assert not game_over
+}
+
+scenario "R56 503.1a Slaughter Pact unpaid in Obeka's additional upkeep loses the game" {
+  battlefield A: "Obeka, Splitter of Seconds"
+  battlefield B: "Hill Giant"
+  hand A: "Slaughter Pact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Slaughter Pact" targeting "Hill Giant"
+  turn 1 A: attack "Obeka, Splitter of Seconds"
+  run_to end
+  assert winner B
+  assert turn 1
+}
+
+# 702.30a in an additional upkeep the turn it came
+scenario "R56 503.1a echo is due in Obeka's additional upkeep the same turn, once" {
+  battlefield A: "Obeka, Splitter of Seconds", 4 "Mountain"
+  hand A: "Goblin War Buggy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin War Buggy"
+  turn 1 A: wait
+  turn 1 A: attack "Obeka, Splitter of Seconds"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin War Buggy"
+  assert tapped_count "Mountain" 4
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Goblin War Buggy"
+  assert untapped_count "Mountain" 4
+}
+
+# 500.11 with Eon Hub
+scenario "R56 502.4 Eon Hub: a phase-in trigger goes on the stack in the draw step" {
+  battlefield A: "Eon Hub", "Shimmering Efreet", "Hill Giant"
+  start turn 1 A
+  turn 3 draw A: check stack top "Shimmering Efreet"
+  turn 3 draw A: check hand A count 1
+  turn 3 draw A: trigger "Shimmering Efreet" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "R56 503.1 Gibbering Descent: hellbent is judged as the upkeep would begin; an untap-step trigger waits for the draw step" {
+  battlefield A: "Gibbering Descent", "Oreskos Sun Guide" tapped
+  start turn 3 A
+  turn 3 draw A: check stack top "Oreskos Sun Guide"
+  run_to turn 3 precombat_main
+  assert life A 22
+}
+
+# Seedborn-style untapping by Awakening in the upkeep, after Winter Orb's untap step
+scenario "R56 503.1a Awakening untaps in the upkeep what Smoke and Winter Orb kept tapped" {
+  battlefield A: "Hill Giant" tapped, "Grizzly Bears" tapped, "Forest" tapped, "Mountain" tapped
+  battlefield B: "Awakening", "Smoke", "Winter Orb"
+  start turn 3 A
+  turn 3 upkeep A: check tapped_count "Forest" 0
+  turn 3 upkeep A: check tapped "Mountain"
+  turn 3 upkeep A: check tapped "Grizzly Bears"
+  run_to turn 3 draw
+  assert untapped "Mountain"
+  assert untapped "Grizzly Bears"
+}
+
+# 502.3 choices
+scenario "R56 502.3 Stoic Angel: a creature its controller keeps tapped leaves the untapping to another" {
+  battlefield A: "Sand Squid" tapped, "Hill Giant" tapped
+  battlefield B: "Stoic Angel"
+  start turn 3 A
+  turn 3 untap A: accept "Sand Squid"
+  run_to turn 3 upkeep
+  assert tapped "Sand Squid"
+  assert untapped "Hill Giant"
+}
+
+scenario "R56 502.3 Rubinia has no choice in another player's untap step: Seedborn Muse untaps her" {
+  battlefield A: "Rubinia Soulsinger", "Seedborn Muse"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rubinia Soulsinger" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert untapped "Rubinia Soulsinger"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R56 502.3 The Millennium Calendar: a permanent that only loses a stun counter isn't untapped" {
+  battlefield A: "The Millennium Calendar", "Forest" tapped, "Mountain" tapped, "Hill Giant" tapped with 1 stun
+  start turn 3 A
+  run_to turn 3 upkeep
+  assert stack count 1
+  run_to turn 3 draw
+  assert counters "The Millennium Calendar" time 2
+}
+
+scenario "R56 502.3 Intruder Alarm with two Murkfiend Lieges: untapped once in the opponent's untap step" {
+  battlefield A: 2 "Murkfiend Liege", "Wake Thrasher", "Grizzly Bears" tapped
+  battlefield B: "Intruder Alarm"
+  start turn 2 B
+  run_to turn 2 draw
+  assert untapped "Grizzly Bears"
+  assert pt "Wake Thrasher" 4 4
+}
+
+scenario "R56 503.1 Halfdane with one upkeep a turn: the effect lasts through the turn" {
+  battlefield A: "Halfdane", 2 "Swamp"
+  battlefield B: "Craw Wurm"
+  hand A: "Terror"
+  start turn 3 A
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: cast "Terror" targeting "Craw Wurm"
+  run_to turn 5 upkeep
+  assert pt "Halfdane" 6 4
+  run_to turn 5 draw
+  assert pt "Halfdane" 3 3
+}
+
+scenario "R56 503.1a Hollow Trees kept tapped gains a storage counter in each of two upkeep steps" {
+  battlefield A: "Hollow Trees" tapped, 3 "Island"
+  hand A: "Paradox Haze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 untap A: accept "Hollow Trees"
+  run_to turn 3 precombat_main
+  assert tapped "Hollow Trees"
+  assert counters "Hollow Trees" storage 2
+}
+
+scenario "R56 503.1a Hollow Trees untapped in the untap step isn't tapped as the upkeep begins" {
+  battlefield A: "Hollow Trees" tapped
+  start turn 3 A
+  turn 3 untap A: decline "Hollow Trees"
+  run_to turn 3 upkeep
+  assert stack count 0
+  assert untapped "Hollow Trees"
+  run_to turn 3 precombat_main
+  assert counters "Hollow Trees" storage 0
+}
+
+scenario "R56 503.1a Paladin of Atonement: 'last turn' is the same turn for both upkeep steps" {
+  battlefield A: 3 "Island", "Paladin of Atonement"
+  battlefield B: "Mountain"
+  hand A: "Paradox Haze"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 3 precombat_main
+  assert counters "Paladin of Atonement" +1/+1 2
+}
+
+# 702.30a: since the beginning of your last upkeep, the first one of this turn
+scenario "R56 503.1a echo: a creature cast in the first upkeep step owes it in the second" {
+  battlefield A: "Vedalken Orrery", 3 "Island", 4 "Mountain"
+  hand A: "Paradox Haze", "Goblin War Buggy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 upkeep A: cast "Goblin War Buggy"
+  turn 3 upkeep A: decline "Goblin War Buggy"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Goblin War Buggy"
+}
+
+# 500.5: mana is lost as each step ends.
+scenario "R56 503.1 Braid of Fire: its mana can be spent in the upkeep" {
+  battlefield A: "Braid of Fire"
+  hand A: "Shock"
+  start turn 3 A
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: cast "Shock" targeting player B
+  run_to turn 3 draw
+  assert life B 18
+}
+
+scenario "R56 503.1 Braid of Fire: its mana is gone in the draw step" {
+  battlefield A: "Braid of Fire"
+  hand A: "Shock"
+  start turn 3 A
+  turn 3 draw A: check cannot_cast "Shock"
+  run_to turn 3 precombat_main
+  assert counters "Braid of Fire" age 1
+}
+
+scenario "R56 502.3 Mindslaver: the controlling player chooses which creature untaps under Stoic Angel" {
+  battlefield A: "Mindslaver", 4 "Island", "Stoic Angel"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 untap A: choose "Hill Giant"
+  run_to turn 2 upkeep
+  assert untapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+}
+
+# Storage Matrix's ruling
+scenario "R56 502.3 Storage Matrix and Imi Statue: artifact chosen, one artifact untaps" {
+  battlefield A: "Sol Ring" tapped, "Mind Stone" tapped, "Forest" tapped, "Hill Giant" tapped
+  battlefield B: "Storage Matrix", "Imi Statue"
+  start turn 3 A
+  turn 3 untap A: choose "artifact"
+  turn 3 untap A: choose "Mind Stone"
+  run_to turn 3 upkeep
+  assert untapped "Mind Stone"
+  assert tapped "Sol Ring"
+  assert tapped "Forest"
+  assert tapped "Hill Giant"
+}
+
+scenario "R56 502.3 Smoke and Damping Field: one artifact creature chosen is both; the others stay tapped" {
+  battlefield A: "Ornithopter" tapped, "Sol Ring" tapped, "Hill Giant" tapped, "Forest" tapped
+  battlefield B: "Smoke", "Damping Field"
+  start turn 3 A
+  turn 3 untap A: choose "Ornithopter"
+  run_to turn 3 upkeep
+  assert untapped "Ornithopter"
+  assert tapped "Sol Ring"
+  assert tapped "Hill Giant"
+  assert untapped "Forest"
+}
+
+scenario "R56 502.3 Everglove Courier untaps, but the Elf it pumps was still held by Meekstone" {
+  battlefield A: "Everglove Courier", "Elvish Warrior", 3 "Forest"
+  battlefield B: "Meekstone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Everglove Courier" targeting "Elvish Warrior"
+  turn 1 A: attack "Elvish Warrior"
+  run_to turn 3 upkeep
+  assert life B 16
+  assert untapped "Everglove Courier"
+  assert tapped "Elvish Warrior"
+  assert power "Elvish Warrior" 2
+  run_to turn 5 upkeep
+  assert untapped "Elvish Warrior"
+}
+
+scenario "R56 502.1 a permanent phased out phases in in its controller's extra turn" {
+  battlefield A: "Hill Giant", 7 "Island"
+  hand A: "Reality Ripple", "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Hill Giant"
+  turn 1 A: cast "Time Warp" targeting player A
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R56 502.2 neither day nor night: turns without a spell, or with two, change nothing" {
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 upkeep
+  assert daynight neither
+  run_to turn 4 precombat_main
+  assert life B 16
+  assert daynight neither
+}
+
+scenario "R56 502.4,503.1a both players' untap-step triggers: the active player's first onto the stack" {
+  battlefield A: "Oreskos Sun Guide" tapped
+  battlefield B: "Drumbellower", "Servant of Tymaret" tapped
+  start turn 3 A
+  run_to turn 3 upkeep
+  assert stack count 2
+  assert stack top "Servant of Tymaret"
+  run_to turn 3 draw
+  assert life A 21
+  assert life B 21
+}
+
+scenario "R56 502.4,503.1a toughness 0 once Endoskeleton untaps: Serendib Efreet triggers as the upkeep begins, then dies" {
+  battlefield A: "Endoskeleton", "Serendib Efreet" with 1 -1/-1, 8 "Swamp"
+  hand A: "Skinrender"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Endoskeleton" targeting "Serendib Efreet"
+  turn 1 A: wait
+  turn 1 A: cast "Skinrender"
+  turn 1 A: trigger "Skinrender" targeting "Serendib Efreet"
+  turn 2 A: check toughness "Serendib Efreet" 3
+  run_to turn 3 upkeep
+  assert graveyard A contains "Serendib Efreet"
+  assert stack count 1
+  run_to turn 3 draw
+  assert life A 19
+}
+
+scenario "R56 503.1a Paradox Haze cast after the first upkeep: Obeka's additional upkeep isn't the first" {
+  battlefield A: "Obeka, Splitter of Seconds", 3 "Island", "Fountain of Renewal"
+  hand A: "Paradox Haze"
+  start turn 3 A
+  turn 3 A: cast "Paradox Haze" targeting player A
+  turn 3 A: attack "Obeka, Splitter of Seconds"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Paradox Haze"
+  assert life A 23
+}
+
+scenario "R56 503.1a Paradox Haze cast during the first upkeep has missed its beginning" {
+  battlefield A: "Vedalken Orrery", 3 "Island", "Fountain of Renewal"
+  hand A: "Paradox Haze"
+  start turn 3 A
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: cast "Paradox Haze" targeting player A
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Paradox Haze"
+  assert life A 21
+}
+
+scenario "R56 503.1 Hokori with Paradox Haze: one land in each upkeep step" {
+  battlefield A: 3 "Island", 2 "Forest"
+  battlefield B: "Hokori, Dust Drinker"
+  hand A: "Paradox Haze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  run_to turn 3 upkeep
+  assert tapped_count "Island" 3
+  run_to turn 3 precombat_main
+  assert tapped_count "Island" 1
+}
+
+scenario "R56 503.1 Festival can be cast in the opponent's additional upkeep step" {
+  battlefield A: 3 "Island", "Plains"
+  hand A: "Festival", "Paradox Haze"
+  battlefield B: "Vedalken Orrery", "Forest", "Grizzly Bears"
+  hand B: "Fountain of Renewal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player B
+  turn 2 upkeep B: cast "Fountain of Renewal"
+  turn 2 upkeep A: cast "Festival" in response to trigger "Fountain of Renewal"
+  turn 2 A: check graveyard A contains "Festival"
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "R56 502.2 Into the Night: night at once, then day after a turn with two spells" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Into the Night"
+  hand B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Night"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert daynight night
+  assert life A 16
+  run_to turn 3 upkeep
+  assert daynight day
+}
+
+scenario "R56 502.3 Storage Matrix: a creature may still be kept tapped by its own choice" {
+  battlefield A: "Rubinia Soulsinger", "Forest" tapped, "Grizzly Bears" tapped
+  battlefield B: "Storage Matrix", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rubinia Soulsinger" targeting "Hill Giant"
+  turn 3 untap A: choose "creature"
+  turn 3 untap A: accept "Rubinia Soulsinger"
+  run_to turn 3 upkeep
+  assert tapped "Rubinia Soulsinger"
+  assert battlefield A contains "Hill Giant"
+  assert untapped "Grizzly Bears"
+  assert tapped "Forest"
+}
+
+scenario "R56 502.3 Storage Matrix: the choice binds only the active player, Seedborn Muse untaps everything" {
+  battlefield A: "Seedborn Muse", "Forest" tapped, "Hill Giant" tapped, "Storage Matrix"
+  battlefield B: "Mountain" tapped, "Grizzly Bears" tapped
+  start turn 2 B
+  turn 2 untap B: choose "land"
+  run_to turn 2 upkeep
+  assert untapped "Mountain"
+  assert tapped "Grizzly Bears"
+  assert untapped "Forest"
+  assert untapped "Hill Giant"
+}
+
+scenario "R56 502.1 Seedborn Muse phased out untaps nothing in the opponent's untap step" {
+  battlefield A: "Seedborn Muse", "Vanishing" on "Seedborn Muse", 2 "Island", "Forest" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vanishing"
+  run_to turn 2 upkeep
+  assert tapped "Forest"
+  assert tapped_count "Island" 2
+}
+
+scenario "R56 502.1 Stoic Angel phased out under the opponent's control limits nothing in your untap step" {
+  battlefield A: "Hill Giant" tapped, "Grizzly Bears" tapped
+  battlefield B: "Stoic Angel", "Vanishing" on "Stoic Angel", 2 "Island"
+  start turn 1 A precombat_main
+  turn 2 B: activate "Vanishing"
+  run_to turn 3 upkeep
+  assert battlefield B lacks "Stoic Angel"
+  assert untapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+}

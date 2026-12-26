@@ -677,3 +677,28 @@ scenario "Inspire Awe: noncombat damage is not prevented" {
   run_to turn 1 postcombat_main
   assert life B 18
 }
+
+# Ruling (Pariah): "You can't divide damage dealt by one source or combat damage
+# dealt by multiple creatures simultaneously": one choice for all of it (CR
+# 510.2, 616.1).
+scenario "Pariah: two redirections, two attackers, one creature takes it all" {
+  battlefield B: "Wall of Stone", "Enormous Baloth", "Pariah" on "Wall of Stone", "Pariah's Shield" on "Enormous Baloth"
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 declare_blockers B: apply "Pariah's Shield"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Enormous Baloth" 5
+  assert damage "Wall of Stone" 0
+}
+
+scenario "Empyrial Archangel and Protector of the Crown: one takes all the combat damage" {
+  battlefield B: "Protector of the Crown", "Empyrial Archangel"
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 declare_blockers B: apply "Empyrial Archangel"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Empyrial Archangel" 5
+  assert damage "Protector of the Crown" 0
+}

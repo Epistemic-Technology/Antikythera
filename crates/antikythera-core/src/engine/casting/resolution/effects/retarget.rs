@@ -48,7 +48,7 @@ impl GameState {
         let source = ability.map_or(obj, |a| a.source);
         // CR 702.47a: a spliced card's targets follow the spell's own.
         let specs = self.splices.iter().find(|sp| sp.spell == obj).map_or_else(
-            || crate::state::targets_in(&self.pool, o).to_vec(),
+            || crate::state::new_target_specs(&self.pool, o),
             |sp| sp.targets.clone(),
         );
         // An activated ability's X ("target creature with power X or less").

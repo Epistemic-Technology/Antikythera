@@ -2,9 +2,7 @@
 //! (CR 701.6), changing targets (CR 115.7), and what a spell is given.
 
 use super::on_battlefield;
-use crate::card::{
-    AbilityDef, CounterKind, CounteredTo, Keyword, KeywordSet, Num, Recipient, TargetSpec,
-};
+use crate::card::{AbilityDef, CounterKind, CounteredTo, Keyword, KeywordSet, Num, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::event::Event;
@@ -293,8 +291,7 @@ impl GameState {
         };
         let (p, def) = (o.controller, self.pool.get(o.def));
         self.cost_changers().into_iter().any(|src| {
-            let s = &self.objects[src];
-            self.pool.get(s.def).ability_ids.iter().any(|a| {
+            self.own_abilities(src).iter().any(|a| {
                 matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
                     if cc.grant.as_ref().is_some_and(|g| g.uncounterable)
                         && self.cost_change_applies(cc, p, def, id, src))
@@ -544,7 +541,7 @@ impl GameState {
             (ObjKind::Ability, Some(sa)) => sa.source,
             _ => obj,
         };
-        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let specs = crate::state::new_target_specs(&self.pool, o);
         let Some(i) = o.targets.iter().position(|t| !t.is_none()) else {
             return;
         };

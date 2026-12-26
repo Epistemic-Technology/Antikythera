@@ -1,0 +1,1574 @@
+# R87: Comprehensive Rules 730 (merging with permanents), 731 (day and night), 732 (shortcuts and loops).
+
+scenario "R87 730.2a over: only the top card's name, colors, mana cost, types, power and toughness" {
+  # Hill Giant is red, a Giant; Dreamtail Heron is blue, an Elemental Bird, mana value 5.
+  battlefield A: 4 "Island", "Hill Giant"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert battlefield A lacks "Hill Giant"
+  assert is "Dreamtail Heron" blue
+  assert is not "Dreamtail Heron" red
+  assert is "Dreamtail Heron" bird
+  assert is not "Dreamtail Heron" giant
+  assert pt "Dreamtail Heron" 3 4
+}
+
+scenario "R87 730.2a under: nothing of the lower card but its abilities" {
+  battlefield A: 4 "Island", "Hill Giant"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A lacks "Dreamtail Heron"
+  assert is "Hill Giant" red
+  assert is not "Hill Giant" blue
+  assert is "Hill Giant" giant
+  assert is not "Hill Giant" elemental
+  assert pt "Hill Giant" 3 3
+  assert has "Hill Giant" flying
+}
+
+scenario "R87 730.2a a merged permanent that is a copy until end of turn is the merged one again next turn" {
+  # Cytoshape's copy effect has a later timestamp than the merging (613.2a); when it ends the merging still applies.
+  battlefield A: 8 "Tropical Island", "Hill Giant", "Memnite"
+  hand A: "Dreamtail Heron", "Cytoshape"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: choose "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Memnite"
+  assert has not newest A "Memnite" flying
+  assert has not oldest A "Memnite" flying
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Memnite"
+  assert has "Hill Giant" flying
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R87 730.2b a merging spell doesn't enter: Soul Warden and Panharmonicon see nothing" {
+  # Panharmonicon doubles triggers caused by a creature entering; "mutates" isn't one, so one card is drawn.
+  battlefield A: 4 "Island", "Hill Giant", "Soul Warden", "Panharmonicon"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert hand A count 1
+}
+
+scenario "R87 730.2c mutated onto a creature that came this turn, the permanent is still summoning sick" {
+  battlefield A: 4 "Island", 4 "Mountain"
+  hand A: "Dreamtail Heron", "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  illegal turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Dreamtail Heron"
+}
+
+scenario "R87 730.2c a regeneration shield stays on the permanent" {
+  battlefield A: 4 "Island", "Forest", "River Boa"
+  battlefield B: 3 "Swamp"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: activate "River Boa"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "River Boa"
+  turn 1 postcombat_main B: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 1 end
+  assert battlefield A contains "Dreamtail Heron"
+  assert tapped "Dreamtail Heron"
+  assert graveyard A count 0
+  assert graveyard B contains "Murder"
+}
+
+scenario "R87 730.2c an ability used once this turn stays used when the creature is mutated over" {
+  # Snarling Wolf: "Activate only once each turn." The merged permanent is the same object (602.5b).
+  battlefield A: 6 "Tropical Island", 4 "Forest", "Snarling Wolf"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Dreamtail Heron"
+  turn 3 A: check can_activate "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 5 6
+  run_to turn 3 begin_combat
+}
+
+scenario "R87 730.2c the card a creature exiled stays exiled as it is mutated over, and returns when the merged permanent dies" {
+  # Faceless Butcher's two abilities are linked; the merged permanent is the same object and has both.
+  battlefield A: 8 "Underground Sea"
+  battlefield B: "Grizzly Bears", 3 "Swamp"
+  hand A: "Faceless Butcher", "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Faceless Butcher"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Faceless Butcher"
+  turn 2 B: check exile B contains "Grizzly Bears"
+  turn 2 B: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Faceless Butcher"
+  assert graveyard A contains "Dreamtail Heron"
+}
+
+scenario "R87 730.2c a kicked Kavu Titan mutated over keeps its counters and trample" {
+  battlefield A: 9 "Tropical Island"
+  hand A: "Kavu Titan", "Dreamtail Heron"
+  turn 1 A: cast "Kavu Titan" kicked
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kavu Titan"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 6 7
+  assert has "Dreamtail Heron" trample
+  assert has "Dreamtail Heron" flying
+}
+
+scenario "R87 730.2c a spell aimed at the creature still finds it, and its target is judged by the new top card" {
+  # Doom Blade: target nonblack creature. Mutated over by a black card in response, it is an illegal target.
+  battlefield A: 6 "Swamp", "Hill Giant"
+  battlefield B: 2 "Swamp"
+  hand A: "Dirge Bat"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Hill Giant"
+  turn 2 precombat_main A: cast "Dirge Bat" mutated targeting "Hill Giant" in response to "Doom Blade"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Dirge Bat"
+  assert graveyard B contains "Doom Blade"
+}
+
+scenario "R87 730.2c put under a creature, a black card doesn't save it from Doom Blade" {
+  battlefield A: 6 "Swamp", "Hill Giant"
+  battlefield B: 2 "Swamp"
+  hand A: "Dirge Bat"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Hill Giant"
+  turn 2 precombat_main A: cast "Dirge Bat" mutated targeting "Hill Giant" in response to "Doom Blade"
+  turn 2 precombat_main A: decline "Dirge Bat"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Hill Giant"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Dirge Bat"
+}
+
+scenario "R87 730.2c a stolen creature mutated by its owner goes back at the end of the turn, whole" {
+  # "Until end of turn" control goes on applying to the merged permanent, and ends for it.
+  battlefield A: 6 "Swamp", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand A: "Dirge Bat"
+  hand B: "Threaten"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Threaten" targeting "Hill Giant"
+  turn 2 begin_combat A: cast "Dirge Bat" mutated targeting "Hill Giant"
+  turn 2 B: attack "Dirge Bat"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Dirge Bat"
+  assert life A 17
+  run_to turn 3 upkeep
+  assert battlefield A contains "Dirge Bat"
+}
+
+scenario "R87 730.2c Kiki-Jiki's token mutated over is still sacrificed at the end step" {
+  battlefield A: 4 "Island", "Kiki-Jiki, Mirror Breaker", "Hill Giant"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting newest A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Dreamtail Heron"
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+scenario "R87 730.2d Kiki-Jiki's token on top of a card keeps its haste" {
+  battlefield A: 4 "Island", "Kiki-Jiki, Mirror Breaker", "Hill Giant"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting newest A "Hill Giant"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert has newest A "Hill Giant" haste
+  assert has newest A "Hill Giant" flying
+}
+
+scenario "R87 730.2c a crewed Vehicle mutated under is a Vehicle again next turn, and must be crewed" {
+  battlefield A: 4 "Plains", "Sky Skiff", "Memnite"
+  hand A: "Cubwarden"
+  turn 1 A: activate "Sky Skiff"
+  turn 1 A: wait
+  turn 1 A: cast "Cubwarden" mutated targeting "Sky Skiff"
+  turn 1 A: decline "Cubwarden"
+  run_to turn 1 postcombat_main
+  assert is "Sky Skiff" creature
+  assert has "Sky Skiff" lifelink
+  assert battlefield A contains 2 "Cat"
+  run_to turn 2 upkeep
+  assert is not "Sky Skiff" creature
+  assert has "Sky Skiff" lifelink
+}
+
+scenario "R87 730.2c a crewed Vehicle mutated over stays a creature, with the crew ability underneath" {
+  battlefield A: 4 "Plains", "Sky Skiff", "Memnite"
+  hand A: "Cubwarden"
+  turn 1 A: activate "Sky Skiff"
+  turn 1 A: wait
+  turn 1 A: cast "Cubwarden" mutated targeting "Sky Skiff"
+  run_to turn 2 upkeep
+  assert is "Cubwarden" creature
+  assert is not "Cubwarden" artifact
+  assert has "Cubwarden" flying
+  assert pt "Cubwarden" 3 5
+}
+
+scenario "R87 730.2d a card over a token: no token, so Intangible Virtue does nothing" {
+  battlefield A: 4 "Island", "Soldier", "Intangible Virtue"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 3 4
+  assert has not "Dreamtail Heron" vigilance
+}
+
+scenario "R87 730.2d a token copy of a mutating spell put over a card: the permanent is a token" {
+  # 730.2d: "a token only if the topmost component is a token". It enters nothing: Woodland Champion gets no counter for a token entering.
+  battlefield A: 6 "Tropical Island", "Hill Giant", "Intangible Virtue", "Woodland Champion"
+  hand A: "Dreamtail Heron", "Double Major"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 A: cast "Double Major" targeting "Dreamtail Heron" in response to "Dreamtail Heron"
+  turn 1 A: wait
+  answer A: yes
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert pt "Dreamtail Heron" 4 5
+  assert has "Dreamtail Heron" vigilance
+  assert counters "Woodland Champion" +1/+1 0
+}
+
+scenario "R87 730.2d the copy under and the card over: no token" {
+  battlefield A: 6 "Tropical Island", "Hill Giant", "Intangible Virtue"
+  hand A: "Dreamtail Heron", "Double Major"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 A: cast "Double Major" targeting "Dreamtail Heron" in response to "Dreamtail Heron"
+  answer A: no
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert pt "Dreamtail Heron" 3 4
+}
+
+scenario "R87 730.2e over a manifested card: face up, and nothing was turned face up" {
+  # Secret Plans draws for "turned face up"; the only card drawn is the Heron's. It gives +0/+1 to face-down creatures only.
+  battlefield A: 6 "Tundra", "Secret Plans", "Aven Farseer"
+  hand A: "Soul Summons", "Dreamtail Heron"
+  library A: "Hill Giant", "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert battlefield A lacks "face-down creature"
+  assert pt "Dreamtail Heron" 3 4
+  assert hand A count 1
+  assert counters "Aven Farseer" +1/+1 0
+}
+
+scenario "R87 730.2e over a manifested card: it can't be turned face up, it is face up" {
+  battlefield A: 6 "Tundra", 4 "Mountain"
+  hand A: "Soul Summons", "Dreamtail Heron"
+  library A: "Hill Giant", "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "face-down creature"
+  illegal turn 1 begin_combat A: unmorph "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+}
+
+scenario "R87 730.2e under a manifested card: the permanent stays face down, a 2/2 that flies" {
+  battlefield A: 6 "Tundra", "Secret Plans"
+  hand A: "Soul Summons", "Dreamtail Heron"
+  library A: "Hill Giant", "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "face-down creature"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert battlefield A lacks "Dreamtail Heron"
+  assert pt "face-down creature" 2 3
+  assert has "face-down creature" flying
+  assert hand A count 1
+}
+
+scenario "R87 730.2e Ixidron counts a creature mutated over as face up" {
+  battlefield A: 9 "Island", "Hill Giant", "Serra Angel"
+  hand A: "Ixidron", "Dreamtail Heron"
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check pt "Ixidron" 2 2
+  turn 1 A: cast "Dreamtail Heron" mutated targeting any "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert pt "Ixidron" 1 1
+}
+
+scenario "R87 730.2f Ixidron turns every component face down: a 2/2 without any ability" {
+  battlefield A: 9 "Island", "Serra Angel"
+  hand A: "Ixidron", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "face-down creature"
+  assert pt "face-down creature" 2 2
+  assert no_abilities "face-down creature"
+  assert pt "Ixidron" 1 1
+}
+
+scenario "R87 730.2f Break Open turns all the components of a merged permanent face up, one permanent" {
+  battlefield A: 9 "Island", "Serra Angel", "Aven Farseer"
+  battlefield B: 2 "Mountain", "Secret Plans"
+  hand A: "Ixidron", "Dreamtail Heron"
+  hand B: "Break Open"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 begin_combat B: cast "Break Open" targeting oldest A "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert pt "Dreamtail Heron" 3 4
+  assert has "Dreamtail Heron" flying
+  assert has "Dreamtail Heron" vigilance
+  assert battlefield A lacks "Serra Angel"
+}
+
+scenario "R87 730.2f a merged permanent dies face down: both cards go to the graveyard" {
+  battlefield A: 9 "Island", "Serra Angel"
+  battlefield B: 3 "Swamp"
+  hand A: "Ixidron", "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 begin_combat B: cast "Murder" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dreamtail Heron"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "R87 730.2g a manifested Shock with a creature card under it can't be turned face up" {
+  battlefield A: 9 "Tundra", "Ixidor, Reality Sculptor", "Aven Farseer"
+  hand A: "Soul Summons", "Dreamtail Heron"
+  library A: "Shock", "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "face-down creature"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert battlefield A lacks "Shock"
+  assert pt "face-down creature" 3 3
+  assert has "face-down creature" flying
+  assert known B "Shock"
+  assert counters "Aven Farseer" +1/+1 0
+}
+
+scenario "R87 730.2h a card put over an already flipped creature: the abilities under it are the flipped half's" {
+  battlefield A: 4 "Island", 7 "Swamp", "Nezumi Graverobber"
+  graveyard B: "Memnite"
+  graveyard A: "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Nezumi Graverobber" targeting B "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Nighteyes the Desecrator"
+  turn 1 A: wait
+  turn 1 A: activate "Dreamtail Heron" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 3 4
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "R87 730.2j a merged permanent with a double-faced card on top can't be turned face down" {
+  battlefield A: 9 "Island", "Kessig Prowler", "Hill Giant"
+  hand A: "Ixidron", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kessig Prowler"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kessig Prowler"
+  assert pt "Kessig Prowler" 2 1
+  assert has "Kessig Prowler" flying
+  assert battlefield A contains 1 "face-down creature"
+}
+
+scenario "R87 730.2j a merged permanent with a double-faced card underneath can't be turned face down" {
+  battlefield A: 9 "Island", "Kessig Prowler", "Hill Giant"
+  hand A: "Ixidron", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert pt "Dreamtail Heron" 3 4
+  assert has "Dreamtail Heron" flying
+  assert battlefield A contains 1 "face-down creature"
+  assert pt "Ixidron" 1 1
+}
+
+scenario "R87 730.2a can't block under the top card" {
+  battlefield A: 4 "Island", "Jungle Lion"
+  battlefield B: "Memnite"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Jungle Lion"
+  illegal turn 2 A: block "Memnite" with "Dreamtail Heron"
+  turn 2 B: attack "Memnite"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "R87 730.2a attacks each combat if able under the top card" {
+  battlefield A: 4 "Island", "Bloodrock Cyclops"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Bloodrock Cyclops"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Dreamtail Heron"
+}
+
+scenario "R87 730.2a can block an additional creature under the top card" {
+  battlefield A: 4 "Island", "Night Market Guard"
+  battlefield B: "Memnite", "Hill Giant"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Night Market Guard"
+  turn 2 B: attack "Memnite", "Hill Giant"
+  turn 2 A: block "Memnite" with "Dreamtail Heron"
+  turn 2 A: block "Hill Giant" with "Dreamtail Heron"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "R87 730.2a exalted under the top card" {
+  battlefield A: 4 "Island", "Sigiled Behemoth"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Sigiled Behemoth"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R87 730.2a annihilator under the top card" {
+  # Annihilator 3.
+  battlefield A: 4 "Island", "Pathrazer of Ulamog"
+  battlefield B: 4 "Forest"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Pathrazer of Ulamog"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield B count 1
+}
+
+scenario "R87 730.2a flanking under the top card: a blocker without it gets -1/-1" {
+  battlefield A: 4 "Island", "Shadow Rider"
+  battlefield B: "Wall of Air"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Shadow Rider"
+  turn 1 A: attack "Dreamtail Heron"
+  turn 1 B: block "Dreamtail Heron" with "Wall of Air"
+  turn 1 end_combat A: check pt "Wall of Air" 0 4
+  run_to turn 1 postcombat_main
+}
+
+scenario "R87 730.2a all colors, a characteristic-defining ability under the top card" {
+  battlefield A: 4 "Island", "Transguild Courier"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Transguild Courier"
+  run_to turn 1 postcombat_main
+  assert is "Dreamtail Heron" red
+  assert is "Dreamtail Heron" white
+  assert is "Dreamtail Heron" blue
+  assert is not "Dreamtail Heron" artifact
+}
+
+scenario "R87 730.2a changeling under the top card: every creature type once the effect that hid it has ended" {
+  # Turned to a Frog it is no Human and may be the target; the Changeling's ability is back next turn.
+  battlefield A: 6 "Island", "Woodland Changeling"
+  hand A: "Dreamtail Heron", "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Woodland Changeling"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert is not "Dreamtail Heron" goblin
+  assert is not "Dreamtail Heron" human
+  run_to turn 2 upkeep
+  assert is "Dreamtail Heron" goblin
+  assert is "Dreamtail Heron" human
+}
+
+scenario "R87 730.2a infect under the top card" {
+  battlefield A: 4 "Island", "Cystbearer"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Cystbearer"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert poison B 3
+}
+
+scenario "R87 730.2a wither under the top card" {
+  battlefield A: 4 "Island", "Harvest Gwyllion"
+  battlefield B: "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Harvest Gwyllion"
+  turn 1 A: attack "Dreamtail Heron"
+  turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert counters "Serra Angel" -1/-1 3
+}
+
+scenario "R87 730.2a shadow under the top card" {
+  battlefield A: 4 "Island", "Dauthi Marauder"
+  battlefield B: "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Dauthi Marauder"
+  turn 1 A: attack "Dreamtail Heron"
+  illegal turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R87 730.2a skulk under the top card" {
+  # Greater power than the merged creature's 3, the top card's.
+  battlefield A: 4 "Island", "Furtive Homunculus"
+  battlefield B: "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Furtive Homunculus"
+  turn 1 A: attack "Dreamtail Heron"
+  illegal turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R87 730.2a fear under the top card" {
+  battlefield A: 4 "Island", "Razortooth Rats"
+  battlefield B: "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Razortooth Rats"
+  turn 1 A: attack "Dreamtail Heron"
+  illegal turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R87 730.2a rampage under the top card" {
+  battlefield A: 4 "Island", "Frost Giant"
+  battlefield B: "Serra Angel", "Ornithopter"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Frost Giant"
+  turn 1 A: attack "Dreamtail Heron"
+  turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  turn 1 B: block "Dreamtail Heron" with "Ornithopter"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Dreamtail Heron" 5 6
+  run_to turn 1 postcombat_main
+}
+
+scenario "R87 730.2a doesn't untap during your untap step under the top card" {
+  battlefield A: 4 "Island", "Lurking Roper"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Lurking Roper"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 3 upkeep
+  assert tapped "Dreamtail Heron"
+}
+
+scenario "R87 730.2a extort under the top card" {
+  battlefield A: 4 "Island", "Swamp", "Kingpin's Pet"
+  hand A: "Dreamtail Heron", "Ornithopter"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kingpin's Pet"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: accept "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert life B 19
+}
+
+scenario "R87 730.2a battle cry under the top card" {
+  battlefield A: 4 "Island", "Goblin Wardriver", "Hill Giant"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Goblin Wardriver"
+  turn 1 A: attack "Dreamtail Heron", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "R87 730.2a prowess under the top card" {
+  battlefield A: 4 "Island", "Mountain", "Bloodfire Expert"
+  hand A: "Dreamtail Heron", "Shock"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Bloodfire Expert"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 4 5
+}
+
+scenario "R87 730.2a afflict under the top card" {
+  battlefield A: 4 "Island", "Khenra Eternal"
+  battlefield B: "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Khenra Eternal"
+  turn 1 A: attack "Dreamtail Heron"
+  turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R87 730.2a enlist under the top card" {
+  battlefield A: 4 "Island", "Barkweave Crusher", "Hill Giant"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Barkweave Crusher"
+  turn 1 A: attack "Dreamtail Heron"
+  answer A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert tapped "Hill Giant"
+}
+
+scenario "R87 730.2a can't be blocked by Walls under the top card" {
+  battlefield A: 4 "Island", "Bog Rats"
+  battlefield B: "Wall of Air"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Bog Rats"
+  turn 1 A: attack "Dreamtail Heron"
+  illegal turn 1 B: block "Dreamtail Heron" with "Wall of Air"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R87 730.2a outlast under the top card" {
+  battlefield A: 4 "Island", 2 "Swamp", "Disowned Ancestor"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Disowned Ancestor"
+  turn 3 A: activate "Dreamtail Heron"
+  run_to turn 3 postcombat_main
+  assert pt "Dreamtail Heron" 4 5
+  assert tapped "Dreamtail Heron"
+}
+
+scenario "R87 730.2a boast under the top card" {
+  battlefield A: 4 "Island", 2 "Mountain", "Hagi Mob"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hagi Mob"
+  turn 1 A: attack "Dreamtail Heron"
+  turn 1 postcombat_main A: activate "Dreamtail Heron" targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "R87 730.2a attacks as though it had no defender under the top card" {
+  battlefield A: 4 "Island", "Pillar of War"
+  hand A: "Dreamtail Heron", "Flight"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Pillar of War"
+  turn 1 A: wait
+  illegal turn 1 A: attack "Dreamtail Heron"
+  turn 3 A: cast "Flight" targeting "Dreamtail Heron"
+  turn 3 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert has "Dreamtail Heron" defender
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "R87 730.2a as though it weren't blocked under the top card" {
+  battlefield A: 4 "Island", "Lone Wolf"
+  battlefield B: "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Lone Wolf"
+  turn 1 A: attack "Dreamtail Heron"
+  turn 1 B: block "Dreamtail Heron" with "Serra Angel"
+  turn 1 A: assign "Dreamtail Heron" to player B 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R87 730.2a can't attack alone under the top card" {
+  battlefield A: 4 "Island", "Pet Sehlat"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Pet Sehlat"
+  illegal turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R87 730.2a banding under the top card" {
+  battlefield A: 4 "Island", "Timber Wolves"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Timber Wolves"
+  run_to turn 1 postcombat_main
+  assert has "Dreamtail Heron" banding
+}
+
+scenario "R87 730.2a cumulative upkeep under the top card" {
+  battlefield A: 4 "Island", 3 "Forest", "Uktabi Efreet"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Uktabi Efreet"
+  turn 3 upkeep A: decline "Dreamtail Heron"
+  run_to turn 3 draw
+  assert graveyard A contains "Dreamtail Heron"
+  assert graveyard A contains "Uktabi Efreet"
+}
+
+scenario "R87 730.2a undying under the top card, with a counter on the merged permanent: nothing returns" {
+  battlefield A: 5 "Tropical Island", "Young Wolf"
+  battlefield B: 3 "Swamp"
+  hand A: "Dreamtail Heron", "Battlegrowth"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Dreamtail Heron"
+  hand B: "Murder"
+  turn 2 B: cast "Murder" targeting "Dreamtail Heron"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Dreamtail Heron"
+  assert graveyard A contains "Young Wolf"
+}
+
+scenario "R87 730.2a unleash: with a +1/+1 counter the merged creature can't block" {
+  battlefield A: 5 "Tropical Island", "Rakdos Cackler"
+  battlefield B: "Memnite"
+  hand A: "Dreamtail Heron", "Battlegrowth"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Rakdos Cackler"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Dreamtail Heron"
+  turn 2 B: attack "Memnite"
+  illegal turn 2 A: block "Memnite" with "Dreamtail Heron"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "R87 730.2a evolve compares with the merged creature's power and toughness" {
+  # A 2/2 is greater than the Raptor's 0/1 but not than the Heron's 3/4.
+  battlefield A: 6 "Tropical Island", "Cloudfin Raptor"
+  hand A: "Dreamtail Heron", "Grizzly Bears"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Cloudfin Raptor"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Dreamtail Heron" +1/+1 0
+}
+
+scenario "R87 730.2a dethrone under the top card" {
+  battlefield A: 4 "Island", "Grenzo's Cutthroat"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grenzo's Cutthroat"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Dreamtail Heron" +1/+1 1
+  assert has "Dreamtail Heron" first_strike
+}
+
+scenario "R87 730.2a melee under the top card" {
+  # 3 power, +1/+1, double strike.
+  battlefield A: 4 "Island", "Ferocious Colonist"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Ferocious Colonist"
+  turn 1 A: attack "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R87 730.2a echo of a card underneath is still due in the next upkeep" {
+  # 702.30a: the permanent came under your control since the beginning of your last upkeep; mutating changes nothing.
+  battlefield A: 5 "Tropical Island"
+  hand A: "Dreamtail Heron", "Pouncing Jaguar"
+  turn 1 A: cast "Pouncing Jaguar"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Pouncing Jaguar"
+  turn 3 upkeep A: decline "Dreamtail Heron"
+  run_to turn 3 draw
+  assert graveyard A contains "Dreamtail Heron"
+  assert graveyard A contains "Pouncing Jaguar"
+}
+
+scenario "R87 730.2a a creature with an ability under it isn't a creature with no abilities" {
+  # Muraganda Petroglyphs: "Creatures with no abilities get +2/+2."
+  battlefield A: 4 "Island", 2 "Hill Giant", "Muraganda Petroglyphs"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting oldest "Hill Giant"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt oldest A "Hill Giant" 3 3
+  assert pt newest A "Hill Giant" 5 5
+}
+
+scenario "R87 730.2a a mana ability under the top card pays for spells" {
+  battlefield A: 4 "Island", "Birds of Paradise"
+  hand A: "Dreamtail Heron", "Giant Growth"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Birds of Paradise"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 6 7
+  assert tapped "Dreamtail Heron"
+}
+
+scenario "R87 730.2a a replacement effect under the top card: Corpsejack Menace doubles the Recluse's own counters" {
+  battlefield A: 4 "Forest", "Corpsejack Menace"
+  hand A: "Glowstone Recluse"
+  turn 1 A: cast "Glowstone Recluse" mutated targeting "Corpsejack Menace"
+  run_to turn 1 postcombat_main
+  assert counters "Glowstone Recluse" +1/+1 4
+}
+
+scenario "R87 730.2a an attack tax under the top card" {
+  battlefield A: 4 "Island", "Windborn Muse"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Windborn Muse"
+  illegal turn 2 B: attack "Hill Giant"
+  hand B: "Shock"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "R87 730.2a a damage replacement under the top card" {
+  # Phytohydra: "If damage would be dealt to this creature, put that many +1/+1 counters on it instead."
+  battlefield A: 4 "Island", "Phytohydra"
+  battlefield B: "Mountain"
+  hand A: "Dreamtail Heron"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Phytohydra"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert counters "Dreamtail Heron" +1/+1 3
+  assert damage "Dreamtail Heron" 0
+}
+
+scenario "R87 730.3c Endless Cockroaches underneath: its ability returns both cards" {
+  battlefield A: 4 "Island", "Endless Cockroaches", "Goblin Bombardment"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Endless Cockroaches"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dreamtail Heron" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dreamtail Heron"
+  assert hand A contains "Endless Cockroaches"
+  assert graveyard A count 0
+}
+
+scenario "R87 730.3 Kozilek underneath, put into the graveyard with the rest: one shuffle of all of it" {
+  battlefield A: 4 "Island", "Kozilek, Butcher of Truth", "Goblin Bombardment"
+  hand A: "Dreamtail Heron"
+  graveyard A: "Shock"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kozilek, Butcher of Truth"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dreamtail Heron" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert library A contains "Shock"
+  assert library A contains "Dreamtail Heron"
+  assert library A contains "Kozilek, Butcher of Truth"
+}
+
+scenario "R87 730.2c Ensoul Artifact goes on applying: the merged creature is a 5/5" {
+  battlefield A: 4 "Island", "Memnite", "Ensoul Artifact" on "Memnite"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Memnite"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt "Memnite" 5 5
+  assert has "Memnite" flying
+  assert attached "Ensoul Artifact" to "Memnite"
+}
+
+scenario "R87 730.2c mutated over, the permanent is no artifact and the Aura falls off" {
+  # Ensoul Artifact: enchant artifact (303.4c, 704.5m).
+  battlefield A: 4 "Island", "Memnite", "Ensoul Artifact" on "Memnite"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ensoul Artifact"
+  assert pt "Dreamtail Heron" 3 4
+}
+
+scenario "R87 730.3 Soulherder: a merged creature exiled is one creature exiled" {
+  battlefield A: 4 "Island", "Hill Giant", "Soulherder"
+  battlefield B: "Plains"
+  hand A: "Dreamtail Heron"
+  hand B: "Swords to Plowshares"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Swords to Plowshares" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert counters "Soulherder" +1/+1 1
+  assert exile A count 2
+}
+
+scenario "R87 730.2f Ixidron with a token on top of the merged permanent: a token isn't turned face down" {
+  # "turn all other nontoken creatures face down"; 730.2d: the permanent is a token.
+  battlefield A: 9 "Island", "Soldier"
+  hand A: "Ixidron", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Soldier"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Soldier"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "R87 730.2f Ixidron with a card on top of a token: the whole permanent is turned face down" {
+  battlefield A: 9 "Island", "Soldier"
+  hand A: "Ixidron", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Soldier"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "face-down creature"
+  assert battlefield A lacks "Soldier"
+  assert battlefield A lacks "Dreamtail Heron"
+}
+
+scenario "R87 730.2c the count of attackers: mutated onto after attacking, it deals the new power's damage" {
+  battlefield A: 6 "Swamp", "Memnite"
+  battlefield B: "Hill Giant"
+  hand A: "Dirge Bat"
+  turn 1 A: attack "Memnite"
+  turn 1 declare_blockers A: cast "Dirge Bat" mutated targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Dirge Bat"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R87 730.2a no more than one attacker, by a card underneath" {
+  battlefield A: 4 "Island", "Silent Arbiter"
+  battlefield B: 2 "Memnite"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Silent Arbiter"
+  turn 1 A: wait
+  turn 2 B: attack "Memnite"
+  run_to turn 2 begin_combat
+  turn 2 B: check life A 20
+  run_to turn 2 postcombat_main
+  assert tapped_count "Memnite" 1
+}
+
+scenario "R87 730.2a Linvala under the top card: opponents' creatures can't use their abilities" {
+  battlefield A: 4 "Island", "Linvala, Keeper of Silence"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Linvala, Keeper of Silence"
+  turn 1 A: wait
+  turn 2 B: check cannot_activate "Prodigal Sorcerer"
+  run_to turn 2 begin_combat
+}
+
+scenario "R87 730.2a untapping in other players' untap steps, by a card underneath" {
+  battlefield A: 4 "Island", "Seedborn Muse"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Seedborn Muse"
+  turn 1 A: wait
+  run_to turn 2 upkeep
+  assert tapped_count "Island" 0
+}
+
+scenario "R87 730.3 Grave Pact: one creature died, each other player sacrifices one" {
+  battlefield A: 4 "Island", "Hill Giant", "Grave Pact", "Goblin Bombardment"
+  battlefield B: "Memnite", "Ornithopter"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dreamtail Heron" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield B count 1
+  assert graveyard A count 2
+}
+
+scenario "R87 730.3 a leaves-the-battlefield ability of the lower card triggers once for the whole permanent" {
+  # Thought-Knot Seer: "When this creature leaves the battlefield, target opponent draws a card."
+  battlefield A: 5 "Island", "Thought-Knot Seer"
+  hand A: "Dreamtail Heron", "Unsummon"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Thought-Knot Seer"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert hand A contains "Dreamtail Heron"
+  assert hand A contains "Thought-Knot Seer"
+}
+
+scenario "R87 730.3c Cloudshift on a card merged over a token: only the card comes back" {
+  # The token component is exiled too and ceases to exist (111.7, 111.8).
+  battlefield A: 4 "Island", "Plains", "Soldier"
+  hand A: "Dreamtail Heron", "Cloudshift"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Soldier"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert battlefield A lacks "Soldier"
+  assert exile A count 0
+}
+
+scenario "R87 730.3c Cloudshift: the returned cards are new objects that enter, each by itself" {
+  battlefield A: 4 "Island", "Plains", "Hill Giant", "Soul Warden"
+  hand A: "Dreamtail Heron", "Cloudshift"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert has not "Hill Giant" flying
+  assert pt "Dreamtail Heron" 3 4
+}
+
+scenario "R87 730.3c Banisher Priest: both cards return when it leaves" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: 3 "Plains", "Goblin Bombardment"
+  hand A: "Dreamtail Heron"
+  hand B: "Banisher Priest"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 2 B: cast "Banisher Priest"
+  turn 2 B: wait
+  turn 2 B: check exile A count 2
+  turn 2 B: activate "Goblin Bombardment" sacrificing "Banisher Priest" targeting player A
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Dreamtail Heron"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R87 730.3c Oblivion Ring on a merged permanent: Seal of Cleansing brings both cards back" {
+  battlefield A: 4 "Island", "Hill Giant", "Seal of Cleansing"
+  battlefield B: 3 "Plains"
+  hand A: "Dreamtail Heron"
+  hand B: "Oblivion Ring"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 2 B: cast "Oblivion Ring"
+  turn 2 B: trigger "Oblivion Ring" targeting "Dreamtail Heron"
+  turn 2 begin_combat A: activate "Seal of Cleansing" targeting "Oblivion Ring"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R87 730.3c Skyclave Apparition: the token's size is the sum of the exiled cards' mana values" {
+  # Ruling: "If Skyclave Apparition's first ability exiled more than one card owned by a single player, that player creates a
+  # token with power and toughness equal to the sum of those cards' mana values." Cubwarden 4 over Grizzly Bears 2.
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  battlefield B: 3 "Plains", "Goblin Bombardment"
+  hand A: "Cubwarden"
+  hand B: "Skyclave Apparition"
+  turn 1 A: cast "Cubwarden" mutated targeting "Grizzly Bears"
+  turn 2 B: cast "Skyclave Apparition"
+  turn 2 B: trigger "Skyclave Apparition" targeting "Cubwarden"
+  turn 2 B: wait
+  turn 2 B: activate "Goblin Bombardment" sacrificing "Skyclave Apparition" targeting player A
+  run_to turn 2 begin_combat
+  assert exile A contains "Cubwarden"
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Illusion"
+  assert pt "Illusion" 6 6
+}
+
+scenario "R87 730.3a the owner arranges the two cards in the graveyard: the lower card on top" {
+  # Shallow Grave returns the top creature card of the graveyard.
+  battlefield A: 4 "Island", 2 "Swamp", "Hill Giant", "Goblin Bombardment"
+  hand A: "Dreamtail Heron", "Shallow Grave"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dreamtail Heron" targeting player B
+  answer A: "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Shallow Grave"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Dreamtail Heron"
+}
+
+scenario "R87 730.3a the owner arranges the two cards in the graveyard: the upper card on top" {
+  battlefield A: 4 "Island", 2 "Swamp", "Hill Giant", "Goblin Bombardment"
+  hand A: "Dreamtail Heron", "Shallow Grave"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dreamtail Heron" targeting player B
+  answer A: "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Shallow Grave"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R87 730.3a Chaos Warp shuffles every card of the merged permanent into the library" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand A: "Dreamtail Heron"
+  hand B: "Chaos Warp"
+  library A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Chaos Warp" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert graveyard A count 0
+  assert exile A count 0
+  assert battlefield A count 5
+  assert library A count 1
+}
+
+scenario "R87 730.3d Wheel of Sun and Moon and Rest in Peace: the one applied moves every card" {
+  # 730.3d: "applying one of those replacement effects to the object applies it to all components".
+  battlefield A: 4 "Island", "Hill Giant", "Goblin Bombardment", "Rest in Peace"
+  battlefield A: "Wheel of Sun and Moon"
+  hand A: "Dreamtail Heron"
+  library A: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dreamtail Heron" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dreamtail Heron"
+  assert exile A contains "Hill Giant"
+}
+
+scenario "R87 730.3d Darksteel Colossus underneath: its replacement shuffles every card into the library" {
+  # The merged permanent has "If ~ would be put into a graveyard from anywhere, ... shuffle it into its owner's library instead."
+  battlefield A: 4 "Island", "Darksteel Colossus", "Goblin Bombardment"
+  hand A: "Dreamtail Heron"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Darksteel Colossus"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dreamtail Heron" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert library A count 6
+}
+
+scenario "R87 730.3d a disturbed creature on top: the card under it is exiled too" {
+  battlefield A: 9 "Island", "Goblin Bombardment"
+  graveyard A: "Galedrifter"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Galedrifter" disturbed
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Waildrifter"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Waildrifter" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert exile A contains "Dreamtail Heron"
+  assert exile A contains "Galedrifter"
+}
+
+scenario "R87 730.3e Rest in Peace says card or token: a token on top, everything is exiled" {
+  battlefield A: 4 "Island", "Soldier", "Goblin Bombardment", "Rest in Peace"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Soldier"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Soldier" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dreamtail Heron"
+  assert graveyard A count 0
+}
+
+scenario "R87 731.1 neither day nor night: Into the Night makes it night, and nothing changed from day to night" {
+  # 731.1a: "day becomes night" is losing one designation and gaining the other.
+  battlefield A: 4 "Mountain", "Brimstone Vandal"
+  hand A: "Into the Night"
+  turn 1 A: check daynight neither
+  turn 1 A: cast "Into the Night"
+  run_to turn 1 postcombat_main
+  assert daynight night
+  assert life B 20
+}
+
+scenario "R87 731.1a it becomes night while it is night: nothing triggers" {
+  battlefield A: 8 "Mountain", "Brimstone Vandal"
+  hand A: 2 "Into the Night"
+  turn 1 A: cast "Into the Night"
+  turn 1 A: choose done
+  turn 1 A: wait
+  turn 1 A: cast "Into the Night"
+  run_to turn 1 postcombat_main
+  assert daynight night
+  assert life B 20
+}
+
+scenario "R87 731.1a day becomes night and night becomes day in one turn: two triggers" {
+  battlefield A: 7 "Mountain", "Brimstone Vandal", "The Celestus"
+  hand A: "Into the Night"
+  start turn 2 B
+  turn 2 B: cast "Ornithopter"
+  hand B: "Ornithopter", "Hound Tamer"
+  battlefield B: 3 "Forest"
+  turn 2 B: cast "Hound Tamer"
+  turn 3 A: check daynight day
+  turn 3 A: cast "Into the Night"
+  turn 3 A: wait
+  turn 3 A: check daynight night
+  turn 3 A: check life B 19
+  turn 3 A: activate "The Celestus"
+  run_to turn 3 begin_combat
+  assert daynight day
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R87 731.1 The Celestus with neither: it becomes night, and nothing triggers" {
+  # "If it's night, it becomes day. Otherwise, it becomes night."
+  battlefield A: 3 "Mountain", "Brimstone Vandal", "The Celestus"
+  turn 1 A: activate "The Celestus"
+  run_to turn 1 postcombat_main
+  assert daynight night
+  assert life B 20
+  assert life A 20
+}
+
+scenario "R87 731.1 Olivia's Midnight Ambush with neither day nor night: only -2/-2" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Olivia's Midnight Ambush"
+  turn 1 A: cast "Olivia's Midnight Ambush" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert daynight neither
+  assert pt "Hill Giant" 1 1
+}
+
+scenario "R87 731.1 a restarted game has neither designation" {
+  # 727.1: a new game begins; 731.1: "The game starts with neither designation."
+  battlefield A: 4 "Mountain", "Karn Liberated" with 14 loyalty
+  hand A: "Into the Night"
+  turn 1 A: cast "Into the Night"
+  turn 1 A: wait
+  turn 1 A: check daynight night
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert daynight neither
+}
+
+scenario "R87 731.2a one creature spell cast face down keeps it day" {
+  battlefield A: 3 "Island", "Brimstone Vandal"
+  battlefield B: 4 "Mountain"
+  hand A: "Coral Trickster", "Component Collector"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Component Collector"
+  turn 3 A: cast "Coral Trickster" face_down
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 4 upkeep
+  assert daynight day
+}
+
+scenario "R87 731.2a Isochron Scepter's copy is cast: it stays day" {
+  # The copy is a spell the active player cast (707.12).
+  battlefield A: 6 "Island"
+  hand A: "Isochron Scepter", "Component Collector", "Unsummon"
+  battlefield B: "Memnite", "Mountain"
+  hand B: "Shock"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Component Collector"
+  turn 2 B: cast "Shock" targeting player A
+  turn 3 A: activate "Isochron Scepter"
+  turn 3 A: wait
+  turn 3 A: cast "Unsummon" targeting "Memnite"
+  run_to turn 4 upkeep
+  assert hand B contains "Memnite"
+  assert daynight day
+}
+
+scenario "R87 731.2b cascade: two spells cast on one turn bring the day" {
+  battlefield A: 3 "Taiga"
+  hand A: "Violent Outburst"
+  library A: "Plains", "Shock", "Plains", "Plains"
+  battlefield B: 4 "Mountain"
+  hand B: "Into the Night"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Into the Night"
+  turn 3 A: cast "Violent Outburst"
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 4 upkeep
+  assert life B 18
+  assert daynight day
+}
+
+scenario "R87 731.2b an Adventure and then the creature from exile are two spells" {
+  battlefield A: 5 "Mountain"
+  hand A: "Bonecrusher Giant"
+  battlefield B: 4 "Mountain"
+  hand B: "Into the Night"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Into the Night"
+  turn 3 A: cast "Stomp" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Bonecrusher Giant"
+  run_to turn 4 upkeep
+  assert life B 18
+  assert daynight day
+}
+
+scenario "R87 731.2b storm copies aren't cast: it stays night" {
+  battlefield A: 2 "Mountain"
+  hand A: "Grapeshot"
+  battlefield B: 5 "Mountain"
+  hand B: "Into the Night", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Into the Night"
+  turn 2 B: choose done
+  turn 3 A: cast "Grapeshot" targeting player B
+  turn 3 precombat_main B: cast "Shock" targeting player A in response to "Grapeshot"
+  run_to turn 4 upkeep
+  assert daynight night
+}
+
+scenario "R87 731.2b both players' spells on the active player's turn: only that player's count" {
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  battlefield B: 7 "Mountain"
+  hand B: "Into the Night", 2 "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Into the Night"
+  turn 2 B: choose done
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 B: cast "Shock" targeting player A
+  turn 3 begin_combat B: cast "Shock" targeting player A
+  run_to turn 4 upkeep
+  assert life A 16
+  assert daynight night
+}
+
+scenario "R87 731.2a a flashback spell is a spell cast" {
+  battlefield A: 9 "Mountain"
+  hand A: "Obsessive Astronomer"
+  graveyard A: "Firebolt"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: cast "Obsessive Astronomer"
+  turn 2 B: cast "Shock" targeting player A
+  turn 3 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 4 upkeep
+  assert daynight day
+}
+
+scenario "R87 731.2a a spell cast by a controlled player is that player's own" {
+  # Mindslaver (723.5): the controlling player makes the decisions; the active player still casts the spell.
+  battlefield A: 13 "Mountain", "Mindslaver"
+  hand A: "Obsessive Astronomer"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  turn 1 A: cast "Obsessive Astronomer"
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: cast "Shock" targeting player B
+  run_to turn 3 upkeep
+  assert life B 18
+  assert daynight day
+}
+
+scenario "R87 731.2a the turn ended by Time Stop: the opponent's spell doesn't count, night falls" {
+  battlefield A: 6 "Island"
+  hand A: "Component Collector"
+  battlefield B: 6 "Island"
+  hand B: "Time Stop"
+  turn 1 A: cast "Component Collector"
+  turn 2 B: cast "Ornithopter"
+  hand B: "Ornithopter"
+  turn 3 upkeep B: cast "Time Stop"
+  run_to turn 4 upkeep
+  assert daynight night
+}
+
+scenario "R87 731.2a the player who ends their own turn with Time Stop has cast a spell" {
+  battlefield A: 9 "Island"
+  hand A: "Component Collector", "Time Stop"
+  battlefield B: "Island"
+  hand B: "Ornithopter"
+  turn 1 A: cast "Component Collector"
+  turn 2 B: cast "Ornithopter"
+  turn 3 A: cast "Time Stop"
+  run_to turn 4 upkeep
+  assert daynight day
+}
+
+scenario "R87 731.2a The Celestus makes it day on a turn without a spell: night again in the next untap step" {
+  battlefield A: 4 "Mountain", "The Celestus", "Brimstone Vandal"
+  hand A: "Into the Night"
+  turn 1 A: cast "Into the Night"
+  turn 3 A: activate "The Celestus"
+  run_to turn 3 begin_combat
+  assert daynight day
+  assert life B 19
+  run_to turn 4 draw
+  assert daynight night
+  assert life B 18
+}
+
+scenario "R87 731.2 the check is made in every untap step, for either player" {
+  # Night falls after A's empty turn 1, B's two spells on turn 2 bring the day, A's empty turn 3 the night.
+  battlefield A: "Brimstone Vandal", "Tavern Ruffian"
+  hand B: 2 "Ornithopter"
+  run_to turn 1 begin_combat
+  assert daynight day
+  turn 2 B: cast "Ornithopter"
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 draw
+  assert daynight night
+  assert battlefield A contains "Tavern Smasher"
+  run_to turn 3 draw
+  assert daynight day
+  assert battlefield A contains "Tavern Ruffian"
+  run_to turn 4 draw
+  assert daynight night
+  assert life B 17
+}
+
+scenario "R87 731.2 night comes: both players' daybound permanents turn" {
+  battlefield A: "Tavern Ruffian"
+  battlefield B: "Hound Tamer"
+  run_to turn 2 draw
+  assert daynight night
+  assert battlefield A contains "Tavern Smasher"
+  assert battlefield B contains "Untamed Pup"
+}
+
+scenario "R87 731.2c two spells on a turn with neither designation don't make it day" {
+  hand A: 2 "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  run_to turn 2 draw
+  assert daynight neither
+}
+
+scenario "R87 731.2a the previous turn, not the player's own last one" {
+  # B cast a spell on turn 2; A cast none on turn 3 and it is turn 4's check that looks at A.
+  battlefield A: 3 "Island"
+  hand A: "Component Collector"
+  hand B: "Ornithopter"
+  turn 1 A: cast "Component Collector"
+  turn 2 B: cast "Ornithopter"
+  run_to turn 3 draw
+  assert daynight day
+  run_to turn 4 draw
+  assert daynight night
+}
+
+scenario "R87 731.2a a spell of the previous turn's nonactive player doesn't count twice over: cast on A's turn by B, then B's own empty turn" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Component Collector"
+  hand B: "Shock"
+  turn 1 A: cast "Component Collector"
+  turn 1 end B: cast "Shock" targeting player A
+  run_to turn 2 draw
+  assert daynight day
+  run_to turn 3 draw
+  assert daynight night
+}
+
+scenario "R87 732.2a Presence of Gond and Intruder Alarm: the loop goes round as often as asked, and stops" {
+  # The rule's example, three times, each step played out.
+  battlefield A: "Hill Giant", "Presence of Gond" on "Hill Giant", "Intruder Alarm"
+  turn 1 A: activate "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Elf Warrior"
+  assert untapped "Hill Giant"
+  assert not game_over
+}
+
+scenario "R87 732.2b the opponent breaks into the loop: the creature killed in response to the untap trigger" {
+  battlefield A: "Hill Giant", "Presence of Gond" on "Hill Giant", "Intruder Alarm"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Hill Giant"
+  turn 1 precombat_main B: cast "Murder" targeting "Hill Giant" in response to trigger "Intruder Alarm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Elf Warrior"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Presence of Gond"
+}
+
+scenario "R87 732.3 Mist Dragon gains and loses flying: the same state again, and the player simply stops" {
+  battlefield A: "Mist Dragon"
+  turn 1 A: activate "Mist Dragon" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Mist Dragon" ability 2
+  turn 1 A: wait
+  turn 1 A: check has not "Mist Dragon" flying
+  turn 1 A: activate "Mist Dragon" ability 1
+  run_to turn 1 begin_combat
+  assert has "Mist Dragon" flying
+  assert not game_over
+}
+
+scenario "R87 732.5 an endless loop and an opponent's Seal of Cleansing: nobody has to use it, a draw" {
+  # The rule's example with another loop: Platinum Angel keeps the Sanguine Bond loop going for ever.
+  battlefield A: "Sanguine Bond", "Exquisite Blood", "Plains"
+  battlefield B: "Platinum Angel", "Seal of Cleansing"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to end
+  assert draw
+}
+
+scenario "R87 732.5 the opponent may end the loop with a Disenchant, and the game goes on" {
+  battlefield A: "Sanguine Bond", "Exquisite Blood", "Plains"
+  battlefield B: "Platinum Angel", 2 "Plains"
+  hand A: "Healing Salve"
+  hand B: "Disenchant"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 precombat_main B: cast "Disenchant" targeting "Exquisite Blood" in response to trigger "Sanguine Bond"
+  run_to turn 1 end
+  assert not game_over
+  assert life B 17
+  assert life A 23
+}
+
+scenario "R87 732.4 three Faceless Butchers against a Platinum Angel: nobody loses, a draw" {
+  battlefield A: 8 "Swamp", "Faceless Butcher"
+  battlefield B: "Platinum Angel"
+  hand A: "Faceless Butcher"
+  turn 1 A: cast "Faceless Butcher"
+  turn 1 A: trigger "Faceless Butcher" targeting "Platinum Angel"
+  run_to turn 1 end
+  assert not game_over
+  assert exile B contains "Platinum Angel"
+}
+
+scenario "R87 732.4 the same chain from 300 life ends in a win" {
+  battlefield A: "Sanguine Bond", "Exquisite Blood", "Soul Warden"
+  hand A: "Ornithopter"
+  life B 300
+  turn 1 A: cast "Ornithopter"
+  run_to end
+  assert winner A
+}

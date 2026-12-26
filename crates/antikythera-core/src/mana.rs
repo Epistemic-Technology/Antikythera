@@ -474,6 +474,15 @@ pub struct ManaRequirement {
     /// Symbols that an effect lets a player pay with life only as the cost
     /// is paid (K'rrik, Son of Yawgmoth): for `floor` they are mana.
     pub life_as_mana: u8,
+    /// How many of the symbols that 2 life can pay aren't Phyrexian mana
+    /// symbols, an effect letting life pay for them (K'rrik, the Defilers):
+    /// compleated doesn't count those (CR 702.150a).
+    pub not_phyrexian: u8,
+    /// How many hybrid symbols, by color, may be paid with 2 life each as
+    /// the player pays them as that color (Defiler of Dreams and its cycle:
+    /// one for each, "This effect reduces only the amount of blue mana you
+    /// pay."). Applied by `expansions`.
+    pub life_off: [u8; 5],
     /// Whether some part of the cost was printed with {X}, whatever X is
     /// ("costs that contain {X}": the mana cost or alternative cost and
     /// every additional cost), and the same of {C}.
@@ -530,13 +539,18 @@ impl ManaRequirement {
             self.less_colored = [0; 5];
             self.less_any = [0; 5];
         }
+        // A hybrid symbol a Defiler lets 2 life pay for is one mana of any
+        // type or 2 life.
+        let off = self.life_off_count();
+        self.life_off = [0; 5];
         let hybrid: u32 = self.hybrid.iter().map(|n| u32::from(*n)).sum::<u32>()
             + self.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
         self.generic += self.colored.iter().sum::<u32>() + hybrid;
         self.colored = [0; 5];
         self.hybrid = [0; 10];
         self.two_hybrid = [0; 5];
-        let life = u8::try_from(self.phyrexian_count()).unwrap_or(u8::MAX);
+        self.generic -= off;
+        let life = u8::try_from(self.phyrexian_count() + off).unwrap_or(u8::MAX);
         self.phyrexian = [0; 5];
         self.hybrid_phyrexian = [0; 10];
         self.two_hybrid_life = [0; 5];
@@ -664,7 +678,29 @@ impl ManaRequirement {
             .chain(&self.two_hybrid_life)
             .chain(std::iter::once(&self.any_phyrexian))
             .map(|n| u32::from(*n))
-            .sum()
+            .sum::<u32>()
+            + self.life_off_count()
+    }
+
+    /// How many hybrid symbols `life_off` can pay for at most.
+    fn life_off_count(&self) -> u32 {
+        if self.life_off == [0; 5] {
+            return 0;
+        }
+        let of = |c: usize| {
+            let pairs = HYBRID_PAIRS.iter().zip(&self.hybrid);
+            pairs
+                .filter(|((a, b), _)| *a as usize == c || *b as usize == c)
+                .map(|(_, n)| u32::from(*n))
+                .sum::<u32>()
+                + u32::from(self.two_hybrid[c])
+        };
+        let all = self.hybrid.iter().chain(&self.two_hybrid);
+        let symbols: u32 = all.map(|n| u32::from(*n)).sum();
+        (0..5)
+            .map(|c| u32::from(self.life_off[c]).min(of(c)))
+            .sum::<u32>()
+            .min(symbols)
     }
 
     /// No hybrid, Phyrexian, or snow symbols.
@@ -766,7 +802,11 @@ impl ManaRequirement {
             *a += b;
         }
         self.any_phyrexian += other.any_phyrexian;
+        for (a, b) in self.life_off.iter_mut().zip(other.life_off) {
+            *a += b;
+        }
         self.life_as_mana = self.life_as_mana.saturating_add(other.life_as_mana);
+        self.not_phyrexian = self.not_phyrexian.saturating_add(other.not_phyrexian);
     }
 
     /// The plain requirements this one can be paid as, each with the life
@@ -794,6 +834,7 @@ impl ManaRequirement {
         base.less_colored = [0; 5];
         base.less_any = [0; 5];
         base.less_two = 0;
+        base.life_off = [0; 5];
         let mut out: SmallVec<[(ManaRequirement, u32); 8]> = SmallVec::new();
         out.push((base, 0));
         let branch = |out: &mut SmallVec<[(ManaRequirement, u32); 8]>, ways: &[Way]| {
@@ -840,6 +881,20 @@ impl ManaRequirement {
                         &|r, _| r.generic += 2,
                         &|_, l| *l += 2,
                     ],
+                );
+            }
+        }
+        // A hybrid symbol paid as the color, off for 2 life.
+        for (i, n) in self.life_off.iter().enumerate() {
+            for _ in 0..*n {
+                branch(
+                    &mut out,
+                    &[&|_, _| {}, &|r, l| {
+                        if r.colored[i] > base.colored[i] {
+                            r.colored[i] -= 1;
+                            *l += 2;
+                        }
+                    }],
                 );
             }
         }
@@ -1100,6 +1155,33 @@ mod tests {
         r.reduce_color(w, 1, true);
         r.spend_as_any(false);
         assert_eq!((r.total(), r.generic, r.is_plain()), (2, 2, true));
+    }
+
+    /// Defiler of Dreams: one hybrid symbol, paid as its color, off for 2
+    /// life, whichever it is.
+    #[test]
+    fn life_off_a_hybrid_symbol() {
+        let mut req = ManaCost::parse("{W/U}{U/B}{R}").unwrap().requirements(0);
+        req.life_off[Color::Blue as usize] = 1;
+        assert_eq!((req.total(), req.phyrexian_count()), (3, 1));
+        req.life_symbols = Some(1);
+        let left: Vec<_> = req
+            .expansions()
+            .iter()
+            .map(|(r, l)| (r.colored, *l))
+            .collect();
+        assert_eq!(left.len(), 3);
+        for colors in [[1, 0, 0, 1, 0], [0, 1, 0, 1, 0], [0, 0, 1, 1, 0]] {
+            assert!(left.contains(&(colors, 2)), "{colors:?} in {left:?}");
+        }
+        // Any mana will do: two mana, and 2 life or one more.
+        req.life_symbols = None;
+        req.spend_as_any(false);
+        assert_eq!((req.generic, req.any_phyrexian, req.total()), (2, 1, 3));
+        // Nothing for a color no symbol can be paid as.
+        let mut req = ManaCost::parse("{W/B}").unwrap().requirements(0);
+        req.life_off[Color::Blue as usize] = 1;
+        assert_eq!((req.phyrexian_count(), req.expansions().len()), (0, 2));
     }
 
     #[test]

@@ -1,0 +1,2083 @@
+# CR 707, Copying Objects (audit batch R76).
+
+scenario "R76 707.2 a colour changed by an effect isn't copied" {
+  # Purelace is not a copy effect: the Clone has the copied mana cost's colour.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Purelace", "Clone"
+  battlefield A: "Hill Giant"
+  turn 1 A: cast "Purelace" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check is "Hill Giant" white
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert is newest A "Hill Giant" red
+  assert is not newest A "Hill Giant" white
+}
+
+scenario "R76 707.2b a Clone of Mirage Mirror stays what the Mirror was once the Mirror turns back" {
+  # 707.2b: changing the copiable values of the original won't change the copy.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Clone"
+  battlefield A: "Mirage Mirror", "Hill Giant"
+  turn 1 A: activate "Mirage Mirror" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy newest "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains "Mirage Mirror"
+}
+
+scenario "R76 707.2b the original becoming something else for good leaves the Clone alone" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "True Polymorph", "Clone"
+  battlefield A: "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "True Polymorph" targeting oldest "Hill Giant", "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains 2 "Serra Angel"
+}
+
+scenario "R76 707.9e Altered Ego copying Clone, then Clone's own replacement: no X counters (CR example)" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Altered Ego"
+  battlefield A: "Glorious Anthem", "Clone", "Hill Giant"
+  turn 1 A: cast "Altered Ego" x 2
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  assert pt newest A "Hill Giant" 4 4
+  assert counters newest A "Hill Giant" +1/+1 0
+}
+
+scenario "R76 707.9e Altered Ego copying Clone and nothing further: the X counters are put on it" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Altered Ego"
+  battlefield A: "Glorious Anthem", "Clone", "Hill Giant"
+  turn 1 A: cast "Altered Ego" x 2
+  turn 1 A: copy "Clone"
+  turn 1 A: copy nothing
+  run_to turn 1 end
+  assert battlefield A contains 2 "Clone"
+  assert counters newest A "Clone" +1/+1 2
+}
+
+scenario "R76 707.9e Spark Double copying Clone, then a legend: no counter, and it is legendary" {
+  # The later copy effect overwrites "isn't legendary" too: the legend rule sees two.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Spark Double"
+  battlefield A: "Glorious Anthem", "Clone", "Brion Stoutarm"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Brion Stoutarm"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Brion Stoutarm"
+  assert graveyard A count 1
+}
+
+scenario "R76 707.9b Quicksilver Gargantuan copying Clone, then a creature: not 7/7" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Quicksilver Gargantuan"
+  battlefield A: "Glorious Anthem", "Clone", "Hill Giant"
+  turn 1 A: cast "Quicksilver Gargantuan"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  assert pt newest A "Hill Giant" 4 4
+}
+
+scenario "R76 707.9a Phantasmal Image copying Clone, then a creature: neither Illusion nor the sacrifice" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Phantasmal Image", "Shock"
+  battlefield A: "Glorious Anthem", "Clone", "Craw Wurm"
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check is not newest A "Craw Wurm" illusion
+  turn 1 A: cast "Shock" targeting newest A "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Craw Wurm"
+}
+
+scenario "R76 707.9g Superior Spider-Man copying Clone and nothing further: the card is exiled" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Superior Spider-Man"
+  graveyard A: "Clone"
+  battlefield A: "Craw Wurm"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy nothing
+  run_to turn 1 end
+  assert battlefield A contains "Superior Spider-Man"
+  assert pt "Superior Spider-Man" 4 4
+  assert exile A contains "Clone"
+}
+
+scenario "R76 707.9d Quicksilver Gargantuan copying a changeling keeps changeling: only power and toughness are set" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Quicksilver Gargantuan"
+  battlefield A: "Woodland Changeling"
+  turn 1 A: cast "Quicksilver Gargantuan"
+  turn 1 A: copy "Woodland Changeling"
+  run_to turn 1 end
+  assert pt newest A "Woodland Changeling" 7 7
+  assert is newest A "Woodland Changeling" goblin
+}
+
+scenario "R76 707.9d Croaking Counterpart on Tarmogoyf: 1/1 whatever the graveyards hold" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Croaking Counterpart"
+  graveyard A: "Forest", "Hill Giant", "Shock"
+  battlefield A: "Tarmogoyf"
+  turn 1 A: cast "Croaking Counterpart" targeting "Tarmogoyf"
+  run_to turn 1 end
+  assert pt newest A "Tarmogoyf" 1 1
+}
+
+scenario "R76 707.8a a token copy of Afflicted Deserter transforms (CR example)" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Quasiduplicate"
+  battlefield A: "Afflicted Deserter"
+  turn 1 A: cast "Quasiduplicate" targeting "Afflicted Deserter"
+  run_to turn 3 upkeep
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Werewolf Ransacker"
+}
+
+scenario "R76 707.8a a token copy of Werewolf Ransacker enters back face up and can turn to Afflicted Deserter" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Quasiduplicate", "Shock", "Lightning Bolt"
+  battlefield A: "Werewolf Ransacker"
+  turn 1 A: cast "Quasiduplicate" targeting "Werewolf Ransacker"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Werewolf Ransacker"
+  turn 1 A: check pt newest A "Werewolf Ransacker" 5 4
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Afflicted Deserter"
+}
+
+scenario "R76 707.7 a copy of Faceless Butcher returns only what its own ability exiled" {
+  # The Cytoshaped creature's leaves ability is linked to its own enters ability, which never happened.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Cytoshape", "Lightning Bolt"
+  battlefield A: "Hill Giant"
+  battlefield B: "Craw Wurm"
+  hand A: "Faceless Butcher"
+  turn 1 A: cast "Faceless Butcher"
+  turn 1 A: trigger "Faceless Butcher" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: choose "Faceless Butcher"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting oldest A "Faceless Butcher"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+}
+
+scenario "R76 707.7 Fiend Hunter turned into something else before it dies never returns the card" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Cytoshape", "Lightning Bolt", "Fiend Hunter"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  turn 1 A: cast "Fiend Hunter"
+  turn 1 A: trigger "Fiend Hunter" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Fiend Hunter"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting oldest A "Grizzly Bears"
+  turn 1 A: wait
+  run_to turn 2 upkeep
+  assert exile B contains "Craw Wurm"
+}
+
+scenario "R76 707.6 a creature that becomes a copy of Voice of All has no chosen colour" {
+  # Becoming a copy is not entering: no choice, so protection from nothing.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Cytoshape", "Voice of All", "Shock"
+  battlefield A: "Hill Giant"
+  turn 1 A: cast "Voice of All"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: choose "Voice of All"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest A "Voice of All"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Voice of All"
+}
+
+scenario "R76 707.5 Copy Land copying Steam Vents: pay 2 life or it enters tapped" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Copy Land"
+  battlefield A: "Steam Vents"
+  turn 1 A: cast "Copy Land"
+  turn 1 A: copy "Steam Vents"
+  turn 1 A: decline "Steam Vents"
+  run_to turn 1 end
+  assert life A 20
+  assert battlefield A contains 2 "Steam Vents"
+  assert tapped newest A "Steam Vents"
+  assert is newest A "Steam Vents" enchantment
+}
+
+scenario "R76 707.4 Cryptoplasm ceasing to be Thragtusk triggers no leaves ability, becoming it no enters ability" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Cryptoplasm", "Thragtusk", "Hill Giant"
+  start turn 2 B
+  turn 3 A: trigger "Cryptoplasm" targeting "Thragtusk"
+  turn 5 A: trigger "Thragtusk" targeting "Hill Giant"
+  run_to turn 5 draw
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains 1 "Thragtusk"
+  assert battlefield A lacks "Beast"
+  assert life A 20
+}
+
+scenario "R76 707.11 Olivia's ability after its source stopped being Olivia: the counter still goes on it" {
+  # CR 707.11: the effect tracks the permanent though its name changed.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Cytoshape"
+  battlefield A: "Mirage Mirror", "Hill Giant"
+  battlefield B: "Olivia Voldaren", "Craw Wurm"
+  turn 1 A: activate "Mirage Mirror" targeting "Olivia Voldaren"
+  turn 1 A: wait
+  turn 1 A: activate A "Olivia Voldaren" targeting "Craw Wurm"
+  turn 1 A: cast "Cytoshape" targeting A "Olivia Voldaren"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert damage "Craw Wurm" 1
+  assert is "Craw Wurm" vampire
+  assert battlefield A contains 2 "Hill Giant"
+  assert counters oldest A "Hill Giant" +1/+1 1
+}
+
+scenario "R76 707.9d Hour of Eternity on a changeling: a black Zombie and nothing else" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Hour of Eternity"
+  graveyard A: "Woodland Changeling"
+  turn 1 A: cast "Hour of Eternity" x 1 targeting "Woodland Changeling"
+  run_to turn 1 end
+  assert pt "Woodland Changeling" 4 4
+  assert is "Woodland Changeling" zombie
+  assert is "Woodland Changeling" black
+  assert is not "Woodland Changeling" green
+  assert is not "Woodland Changeling" goblin
+  assert is not "Woodland Changeling" shapeshifter
+}
+
+scenario "R76 707.9d Hour of Eternity on Mistform Ultimus: only a Zombie" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Hour of Eternity"
+  graveyard A: "Mistform Ultimus"
+  turn 1 A: cast "Hour of Eternity" x 1 targeting "Mistform Ultimus"
+  run_to turn 1 end
+  assert is "Mistform Ultimus" zombie
+  assert is not "Mistform Ultimus" illusion
+  assert is not "Mistform Ultimus" elf
+}
+
+scenario "R76 707.9d Hour of Eternity on Transguild Courier: its colour ability isn't copied" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Hour of Eternity"
+  graveyard A: "Transguild Courier"
+  turn 1 A: cast "Hour of Eternity" x 1 targeting "Transguild Courier"
+  run_to turn 1 end
+  assert is "Transguild Courier" black
+  assert is not "Transguild Courier" red
+  assert is not "Transguild Courier" golem
+  assert is "Transguild Courier" artifact
+}
+
+scenario "R76 707.9d Hour of Eternity on Dryad Arbor: its colour indicator isn't copied" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Hour of Eternity"
+  graveyard A: "Dryad Arbor"
+  turn 1 A: cast "Hour of Eternity" x 1 targeting "Dryad Arbor"
+  run_to turn 1 end
+  assert is "Dryad Arbor" black
+  assert is not "Dryad Arbor" green
+  assert is "Dryad Arbor" land
+}
+
+scenario "R76 707.9b a Clone of an Hour of Eternity token copies the exceptions" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Hour of Eternity", "Clone"
+  graveyard A: "Woodland Changeling"
+  turn 1 A: cast "Hour of Eternity" x 1 targeting "Woodland Changeling"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Woodland Changeling"
+  run_to turn 1 end
+  assert pt newest A "Woodland Changeling" 4 4
+  assert is newest A "Woodland Changeling" zombie
+  assert is not newest A "Woodland Changeling" goblin
+  assert is newest A "Woodland Changeling" black
+}
+
+scenario "R76 707.9b Masterful Replication on an earlier exception copy: every artifact gets the exceptions" {
+  # Phyrexian Metamorph's copy of Hill Giant is an artifact creature by exception, a copiable value.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Phyrexian Metamorph", "Masterful Replication"
+  battlefield A: "Hill Giant", "Bonesplitter"
+  turn 1 A: cast "Phyrexian Metamorph"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Masterful Replication" mode 2 targeting newest A "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Hill Giant"
+  assert is newest A "Hill Giant" artifact
+  assert battlefield A lacks "Bonesplitter"
+}
+
+scenario "R76 707.2 Clever Impersonator copying a planeswalker enters with its loyalty" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Clever Impersonator"
+  battlefield B: "Gideon Jura" with 2 loyalty
+  turn 1 A: cast "Clever Impersonator"
+  turn 1 A: copy "Gideon Jura"
+  run_to turn 1 end
+  assert counters A "Gideon Jura" loyalty 6
+  assert is not A "Gideon Jura" creature
+}
+
+scenario "R76 707.2 Copy Enchantment copying a Class: level 1, whatever the level of the copied one" {
+  # CR 716: the level is a designation, not a copiable value.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Copy Enchantment", "Demystify"
+  battlefield A: "Wizard Class"
+  turn 1 A: activate "Wizard Class" ability 1
+  turn 1 A: wait
+  turn 1 A: check hand A count 4
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: cast "Demystify" targeting oldest A "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: activate "Wizard Class" ability 1
+  turn 1 A: wait
+  run_to turn 1 end
+  assert hand A count 4
+}
+
+scenario "R76 707.5 Clever Impersonator copying a Siege: defense counters, a protector, and its enters ability" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Clever Impersonator"
+  battlefield B: "Invasion of Zendikar"
+  library A: "Forest", "Forest", "Plains"
+  turn 1 A: cast "Clever Impersonator"
+  turn 1 A: copy "Invasion of Zendikar"
+  run_to turn 1 end
+  assert counters A "Invasion of Zendikar" defense 3
+  assert battlefield A contains 7 "Forest"
+}
+
+scenario "R76 707.5 a Clone of a Saga creature enters with one lore counter and chapter I triggers" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Clone"
+  battlefield A: "Summon: G.F. Cerberus" with 1 lore
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Summon: G.F. Cerberus"
+  run_to turn 1 end
+  assert counters newest A "Summon: G.F. Cerberus" lore 1
+}
+
+scenario "R76 707.2 a Clone of a God that is a creature isn't one without the devotion" {
+  hand A: "Clone"
+  battlefield A: 4 "Island"
+  battlefield B: "Thassa, God of the Sea", 4 "Cryptoplasm"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Thassa, God of the Sea"
+  run_to turn 1 end
+  assert is B "Thassa, God of the Sea" creature
+  assert is not A "Thassa, God of the Sea" creature
+}
+
+scenario "R76 707.2 Copy Enchantment copying an enchantment animated by Opalescence, itself animated" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Copy Enchantment"
+  battlefield A: "Opalescence", "Glorious Anthem"
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Glorious Anthem"
+  run_to turn 1 end
+  # Each is 3/3 from Opalescence and gets +1/+1 from both Anthems.
+  assert pt newest A "Glorious Anthem" 5 5
+}
+
+scenario "R76 707.2 Copy Enchantment copying Opalescence: the two animate each other" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Copy Enchantment"
+  battlefield A: "Opalescence"
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Opalescence"
+  run_to turn 1 end
+  assert pt newest A "Opalescence" 4 4
+  assert pt oldest A "Opalescence" 4 4
+}
+
+scenario "R76 707.2 Copy Enchantment copying a bestowed Nimbus Naiad is a creature, not an Aura" {
+  # The type change by bestow (702.103) isn't a copiable value.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Copy Enchantment", "Nimbus Naiad"
+  battlefield A: "Hill Giant"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check pt "Hill Giant" 5 5
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Nimbus Naiad"
+  run_to turn 1 end
+  assert is newest A "Nimbus Naiad" creature
+  assert pt newest A "Nimbus Naiad" 2 2
+  assert pt "Hill Giant" 5 5
+}
+
+scenario "R76 707.2 Turn to Frog isn't copied; a copy effect under it shows once it ends" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Turn to Frog", "Clone"
+  battlefield A: "Serra Angel"
+  turn 1 A: cast "Turn to Frog" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 end
+  assert pt oldest A "Serra Angel" 1 1
+  assert pt newest A "Serra Angel" 4 4
+  assert has newest A "Serra Angel" flying
+}
+
+scenario "R76 707.4 Turn to Frog goes on affecting a permanent that becomes a copy" {
+  # Layer 1 below layers 4 to 7: the later copy effect changes nothing visible but the name.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Turn to Frog", "Cytoshape"
+  battlefield A: "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Serra Angel"
+  assert pt oldest A "Serra Angel" 1 1
+  assert has not oldest A "Serra Angel" flying
+  assert is oldest A "Serra Angel" frog
+  assert is oldest A "Serra Angel" blue
+}
+
+scenario "R76 707.4 a control effect lasts through a copy effect" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Cytoshape"
+  battlefield B: "Hill Giant", "Serra Angel"
+  battlefield A: "Control Magic" on "Hill Giant"
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Serra Angel"
+  assert attached "Control Magic" to A "Serra Angel"
+}
+
+scenario "R76 707.9e Altered Ego copying Undercover Operative, then your creature: the shield counter, not the X" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Altered Ego"
+  battlefield A: "Glorious Anthem", "Undercover Operative", "Hill Giant"
+  turn 1 A: cast "Altered Ego" x 3
+  turn 1 A: copy "Undercover Operative"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  assert counters newest A "Hill Giant" shield 1
+  assert counters newest A "Hill Giant" +1/+1 0
+}
+
+scenario "R76 707.7 Sculpting Steel as Isochron Scepter has only its own imprinted card" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Isochron Scepter", "Lightning Bolt", "Sculpting Steel"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Lightning Bolt"
+  turn 1 A: cast "Sculpting Steel"
+  turn 1 A: copy "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 17
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R76 707.2 a Clone of a Clone of a transformed Werewolf is that face, with no mana value" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Clone", "Phantasmal Image"
+  battlefield B: "Werewolf Ransacker"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Werewolf Ransacker"
+  turn 1 A: wait
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy A "Werewolf Ransacker"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Werewolf Ransacker"
+  assert is newest A "Werewolf Ransacker" illusion
+  assert is newest A "Werewolf Ransacker" red
+}
+
+scenario "R76 707.9b Sakashima, then a Clone of it, then the return ability of the Clone names the Clone" {
+  # 707.9a: the gained ability is copied; 707.11: it returns the permanent it is on.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Sakashima the Impostor"
+  hand B: "Clone"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Hill Giant"
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Sakashima the Impostor"
+  turn 2 B: wait
+  turn 2 B: activate "Sakashima the Impostor"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Sakashima the Impostor"
+  assert hand B contains "Clone"
+}
+
+scenario "R76 707.10 a copy of Increasing Vengeance cast from the graveyard copies once: it wasn't cast" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Increasing Vengeance"
+  hand A: "Lightning Bolt", "Reverberate"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Increasing Vengeance" from graveyard targeting "Lightning Bolt"
+  turn 1 A: cast "Reverberate" targeting "Increasing Vengeance"
+  run_to turn 1 end
+  # 3 (Bolt) + 6 (cast from the graveyard: two copies) + 3 (its copy, not cast: one).
+  assert life B 8
+}
+
+scenario "R76 707.10 a copy of a kicked, retargeted spell is kicked" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Burst Lightning", "Reverberate"
+  battlefield B: "Serra Angel"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 A: cast "Reverberate" targeting "Burst Lightning"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert life B 16
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R76 707.10 an overloaded spell's copy is overloaded, for its own controller" {
+  # "each creature you don't control": the copy is B's.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Mizzium Mortars"
+  hand B: "Reverberate"
+  battlefield A: "Hill Giant", "Craw Wurm"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Mizzium Mortars" overloaded
+  turn 1 B: cast "Reverberate" targeting "Mizzium Mortars"
+  run_to turn 1 end
+  assert battlefield B count 25
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R76 707.10 no mana was spent on a converge spell's copy" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Painful Truths", "Reverberate"
+  turn 1 A: cast "Painful Truths"
+  turn 1 A: cast "Reverberate" targeting "Painful Truths"
+  run_to turn 1 end
+  assert life A 17
+  assert hand A count 3
+}
+
+scenario "R76 707.10c a copy divides as the original does, among new targets" {
+  # 601.2d: the division is a decision made for the spell; each new target gets the old one's share.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Arc Lightning", "Reverberate"
+  battlefield B: "Grizzly Bears", "Raging Goblin", "Hill Giant"
+  turn 1 A: cast "Arc Lightning" targeting "Grizzly Bears", player B dividing 2, 1
+  turn 1 A: cast "Reverberate" targeting "Arc Lightning"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Raging Goblin"
+  run_to turn 1 end
+  assert life B 19
+  assert damage "Hill Giant" 2
+  assert graveyard B contains "Raging Goblin"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R76 707.10c a copy may keep a target that has become illegal" {
+  # Leaves the Bears, now hexproof, targeted: the copy does nothing, like the original.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Lightning Bolt", "Reverberate"
+  hand B: "Blossoming Defense"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 B: cast "Blossoming Defense" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 A: cast "Reverberate" targeting "Lightning Bolt"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+  assert life A 20
+  assert damage "Hill Giant" 0
+}
+
+scenario "R76 707.10c a copy of a hexed Bolt may be turned to a legal target" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Lightning Bolt", "Reverberate"
+  hand B: "Blossoming Defense"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 B: cast "Blossoming Defense" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 A: cast "Reverberate" targeting "Lightning Bolt"
+  turn 1 A: choose "player B"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert life B 17
+}
+
+scenario "R76 707.10a a copy of a spell returned to a hand ceases to exist" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Lightning Bolt", "Reverberate"
+  hand B: "Unsubstantiate"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Lightning Bolt"
+  turn 1 B: wait one
+  turn 1 B: cast "Unsubstantiate" targeting newest "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A count 0
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "R76 707.10a a copy countered by Memory Lapse doesn't go on the library" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Lightning Bolt", "Reverberate"
+  hand B: "Memory Lapse"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Lightning Bolt"
+  turn 1 B: wait one
+  turn 1 B: cast "Memory Lapse" targeting newest "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 17
+  assert library A count 2
+  assert graveyard A count 2
+}
+
+scenario "R76 707.10a a copy countered by Delay isn't suspended" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Lightning Bolt", "Reverberate"
+  hand B: "Delay"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Lightning Bolt"
+  turn 1 B: wait one
+  turn 1 B: cast "Delay" targeting newest "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 17
+  assert exile A count 0
+}
+
+scenario "R76 707.10 a copy of a spell with buyback paid returns no card" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Capsize", "Reverberate"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Capsize" kicked targeting "Hill Giant"
+  turn 1 A: cast "Reverberate" targeting "Capsize"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert hand B count 2
+  assert hand A count 1
+  assert hand A contains "Capsize"
+}
+
+scenario "R76 707.10 a copy of a spell with rebound isn't exiled and doesn't come back" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Staggershock", "Reverberate"
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Staggershock"
+  turn 1 A: wait
+  turn 1 A: check life B 16
+  turn 1 A: check exile A count 1
+  turn 3 upkeep A: cast "Staggershock" targeting player B
+  run_to turn 3 draw
+  assert life B 14
+}
+
+scenario "R76 707.10 a copy of a storm spell isn't cast: no more copies" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Shock", "Grapeshot", "Reverberate"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Grapeshot"
+  run_to turn 1 end
+  # 2 + Grapeshot 1 + storm copy 1 + Reverberate's copy 1
+  assert life B 15
+}
+
+scenario "R76 707.10 the copy of an opponent's spell is yours: 'target opponent' and 'you' change" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Cruel Ultimatum", 2 "Forest"
+  hand B: "Reverberate", 3 "Island"
+  battlefield A: "Hill Giant"
+  battlefield B: "Craw Wurm"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: cast "Cruel Ultimatum" targeting player B
+  turn 1 B: cast "Reverberate" targeting "Cruel Ultimatum"
+  turn 1 B: choose "player A"
+  run_to turn 1 end
+  # The copy first: A sacrifices the Giant, discards the Forests; then A's own returns the Giant.
+  assert graveyard A contains 2 "Forest"
+  assert hand A contains "Hill Giant"
+  assert hand A count 4
+  assert hand B count 4
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R76 707.10b a copied ability keeps its source: lifelink given to the creature counts" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Prodigal Sorcerer", "Rings of Brighthearth", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Craw Wurm"
+  turn 1 A: accept "Rings of Brighthearth"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert life A 22
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R76 707.10b a copy is the same ability for 'the third time this ability has resolved': Ashling" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Ashling the Pilgrim", "Rings of Brighthearth"
+  turn 1 A: activate "Ashling the Pilgrim"
+  turn 1 A: accept "Rings of Brighthearth"
+  turn 1 A: wait
+  turn 1 A: check counters "Ashling the Pilgrim" +1/+1 2
+  turn 1 A: activate "Ashling the Pilgrim"
+  turn 1 A: decline "Rings of Brighthearth"
+  turn 1 A: wait
+  run_to turn 1 end
+  assert life A 17
+  assert life B 17
+}
+
+scenario "R76 707.10b a copied trigger counts too: Omnath's landfall with Strionic Resonator" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Forest"
+  battlefield A: "Omnath, Locus of Creation", "Strionic Resonator"
+  turn 1 A: play "Forest"
+  turn 1 A: activate "Strionic Resonator" targeting "Omnath, Locus of Creation"
+  turn 1 A: wait
+  # The copy resolves first: 4 life; the original second: mana, no life.
+  run_to turn 1 end
+  assert life A 24
+  assert life B 20
+}
+
+scenario "R76 707.10 the copy of an ability uses what was sacrificed for the original" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Bloodshot Cyclops", "Craw Wurm", "Rings of Brighthearth"
+  turn 1 A: activate "Bloodshot Cyclops" sacrificing "Craw Wurm" targeting player B
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 end
+  assert life B 8
+  assert graveyard A count 1
+}
+
+scenario "R76 707.10 a copied ability isn't activated: Rings doesn't trigger on its own copy" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Prodigal Sorcerer", 2 "Rings of Brighthearth"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R76 707.10 a copied loyalty ability costs no loyalty and may be made though one was activated" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Jace Beleren" with 3 loyalty, "Rings of Brighthearth"
+  turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 2
+  assert hand A count 2
+}
+
+scenario "R76 707.10e Frontline Heroism with Anointed Procession: the copy targets one of the two Soldiers (CR example)" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Moment of Triumph"
+  battlefield A: "Frontline Heroism", "Anointed Procession", "Hill Giant"
+  turn 1 A: cast "Moment of Triumph" targeting "Hill Giant"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Soldier"
+  assert pt "Hill Giant" 5 5
+  assert pt any A "Soldier" 3 3
+  assert pt any A "Soldier" 1 1
+  assert life A 24
+}
+
+scenario "R76 707.10f a copy of a creature spell becomes a token, and isn't cast" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Hill Giant", "Double Major"
+  battlefield A: "Soul Warden", "Beast Whisperer"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: cast "Double Major" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  assert life A 22
+  assert hand A count 1
+}
+
+scenario "R76 707.10g a copy of a double-faced creature spell gives a token that transforms" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Afflicted Deserter", "Double Major"
+  turn 1 A: cast "Afflicted Deserter"
+  turn 1 A: cast "Double Major" targeting "Afflicted Deserter"
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Werewolf Ransacker"
+}
+
+scenario "R76 707.10g a copy of a disturbed spell has its back face up" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Baithook Angler"
+  hand A: "Double Major"
+  turn 1 A: cast "Baithook Angler" disturbed
+  turn 1 A: cast "Double Major" targeting "Hook-Haunt Drifter"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hook-Haunt Drifter"
+}
+
+scenario "R76 707.12 a copy of a card is cast: Young Pyromancer, and Rule of Law forbids a second" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Young Pyromancer"
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+  assert battlefield A contains 1 "Elemental"
+}
+
+scenario "R76 707.12 a copy that can't be cast ceases to exist: Rule of Law" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Rule of Law"
+  hand A: "Isochron Scepter", "Lightning Bolt", "Shock"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: choose "Lightning Bolt"
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: wait
+  turn 3 A: activate "Isochron Scepter"
+  run_to turn 3 end
+  assert life B 18
+  assert exile A count 1
+}
+
+scenario "R76 707.12 a copy cast is cast from exile: Drannith Magistrate forbids it" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 end
+  assert life B 20
+  assert exile A contains 1 "Lightning Bolt"
+}
+
+scenario "R76 707.12 a copy cast without paying its mana cost still pays Thalia's tax" {
+  battlefield A: 6 "Mountain", "Thalia, Guardian of Thraben"
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert tapped_count "Mountain" 6
+}
+
+scenario "R76 707.12 a copy cast may be kicked" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Isochron Scepter", "Burst Lightning"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "R76 707.12 a copy cast is countered like any spell, and ceases to exist" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Isochron Scepter", "Lightning Bolt"
+  hand B: "Remand"
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 B: wait one
+  turn 3 B: cast "Remand" targeting "Lightning Bolt"
+  run_to turn 3 end
+  assert life B 20
+  assert hand A count 1
+  assert hand B count 2
+  assert exile A contains 1 "Lightning Bolt"
+}
+
+scenario "R76 707.10f a copy of an {X} creature spell enters with X counters" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Hangarback Walker", "Double Major"
+  turn 1 A: cast "Hangarback Walker" x 2
+  turn 1 A: cast "Double Major" targeting "Hangarback Walker"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hangarback Walker"
+  assert pt all "Hangarback Walker" 2 2
+}
+
+scenario "R76 707.10f a copy of a multikicked permanent spell is kicked as many times" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine"
+  hand A: "Everflowing Chalice"
+  turn 1 A: cast "Everflowing Chalice" multikicked 3
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Everflowing Chalice"
+  run_to turn 1 end
+  assert counters newest A "Everflowing Chalice" charge 3
+  assert counters oldest A "Everflowing Chalice" charge 3
+}
+
+scenario "R76 707.10f a copy of an evoked spell is evoked: the token is sacrificed too" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Mulldrifter", "Double Major"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: cast "Double Major" targeting "Mulldrifter"
+  run_to turn 1 end
+  assert battlefield A lacks "Mulldrifter"
+  assert hand A count 4
+}
+
+scenario "R76 707.10f a copy of a dashed spell is dashed: the token has haste and goes to hand" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Mardu Scout", "Double Major"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: cast "Double Major" targeting "Mardu Scout"
+  turn 1 A: attack "Mardu Scout", "Mardu Scout"
+  run_to turn 2 upkeep
+  assert life B 14
+  assert battlefield A lacks "Mardu Scout"
+  assert hand A contains 1 "Mardu Scout"
+}
+
+scenario "R76 707.10f no mana was spent on a copy of a converge creature spell" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Skyrider Elf", "Double Major"
+  battlefield A: "Glorious Anthem"
+  turn 1 A: cast "Skyrider Elf" x 2
+  turn 1 A: cast "Double Major" targeting "Skyrider Elf"
+  run_to turn 1 end
+  assert counters oldest A "Skyrider Elf" +1/+1 0
+  assert pt oldest A "Skyrider Elf" 1 1
+  assert battlefield A contains 2 "Skyrider Elf"
+}
+
+scenario "R76 707.10f Double Major on a creature spell cast face down: a face-up 2/2 without a name" {
+  # 707.2: the copiable values are modified by its face-down status; the token is itself face up.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Den Protector", "Double Major"
+  turn 1 A: cast "Den Protector" face_down
+  turn 1 A: cast "Double Major" targeting "face-down creature"
+  run_to turn 1 end
+  assert battlefield A count 27
+  assert pt all "face-down creature" 2 2
+}
+
+scenario "R76 707.10f a copied Aura spell keeps its target and becomes an Aura token" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine"
+  battlefield B: "Hill Giant"
+  hand A: "Rancor"
+  turn 1 A: cast "Rancor" targeting "Hill Giant"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Rancor"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Rancor"
+  assert pt "Hill Giant" 7 3
+}
+
+scenario "R76 707.10f a copy of a mutating spell mutates the same creature" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Craw Wurm"
+  hand A: "Dreamtail Heron", "Double Major"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Craw Wurm"
+  turn 1 A: cast "Double Major" targeting "Dreamtail Heron"
+  run_to turn 1 end
+  # The copy merges first (one mutate trigger), then the card (two abilities of three): 1 + 2 cards.
+  assert battlefield A count 26
+  assert battlefield A contains 1 "Dreamtail Heron"
+  assert hand A count 3
+}
+
+scenario "R76 707.10f a copy of a bestowed spell is a bestowed Aura token" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Craw Wurm"
+  hand A: "Nimbus Naiad", "See Double"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Craw Wurm"
+  turn 1 A: cast "See Double" mode 1 targeting "Nimbus Naiad"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Nimbus Naiad"
+  assert pt "Craw Wurm" 10 8
+  assert is not newest A "Nimbus Naiad" creature
+}
+
+scenario "R76 707.10f a copy of a spell cast 'if you cast it' wasn't cast: Astelli Reclaimer's X is 0" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Glorious Anthem"
+  graveyard A: "Bonesplitter", "Sol Ring"
+  hand A: "Astelli Reclaimer", "Double Major"
+  turn 1 A: cast "Astelli Reclaimer"
+  turn 1 A: cast "Double Major" targeting "Astelli Reclaimer"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Astelli Reclaimer"
+  assert graveyard A contains 1 "Double Major"
+  assert graveyard A count 2
+}
+
+scenario "R76 707.10 a copy of Memory Deluge looks at no cards" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Memory Deluge", "Reverberate"
+  library A: "Hill Giant", "Craw Wurm", "Shock", "Forest", "Island", "Swamp"
+  turn 1 A: cast "Memory Deluge"
+  turn 1 A: cast "Reverberate" targeting "Memory Deluge"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "R76 707.7 a copied Fiend Hunter trigger: both exiled cards come back" {
+  # Lithoform Engine's ruling: copies of the first of two linked abilities are linked to the second.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Fiend Hunter", "Lightning Bolt"
+  turn 1 A: cast "Fiend Hunter"
+  turn 1 A: trigger "Fiend Hunter" targeting "Hill Giant"
+  turn 1 A: activate "Lithoform Engine" ability 1 targeting "Fiend Hunter"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check exile B count 2
+  turn 1 A: cast "Lightning Bolt" targeting "Fiend Hunter"
+  run_to turn 1 end
+  assert exile B count 0
+  assert battlefield B count 2
+}
+
+scenario "R76 707.7 a copied Isochron Scepter trigger: the exiled cards of both are copied" {
+  # Isochron's "the exiled card" is all cards exiled by the ability and its copy.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine"
+  hand A: "Isochron Scepter", "Lightning Bolt", "Shock"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait one
+  turn 1 A: activate "Lithoform Engine" ability 1 targeting "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: check exile A count 2
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 15
+}
+
+scenario "R76 707.11 a copy of Rekindling Phoenix: the Elemental looks for a card named Rekindling Phoenix" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Clone", "Murder"
+  battlefield A: "Rekindling Phoenix"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Rekindling Phoenix"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting newest A "Rekindling Phoenix"
+  turn 3 A: wait
+  run_to turn 3 draw
+  assert graveyard A contains "Clone"
+  assert battlefield A contains 1 "Rekindling Phoenix"
+  assert battlefield A contains "Elemental"
+}
+
+scenario "R76 707.2 a copy of a spell doesn't copy a colour change: Hydroblast counters it" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Lightning Bolt", "Thoughtlace", "Reverberate"
+  hand B: "Hydroblast"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Thoughtlace" targeting "Lightning Bolt"
+  turn 1 A: wait one
+  turn 1 A: cast "Reverberate" targeting "Lightning Bolt"
+  turn 1 A: wait one
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Hydroblast" mode 1 targeting newest "Lightning Bolt"
+  run_to turn 1 end
+  # The copy is red: Hydroblast counters it.
+  assert life B 17
+}
+
+scenario "R76 707.10 copying a copy" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Lightning Bolt", 2 "Reverberate"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Lightning Bolt"
+  turn 1 A: wait one
+  turn 1 A: cast "Reverberate" targeting newest "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "R76 707.10 a copy of a modal spell with several modes keeps all of them" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Collective Defiance", "Reverberate"
+  battlefield B: "Craw Wurm", "Serra Angel"
+  turn 1 A: cast "Collective Defiance" mode 6 targeting "Craw Wurm", player B
+  turn 1 A: cast "Reverberate" targeting "Collective Defiance"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert life B 14
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R76 707.10 a copy of an entwined spell is entwined" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Goblin War Party", "Reverberate"
+  turn 1 A: cast "Goblin War Party" mode 3
+  turn 1 A: cast "Reverberate" targeting "Goblin War Party"
+  run_to turn 1 begin_combat
+  # The copy's three Goblins get both bonuses, the card's own three only its own.
+  assert battlefield A contains 6 "Goblin"
+  assert pt oldest A "Goblin" 3 3
+  assert pt newest A "Goblin" 2 2
+}
+
+scenario "R76 707.10 a copy of a spliced spell has the spliced text" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Kodama's Might", "Glacial Ray", "Reverberate"
+  battlefield A: "Hill Giant"
+  turn 1 A: cast "Kodama's Might" splicing "Glacial Ray" targeting "Hill Giant", player B
+  turn 1 A: cast "Reverberate" targeting "Kodama's Might"
+  run_to turn 1 end
+  assert pt "Hill Giant" 7 7
+  assert life B 16
+}
+
+scenario "R76 707.10 Fling's copy: power as the creature last existed, pumped" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Giant Growth", "Fling", "Reverberate"
+  battlefield A: "Hill Giant"
+  turn 1 A: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Fling" sacrificing "Hill Giant" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Fling"
+  run_to turn 1 end
+  assert life B 8
+}
+
+scenario "R76 707.10 a copy resolves first and choices made on resolution aren't copied: Cruel Edict twice" {
+  # Choices made on resolution are made anew for each (707.10).
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Lightning Bolt", 3 "Forest"
+  hand B: "Cruel Edict", "Reverberate"
+  battlefield A: "Hill Giant", "Craw Wurm", "Serra Angel"
+  turn 2 B: cast "Cruel Edict" targeting player A
+  turn 2 B: cast "Reverberate" targeting "Cruel Edict"
+  turn 2 A: choose "Craw Wurm"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains "Serra Angel"
+  assert graveyard A count 2
+}
+
+scenario "R76 707.10 two 'whenever you cast or copy' watchers: Ral and Mage Hunter count each copy" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Ral, Storm Conduit" with 4 loyalty
+  battlefield B: "Mage Hunter"
+  hand A: "Shock", "Reverberate"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Shock"
+  turn 1 A: trigger "Ral, Storm Conduit" targeting player B
+  turn 1 A: trigger "Ral, Storm Conduit" targeting player B
+  turn 1 A: trigger "Ral, Storm Conduit" targeting player B
+  run_to turn 1 end
+  # Cast, cast, copy: 3 each; and Shock twice.
+  assert life A 17
+  assert life B 13
+}
+
+scenario "R76 707.10d Radiate on a kicked spell: each copy is kicked, one per other permanent and player" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Burst Lightning", "Radiate"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 A: cast "Radiate" targeting "Burst Lightning"
+  run_to turn 1 end
+  assert life A 16
+  assert life B 16
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "R76 707.10d Zada: a creature that isn't legal for each target gets no copy" {
+  # Heartless Act can't target a creature with a counter: no copy for that one.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Zada, Hedron Grinder", "Hill Giant" with 1 +1/+1, "Grizzly Bears"
+  hand A: "Heartless Act"
+  turn 1 A: cast "Heartless Act" mode 1 targeting "Zada, Hedron Grinder"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Zada, Hedron Grinder"
+}
+
+scenario "R76 707.10e Ivy: the copy of a spell that can't target her isn't created" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Ivy, Gleeful Spellthief"
+  battlefield B: "Serra Angel"
+  hand A: "Deathmark"
+  turn 1 A: cast "Deathmark" targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Ivy, Gleeful Spellthief"
+}
+
+scenario "R76 707.12 X is 0 and an additional cost is paid as a copy is cast; a triggered 'whenever you sacrifice'" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Isochron Scepter", "Fling"
+  battlefield A: "Hill Giant"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Fling" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R76 707.12 a copy cast with rebound's 'from your hand' isn't rebound" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Staggershock"
+  hand A: "Mnemonic Deluge"
+  turn 1 A: cast "Mnemonic Deluge" targeting "Staggershock"
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 1 A: cast "Staggershock" targeting player B
+  run_to turn 3 draw
+  assert life B 14
+  assert exile A count 2
+}
+
+scenario "R76 707.10 addendum: a copy wasn't cast during your main phase" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Hill Giant"
+  hand A: "Unbreakable Formation", "Reverberate"
+  turn 1 A: cast "Unbreakable Formation"
+  turn 1 A: cast "Reverberate" targeting "Unbreakable Formation"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R76 707.10f a copy of a surged creature spell: its surge cost was paid too" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Hill Giant"
+  hand A: "Shock", "Reckless Bushwhacker", "Double Major"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Reckless Bushwhacker" alternative
+  turn 1 A: cast "Double Major" targeting "Reckless Bushwhacker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Reckless Bushwhacker"
+  assert pt "Hill Giant" 5 3
+}
+
+scenario "R76 707.10 a copy of an awakened spell awakens too" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Hill Giant", "Mutavault"
+  hand A: "Earthen Arms", "Reverberate"
+  turn 1 A: cast "Earthen Arms" awakened targeting "Hill Giant", "Mutavault"
+  turn 1 A: cast "Reverberate" targeting "Earthen Arms"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" +1/+1 4
+  assert counters "Mutavault" +1/+1 8
+}
+
+scenario "R76 707.10f evidence was collected for a copied creature spell too" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Craw Wurm"
+  hand A: "Vitu-Ghazi Inspector", "Double Major"
+  turn 1 A: cast "Vitu-Ghazi Inspector" kicked
+  turn 1 A: cast "Double Major" targeting "Vitu-Ghazi Inspector"
+  run_to turn 1 end
+  assert exile A contains "Craw Wurm"
+  assert life A 24
+}
+
+scenario "R76 707.10 a copy of a bargained spell with X is bargained, with the same X" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Bonesplitter"
+  battlefield B: "Craw Wurm", "Shivan Dragon"
+  hand A: "Stonesplitter Bolt", "Reverberate"
+  turn 1 A: cast "Stonesplitter Bolt" kicked x 3 sacrificing "Bonesplitter" targeting "Shivan Dragon"
+  turn 1 A: cast "Reverberate" targeting "Stonesplitter Bolt"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard A contains "Bonesplitter"
+  assert graveyard B count 2
+}
+
+scenario "R76 707.10f a promised gift is copied: the opponent draws for the token as well" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: "Bonesplitter", "Sol Ring"
+  hand A: "Scrapshooter", "Double Major"
+  turn 1 A: cast "Scrapshooter" gift
+  turn 1 A: cast "Double Major" targeting "Scrapshooter"
+  run_to turn 1 end
+  assert hand B count 2
+  assert graveyard B count 2
+}
+
+scenario "R76 707.10 a Dragon revealed for the original counts for the copy" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Draconic Roar", "Reverberate", "Shivan Dragon"
+  turn 1 A: cast "Draconic Roar" kicked targeting "Craw Wurm"
+  turn 1 A: cast "Reverberate" targeting "Draconic Roar"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert life B 14
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R76 707.10f a Dragon revealed for Scaleguard Sentinels: the token has the counter" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Scaleguard Sentinels", "Double Major", "Shivan Dragon"
+  turn 1 A: cast "Scaleguard Sentinels" kicked
+  turn 1 A: cast "Double Major" targeting "Scaleguard Sentinels"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Scaleguard Sentinels"
+  assert pt all "Scaleguard Sentinels" 3 4
+}
+
+scenario "R76 707.10f no colours of mana were spent on a copy: Arcbound Wanderer is 0/0" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine"
+  hand A: "Arcbound Wanderer"
+  turn 1 A: cast "Arcbound Wanderer"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Arcbound Wanderer"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Arcbound Wanderer"
+}
+
+scenario "R76 707.10f Freestrider Commando: the copy wasn't cast, so it has the counters, the card none" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Freestrider Commando", "Double Major"
+  turn 1 A: cast "Freestrider Commando"
+  turn 1 A: cast "Double Major" targeting "Freestrider Commando"
+  run_to turn 1 end
+  assert pt oldest A "Freestrider Commando" 5 5
+  assert pt newest A "Freestrider Commando" 3 3
+}
+
+scenario "R76 707.10 Corpse Lunge's copy uses the card exiled for the original" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Craw Wurm"
+  battlefield B: "Shivan Dragon", "Hill Giant"
+  hand A: "Corpse Lunge", "Reverberate"
+  turn 1 A: cast "Corpse Lunge" targeting "Shivan Dragon"
+  turn 1 A: cast "Reverberate" targeting "Corpse Lunge"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B count 2
+}
+
+scenario "R76 707.10 Induce Despair's copy uses the card revealed for the original" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: "Shivan Dragon", "Craw Wurm"
+  hand A: "Induce Despair", "Reverberate", "Craw Wurm"
+  turn 1 A: cast "Induce Despair" targeting "Shivan Dragon"
+  turn 1 A: cast "Reverberate" targeting "Induce Despair"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard B count 2
+}
+
+scenario "R76 707.10 Harvest Pyre's copy has the X of the original" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: 4 "Forest"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Harvest Pyre", "Reverberate"
+  turn 1 A: cast "Harvest Pyre" x 4 targeting "Craw Wurm"
+  turn 1 A: cast "Reverberate" targeting "Harvest Pyre"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B count 2
+  assert exile A count 4
+}
+
+scenario "R76 707.10 a copy of a flashback spell wasn't cast from a graveyard, and isn't exiled" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Moment of Glory"
+  battlefield A: "Hill Giant", "Craw Wurm"
+  hand A: "Reverberate"
+  turn 1 A: cast "Moment of Glory" from graveyard targeting "Hill Giant"
+  turn 1 A: cast "Reverberate" targeting "Moment of Glory"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Craw Wurm" +1/+1 1
+}
+
+scenario "R76 707.10 Return the Favor on an opponent's ability: 'each opponent' is theirs" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Return the Favor"
+  battlefield B: "Siege-Gang Commander", "Goblin Guide", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Siege-Gang Commander" sacrificing "Goblin Guide" targeting player A
+  turn 1 A: cast "Return the Favor" mode 1 targeting "Siege-Gang Commander" in response to "Siege-Gang Commander"
+  turn 1 A: choose "player B"
+  run_to turn 1 end
+  assert life A 18
+  assert life B 18
+}
+
+scenario "R76 707.10b a copied opponent's ability still has their permanent as its source: 'this creature'" {
+  # Drudge Skeletons' ability copied by A regenerates B's Skeletons; X stays tied to the source.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Return the Favor"
+  battlefield B: "Shivan Dragon", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Shivan Dragon"
+  turn 1 A: cast "Return the Favor" mode 1 targeting "Shivan Dragon" in response to "Shivan Dragon"
+  run_to turn 1 end
+  assert pt "Shivan Dragon" 7 5
+}
+
+scenario "R76 707.10b a copy of Olivia's second ability for a player who doesn't control Olivia does nothing" {
+  # "for as long as you control Olivia Voldaren": the duration never begins (CR 611.2b).
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Return the Favor"
+  battlefield B: "Olivia Voldaren", 5 "Swamp"
+  battlefield A: "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Olivia Voldaren" ability 2 targeting "Vampire Hexmage"
+  turn 1 A: cast "Return the Favor" mode 1 targeting "Olivia Voldaren" in response to "Olivia Voldaren"
+  turn 1 A: choose "Olivia Voldaren"
+  run_to turn 1 end
+  assert battlefield B contains "Vampire Hexmage"
+  assert battlefield B contains "Olivia Voldaren"
+}
+
+scenario "R76 707.7 a copied Banisher Priest trigger: both creatures return" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Strionic Resonator"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Banisher Priest", "Shock"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Banisher Priest"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check exile B count 2
+  turn 1 A: cast "Shock" targeting "Banisher Priest"
+  run_to turn 1 end
+  assert battlefield B count 2
+}
+
+scenario "R76 707.7 a copied Oblivion Ring trigger: both cards return" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Strionic Resonator", 9 "Plains"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Oblivion Ring", "Demystify"
+  turn 1 A: cast "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Oblivion Ring"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check exile B count 2
+  turn 1 A: cast "Demystify" targeting "Oblivion Ring"
+  run_to turn 1 end
+  assert battlefield B count 2
+}
+
+scenario "R76 707.10 a copy of Puppeteer Clique's trigger: both creatures are exiled at the next end step" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Strionic Resonator"
+  graveyard B: "Hill Giant", "Craw Wurm"
+  hand A: "Puppeteer Clique"
+  turn 1 A: cast "Puppeteer Clique"
+  turn 1 A: trigger "Puppeteer Clique" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Puppeteer Clique"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Craw Wurm"
+  turn 1 A: check battlefield A contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert exile B count 2
+}
+
+scenario "R76 707.10 cycling copied by Rings: two cards, one cycled" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Rings of Brighthearth", "Astral Slide", "Hill Giant"
+  hand A: "Krosan Tusker"
+  turn 1 A: activate "Krosan Tusker"
+  turn 1 A: accept "Rings of Brighthearth"
+  turn 1 A: decline "Krosan Tusker"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "R76 707.10 a copied ninjutsu ability does nothing more" {
+  # Ruling-like: the card is put onto the battlefield once; the copy finds it gone from the hand.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Rings of Brighthearth", "Hill Giant"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Ninja of the Deep Hours"
+  assert hand A contains "Hill Giant"
+  assert life B 18
+}
+
+scenario "R76 707.10 a copied ability sacrificing 'another nontoken creature' reads its toughness again" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Geralf, Visionary Stitcher", "Craw Wurm", "Rings of Brighthearth"
+  turn 1 A: activate "Geralf, Visionary Stitcher" sacrificing "Craw Wurm"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Zombie"
+  assert pt all "Zombie" 4 4
+}
+
+scenario "R76 707.10 a copied trigger keeps the event's value: Goblin Guide twice" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Goblin Guide", "Strionic Resonator"
+  library B: "Forest", "Island", "Swamp"
+  turn 1 A: attack "Goblin Guide"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Goblin Guide"
+  run_to turn 1 end
+  assert hand B count 2
+}
+
+scenario "R76 707.10 a copied madness spell: X as chosen, and the madness cost was paid" {
+  battlefield A: 6 "Swamp", 4 "Mountain"
+  hand A: "Tormenting Voice", "From Under the Floorboards", "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "From Under the Floorboards"
+  turn 1 A: cast "From Under the Floorboards" x 4
+  turn 1 A: wait one
+  turn 1 A: cast "Reverberate" targeting "From Under the Floorboards"
+  run_to turn 1 end
+  assert battlefield A contains 8 "Zombie"
+  assert life A 28
+}
+
+scenario "R76 707.10c an Aura spell's copy with a new target enchants it" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Pacifism", "See Double"
+  turn 1 A: cast "Pacifism" targeting "Hill Giant"
+  turn 1 A: cast "See Double" mode 1 targeting "Pacifism"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert attached oldest A "Pacifism" to "Craw Wurm"
+  assert attached newest A "Pacifism" to "Hill Giant"
+}
+
+scenario "R76 707.10c a copied Aura spell whose target became illegal doesn't resolve" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Pacifism", "Lightning Bolt"
+  battlefield A: "Lithoform Engine"
+  turn 1 A: cast "Pacifism" targeting "Hill Giant"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Pacifism"
+  turn 1 A: wait one
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A lacks "Pacifism"
+  assert graveyard A count 2
+}
+
+scenario "R76 707.10f a copy of a planeswalker spell enters with its loyalty; the legend rule takes one" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine"
+  hand A: "Jace Beleren"
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Jace Beleren"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: check counters "Jace Beleren" loyalty 3
+  run_to turn 1 end
+  assert battlefield A contains 1 "Jace Beleren"
+}
+
+scenario "R76 707.10f a copied Clone spell and its original choose separately" {
+  # The token Clone makes its own choice (707.6).
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Hill Giant", "Craw Wurm"
+  hand A: "Clone", "Double Major"
+  turn 1 A: cast "Clone"
+  turn 1 A: cast "Double Major" targeting "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: copy "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains 2 "Craw Wurm"
+}
+
+scenario "R76 707.9b Double Major's 'isn't legendary' is copiable" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Brion Stoutarm", "Double Major", "Clone"
+  turn 1 A: cast "Brion Stoutarm"
+  turn 1 A: cast "Double Major" targeting "Brion Stoutarm"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy oldest "Brion Stoutarm"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Brion Stoutarm"
+}
+
+scenario "R76 707.10f, 707.9b a copied prototyped spell is the small version" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Skitterbeam Battalion", "Double Major"
+  turn 1 A: cast "Skitterbeam Battalion" alternative
+  turn 1 A: cast "Double Major" targeting "Skitterbeam Battalion"
+  run_to turn 1 end
+  # The token wasn't cast: only the card's enters ability makes two more.
+  assert battlefield A contains 4 "Skitterbeam Battalion"
+  assert pt all "Skitterbeam Battalion" 2 2
+}
+
+scenario "R76 707.10a an Adventure spell's copy isn't exiled on an adventure" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Bonecrusher Giant", "Reverberate"
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Stomp"
+  run_to turn 1 end
+  assert life B 16
+  assert exile A count 1
+}
+
+scenario "R76 707.10f a copy of an adventurer creature spell gives a token that can't go on an adventure from the hand" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Bonecrusher Giant", "Double Major", "Boomerang"
+  turn 1 A: cast "Bonecrusher Giant"
+  turn 1 A: cast "Double Major" targeting "Bonecrusher Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting oldest A "Bonecrusher Giant"
+  run_to turn 1 end
+  assert life A 18
+  assert hand A count 0
+  assert battlefield A contains 1 "Bonecrusher Giant"
+}
+
+scenario "R76 707.10g a copy of a modal double-faced spell cast by its back face has that face" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine"
+  hand A: "Esika, God of the Tree"
+  turn 1 A: cast "The Prismatic Bridge"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "The Prismatic Bridge"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  run_to turn 1 end
+  assert battlefield A contains "The Prismatic Bridge"
+  assert battlefield A lacks "Esika, God of the Tree"
+}
+
+scenario "R76 707.10g a copy of a disturbed Aura spell enters attached, back face up, and makes its own tokens" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine", "Hill Giant"
+  graveyard A: "Mirrorhall Mimic"
+  turn 1 A: cast "Mirrorhall Mimic" disturbed targeting "Hill Giant"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Ghastly Mimicry"
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Ghastly Mimicry"
+  assert battlefield A contains 3 "Hill Giant"
+}
+
+scenario "R76 707.12 'you may cast the copy' of a split card: either half, for free" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Isochron Scepter", "Fire // Ice"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: check exile A count 0
+  run_to turn 1 end
+  # Fire // Ice has mana value 4: it can't be imprinted.
+  assert exile A count 0
+  assert hand A contains "Fire // Ice"
+}
+
+scenario "R76 707.12a Mnemonic Deluge: cast two of the three copies" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Lightning Bolt"
+  hand A: "Mnemonic Deluge"
+  turn 1 A: cast "Mnemonic Deluge" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 14
+  assert exile A contains 1 "Lightning Bolt"
+}
+
+scenario "R76 707.12 a permanent card's copy cast becomes a token: Shiko" {
+  # 707.10f, 608.3f: the copy of a permanent spell cast is a token once it resolves.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  battlefield A: "Beast Whisperer"
+  hand A: "Shiko, Paragon of the Way", "Boomerang"
+  turn 1 A: cast "Shiko, Paragon of the Way"
+  turn 1 A: trigger "Shiko, Paragon of the Way" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  # Whisperer: Shiko and the copy, both cast.
+  assert hand A count 2
+}
+
+scenario "R76 707.2c Blade of Shared Souls: the values are fixed when it is attached; it reverts when moved" {
+  # Ruling: "The copiable values granted by Blade of Shared Souls are locked in as its effect begins to apply."
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Blade of Shared Souls", "Grizzly Bears", "Craw Wurm", "Hill Giant"
+  hand A: "Shatter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blade of Shared Souls" targeting "Grizzly Bears"
+  turn 1 A: trigger "Blade of Shared Souls" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Craw Wurm"
+  turn 1 A: cast "Shatter" targeting "Blade of Shared Souls"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Craw Wurm"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R76 707.2c Blade of Shared Souls: the copied creature leaving changes nothing" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Blade of Shared Souls", "Grizzly Bears", "Hill Giant"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Blade of Shared Souls" targeting "Grizzly Bears"
+  turn 1 A: trigger "Blade of Shared Souls" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting newest A "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R76 707.2 Assimilation Aegis: the equipped creature becomes the exiled card, and stops as the Aegis leaves" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  hand A: "Assimilation Aegis", "Shatter"
+  turn 1 A: cast "Assimilation Aegis"
+  turn 1 A: trigger "Assimilation Aegis" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: activate "Assimilation Aegis" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Craw Wurm"
+  turn 1 A: check pt "Craw Wurm" 6 4
+  turn 1 A: cast "Shatter" targeting "Assimilation Aegis"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "R76 707.2 Assimilation Aegis copies the card, not what it was as a Clone" {
+  # Ruling: it copies "exactly what was printed on the original creature card". The exiled Clone is a 0/0 Clone.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Grizzly Bears", "Glorious Anthem"
+  battlefield B: "Craw Wurm"
+  hand B: "Clone"
+  battlefield B: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Assimilation Aegis"
+  start turn 2 B
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Craw Wurm"
+  turn 3 A: cast "Assimilation Aegis"
+  turn 3 A: trigger "Assimilation Aegis" targeting newest "Craw Wurm"
+  turn 3 A: wait
+  turn 3 A: activate "Assimilation Aegis" targeting "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A contains "Clone"
+  assert pt "Clone" 1 1
+}
+
+scenario "R76 707.2 Secret Invasion: the enchanted creature is the exiled one until the Aura leaves" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  hand A: "Secret Invasion", "Demystify"
+  turn 1 A: cast "Secret Invasion" targeting "Grizzly Bears"
+  turn 1 A: trigger "Secret Invasion" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check pt "Craw Wurm" 6 4
+  turn 1 A: check battlefield A contains "Craw Wurm"
+  turn 1 A: cast "Demystify" targeting "Secret Invasion"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "R76 707.2 Infinite Reflection: a creature entering later copies the enchanted one, exceptions of a Clone included" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Craw Wurm", "Grizzly Bears"
+  hand A: "Infinite Reflection", "Hill Giant"
+  turn 1 A: cast "Infinite Reflection" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Craw Wurm"
+}
+
+scenario "R76 707.4 Infinite Reflection leaving: those that became copies stay so" {
+  # Its first ability has no duration.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Craw Wurm", "Grizzly Bears", 5 "Plains"
+  hand A: "Infinite Reflection", "Demystify"
+  turn 1 A: cast "Infinite Reflection" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Demystify" targeting "Infinite Reflection"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Craw Wurm"
+}
+
+scenario "R76 707.9d Taskmaster copying a changeling is only a Human Mercenary Villain" {
+  # The exception gives the creature types, so changeling isn't copied.
+  battlefield A: "Taskmaster, Mercenary Mimic", "Changeling Outcast"
+  turn 1 A: trigger "Taskmaster, Mercenary Mimic" targeting "Changeling Outcast"
+  run_to turn 1 begin_combat
+  assert is "Taskmaster, Mercenary Mimic" mercenary
+  assert is not "Taskmaster, Mercenary Mimic" goblin
+  assert pt "Taskmaster, Mercenary Mimic" 1 1
+  assert is "Taskmaster, Mercenary Mimic" legendary
+}
+
+scenario "R76 707.9d Ardyn's token of a card with a colour ability is black only" {
+  # Transguild Courier's CDA defines colour; "5/5 black Demon" gives colour, so it isn't copied.
+  battlefield A: "Ardyn, the Usurper"
+  graveyard A: "Transguild Courier"
+  turn 1 A: trigger "Ardyn, the Usurper" targeting "Transguild Courier"
+  run_to turn 1 declare_attackers
+  assert is "Transguild Courier" black
+  assert is not "Transguild Courier" white
+  assert is "Transguild Courier" demon
+  assert is not "Transguild Courier" golem
+  assert is "Transguild Courier" artifact
+  assert pt "Transguild Courier" 5 5
+}
+
+scenario "R76 707.9d Ardyn's token of Tarmogoyf is 5/5" {
+  battlefield A: "Ardyn, the Usurper"
+  graveyard A: "Tarmogoyf", "Forest"
+  turn 1 A: trigger "Ardyn, the Usurper" targeting "Tarmogoyf"
+  run_to turn 1 declare_attackers
+  assert pt "Tarmogoyf" 5 5
+}
+
+scenario "R76 707.9d Lazotep Quarry's token of a changeling is only a Zombie" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lazotep Quarry"
+  graveyard A: "Changeling Outcast"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lazotep Quarry" x 1 targeting "Changeling Outcast"
+  run_to turn 1 end
+  assert pt "Changeling Outcast" 4 4
+  assert is "Changeling Outcast" zombie
+  assert is not "Changeling Outcast" goblin
+  assert is "Changeling Outcast" black
+}
+
+scenario "R76 707.9b a Clone of Lazotep Quarry's token has the exceptions" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lazotep Quarry"
+  graveyard A: "Grizzly Bears"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lazotep Quarry" x 2 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert pt all "Grizzly Bears" 4 4
+  assert is newest A "Grizzly Bears" zombie
+  assert is not newest A "Grizzly Bears" bear
+}
+
+scenario "R76 707.2 Mirrorweave on a creature under Giant Growth and counters: neither is copied, each keeps its own" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Craw Wurm" with 2 +1/+1, "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Hill Giant"
+  hand A: "Mirrorweave", "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert pt oldest A "Craw Wurm" 11 9
+  assert pt newest A "Craw Wurm" 7 5
+  assert pt B "Craw Wurm" 6 4
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R76 707.10d Precursor Golem: one copy for each other Golem, each with its own target" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Precursor Golem"
+  battlefield A: "Bottle Golems", "Craw Wurm"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Precursor Golem"
+  run_to turn 1 begin_combat
+  assert pt "Precursor Golem" 6 6
+  assert pt "Craw Wurm" 6 4
+}
+
+scenario "R76 707.10d two Precursor Golems: each trigger copies for every other Golem" {
+  # Two triggers, one other Golem: the original and two copies; 3 on one and 6 on the other.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: 2 "Precursor Golem"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting oldest A "Precursor Golem"
+  run_to turn 1 begin_combat
+  assert pt oldest A "Precursor Golem" 6 6
+  assert pt newest A "Precursor Golem" 9 9
+}
+
+scenario "R76 707.10e Beamsplitter Mage: the copy targets the chosen creature and can't be changed" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Beamsplitter Mage", "Hill Giant", "Craw Wurm"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Beamsplitter Mage"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert pt "Beamsplitter Mage" 5 5
+  assert pt "Craw Wurm" 9 7
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R76 707.8a a permanent that isn't double-faced and is a copy of Delver of Secrets doesn't transform" {
+  # 701.27c: only transforming permanents transform.
+  battlefield A: "Cryptoplasm"
+  battlefield B: "Delver of Secrets"
+  library A: "Plains", "Plains", "Shock", "Shock", "Shock", "Shock"
+  start turn 2 B
+  turn 3 A: trigger "Cryptoplasm" targeting "Delver of Secrets"
+  turn 3 A: accept "Cryptoplasm"
+  run_to turn 6 upkeep
+  assert battlefield A contains "Delver of Secrets"
+  assert battlefield A lacks "Insectile Aberration"
+}
+
+scenario "R76 707.8a a Quasiduplicate token of Delver of Secrets transforms" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Delver of Secrets"
+  hand A: "Quasiduplicate", "Murder"
+  library A: 6 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Delver of Secrets"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting oldest A "Delver of Secrets"
+  turn 3 A: accept "Delver of Secrets"
+  run_to turn 3 draw
+  assert battlefield A contains "Insectile Aberration"
+  assert pt "Insectile Aberration" 3 2
+}
+
+scenario "R76 707.2 Mimic Vat and an {X} creature: X is 0" {
+  # Ruling: "If the exiled card has {X} in its mana cost (such as Protean Hydra), X is considered to be 0."
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Mimic Vat", "Hangarback Walker" with 3 +1/+1
+  hand A: "Shatter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatter" targeting "Hangarback Walker"
+  turn 1 A: accept "Mimic Vat"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Hangarback Walker"
+  turn 1 A: activate "Mimic Vat"
+  run_to turn 1 end
+  assert battlefield A lacks "Hangarback Walker"
+}
+
+scenario "R76 707.9b Helm of the Host's 'not legendary' passes to a Clone of the token" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Brion Stoutarm", "Helm of the Host"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Helm of the Host" targeting "Brion Stoutarm"
+  turn 1 postcombat_main A: cast "Clone"
+  turn 1 postcombat_main A: copy newest "Brion Stoutarm"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Brion Stoutarm"
+}
+
+scenario "R76 707.5 a Clone of Tarmogoyf: a characteristic-defining ability is copied and applies on its own" {
+  battlefield A: "Tarmogoyf"
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Shock", "Forest"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Tarmogoyf"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Tarmogoyf"
+  assert pt all "Tarmogoyf" 2 3
+}
+
+scenario "R76 707.2 Spark Double copying a Spark Double: one counter, its own" {
+  # Spark Double copying Spark Double that copies a creature copies the creature, plus its own counter only:
+  # counters aren't copied (707.2).
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Craw Wurm"
+  hand A: 2 "Spark Double"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy newest "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Craw Wurm"
+  assert counters newest A "Craw Wurm" +1/+1 1
+}

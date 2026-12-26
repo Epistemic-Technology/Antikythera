@@ -93,3 +93,68 @@ scenario "K'rrik: and of an activated ability" {
   assert power "Frozen Shade" 1
   assert life A 18
 }
+
+scenario "Defiler of Dreams: a hybrid symbol paid as blue is reduced" {
+  # {U/B}{U/B}{U/B} announced as {U}{B}{B}, less {U}.
+  battlefield A: "Defiler of Dreams", 2 "Swamp"
+  hand A: "Nightveil Specter"
+  turn 1 A: cast "Nightveil Specter" paying_life 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nightveil Specter"
+  assert life A 18
+  assert hand A count 1
+}
+
+scenario "Defiler of Faith: a hybrid symbol paid as white is reduced" {
+  # {G/W}{G/W} announced as {W}{G}, less {W}.
+  battlefield A: "Defiler of Faith", "Forest"
+  hand A: "Selesnya Guildmage"
+  turn 1 A: cast "Selesnya Guildmage" paying_life 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Selesnya Guildmage"
+  assert life A 18
+}
+
+scenario "Defiler of Dreams: only one hybrid symbol of the spell" {
+  battlefield A: "Defiler of Dreams", "Swamp"
+  hand A: "Nightveil Specter"
+  turn 1 A: check cannot_cast "Nightveil Specter"
+  run_to turn 1 begin_combat
+}
+
+scenario "Defiler of Vigor: any one of different hybrid symbols is the one paid as green" {
+  # {G/W}{G/U}{B/G}{R/G}: with no red mana the last, with no white the first.
+  battlefield A: "Defiler of Vigor", "Plains", "Island", "Swamp"
+  battlefield B: "Defiler of Vigor", "Island", "Swamp", "Mountain"
+  hand A: "Leyline of the Guildpact"
+  hand B: "Leyline of the Guildpact"
+  library A: 3 "Mountain"
+  library B: 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Leyline of the Guildpact" paying_life 1
+  turn 2 B: cast "Leyline of the Guildpact" paying_life 1
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Leyline of the Guildpact"
+  assert battlefield B contains "Leyline of the Guildpact"
+  assert life A 18
+  assert life B 18
+}
+
+scenario "Defiler of Dreams and Defiler of Flesh: one hybrid symbol each" {
+  battlefield A: "Defiler of Dreams", "Defiler of Flesh", "Swamp"
+  hand A: "Nightveil Specter"
+  turn 1 A: cast "Nightveil Specter" paying_life 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Nightveil Specter"
+  assert life A 16
+}
+
+scenario "Defiler of Faith: a {2/W} symbol paid as white is reduced" {
+  # {2/W}{2/U}{2/B}{2/R}{2/G}, less {W}: four lands pay the rest.
+  battlefield A: "Defiler of Faith", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Reaper King"
+  turn 1 A: cast "Reaper King" paying_life 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Reaper King"
+  assert life A 18
+}

@@ -1,0 +1,2112 @@
+# Rules audit R18: CR 702.91 to 702.99 (battle cry, living weapon, undying, miracle,
+# soulbond, overload, scavenge, unleash, cipher).
+
+scenario "R18 702.91a battle cry: an attacker of a planeswalker is pumped, a creature at home isn't" {
+  # "each other attacking creature gets +1/+0"
+  battlefield A: "Accorder Paladin", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Accorder Paladin"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert counters "Jace Beleren" loyalty 2
+  assert pt "Grizzly Bears" 3 2
+  assert pt "Hill Giant" 3 3
+  assert pt "Accorder Paladin" 3 1
+}
+
+scenario "R18 702.91a battle cry: an attacker removed from combat in response gets nothing" {
+  # It is no longer an attacking creature as the ability resolves (CR 506.4).
+  battlefield A: "Accorder Paladin", "Grizzly Bears", "Hill Giant", "Reconnaissance"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Accorder Paladin", "Grizzly Bears", "Hill Giant"
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 4 3
+  assert life B 13
+}
+
+scenario "R18 702.91a battle cry: removed from combat after it resolved, the pump stays until end of turn" {
+  battlefield A: "Accorder Paladin", "Grizzly Bears", "Reconnaissance"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Accorder Paladin", "Grizzly Bears"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 2
+  assert life B 17
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R18 702.91a battle cry: its source removed from combat in response, the others are still pumped" {
+  battlefield A: "Accorder Paladin", "Grizzly Bears", "Reconnaissance"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Accorder Paladin", "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Accorder Paladin"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R18 702.91a battle cry: the ability lost before attacking, no trigger" {
+  battlefield A: "Accorder Paladin", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Accorder Paladin"
+  turn 1 A: attack "Accorder Paladin", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R18 702.91a battle cry: the ability lost in response, the trigger still resolves" {
+  # CR 113.7a: the ability on the stack is independent of its source.
+  battlefield A: "Accorder Paladin", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Accorder Paladin", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Accorder Paladin"
+  run_to turn 1 postcombat_main
+  # the Frog's 1 and the Bears' 3
+  assert life B 16
+}
+
+scenario "R18 702.91a battle cry: put onto the battlefield attacking, it never attacked" {
+  # CR 508.4: the Paladin wasn't declared as an attacker, so its battle cry doesn't trigger.
+  battlefield A: "Winota, Joiner of Forces", "Grizzly Bears"
+  library A: "Accorder Paladin", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Accorder Paladin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Accorder Paladin"
+  assert pt "Grizzly Bears" 2 2
+  assert life B 15
+}
+
+scenario "R18 702.91b two instances on one creature trigger separately" {
+  # Two lands entering give the Pyrosurfer two instances of battle cry.
+  battlefield A: "Reckless Pyrosurfer", "Grizzly Bears", 2 "Forest", "Plains"
+  hand A: "Mountain", "Rampant Growth"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: attack "Reckless Pyrosurfer", "Grizzly Bears"
+  turn 1 declare_attackers A: check stack count 2
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Reckless Pyrosurfer" 2 2
+  assert life B 14
+}
+
+scenario "R18 702.91b two instances: one countered, the other still resolves" {
+  battlefield A: "Reckless Pyrosurfer", "Grizzly Bears", 2 "Forest"
+  battlefield B: "Island"
+  hand A: "Mountain", "Rampant Growth"
+  hand B: "Stifle"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: attack "Reckless Pyrosurfer", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Stifle" targeting "Reckless Pyrosurfer"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 2
+  assert graveyard B contains "Stifle"
+}
+
+scenario "R18 702.91a battle cry copied by Strionic Resonator" {
+  battlefield A: "Accorder Paladin", "Grizzly Bears", "Strionic Resonator", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Accorder Paladin", "Grizzly Bears"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Accorder Paladin"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Accorder Paladin" 3 1
+}
+
+scenario "R18 702.91a battle cry in a second combat phase pumps again" {
+  battlefield A: "Accorder Paladin", "Grizzly Bears", 4 "Mountain"
+  hand A: "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Accorder Paladin", "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Accorder Paladin", "Grizzly Bears"
+  run_to turn 1 end
+  # 3+3, then 3+4
+  assert life B 7
+  assert pt "Grizzly Bears" 4 2
+}
+
+scenario "R18 702.91a battle cry: a Clone of the Paladin has it too" {
+  battlefield A: "Accorder Paladin", "Grizzly Bears", 4 "Island"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Accorder Paladin"
+  turn 3 A: attack "Accorder Paladin", "Accorder Paladin", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert pt "Grizzly Bears" 4 2
+  assert pt all "Accorder Paladin" 4 1
+  assert life B 8
+}
+
+scenario "R18 702.92a living weapon: the Equipment destroyed in response, the Germ dies at once" {
+  battlefield A: "Plains", "Blood Artist"
+  battlefield B: 2 "Plains"
+  hand A: "Flayer Husk"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  turn 1 B: cast "Disenchant" targeting "Flayer Husk" in response to trigger "Flayer Husk"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Flayer Husk"
+  assert battlefield A lacks "Phyrexian Germ"
+  assert life B 19
+  assert life A 21
+}
+
+scenario "R18 702.92a living weapon under Doubling Season: two Germs, one of them equipped, the other dies" {
+  # Ruling: "the Equipment becomes attached to one of them. The other will be put into your graveyard"
+  battlefield A: "Doubling Season", 5 "Plains"
+  hand A: "Batterskull"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Batterskull"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Phyrexian Germ"
+  assert attached "Batterskull" to "Phyrexian Germ"
+  assert pt "Phyrexian Germ" 4 4
+}
+
+scenario "R18 702.92a living weapon under Doubling Season and Glorious Anthem: both Germs live" {
+  battlefield A: "Doubling Season", "Glorious Anthem", "Plains"
+  hand A: "Flayer Husk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Phyrexian Germ"
+  assert pt any A "Phyrexian Germ" 2 2
+  assert pt any A "Phyrexian Germ" 1 1
+}
+
+scenario "R18 702.92a living weapon with Divine Visitation: attached to the Angel" {
+  # The Angel is the token created, so "it" (CR 614.6).
+  battlefield A: "Divine Visitation", "Plains"
+  hand A: "Flayer Husk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Phyrexian Germ"
+  assert attached "Flayer Husk" to "Angel"
+  assert pt "Angel" 5 5
+}
+
+scenario "R18 702.92a living weapon: an Equipment that is a creature can't be attached" {
+  # CR 301.5c: "An Equipment that's also a creature can't equip a creature"
+  battlefield A: "March of the Machines", "Glorious Anthem", 2 "Plains"
+  hand A: "Batterbone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Batterbone"
+  run_to turn 1 postcombat_main
+  assert is "Batterbone" creature
+  assert pt "Batterbone" 3 3
+  assert pt "Phyrexian Germ" 1 1
+  assert has not "Phyrexian Germ" lifelink
+}
+
+scenario "R18 702.92a living weapon: Copy Artifact of it has the trigger too" {
+  battlefield A: "Flayer Husk", 2 "Island"
+  hand A: "Copy Artifact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Copy Artifact"
+  turn 1 A: copy "Flayer Husk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Flayer Husk"
+  assert battlefield A contains 1 "Phyrexian Germ"
+  assert attached newest A "Flayer Husk" to "Phyrexian Germ"
+}
+
+scenario "R18 702.92a living weapon copied: the Equipment moves to the second Germ, the first dies" {
+  battlefield A: "Strionic Resonator", 3 "Plains", "Soul Warden", "Blood Artist"
+  hand A: "Flayer Husk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  turn 1 A: activate "Strionic Resonator" targeting "Flayer Husk"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Phyrexian Germ"
+  assert attached "Flayer Husk" to "Phyrexian Germ"
+  # two Germs entered, one died
+  assert life A 23
+  assert life B 19
+}
+
+scenario "R18 702.92a living weapon: blinked, a new Germ, and the old one dies" {
+  battlefield A: 6 "Island", "Mind Stone", "Soul Warden"
+  hand A: "Flayer Husk", "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  turn 1 A: wait
+  turn 1 A: cast "Ghostly Flicker" targeting "Flayer Husk", "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Phyrexian Germ"
+  assert attached "Flayer Husk" to "Phyrexian Germ"
+  assert life A 22
+}
+
+scenario "R18 702.92a living weapon under Hallowed Moonlight: no Germ, the Equipment stays unattached" {
+  battlefield A: "Plains", "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand A: "Flayer Husk"
+  hand B: "Hallowed Moonlight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  turn 1 B: cast "Hallowed Moonlight" in response to "Flayer Husk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Flayer Husk"
+  assert battlefield A lacks "Phyrexian Germ"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R18 702.92a living weapon countered by Stifle: no Germ" {
+  battlefield A: "Plains"
+  battlefield B: "Island"
+  hand A: "Flayer Husk"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  turn 1 B: cast "Stifle" targeting "Flayer Husk" in response to trigger "Flayer Husk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Flayer Husk"
+  assert battlefield A lacks "Phyrexian Germ"
+}
+
+scenario "R18 702.92a living weapon: put onto the battlefield, not cast, it triggers" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Batterskull"
+  hand A: "Refurbish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Refurbish" targeting "Batterskull"
+  run_to turn 1 postcombat_main
+  assert attached "Batterskull" to "Phyrexian Germ"
+  assert is "Phyrexian Germ" Phyrexian
+  assert is "Phyrexian Germ" Germ
+  assert is "Phyrexian Germ" black
+}
+
+scenario "R18 702.92a living weapon under Humility: a 1/1 Germ with what the Equipment gives" {
+  # The Equipment's own ability isn't a creature's; its later timestamp adds the keywords (CR 613.7).
+  battlefield A: "Humility", 5 "Plains"
+  hand A: "Batterskull"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Batterskull"
+  run_to turn 1 postcombat_main
+  assert pt "Phyrexian Germ" 5 5
+  assert has "Phyrexian Germ" lifelink
+}
+
+scenario "R18 702.92a living weapon under Torpor Orb: the Equipment isn't a creature entering" {
+  battlefield A: "Torpor Orb", "Plains"
+  hand A: "Flayer Husk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  run_to turn 1 postcombat_main
+  assert attached "Flayer Husk" to "Phyrexian Germ"
+}
+
+scenario "R18 702.92a living weapon under Torpor Orb and March of the Machines: a creature entering, no trigger" {
+  battlefield A: "Torpor Orb", "March of the Machines", "Glorious Anthem", "Plains"
+  hand A: "Flayer Husk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  run_to turn 1 postcombat_main
+  assert is "Flayer Husk" creature
+  assert battlefield A lacks "Phyrexian Germ"
+}
+
+scenario "R18 702.93a undying: a stolen creature returns under its owner's control" {
+  battlefield A: "Goblin Bombardment", 3 "Mountain"
+  battlefield B: "Young Wolf"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Young Wolf"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Young Wolf"
+  assert battlefield A lacks "Young Wolf"
+  assert counters "Young Wolf" +1/+1 1
+}
+
+scenario "R18 702.93a undying: killed by -1/-1 counters while it had a +1/+1 counter, it doesn't return" {
+  # It had a +1/+1 counter as it last existed on the battlefield: toughness 0 and the
+  # cancelling counters are seen in one check of state-based actions (CR 704.3, 704.5f, 704.5q).
+  battlefield A: "Young Wolf" with 1 +1/+1
+  battlefield B: 8 "Swamp"
+  hand B: "Black Sun's Zenith"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Black Sun's Zenith" x 2
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Young Wolf"
+}
+
+scenario "R18 702.93a undying: killed by a -1/-1 counter with no +1/+1 counter, it returns without the -1/-1" {
+  battlefield A: "Young Wolf"
+  battlefield B: "Swamp"
+  hand B: "Scar"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Scar" targeting "Young Wolf"
+  run_to turn 2 postcombat_main
+  assert counters "Young Wolf" +1/+1 1
+  assert counters "Young Wolf" -1/-1 0
+  assert pt "Young Wolf" 2 2
+}
+
+scenario "R18 702.93a undying: counters cancelled first, it returns a second time" {
+  battlefield A: "Young Wolf" with 1 +1/+1
+  battlefield B: 2 "Swamp"
+  hand B: 2 "Scar"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Scar" targeting "Young Wolf"
+  turn 2 B: wait
+  turn 2 B: cast "Scar" targeting "Young Wolf"
+  run_to turn 2 postcombat_main
+  assert counters "Young Wolf" +1/+1 1
+}
+
+scenario "R18 702.93a undying: a power bonus is no counter" {
+  battlefield A: "Young Wolf", "Glorious Anthem"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Young Wolf"
+  run_to turn 2 postcombat_main
+  assert pt "Young Wolf" 3 3
+}
+
+scenario "R18 702.93a undying: under Solemnity it returns with no counter, again and again" {
+  battlefield A: "Young Wolf", "Solemnity", "Goblin Bombardment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Young Wolf" 1 1
+}
+
+scenario "R18 702.93a undying: Doubling Season doubles the counter" {
+  battlefield A: "Young Wolf", "Doubling Season", "Goblin Bombardment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Young Wolf" +1/+1 2
+}
+
+scenario "R18 702.93a undying under Containment Priest: exiled instead of returning" {
+  battlefield A: "Young Wolf", "Goblin Bombardment"
+  battlefield B: "Containment Priest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A contains "Young Wolf"
+}
+
+scenario "R18 702.93a undying given to an animated land: the land returns with the counter" {
+  battlefield A: "Mutavault", 2 "Swamp", "Goblin Bombardment"
+  hand A: "Undying Evil"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Undying Evil" targeting "Mutavault"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Mutavault" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mutavault"
+  assert counters "Mutavault" +1/+1 1
+  assert is not "Mutavault" creature
+}
+
+scenario "R18 702.93a undying gained by Undying Evil isn't on the creature that returned" {
+  battlefield A: "Hill Giant", "Swamp", "Goblin Bombardment", "Solemnity"
+  hand A: "Undying Evil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Undying Evil" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Hill Giant" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R18 702.93a undying: a Clone of Young Wolf returns as a Clone and copies anew" {
+  battlefield A: 4 "Island", "Goblin Bombardment"
+  battlefield B: "Young Wolf", "Hill Giant"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Young Wolf"
+  turn 1 postcombat_main A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 postcombat_main A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert pt A "Hill Giant" 4 4
+  assert battlefield A lacks "Young Wolf"
+}
+
+scenario "R18 702.93a undying lost before it dies: it stays in the graveyard" {
+  battlefield A: "Young Wolf", "Goblin Bombardment"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A
+  turn 1 upkeep B: cast "Turn to Frog" targeting "Young Wolf"
+  turn 1 postcombat_main A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Young Wolf"
+}
+
+scenario "R18 702.93a undying and the legend rule" {
+  # The newer Nardole dies to the legend rule without a counter, returns with one, and
+  # dies to it again, now with a counter.
+  battlefield A: "Nardole, Resourceful Cyborg", 2 "Island"
+  hand A: "Nardole, Resourceful Cyborg"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nardole, Resourceful Cyborg"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Nardole, Resourceful Cyborg"
+  assert counters "Nardole, Resourceful Cyborg" +1/+1 0
+  assert graveyard A contains 1 "Nardole, Resourceful Cyborg"
+}
+
+scenario "R18 702.93a undying and persist on one creature: it returns once, by the first to resolve" {
+  battlefield A: "Mikaeus, the Unhallowed", "Kitchen Finks", "Goblin Bombardment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Kitchen Finks" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Kitchen Finks"
+  # the creature entered once
+  assert life A 22
+}
+
+scenario "R18 702.93a undying given to a face-down creature: it returns face up" {
+  battlefield A: 3 "Mountain", "Swamp", "Goblin Bombardment"
+  hand A: "Battering Craghorn", "Undying Evil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Undying Evil" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "face-down creature" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Battering Craghorn"
+  assert counters "Battering Craghorn" +1/+1 1
+}
+
+scenario "R18 702.93a undying: destroyed together with its opponent's, each returns to its owner" {
+  battlefield A: "Young Wolf", 4 "Plains"
+  battlefield B: "Butcher Ghoul", "Strangleroot Geist" with 1 +1/+1
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Young Wolf"
+  assert battlefield B contains "Butcher Ghoul"
+  assert graveyard B contains "Strangleroot Geist"
+}
+
+scenario "R18 702.93a undying countered by Stifle: it stays in the graveyard" {
+  battlefield A: "Young Wolf", "Goblin Bombardment"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 B: cast "Stifle" targeting "Young Wolf"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Young Wolf"
+  assert life B 19
+}
+
+scenario "R18 702.94a miracle: the first of three cards drawn at once, put back before the trigger resolves" {
+  # Ruling: "If the card with miracle leaves your hand before the triggered ability
+  # resolves, you won't be able to cast it using its miracle ability."
+  battlefield A: "Island", 3 "Mountain"
+  hand A: "Brainstorm"
+  library A: "Thunderous Wrath", "Forest", "Swamp", "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Brainstorm"
+  turn 2 A: choose "Thunderous Wrath"
+  turn 2 A: choose "Forest"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert library A contains "Thunderous Wrath"
+  assert hand A count 1
+}
+
+scenario "R18 702.94a miracle: the first of three cards drawn at once, kept, is cast afterwards" {
+  battlefield A: "Island", "Mountain"
+  hand A: "Brainstorm"
+  library A: "Thunderous Wrath", "Forest", "Swamp", "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Brainstorm"
+  turn 2 A: choose "Swamp"
+  turn 2 A: choose "Forest"
+  turn 2 A: wait
+  turn 2 A: cast "Thunderous Wrath" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Thunderous Wrath"
+}
+
+scenario "R18 702.94a miracle: second of three cards drawn at once, no miracle" {
+  battlefield A: "Island", "Mountain"
+  hand A: "Ancestral Recall"
+  library A: "Forest", "Thunderous Wrath", "Swamp", "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Ancestral Recall" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A contains "Thunderous Wrath"
+  assert stack count 0
+  assert life B 20
+  assert unknown B "Thunderous Wrath"
+}
+
+scenario "R18 702.94a miracle: a dredged draw isn't a draw, so the next card is the first" {
+  # CR 702.52a, 614.6: the replaced draw never happens.
+  battlefield A: "Island", "Mountain"
+  hand A: "Ancestral Recall"
+  graveyard A: "Stinkweed Imp"
+  library A: 5 "Forest", "Thunderous Wrath", "Swamp", "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Ancestral Recall" targeting player A
+  turn 2 A: choose "Stinkweed Imp"
+  turn 2 A: wait
+  turn 2 A: cast "Thunderous Wrath" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard A contains 5 "Forest"
+  assert hand A contains "Stinkweed Imp"
+  assert life B 15
+}
+
+scenario "R18 702.94a miracle: the trigger countered, the card stays in hand" {
+  battlefield A: "Mountain"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  library A: "Thunderous Wrath", "Forest"
+  start turn 3 A
+  turn 3 draw B: cast "Stifle" targeting auto in response to trigger "Thunderous Wrath"
+  run_to turn 3 precombat_main
+  assert hand A contains "Thunderous Wrath"
+  assert life B 20
+  assert untapped "Mountain"
+}
+
+scenario "R18 702.94a miracle: cast the ordinary way in response, the trigger finds nothing" {
+  battlefield A: 7 "Mountain"
+  library A: "Thunderous Wrath", "Forest"
+  start turn 3 A
+  turn 3 draw A: cast "Thunderous Wrath" targeting player B in response to trigger "Thunderous Wrath"
+  run_to turn 3 precombat_main
+  assert life B 15
+  assert tapped_count "Mountain" 6
+}
+
+scenario "R18 702.94a miracle under an opponent's Teferi, Time Raveler: not castable as the trigger resolves" {
+  # The spell could be cast only any time its player could cast a sorcery, and an ability is resolving.
+  battlefield A: "Mountain"
+  battlefield B: "Teferi, Time Raveler" with 4 loyalty
+  library A: "Thunderous Wrath", "Forest"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A contains "Thunderous Wrath"
+  assert untapped "Mountain"
+}
+
+scenario "R18 702.94a miracle under Rule of Law: a second spell in the turn can't be cast" {
+  battlefield A: 2 "Mountain", "Rule of Law"
+  hand A: "Shock"
+  library A: "Thunderous Wrath", "Forest"
+  start turn 3 A
+  turn 3 upkeep A: cast "Shock" targeting player B
+  run_to turn 3 precombat_main
+  assert hand A contains "Thunderous Wrath"
+  assert life B 18
+}
+
+scenario "R18 702.94a miracle under an opponent's Grand Abolisher on their turn: not castable" {
+  battlefield A: "Mountain"
+  battlefield B: "Grand Abolisher", "Island"
+  hand B: "Ancestral Recall"
+  library A: "Thunderous Wrath", "Forest", "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ancestral Recall" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A contains "Thunderous Wrath"
+  assert untapped "Mountain"
+}
+
+scenario "R18 702.94a miracle: an alternative cost, so not with overload" {
+  # Ruling: "Miracle is an alternative cost ... It can't be combined with other alternative costs"
+  battlefield A: "Lorehold, the Historian", 2 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  library A: "Cyclonic Rift", "Forest"
+  start turn 3 A
+  turn 3 draw A: cast "Cyclonic Rift" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert hand B count 1
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped_count "Island" 2
+}
+
+scenario "R18 702.94a miracle: with no legal target it can't be cast, and stays in hand" {
+  battlefield A: "Island"
+  battlefield B: "Forest"
+  library A: "Vanishment", "Forest"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A contains "Vanishment"
+  assert untapped "Island"
+}
+
+scenario "R18 702.94a miracle: a draw taken over by Notion Thief is its controller's first" {
+  # B draws both cards of A's Divination, and the first is B's first draw this turn.
+  battlefield A: 3 "Island"
+  battlefield B: "Notion Thief", "Mountain"
+  hand A: "Divination"
+  library B: "Thunderous Wrath", "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Divination"
+  turn 3 B: wait
+  turn 3 B: cast "Thunderous Wrath" targeting player A
+  run_to turn 3 postcombat_main
+  assert life A 15
+  assert hand B contains "Forest"
+}
+
+scenario "R18 702.94a miracle: cast by it, the spell was cast from the hand (Guttersnipe, not Drannith Magistrate)" {
+  battlefield A: "Mountain", "Guttersnipe"
+  battlefield B: "Drannith Magistrate"
+  library A: "Thunderous Wrath", "Forest"
+  start turn 3 A
+  turn 3 draw A: wait
+  turn 3 draw A: cast "Thunderous Wrath" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 13
+}
+
+scenario "R18 702.94b the miracle card is revealed while its trigger is on the stack" {
+  battlefield A: "Forest"
+  library A: "Thunderous Wrath", "Forest"
+  start turn 3 A
+  turn 3 draw A: check known B "Thunderous Wrath"
+  turn 3 draw A: check stack top "Thunderous Wrath"
+  run_to turn 3 precombat_main
+  assert hand A contains "Thunderous Wrath"
+}
+
+scenario "R18 702.94b not revealed: an ordinary first card drawn isn't shown" {
+  battlefield A: "Forest"
+  library A: "Hill Giant", "Forest"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert unknown B "Hill Giant"
+}
+
+scenario "R18 702.94a miracle: a sorcery cast in response to another spell on the opponent's turn" {
+  # Ruling: "Ignore any timing rules based on the card's type."
+  battlefield A: "Island", 2 "Plains"
+  battlefield B: 5 "Forest"
+  hand A: "Ancestral Recall"
+  hand B: "Craw Wurm", "Grizzly Bears"
+  library A: "Terminus", "Forest", "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 begin_combat A: cast "Ancestral Recall" targeting player A
+  turn 2 begin_combat A: cast "Terminus"
+  run_to turn 2 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert library B contains "Grizzly Bears"
+  assert graveyard A contains "Terminus"
+}
+
+scenario "R18 702.94a miracle: X is chosen as it's cast, with the mana there is" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant"
+  library A: "Bonfire of the Damned", "Forest"
+  start turn 3 A
+  turn 3 draw A: cast "Bonfire of the Damned" x 3 targeting player B
+  run_to turn 3 precombat_main
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+  assert tapped_count "Mountain" 4
+}
+
+scenario "R18 702.95a soulbond: the other creature is chosen as the ability resolves" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Island"
+  battlefield B: "Mountain"
+  hand A: "Wingcrafter"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" flying
+  assert has "Wingcrafter" flying
+}
+
+scenario "R18 702.95a soulbond: only a creature you control may be chosen" {
+  battlefield A: "Grizzly Bears", "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Wingcrafter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  illegal turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has not "Hill Giant" flying
+}
+
+scenario "R18 702.95c soulbond: the source gone as the ability resolves, nothing is paired" {
+  battlefield A: "Grizzly Bears", "Island", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Wingcrafter", "Trusted Forcemage"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 B: cast "Shock" targeting "Wingcrafter" in response to trigger "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "R18 702.95c soulbond: the source no longer a creature as the ability resolves" {
+  battlefield A: "Grizzly Bears", "Island"
+  battlefield B: 3 "Island", "Vedalken Orrery"
+  hand A: "Wingcrafter"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Wingcrafter" in response to trigger "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert is "Wingcrafter" land
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "R18 702.95c soulbond: the source stolen in response, neither is paired" {
+  battlefield A: "Grizzly Bears", "Island"
+  battlefield B: 4 "Island", "Vedalken Orrery"
+  hand A: "Wingcrafter"
+  hand B: "Control Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 B: cast "Control Magic" targeting "Wingcrafter" in response to trigger "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Wingcrafter"
+  assert has not "Grizzly Bears" flying
+  assert has not "Wingcrafter" flying
+}
+
+scenario "R18 702.95c soulbond: the creature that entered stolen in response, neither is paired" {
+  battlefield A: "Wingcrafter", 2 "Forest"
+  battlefield B: 4 "Island", "Vedalken Orrery"
+  hand A: "Grizzly Bears"
+  hand B: "Control Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Control Magic" targeting "Grizzly Bears" in response to trigger "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert has not "Grizzly Bears" flying
+  assert has not "Wingcrafter" flying
+}
+
+scenario "R18 702.95d two soulbond creatures and one newcomer: it is paired with one only" {
+  battlefield A: "Wingcrafter", "Nearheath Pilgrim", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: trigger "Nearheath Pilgrim"
+  run_to turn 1 postcombat_main
+  # the last put on the stack resolves first
+  assert has "Grizzly Bears" flying
+  assert has not "Grizzly Bears" lifelink
+  assert has not "Nearheath Pilgrim" lifelink
+}
+
+scenario "R18 702.95b two soulbond creatures paired with each other have both bonuses" {
+  battlefield A: "Wingcrafter", 3 "Forest"
+  hand A: "Trusted Forcemage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Trusted Forcemage"
+  run_to turn 1 postcombat_main
+  assert has "Trusted Forcemage" flying
+  assert has "Wingcrafter" flying
+  assert pt "Trusted Forcemage" 3 3
+  assert pt "Wingcrafter" 2 2
+}
+
+scenario "R18 702.95a soulbond: a token entering is paired" {
+  battlefield A: "Trusted Forcemage", 2 "Plains"
+  hand A: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert pt "Trusted Forcemage" 3 3
+  assert pt any A "Soldier" 2 2
+  assert pt any A "Soldier" 1 1
+}
+
+scenario "R18 702.95a soulbond: a Clone of Wingcrafter pairs as it enters" {
+  battlefield A: "Grizzly Bears", 4 "Island"
+  battlefield B: "Wingcrafter"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" flying
+  assert has A "Wingcrafter" flying
+  assert has not B "Wingcrafter" flying
+}
+
+scenario "R18 702.95e soulbond: losing its abilities doesn't end the pair" {
+  # 702.95e lists what unpairs; losing soulbond isn't among it.
+  battlefield A: "Grizzly Bears", "Island"
+  battlefield B: 2 "Island"
+  hand A: "Wingcrafter"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert has not "Grizzly Bears" flying
+  assert has not "Wingcrafter" flying
+  run_to turn 2 upkeep
+  assert has "Grizzly Bears" flying
+  assert has "Wingcrafter" flying
+}
+
+scenario "R18 702.95e soulbond: turned into a land and back, no longer paired" {
+  battlefield A: "Grizzly Bears", "Island", 2 "Plains"
+  battlefield B: 3 "Island"
+  hand A: "Wingcrafter", "Disenchant"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Wingcrafter"
+  turn 3 A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  run_to turn 2 postcombat_main
+  assert has not "Grizzly Bears" flying
+  run_to turn 3 postcombat_main
+  assert is "Wingcrafter" creature
+  assert has not "Grizzly Bears" flying
+  assert has not "Wingcrafter" flying
+}
+
+scenario "R18 702.95e soulbond: phased out, the pair ends and isn't restored" {
+  # CR 702.26e-f: "for as long as both remain creatures on the battlefield" can't see the
+  # phased-out creature, so the pairing ends; phasing in isn't entering.
+  battlefield A: "Grizzly Bears", 3 "Island"
+  hand A: "Wingcrafter", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has not "Wingcrafter" flying
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert has not "Grizzly Bears" flying
+  assert has not "Wingcrafter" flying
+}
+
+scenario "R18 702.95e soulbond: double strike gone after the first damage step" {
+  # The Giant dealt first-strike damage and has neither ability now, so it deals no more (CR 702.4c-d).
+  battlefield A: "Hill Giant", 3 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Silverblade Paladin"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silverblade Paladin"
+  turn 1 A: attack "Hill Giant"
+  turn 1 first_strike_damage B: cast "Lightning Bolt" targeting "Silverblade Paladin"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R18 702.95e soulbond: the bonus gone, the partner dies of the damage marked on it" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  battlefield B: 3 "Mountain", 2 "Swamp"
+  hand A: "Wolfir Silverheart"
+  hand B: "Lightning Bolt", "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wolfir Silverheart"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Doom Blade" targeting "Wolfir Silverheart"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 6 6
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R18 702.95a soulbond trigger countered: not paired, and later free to pair" {
+  battlefield A: "Grizzly Bears", "Island", 4 "Mountain"
+  battlefield B: "Island"
+  hand A: "Wingcrafter", "Hill Giant"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 B: cast "Stifle" targeting "Wingcrafter" in response to trigger "Wingcrafter"
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has not "Grizzly Bears" flying
+  run_to turn 1 end
+  assert has "Hill Giant" flying
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "R18 702.95a soulbond lost as it enters (Dress Down): no pairing" {
+  battlefield A: "Grizzly Bears", "Island", "Dress Down"
+  hand A: "Wingcrafter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Dress Down"
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "R18 702.96b overload: no targets, so ward doesn't trigger" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Owlin Shieldmage", "Hill Giant"
+  hand A: "Mizzium Mortars"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mizzium Mortars" overloaded
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Owlin Shieldmage"
+  assert graveyard B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "R18 702.96a without overload the same spell targets, and ward triggers" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Owlin Shieldmage"
+  hand A: "Mizzium Mortars"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mizzium Mortars" targeting "Owlin Shieldmage"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Owlin Shieldmage"
+  assert graveyard A contains "Mizzium Mortars"
+  assert life A 20
+}
+
+scenario "R18 702.96b overload: a spell with no targets doesn't trigger heroic" {
+  battlefield A: 2 "Mountain", "Favored Hoplite", "Grizzly Bears"
+  hand A: "Weapon Surge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Weapon Surge" overloaded
+  run_to turn 1 postcombat_main
+  assert counters "Favored Hoplite" +1/+1 0
+  assert pt "Favored Hoplite" 2 2
+  assert has "Grizzly Bears" first_strike
+}
+
+scenario "R18 702.96c overload, Counterflux: each spell you don't control, not your own" {
+  # "Counter each spell you don't control."
+  battlefield A: 3 "Island", 2 "Mountain"
+  battlefield B: 2 "Forest", "Mountain"
+  hand A: "Counterflux", "Lightning Bolt"
+  hand B: "Grizzly Bears", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting player A in response to "Grizzly Bears"
+  turn 2 A: cast "Lightning Bolt" targeting player B in response to "Shock"
+  turn 2 A: cast "Counterflux" overloaded in response to "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert life A 20
+  assert life B 17
+}
+
+scenario "R18 702.96b overload, Mind Rake: each player, the hexproof one and the caster too" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Mind Rake", 3 "Forest"
+  hand B: 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Rake" overloaded
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 1
+}
+
+scenario "R18 702.96a Mind Rake not overloaded can't target the hexproof player" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Leyline of Sanctity"
+  hand A: "Mind Rake"
+  hand B: 3 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mind Rake" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 3
+}
+
+scenario "R18 702.96b overload: castable with nothing it could affect, and your own artifacts stay" {
+  battlefield A: 5 "Mountain", "Mind Stone"
+  hand A: "Vandalblast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vandalblast" overloaded
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vandalblast"
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "R18 702.96b without overload Vandalblast can't be cast with no target" {
+  battlefield A: 5 "Mountain", "Mind Stone"
+  hand A: "Vandalblast"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Vandalblast"
+  illegal turn 1 A: cast "Vandalblast" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "R18 702.96a overload, Winds of Abandon: 'for each creature exiled this way' counts them all" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Slippery Bogle"
+  library B: 4 "Forest"
+  hand A: "Winds of Abandon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Winds of Abandon" overloaded
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Slippery Bogle"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains 2 "Forest"
+  assert tapped all "Forest"
+}
+
+scenario "R18 702.96c overload, Blustersquall: 'each creature you don't control'" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Slippery Bogle"
+  hand A: "Blustersquall"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blustersquall" overloaded
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Slippery Bogle"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R18 702.96a overload, Teleportal: both parts change to each creature you control" {
+  battlefield A: 4 "Island", "Mountain", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Craw Wurm"
+  hand A: "Teleportal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Teleportal" overloaded
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  illegal turn 1 B: block "Grizzly Bears" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "R18 702.96a the overload cost is an alternative cost: the whole of it must be paid" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Cyclonic Rift"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Cyclonic Rift" overloaded
+  run_to turn 1 postcombat_main
+  assert hand A contains "Cyclonic Rift"
+}
+
+scenario "R18 702.97a scavenge: a negative power puts no counters" {
+  # Char-Rumbler's power is -1 in the graveyard (CR 107.1b).
+  battlefield A: "Varolz, the Scar-Striped", 4 "Mountain", "Grizzly Bears"
+  graveyard A: "Char-Rumbler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Char-Rumbler" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Char-Rumbler"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R18 702.97a scavenge from Varolz: a card with no mana cost can't pay it" {
+  # An unpayable cost (CR 118.6).
+  battlefield A: "Varolz, the Scar-Striped", 4 "Mountain"
+  graveyard A: "Dryad Arbor"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Dryad Arbor" targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+}
+
+scenario "R18 702.97a scavenge: the target gone, the card is exiled for nothing" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 6 "Forest"
+  battlefield B: "Mountain"
+  graveyard A: "Drudge Beetle"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drudge Beetle" targeting "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Drudge Beetle"
+  assert graveyard A contains "Grizzly Bears"
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "R18 702.97a scavenge: Hardened Scales adds one, on an opponent's creature it doesn't" {
+  battlefield A: "Hardened Scales", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  graveyard A: 2 "Slitherhead"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Slitherhead" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Slitherhead" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 1
+  assert exile A contains 2 "Slitherhead"
+}
+
+scenario "R18 702.97a scavenge is an activated ability: Pithing Needle stops it" {
+  battlefield A: "Grizzly Bears", "Plains"
+  graveyard A: "Slitherhead"
+  hand A: "Pithing Needle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Slitherhead"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Slitherhead" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Slitherhead"
+}
+
+scenario "R18 702.97a scavenge: a bonus to creatures doesn't reach the card in the graveyard" {
+  battlefield A: "Varolz, the Scar-Striped", "Glorious Anthem", 4 "Mountain", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hill Giant" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+scenario "R18 702.97a scavenge: Tarmogoyf's power as it last existed in the graveyard" {
+  # Ruling (Varolz): "based on the card's power as it last existed in the graveyard".
+  # There the graveyards held a creature card, itself, and an instant.
+  battlefield A: "Varolz, the Scar-Striped", 2 "Forest", "Grizzly Bears"
+  graveyard A: "Tarmogoyf", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tarmogoyf" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "R18 702.97a scavenge countered: the card stays exiled" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Island"
+  graveyard A: "Slitherhead"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Slitherhead" targeting "Grizzly Bears"
+  turn 1 B: cast "Stifle" targeting auto
+  run_to turn 1 postcombat_main
+  assert exile A contains "Slitherhead"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "R18 702.97a scavenge copied: the exiled card's power for the copy too" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Rings of Brighthearth", 8 "Forest"
+  graveyard A: "Drudge Beetle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drudge Beetle" targeting "Grizzly Bears"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "R18 702.97a scavenge: Zirda reduces its activation cost" {
+  battlefield A: "Zirda, the Dawnwaker", 4 "Forest"
+  graveyard A: "Drudge Beetle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drudge Beetle" targeting "Zirda, the Dawnwaker"
+  run_to turn 1 postcombat_main
+  assert counters "Zirda, the Dawnwaker" +1/+1 2
+  assert tapped_count "Forest" 4
+}
+
+scenario "R18 702.97a scavenge: not while a spell is on the stack" {
+  battlefield A: "Grizzly Bears", "Mountain"
+  graveyard A: "Slitherhead"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check cannot_activate "Slitherhead"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R18 702.97a scavenge: Varolz gives it only to your own graveyard's creature cards" {
+  battlefield A: "Varolz, the Scar-Striped", 4 "Mountain"
+  battlefield B: 4 "Mountain", "Grizzly Bears"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Hill Giant"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Hill Giant" targeting "Grizzly Bears"
+  illegal turn 3 A: activate "Lightning Bolt" targeting "Varolz, the Scar-Striped"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R18 702.98a unleash: any +1/+1 counter stops it from blocking" {
+  # Ruling: "A creature with unleash can't block if it has any +1/+1 counter on it"
+  battlefield A: "Rakdos Cackler", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Battlegrowth"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Battlegrowth" targeting "Rakdos Cackler"
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 A: block "Hill Giant" with "Rakdos Cackler"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "R18 702.98a unleash: a counter put on it while blocking doesn't undo the block" {
+  battlefield A: "Rakdos Cackler", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Battlegrowth"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Rakdos Cackler"
+  turn 2 declare_blockers A: cast "Battlegrowth" targeting "Rakdos Cackler"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert damage "Hill Giant" 2
+  assert graveyard A contains "Rakdos Cackler"
+}
+
+scenario "R18 702.98a unleash lost: with its counter it may block" {
+  battlefield A: "Rakdos Cackler" with 1 +1/+1, 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Turn to Frog"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Turn to Frog" targeting "Rakdos Cackler"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Rakdos Cackler"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert damage "Hill Giant" 2
+}
+
+scenario "R18 702.98a unleash: its counter cancelled by a -1/-1 counter, it may block" {
+  battlefield A: "Rakdos Cackler" with 1 +1/+1, "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Scar"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Scar" targeting "Rakdos Cackler"
+  turn 2 A: block "Hill Giant" with "Rakdos Cackler"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert damage "Hill Giant" 1
+}
+
+scenario "R18 702.98a unleash: another kind of counter doesn't stop it from blocking" {
+  battlefield A: "Thrill-Kill Assassin" with 1 charge
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Thrill-Kill Assassin"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R18 702.98a unleash with Hardened Scales: two counters; declined, none" {
+  battlefield A: "Hardened Scales", 2 "Swamp"
+  hand A: "Rakdos Cackler", "Rakdos Cackler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos Cackler"
+  turn 1 A: accept "Rakdos Cackler"
+  turn 1 A: wait
+  turn 1 A: cast "Rakdos Cackler"
+  turn 1 A: decline "Rakdos Cackler"
+  run_to turn 1 postcombat_main
+  assert counters oldest A "Rakdos Cackler" +1/+1 2
+  assert counters newest A "Rakdos Cackler" +1/+1 0
+}
+
+scenario "R18 702.98a unleash: 'an additional' counter, with Master Biomancer's" {
+  battlefield A: "Master Biomancer", "Swamp"
+  hand A: "Rakdos Cackler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos Cackler"
+  turn 1 A: accept "Rakdos Cackler"
+  run_to turn 1 postcombat_main
+  assert counters "Rakdos Cackler" +1/+1 3
+}
+
+scenario "R18 702.98a unleash under Solemnity: no counter, so it may block" {
+  battlefield A: "Solemnity", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Rakdos Cackler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos Cackler"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Rakdos Cackler"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Rakdos Cackler"
+}
+
+scenario "R18 702.98a unleash under Humility: it enters without the ability, no counter" {
+  battlefield A: "Humility", 4 "Swamp", "Mountain"
+  hand A: "Spawn of Rix Maadi"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spawn of Rix Maadi"
+  run_to turn 1 postcombat_main
+  assert counters "Spawn of Rix Maadi" +1/+1 0
+  assert pt "Spawn of Rix Maadi" 1 1
+}
+
+scenario "R18 702.98a unleash: a token copy may have the counter, though the original doesn't" {
+  battlefield A: "Rakdos Cackler", 3 "Island"
+  hand A: "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Rakdos Cackler"
+  turn 1 A: accept "Rakdos Cackler"
+  run_to turn 1 postcombat_main
+  assert counters newest A "Rakdos Cackler" +1/+1 1
+  assert counters oldest A "Rakdos Cackler" +1/+1 0
+}
+
+scenario "R18 702.98a unleash: a creature with a counter that becomes a copy can't block" {
+  battlefield A: "Grizzly Bears" with 1 +1/+1, "Rakdos Cackler", "Forest", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Cytoshape"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 2 begin_combat A: choose "Rakdos Cackler"
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_blockers A: check life A 20
+  illegal turn 2 A: block "Hill Giant" with "Rakdos Cackler"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "R18 702.98a unleashed, then become a copy of a creature without unleash: it may block" {
+  battlefield A: "Rakdos Cackler" with 1 +1/+1, "Wind Drake", "Forest", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Cytoshape"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Cytoshape" targeting "Rakdos Cackler"
+  turn 2 begin_combat A: choose "Wind Drake"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Wind Drake"
+  turn 2 A: block "Hill Giant" with "Wind Drake"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R18 702.99a cipher: the copy cast free still pays Thalia's tax" {
+  battlefield A: 7 "Swamp", "Grizzly Bears"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert tapped_count "Swamp" 7
+}
+
+scenario "R18 702.99a cipher: with Thalia's tax unpayable the copy isn't cast" {
+  battlefield A: 6 "Swamp", "Grizzly Bears"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A count 1
+}
+
+scenario "R18 702.99a cipher: two cards encoded on one creature each trigger" {
+  battlefield A: 6 "Swamp", "Island", "Grizzly Bears"
+  hand A: "Shadow Slice", "Paranoid Delusions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Paranoid Delusions" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: cast "Shadow Slice" targeting player B
+  turn 1 combat_damage A: cast "Paranoid Delusions" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert graveyard B count 6
+  assert exile A count 2
+}
+
+scenario "R18 702.99a cipher: a double striker's two damage steps each trigger it" {
+  battlefield A: 5 "Swamp", "Fencing Ace"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Fencing Ace"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 first_strike_damage A: cast "Shadow Slice" targeting player B
+  turn 1 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 9
+}
+
+scenario "R18 702.99a cipher: combat damage to a planeswalker isn't damage to a player" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+  assert life B 17
+}
+
+scenario "R18 702.99a cipher: noncombat damage doesn't trigger it" {
+  battlefield A: 5 "Swamp", "Prodigal Sorcerer"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R18 702.99a cipher: combat damage prevented, no trigger" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Forest"
+  hand A: "Shadow Slice"
+  hand B: "Fog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Fog"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R18 702.99c cipher: encoded on an animated land, it stays while the land isn't a creature" {
+  battlefield A: 6 "Swamp", "Mutavault"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Mutavault"
+  turn 3 A: activate "Mutavault"
+  turn 3 A: attack "Mutavault"
+  turn 3 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 12
+}
+
+scenario "R18 702.99a cipher: a land that isn't a creature can't be chosen" {
+  battlefield A: 5 "Swamp", "Mutavault"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shadow Slice"
+  assert exile A count 0
+}
+
+scenario "R18 702.99c cipher: phased out and back in, the creature still carries the card" {
+  # A phased-out permanent hasn't left the battlefield (CR 702.26d).
+  battlefield A: 5 "Swamp", 2 "Island", "Grizzly Bears"
+  hand A: "Shadow Slice", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 12
+}
+
+scenario "R18 702.99a cipher doesn't target the creature it's encoded on" {
+  # Ruling: "The cipher ability doesn't target that creature". Frost Walker would be sacrificed.
+  battlefield A: 5 "Swamp", "Frost Walker"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Frost Walker"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Frost Walker"
+  assert exile A contains "Shadow Slice"
+}
+
+scenario "R18 702.99a cipher cast with flashback: still a card, so it may be encoded" {
+  battlefield A: 7 "Swamp", 2 "Island", "Grizzly Bears"
+  graveyard A: "Shadow Slice"
+  hand A: "Snapcaster Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Shadow Slice"
+  turn 1 A: wait
+  turn 1 A: cast "Shadow Slice" from graveyard targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R18 702.99a cipher: the copy is cast, so Guttersnipe sees it" {
+  battlefield A: 5 "Swamp", "Grizzly Bears", "Guttersnipe"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  # 3+2, 2, 3+2
+  assert life B 8
+}
+
+scenario "R18 702.99a cipher: cast from exile, so an opponent's Drannith Magistrate stops the copy" {
+  # Ruling: "The copy of the card with cipher is created in and cast from exile."
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert exile A count 1
+}
+
+scenario "R18 702.99a cipher under Rule of Law: the copy would be the turn's second spell" {
+  battlefield A: 5 "Swamp", "Grizzly Bears", "Rule of Law"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R18 702.99c cipher: the card gone from exile, the creature has no trigger" {
+  battlefield A: 5 "Swamp", 2 "Forest", "Grizzly Bears"
+  hand A: "Shadow Slice", "Riftsweeper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Riftsweeper"
+  turn 1 A: trigger "Riftsweeper" targeting "Shadow Slice"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert library A contains "Shadow Slice"
+}
+
+scenario "R18 702.99b cipher: a Clone of the creature isn't the one the card is encoded on" {
+  battlefield A: 5 "Swamp", 4 "Island", "Hill Giant"
+  hand A: "Shadow Slice", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  turn 3 A: attack "Hill Giant", "Hill Giant"
+  turn 3 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 3 postcombat_main
+  # 3, then 3+3 and one copy's 3
+  assert life B 8
+}
+
+scenario "R18 702.99c cipher: the creature becomes a copy of another, still encoded" {
+  battlefield A: 5 "Swamp", "Forest", 2 "Island", "Grizzly Bears"
+  battlefield B: "Wind Drake"
+  hand A: "Shadow Slice", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Wind Drake"
+  turn 1 A: attack "Wind Drake"
+  turn 1 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R18 702.99c cipher: encoded on a face-down creature, then turned face up" {
+  battlefield A: 5 "Swamp", 6 "Mountain"
+  hand A: "Shadow Slice", "Battering Craghorn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "face-down creature"
+  turn 3 A: unmorph "Battering Craghorn"
+  turn 3 A: attack "Battering Craghorn"
+  turn 3 first_strike_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 11
+}
+
+scenario "R18 702.99a cipher: the trigger countered, the card stays encoded" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Shadow Slice"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage B: cast "Stifle" targeting auto
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  run_to turn 3 postcombat_main
+  assert life B 10
+}
+
+scenario "R18 702.99a cipher: a creature an opponent controls can't be chosen" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shadow Slice"
+}
+
+scenario "R18 702.91a battle cry gained after attackers were declared doesn't trigger" {
+  battlefield A: "Reckless Pyrosurfer", "Grizzly Bears", 3 "Forest"
+  hand A: "Harrow"
+  library A: "Forest", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Reckless Pyrosurfer", "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Harrow" sacrificing "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R18 702.91a battle cry with Isshin: it triggers an additional time" {
+  battlefield A: "Isshin, Two Heavens as One", "Accorder Paladin", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Accorder Paladin", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Accorder Paladin" 3 1
+  assert life B 13
+}
+
+scenario "R18 702.92a living weapon with Chatterfang: attached to the Germ, not the Squirrel" {
+  battlefield A: "Chatterfang, Squirrel General", "Plains"
+  hand A: "Flayer Husk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  run_to turn 1 postcombat_main
+  assert attached "Flayer Husk" to "Phyrexian Germ"
+  assert pt "Squirrel" 1 1
+}
+
+scenario "R18 702.92a living weapon: the Germ enters as a 0/0" {
+  # Ruling: "Abilities that trigger as the token enters the battlefield see that a 0/0
+  # creature entered the battlefield." It is 4/4 only once Batterskull is attached.
+  battlefield A: "Elemental Bond", 5 "Plains"
+  hand A: "Batterskull"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Batterskull"
+  run_to turn 1 postcombat_main
+  assert pt "Phyrexian Germ" 4 4
+  assert hand A count 0
+}
+
+scenario "R18 702.92a living weapon: blinked in response, each trigger makes a Germ, one is equipped" {
+  # The first trigger's "this Equipment" is gone (CR 400.7); its Germ dies.
+  battlefield A: 4 "Island", "Mind Stone", "Soul Warden"
+  hand A: "Flayer Husk", "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flayer Husk"
+  turn 1 A: cast "Ghostly Flicker" targeting "Flayer Husk", "Mind Stone" in response to trigger "Flayer Husk"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Phyrexian Germ"
+  assert attached "Flayer Husk" to "Phyrexian Germ"
+  assert life A 22
+}
+
+scenario "R18 702.92a living weapon: returned to hand in response, a Germ comes and dies" {
+  battlefield A: 8 "Plains", "Soul Warden"
+  hand A: "Batterskull"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Batterskull"
+  turn 1 A: activate "Batterskull"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Batterskull"
+  assert battlefield A lacks "Phyrexian Germ"
+  assert life A 21
+}
+
+scenario "R18 702.93a undying on a transformed creature: it returns front face up" {
+  # CR 712.8: a double-faced card enters with its front face up.
+  battlefield A: "Insectile Aberration", "Swamp", "Goblin Bombardment"
+  hand A: "Undying Evil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Undying Evil" targeting "Insectile Aberration"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Insectile Aberration" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Delver of Secrets"
+  assert pt "Delver of Secrets" 2 2
+}
+
+scenario "R18 702.93a undying copied by Strionic Resonator: the second finds nothing to return" {
+  battlefield A: "Young Wolf", "Goblin Bombardment", "Strionic Resonator", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player B
+  turn 1 A: activate "Strionic Resonator" targeting "Young Wolf"
+  run_to turn 1 postcombat_main
+  assert counters "Young Wolf" +1/+1 1
+  assert battlefield A contains 1 "Young Wolf"
+}
+
+scenario "R18 702.93a undying: stolen in the meantime by Gather Specimens" {
+  # The replacement changes the player whose control it enters under (CR 616.1b).
+  battlefield A: 6 "Island"
+  battlefield B: "Young Wolf", "Goblin Bombardment"
+  hand A: "Gather Specimens"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Gather Specimens"
+  turn 2 begin_combat B: activate "Goblin Bombardment" sacrificing "Young Wolf" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Young Wolf"
+  assert counters "Young Wolf" +1/+1 1
+}
+
+scenario "R18 702.94a miracle: put back and drawn again in response, it's a new object and not the first draw" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Brainstorm", "Ancestral Recall"
+  library A: "Thunderous Wrath", "Forest", "Swamp", "Plains", "Forest"
+  start turn 3 A
+  turn 3 draw A: cast "Brainstorm" in response to trigger "Thunderous Wrath"
+  turn 3 draw A: choose "Forest"
+  turn 3 draw A: choose "Thunderous Wrath"
+  turn 3 draw A: wait one
+  turn 3 draw A: cast "Ancestral Recall" targeting player A in response to trigger "Thunderous Wrath"
+  run_to turn 3 precombat_main
+  assert hand A contains "Thunderous Wrath"
+  assert untapped "Mountain"
+  assert life B 20
+}
+
+scenario "R18 702.94a miracle trigger copied: cast once" {
+  battlefield A: "Strionic Resonator", 4 "Mountain"
+  library A: "Thunderous Wrath", "Forest"
+  start turn 3 A
+  turn 3 draw A: activate "Strionic Resonator" targeting auto
+  turn 3 draw A: wait
+  turn 3 draw A: cast "Thunderous Wrath" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 15
+  assert tapped_count "Mountain" 3
+}
+
+scenario "R18 702.94a miracle with a Trinisphere: three mana, and only if it can be paid" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Trinisphere"
+  library A: "Thunderous Wrath", "Forest"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A contains "Thunderous Wrath"
+  assert life B 20
+}
+
+scenario "R18 702.95a soulbond: both enter at once, one pair" {
+  battlefield A: 3 "Plains"
+  graveyard A: "Wingcrafter", "Elvish Mystic"
+  hand A: "Rally the Ancestors"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rally the Ancestors" x 1
+  run_to turn 1 postcombat_main
+  assert has "Wingcrafter" flying
+  assert has "Elvish Mystic" flying
+}
+
+scenario "R18 702.95a soulbond copied: 'if both are unpaired' again as each resolves" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Strionic Resonator", 3 "Island"
+  hand A: "Wingcrafter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 A: activate "Strionic Resonator" targeting "Wingcrafter"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" flying
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "R18 702.95c soulbond: abilities lost in response, the pairing still happens" {
+  # The trigger is independent of its source (CR 113.7a), which is still a creature.
+  battlefield A: "Grizzly Bears", "Island"
+  battlefield B: 2 "Island"
+  hand A: "Wingcrafter"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 B: cast "Turn to Frog" targeting "Wingcrafter" in response to trigger "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert has not "Grizzly Bears" flying
+  run_to turn 2 upkeep
+  assert has "Grizzly Bears" flying
+}
+
+scenario "R18 702.95e soulbond: mutated onto, the partner is the same permanent, still paired" {
+  battlefield A: "Grizzly Bears", 2 "Island", 4 "Forest"
+  hand A: "Wingcrafter", "Brokkos, Apex of Forever"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 A: wait
+  turn 1 A: cast "Brokkos, Apex of Forever" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Brokkos, Apex of Forever" flying
+  assert has "Wingcrafter" flying
+}
+
+scenario "R18 702.95e soulbond: the partner becomes a copy of another creature, still paired" {
+  battlefield A: "Grizzly Bears", 3 "Island", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Wingcrafter", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 begin_combat A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 begin_combat A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has A "Hill Giant" flying
+  assert has "Wingcrafter" flying
+}
+
+scenario "R18 702.95e soulbond: creatures exchanged between players, the pair ends" {
+  battlefield A: "Grizzly Bears", 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Wingcrafter", "Switcheroo"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 A: wait
+  turn 1 A: cast "Switcheroo" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert has not "Grizzly Bears" flying
+  assert has not "Wingcrafter" flying
+  # Hill Giant changed controller; it didn't enter
+  assert has not "Hill Giant" flying
+}
+
+scenario "R18 702.96b overload: Turn Aside can't target it" {
+  # "Counter target spell that targets a permanent you control." It has no targets.
+  battlefield A: 6 "Mountain"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Mizzium Mortars"
+  hand B: "Turn Aside"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mizzium Mortars" overloaded
+  illegal turn 1 B: cast "Turn Aside" targeting "Mizzium Mortars"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand B contains "Turn Aside"
+}
+
+scenario "R18 702.96a overload, Break the Ice under Trinisphere: the alternative cost is over three" {
+  battlefield A: 6 "Swamp", "Trinisphere"
+  battlefield B: "Mutavault", "Forest"
+  hand A: "Break the Ice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Break the Ice" overloaded
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mutavault"
+  assert battlefield B contains "Forest"
+}
+
+scenario "R18 702.97a scavenge: Suppression Field raises even a {0} cost" {
+  battlefield A: "Suppression Field", "Grizzly Bears", 2 "Plains"
+  graveyard A: 2 "Slitherhead"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Slitherhead" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Slitherhead"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert tapped_count "Plains" 2
+}
+
+scenario "R18 702.97a scavenge: a creature card in a graveyard isn't a creature (Cursed Totem)" {
+  # "creatures" means creatures on the battlefield (CR 109.2).
+  battlefield A: "Cursed Totem", "Grizzly Bears"
+  graveyard A: "Slitherhead"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Slitherhead" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R18 702.97a scavenge: Necrotic Ooze has it but it functions only in a graveyard" {
+  battlefield A: "Necrotic Ooze", "Grizzly Bears"
+  graveyard B: "Slitherhead"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Necrotic Ooze"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Necrotic Ooze"
+}
+
+scenario "R18 702.97a scavenge from Varolz: Death's Shadow is a 13/13 in the graveyard" {
+  battlefield A: "Varolz, the Scar-Striped", "Swamp"
+  graveyard A: "Death's Shadow"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Death's Shadow" targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert counters "Varolz, the Scar-Striped" +1/+1 13
+}
+
+scenario "R18 702.97a scavenge from Varolz: a Phyrexian mana symbol may be paid with life" {
+  battlefield A: "Varolz, the Scar-Striped", "Mountain"
+  graveyard A: "Vault Skirge"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vault Skirge" paying_life 1 targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert counters "Varolz, the Scar-Striped" +1/+1 1
+  assert life A 18
+}
+
+scenario "R18 702.98a unleash: manifested, then turned face up, it doesn't enter again" {
+  battlefield A: 2 "Plains", "Swamp"
+  library A: "Rakdos Cackler", "Plains", "Plains"
+  hand A: "Soul Summons"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: unmorph "Rakdos Cackler"
+  run_to turn 1 postcombat_main
+  assert pt "Rakdos Cackler" 1 1
+  assert counters "Rakdos Cackler" +1/+1 0
+}
+
+scenario "R18 702.98a unleash: entering under another player's control, that player chooses" {
+  battlefield A: 6 "Island"
+  battlefield B: "Swamp"
+  hand A: "Gather Specimens"
+  hand B: "Rakdos Cackler"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rakdos Cackler"
+  turn 2 A: cast "Gather Specimens" in response to "Rakdos Cackler"
+  turn 2 A: accept "Rakdos Cackler"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Rakdos Cackler"
+  assert counters "Rakdos Cackler" +1/+1 1
+}
+
+scenario "R18 702.99a cipher trigger copied by Strionic Resonator: two copies of the spell" {
+  battlefield A: 7 "Swamp", "Grizzly Bears", "Strionic Resonator"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: activate "Strionic Resonator" targeting auto
+  turn 1 combat_damage A: wait
+  turn 1 combat_damage A: cast "Shadow Slice" targeting player B
+  turn 1 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 9
+}
+
+scenario "R18 702.99a cipher: the trigger is the attacking creature's, so Isshin doesn't double it" {
+  # Dealing damage isn't attacking.
+  battlefield A: 5 "Swamp", "Grizzly Bears", "Isshin, Two Heavens as One"
+  hand A: "Shadow Slice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R18 702.99a cipher: a spell taken with Commandeer is encoded by its new controller" {
+  battlefield A: 7 "Island", "Grizzly Bears"
+  battlefield B: 5 "Swamp"
+  hand A: "Commandeer"
+  hand B: "Shadow Slice"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shadow Slice" targeting player A
+  turn 2 A: cast "Commandeer" targeting "Shadow Slice"
+  answer A: "player B"
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 combat_damage A: cast "Shadow Slice" targeting player B
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 17
+  assert exile B contains "Shadow Slice"
+  run_to turn 3 postcombat_main
+  assert life B 12
+}
+
+scenario "R18 702.99a cipher: the copy with no legal target isn't cast, the card stays encoded" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  hand A: "Midnight Recovery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Midnight Recovery" targeting "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A count 1
+  assert graveyard A count 0
+}
+
+scenario "R18 702.99c cipher: the creature gone, the card stays exiled, and coming back it isn't encoded" {
+  battlefield A: 5 "Swamp", 4 "Island", "Grizzly Bears", 2 "Forest"
+  hand A: "Shadow Slice", "Unsubstantiate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shadow Slice" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unsubstantiate" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  assert exile A contains "Shadow Slice"
+}

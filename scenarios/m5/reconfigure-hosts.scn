@@ -1,0 +1,29 @@
+# Reconfigure (CR 702.151b) onto a permanent that is a creature only for now.
+
+scenario "702.151b the equipped land stops being a creature: the Equipment is a creature again" {
+  # 301.5c: it becomes unattached from an illegal permanent.
+  battlefield A: "Lizard Blades", "Mutavault", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: activate "Lizard Blades" targeting "Mutavault"
+  run_to turn 1 postcombat_main
+  assert attached "Lizard Blades" to "Mutavault"
+  assert is not "Lizard Blades" creature
+  run_to turn 2 upkeep
+  assert is "Lizard Blades" creature
+  assert is not "Mutavault" creature
+}
+
+scenario "702.151b attached to a crewed Vehicle it isn't a creature; the crew ends and it is one again" {
+  battlefield A: "Lizard Blades", "Smuggler's Copter", "Grizzly Bears", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Lizard Blades" targeting "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert attached "Lizard Blades" to "Smuggler's Copter"
+  assert is not "Lizard Blades" creature
+  run_to turn 2 upkeep
+  assert is "Lizard Blades" creature
+}

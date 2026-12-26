@@ -141,15 +141,45 @@ scenario "Burning-Rune Demon: the opponent's choice to hand, the other to gravey
   assert library A contains "Grizzly Bears"
 }
 
-scenario "Burning-Rune Demon can't find another Burning-Rune Demon" {
+scenario "Burning-Rune Demon: another Burning-Rune Demon isn't one of the two" {
+  # "exactly two cards not named Burning-Rune Demon": with one other card in
+  # the library there aren't two to find, so nothing is found.
   battlefield A: 6 "Swamp"
   hand A: "Burning-Rune Demon"
   library A: "Burning-Rune Demon", "Murder"
   turn 1 A: cast "Burning-Rune Demon"
   turn 1 A: accept "Burning-Rune Demon"
   run_to turn 1 postcombat_main
-  assert hand A contains "Murder"
-  assert library A contains "Burning-Rune Demon"
+  assert hand A count 0
+  assert library A count 2
+}
+
+scenario "Burning-Rune Demon: one card alone can't be found" {
+  # "search your library for exactly two cards ... that have different names. If you do, ...": two or none.
+  battlefield A: 6 "Swamp"
+  hand A: "Burning-Rune Demon"
+  library A: "Murder", "Doom Blade", "Shock"
+  turn 1 A: cast "Burning-Rune Demon"
+  turn 1 A: accept "Burning-Rune Demon"
+  turn 1 A: choose "Murder"
+  illegal turn 1 A: choose done
+  turn 1 A: choose "Doom Blade"
+  turn 1 B: choose "Doom Blade"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A count 1
+}
+
+scenario "Burning-Rune Demon: with one name in the library there aren't two cards to find" {
+  battlefield A: 6 "Swamp"
+  hand A: "Burning-Rune Demon"
+  library A: 2 "Chalice of Life // Chalice of Death"
+  turn 1 A: cast "Burning-Rune Demon"
+  turn 1 A: accept "Burning-Rune Demon"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert graveyard A count 0
+  assert library A count 2
 }
 
 scenario "Burning-Rune Demon: declining finds nothing" {

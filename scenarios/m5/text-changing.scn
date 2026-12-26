@@ -1,0 +1,262 @@
+# Text-changing effects (CR 612): Mind Bend, Glamerdye, Spectral Shift,
+# Trait Doctoring and Swirl the Mists.
+
+scenario "Mind Bend: protection from black becomes protection from red" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  battlefield B: "White Knight", 2 "Mountain"
+  hand A: "Mind Bend", "Doom Blade"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Mind Bend" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose red
+  run_to turn 1 begin_combat
+  assert has "White Knight" protection_from_red
+  assert has not "White Knight" protection_from_black
+  turn 1 postcombat_main A: cast "Doom Blade" targeting "White Knight"
+  run_to turn 1 end
+  assert graveyard B contains "White Knight"
+}
+
+# The words are chosen as it resolves, in the text or not; one that isn't
+# there changes nothing.
+scenario "Mind Bend: a word not in the text changes nothing" {
+  battlefield A: "Island", "White Knight"
+  hand A: "Mind Bend"
+  turn 1 A: cast "Mind Bend" targeting "White Knight"
+  turn 1 A: choose green
+  turn 1 A: choose red
+  run_to turn 1 end
+  assert has "White Knight" protection_from_black
+  assert has not "White Knight" protection_from_red
+}
+
+# CR 612.1, 305.6: the type line is text too, and the land has the mana
+# ability of its new type. Its name stays (CR 612.2).
+scenario "Mind Bend: a Forest becomes an Island for good" {
+  battlefield A: "Island", "Forest"
+  hand A: "Mind Bend", "Divination"
+  turn 1 A: cast "Mind Bend" targeting "Forest"
+  turn 1 A: choose Forest
+  turn 1 A: choose Island
+  run_to turn 3 end
+  assert is "Forest" island
+  assert is not "Forest" forest
+  assert battlefield A contains "Forest"
+}
+
+scenario "Mind Bend: swampwalk becomes mountainwalk" {
+  battlefield A: "Island", "Bog Wraith"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Mind Bend"
+  turn 1 A: cast "Mind Bend" targeting "Bog Wraith"
+  turn 1 A: choose Swamp
+  turn 1 A: choose Mountain
+  turn 1 A: attack "Bog Wraith"
+  illegal turn 1 B: block "Bog Wraith" with "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+}
+
+# A static ability of a changed permanent acts by its new words; its color
+# isn't text (CR 612.2).
+scenario "Mind Bend: Crusade for red creatures" {
+  battlefield A: "Island", "Crusade", "White Knight", "Hill Giant"
+  hand A: "Mind Bend"
+  turn 1 A: cast "Mind Bend" targeting "Crusade"
+  turn 1 A: choose white
+  turn 1 A: choose red
+  run_to turn 1 end
+  assert pt "White Knight" 2 2
+  assert pt "Hill Giant" 4 4
+  assert is "Crusade" white
+}
+
+# Two changes apply in timestamp order (CR 613.7): white to red, then red
+# to green.
+scenario "Mind Bend twice: the second changes what the first made" {
+  battlefield A: 2 "Island", "Crusade", "Hill Giant", "Grizzly Bears"
+  hand A: 2 "Mind Bend"
+  turn 1 A: cast "Mind Bend" targeting "Crusade"
+  turn 1 A: choose white
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Mind Bend" targeting "Crusade"
+  turn 1 A: choose red
+  turn 1 A: choose green
+  run_to turn 1 end
+  assert pt "Hill Giant" 3 3
+  assert pt "Grizzly Bears" 3 3
+}
+
+# CR 707.2: a text change isn't a copiable value.
+scenario "Mind Bend: a Clone of a changed creature has the printed words" {
+  battlefield A: 5 "Island", "White Knight"
+  hand A: "Mind Bend", "Clone"
+  turn 1 A: cast "Mind Bend" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "White Knight"
+  run_to turn 1 end
+  assert has newest A "White Knight" protection_from_black
+  assert has not newest A "White Knight" protection_from_red
+}
+
+# A spell's targets are judged by its new words as it resolves (CR 608.2b):
+# Doom Blade can't destroy a green creature once it says "nongreen".
+scenario "Glamerdye: a spell's target becomes illegal" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: 2 "Swamp"
+  hand A: "Glamerdye"
+  hand B: "Doom Blade"
+  turn 1 B: cast "Doom Blade" targeting "Grizzly Bears"
+  turn 1 A: cast "Glamerdye" targeting "Doom Blade" in response to "Doom Blade"
+  turn 1 A: choose black
+  turn 1 A: choose green
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Doom Blade"
+}
+
+# CR 400.7a: the permanent the spell becomes keeps the change.
+scenario "Glamerdye: a permanent spell's change stays with the permanent" {
+  battlefield A: 2 "Plains", 2 "Island"
+  hand A: "White Knight", "Glamerdye"
+  turn 1 A: cast "White Knight"
+  turn 1 A: cast "Glamerdye" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose green
+  run_to turn 3 end
+  assert has "White Knight" protection_from_green
+  assert has not "White Knight" protection_from_black
+}
+
+scenario "Glamerdye: retrace" {
+  battlefield A: 2 "Island", "White Knight"
+  graveyard A: "Glamerdye"
+  hand A: "Forest"
+  turn 1 A: cast "Glamerdye" from graveyard discarding "Forest" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose blue
+  run_to turn 1 end
+  assert has "White Knight" protection_from_blue
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Glamerdye"
+}
+
+# A color word in a token's description is text; the token has the color.
+scenario "Glamerdye: the token a spell creates is the new color" {
+  battlefield A: 2 "Island", "Forest"
+  hand A: "Glamerdye", "Sprout"
+  turn 1 A: cast "Sprout"
+  turn 1 A: cast "Glamerdye" targeting "Sprout"
+  turn 1 A: choose green
+  turn 1 A: choose red
+  run_to turn 1 end
+  assert is "Saproling" red
+  assert is not "Saproling" green
+}
+
+scenario "Spectral Shift: the first mode changes land types only" {
+  battlefield A: 2 "Island", "Bog Wraith"
+  hand A: "Spectral Shift"
+  turn 1 A: cast "Spectral Shift" mode 1 targeting "Bog Wraith"
+  turn 1 A: choose Swamp
+  turn 1 A: choose Forest
+  run_to turn 1 end
+  assert has "Bog Wraith" forestwalk
+  assert has not "Bog Wraith" swampwalk
+}
+
+scenario "Spectral Shift: entwined, both changes" {
+  battlefield A: 4 "Island", "Bog Wraith", "White Knight"
+  hand A: "Spectral Shift"
+  turn 1 A: cast "Spectral Shift" mode 3 targeting "Bog Wraith", "White Knight"
+  turn 1 A: choose Swamp
+  turn 1 A: choose Forest
+  turn 1 A: choose black
+  turn 1 A: choose red
+  run_to turn 1 end
+  assert has "Bog Wraith" forestwalk
+  assert has "White Knight" protection_from_red
+}
+
+scenario "Trait Doctoring: until end of turn" {
+  battlefield A: "Island", "White Knight"
+  hand A: "Trait Doctoring"
+  turn 1 A: cast "Trait Doctoring" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: check has "White Knight" protection_from_red
+  run_to turn 2 upkeep
+  assert has "White Knight" protection_from_black
+  assert has not "White Knight" protection_from_red
+}
+
+scenario "Trait Doctoring: cipher casts it again" {
+  battlefield A: "Island", "White Knight"
+  hand A: "Trait Doctoring"
+  turn 1 A: cast "Trait Doctoring" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose red
+  turn 1 A: attack "White Knight"
+  turn 1 first_strike_damage A: cast "Trait Doctoring" targeting "White Knight"
+  turn 1 first_strike_damage A: choose red
+  turn 1 first_strike_damage A: choose green
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Trait Doctoring"
+  assert has "White Knight" protection_from_green
+  assert has not "White Knight" protection_from_red
+  assert has not "White Knight" protection_from_black
+}
+
+# Swirl the Mists: every color word, on permanents and spells, whoever
+# controls them; each ability then says the chosen word.
+scenario "Swirl the Mists: permanents" {
+  battlefield A: 4 "Island", "Crusade", "Hill Giant"
+  battlefield B: "White Knight"
+  hand A: "Swirl the Mists"
+  turn 1 A: cast "Swirl the Mists"
+  turn 1 A: choose red
+  run_to turn 1 end
+  assert has "White Knight" protection_from_red
+  assert has not "White Knight" protection_from_black
+  assert pt "Hill Giant" 4 4
+  assert pt "White Knight" 2 2
+}
+
+# Doom Blade says "nongreen creature" on the stack, so it can target a
+# black creature and not a green one (CR 601.2c).
+scenario "Swirl the Mists: spells" {
+  battlefield A: 4 "Island", 2 "Swamp"
+  battlefield B: "Grizzly Bears", "Bog Wraith"
+  hand A: "Swirl the Mists", "Doom Blade"
+  turn 1 A: cast "Swirl the Mists"
+  turn 1 A: choose green
+  turn 1 A: wait
+  illegal turn 1 A: cast "Doom Blade" targeting "Grizzly Bears"
+  turn 1 A: cast "Doom Blade" targeting "Bog Wraith"
+  run_to turn 1 end
+  assert graveyard B contains "Bog Wraith"
+}
+
+scenario "Swirl the Mists: a permanent that enters later, and after it leaves" {
+  battlefield A: 6 "Island", 2 "Plains"
+  battlefield B: "Plains", 2 "Forest"
+  hand A: "Swirl the Mists", "White Knight"
+  hand B: "Naturalize"
+  turn 1 A: cast "Swirl the Mists"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "White Knight"
+  turn 1 A: wait
+  turn 1 A: check has "White Knight" protection_from_blue
+  turn 1 end A: check has not "White Knight" protection_from_black
+  turn 2 B: cast "Naturalize" targeting "Swirl the Mists"
+  run_to turn 2 end
+  assert has "White Knight" protection_from_black
+  assert has not "White Knight" protection_from_blue
+}

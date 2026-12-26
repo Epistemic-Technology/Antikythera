@@ -1,0 +1,1717 @@
+# CR 608, Resolving Spells and Abilities (rules-side audit, batch R68).
+
+# CR 608.2k example: "Wall of Tears says 'Whenever this creature blocks a creature, return that creature to its owner's hand at end of combat.' If Wall of Tears blocks a creature, then that creature ceases to be a creature before the triggered ability resolves, the permanent will still be returned to its owner's hand."
+scenario "R68 608.2k Wall of Tears: the blocked creature ceased to be one in response, it is still returned" {
+  battlefield A: "March of the Machines", "Manalith"
+  battlefield B: "Wall of Tears", 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Manalith"
+  turn 1 B: block "Manalith" with "Wall of Tears"
+  turn 1 declare_blockers B: cast "Disenchant" targeting "March of the Machines" in response to trigger "Wall of Tears"
+  run_to turn 1 end_combat
+  assert is not "Manalith" creature
+  assert battlefield A contains "Manalith"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Manalith"
+}
+
+scenario "R68 608.2k Wall of Tears: ceasing to be a creature after the trigger resolved changes nothing either" {
+  battlefield A: "March of the Machines", "Manalith"
+  battlefield B: "Wall of Tears", 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Manalith"
+  turn 1 B: block "Manalith" with "Wall of Tears"
+  turn 1 combat_damage B: cast "Disenchant" targeting "March of the Machines"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "March of the Machines"
+  assert hand A contains "Manalith"
+}
+
+scenario "R68 608.2k Sylvan Basilisk destroys a blocker that is no longer a creature" {
+  battlefield A: "Sylvan Basilisk", 2 "Plains"
+  battlefield B: "March of the Machines", "Manalith"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sylvan Basilisk"
+  turn 1 B: block "Sylvan Basilisk" with "Manalith"
+  turn 1 declare_blockers A: cast "Disenchant" targeting "March of the Machines" in response to trigger "Sylvan Basilisk"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "March of the Machines"
+  assert graveyard B contains "Manalith"
+}
+
+scenario "R68 608.2k Ogre Leadfoot destroys an artifact blocker that is no longer a creature" {
+  battlefield A: "Ogre Leadfoot", 2 "Plains"
+  battlefield B: "March of the Machines", "Manalith"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ogre Leadfoot"
+  turn 1 B: block "Ogre Leadfoot" with "Manalith"
+  turn 1 declare_blockers A: cast "Disenchant" targeting "March of the Machines" in response to trigger "Ogre Leadfoot"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Manalith"
+}
+
+scenario "R68 608.2k Phyrexian Reaper destroys a green blocker that turned blue in response" {
+  battlefield A: "Phyrexian Reaper", 2 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Quickchange"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Phyrexian Reaper"
+  turn 1 B: block "Phyrexian Reaper" with "Craw Wurm"
+  turn 1 declare_blockers A: cast "Quickchange" targeting "Craw Wurm" in response to trigger "Phyrexian Reaper"
+  turn 1 declare_blockers A: choose blue
+  turn 1 declare_blockers A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains "Phyrexian Reaper"
+}
+
+scenario "R68 608.2k No Mercy destroys what dealt the damage though it is no longer a creature" {
+  battlefield A: "March of the Machines", "Manalith"
+  battlefield B: "No Mercy", 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Manalith"
+  turn 1 combat_damage B: cast "Disenchant" targeting "March of the Machines" in response to trigger "No Mercy"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "March of the Machines"
+  assert graveyard A contains "Manalith"
+}
+
+scenario "R68 608.2k Teysa, Envoy of Ghosts destroys it too, and makes the Spirit" {
+  battlefield A: "March of the Machines", "Manalith"
+  battlefield B: "Teysa, Envoy of Ghosts", 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Manalith"
+  turn 1 combat_damage B: cast "Disenchant" targeting "March of the Machines" in response to trigger "Teysa, Envoy of Ghosts"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Manalith"
+  assert battlefield B contains "Spirit"
+}
+
+scenario "R68 608.2k Hixus exiles what dealt the damage though it is no longer a creature" {
+  battlefield A: "March of the Machines", "Manalith"
+  battlefield B: 7 "Plains"
+  hand B: "Disenchant", "Hixus, Prison Warden"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Hixus, Prison Warden"
+  turn 1 A: attack "Manalith"
+  turn 1 combat_damage B: cast "Disenchant" targeting "March of the Machines" in response to trigger "Hixus, Prison Warden"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Manalith"
+}
+
+scenario "R68 608.2k Tolarian Entrancer takes a blocker that is no longer a creature" {
+  battlefield A: "Tolarian Entrancer", 2 "Plains"
+  battlefield B: "March of the Machines", "Manalith"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Tolarian Entrancer"
+  turn 1 B: block "Tolarian Entrancer" with "Manalith"
+  turn 1 declare_blockers A: cast "Disenchant" targeting "March of the Machines" in response to trigger "Tolarian Entrancer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Manalith"
+}
+
+scenario "R68 608.2k Rock Basilisk: an attacker turned into a Wall's opposite, a land, is destroyed all the same" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Rock Basilisk", "Vedalken Orrery", 3 "Island"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Rock Basilisk"
+  turn 1 declare_blockers B: cast "Imprisoned in the Moon" targeting "Craw Wurm" in response to trigger "Rock Basilisk"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard B contains "Imprisoned in the Moon"
+}
+
+scenario "R68 608.2k Engulfing Slagwurm: a blocker of another toughness by then is destroyed, its last toughness gained" {
+  battlefield A: "Engulfing Slagwurm", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Engulfing Slagwurm"
+  turn 1 B: block "Engulfing Slagwurm" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Giant Growth" targeting "Hill Giant" in response to trigger "Engulfing Slagwurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 26
+}
+
+# CR 608.2b: contrast, a TARGET that ceased to be a creature is illegal.
+scenario "R68 608.2b a target that is no longer a creature is illegal: Murder does nothing" {
+  battlefield A: "March of the Machines", "Manalith", 2 "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Disenchant"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Manalith"
+  turn 1 A: cast "Disenchant" targeting "March of the Machines" in response to "Murder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Manalith"
+  assert graveyard B contains "Murder"
+}
+
+# CR 608.2b example: Sorin's Thirst, the creature having gained protection from black.
+scenario "R68 608.2b Sorin's Thirst: the target gained protection from black, no life is gained" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Sorin's Thirst"
+  hand B: "Gods Willing"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sorin's Thirst" targeting "Grizzly Bears"
+  turn 1 B: cast "Gods Willing" targeting "Grizzly Bears" in response to "Sorin's Thirst"
+  turn 1 B: choose black
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert damage "Grizzly Bears" 0
+  assert graveyard A contains "Sorin's Thirst"
+}
+
+# CR 608.2b example: Plague Spores on one creature land, turned black before it resolves.
+scenario "R68 608.2b Plague Spores: a creature land chosen twice turned black, still destroyed as the land" {
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  battlefield B: "Dryad Arbor", "Alchor's Tomb", 2 "Forest"
+  hand A: "Plague Spores"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plague Spores" targeting "Dryad Arbor", "Dryad Arbor"
+  turn 1 B: activate "Alchor's Tomb" targeting "Dryad Arbor" in response to "Plague Spores"
+  turn 1 B: choose black
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dryad Arbor"
+}
+
+scenario "R68 608.2b Plague Spores: turned black, a nonland creature is spared and the land is destroyed" {
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Plains", "Alchor's Tomb", 2 "Forest"
+  hand A: "Plague Spores"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plague Spores" targeting "Grizzly Bears", "Plains"
+  turn 1 B: activate "Alchor's Tomb" targeting "Grizzly Bears" in response to "Plague Spores"
+  turn 1 B: choose black
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Plains"
+}
+
+# Checked only as it resolves: black in between doesn't matter.
+scenario "R68 608.2b Doom Blade: the target turned black, then red again, is a legal target as it resolves" {
+  battlefield A: 2 "Swamp", "Mountain"
+  battlefield B: "Hill Giant", "Alchor's Tomb", 2 "Forest"
+  hand A: "Doom Blade", "Crimson Wisps"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Hill Giant"
+  turn 1 B: activate "Alchor's Tomb" targeting "Hill Giant" in response to "Doom Blade"
+  turn 1 B: choose black
+  turn 1 B: wait one
+  turn 1 B: check is "Hill Giant" black
+  turn 1 A: wait one
+  turn 1 A: cast "Crimson Wisps" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# "If the source of an ability has left the zone it was in, its last known information is used during this process." Silver Knight has protection from red.
+scenario "R68 608.2b the source, turned red, left: its last known color makes the target illegal" {
+  battlefield A: "Prodigal Sorcerer", 2 "Mountain"
+  battlefield B: "Silver Knight"
+  hand A: "Crimson Wisps", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Silver Knight"
+  turn 1 A: cast "Crimson Wisps" targeting "Prodigal Sorcerer"
+  turn 1 A: wait one
+  turn 1 A: cast "Shock" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Prodigal Sorcerer"
+  assert damage "Silver Knight" 0
+}
+
+scenario "R68 608.2b the source left while blue: its last known color leaves the target legal" {
+  battlefield A: "Prodigal Sorcerer", "Mountain"
+  battlefield B: "Silver Knight"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Silver Knight"
+  turn 1 A: cast "Shock" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Prodigal Sorcerer"
+  assert damage "Silver Knight" 1
+}
+
+# "If the spell or ability creates any continuous effects that affect game rules (see rule 613.11), those effects don't apply to illegal targets."
+scenario "R68 608.2b Unearthly Blizzard: the target with hexproof can still block" {
+  battlefield A: 3 "Mountain", "Craw Wurm"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Unearthly Blizzard"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unearthly Blizzard" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to "Unearthly Blizzard"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R68 608.2b Unearthly Blizzard: the legal target beside it can't block" {
+  battlefield A: 3 "Mountain", "Craw Wurm"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Unearthly Blizzard"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unearthly Blizzard" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to "Unearthly Blizzard"
+  turn 1 A: attack "Craw Wurm"
+  illegal turn 1 B: block "Craw Wurm" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R68 608.2b a target that phased out is illegal" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears", "Island"
+  hand A: "Murder"
+  hand B: "Slip Out the Back"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 B: cast "Slip Out the Back" targeting "Grizzly Bears" in response to "Murder"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Murder"
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R68 608.2d drawing from an empty library is a possible option" {
+  battlefield A: "Ohran Viper"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ohran Viper"
+  turn 1 combat_damage A: accept "Ohran Viper"
+  run_to end
+  assert winner B
+}
+
+# CR 608.2e-f
+scenario "R68 608.2e Reign of the Pit: a lord and its follower sacrificed at once, both powers as they last were" {
+  # Lord of Atlantis 2, Merfolk of the Pearl Trident 1 + 1 from the Lord.
+  battlefield A: 6 "Swamp", "Lord of Atlantis"
+  battlefield B: "Merfolk of the Pearl Trident"
+  hand A: "Reign of the Pit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reign of the Pit"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lord of Atlantis"
+  assert graveyard B contains "Merfolk of the Pearl Trident"
+  assert pt "Demon" 4 4
+}
+
+scenario "R68 608.2e Exhume: the creatures enter at once, so Clone can't copy the other" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Clone"
+  graveyard B: "Serra Angel"
+  hand A: "Exhume"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Exhume"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Clone"
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "R68 608.2e Burning Inquiry: both players draw from libraries too small, the game is a draw" {
+  battlefield A: "Mountain"
+  hand A: "Burning Inquiry"
+  library A: "Forest", "Forest"
+  library B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burning Inquiry"
+  run_to end
+  assert draw
+}
+
+scenario "R68 608.2f Twinflame: the copies are created together, each Soul Warden sees the other tokens" {
+  # Three tokens' worth: the Warden sees both (2), its copy sees the other one (1).
+  battlefield A: "Soul Warden", "Grizzly Bears", 8 "Mountain"
+  hand A: "Twinflame"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twinflame" targeting "Soul Warden", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert life A 23
+}
+
+# CR 608.2g: "If an effect gives a player the option to pay mana, they may activate mana abilities before taking that action."
+scenario "R68 608.2g Mana Leak paid under Manabarbs: the lands' triggers wait for the resolution" {
+  battlefield A: "Manabarbs", 5 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Mana Leak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Mana Leak" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 1 A: accept "Mana Leak"
+  run_to turn 1 postcombat_main
+  # Bolt 3 and two Islands; one Mountain and three more.
+  assert life B 15
+  assert life A 16
+}
+
+# CR 608.2h
+scenario "R68 608.2h Condemn: moved to a hidden zone, its last known toughness" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Plains"
+  hand A: "Giant Growth"
+  hand B: "Condemn"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Condemn" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Giant Growth" targeting "Grizzly Bears" in response to "Condemn"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+  assert life A 25
+}
+
+scenario "R68 608.2h Condemn on a Clone: the toughness it had as a copy" {
+  battlefield A: "Craw Wurm", 4 "Island"
+  battlefield B: "Plains"
+  hand A: "Clone"
+  hand B: "Condemn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 3 A: attack "Craw Wurm", "Craw Wurm"
+  turn 3 declare_attackers B: cast "Condemn" targeting newest A "Craw Wurm"
+  run_to turn 3 postcombat_main
+  assert library A contains "Clone"
+  assert life A 24
+}
+
+# "If an ability states that an object does something, it's the object as it exists—or as it most recently existed—that does it, not the ability."
+scenario "R68 608.2h a source killed with the Collar on deals its damage with deathtouch and lifelink" {
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer", 3 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Shock", "Smash to Smithereens"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Craw Wurm"
+  turn 1 A: cast "Shock" targeting "Prodigal Sorcerer"
+  turn 1 A: wait one
+  turn 1 A: cast "Smash to Smithereens" targeting "Basilisk Collar"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Basilisk Collar"
+  assert graveyard B contains "Craw Wurm"
+  assert life A 18
+}
+
+scenario "R68 608.2h the Collar gone before the source, no deathtouch and no lifelink" {
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer", 3 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Shock", "Smash to Smithereens"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Craw Wurm"
+  turn 1 A: cast "Smash to Smithereens" targeting "Basilisk Collar"
+  turn 1 A: wait one
+  turn 1 A: cast "Shock" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Prodigal Sorcerer"
+  assert damage "Craw Wurm" 1
+  assert life A 17
+}
+
+# CR 608.2i example: Bear Cub attacked, then became a noncreature permanent.
+scenario "R68 608.2i Search Party Captain: an attacker that is a land by now still counts" {
+  battlefield A: "Bear Cub", 3 "Plains"
+  battlefield B: "Vedalken Orrery", 3 "Island"
+  hand A: "Search Party Captain"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bear Cub"
+  turn 1 declare_attackers B: cast "Imprisoned in the Moon" targeting "Bear Cub"
+  turn 1 postcombat_main A: cast "Search Party Captain"
+  run_to turn 1 end
+  assert is not "Bear Cub" creature
+  assert life B 20
+  assert battlefield A contains "Search Party Captain"
+}
+
+scenario "R68 608.2i Rowdy Research: an attacker that is a land by now still counts" {
+  battlefield A: "Vedalken Orrery", 9 "Island"
+  battlefield B: "Bear Cub"
+  hand A: "Imprisoned in the Moon", "Rowdy Research"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Bear Cub"
+  turn 2 declare_attackers A: cast "Imprisoned in the Moon" targeting "Bear Cub"
+  turn 2 end_combat A: cast "Rowdy Research"
+  run_to turn 2 postcombat_main
+  assert hand A count 3
+}
+
+scenario "R68 608.2h-i Relentless Assault acts on the attackers: what is no longer a creature isn't untapped" {
+  battlefield A: "March of the Machines", "Manalith", "Grizzly Bears", 4 "Mountain", 2 "Plains"
+  hand A: "Relentless Assault", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Manalith", "Grizzly Bears"
+  turn 1 end_combat A: cast "Disenchant" targeting "March of the Machines"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check untapped "Grizzly Bears"
+  turn 1 postcombat_main A: check tapped "Manalith"
+  run_to turn 1 end
+  assert life B 15
+}
+
+scenario "R68 608.2i Rise of the Dread Marn: an artifact that was a creature as it died is counted" {
+  battlefield A: "March of the Machines", "Manalith", 2 "Plains", 3 "Swamp"
+  hand A: "Disenchant", "Rise of the Dread Marn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disenchant" targeting "Manalith"
+  turn 1 A: wait
+  turn 1 A: cast "Rise of the Dread Marn"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Zombie Berserker"
+}
+
+# CR 608.2j
+scenario "R68 608.2j Virtue's Ruin destroys a white-and-black creature" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Sin Collector", "Vampire Nighthawk"
+  hand A: "Virtue's Ruin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Virtue's Ruin"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sin Collector"
+  assert battlefield B contains "Vampire Nighthawk"
+}
+
+scenario "R68 608.2j Doom Blade can't target a white-and-black creature, though it is also white" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Sin Collector"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Doom Blade" targeting "Sin Collector"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Sin Collector"
+}
+
+scenario "R68 608.2j Their Name Is Death: an artifact creature isn't nonartifact" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Memnite", "Grizzly Bears"
+  hand A: "Their Name Is Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Their Name Is Death"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Memnite"
+}
+
+# CR 608.2n: "the spell is put into its owner's graveyard"
+scenario "R68 608.2n a sorcery taken with Aethersnatch goes to its owner's graveyard" {
+  battlefield A: 3 "Island"
+  battlefield B: 6 "Island"
+  hand A: "Divination"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Aethersnatch" targeting "Divination" in response to "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert hand B count 2
+  assert graveyard A contains "Divination"
+  assert graveyard B lacks "Divination"
+}
+
+# CR 608.2p, 603.3: Gimli's ability counts its own resolutions.
+scenario "R68 608.2p Gimli: a countered ability hasn't resolved, so there is no fight" {
+  battlefield A: "Gimli, Mournful Avenger", 3 "Llanowar Elves", "Viscera Seer"
+  battlefield B: "Grizzly Bears", "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Viscera Seer" sacrificing "Llanowar Elves"
+  turn 1 B: cast "Stifle" targeting "Gimli, Mournful Avenger" in response to trigger "Gimli, Mournful Avenger"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: activate "Viscera Seer" sacrificing "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert counters "Gimli, Mournful Avenger" +1/+1 2
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# CR 608.3c: attached to what it was targeting, under the control of the spell's controller.
+scenario "R68 608.3c Control Magic taken with Aethersnatch: its new controller controls the creature" {
+  battlefield A: 4 "Island"
+  battlefield B: 6 "Island", "Grizzly Bears"
+  hand A: "Control Magic"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Control Magic" targeting "Grizzly Bears"
+  turn 1 B: cast "Aethersnatch" targeting "Control Magic" in response to "Control Magic"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Control Magic"
+  assert battlefield B contains "Grizzly Bears"
+  assert attached "Control Magic" to "Grizzly Bears"
+}
+
+# CR 608.3f-g: dash, blitz and warp make their delayed trigger as the permanent enters.
+scenario "R68 608.3g a copy of a dashed creature spell has haste and is returned too" {
+  battlefield A: 2 "Mountain", "Forest", "Island"
+  hand A: "Mardu Scout", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: cast "Double Major" targeting "Mardu Scout"
+  turn 1 A: attack "Mardu Scout", "Mardu Scout"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Mardu Scout"
+  assert hand A contains 1 "Mardu Scout"
+}
+
+scenario "R68 608.3g a copy of a blitzed creature spell is sacrificed too, and draws a card" {
+  battlefield A: 5 "Forest", "Island"
+  hand A: "Riveteers Decoy", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riveteers Decoy" blitzed
+  turn 1 A: cast "Double Major" targeting "Riveteers Decoy"
+  turn 1 A: attack "Riveteers Decoy", "Riveteers Decoy"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Riveteers Decoy"
+  assert hand A count 2
+}
+
+scenario "R68 608.3g a copy of a warped creature spell is exiled too" {
+  battlefield A: 2 "Plains", "Forest", "Island"
+  hand A: "Starfield Shepherd", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Starfield Shepherd" warped
+  turn 1 A: cast "Double Major" targeting "Starfield Shepherd"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Starfield Shepherd"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Starfield Shepherd"
+  assert exile A contains 1 "Starfield Shepherd"
+}
+
+scenario "R68 608.3g a dashed spell taken with Aethersnatch: haste-less turn for the thief, back to its owner's hand" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 6 "Island"
+  hand A: "Mardu Scout"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 B: cast "Aethersnatch" targeting "Mardu Scout" in response to "Mardu Scout"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Mardu Scout"
+  assert has "Mardu Scout" haste
+  run_to turn 2 upkeep
+  assert hand A contains "Mardu Scout"
+}
+
+scenario "R68 608.3g a blitzed creature under Humility: the spell's ability works on the stack, it is sacrificed without a card" {
+  battlefield A: "Humility", 4 "Forest"
+  hand A: "Riveteers Decoy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riveteers Decoy" blitzed
+  run_to turn 1 postcombat_main
+  assert has not "Riveteers Decoy" haste
+  run_to turn 2 upkeep
+  assert graveyard A contains "Riveteers Decoy"
+  assert hand A count 0
+}
+
+scenario "R68 608.3g Choreographed Sparks on a dashed spell: the token has both end step effects" {
+  battlefield A: 4 "Mountain", "Blood Artist"
+  hand A: "Mardu Scout", "Choreographed Sparks"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: cast "Choreographed Sparks" mode 2 targeting "Mardu Scout"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Mardu Scout"
+  assert hand A contains 1 "Mardu Scout"
+}
+
+# The rule judges the "you" of a target restriction by whoever controls the spell as it resolves (CR 608.2b, 109.5).
+scenario "R68 608.2b an Aura with enchant creature you control taken with Aethersnatch: its old target is illegal" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: 6 "Island", "Hill Giant"
+  hand A: "Cartouche of Knowledge"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cartouche of Knowledge" targeting "Grizzly Bears"
+  turn 1 B: cast "Aethersnatch" targeting "Cartouche of Knowledge" in response to "Cartouche of Knowledge"
+  answer B: no
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cartouche of Knowledge"
+  assert pt "Grizzly Bears" 2 2
+  assert hand A count 0
+  assert hand B count 0
+}
+
+scenario "R68 608.3c the same Aura given a new target enters attached to it under the new controller" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: 6 "Island", "Hill Giant"
+  hand A: "Cartouche of Knowledge"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cartouche of Knowledge" targeting "Grizzly Bears"
+  turn 1 B: cast "Aethersnatch" targeting "Cartouche of Knowledge" in response to "Cartouche of Knowledge"
+  answer B: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Cartouche of Knowledge"
+  assert attached "Cartouche of Knowledge" to "Hill Giant"
+  assert hand B count 1
+}
+
+scenario "R68 608.2b Ranger's Guile taken with Aethersnatch: the target is no longer one you control" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: 6 "Island"
+  hand A: "Ranger's Guile"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ranger's Guile" targeting "Grizzly Bears"
+  turn 1 B: cast "Aethersnatch" targeting "Ranger's Guile" in response to "Ranger's Guile"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert graveyard A contains "Ranger's Guile"
+}
+
+scenario "R68 608.2b Hard-Hitting Question taken with Aethersnatch: both targets illegal" {
+  battlefield A: "Forest", "Craw Wurm"
+  battlefield B: 6 "Island", "Hill Giant"
+  hand A: "Hard-Hitting Question"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hard-Hitting Question" targeting "Craw Wurm", "Hill Giant"
+  turn 1 B: cast "Aethersnatch" targeting "Hard-Hitting Question" in response to "Hard-Hitting Question"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert damage "Craw Wurm" 0
+  assert battlefield B contains "Hill Giant"
+}
+
+# Protection from creatures: the source's types as it resolves, or as it last existed.
+scenario "R68 608.2b the source became a creature: a target with protection from creatures is illegal" {
+  battlefield A: "Rod of Ruin", 7 "Island", "Vedalken Orrery"
+  battlefield B: "Grizzly Bears", "Spirit Mantle" on "Grizzly Bears"
+  hand A: "March of the Machines"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" targeting "Grizzly Bears"
+  turn 1 A: cast "March of the Machines"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "March of the Machines"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "R68 608.2b the source became a creature, then died: last known, still a creature" {
+  battlefield A: "Rod of Ruin", 7 "Island", "Vedalken Orrery"
+  battlefield B: "Grizzly Bears", "Spirit Mantle" on "Grizzly Bears", 2 "Mountain"
+  hand A: "March of the Machines"
+  hand B: "Smash to Smithereens"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" targeting "Grizzly Bears"
+  turn 1 A: cast "March of the Machines"
+  turn 1 A: wait one
+  turn 1 A: check is "Rod of Ruin" creature
+  turn 1 B: wait one
+  turn 1 B: cast "Smash to Smithereens" targeting "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Rod of Ruin"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "R68 608.2b the source never a creature: the same target is hit" {
+  battlefield A: "Rod of Ruin", 3 "Island"
+  battlefield B: "Grizzly Bears", "Spirit Mantle" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Grizzly Bears" 1
+}
+
+# CR 608.2h: a source that phased out is treated as gone, its last known information is used (702.26b).
+scenario "R68 608.2h Laccolith Titan phased out in response: its last known power, the new counter included" {
+  battlefield A: "Laccolith Titan"
+  battlefield B: "Grizzly Bears", "Axebane Beast", "Island"
+  hand B: "Slip Out the Back"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Laccolith Titan"
+  turn 1 B: block "Laccolith Titan" with "Grizzly Bears"
+  turn 1 declare_blockers A: trigger "Laccolith Titan" targeting "Axebane Beast"
+  turn 1 declare_blockers B: cast "Slip Out the Back" targeting "Laccolith Titan" in response to trigger "Laccolith Titan"
+  turn 1 declare_blockers A: accept "Laccolith Titan"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Axebane Beast"
+}
+
+# CR 608.2k, more shapes
+scenario "R68 608.2k Gleam of Battle: an attacker that is no longer a creature still gets the counter" {
+  battlefield A: "March of the Machines", "Manalith", "Gleam of Battle"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Manalith"
+  turn 1 declare_attackers B: cast "Disenchant" targeting "March of the Machines" in response to trigger "Gleam of Battle"
+  run_to turn 1 postcombat_main
+  assert is not "Manalith" creature
+  assert counters "Manalith" +1/+1 1
+}
+
+scenario "R68 608.2k Good-Fortune Unicorn: what entered is no longer a creature, it still gets the counter" {
+  battlefield A: "March of the Machines", "Good-Fortune Unicorn", 3 "Plains"
+  battlefield B: 2 "Plains"
+  hand A: "Manalith"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manalith"
+  turn 1 B: cast "Disenchant" targeting "March of the Machines" in response to trigger "Good-Fortune Unicorn"
+  run_to turn 1 postcombat_main
+  assert is not "Manalith" creature
+  assert counters "Manalith" +1/+1 1
+}
+
+scenario "R68 608.2k Minion Reflector: the token is a copy of what entered, no longer a creature" {
+  battlefield A: "March of the Machines", "Minion Reflector", 5 "Plains"
+  battlefield B: 2 "Plains"
+  hand A: "Mind Stone"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  turn 1 B: cast "Disenchant" targeting "March of the Machines" in response to trigger "Minion Reflector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Mind Stone"
+}
+
+scenario "R68 608.2k Don't Move destroys what became tapped though it is no longer a creature" {
+  battlefield A: 7 "Plains"
+  battlefield B: "March of the Machines", "Manalith"
+  hand A: "Don't Move", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Don't Move"
+  turn 2 B: attack "Manalith"
+  turn 2 declare_attackers A: cast "Disenchant" targeting "March of the Machines" in response to trigger "Don't Move"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "March of the Machines"
+  assert graveyard B contains "Manalith"
+}
+
+scenario "R68 608.2k Kashi-Tribe Warriors: the damaged creature, now only an artifact, is tapped and stays so" {
+  battlefield A: "Kashi-Tribe Warriors", 2 "Plains"
+  battlefield B: "March of the Machines", "Dreamstone Hedron"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kashi-Tribe Warriors"
+  turn 1 B: block "Kashi-Tribe Warriors" with "Dreamstone Hedron"
+  turn 1 combat_damage A: cast "Disenchant" targeting "March of the Machines" in response to trigger "Kashi-Tribe Warriors"
+  run_to turn 2 precombat_main
+  assert is not "Dreamstone Hedron" creature
+  assert tapped "Dreamstone Hedron"
+}
+
+scenario "R68 608.2k Crystallization exiles the targeted permanent though it is no longer a creature" {
+  battlefield A: "Crystallization" on "Manalith", "Forest"
+  battlefield B: "March of the Machines", "Manalith", 2 "Plains"
+  hand A: "Giant Growth"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Manalith"
+  turn 1 B: cast "Disenchant" targeting "March of the Machines" in response to trigger "Crystallization"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Manalith"
+}
+
+scenario "R68 608.2k Lyzolda: the sacrificed creature's color as it last existed" {
+  # The Bears were green, then only black: a card, no damage.
+  battlefield A: "Lyzolda, the Blood Witch", "Grizzly Bears", 4 "Island"
+  hand A: "Quickchange"
+  library A: "Forest", "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quickchange" targeting "Grizzly Bears"
+  turn 1 A: choose black
+  turn 1 A: choose done
+  turn 1 A: wait
+  turn 1 A: activate "Lyzolda, the Blood Witch" sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 2
+}
+
+# CR 608.2i
+scenario "R68 608.2i Fresh Meat: an artifact that was a creature as it died, and a token, count" {
+  battlefield A: "March of the Machines", "Manalith", "Soldier", 3 "Plains", 5 "Forest", "Mountain"
+  hand A: "Disenchant", "Shock", "Fresh Meat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disenchant" targeting "Manalith"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Soldier"
+  turn 1 A: wait
+  turn 1 A: cast "Fresh Meat"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Beast"
+}
+
+scenario "R68 608.2i Caller of the Claw: the card dying creature having left the graveyard since still counts" {
+  battlefield A: "Grizzly Bears", "Mountain", 3 "Forest"
+  battlefield B: "Tormod's Crypt"
+  hand A: "Shock", "Caller of the Claw"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 begin_combat B: activate "Tormod's Crypt" targeting player A
+  turn 1 postcombat_main A: cast "Caller of the Claw"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Bear"
+}
+
+# CR 608.2e: the choices, then the sacrifices together, then the next sentence.
+scenario "R68 608.2e Covetous Elegy: the rest go together, then the Treasures are counted" {
+  battlefield A: 6 "Plains", "Swamp", "Blood Artist"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm", "Serra Angel"
+  hand A: "Covetous Elegy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Covetous Elegy"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 B: choose "Serra Angel"
+  turn 1 B: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Craw Wurm"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains 2 "Treasure"
+  assert life B 18
+}
+
+scenario "R68 608.2e Razia's Purification: a Blood Artist not kept sees the others go" {
+  battlefield A: 6 "Plateau"
+  battlefield B: "Blood Artist", "Grizzly Bears", 3 "Forest"
+  hand A: "Razia's Purification"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Razia's Purification"
+  turn 1 B: choose "Forest"
+  turn 1 B: choose "Forest"
+  turn 1 B: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Blood Artist"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 3 "Plateau"
+  assert life A 18
+  assert life B 22
+}
+
+# CR 608.3a and Gather Specimens (CR 614.12): it enters under another player's control.
+scenario "R68 608.3a Gather Specimens on a Clone: the player it enters under chooses what it copies" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: 6 "Island", "Craw Wurm"
+  hand A: "Clone"
+  hand B: "Gather Specimens"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 B: cast "Gather Specimens" in response to "Clone"
+  turn 1 B: copy "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 2 "Craw Wurm"
+}
+
+scenario "R68 608.3g Gather Specimens on a dashed creature: it still goes to its owner's hand" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 6 "Island"
+  hand A: "Mardu Scout"
+  hand B: "Gather Specimens"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 B: cast "Gather Specimens" in response to "Mardu Scout"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Mardu Scout"
+  assert has "Mardu Scout" haste
+  run_to turn 2 upkeep
+  assert hand A contains "Mardu Scout"
+}
+
+# CR 608.3b: bestow and mutate spells whose target is illegal become creature spells.
+scenario "R68 608.3b a bestowed spell taken with Aethersnatch, its target gone: a creature under the new controller" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  battlefield B: 6 "Island", "Mountain", "Soul Warden"
+  hand A: "Nimbus Naiad"
+  hand B: "Aethersnatch", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 B: cast "Aethersnatch" targeting "Nimbus Naiad" in response to "Nimbus Naiad"
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  answer B: no
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Nimbus Naiad"
+  assert is "Nimbus Naiad" creature
+  assert is not "Nimbus Naiad" aura
+  assert life B 21
+}
+
+scenario "R68 608.3b a bestowed spell whose target stopped being a creature resolves as a creature" {
+  battlefield A: 5 "Island", "March of the Machines", "Manalith"
+  battlefield B: 2 "Plains"
+  hand A: "Nimbus Naiad"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Manalith"
+  turn 1 B: cast "Disenchant" targeting "March of the Machines" in response to "Nimbus Naiad"
+  run_to turn 1 postcombat_main
+  assert is "Nimbus Naiad" creature
+  assert pt "Nimbus Naiad" 2 2
+}
+
+scenario "R68 608.3b a mutating spell taken with Aethersnatch: a creature you don't own is illegal, it enters by itself" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: 6 "Island"
+  hand A: "Dreamtail Heron"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 B: cast "Aethersnatch" targeting "Dreamtail Heron" in response to "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Dreamtail Heron"
+  assert pt "Dreamtail Heron" 3 4
+  assert hand B count 0
+}
+
+# CR 608.3f, 707.10: the copy has the choices made for the spell, the costs paid included.
+scenario "R68 608.3f a copy of an evoked spell is sacrificed too, after its two cards" {
+  battlefield A: 4 "Island", "Forest"
+  hand A: "Mulldrifter", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: cast "Double Major" targeting "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Mulldrifter"
+  assert hand A count 4
+}
+
+scenario "R68 608.3f a copy of an impending spell enters with time counters and isn't a creature" {
+  battlefield A: 4 "Island", "Forest"
+  hand A: "Overlord of the Floodpits", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overlord of the Floodpits" impending
+  turn 1 A: cast "Double Major" targeting "Overlord of the Floodpits"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Overlord of the Floodpits"
+  assert counters newest A "Overlord of the Floodpits" time 4
+  assert counters oldest A "Overlord of the Floodpits" time 4
+  assert is not newest A "Overlord of the Floodpits" creature
+}
+
+scenario "R68 608.3f a copy of a spell with offspring paid makes its own 1/1 copy" {
+  battlefield A: 2 "Plains", 2 "Forest", "Island"
+  hand A: "Flowerfoot Swordmaster", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flowerfoot Swordmaster" kicked
+  turn 1 A: cast "Double Major" targeting "Flowerfoot Swordmaster"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Flowerfoot Swordmaster"
+}
+
+scenario "R68 608.3f a copy of a surged Reckless Bushwhacker: its surge cost was paid too" {
+  battlefield A: 3 "Mountain", "Forest", "Island", "Grizzly Bears"
+  hand A: "Shock", "Reckless Bushwhacker", "Double Major"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Reckless Bushwhacker" alternative
+  turn 1 A: cast "Double Major" targeting "Reckless Bushwhacker"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 2
+}
+
+scenario "R68 608.3g dashed in the end step (Vedalken Orrery): returned at the next turn's end step" {
+  battlefield A: 2 "Mountain", "Vedalken Orrery"
+  hand A: "Mardu Scout"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Mardu Scout" dashed
+  run_to turn 2 end
+  assert battlefield A contains "Mardu Scout"
+  run_to turn 3 upkeep
+  assert hand A contains "Mardu Scout"
+}
+
+scenario "R68 608.3g warped, it enters as Essence of the Wild: the permanent the spell became is still exiled" {
+  battlefield A: 2 "Plains", "Essence of the Wild"
+  hand A: "Starfield Shepherd"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Starfield Shepherd" warped
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Essence of the Wild"
+  assert exile A contains "Starfield Shepherd"
+}
+
+scenario "R68 608.3g dashed, it enters as Essence of the Wild: still returned" {
+  battlefield A: 2 "Mountain", "Essence of the Wild"
+  hand A: "Mardu Scout"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Scout" dashed
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Essence of the Wild"
+  assert hand A contains "Mardu Scout"
+}
+
+# The ability stays its controller's whoever controls the source (CR 113.7a, 113.8): hexproof asks who controls the ability.
+scenario "R68 608.2b the source stolen: your hexproof creature is still a legal target of your ability" {
+  battlefield A: "Prodigal Sorcerer", "Slippery Bogle"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Slippery Bogle"
+  turn 1 B: cast "Act of Aggression" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Prodigal Sorcerer"
+  assert graveyard A contains "Slippery Bogle"
+}
+
+# Crypsis: "protection from creatures your opponents control": the source, now an opponent's creature.
+scenario "R68 608.2b the source stolen: protection from creatures your opponents control now stops it" {
+  battlefield A: "Prodigal Sorcerer", "Llanowar Elves", 2 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Crypsis"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crypsis" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Llanowar Elves"
+  turn 1 B: cast "Act of Aggression" targeting "Prodigal Sorcerer" in response to "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Prodigal Sorcerer"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "R68 608.2b with Crypsis and the source still yours, the target is legal" {
+  battlefield A: "Prodigal Sorcerer", "Llanowar Elves", 2 "Island"
+  hand A: "Crypsis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crypsis" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "R68 608.2k Permeating Mass: the damaged permanent, no longer a creature, becomes the copy" {
+  battlefield A: "Permeating Mass", 2 "Plains"
+  battlefield B: "March of the Machines", "Dreamstone Hedron"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Permeating Mass"
+  turn 1 B: block "Permeating Mass" with "Dreamstone Hedron"
+  turn 1 combat_damage A: cast "Disenchant" targeting "March of the Machines" in response to trigger "Permeating Mass"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Permeating Mass"
+  assert battlefield B lacks "Dreamstone Hedron"
+}
+
+scenario "R68 608.2k Mirror Mockery: the token is a copy of the attacker, no longer a creature" {
+  battlefield A: "March of the Machines", "Dreamstone Hedron", "Mirror Mockery" on "Dreamstone Hedron"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dreamstone Hedron"
+  turn 1 declare_attackers B: cast "Disenchant" targeting "March of the Machines" in response to trigger "Mirror Mockery"
+  turn 1 declare_attackers B: wait
+  turn 1 declare_attackers B: check battlefield A contains 2 "Dreamstone Hedron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Dreamstone Hedron"
+}
+
+scenario "R68 608.2k Nasty End: the sacrificed Clone was legendary as a copy, three cards" {
+  battlefield A: 5 "Swamp", "Island"
+  battlefield B: "Isamaru, Hound of Konda"
+  hand A: "Clone", "Nasty End"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Nasty End" sacrificing "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Clone"
+  assert hand A count 3
+}
+
+scenario "R68 608.2h Stormscale Anarch with Painter's Servant: the discarded card is multicolored in the graveyard" {
+  battlefield A: "Stormscale Anarch", 5 "Mountain"
+  hand A: "Grizzly Bears", "Painter's Servant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: activate "Stormscale Anarch" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+# CR 608.2i: the Zuberas that died are counted as they last existed.
+scenario "R68 608.2i Floating-Dream Zubera: a Clone that died as a copy counts, and draws" {
+  battlefield A: "Floating-Dream Zubera", 4 "Island", 2 "Mountain"
+  hand A: "Clone", "Pyroclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Clone"
+  assert hand A count 4
+}
+
+scenario "R68 608.2i Fresh Meat: your creature that died under an opponent's control was put into your graveyard" {
+  battlefield A: "Grizzly Bears", 4 "Forest"
+  battlefield B: "Control Magic" on "Grizzly Bears", "Hill Giant", 4 "Mountain"
+  hand A: "Fresh Meat"
+  hand B: 2 "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 begin_combat A: cast "Fresh Meat"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Beast"
+}
+
+scenario "R68 608.2h Lagonna-Band Storyteller: the card moved to a hidden zone, its last known mana value" {
+  battlefield A: 4 "Plains"
+  graveyard A: "Opalescence"
+  hand A: "Lagonna-Band Storyteller"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lagonna-Band Storyteller"
+  run_to turn 1 postcombat_main
+  assert library A contains "Opalescence"
+  assert life A 24
+}
+
+# CR 608.2d: each chosen creature gets at least one counter: one counter goes to one creature.
+scenario "R68 608.2d Feast of the Victorious Dead: one counter can't be spread over two creatures" {
+  battlefield A: "Feast of the Victorious Dead", "Mountain", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Llanowar Elves"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert life A 21
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+# CR 608.2g: spells cast during a resolution: no one may respond before it is over, and the last cast is on top.
+scenario "R68 608.2g Epic Experiment: both spells are cast before anyone may respond, the last resolves first" {
+  battlefield A: 3 "Island", "Mountain"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Epic Experiment"
+  hand B: "Giant Growth"
+  library A: "Shock", "Disfigure", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Epic Experiment" x 2
+  target A: "Grizzly Bears"
+  target A: "Grizzly Bears"
+  turn 1 B: cast "Giant Growth" targeting "Grizzly Bears" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Disfigure"
+  assert battlefield B contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+  assert damage "Grizzly Bears" 2
+}
+
+# CR 608.2m-n: the ability is off the stack only when it has finished.
+scenario "R68 608.2f Twinflame with one target gone: only the other is copied" {
+  battlefield A: "Soul Warden", "Grizzly Bears", 8 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Twinflame"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twinflame" targeting "Soul Warden", "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to "Twinflame"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soul Warden"
+  assert battlefield A lacks "Grizzly Bears"
+  assert life A 21
+}
+
+# CR 608.2b with targets that are still on the battlefield but illegal (hexproof, protection).
+scenario "R68 608.2b Serpentine Spike: the hexproof target isn't dealt damage nor exiled later in the turn" {
+  battlefield A: 7 "Mountain", "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm", "Forest"
+  hand A: "Serpentine Spike", "Crippling Fear"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serpentine Spike" targeting "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to "Serpentine Spike"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+}
+
+scenario "R68 608.2b Fiery Annihilation: the creature hexproof in response, no damage, its Equipment is exiled, a later death isn't" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Forest", "Viscera Seer"
+  hand A: "Fiery Annihilation"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fiery Annihilation" targeting "Grizzly Bears", "Bonesplitter"
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to "Fiery Annihilation"
+  turn 1 B: wait
+  turn 1 B: check damage "Grizzly Bears" 0
+  turn 1 begin_combat B: activate "Viscera Seer" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Bonesplitter"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R68 608.2b Blizzard Brawl: your creature given protection from green gets nothing and doesn't fight" {
+  battlefield A: 3 "Snow-Covered Forest", "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Blizzard Brawl", "Gods Willing"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blizzard Brawl" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Gods Willing" targeting "Grizzly Bears"
+  turn 1 A: choose green
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" indestructible
+  assert damage "Hill Giant" 0
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "R68 608.2b Winterthorn Blessing: the opponent's creature hexproof stays untapped and untaps as usual" {
+  battlefield A: "Forest", "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Winterthorn Blessing"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Winterthorn Blessing" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Ranger's Guile" targeting "Hill Giant" in response to "Winterthorn Blessing"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert life A 17
+  run_to turn 4 upkeep
+  assert untapped "Hill Giant"
+}
+
+scenario "R68 608.2b Harness by Force: only the target still legal is taken, untapped and given haste" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant" tapped, "Forest"
+  hand A: "Harness by Force"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Harness by Force" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to "Harness by Force"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert untapped "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "R68 608.2b Grim Contest: the opponent's hexproof creature neither is dealt damage nor deals it" {
+  battlefield A: "Forest", 2 "Swamp", "Hill Giant"
+  battlefield B: "Craw Wurm", "Forest"
+  hand A: "Grim Contest"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grim Contest" targeting "Hill Giant", "Craw Wurm"
+  turn 1 B: cast "Ranger's Guile" targeting "Craw Wurm" in response to "Grim Contest"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert damage "Craw Wurm" 0
+}
+
+scenario "R68 608.2b Hour of Need: a Sphinx only for the target exiled" {
+  battlefield A: 6 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Hour of Need"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hour of Need" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to "Hour of Need"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains 1 "Sphinx"
+}
+
+scenario "R68 608.2b Withdraw: the hexproof second target stays and nobody is asked to pay" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Forest"
+  hand A: "Withdraw"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Withdraw" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to "Withdraw"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert untapped_count "Forest" 1
+}
+
+scenario "R68 608.2b Chandra's Revolution: the creature hexproof, the land still tapped for its next untap step" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant", 2 "Forest"
+  hand A: "Chandra's Revolution"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chandra's Revolution" targeting "Hill Giant", newest B "Forest"
+  turn 1 B: cast "Ranger's Guile" targeting "Hill Giant" in response to "Chandra's Revolution"
+  run_to turn 2 precombat_main
+  assert damage "Hill Giant" 0
+  assert tapped_count "Forest" 1
+}
+
+scenario "R68 608.2b Volatile Stormdrake: the target hexproof, no exchange, no energy, no sacrifice" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Volatile Stormdrake"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Volatile Stormdrake"
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to trigger "Volatile Stormdrake"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Volatile Stormdrake"
+  assert battlefield B contains "Grizzly Bears"
+  assert energy A 0
+}
+
+scenario "R68 608.2b-c Volatile Stormdrake: gone in response, no exchange, so no energy and no sacrifice" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Volatile Stormdrake"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Volatile Stormdrake"
+  turn 1 B: cast "Shock" targeting "Volatile Stormdrake" in response to trigger "Volatile Stormdrake"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert energy A 0
+}
+
+scenario "R68 608.2b Feral Contest: the creature told to block became illegal, it may stay back" {
+  battlefield A: 4 "Forest", "Craw Wurm"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Feral Contest"
+  hand B: "Ranger's Guile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feral Contest" targeting "Craw Wurm", "Grizzly Bears"
+  turn 1 B: cast "Ranger's Guile" targeting "Grizzly Bears" in response to "Feral Contest"
+  turn 1 A: attack "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R68 608.2b Feral Contest: legal, the creature must block" {
+  battlefield A: 4 "Forest", "Craw Wurm"
+  battlefield B: "Grizzly Bears"
+  hand A: "Feral Contest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Feral Contest" targeting "Craw Wurm", "Grizzly Bears"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# CR 608.2m-n
+scenario "R68 608.2n a fizzled spell taken with Aethersnatch goes to its owner's graveyard" {
+  battlefield A: 3 "Swamp", "Mountain"
+  battlefield B: 6 "Island", "Grizzly Bears"
+  hand A: "Murder", "Shock"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 B: cast "Aethersnatch" targeting "Murder" in response to "Murder"
+  turn 1 A: wait one
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Murder"
+  assert graveyard B lacks "Murder"
+}
+
+# CR 608.3f: an Aura copy whose target is gone doesn't become a token.
+scenario "R68 608.3b, f a copy of an Aura spell whose target is gone ceases to exist, the Aura goes to the graveyard" {
+  battlefield A: 2 "Island", 5 "Plains", "Lithoform Engine", "Mountain", "Grizzly Bears"
+  hand A: "Cartouche of Knowledge", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cartouche of Knowledge" targeting "Grizzly Bears"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Cartouche of Knowledge"
+  turn 1 A: wait one
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 1 "Cartouche of Knowledge"
+  assert battlefield A lacks "Cartouche of Knowledge"
+  assert hand A count 0
+}
+
+# CR 608.2h: current information while the object is where it was expected, last known once it isn't.
+scenario "R68 608.2h Swords to Plowshares on a creature shrunk below 0: no life, none lost" {
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears", 3 "Swamp"
+  hand A: "Swords to Plowshares"
+  hand B: "Sudden Spoiling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swords to Plowshares" targeting "Grizzly Bears"
+  turn 1 B: cast "Sudden Spoiling" targeting player B in response to "Swords to Plowshares"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert life B 20
+}
+
+# CR 608.2a: judged again as the ability resolves; removed, it does nothing at all.
+scenario "R68 608.2a Woodland Sleuth's morbid is still true with the dead card exiled" {
+  battlefield A: 4 "Forest", "Mountain", "Grizzly Bears"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Hill Giant"
+  hand A: "Shock", "Woodland Sleuth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Woodland Sleuth"
+  turn 1 postcombat_main B: wait one
+  turn 1 postcombat_main B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 end
+  assert hand A count 0
+  assert exile A contains "Hill Giant"
+}
+
+scenario "R68 608.3g blitzed, then blinked: the delayed trigger doesn't find it (CR 603.7c)" {
+  battlefield A: 4 "Forest", "Plains"
+  hand A: "Riveteers Decoy", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riveteers Decoy" blitzed
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Riveteers Decoy"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Riveteers Decoy"
+  assert has not "Riveteers Decoy" haste
+  assert hand A count 0
+}
+
+scenario "R68 608.3g a blitzed creature that became a copy of another is still sacrificed, and draws nothing" {
+  battlefield A: 5 "Forest", 2 "Island", "Hill Giant"
+  hand A: "Riveteers Decoy", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riveteers Decoy" blitzed
+  turn 1 end A: cast "Cytoshape" targeting "Riveteers Decoy"
+  answer A: "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Riveteers Decoy"
+  assert hand A count 0
+}
+
+scenario "R68 608.3g evoked, it enters as Essence of the Wild: no evoke ability, so it stays" {
+  # Evoke's sacrifice is an ability of the permanent (CR 702.74a), unlike blitz's.
+  battlefield A: 3 "Island", "Essence of the Wild"
+  hand A: "Mulldrifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert hand A count 0
+}
+
+scenario "R68 608.3a an evoked creature under Gather Specimens: its new controller draws and sacrifices it" {
+  battlefield A: 3 "Island"
+  battlefield B: 6 "Island"
+  hand A: "Mulldrifter"
+  hand B: "Gather Specimens"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 B: cast "Gather Specimens" in response to "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Mulldrifter"
+  assert graveyard A contains "Mulldrifter"
+  assert hand B count 2
+  assert hand A count 0
+}
+
+# CR 608.2m: Glorious End leaves the stack as it resolves, yet resolves fully: its last sentence happens.
+scenario "R68 608.2m Glorious End exiles itself and goes on: its controller loses at their next end step" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glorious End"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Glorious End"
+  run_to turn 3 upkeep
+  assert exile A contains "Glorious End"
+  assert not game_over
+  run_to end
+  assert winner B
+  assert turn 3
+}
+
+# CR 608.2h, 702.16e: the source as it last existed, a red Crypt Rats.
+scenario "R68 608.2h Crypt Rats turned red, then killed: protection from red stops the damage, from black doesn't" {
+  battlefield A: "Crypt Rats", 2 "Swamp", 2 "Mountain"
+  battlefield B: "Silver Knight", "White Knight"
+  hand A: "Crimson Wisps", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crypt Rats" x 2
+  turn 1 A: cast "Crimson Wisps" targeting "Crypt Rats"
+  turn 1 A: wait one
+  turn 1 A: cast "Shock" targeting "Crypt Rats"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Crypt Rats"
+  assert battlefield B contains "Silver Knight"
+  assert damage "Silver Knight" 0
+  assert graveyard B contains "White Knight"
+  assert life B 18
+}
+
+# CR 702.15b-c: the source's controller, as it last existed, gains the life, not the ability's.
+scenario "R68 608.2h lifelink of a source stolen in response: its controller gains the life" {
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Act of Aggression" targeting "Prodigal Sorcerer" in response to "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Prodigal Sorcerer"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R68 608.2h lifelink of a source stolen, then killed: its last controller gains the life" {
+  battlefield A: "Prodigal Sorcerer", "Basilisk Collar" on "Prodigal Sorcerer"
+  battlefield B: 6 "Mountain"
+  hand B: "Act of Aggression", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Act of Aggression" targeting "Prodigal Sorcerer" in response to "Prodigal Sorcerer"
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Prodigal Sorcerer"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R68 608.2h a source with infect, killed in response, still gives poison" {
+  battlefield A: "Prodigal Sorcerer", "Phyresis" on "Prodigal Sorcerer", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: cast "Shock" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+  assert life B 20
+}
+
+scenario "R68 608.2i Callous Sell-Sword: an opponent's creature that died under your control, an animated artifact too" {
+  battlefield A: "Control Magic" on "Grizzly Bears", "March of the Machines", "Manalith", 2 "Swamp", "Mountain", 2 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Mountain"
+  hand A: "Shock", "Disenchant", "Callous Sell-Sword"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting "Manalith"
+  turn 1 A: wait
+  turn 1 A: cast "Callous Sell-Sword"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Manalith"
+  assert counters "Callous Sell-Sword" +1/+1 2
+}
+
+scenario "R68 608.2i Mahadi: a creature that died under the opponent's control and a token count, a noncreature artifact doesn't" {
+  battlefield A: "Mahadi, Emporium Master", "Mountain", 2 "Plains", "Manalith"
+  battlefield B: "Soldier", "Mountain"
+  hand A: "Shock", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Soldier"
+  turn 1 A: cast "Disenchant" targeting "Manalith"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Treasure"
+}
+
+# CR 608.2h: "the answer is determined only once, when the effect is applied".
+scenario "R68 608.2h Fungal Sprouting: the greatest power is read once, as the spell resolves" {
+  battlefield A: 4 "Forest", "Grizzly Bears", "Forest", "Gaea's Anthem"
+  hand A: "Fungal Sprouting", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fungal Sprouting"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 6 "Saproling"
+}
+
+scenario "R68 608.2k-h Dread destroys the creature that damaged you, taken over in between" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Dread", 5 "Mountain"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 combat_damage B: cast "Act of Aggression" targeting "Hill Giant" in response to trigger "Dread"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R68 608.3f a copy of a bestowed spell whose target is gone becomes a creature token" {
+  battlefield A: 9 "Island", "Lithoform Engine", "Grizzly Bears", "Mountain"
+  hand A: "Nimbus Naiad", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Nimbus Naiad"
+  turn 1 A: wait one
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: check battlefield A contains 2 "Nimbus Naiad"
+  run_to turn 1 end
+  assert pt all "Nimbus Naiad" 2 2
+}
+
+scenario "R68 608.3a Kumano Faces Kakkazan II: cast the plain way, the counter" {
+  battlefield A: "Kumano Faces Kakkazan" with 1 lore, 4 "Swamp", 4 "Plains"
+  hand A: "Turncoat Kunoichi"
+  start turn 3 A
+  turn 3 A: cast "Turncoat Kunoichi"
+  run_to turn 3 postcombat_main
+  assert counters "Turncoat Kunoichi" +1/+1 1
+}
+
+scenario "R68 608.3a Kumano Faces Kakkazan II: an impending spell enters with the counter and the time counters" {
+  battlefield A: "Kumano Faces Kakkazan" with 1 lore, 4 "Swamp"
+  hand A: "Overlord of the Balemurk"
+  start turn 3 A
+  turn 3 A: cast "Overlord of the Balemurk" impending
+  run_to turn 3 postcombat_main
+  assert counters "Overlord of the Balemurk" +1/+1 1
+  assert counters "Overlord of the Balemurk" time 5
+}
+
+scenario "R68 608.3b Kumano Faces Kakkazan II: a mutating creature spell with an illegal target enters with the counter" {
+  battlefield A: "Kumano Faces Kakkazan" with 1 lore, 5 "Island", "Mountain", "Grizzly Bears"
+  hand A: "Dreamtail Heron", "Shock"
+  start turn 3 A
+  turn 3 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert counters "Dreamtail Heron" +1/+1 1
+}
+
+scenario "R68 608.3f Kumano Faces Kakkazan II: the counter is for the spell cast, not its copy" {
+  battlefield A: "Kumano Faces Kakkazan" with 1 lore, 3 "Island", 3 "Forest"
+  hand A: "Grizzly Bears", "Double Major"
+  start turn 3 A
+  turn 3 A: cast "Grizzly Bears"
+  turn 3 A: cast "Double Major" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert pt newest A "Grizzly Bears" 3 3
+  assert pt oldest A "Grizzly Bears" 2 2
+}

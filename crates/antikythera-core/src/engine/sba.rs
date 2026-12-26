@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+use smallvec::SmallVec;
+
 use crate::card::{CardRef, CounterKind, Subtype, TargetSpec};
 use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
@@ -172,71 +174,38 @@ impl GameState {
         acted
     }
 
-    /// `lose_instead` for a loss found by a check of state-based actions.
-    /// With Lich's Mirror's replacement, a creature `p` owns that the same
-    /// check puts into a graveyard (CR 704.5f-h) would be both shuffled
-    /// away and put there: its ruling has the creature's controller
-    /// choose, shuffling it first (the default).
-    fn lose_instead_in_check(&mut self, p: PlayerId) -> bool {
-        let Some(mirror) = self.loss_shuffler(p) else {
-            return self.lose_instead(p);
+    /// `lose_instead` for a loss found by a check of state-based actions
+    /// that also puts the creatures `dying` into graveyards (CR
+    /// 704.5f-h). With Lich's Mirror's replacement, one of them `p` owns
+    /// would be both shuffled away and put there, and Exquisite Archangel,
+    /// if it is one, both exiled and put there: their rulings have the
+    /// player choose (the replacement by default). What is to go to the
+    /// graveyard is left for the check to put there.
+    fn lose_instead_in_check(&mut self, p: PlayerId, dying: &[ObjId]) -> bool {
+        let Some((source, kind)) = self.loss_replacer(p) else {
+            return false;
         };
-        let def = self.objects[mirror].def;
-        let dying: Vec<(ObjId, PlayerId, bool)> = self
-            .battlefield
-            .iter()
-            .copied()
-            .filter_map(|id| {
-                let o = &self.objects[id];
-                if o.owner != p {
-                    return None;
-                }
-                let c = self.characteristics(id)?;
-                if !c.is_creature() {
-                    return None;
-                }
-                if c.toughness <= 0 {
-                    return Some((id, o.controller, false));
-                }
-                ((o.damage >= self.lethal_damage(id, &c) || o.deathtouch_damage)
-                    && !c.has(crate::card::Keyword::Indestructible))
-                .then_some((id, o.controller, true))
-            })
-            .collect();
-        let mut spared: Vec<(ObjId, bool)> = Vec::new();
-        for (id, controller, destroy) in dying {
+        let shuffles = kind == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing;
+        let def = self.objects[source].def;
+        let mut spared: Vec<ObjId> = Vec::new();
+        for &id in dying {
+            let Some(o) = self.objects.get(id) else {
+                continue;
+            };
+            let both = if shuffles { o.owner == p } else { id == source };
+            if !both {
+                continue;
+            }
             let k = self.choose_mid(
-                controller,
+                o.controller,
                 DecisionKind::YouMay { def },
                 vec![Choice::Accept, Choice::Decline],
             );
             if k == 1 {
-                spared.push((id, destroy));
+                spared.push(id);
             }
         }
-        if spared.is_empty() {
-            return self.lose_instead(p);
-        }
-        // They leave with the rest of the check: leave triggers look back
-        // at the battlefield as it was (CR 603.10a).
-        self.lookback = Some(self.snapshot_battlefield());
-        let ids: Vec<ObjId> = spared.iter().map(|(id, _)| *id).collect();
-        let replaced = self.lose_instead_sparing(p, &ids);
-        for (id, destroy) in spared {
-            if !self
-                .objects
-                .get(id)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-            {
-                continue;
-            }
-            if destroy {
-                self.destroy_by_rule(id);
-            } else {
-                self.move_object(id, Zone::Graveyard, true);
-            }
-        }
-        replaced
+        self.lose_instead_sparing(p, &spared)
     }
 
     #[allow(clippy::too_many_lines)] // one block per state-based action
@@ -268,6 +237,9 @@ impl GameState {
             if self.linked_durations > 0 && self.expire_linked() {
                 self.sync_control();
             }
+            if !self.phased_out.is_empty() {
+                self.expire_phase_locks();
+            }
             // Copy effects lasting while their source is there or attached
             // (Secret Invasion, Assimilation Aegis).
             if !self.temp_copies.is_empty() && self.expire_linked_copies() {
@@ -281,7 +253,10 @@ impl GameState {
             if self.mark_sources > 0 && self.count_designations() {
                 acted = true;
             }
+            // CR 704.3: everything is judged on the game as the check
+            // begins, then done as one event.
             // 704.5a, 704.5b, 704.5c
+            let mut losing: Vec<(PlayerId, LossReason)> = Vec::new();
             for i in 0..self.num_players() {
                 let p = PlayerId(u8::try_from(i).unwrap_or(0));
                 let ps = self.player(p);
@@ -305,21 +280,7 @@ impl GameState {
                 } else {
                     None
                 };
-                if let Some(reason) = reason {
-                    // A replaced loss (Exquisite Archangel, Lich's Mirror)
-                    // changed the game: look again, a loss it didn't cure
-                    // (ten poison counters, a draw from an empty library
-                    // among Lich's Mirror's seven) coming next pass.
-                    if self.lose_instead_in_check(p) {
-                        acted = true;
-                        continue;
-                    }
-                    self.player_mut(p).lost = Some(reason);
-                    // "each opponent" in a static no longer counts them.
-                    self.cbump();
-                    self.emit(Event::PlayerLost { player: p, reason });
-                    acted = true;
-                }
+                losing.extend(reason.map(|r| (p, r)));
             }
             // CR 702.103f: a bestowed Aura whose permanent is gone is
             // already a creature when the rest is judged (a creature that
@@ -332,7 +293,8 @@ impl GameState {
                     .filter(|id| {
                         let o = &self.objects[*id];
                         o.def != o.card
-                            && self.pool.get(o.card).bestow_face == Some(o.def)
+                            && self.pool.get(o.card).bestow_face
+                                == Some(self.pool.unchanged_text(o.def))
                             && o.attached_player().is_none()
                             && o.attached_to.is_none_or(|h| {
                                 self.objects
@@ -421,7 +383,7 @@ impl GameState {
                     // CR 702.103f: a bestowed Aura not attached (or
                     // attached illegally) becomes unattached and is an
                     // enchantment creature again, staying put.
-                    if self.pool.get(o.card).bestow_face == Some(o.def) {
+                    if self.pool.get(o.card).bestow_face == Some(self.pool.unchanged_text(o.def)) {
                         unbestow.push(id);
                         continue;
                     }
@@ -460,7 +422,10 @@ impl GameState {
                         // CR 301.6, 704.5n: so does a Fortification
                         // attached to anything but a land; 704.5p: and
                         // what is none of these.
+                        // Nor may it have protection from the
+                        // Fortification (CR 702.16d).
                         c.has_subtype(Subtype::FORTIFICATION)
+                            && !self.protected_attachment(id, t)
                             && self
                                 .objects
                                 .get(t)
@@ -532,6 +497,60 @@ impl GameState {
                     }
                 }
             }
+            // 704.5s (CR 714.4): Sagas past their final chapter.
+            let mut sagas = if self.saga_count > 0 {
+                self.finished_sagas()
+            } else {
+                Vec::new()
+            };
+            sagas.retain(|id| {
+                !to_graveyard.contains(id) && !legends_gone.iter().any(|(l, _)| l == id)
+            });
+            // 702.145, 702.179a: daybound and start your engines!.
+            let marked = if self.mark_sources > 0 {
+                self.designation_marks()
+            } else {
+                SmallVec::new()
+            };
+            // The zone changes below are simultaneous: leaves-the-battlefield
+            // triggers see the battlefield as it is now (CR 603.10a), and so
+            // does last known information (CR 704.8).
+            let replaced = !losing.is_empty() && self.player_static_sources > 0;
+            if replaced
+                || !to_graveyard.is_empty()
+                || !to_destroy.is_empty()
+                || !legends_gone.is_empty()
+                || !sagas.is_empty()
+            {
+                self.lookback = Some(self.snapshot_battlefield());
+            }
+            if !losing.is_empty() {
+                let dying: Vec<ObjId> = self
+                    .battlefield
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        to_destroy.contains(&(*id, true))
+                            || (to_graveyard.contains(id)
+                                && self.characteristics(*id).is_some_and(|c| c.is_creature()))
+                    })
+                    .collect();
+                for (p, reason) in losing {
+                    acted = true;
+                    // A replaced loss (Exquisite Archangel, Lich's Mirror)
+                    // changed the game: the next pass looks again, a loss
+                    // it didn't cure (ten poison counters, a draw from an
+                    // empty library among Lich's Mirror's seven) coming
+                    // then.
+                    if self.lose_instead_in_check(p, &dying) {
+                        continue;
+                    }
+                    self.player_mut(p).lost = Some(reason);
+                    // "each opponent" in a static no longer counts them.
+                    self.cbump();
+                    self.emit(Event::PlayerLost { player: p, reason });
+                }
+            }
             for id in tokens_gone {
                 self.remove_from_zone_list(id);
                 self.objects.remove(id);
@@ -541,33 +560,19 @@ impl GameState {
                 self.sba_touch();
                 acted = true;
             }
-            for id in unattach {
-                let from = self.objects[id].attached_to.take();
-                if from.is_none() {
-                    self.objects[id].targets.clear();
-                }
-                self.cbump();
-                if let Some(from) = from {
-                    self.unattached_from.push((id, from));
-                    self.emit(Event::Unattached { obj: id, from });
-                }
-                acted = true;
-            }
-            for id in unbestow {
-                self.unbestow(id);
-                acted = true;
-            }
-            // The zone changes below are simultaneous: leaves-the-battlefield
-            // triggers see the battlefield as it is now (CR 603.10a).
-            if !to_graveyard.is_empty() || !to_destroy.is_empty() || !legends_gone.is_empty() {
-                self.lookback = Some(self.snapshot_battlefield());
-            }
             for (id, def) in legends_gone {
+                if !self.is_in(id, Zone::Battlefield) {
+                    continue;
+                }
                 self.emit(Event::LegendRule { obj: id, def });
                 self.move_object(id, Zone::Graveyard, true);
                 acted = true;
             }
             for id in to_graveyard {
+                // Lich's Mirror has shuffled it away.
+                if !self.is_in(id, Zone::Battlefield) {
+                    continue;
+                }
                 // An Aura whose host has left goes as attached to nothing
                 // (CR 704.5m; Followed Footsteps' rulings).
                 if let Some(host) = self.objects[id].attached_to
@@ -585,7 +590,7 @@ impl GameState {
                 });
             }
             for (id, can_be) in to_destroy {
-                // Already gone by the legend rule above.
+                // Already gone by the legend rule or a replaced loss above.
                 if !self.objects.contains_key(id) {
                     continue;
                 }
@@ -607,6 +612,36 @@ impl GameState {
                 } else {
                     acted = true;
                 }
+            }
+            for id in sagas {
+                if self.is_in(id, Zone::Battlefield) {
+                    self.sacrifice(id);
+                    acted = true;
+                }
+            }
+            // Unattached with the rest: what died of this check died
+            // equipped (CR 704.8).
+            for id in unattach {
+                if !self.is_in(id, Zone::Battlefield) {
+                    continue;
+                }
+                let from = self.objects[id].attached_to.take();
+                if from.is_none() {
+                    self.objects[id].targets.clear();
+                }
+                self.cbump();
+                if let Some(from) = from {
+                    self.unattached_from.push((id, from));
+                    self.emit(Event::Unattached { obj: id, from });
+                }
+                acted = true;
+            }
+            for id in unbestow {
+                if !self.is_in(id, Zone::Battlefield) {
+                    continue;
+                }
+                self.unbestow(id);
+                acted = true;
             }
             // 704.5q, after the deaths of the same check (CR 704.3: they
             // are simultaneous): a creature dying now dies with its
@@ -632,23 +667,20 @@ impl GameState {
                 acted = true;
             }
             self.lookback = None;
-            // 704.5s (CR 714.4): a Saga past its final chapter.
-            if self.saga_count > 0 && self.saga_sba() {
-                acted = true;
-            }
             // CR 702.95e: a pair breaks when either leaves the battlefield,
             // stops being a creature, or changes controller.
             if !self.pairs.is_empty() && self.unpair() {
                 acted = true;
             }
-            // 702.145, 702.179a: daybound and start your engines!.
-            if self.mark_sources > 0 && self.designation_sba() {
+            if !marked.is_empty() && self.designation_sba(&marked) {
                 acted = true;
             }
             // 704.5t (CR 309.6): a dungeon whose marker is on its last room.
             if self.desig.dungeon != [None; 4] && self.dungeon_sba() {
                 acted = true;
             }
+            // CR 610.3: what lasted until one of those left ends now.
+            self.end_untils();
             if !acted {
                 break;
             }
@@ -667,12 +699,11 @@ impl GameState {
 
     /// CR 714.4 (704.5s): a Saga with lore counters at least its final
     /// chapter number, and no chapter ability of its own waiting to leave
-    /// the stack, is sacrificed by its controller.
+    /// the stack, is sacrificed by its controller: those Sagas.
     #[cold]
     #[inline(never)]
-    fn saga_sba(&mut self) -> bool {
-        let done: Vec<ObjId> = self
-            .battlefield
+    fn finished_sagas(&self) -> Vec<ObjId> {
+        self.battlefield
             .iter()
             .copied()
             .filter(|id| {
@@ -689,16 +720,7 @@ impl GameState {
                 last.is_some_and(|last| o.counters(CounterKind::Lore) >= last)
                     && !self.chapter_waiting_from(*id)
             })
-            .collect();
-        if done.is_empty() {
-            return false;
-        }
-        self.lookback = Some(self.snapshot_battlefield());
-        for id in done {
-            self.sacrifice(id);
-        }
-        self.lookback = None;
-        true
+            .collect()
     }
 
     /// A Saga's final chapter number (CR 714.2d): the greatest among the
@@ -753,14 +775,17 @@ impl GameState {
                 .any(|s| self.objects[*s].ability.is_some_and(|a| a.source == source))
     }
 
-    /// CR 704.5k: every world permanent but the one that has been one for
-    /// the shortest time, or all of them if that is a tie (they entered at
-    /// once).
+    /// CR 704.5k: every world permanent but the one that has had the
+    /// supertype for the shortest time, or all of them if that is a tie
+    /// (they entered, or became copies of a world permanent, at once).
     #[cold]
     #[inline(never)]
     fn world_rule_victims(&mut self) -> Vec<ObjId> {
         let at_once = std::mem::take(&mut self.worlds_at_once);
-        let mut worlds: Vec<ObjId> = self
+        let known = std::mem::take(&mut self.world_since);
+        let judged = std::mem::replace(&mut self.worlds_judged, self.next_timestamp);
+        let entered_at = |st: &Self, id: ObjId| st.objects.get(id).map_or(0, |o| o.timestamp);
+        let all: Vec<ObjId> = self
             .battlefield
             .iter()
             .copied()
@@ -769,17 +794,71 @@ impl GameState {
                     .is_some_and(|c| c.supertypes.contains(crate::card::Supertype::World))
             })
             .collect();
+        // When those that were there already and have become world
+        // permanents since the last check did.
+        let mut became = None;
+        let mut worlds: Vec<(ObjId, u64)> = Vec::with_capacity(all.len());
+        for id in all {
+            let own = entered_at(self, id);
+            let since = if let Some((_, t)) = known.iter().find(|(k, _)| *k == id) {
+                *t
+            } else if own < judged {
+                *became.get_or_insert_with(|| self.tick())
+            } else if at_once.contains(&id) {
+                at_once
+                    .iter()
+                    .map(|x| entered_at(self, *x))
+                    .max()
+                    .unwrap_or(own)
+            } else {
+                own
+            };
+            worlds.push((id, since));
+        }
+        // One phased out has it all the while (CR 702.26d).
+        let mut since = worlds.clone();
+        since.extend(
+            known
+                .iter()
+                .filter(|(k, _)| self.is_in(*k, Zone::PhasedOut)),
+        );
+        self.world_since = since;
         if worlds.len() < 2 {
             return Vec::new();
         }
-        worlds.sort_by_key(|id| self.objects[*id].timestamp);
-        let newest = worlds[worlds.len() - 1];
-        let second = worlds[worlds.len() - 2];
-        let tie = [newest, second].iter().all(|id| at_once.contains(id));
-        if !tie {
-            worlds.pop();
-        }
+        let last = worlds.iter().map(|(_, t)| *t).max();
+        let tie = worlds.iter().filter(|(_, t)| Some(*t) == last).count() > 1;
         worlds
+            .into_iter()
+            .filter(|(_, t)| tie || Some(*t) != last)
+            .map(|(id, _)| id)
+            .collect()
+    }
+
+    /// The names of the permanent `id`, for the legend rule: none if it is
+    /// face down (CR 708.2a) or a Room with no door unlocked (CR 709.5),
+    /// two if it is a Room with both unlocked (CR 201.2a).
+    fn legend_names(&self, id: ObjId) -> SmallVec<[&str; 2]> {
+        let Some(c) = self.characteristics(id) else {
+            return SmallVec::new();
+        };
+        let o = &self.objects[id];
+        let locked = self
+            .pool
+            .get(o.def)
+            .doors
+            .as_deref()
+            .is_some_and(|d| d.unlocked(o.def) == [false, false])
+            && c.name == self.pool.def_name(o.def);
+        match self.name_key(&c) {
+            Some(n) if !locked => self
+                .pool
+                .name_text(n)
+                .split(" // ")
+                .filter(|n| !n.is_empty())
+                .collect(),
+            _ => SmallVec::new(),
+        }
     }
 
     /// CR 704.5j: for each player controlling two or more legendary
@@ -815,15 +894,24 @@ impl GameState {
                 };
                 if legendary && !self.legend_rule_exempt(id) {
                     // "except his name is Chameleon, Master of Disguise":
-                    // the copy's own name (CR 707.9b).
-                    by_name.entry(self.name_of(id)).or_default().push(id);
+                    // the copy's own name (CR 707.9b). Permanents with no
+                    // name share none (CR 201.2a).
+                    for name in self.legend_names(id) {
+                        by_name.entry(name).or_default().push(id);
+                    }
                 }
             }
-            let mut groups: Vec<Vec<ObjId>> =
-                by_name.into_values().filter(|g| g.len() >= 2).collect();
+            let mut groups: Vec<(&str, Vec<ObjId>)> =
+                by_name.into_iter().filter(|(_, g)| g.len() >= 2).collect();
             // Deterministic order for the questions.
-            groups.sort_by_key(|g| self.objects[g[0]].timestamp);
-            for group in groups {
+            groups.sort_by_key(|(name, g)| (self.objects[g[0]].timestamp, *name));
+            let groups: Vec<Vec<ObjId>> = groups.into_iter().map(|(_, g)| g).collect();
+            for mut group in groups {
+                // One with two names may have gone for the other already.
+                group.retain(|id| !out.iter().any(|(gone, _)| gone == id));
+                if group.len() < 2 {
+                    continue;
+                }
                 // "If there are exactly two permanents named Brothers
                 // Yamazaki on the battlefield, the legend rule doesn't apply
                 // to them.": them, so one of the two having the ability is
@@ -834,11 +922,11 @@ impl GameState {
                             .is_some_and(|c| c.has(crate::card::Keyword::LegendPair))
                     })
                 {
-                    let name = self.name_of(group[0]);
+                    let name = self.current_name(group[0]);
                     let named = self
                         .battlefield
                         .iter()
-                        .filter(|id| self.name_of(**id) == name)
+                        .filter(|id| self.current_name(**id) == name)
                         .count();
                     if named == 2 {
                         continue;

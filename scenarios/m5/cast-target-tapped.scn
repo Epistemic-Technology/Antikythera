@@ -41,3 +41,42 @@ scenario "Dream Leash: a tapped land is stolen, an untapped one can't be chosen"
   run_to turn 1 end
   assert battlefield A contains "Forest"
 }
+
+scenario "Enthralling Hold: the target changed to an untapped creature" {
+  # Ruling: "If a player is allowed to change the spell's target while it's on the stack, they may choose an untapped creature."
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant" tapped, "Grizzly Bears", 2 "Island"
+  hand A: "Enthralling Hold"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Enthralling Hold" targeting "Hill Giant"
+  turn 1 B: cast "Redirect" targeting "Enthralling Hold"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Enthralling Hold" to "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Dream Leash: the target changed to an untapped permanent" {
+  # The restriction is on the choice "as you cast it" (CR 115.7).
+  battlefield A: 5 "Island"
+  battlefield B: "Forest" tapped, 2 "Island", "Hill Giant"
+  hand A: "Dream Leash"
+  hand B: "Redirect"
+  turn 1 A: cast "Dream Leash" targeting "Forest"
+  turn 1 B: cast "Redirect" targeting "Dream Leash"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Dream Leash" to "Hill Giant"
+}
+
+scenario "Enthralling Hold: Spellskite, untapped, takes the target" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant" tapped, "Spellskite", "Island"
+  hand A: "Enthralling Hold"
+  turn 1 A: cast "Enthralling Hold" targeting "Hill Giant"
+  turn 1 B: activate "Spellskite" targeting "Enthralling Hold"
+  run_to turn 1 postcombat_main
+  assert attached "Enthralling Hold" to "Spellskite"
+}

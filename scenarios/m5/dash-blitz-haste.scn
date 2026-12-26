@@ -1,0 +1,47 @@
+# The haste of dash and blitz (CR 702.109a, 702.152a) is part of the ability.
+
+scenario "702.109a a dashed creature that becomes a copy of another creature has no dash, so no haste" {
+  # "As long as this permanent's dash cost was paid, it has haste" is part of
+  # the dash ability, which a Serra Angel doesn't have.
+  battlefield A: 3 "Mountain", "Forest", "Island", "Serra Angel"
+  hand A: "Mardu Scout", "Cytoshape"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Mardu Scout"
+  turn 1 A: choose "Serra Angel"
+  turn 1 begin_combat A: check has not newest A "Serra Angel" haste
+  run_to turn 1 postcombat_main
+}
+
+scenario "702.109a turned face down, the dashed permanent has no haste" {
+  # CR 708.2a: a face-down permanent has no text.
+  battlefield A: 2 "Mountain", 7 "Island", "Hill Giant"
+  hand A: "Mardu Scout", "Ixidron"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 begin_combat A: check has not newest A "face-down creature" haste
+  run_to turn 1 postcombat_main
+}
+
+scenario "702.152a a blitzed creature that becomes a copy of another creature has no blitz, so no haste" {
+  battlefield A: 3 "Mountain", "Forest", "Island", "Serra Angel"
+  hand A: "Mayhem Patrol", "Cytoshape"
+  turn 1 A: cast "Mayhem Patrol" blitzed
+  turn 1 A: wait
+  turn 1 A: check has newest A "Mayhem Patrol" haste
+  turn 1 A: cast "Cytoshape" targeting "Mayhem Patrol"
+  turn 1 A: choose "Serra Angel"
+  turn 1 begin_combat A: check has not newest A "Serra Angel" haste
+  run_to turn 1 postcombat_main
+}
+
+scenario "702.140e a dashed creature under another card keeps dash, so haste" {
+  battlefield A: 2 "Mountain", 4 "Swamp"
+  hand A: "Mardu Scout", "Cavern Whisperer"
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: cast "Cavern Whisperer" mutated targeting "Mardu Scout"
+  turn 1 begin_combat A: check has newest A "Cavern Whisperer" haste
+  run_to turn 1 postcombat_main
+}

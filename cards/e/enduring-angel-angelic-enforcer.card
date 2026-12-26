@@ -1,0 +1,18 @@
+card "Enduring Angel // Angelic Enforcer" {
+  oracle_id 93d1e21b-7326-4aad-9f6e-e0e391845a18
+  layout transform
+  cost {2}{W}{W}{W}
+  type Creature — Angel
+  pt 3/3
+  keywords flying, double strike
+  you have hexproof
+  life reduced to 0 instead transform this
+  face "Angelic Enforcer" {
+    color white
+    type Creature — Angel
+    keywords flying
+    you have hexproof
+    static this: cda pt your life
+    triggered whenever this attacks: double your life total
+  }
+}

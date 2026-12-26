@@ -1,0 +1,19 @@
+# Saw: "you may sacrifice a permanent other than that creature or this Equipment":
+# the creature that attacked.
+
+# Moved in response, the Saw is on another creature as the ability resolves.
+scenario "Saw: moved in response, the attacker is still the one that can't be sacrificed" {
+  # "a permanent other than that creature": the one that attacked. The engine leaves out the
+  # creature the Saw is attached to on resolution (Hill Giant) and offers the attacker instead.
+  battlefield A: "Grizzly Bears", "Saw" on "Grizzly Bears", "Hill Giant", 2 "Island"
+  hand A: "Magnetic Theft"
+  battlefield A: "Mountain"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Magnetic Theft" targeting "Saw", "Hill Giant" in response to trigger "Saw"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Saw"
+  assert hand A count 1
+}

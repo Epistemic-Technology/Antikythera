@@ -1,0 +1,164 @@
+# An ability that triggers on something a creature does, or that happens to it,
+# can't find the card it became if it has left the battlefield since (CR
+# 400.7); only one that triggers on the move itself can (400.7e). Sword of
+# Kaldra: "Exile it only if it's still on the battlefield."
+
+scenario "Sword of Kaldra: a creature that died of the damage stays in the graveyard" {
+  battlefield A: "Grizzly Bears", "Sword of Kaldra" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile B lacks "Hill Giant"
+}
+
+scenario "Pit Spawn: a creature that died of the damage stays in the graveyard" {
+  battlefield A: "Pit Spawn"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Pit Spawn"
+  turn 1 B: block "Pit Spawn" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile B lacks "Hill Giant"
+}
+
+scenario "Grazilaxx: the blocked creature killed in response stays in the graveyard" {
+  battlefield A: "Grazilaxx, Illithid Scholar", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Grazilaxx, Illithid Scholar"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Cunning Evasion: the blocked creature killed in response stays in the graveyard" {
+  battlefield A: "Cunning Evasion", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Cunning Evasion"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Crystallization: the creature sacrificed in response stays in the graveyard" {
+  battlefield A: "Crystallization" on "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Viscera Seer"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: activate "Viscera Seer" sacrificing "Grizzly Bears" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Kaldra Compleat: a creature that died of the damage stays in the graveyard" {
+  battlefield A: "Grizzly Bears", "Kaldra Compleat" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Cowardice: the targeted creature sacrificed in response stays in the graveyard" {
+  battlefield A: "Cowardice", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Viscera Seer"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: activate "Viscera Seer" sacrificing "Grizzly Bears" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Norin, Swift Survivalist: the blocked creature killed in response stays in the graveyard" {
+  battlefield A: "Norin, Swift Survivalist", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Norin, Swift Survivalist"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Dissipation Field: a creature that died before the trigger resolves stays in the graveyard" {
+  # CR 400.7: the card in the graveyard is a new object the ability can't find.
+  battlefield A: "Dissipation Field", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 combat_damage A: cast "Shock" targeting "Grizzly Bears" in response to trigger "Dissipation Field"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Dissipation Field: a creature sacrificed to deal its damage isn't returned" {
+  # Its damage comes from a source that has left the battlefield; the card in the graveyard is a new object (CR 400.7).
+  battlefield A: "Dissipation Field"
+  battlefield B: "Mogg Fanatic"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mogg Fanatic" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert graveyard B contains "Mogg Fanatic"
+}
+
+scenario "Elven Warhounds: sacrificed in response, the blocker stays in the graveyard" {
+  battlefield A: "Elven Warhounds"
+  battlefield B: "Grizzly Bears", "Phyrexian Altar"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Elven Warhounds"
+  turn 1 B: block "Elven Warhounds" with "Grizzly Bears"
+  turn 1 declare_blockers B: activate "Phyrexian Altar" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Sword of Kaldra: a creature that survived the damage is exiled" {
+  battlefield A: "Grizzly Bears", "Sword of Kaldra" on "Grizzly Bears"
+  battlefield B: "Wall of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Wall of Stone"
+}
+
+scenario "Cunning Evasion: a blocked creature still there is returned" {
+  battlefield A: "Cunning Evasion", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+# The delayed trigger is about the creature, not the card it became before the
+# ability resolved.
+scenario "Wall of Tears: sacrificed in response, the blocked creature isn't returned" {
+  battlefield A: "Grizzly Bears", "Phyrexian Altar"
+  battlefield B: "Wall of Tears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Tears"
+  turn 1 declare_blockers A: activate "Phyrexian Altar" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

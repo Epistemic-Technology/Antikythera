@@ -1,0 +1,7 @@
+card "Roar of Jukai" {
+  oracle_id d611c594-dd2d-4f4b-a958-1f05f22f7f36
+  cost {2}{G}
+  type Instant — Arcane
+  spell: if you control Forest, each single blocked creature gets +2/+2
+  splice part opponent gains 5 life
+}

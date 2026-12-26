@@ -1,0 +1,34 @@
+# Compleated (CR 702.150a) beside an effect that lets life pay for other symbols.
+
+scenario "702.150a life paid for {B} through K'rrik isn't for a Phyrexian symbol" {
+  # K'rrik: "For each {B} in a cost, you may pay 2 life rather than pay
+  # that mana." Compleated counts only Phyrexian mana symbols. `paying_life` counts
+  # every black symbol paid with life; the Swamp pays {B/P}.
+  battlefield A: "K'rrik, Son of Yawgmoth", 4 "Plains", "Swamp"
+  hand A: "Vraska, Betrayal's Sting"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vraska, Betrayal's Sting" paying_life 1
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert counters "Vraska, Betrayal's Sting" loyalty 6
+}
+
+scenario "702.150a both black symbols paid with life: only the Phyrexian one costs loyalty" {
+  battlefield A: "K'rrik, Son of Yawgmoth", 4 "Plains"
+  hand A: "Vraska, Betrayal's Sting"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vraska, Betrayal's Sting" paying_life 2
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert counters "Vraska, Betrayal's Sting" loyalty 4
+}
+
+scenario "702.150a with two Swamps no symbol is paid with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", 4 "Plains", 2 "Swamp"
+  hand A: "Vraska, Betrayal's Sting"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vraska, Betrayal's Sting" paying_life 0
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert counters "Vraska, Betrayal's Sting" loyalty 6
+}

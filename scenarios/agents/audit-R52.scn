@@ -1,0 +1,934 @@
+# CR 400.3: "If an object would go to any library, graveyard, or hand other than its owner's, it
+# goes to its owner's corresponding zone." Enduring Renewal watches "your graveyard".
+scenario "R52 400.3 Enduring Renewal: your creature dying under an opponent's control goes to your graveyard and returns" {
+  battlefield A: "Enduring Renewal", 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Control Magic" on "Grizzly Bears"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert graveyard B contains "Control Magic"
+}
+
+# CR 400.3, the other way round: a creature you control but don't own never reaches your graveyard.
+scenario "R52 400.3 Enduring Renewal: an opponent's creature dying under your control isn't put into your graveyard" {
+  battlefield A: "Enduring Renewal", 3 "Swamp", "Control Magic" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 0
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# CR 400.3: a stolen spell countered by Memory Lapse goes on top of its owner's library.
+scenario "R52 400.3 Commandeer, then Memory Lapse: the stolen spell goes to its owner's library" {
+  battlefield A: 7 "Island"
+  battlefield B: 5 "Island"
+  hand A: "Commandeer"
+  hand B: "Divination", "Memory Lapse"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  turn 2 A: cast "Commandeer" targeting "Divination" in response to "Divination"
+  turn 2 A: wait one
+  turn 2 B: cast "Memory Lapse" targeting "Divination" in response to "Divination"
+  run_to turn 2 end
+  assert library B contains "Divination"
+  assert library A lacks "Divination"
+  assert hand A count 0
+  assert hand B count 0
+}
+
+# CR 400.4a: "If an instant or sorcery card would enter the battlefield, it remains in its previous
+# zone." Undying tries to return the card the face-down creature was.
+scenario "R52 400.4a Mikaeus: a manifested instant with undying stays in the graveyard" {
+  battlefield A: 2 "Plains", 3 "Swamp", "Mikaeus, the Unhallowed"
+  hand A: "Soul Summons", "Murder"
+  library A: "Giant Growth", "Plains"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 3 3
+  turn 1 A: cast "Murder" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Giant Growth"
+  assert battlefield A lacks "Giant Growth"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "R52 400.4a Mikaeus: a manifested creature card with undying returns face up" {
+  battlefield A: 2 "Plains", 3 "Swamp", "Mikaeus, the Unhallowed"
+  hand A: "Soul Summons", "Murder"
+  library A: "Hill Giant", "Plains"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "face-down creature"
+  run_to turn 1 end
+  assert pt "Hill Giant" 5 5     # Mikaeus's +1/+1 and the counter
+}
+
+# CR 400.4a: from exile, by a delayed trigger.
+scenario "R52 400.4a Otherworldly Journey: a manifested sorcery stays in exile" {
+  battlefield A: 4 "Plains"
+  hand A: "Soul Summons", "Otherworldly Journey"
+  library A: "Divination", "Plains"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Otherworldly Journey" targeting "face-down creature"
+  run_to turn 2 upkeep
+  assert exile A contains "Divination"
+  assert battlefield A count 4
+}
+
+# CR 400.4a: "until this leaves the battlefield" can't return it either.
+scenario "R52 400.4a Banisher Priest: a manifested sorcery stays in exile once the Priest has left" {
+  battlefield A: 2 "Plains"
+  battlefield B: 3 "Plains", 3 "Swamp"
+  hand A: "Soul Summons"
+  hand B: "Banisher Priest", "Murder"
+  library A: "Divination", 5 "Plains"
+  turn 1 A: cast "Soul Summons"
+  turn 2 B: cast "Banisher Priest"
+  turn 2 B: wait
+  turn 2 B: cast "Murder" targeting "Banisher Priest"
+  run_to turn 2 end
+  assert graveyard B contains "Banisher Priest"
+  assert exile A contains "Divination"
+  assert battlefield A count 2
+}
+
+# CR 400.4a: another player's effect returning it, from the graveyard.
+scenario "R52 400.4a Minion's Return: a manifested instant stays in its owner's graveyard" {
+  battlefield A: 2 "Plains"
+  battlefield B: 6 "Swamp"
+  hand A: "Soul Summons"
+  hand B: "Minion's Return", "Murder"
+  library A: "Giant Growth", 5 "Plains"
+  turn 1 A: cast "Soul Summons"
+  turn 2 B: cast "Minion's Return" targeting "face-down creature"
+  turn 2 B: wait
+  turn 2 B: cast "Murder" targeting "face-down creature"
+  run_to turn 2 end
+  assert graveyard A contains "Giant Growth"
+  assert battlefield B count 6
+}
+
+# CR 400.5: the graveyard keeps its order; taking out the card between makes the creature card
+# "directly above" Death Spark.
+scenario "R52 400.5 Death Spark: a card exiled from between closes the gap" {
+  battlefield A: 6 "Swamp", 2 "Mountain", "Grizzly Bears"
+  graveyard A: "Death Spark"
+  hand A: "Shock", "Murder", "Cremate"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Cremate" targeting "Shock"
+  turn 3 upkeep A: accept "Death Spark"
+  run_to turn 3 precombat_main
+  assert hand A contains "Death Spark"
+}
+
+scenario "R52 400.5 Death Spark: with the card still between it stays" {
+  battlefield A: 6 "Swamp", 2 "Mountain", "Grizzly Bears"
+  graveyard A: "Death Spark"
+  hand A: "Shock", "Murder"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Death Spark"
+}
+
+# CR 400.5: gaining control of a spell doesn't move it on the stack.
+scenario "R52 400.5 Commandeer: the stolen spell keeps its place on the stack" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 7 "Island"
+  hand A: "Lightning Bolt", "Shock"
+  hand B: "Commandeer"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Shock" targeting player B in response to "Lightning Bolt"
+  turn 1 B: cast "Commandeer" targeting "Lightning Bolt" in response to "Shock"
+  turn 1 B: choose "player A"
+  turn 1 B: wait one
+  turn 1 B: check stack top "Shock"
+  turn 1 B: check stack count 2
+  run_to turn 1 end
+  assert life A 17
+  assert life B 18
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# CR 400.6: "that object's controller ... chooses which effect to apply". The Colossus is B's card
+# under A's control.
+scenario "R52 400.6 Darksteel Colossus, stolen, under Rest in Peace: its controller chooses the shuffle" {
+  battlefield A: "Control Magic" on "Darksteel Colossus", "Viscera Seer", "Rest in Peace"
+  battlefield B: "Darksteel Colossus"
+  turn 1 A: activate "Viscera Seer" sacrificing "Darksteel Colossus"
+  turn 1 A: apply "Darksteel Colossus"
+  run_to turn 1 end
+  assert library B contains "Darksteel Colossus"
+  assert exile B lacks "Darksteel Colossus"
+}
+
+scenario "R52 400.6 Darksteel Colossus, stolen, under Rest in Peace: its controller chooses exile" {
+  battlefield A: "Control Magic" on "Darksteel Colossus", "Viscera Seer", "Rest in Peace"
+  battlefield B: "Darksteel Colossus"
+  turn 1 A: activate "Viscera Seer" sacrificing "Darksteel Colossus"
+  turn 1 A: apply "Rest in Peace"
+  run_to turn 1 end
+  assert exile B contains "Darksteel Colossus"
+}
+
+# CR 400.6: "or its owner if it has no controller": a card discarded from the hand.
+scenario "R52 400.6 Darksteel Colossus discarded under an opponent's Leyline of the Void: its owner chooses" {
+  battlefield A: "Leyline of the Void", 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Darksteel Colossus", "Plains"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 B: apply "Darksteel Colossus"
+  run_to turn 1 end
+  assert library B contains "Darksteel Colossus"
+  assert exile B contains "Plains"
+}
+
+scenario "R52 400.6 Darksteel Colossus discarded under an opponent's Leyline of the Void: its owner takes exile" {
+  battlefield A: "Leyline of the Void", 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Darksteel Colossus", "Plains"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 B: apply "Leyline of the Void"
+  run_to turn 1 end
+  assert exile B contains "Darksteel Colossus"
+}
+
+# CR 400.6 "two simultaneous 'destroy' effects": lethal damage and deathtouch destroy it once, so
+# one regeneration shield is enough (CR 704.7).
+scenario "R52 400.6 Drudge Skeletons: lethal damage and deathtouch at once use one regeneration shield" {
+  battlefield A: "Drudge Skeletons", "Swamp"
+  battlefield B: "Typhoid Rats"
+  turn 1 A: attack "Drudge Skeletons"
+  turn 1 B: block "Drudge Skeletons" with "Typhoid Rats"
+  turn 1 declare_blockers A: activate "Drudge Skeletons"
+  run_to turn 1 end
+  assert battlefield A contains "Drudge Skeletons"
+  assert graveyard B contains "Typhoid Rats"
+}
+
+# CR 400.7: "An object that moves from one zone to another becomes a new object with no memory of
+# ... its previous existence": Basking Rootwalla's "activate only once each turn" starts again, and
+# the first +2/+2 is gone.
+scenario "R52 400.7 Basking Rootwalla blinked: its once-each-turn ability may be activated again" {
+  battlefield A: 4 "Forest", "Plains", "Basking Rootwalla"
+  hand A: "Cloudshift"
+  turn 1 A: activate "Basking Rootwalla"
+  turn 1 A: wait
+  turn 1 A: check pt "Basking Rootwalla" 3 3
+  turn 1 A: check cannot_activate "Basking Rootwalla"
+  turn 1 A: cast "Cloudshift" targeting "Basking Rootwalla"
+  turn 1 A: wait
+  turn 1 A: check pt "Basking Rootwalla" 1 1
+  turn 1 A: activate "Basking Rootwalla"
+  run_to turn 1 begin_combat
+  assert pt "Basking Rootwalla" 3 3
+}
+
+# CR 400.7: the new Isochron Scepter has no card imprinted.
+scenario "R52 400.7 Isochron Scepter blinked: the new Scepter doesn't know the old one's card" {
+  battlefield A: 3 "Island", 2 "Mountain", 2 "Plains"
+  hand A: "Isochron Scepter", "Shock", "Ghostly Flicker"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Ghostly Flicker" targeting "Isochron Scepter", any "Plains"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Shock"
+  turn 3 A: activate "Isochron Scepter"
+  run_to turn 3 end
+  assert exile A contains "Shock"
+  assert life B 20
+}
+
+# CR 400.7: a planeswalker that left and returned hasn't had a loyalty ability activated (606.3).
+scenario "R52 400.7 Jace Beleren blinked: loyalty starts over and an ability may be activated again" {
+  battlefield A: 4 "Plains", 3 "Island"
+  hand A: "Jace Beleren", "Felidar Guardian"
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: check counters "Jace Beleren" loyalty 5
+  turn 1 A: cast "Felidar Guardian"
+  turn 1 A: trigger "Felidar Guardian" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check counters "Jace Beleren" loyalty 3
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 5
+  assert hand B count 2
+}
+
+# CR 400.7a: "Effects from spells ... that change the characteristics ... of a permanent spell on
+# the stack continue to apply to the permanent that spell becomes." Deathlace has no duration.
+scenario "R52 400.7a Deathlace on a creature spell: the permanent stays black in later turns" {
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Forest"
+  hand A: "Deathlace", "Doom Blade"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Deathlace" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  illegal turn 3 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 3 end
+  assert is "Grizzly Bears" black
+  assert is not "Grizzly Bears" green
+}
+
+# CR 400.7: returned and cast again it is a new object, green as printed.
+scenario "R52 400.7a Deathlace on a creature spell: returned to hand and cast again it is green" {
+  battlefield A: 3 "Swamp", "Island"
+  battlefield B: 4 "Forest"
+  hand A: "Deathlace", "Doom Blade", "Unsummon"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Deathlace" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 begin_combat A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 2 postcombat_main B: cast "Grizzly Bears"
+  turn 3 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 3 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# CR 400.7a: an activated ability; "Target spell becomes colorless" has no duration.
+scenario "R52 400.7a Ersatz Gnomes: a creature spell made colorless is a colorless permanent for good" {
+  battlefield A: "Mountain", "Ersatz Gnomes"
+  hand A: "Raging Goblin"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: activate "Ersatz Gnomes" targeting "Raging Goblin" in response to "Raging Goblin"
+  run_to turn 3 end
+  assert is not "Raging Goblin" red
+  assert battlefield A contains "Raging Goblin"
+}
+
+# CR 400.7a (controller): an Aura spell taken with Commandeer, its target changed.
+scenario "R52 400.7a Commandeer on Pacifism: the Aura is controlled by the thief on the new target" {
+  battlefield A: 7 "Island", "Grizzly Bears"
+  battlefield B: 2 "Plains", "Hill Giant"
+  hand A: "Commandeer"
+  hand B: "Pacifism"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pacifism" targeting "Grizzly Bears"
+  turn 2 A: cast "Commandeer" targeting "Pacifism" in response to "Pacifism"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 3 end
+  assert battlefield A contains "Pacifism"
+  assert attached "Pacifism" to "Hill Giant"
+}
+
+# CR 400.7: the control effect ends with the object: returned to its owner and cast again, it is
+# its owner's.
+scenario "R52 400.7a Commandeer on Howling Mine: returned and cast again it is its owner's" {
+  battlefield A: 9 "Island"
+  battlefield B: 4 "Island"
+  hand A: "Commandeer", "Disperse"
+  hand B: "Howling Mine"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Howling Mine"
+  turn 2 A: cast "Commandeer" targeting "Howling Mine" in response to "Howling Mine"
+  turn 2 begin_combat A: check battlefield A contains "Howling Mine"
+  turn 2 begin_combat A: cast "Disperse" targeting "Howling Mine"
+  turn 2 postcombat_main B: cast "Howling Mine"
+  run_to turn 2 end
+  assert battlefield B contains "Howling Mine"
+  assert battlefield A lacks "Howling Mine"
+}
+
+# CR 400.7a, 400.7: the creature Aethersnatch took, exiled and returned "under its owner's control".
+scenario "R52 400.7a Aethersnatch: the creature blinked under its owner's control is its owner's again" {
+  battlefield A: 6 "Island", 2 "Plains"
+  battlefield B: 2 "Forest"
+  hand A: "Aethersnatch", "Flicker of Fate"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Aethersnatch" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 begin_combat A: check battlefield A contains "Grizzly Bears"
+  turn 2 begin_combat A: cast "Flicker of Fate" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# CR 400.7b, 611.3d: the ability the permission granted has no stated duration, so it stays with
+# the permanent though Serra Paragon has left.
+scenario "R52 400.7b Serra Paragon: the ability stays once the Paragon has died" {
+  battlefield A: "Serra Paragon", 2 "Forest", 6 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Murder", "Murder"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Serra Paragon"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert life A 22
+}
+
+# CR 400.7: blinked, it is a new object without the ability.
+scenario "R52 400.7b Serra Paragon: the permanent blinked loses the ability" {
+  battlefield A: "Serra Paragon", 2 "Forest", 3 "Swamp", "Plains"
+  graveyard A: "Grizzly Bears"
+  hand A: "Murder", "Cloudshift"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 20
+}
+
+# 611.3d: it is the permanent's ability, so "you" is whoever controls the permanent as it dies
+# (CR 603.3a), and it goes with the other abilities under Turn to Frog.
+scenario "R52 400.7b Serra Paragon: stolen, its controller gains the 2 life" {
+  battlefield A: "Serra Paragon", 2 "Forest"
+  battlefield B: 4 "Island", 3 "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand B: "Control Magic", "Murder"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 2 B: cast "Control Magic" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert exile A contains "Grizzly Bears"
+  assert life B 22
+  assert life A 20
+}
+
+scenario "R52 400.7b Serra Paragon: the ability is lost with the others" {
+  battlefield A: "Serra Paragon", 2 "Forest", 3 "Swamp", 2 "Island"
+  graveyard A: "Grizzly Bears"
+  hand A: "Murder", "Turn to Frog"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 20
+}
+
+# CR 400.7d, 400.7: the new Skizzik wasn't kicked.
+scenario "R52 400.7d Skizzik kicked, then blinked: the new one is sacrificed" {
+  battlefield A: 5 "Mountain", "Plains"
+  hand A: "Skizzik", "Cloudshift"
+  turn 1 A: cast "Skizzik" kicked
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Skizzik"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Skizzik"
+}
+
+# CR 400.7e: the ability finds the object the creature became as it triggered, not a later one.
+# The Revenant dies, returns with Corpse Dance, dies again; the second trigger is countered.
+scenario "R52 400.7e Dark Revenant: the first trigger doesn't find the card after it left and came back" {
+  battlefield A: "Dark Revenant", "Viscera Seer", 3 "Swamp"
+  battlefield B: "Island"
+  hand A: "Corpse Dance"
+  hand B: "Stifle"
+  turn 1 A: activate "Viscera Seer" sacrificing "Dark Revenant"
+  turn 1 A: cast "Corpse Dance" in response to trigger "Dark Revenant"
+  turn 1 A: wait one
+  turn 1 A: activate "Viscera Seer" sacrificing "Dark Revenant"
+  turn 1 B: wait one
+  turn 1 B: cast "Stifle" targeting "Dark Revenant" in response to trigger "Dark Revenant"
+  run_to turn 1 end
+  assert graveyard B contains "Stifle"
+  assert graveyard A contains "Dark Revenant"
+  assert library A lacks "Dark Revenant"
+}
+
+# CR 400.7e: exiled in response, the card isn't found.
+scenario "R52 400.7e Undying Beast: exiled in response, it stays exiled" {
+  battlefield A: "Undying Beast", "Viscera Seer"
+  battlefield B: "Swamp"
+  hand B: "Cremate"
+  turn 1 A: activate "Viscera Seer" sacrificing "Undying Beast"
+  turn 1 B: cast "Cremate" targeting "Undying Beast" in response to trigger "Undying Beast"
+  run_to turn 1 end
+  assert exile A contains "Undying Beast"
+}
+
+# CR 400.7f: "It can also find the new object that each Aura enchanting it became in its owner's
+# graveyard as a result of being put there as a state-based action for not being attached to a
+# permanent."
+scenario "R52 400.7f Screams from Within: the creature dies, the Aura follows and returns on another" {
+  battlefield A: "Screams from Within" on "Grizzly Bears", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert attached "Screams from Within" to "Hill Giant"
+  assert pt "Hill Giant" 2 2
+  assert battlefield A contains "Screams from Within"
+}
+
+# CR 400.7f: "put into that graveyard at the same time the enchanted permanent left".
+scenario "R52 400.7f Screams from Within: destroyed together with the creature, it returns" {
+  battlefield A: "Screams from Within" on "Grizzly Bears", 6 "Plains"
+  battlefield B: "Grizzly Bears", "Darksteel Colossus"
+  hand A: "Akroma's Vengeance"
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 end
+  assert attached "Screams from Within" to "Darksteel Colossus"
+  assert pt "Darksteel Colossus" 10 10
+}
+
+# CR 303.4g, 400.7f: with nothing it could enchant it stays in the graveyard.
+scenario "R52 400.7f Screams from Within: with no creature left it stays in the graveyard" {
+  battlefield A: "Screams from Within" on "Grizzly Bears", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Screams from Within"
+}
+
+scenario "R52 400.7f Screams from Within: exiled from the graveyard in response, it doesn't return" {
+  battlefield A: "Screams from Within" on "Grizzly Bears", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Swamp"
+  hand A: "Shock"
+  hand B: "Cremate"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: cast "Cremate" targeting "Screams from Within" in response to trigger "Screams from Within"
+  run_to turn 1 end
+  assert exile A contains "Screams from Within"
+  assert pt "Hill Giant" 3 3
+}
+
+# CR 400.7g and 400.7: Shock, back in the hand, is a new object; the flashback it was given is gone.
+scenario "R52 400.7g Snapcaster Mage: a card that left the graveyard and returned has no flashback" {
+  battlefield A: 2 "Island", 2 "Forest", 3 "Mountain"
+  hand A: "Snapcaster Mage", "Regrowth"
+  graveyard A: "Shock"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Shock"
+  turn 1 A: cast "Regrowth" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  illegal turn 1 postcombat_main A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Shock"
+}
+
+# CR 400.7g: the granted flashback goes on applying to the spell (CR 702.34a: exiled "instead of
+# putting it anywhere else any time it would leave the stack").
+scenario "R52 400.7g Snapcaster Mage: the spell with granted flashback Remanded is exiled" {
+  battlefield A: 2 "Island", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Snapcaster Mage"
+  hand B: "Remand"
+  graveyard A: "Shock"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" from graveyard targeting player B
+  turn 1 B: cast "Remand" targeting "Shock" in response to "Shock"
+  run_to turn 1 end
+  assert exile A contains "Shock"
+  assert life B 20
+}
+
+# CR 400.7h: "If that spell would be put into your graveyard" finds the spell the card became, but
+# Remand puts it into the hand, which the effect doesn't replace.
+scenario "R52 400.7h Torrential Gearhulk: the spell Remanded goes to the hand, not to exile" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Torrential Gearhulk"
+  hand B: "Remand"
+  graveyard A: "Opt"
+  turn 1 A: cast "Torrential Gearhulk"
+  turn 1 B: cast "Remand" targeting "Opt" in response to "Opt"
+  run_to turn 1 end
+  assert hand A contains "Opt"
+}
+
+scenario "R52 400.7h Torrential Gearhulk: the spell countered is exiled" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Torrential Gearhulk"
+  hand B: "Counterspell"
+  graveyard A: "Opt"
+  turn 1 A: cast "Torrential Gearhulk"
+  turn 1 B: cast "Counterspell" targeting "Opt" in response to "Opt"
+  run_to turn 1 end
+  assert exile A contains "Opt"
+}
+
+# CR 400.7j: "If the cost of a spell or ability causes an object to move to a public zone, that
+# spell or ability's effects can find that object", but not once it has moved on (400.7).
+scenario "R52 400.7j Jhoira: the exiled card put into the graveyard in response isn't suspended" {
+  battlefield A: "Jhoira of the Ghitu", 2 "Island"
+  battlefield B: "Plains"
+  hand A: "Hill Giant"
+  hand B: "Pull from Eternity"
+  turn 1 A: activate "Jhoira of the Ghitu" discarding "Hill Giant"
+  turn 1 B: cast "Pull from Eternity" targeting "Hill Giant" in response to trigger "Jhoira of the Ghitu"
+  run_to turn 11 end
+  assert graveyard A contains "Hill Giant"
+  assert exile A count 0
+}
+
+# CR 400.7j finds the card exiled; once it is in the graveyard the delayed trigger doesn't.
+scenario "R52 400.7j Voyager Staff: a card that left exile isn't returned" {
+  battlefield A: "Voyager Staff", 2 "Plains", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Pull from Eternity"
+  turn 1 A: activate "Voyager Staff" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Pull from Eternity" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 400.7k: "if the exiled card wasn't cast and was moved to a public zone, effects referencing
+# the discarded card can find that object."
+scenario "R52 400.7k Containment Construct: a madness card not cast is found in the graveyard" {
+  battlefield A: "Containment Construct", "Merfolk Looter", 3 "Mountain"
+  hand A: "Fiery Temper"
+  turn 1 A: activate "Merfolk Looter"
+  turn 1 precombat_main A: discard "Fiery Temper"
+  turn 1 A: trigger "Containment Construct"
+  turn 1 A: decline "Fiery Temper"
+  turn 1 A: accept "Containment Construct"
+  turn 1 postcombat_main A: cast "Fiery Temper" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert untapped_count "Mountain" 0
+}
+
+# The other order: as the Construct's trigger resolves the card is in exile, not "in your graveyard".
+scenario "R52 400.7k Containment Construct: resolving before the madness trigger it exiles nothing" {
+  battlefield A: "Containment Construct", "Merfolk Looter", 3 "Mountain"
+  hand A: "Fiery Temper"
+  turn 1 A: activate "Merfolk Looter"
+  turn 1 precombat_main A: discard "Fiery Temper"
+  turn 1 A: trigger "Fiery Temper"
+  turn 1 A: decline "Fiery Temper"
+  illegal turn 1 postcombat_main A: cast "Fiery Temper" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Fiery Temper"
+}
+
+# CR 400.7k covers only a card that wasn't cast: cast and resolved, the card in the graveyard is
+# a new object the Construct can't find.
+scenario "R52 400.7k Containment Construct: a madness card cast is a new object in the graveyard" {
+  battlefield A: "Containment Construct", "Merfolk Looter", 4 "Swamp"
+  hand A: "Alms of the Vein"
+  turn 1 upkeep A: activate "Merfolk Looter"
+  turn 1 upkeep A: discard "Alms of the Vein"
+  turn 1 upkeep A: trigger "Containment Construct"
+  turn 1 upkeep A: cast "Alms of the Vein" targeting player B
+  illegal turn 1 A: cast "Alms of the Vein" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A contains "Alms of the Vein"
+}
+
+# CR 400.11c: cards outside the game aren't affected by "creature cards you own that aren't on the
+# battlefield" of Arcane Adaptation; a card in exile is.
+scenario "R52 400.11c Arcane Adaptation: a card outside the game isn't an Eldrazi for Coax from the Blind Eternities" {
+  battlefield A: 6 "Island"
+  hand A: "Arcane Adaptation", "Coax from the Blind Eternities"
+  sideboard A: "Grizzly Bears"
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Eldrazi
+  turn 1 A: wait
+  turn 1 A: cast "Coax from the Blind Eternities"
+  run_to turn 1 end
+  assert hand A lacks "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "R52 400.11c Arcane Adaptation: a card in exile is an Eldrazi for Coax from the Blind Eternities" {
+  battlefield A: 6 "Island"
+  hand A: "Arcane Adaptation", "Coax from the Blind Eternities"
+  sideboard A: "Hill Giant"
+  exile A: "Grizzly Bears"
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Eldrazi
+  turn 1 A: wait
+  turn 1 A: cast "Coax from the Blind Eternities"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert hand A lacks "Hill Giant"
+}
+
+# CR 400.11c with Encroaching Mycosynth: "nonland permanent cards you own that aren't on the
+# battlefield" are artifacts, but not those outside the game.
+scenario "R52 400.11c Encroaching Mycosynth: a card outside the game isn't an artifact card for Karn" {
+  battlefield A: "Encroaching Mycosynth", 4 "Island"
+  hand A: "Karn, the Great Creator"
+  sideboard A: "Grizzly Bears"
+  turn 1 A: cast "Karn, the Great Creator"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 end
+  assert hand A count 0
+  assert counters "Karn, the Great Creator" loyalty 3
+}
+
+scenario "R52 400.11c Encroaching Mycosynth: a card in exile is an artifact card for Karn" {
+  battlefield A: "Encroaching Mycosynth", 4 "Island"
+  hand A: "Karn, the Great Creator"
+  exile A: "Grizzly Bears"
+  turn 1 A: cast "Karn, the Great Creator"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, the Great Creator" ability 2
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+}
+
+# CR 400.11c with Painter's Servant: "All cards that aren't on the battlefield" doesn't reach
+# outside the game, so a green card there isn't multicolored.
+scenario "R52 400.11c Painter's Servant: a card outside the game gets no color, for Glittering Wish" {
+  battlefield A: 2 "Island", "Forest", "Plains"
+  hand A: "Painter's Servant", "Glittering Wish"
+  sideboard A: "Grizzly Bears"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Glittering Wish"
+  run_to turn 1 end
+  assert hand A count 0
+  assert exile A contains "Glittering Wish"
+}
+
+# CR 400.11c: "except for characteristic-defining abilities printed on them (see rule 604.3)".
+scenario "R52 400.11c Transguild Courier: its color ability works outside the game" {
+  battlefield A: "Forest", "Plains"
+  hand A: "Glittering Wish"
+  sideboard A: "Transguild Courier"
+  turn 1 A: cast "Glittering Wish"
+  run_to turn 1 end
+  assert hand A contains "Transguild Courier"
+}
+
+scenario "R52 400.11c Brood Butcher: devoid works outside the game, so it isn't multicolored" {
+  battlefield A: "Forest", "Plains"
+  hand A: "Glittering Wish"
+  sideboard A: "Brood Butcher"
+  turn 1 A: cast "Glittering Wish"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+# CR 400.11c, 400.11: outside the game is no zone; Slaughter Games doesn't reach the sideboard.
+scenario "R52 400.11c Slaughter Games: a card outside the game isn't exiled and can still be wished for" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Slaughter Games"
+  hand B: "Burning Wish", "Divination"
+  sideboard B: "Divination"
+  turn 1 A: cast "Slaughter Games" targeting player B
+  turn 1 A: choose "Divination"
+  turn 2 B: cast "Burning Wish"
+  run_to turn 2 end
+  assert exile B contains 1 "Divination"
+  assert hand B contains "Divination"
+}
+
+# CR 400.11b: "Those cards remain in the game": discarded, it is a card in the graveyard.
+scenario "R52 400.11b Burning Wish: the card brought in stays in the game once cast" {
+  battlefield A: 6 "Mountain", 2 "Forest"
+  hand A: "Burning Wish", "Regrowth"
+  sideboard A: "Lava Spike"
+  turn 1 A: cast "Burning Wish"
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Regrowth" targeting "Lava Spike"
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  run_to turn 1 end
+  assert life B 14
+  assert graveyard A contains "Lava Spike"
+}
+
+# CR 400.12: "That action is performed on all cards in that zone. The zone itself is not
+# affected." With no cards in it the library is shuffled all the same (CR 701.24).
+scenario "R52 400.12 Reminisce: an empty graveyard shuffled into the library is still a shuffle" {
+  battlefield A: 3 "Island", "Cosi's Trickster"
+  hand A: "Reminisce"
+  turn 1 A: cast "Reminisce" targeting player B
+  run_to turn 1 end
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+# CR 400.12, 608.2n: the spell is on the stack while the graveyards are shuffled.
+scenario "R52 400.12 Reminisce: the spell itself isn't among the cards shuffled" {
+  battlefield A: 3 "Island"
+  hand A: "Reminisce"
+  graveyard A: "Hill Giant", "Shock"
+  turn 1 A: cast "Reminisce" targeting player A
+  run_to turn 1 end
+  assert graveyard A count 1
+  assert graveyard A contains "Reminisce"
+  assert library A contains "Hill Giant"
+  assert library A contains "Shock"
+}
+
+# CR 400.12: the graveyard is shuffled whether or not Kozilek is still in it.
+scenario "R52 400.12 Kozilek exiled in response: the rest of the graveyard is still shuffled" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Kozilek, Butcher of Truth", "Plains", "Cremate"
+  graveyard B: "Hill Giant"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 precombat_main B: discard "Kozilek, Butcher of Truth"
+  turn 1 precombat_main B: discard "Plains"
+  turn 1 B: cast "Cremate" targeting "Kozilek, Butcher of Truth" in response to trigger "Kozilek, Butcher of Truth"
+  run_to turn 1 end
+  assert exile B contains "Kozilek, Butcher of Truth"
+  assert library B contains "Hill Giant"
+  assert graveyard B count 0
+}
+
+# CR 400.12: exiling a graveyard is one action on all its cards: Laelia gets one counter.
+scenario "R52 400.12 Tormod's Crypt on your own graveyard: Laelia gets one counter for all the cards" {
+  battlefield A: "Tormod's Crypt", "Laelia, the Blade Reforged"
+  graveyard A: "Hill Giant", "Shock", "Forest"
+  turn 1 A: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 begin_combat
+  assert counters "Laelia, the Blade Reforged" +1/+1 1
+  assert exile A count 4      # the Crypt, sacrificed as the cost, too
+}
+
+# CR 400.7b, 611.3d: the warp ability Tannuk gave the spell goes on applying to the permanent once
+# Tannuk has left: it is exiled at the end step and may be cast from exile later.
+scenario "R52 400.7b Tannuk: the warped creature is exiled at the end step though Tannuk has died" {
+  battlefield A: "Tannuk, Steadfast Second", 4 "Mountain", 3 "Swamp"
+  hand A: "Hill Giant", "Murder"
+  turn 1 A: cast "Hill Giant" warped
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Tannuk, Steadfast Second"
+  turn 3 A: cast "Hill Giant" from exile
+  run_to turn 2 upkeep
+  assert exile A contains "Hill Giant"
+  run_to turn 3 end
+  assert battlefield A contains "Hill Giant"
+}
+
+# CR 400.7: blinked, the permanent wasn't cast for a warp cost and stays.
+scenario "R52 400.7b Tannuk: the warped creature blinked is a new object and stays" {
+  battlefield A: "Tannuk, Steadfast Second", 3 "Mountain", "Plains"
+  hand A: "Hill Giant", "Cloudshift"
+  turn 1 A: cast "Hill Giant" warped
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+# CR 400.7d: "An ability of a permanent can reference information about the spell that became that
+# permanent as it resolved, including what costs were paid", whoever controls it by then.
+scenario "R52 400.7d Sun-Blessed Healer kicked, then taken with Aethersnatch: it was kicked" {
+  battlefield A: 6 "Island"
+  battlefield B: 4 "Plains"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Savannah Lions"
+  hand A: "Aethersnatch"
+  hand B: "Sun-Blessed Healer"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sun-Blessed Healer" kicked
+  turn 2 A: cast "Aethersnatch" targeting "Sun-Blessed Healer" in response to "Sun-Blessed Healer"
+  turn 2 A: trigger "Sun-Blessed Healer" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Sun-Blessed Healer"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Savannah Lions"
+}
+
+# CR 400.7h: "that artifact creature enters with a finality counter on it" finds the permanent the
+# spell cast this way becomes, though the Submatrix has left meanwhile.
+scenario "R52 400.7h Overflow Submatrix: destroyed with the spell on the stack, the creature still gets the counter" {
+  battlefield A: "Overflow Submatrix", 3 "Swamp"
+  battlefield B: 3 "Swamp"
+  graveyard A: "Ornithopter"
+  hand B: "Murder"
+  turn 1 A: cast "Ornithopter" from graveyard
+  turn 1 B: cast "Murder" targeting "Overflow Submatrix" in response to "Ornithopter"
+  run_to turn 1 end
+  assert graveyard A contains "Overflow Submatrix"
+  assert counters "Ornithopter" finality 1
+}
+
+scenario "R52 400.7h Worldheart Phoenix: cast from the graveyard and taken with Aethersnatch, it has its counters" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  battlefield B: 6 "Island"
+  graveyard A: "Worldheart Phoenix"
+  hand B: "Aethersnatch"
+  turn 1 A: cast "Worldheart Phoenix" from graveyard
+  turn 1 B: cast "Aethersnatch" targeting "Worldheart Phoenix" in response to "Worldheart Phoenix"
+  run_to turn 1 end
+  assert battlefield B contains "Worldheart Phoenix"
+  assert counters "Worldheart Phoenix" +1/+1 2
+}
+
+# CR 400.7i: "other parts of that effect can find the new object that land card becomes after it
+# moves to the battlefield as a result of being played this way."
+scenario "R52 400.7i Serra Paragon: the land played has the ability after the Paragon has left" {
+  battlefield A: "Serra Paragon", 3 "Swamp", 3 "Mountain"
+  graveyard A: "Forest"
+  hand A: "Murder", "Stone Rain"
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Murder" targeting "Serra Paragon"
+  turn 1 A: wait
+  turn 1 A: cast "Stone Rain" targeting "Forest"
+  run_to turn 1 end
+  assert exile A contains "Forest"
+  assert life A 22
+}
+
+# CR 400.7e: "put into exile" is a public zone, but the card has left it as the ability resolves.
+scenario "R52 400.7e Kaya the Inexorable: a marked creature exiled, then put into the graveyard, stays there" {
+  battlefield A: "Kaya the Inexorable", "Hill Giant", 3 "Plains"
+  hand A: "Otherworldly Journey", "Pull from Eternity"
+  turn 1 A: activate "Kaya the Inexorable" ability 1 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Otherworldly Journey" targeting "Hill Giant"
+  turn 1 A: cast "Pull from Eternity" targeting "Hill Giant" in response to trigger "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 0
+  assert battlefield A contains "Spirit"
+}
+
+# CR 400.12, 701.24d: "that library is shuffled even if there are no objects in that set."
+scenario "R52 400.12 Whirlpool Rider: an empty hand shuffled into the library is still a shuffle" {
+  battlefield A: 2 "Island"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Whirlpool Rider"
+  turn 1 A: cast "Whirlpool Rider"
+  run_to turn 1 end
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+# CR 400.12, 702.34a: cast with flashback, Echo of Eons is on the stack as the graveyards are
+# shuffled away, then exiled.
+scenario "R52 400.12 Echo of Eons with flashback: exiled, not shuffled in with the graveyard" {
+  battlefield A: 3 "Island"
+  graveyard A: "Echo of Eons", "Hill Giant"
+  graveyard B: "Shock"
+  turn 1 A: cast "Echo of Eons" from graveyard
+  run_to turn 1 end
+  assert exile A contains "Echo of Eons"
+  assert graveyard A count 0
+  assert graveyard B count 0
+  assert hand A count 7
+  assert hand B count 7
+}
