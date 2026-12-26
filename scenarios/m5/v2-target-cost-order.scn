@@ -1,0 +1,147 @@
+# CR 601.2f: the total cost is the mana cost, plus every additional cost and
+# increase, less the reductions. An optional cost is chosen before the
+# targets (601.2b-c), so one that only a target's reduction makes payable
+# is offered while there could be such a target.
+
+scenario "Killian: the kicker is added before the reduction" {
+  # "If a spell has additional costs, apply those increases before applying
+  # cost reductions." {1}{U} kicked {1}{U}: {2}{U}{U} less {2}.
+  battlefield A: "Killian, Ink Duelist", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Into the Roil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Roil" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "Killian: kicked so, a noncreature permanent can't be the target" {
+  battlefield A: "Killian, Ink Duelist", 2 "Island"
+  battlefield B: "Hill Giant", "Mind Stone"
+  hand A: "Into the Roil"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Into the Roil" kicked targeting "Mind Stone"
+  turn 1 A: cast "Into the Roil" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Mind Stone"
+}
+
+scenario "Killian: buyback" {
+  # {W} and {3}, less {2}.
+  battlefield A: "Killian, Ink Duelist", 2 "Plains"
+  hand A: "Anoint"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Anoint" kicked targeting "Killian, Ink Duelist"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Anoint"
+  assert tapped_count "Plains" 2
+}
+
+scenario "Killian: replicate" {
+  # {2}{U} and {2}{U}, less {2}.
+  battlefield A: "Killian, Ink Duelist", 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Vacuumelt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vacuumelt" replicated 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Island" 4
+}
+
+scenario "Killian: entwine" {
+  # {1}{U} and {B}, less {2} (generic mana only).
+  battlefield A: "Killian, Ink Duelist", "Island", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Twisted Reflection"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twisted Reflection" mode 3 targeting "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Killian: X is chosen counting on the reduction" {
+  # {3}{R} less {2}.
+  battlefield A: "Killian, Ink Duelist", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Blaze" x 3 targeting player B
+  turn 1 A: cast "Blaze" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Kasmina: the increase is added before reductions" {
+  # "add any cost increases (such as that of Kasmina's effect), then apply
+  # any cost reductions": {R} and {2}, less {1}.
+  battlefield A: "Kasmina, Enigmatic Mentor", "Grizzly Bears"
+  battlefield B: 2 "Mountain", "Goblin Electromancer"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Kasmina: with one land the target is refused, another is not" {
+  battlefield A: "Kasmina, Enigmatic Mentor", "Grizzly Bears"
+  battlefield B: "Mountain", "Goblin Electromancer"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Icefall Regent: the increase is added before reductions" {
+  battlefield A: "Icefall Regent"
+  battlefield B: 2 "Mountain", "Goblin Electromancer"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Icefall Regent"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Icefall Regent"
+}
+
+scenario "Sphinx of New Prahv: the increase is added before reductions" {
+  battlefield A: "Sphinx of New Prahv"
+  battlefield B: 2 "Mountain", "Goblin Electromancer"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Sphinx of New Prahv"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Sphinx of New Prahv"
+}
+
+scenario "Boreal Elemental: the increase is added before reductions" {
+  battlefield A: "Boreal Elemental"
+  battlefield B: 2 "Island", "Goblin Electromancer"
+  hand B: "Unsummon"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Unsummon" targeting "Boreal Elemental"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Boreal Elemental"
+}
+
+scenario "Kopala: an ability's increase too is added before reductions (CR 602.2b)" {
+  # Goldmeadow Harrier's {W} and {2}, less Training Grounds's {2}.
+  battlefield A: "Kopala, Warden of Waves"
+  battlefield B: "Goldmeadow Harrier", "Training Grounds", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Goldmeadow Harrier" targeting "Kopala, Warden of Waves"
+  run_to turn 2 postcombat_main
+  assert tapped "Kopala, Warden of Waves"
+}
+
+scenario "Kopala: without the reduction one land isn't enough" {
+  battlefield A: "Kopala, Warden of Waves"
+  battlefield B: "Goldmeadow Harrier", "Plains"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Goldmeadow Harrier" targeting "Kopala, Warden of Waves"
+  turn 2 B: activate "Goldmeadow Harrier" targeting "Goldmeadow Harrier"
+  run_to turn 2 postcombat_main
+  assert untapped "Kopala, Warden of Waves"
+}

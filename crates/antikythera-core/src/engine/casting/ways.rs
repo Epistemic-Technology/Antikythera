@@ -3,7 +3,7 @@
 //! the payment the spell on the stack, and both read `cost_of`.
 
 use super::{Sources, Spend, adjust_generic};
-use crate::card::{AbilityDef, CardDef, Cost, Keyword, SacCost};
+use crate::card::{AbilityDef, CardDef, Cost, Keyword, SacCost, TargetSpec};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
 use crate::state::{AltCast, CastInfo, GameState};
@@ -39,9 +39,10 @@ pub(in crate::engine) struct CostBasis<'a> {
     /// replicate); none before the cast begins.
     pub cast: CastInfo,
     /// The spell is on the stack: its splices, targets, and entwine
-    /// count; an offer judges a target cost by the targets that could be
-    /// chosen instead.
+    /// count.
     pub stack: bool,
+    /// The targets a cost change that looks at them is judged by.
+    pub targets: CostTargets<'a>,
     /// Generic mana the creature tapped for harmonize takes off, its
     /// power (CR 702.180a).
     pub less: u32,
@@ -50,6 +51,23 @@ pub(in crate::engine) struct CostBasis<'a> {
     pub rider: crate::card::CastRider,
     /// What the spell would cost with one more choice made.
     pub weighed: Weighed,
+}
+
+/// The targets that cost changes looking at targets ("Spells you cast that
+/// target a creature cost {2} less") are judged by. The total cost is
+/// worked out once, with the targets chosen (CR 601.2f), but what a caster
+/// can pay is asked before that.
+#[derive(Clone, Copy)]
+pub(in crate::engine) enum CostTargets<'a> {
+    /// Not chosen yet: those the spell could have. A reduction counts if
+    /// one could bring it (the targets are then held to what's payable,
+    /// `target_payable`), an increase if every one would.
+    Open,
+    /// Those the spell on the stack has.
+    Chosen,
+    /// Those it has and this one, the specs after it still to be chosen: a
+    /// reduction one of them could bring counts.
+    Next(crate::state::Target, &'a [TargetSpec]),
 }
 
 /// A choice weighed for a spell being cast before it is made: its cost is
@@ -87,6 +105,7 @@ impl GameState {
             mode: Some(mode),
             cast: o.cast,
             stack: true,
+            targets: CostTargets::Chosen,
             less: if o.alt == AltCast::Harmonize {
                 self.harmonized
                     .iter()
@@ -357,6 +376,7 @@ impl GameState {
             mode: None,
             cast: CastInfo::default(),
             stack: false,
+            targets: CostTargets::Open,
             // Cards exiled from the hand to make it cheaper (CR 601.2f),
             // as many as could be: chosen as it is cast.
             less: if def.hand_exile_less.is_some() {
@@ -396,6 +416,15 @@ impl GameState {
         {
             self.add_chosen_costs(b, &mut req);
         }
+        // "This spell costs {3} more to cast if it targets a nonland
+        // permanent.": an increase before every reduction (CR 601.2f).
+        let own_target = def
+            .target_cost
+            .as_deref()
+            .filter(|tc| self.own_target_cost(b, tc));
+        if let Some(tc) = own_target.filter(|tc| tc.0 > 0) {
+            adjust_generic(&mut req, tc.0);
+        }
         if def.self_cost.is_some()
             || def.grave_more.is_some()
             || def.cond_cost.is_some()
@@ -421,7 +450,7 @@ impl GameState {
                 }
                 _ => b.x,
             };
-            adjust_generic(&mut req, self.cost_delta(b.p, def, b.id, changers, x));
+            adjust_generic(&mut req, self.cost_delta(b, changers, x));
             // The changers' colored part: "Black spells you cast cost {B}
             // more to cast." (Derelor) before any reduction (CR 601.2f).
             let (less, only, more) = if changers.is_empty() {
@@ -459,20 +488,9 @@ impl GameState {
                 }
             }
         }
-        if let Some(tc) = &def.target_cost {
-            if b.stack {
-                if self.objects[b.id]
-                    .targets
-                    .iter()
-                    .any(|t| self.target_fits(&tc.1, *t, b.p, b.id))
-                {
-                    adjust_generic(&mut req, tc.0);
-                    reduce_colors(&mut req, def.target_cost_colors);
-                }
-            } else if self.offer_target_cost(b, tc) {
-                adjust_generic(&mut req, tc.0);
-                reduce_colors(&mut req, def.target_cost_colors);
-            }
+        if let Some(tc) = own_target {
+            adjust_generic(&mut req, tc.0.min(0));
+            reduce_colors(&mut req, def.target_cost_colors);
         }
         // "As an additional cost to cast white permanent spells, you may
         // pay 2 life. Those spells cost {W} less ..." (Defiler of Faith):
@@ -629,28 +647,87 @@ impl GameState {
         self.pool.get(self.objects[b.id].card)
     }
 
-    /// Whether an offer counts a target cost change (`CardDef::target_cost`)
-    /// before targets are chosen: cheaper if a fitting target exists
-    /// (targets are then held to what's payable, `target_payable`); dearer
-    /// only if every legal target fits (Vanish into Eternity with only
-    /// creatures to target costs {3} more). "If it targets" is any of the
-    /// spell's targets (Titanic Brawl's creature you control is its first,
-    /// Thing Swing's Hero too, but either may be the one).
-    fn offer_target_cost(&self, b: &CostBasis, tc: &(i32, crate::card::ObjFilter)) -> bool {
-        let fits = |t: &crate::state::Target| self.target_fits(&tc.1, *t, b.p, b.id);
-        let specs = b.def.cast_targets();
-        if tc.0 < 0 {
-            specs
+    /// Whether `b`'s spell is changed by its own target cost
+    /// (`CardDef::target_cost`), as `CostTargets` judges it (Vanish into
+    /// Eternity with only creatures to target is offered for {3} more).
+    /// "If it targets" is any of the spell's targets (Titanic Brawl's
+    /// creature you control is its first, Thing Swing's Hero too, but
+    /// either may be the one).
+    fn own_target_cost(&self, b: &CostBasis, tc: &(i32, crate::card::ObjFilter)) -> bool {
+        self.target_times(b, tc.0, |t| self.target_fits(&tc.1, t, b.p, b.id)) > 0
+    }
+
+    /// How many of the targets `b.targets` names `fits` holds for, each
+    /// object or player once, for a cost change of `generic` more or,
+    /// below zero, less.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn target_times(
+        &self,
+        b: &CostBasis,
+        generic: i32,
+        fits: impl Fn(crate::state::Target) -> bool,
+    ) -> usize {
+        let ts = &self.objects[b.id].targets;
+        let chosen = || {
+            ts.iter()
+                .enumerate()
+                .filter(|(i, t)| !ts[..*i].contains(t) && fits(**t))
+                .count()
+        };
+        match b.targets {
+            CostTargets::Chosen => chosen(),
+            CostTargets::Next(t, later) => {
+                chosen()
+                    + usize::from(!ts.contains(&t) && fits(t))
+                    + usize::from(
+                        generic < 0
+                            && later
+                                .iter()
+                                .any(|s| self.open_targets(b, *s).into_iter().any(&fits)),
+                    )
+            }
+            CostTargets::Open => self
+                .open_specs(b)
                 .iter()
-                .any(|s| self.legal_targets(b.p, *s, Some(b.id)).iter().any(fits))
-        } else {
-            specs.iter().any(|s| {
-                !matches!(s, crate::card::TargetSpec::UpTo(_)) && {
-                    let targets = self.legal_targets(b.p, *s, Some(b.id));
-                    !targets.is_empty() && targets.iter().all(fits)
-                }
-            })
+                .filter(|s| {
+                    let mut legal = self.open_targets(b, **s).into_iter();
+                    if generic < 0 {
+                        legal.any(&fits)
+                    } else {
+                        !matches!(s, TargetSpec::UpTo(_)) && legal.len() > 0 && legal.all(&fits)
+                    }
+                })
+                .count(),
         }
+    }
+
+    /// What `b`'s spell targets, none of it chosen yet.
+    fn open_specs<'b>(&'b self, b: &CostBasis<'b>) -> &'b [TargetSpec] {
+        if !b.stack {
+            return b.def.cast_targets();
+        }
+        match (b.def.modes(), b.mode) {
+            (Some(modes), Some(m)) => modes.get(usize::from(m)).map_or(&[], |m| &m.targets),
+            _ if b.cast.kicked() => b.def.kicked_cast_targets(),
+            _ => self.targets_of(b.id),
+        }
+    }
+
+    /// The legal targets of `spec` for `b`'s spell. On the stack with X
+    /// being chosen, "with mana value X" is judged with `b.x`.
+    fn open_targets(&self, b: &CostBasis, spec: TargetSpec) -> Vec<crate::state::Target> {
+        use crate::state::Target;
+        if !b.stack || b.x == 0 || self.x_chosen(b.id).is_some() {
+            return self.legal_targets(b.p, spec, Some(b.id));
+        }
+        self.battlefield
+            .iter()
+            .chain(self.stack.iter().filter(|s| **s != b.id))
+            .map(|id| Target::Object(*id))
+            .chain(self.players_in_game().map(Target::Player))
+            .filter(|t| self.is_legal_target_x(b.p, spec, *t, Some(b.id), Some(b.x)))
+            .collect()
     }
 
     /// The cost `b`'s way pays instead of or as the mana cost (CR 118.9),

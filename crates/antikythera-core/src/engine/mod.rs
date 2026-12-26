@@ -1703,7 +1703,7 @@ impl GameState {
                         .collect();
                     // Not bargaining may cost more ("costs {2} less to
                     // cast if it's bargained"): only if still payable.
-                    if self.spell_payable(player, spell, &self.spell_requirements(spell, 0)) {
+                    if self.spell_payable(player, spell, &self.open_requirements(spell, 0)) {
                         options.push(Choice::Decline);
                     }
                     return StepResult::Decision(Decision {
@@ -1928,7 +1928,7 @@ impl GameState {
                     // Not enough yet for the cost with X 0 (Thalia's tax):
                     // the cast was offered counting on another card.
                     let mut options = Vec::new();
-                    let basis = self.spell_basis(spell, 0, false, 0);
+                    let basis = self.open_basis(spell, 0, false, 0);
                     let req = self.cost_of(&basis, &self.cost_changers());
                     let ps = self.player(player);
                     if self.payable(
@@ -4306,7 +4306,7 @@ impl GameState {
     fn unpaid_optional_payable(&self, spell: ObjId) -> bool {
         let p = self.objects[spell].controller;
         let sources = self.spell_sources(spell);
-        let req = self.spell_requirements(spell, 0);
+        let req = self.open_requirements(spell, 0);
         self.payable_tapping(p, &sources, &req, None, &[])
     }
 
@@ -4431,7 +4431,7 @@ impl GameState {
         // CR 601.2f: the total cost has the additional cost in it before
         // any reduction applies (Arcane Melee takes {2} off the waterbend
         // cost's mana where the spell's own has less generic mana).
-        let mut basis = self.spell_basis(spell, 0, o.cast.other_cost(), o.cast.mode());
+        let mut basis = self.open_basis(spell, 0, o.cast.other_cost(), o.cast.mode());
         basis.cast = cast;
         let req = self.cost_of(&basis, &self.cost_changers());
         self.payable_tapping(o.controller, &sources, &req, None, &[])
