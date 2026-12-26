@@ -1,0 +1,52 @@
+# Muldrotha, the Gravetide: a spell of several permanent types counts as the one
+# its caster chooses (CR 601.3, her ruling), whichever way it is cast.
+
+# Ruling: "if an effect allows you to cast artifact spells from your graveyard,
+# you could cast a prototyped Blitz Automaton from your graveyard."
+scenario "Muldrotha: Rust Goliath cast prototyped from the graveyard" {
+  battlefield A: 5 "Forest", "Muldrotha, the Gravetide"
+  graveyard A: "Rust Goliath"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rust Goliath" from graveyard prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Rust Goliath" 3 5
+}
+
+scenario "Muldrotha: Rust Goliath prototyped as the creature spell leaves the artifact spell" {
+  battlefield A: 7 "Forest", "Muldrotha, the Gravetide"
+  graveyard A: "Rust Goliath", "Mox Jet", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rust Goliath" from graveyard prototyped
+  turn 1 A: choose "creature"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: cast "Mox Jet" from graveyard
+  run_to turn 1 postcombat_main
+  assert pt "Rust Goliath" 3 5
+  assert battlefield A contains "Mox Jet"
+}
+
+scenario "Muldrotha: an Overlord cast for impending as the creature spell" {
+  battlefield A: 5 "Forest", "Muldrotha, the Gravetide"
+  graveyard A: "Overlord of the Hauntwoods", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Overlord of the Hauntwoods" from graveyard impending
+  turn 1 A: choose "creature"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert counters "Overlord of the Hauntwoods" time 4
+}
+
+# On the stack it is an Aura, no creature (CR 702.103b): the enchantment spell.
+scenario "Muldrotha: a bestowed creature card is the enchantment spell" {
+  battlefield A: 4 "Plains", 2 "Forest", "Muldrotha, the Gravetide"
+  graveyard A: "Hopeful Eidolon", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hopeful Eidolon" from graveyard bestowed targeting "Muldrotha, the Gravetide"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Muldrotha, the Gravetide" 7 7
+}
