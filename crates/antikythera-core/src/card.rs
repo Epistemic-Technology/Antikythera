@@ -2460,6 +2460,9 @@ pub enum DemandAim {
     /// The demand's controller, not their planeswalkers ("attacks you",
     /// Alluring Siren's ruling).
     You,
+    /// The demand's controller's opponent, not their planeswalkers
+    /// ("attacks that opponent this turn if able", encore, CR 702.141a).
+    Opponent,
     /// The source, a planeswalker ("attack Gideon Jura").
     Source,
     /// The player chosen as the ability resolves ("choose an opponent at
@@ -8110,7 +8113,8 @@ pub enum Effect {
         /// graveyard into their library" (`place` is `Shuffle`): the
         /// player who does it. Nothing happens if they are an illegal
         /// target (CR 608.2b); else their library is shuffled once, even
-        /// with none of the cards moved (CR 701.24c-d).
+        /// with none of the cards moved (CR 701.24c-d). With another place,
+        /// "in any order": the controller orders the cards, not their owner.
         #[serde(default)]
         by: Option<Recipient>,
     },
@@ -11977,6 +11981,9 @@ pub enum SkipWhat {
     /// "Each opponent skips their next untap step." (CR 500.11): the
     /// whole step doesn't happen, so nothing untaps.
     UntapStep,
+    /// "Skip the untap step of that turn." (Savor the Moment): of the
+    /// extra turn just made.
+    UntapOfThatTurn,
     /// "You skip your next turn.", "Target opponent skips their next X
     /// turns" (CR 500.11): the player's next turns, extra or not, don't
     /// happen; the turn order goes on as if each had.
@@ -14929,9 +14936,9 @@ pub enum TriggerSpec {
     TargetedByYourAbility,
     /// "Whenever this creature becomes the target of a spell or ability
     /// for the first time each turn" (Shimmering Glasskite): any
-    /// controller's; the spell or ability is the triggering object. The
-    /// compiler limits it to once each turn (`TurnLimit::Triggers(1)`),
-    /// which is the same thing.
+    /// controller's; the spell or ability is the triggering object. Judged
+    /// by what has targeted the permanent this turn, whether or not it had
+    /// the ability then (`GameState::targeted_this_turn`).
     TargetedFirstTime,
     /// Valiant (CR 207.2c): "Whenever this creature becomes the target
     /// of a spell or ability you control for the first time each turn":
@@ -19601,6 +19608,14 @@ pub struct CardPool {
     /// there ("Instant and sorcery spells you control have lifelink",
     /// "... split second"; `SpellGrant::keywords`).
     pub stack_grants: bool,
+    /// Whether some card triggers on a permanent becoming a target for the
+    /// first time each turn (`TriggerSpec::TargetedFirstTime`), its own or
+    /// given: what has been targeted this turn is then kept.
+    pub first_targets: bool,
+    /// The `cast_snapshot` conditions of the pool's permanent cards: a
+    /// spell of another card may enter as a copy of one, and has then been
+    /// cast as it was (CR 707.2, 400.7d).
+    pub cast_snapshots: Vec<u16>,
     /// Whether some card lets power-up abilities be activated an
     /// additional time (`AbilityDef::PowerUpAgain`).
     pub powerup_again: bool,
@@ -19802,6 +19817,8 @@ impl CardPool {
             granted_target_costs: false,
             life_for_mana: false,
             stack_grants: false,
+            first_targets: false,
+            cast_snapshots: Vec::new(),
             powerup_again: false,
             exhaust_again: false,
             entered_counts: false,
@@ -20158,7 +20175,10 @@ impl CardPool {
                 },
                 condition: None,
                 targets: Vec::new(),
-                effects: vec![Effect::Sacrifice {
+                // "The controller of the permanent it becomes sacrifices
+                // it": whoever that is by then.
+                effects: vec![Effect::SacrificeBy {
+                    who: Recipient::SourceController,
                     what: Recipient::SameObject,
                 }],
             }));
@@ -20710,6 +20730,12 @@ impl CardPool {
         // A list grown by pushing holds room for four (large) abilities;
         // most cards have one or two, and every definition is kept.
         def.abilities.shrink_to_fit();
+        if let Some(c) = def.cast_snapshot
+            && def.types.is_permanent_type()
+            && !self.cast_snapshots.contains(&c)
+        {
+            self.cast_snapshots.push(c);
+        }
         // CR 702.103b: the Aura a bestowed spell is, registered first so
         // the card's own definition keeps its name.
         if def.bestow.is_some() && def.types.contains(CardType::Creature) {

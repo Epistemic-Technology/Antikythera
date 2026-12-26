@@ -865,6 +865,12 @@ impl GameState {
         let from = self.objects[card].zone;
         // CR 307.1: whether a sorcery could have been cast now.
         let sorcery_timing = self.sorcery_time(player, None);
+        // "If you cast it any time a sorcery couldn't have been cast" by its
+        // own permission: cast by another (Vedalken Orrery), it isn't
+        // sacrificed (Relic Ward's ruling). Judged before it moves.
+        let own_flash = !sorcery_timing
+            && self.pool.get(self.objects[card].def).flash_cleanup
+            && !self.flash_besides_own(player, card);
         // A copy of a card cast from exile (cipher, CR 702.99a) is a copy
         // on the stack too (CR 707.12).
         let copy = self.objects[card].cast.copy();
@@ -956,7 +962,7 @@ impl GameState {
             cast.set_adventure(true);
         }
         let def = self.pool.get(self.objects[spell].def);
-        if def.flash_cleanup && !sorcery_timing {
+        if own_flash {
             self.objects[spell].cast.set_instant_timing();
         }
         // "If you cast this spell during your main phase": judged now.
@@ -965,6 +971,20 @@ impl GameState {
         {
             self.objects[spell].cast.set_as_cast();
         }
+        // A spell without such a condition may enter as a copy of a
+        // permanent with one (Clone, Copy Enchantment).
+        if def.cast_snapshot.is_none()
+            && !self.pool.cast_snapshots.is_empty()
+            && def.types.is_permanent_type()
+        {
+            for i in 0..self.pool.cast_snapshots.len() {
+                let c = self.pool.cast_snapshots[i];
+                if self.condition_now(self.pool.condition(c), player, spell) {
+                    self.cast_held.push((spell, c));
+                }
+            }
+        }
+        let def = self.pool.get(self.objects[spell].def);
         // "for each modified creature you controlled as you cast this
         // spell" (Lethal Exploit): counted now, kept as the spell's X.
         if let Some(i) = def.cast_count {

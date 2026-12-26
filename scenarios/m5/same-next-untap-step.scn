@@ -1,0 +1,46 @@
+# "During their next untap step" twice names the same step; a player's next
+# untap step is theirs, whoever controls the permanent by then (CR 502.3,
+# 611.2, 701.43a).
+
+scenario "Misstep: two of them still cost one untap step" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant" tapped
+  hand A: 2 "Misstep"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Misstep" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Misstep" targeting player B
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  run_to turn 4 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "Lantern-Lit Graveyard: 'your next untap step' after a change of control is the activating player's" {
+  battlefield A: "Lantern-Lit Graveyard"
+  battlefield B: 4 "Island"
+  hand A: "Fatal Push"
+  hand B: "Annex"
+  battlefield B: "Memnite"
+  turn 1 A: activate "Lantern-Lit Graveyard"
+  turn 1 A: choose black
+  turn 1 A: cast "Fatal Push" targeting "Memnite"
+  turn 2 B: cast "Annex" targeting "Lantern-Lit Graveyard"
+  run_to turn 4 precombat_main
+  # A's next untap step (turn 3) had nothing of A's to keep tapped; B untaps it on turn 4 (CR 611.2)
+  assert battlefield B contains "Lantern-Lit Graveyard"
+  assert untapped "Lantern-Lit Graveyard"
+}
+
+scenario "exert: taken by an opponent, whose untap step comes after the exerting player's" {
+  battlefield A: "Glorybringer"
+  battlefield B: 4 "Island"
+  hand B: "Control Magic"
+  turn 1 A: attack "Glorybringer"
+  answer A: yes
+  turn 2 B: cast "Control Magic" targeting "Glorybringer"
+  run_to turn 2 postcombat_main
+  assert tapped "Glorybringer"
+  run_to turn 4 precombat_main
+  assert untapped "Glorybringer"
+}

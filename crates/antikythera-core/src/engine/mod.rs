@@ -439,6 +439,10 @@ impl Engine {
         // they did not enter this turn either (power-up, CR 702.193a).
         state.turn_started_at = state.next_timestamp;
         state.record_turn_start_hands();
+        // An Aura set up with "You control enchanted creature" has had its
+        // effect all along (CR 613.1b): settled before the first step's
+        // triggers are gathered.
+        state.sync_control();
         state.emit(Event::GameStart {
             starting_player: setup.active_player,
         });
@@ -840,6 +844,7 @@ impl GameState {
             attack_demands: Vec::new(),
             turn_number: 0,
             resolutions_this_turn: 0,
+            trigger_rounds: (0, 0),
             next_spell_less: [0; 4],
             next_spell_free: Vec::new(),
             outside_plays: Vec::new(),
@@ -1083,6 +1088,9 @@ impl GameState {
             watch_chosen: None,
             object_events: Vec::new(),
             targeted_by_controller: Vec::new(),
+            targeted_this_turn: Vec::new(),
+            cast_held: Vec::new(),
+            delayed_after_move: Vec::new(),
             pending_triggers: Vec::new(),
             delayed_triggers: Vec::new(),
             chosen_links: Vec::new(),
@@ -1112,6 +1120,8 @@ impl GameState {
             end_turn: false,
             extra_turns: Vec::new(),
             no_powerup_extra: Vec::new(),
+            skip_untap_extra: Vec::new(),
+            skip_untap_turn: false,
             no_powerup_turn: false,
             unpreventable_extra: Vec::new(),
             unpreventable_turn: false,
@@ -2738,7 +2748,17 @@ impl GameState {
                     }
                     // The Flagbearer rule: with none chosen yet, the last
                     // target that could be a Flagbearer must be one if able.
-                    let forced = self.flagbearer_rule(caster)
+                    // Only a spell being cast or an ability being activated:
+                    // a triggered ability's targets are free (the
+                    // Flagbearers' rulings).
+                    let triggered = self.objects[spell].ability.is_some_and(|a| {
+                        matches!(
+                            self.pool.ability(a.ability),
+                            crate::card::AbilityDef::Triggered(_)
+                        )
+                    });
+                    let forced = !triggered
+                        && self.flagbearer_rule(caster)
                         && self.force_flagbearer(
                             spell,
                             &specs,
@@ -5398,7 +5418,6 @@ impl GameState {
                 && !asked.contains(id)
                 && self.characteristics(*id).is_some_and(|c| {
                     c.has(Keyword::MayNotUntap)
-                        && !c.has(Keyword::Phasing)
                         && !c.has(Keyword::DoesntUntap)
                         && !c.has(Keyword::CantBecomeUntapped)
                 })
@@ -5435,10 +5454,31 @@ impl GameState {
         list
     }
 
-    /// CR 502.1, 502.3: the active player's permanents phase (CR 702.26a),
-    /// then untap, all at once: what keeps a permanent from untapping is
-    /// judged before any untaps ("for as long as this creature remains
-    /// tapped"). `keep` stay tapped by their controller's choice.
+    /// CR 502.1: the active player's phased-out permanents phase in and
+    /// their permanents with phasing phase out, all at once (CR 702.26a),
+    /// before anything else in the untap step.
+    fn untap_step_phasing(&mut self, active: PlayerId) {
+        // Judged before any phases in: those don't phase out again.
+        let phasing: smallvec::SmallVec<[ObjId; 2]> = self
+            .permanents_of(active)
+            .filter(|id| {
+                self.characteristics(*id)
+                    .is_some_and(|c| c.has(Keyword::Phasing))
+                    && !self.no_phase_out.iter().any(|(x, _)| x == id)
+            })
+            .collect();
+        if !self.phased_out.is_empty() && !self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
+            self.phase_in_all(active);
+        }
+        for id in phasing {
+            self.phase_out(id, false);
+        }
+    }
+
+    /// CR 502.3: the active player's permanents untap, all at once: what
+    /// keeps a permanent from untapping is judged before any untaps ("for
+    /// as long as this creature remains tapped"). `keep` stay tapped by
+    /// their controller's choice.
     fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
         // CR 701.43a: an exerted permanent stays tapped through the untap
         // step of the player who exerted it, not another controller's.
@@ -5454,37 +5494,15 @@ impl GameState {
         if !self.untap_locks.is_empty() {
             self.apply_untap_locks(active);
         }
-        let phased_in =
-            if self.phased_out.is_empty() || self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
-                smallvec::SmallVec::new()
-            } else {
-                self.phase_in_all(active)
-            };
         // Sized up front: a filtered iterator would grow it push by push.
-        let mut perms: Vec<(ObjId, bool, bool)> = Vec::with_capacity(self.battlefield.len());
+        let mut perms: Vec<(ObjId, bool)> = Vec::with_capacity(self.battlefield.len());
         perms.extend(self.permanents_of(active).map(|id| {
-            let (phases, doesnt_untap) = self.characteristics(id).map_or((false, false), |c| {
-                (c.has(Keyword::Phasing), c.has(Keyword::DoesntUntap))
-            });
-            let creature_stays =
-                no_creatures && self.characteristics(id).is_some_and(|c| c.is_creature());
-            (
-                id,
-                phases,
-                doesnt_untap || creature_stays || keep.contains(&id),
-            )
+            let stays = self
+                .characteristics(id)
+                .is_some_and(|c| c.has(Keyword::DoesntUntap) || (no_creatures && c.is_creature()));
+            (id, stays || keep.contains(&id))
         }));
-        let mut phasing: smallvec::SmallVec<[ObjId; 2]> = smallvec::SmallVec::new();
-        for (id, phases, doesnt_untap) in perms {
-            // Those with phasing phase out instead of untapping, all at
-            // once with those phasing in (which don't phase out again).
-            if phases
-                && !phased_in.contains(&id)
-                && !self.no_phase_out.iter().any(|(x, _)| *x == id)
-            {
-                phasing.push(id);
-                continue;
-            }
+        for (id, doesnt_untap) in perms {
             let o = &mut self.objects[id];
             o.controlled_since_turn_start = true;
             let skip = o.marks & crate::state::OBJ_SKIP_UNTAP != 0;
@@ -5493,9 +5511,6 @@ impl GameState {
                 continue;
             }
             self.untap(id);
-        }
-        for id in phasing {
-            self.phase_out(id, false);
         }
     }
 
@@ -5563,8 +5578,15 @@ impl GameState {
         // CR 500.11: "skips their next untap step": the step doesn't
         // happen, nothing in it untaps (the turn's land plays still start
         // over, CR 305.2).
-        if self.step == Step::Untap && self.players[active.index()].skip_untap > 0 {
-            self.players[active.index()].skip_untap -= 1;
+        // "Skip the untap step of that turn" (Savor the Moment) is about
+        // this turn alone, and a "next untap step" owed besides waits for
+        // one not skipped already (CR 614.10a; Avizoa's ruling).
+        if self.step == Step::Untap
+            && (self.players[active.index()].skip_untap > 0 || self.skip_untap_turn)
+        {
+            if !std::mem::take(&mut self.skip_untap_turn) {
+                self.players[active.index()].skip_untap -= 1;
+            }
             if self.resume_step.is_none() {
                 for p in 0..self.num_players() {
                     self.players[p].lands_played_this_turn = 0;
@@ -5580,6 +5602,7 @@ impl GameState {
         self.emit(Event::StepBegin { step: self.step });
         match self.step {
             Step::Untap => {
+                self.untap_step_phasing(active);
                 // CR 502.2, 731.2: day may become night, or night day.
                 if self.desig.day_night != crate::state::DayNight::Neither {
                     self.day_night_check();
@@ -5913,7 +5936,15 @@ impl GameState {
         // Tamiyo, the Moon Sage; CR 114.4) counts as the battlefield's do.
         for id in self.battlefield.iter().chain(&self.emblems) {
             let o = &self.objects[*id];
-            for a in self.own_abilities(*id) {
+            // One given to a permanent ("Enchanted creature has 'You have
+            // no maximum hand size'", Nerd Rage) is its controller's too.
+            let printed = self.own_abilities(*id);
+            let now = self.characteristics(*id);
+            let given = now
+                .iter()
+                .flat_map(|c| &c.abilities)
+                .filter(|a| !printed.contains(a));
+            for a in printed.iter().chain(given) {
                 if let crate::card::AbilityDef::HandSize { whose, delta, set } =
                     self.pool.ability(*a)
                 {
@@ -5922,7 +5953,7 @@ impl GameState {
                         crate::card::Who::You => o.controller == p,
                         crate::card::Who::Opponents => o.controller != p,
                     };
-                    if applies && !self.abilities_lost(*id) {
+                    if applies && !(printed.contains(a) && self.abilities_lost(*id)) {
                         let change = match delta {
                             None => Change::None,
                             // "Your maximum hand size is eight."
@@ -5961,6 +5992,11 @@ impl GameState {
     /// skips straight to the cleanup step, creatures leaving combat; the
     /// end step (and its triggers, CR 724.1e) is skipped.
     fn skip_to_cleanup(&mut self) {
+        // CR 724.1c: state-based actions are checked first (tokens returned
+        // to a hand cease to exist before the discard); no player gets
+        // priority, and no triggered ability goes on the stack until the
+        // cleanup step.
+        self.sba_loop();
         // The step ends as any does (CR 724.1d): mana the players don't
         // lose "as steps and phases end" stays.
         self.empty_pools(false, self.step == Step::Cleanup);
@@ -6440,6 +6476,7 @@ impl GameState {
     fn next_extra_turn(&mut self) -> Option<PlayerId> {
         self.no_powerup_turn = false;
         self.unpreventable_turn = false;
+        self.skip_untap_turn = false;
         self.extra_turn_now = false;
         while let Some(p) = self.extra_turns.pop() {
             // Kang the Conqueror: "During that turn, power-up abilities
@@ -6454,6 +6491,11 @@ impl GameState {
             let unpreventable = self.unpreventable_extra.iter().position(|i| *i == at);
             if let Some(i) = unpreventable {
                 self.unpreventable_extra.swap_remove(i);
+            }
+            // Savor the Moment: "Skip the untap step of that turn."
+            let no_untap = self.skip_untap_extra.iter().position(|i| *i == at);
+            if let Some(i) = no_untap {
+                self.skip_untap_extra.swap_remove(i);
             }
             // "If a player would begin an extra turn, that player skips
             // that turn instead." (Ugin's Nexus, CR 614.10).
@@ -6473,6 +6515,7 @@ impl GameState {
             if begins {
                 self.no_powerup_turn = banned.is_some();
                 self.unpreventable_turn = unpreventable.is_some();
+                self.skip_untap_turn = no_untap.is_some();
                 self.player_mut(p).began_extra_turn = true;
                 self.extra_turn_now = true;
                 return Some(p);
@@ -6884,6 +6927,14 @@ impl GameState {
             self.blockers_this_turn.clear();
             self.blocks_this_turn.clear();
             self.targeted_by_controller.clear();
+            self.targeted_this_turn.clear();
+            if !self.cast_held.is_empty() {
+                let objects = &self.objects;
+                self.cast_held.retain(|(id, _)| objects.contains_key(*id));
+            }
+            if self.delayed_triggers.is_empty() {
+                self.delayed_after_move.clear();
+            }
             self.dealt_damage_this_turn.clear();
             self.damaged_players_this_turn.clear();
             self.combat_damaged_players_this_turn.clear();

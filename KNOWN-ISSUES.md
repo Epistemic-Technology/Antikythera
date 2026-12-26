@@ -285,12 +285,6 @@ touch the most played cards come first.
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or
   kept in the pool) and then spent doesn't count. `BarracksOfTheThousandTest`.
-- **Molten Firebird sets "you skip your next draw step" at the end step, not
-  as the dies trigger resolves.** The only form that gates Match puts the skip
-  inside the delayed return (`delayed this: return this to battlefield at
-  beginning of the next end step and you skip next draw step`), and the card
-  is written that way, so the skip is created when the delayed trigger
-  resolves.
 - **"If this ability has been activated four or more times this turn" counts
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
@@ -298,6 +292,11 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
+- **"Prevent that damage. You gain life equal to the damage prevented this
+  way." gains life once for each recipient.** A trampler's damage to a
+  creature and a player is prevented as one event, but Awe Strike's life
+  comes in two gains, so "whenever you gain life" triggers twice; the total
+  is right. `scenarios/m5/life-gained-once.scn`.
 - **The order of a permanent's own "As this enters, choose ..." and another
   replacement is never offered.** CR 616.1: the entering permanent's
   controller chooses. A chosen creature type or color the permanent's own
@@ -339,6 +338,10 @@ touch the most played cards come first.
   you discard that way.
 ### Continuous effects and characteristics
 
+- **Power and toughness stop at 32,767.** They are kept in 16 bits (`pt16`),
+  so doubling a large power again and again ends there, and so does the
+  damage dealt by it (Jumbo Cactuar's 10,000 under three Unleash Furys is
+  80,000). `scenarios/m5/power-over-the-cap.scn`.
 - **The Necrobloom's dredge grant survives losing its abilities.** "Land
   cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
   from each of the player's permanents' definitions as a draw is replaced
@@ -391,6 +394,10 @@ touch the most played cards come first.
 
 ### Copying
 
+- **An ability that an "except" gives a copy is listed under the copied
+  card's name.** Hulkling, Young Avenger, a copy of Typhoid Rats that keeps
+  his name, triggers as "Typhoid Rats": `GameState::name_of` a stack ability
+  reads its source's definition. Only the name shown is wrong.
 - **A copy of a face-down creature counts as face down.** Face-down status is
   modelled as the definition, which a Clone copies (CR 707.2: status isn't
   copied). `CloneTest`.

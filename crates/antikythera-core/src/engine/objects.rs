@@ -1803,6 +1803,15 @@ impl GameState {
         {
             self.spent_mana[i].0 = new;
         }
+        // "if you cast it during your main phase", of a spell that enters
+        // as a copy of the card that asks.
+        if old.zone == Zone::Stack && to == Zone::Battlefield {
+            for held in &mut self.cast_held {
+                if held.0 == id {
+                    held.0 = new;
+                }
+            }
+        }
         // CR 609.7a: a permanent spell chosen as a source of damage is still
         // the chosen source as the permanent it becomes. CR 400.7b: so is a
         // targeted one whose damage is prevented (Shieldmage Elder, Hallow).

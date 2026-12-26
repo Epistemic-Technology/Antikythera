@@ -1,0 +1,46 @@
+# A delayed trigger about its source finds it only where it was as the
+# trigger was made (CR 603.7c, 400.7).
+
+scenario "Contempt: creature gone at end of combat, the Aura in the graveyard stays" {
+  battlefield A: "Swamp", 2 "Swamp"
+  battlefield B: "Hill Giant", "Contempt" on "Hill Giant"
+  hand A: "Murder"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_blockers A: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Contempt"
+  assert hand B count 1
+}
+
+scenario "Contempt: destroyed in response, the creature still returns" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant", "Contempt" on "Hill Giant"
+  hand A: "Demystify"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_blockers A: cast "Demystify" targeting "Contempt"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard B contains "Contempt"
+}
+
+scenario "Contempt: creature blinked, the Aura in the graveyard stays there" {
+  battlefield A: "Plains", "Contempt" on "Grizzly Bears", "Grizzly Bears"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Cloudshift" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Contempt"
+}
+
+scenario "Contempt: both return at end of combat" {
+  battlefield B: "Hill Giant", "Contempt" on "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Contempt"
+}

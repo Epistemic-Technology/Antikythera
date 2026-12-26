@@ -2876,6 +2876,12 @@ pub struct GameState {
     /// Spells and abilities that have resolved this turn; at
     /// `MAX_RESOLUTIONS_PER_TURN` the game is a draw.
     pub resolutions_this_turn: u32,
+    /// Rounds of triggered abilities put on the stack one after another
+    /// without a player having priority, each round triggered by the one
+    /// before going there (CR 603.3b), and when the current one began.
+    /// Nothing resolves in such a chain, so it has a cap of its own:
+    /// `MAX_RESOLUTIONS_PER_TURN` rounds are a draw (CR 104.4b).
+    pub trigger_rounds: (u32, Timestamp),
     /// Generic mana the next spell each player casts this turn costs less
     /// ("the next spell you cast this turn costs {1} less to cast"), by
     /// player index like `spells_this_turn`; zero in most games.
@@ -3662,6 +3668,18 @@ pub struct GameState {
     /// controller controlled this turn (valiant's "for the first time
     /// each turn"), recorded only while `valiant_watchers` is nonzero.
     pub targeted_by_controller: Vec<ObjId>,
+    /// Objects that have become the target of a spell or ability this turn,
+    /// kept while a card in the game asks whether one is the first
+    /// (`CardPool::first_targets`).
+    pub targeted_this_turn: Vec<ObjId>,
+    /// The `CardPool::cast_snapshots` conditions that held as a permanent
+    /// spell without one of its own was cast, by the spell and then the
+    /// permanent it became.
+    pub cast_held: Vec<(ObjId, u16)>,
+    /// Delayed triggers about another object made once their source had
+    /// left: the source and the ability. Only these find the card it became
+    /// (CR 400.7j, 603.7c).
+    pub delayed_after_move: Vec<(ObjId, AbilityId)>,
     /// Triggered abilities waiting to be put on the stack (CR 603.3).
     pub pending_triggers: Vec<PendingTrigger>,
     /// Delayed triggered abilities waiting for their event (CR 603.7).
@@ -3760,6 +3778,12 @@ pub struct GameState {
     /// Set by a resolving "End the turn." (CR 724.1): once the resolution
     /// is over, the game skips to the cleanup step.
     pub end_turn: bool,
+    /// The extra turns (by their place in `extra_turns`) whose untap step
+    /// is skipped (Savor the Moment).
+    pub skip_untap_extra: Vec<usize>,
+    /// "Skip the untap step of that turn": this turn is such an extra
+    /// turn, its untap step still to come.
+    pub skip_untap_turn: bool,
     /// Extra turns to come (CR 500.7), the next last: each player takes
     /// them directly after the current turn, the most recently created
     /// first.
@@ -11416,11 +11440,17 @@ impl GameState {
             // "Exile Emergency Powers. Addendum — If you cast this spell
             // during your main phase, ...": the spell as it last existed,
             // once the resolution has moved it.
-            C::AsCast(_) => self
-                .objects
-                .get(source)
-                .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                .is_some_and(|o| o.cast.as_cast()),
+            C::AsCast(inner) => {
+                self.objects
+                    .get(source)
+                    .or_else(|| self.lki.get(&source).map(|l| &l.object))
+                    .is_some_and(|o| o.cast.as_cast())
+                    // Cast as another card, now a copy of this one.
+                    || self
+                        .cast_held
+                        .iter()
+                        .any(|(id, c)| *id == source && *self.pool.condition(*c) == **inner)
+            }
             // Judged on the whole declaration (`GameState::set_rules_allow`).
             C::OthersInCombat { .. } => true,
             // "as long as defending player has a rad counter".
@@ -12254,6 +12284,7 @@ impl GameState {
             // card's rulings), not a later combat's beginning.
             C::During(
                 t @ (crate::card::TurnTime::BeforeAttackers
+                | crate::card::TurnTime::YourTurnBeforeAttackers
                 | crate::card::TurnTime::BeforeCombatDamage
                 | crate::card::TurnTime::OpponentBeforeAttackers
                 | crate::card::TurnTime::OpponentBeforeCombat),
@@ -14763,10 +14794,8 @@ mod tests {
             std::mem::size_of::<Flow>(),
             std::mem::size_of::<Event>()
         );
-        // 144 since the chosen mode outgrew five bits (thirty-five sets of
-        // modes: Planewide Celebration) and `CastInfo` its four bytes;
-        // packing `CastInfo` to five bytes did not bring it back
-        // (2026-12-26).
+        // 144 since `CastInfo` outgrew its four bytes: a byte each for the
+        // times multikicker and replicate were paid (2026-12-26).
         assert!(o <= 144, "GameObject is {o} bytes");
         // 80 since the keyword set outgrew 64 bits (banding and "can't
         // crew Vehicles" took the last two; 2026-11-19).

@@ -2419,6 +2419,22 @@ impl GameState {
                             .is_some_and(|g| g.relation == crate::card::Relation::This))))
             .then_some(o.controller)
         };
+        // "enchanted creature or another modified creature you control" (One
+        // with the Kami): only the first side asks for the attachment, so
+        // one that has left may match the other side whole.
+        let or_side = |f: &crate::card::ObjFilter, old: ObjId, l: &crate::state::LastKnown| {
+            f.or.as_deref().is_some_and(|g| {
+                !g.enchanted
+                    && g.matches(
+                        old,
+                        l.object.controller,
+                        &l.characteristics,
+                        Some(w.source),
+                        Some(w.controller),
+                    )
+                    && (!g.needs_state() || self.lki_status_ok(g, old, l))
+            })
+        };
         let on_battlefield = |what: &TriggerObj, obj: ObjId| -> Option<PlayerId> {
             match what {
                 TriggerObj::This => (obj == w.source)
@@ -2508,7 +2524,7 @@ impl GameState {
                             &l.characteristics,
                             Some(w.source),
                             Some(w.controller),
-                        ) && (!f.enchanted || enchants(*old))
+                        ) && (!f.enchanted || enchants(*old) || or_side(f, *old, l))
                             && (!f.status.damaged_by_source
                                 || self.damaged_by_this_turn.contains(&(w.source, *old)))
                             // "Whenever a creature dealt damage by equipped
@@ -2664,7 +2680,7 @@ impl GameState {
                             &l.characteristics,
                             Some(w.source),
                             Some(w.controller),
-                        ) && (!f.enchanted || enchants(*old))
+                        ) && (!f.enchanted || enchants(*old) || or_side(f, *old, l))
                             && (!f.needs_state() || self.lki_status_ok(f, *old, l))
                             // "Whenever a creature blocking this creature dies".
                             && self.combat_with_last(f.combat_with, w.source, *old)
@@ -3877,7 +3893,8 @@ impl GameState {
             }
             (TriggerSpec::TargetedFirstTime, Event::Targeted { target, by }) => {
                 let by_ctl = self.objects.get(*by)?.controller;
-                (*target == w.source).then_some((Some(*by), Some(by_ctl)))
+                (*target == w.source && !self.targeted_this_turn.contains(target))
+                    .then_some((Some(*by), Some(by_ctl)))
             }
             (
                 TriggerSpec::TargetedBy {
@@ -5299,6 +5316,7 @@ impl GameState {
     /// done; the caller re-enters the loop (which may yield a decision).
     pub(super) fn put_triggers_on_stack(&mut self) -> bool {
         if self.pending_triggers.is_empty() {
+            self.trigger_rounds = (0, self.next_timestamp);
             return false;
         }
         let mut p = self.active_player;
@@ -5438,6 +5456,16 @@ impl GameState {
                     .and_then(|l| self.objects.get(l.moved_to?))
                     .is_none_or(|new| new.timestamp < t.timestamp)
         };
+        // An effect's delayed trigger about another object, waiting for a
+        // step: "return it and this Aura to their owners' hands at end of
+        // combat" (Contempt) doesn't find an Aura that has left since, only
+        // a source gone before the trigger was made (Shifty Doppelganger).
+        if sa.trigger_obj.is_some_and(|o| o != sa.source)
+            && tr.trigger.watch_mask() == crate::card::WATCH_STEP_BEGIN
+            && !self.pool.get(sa.def).ability_ids.contains(&sa.ability)
+        {
+            return self.delayed_after_move.contains(&(sa.source, sa.ability));
+        }
         // An Aura put into the graveyard for having nothing to enchant left
         // after the ability triggered; what it enchanted, before.
         let aura = sa.trigger_obj.is_some_and(|host| {
@@ -5477,6 +5505,15 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one carry-over per kind of state
     pub(super) fn put_trigger(&mut self, i: usize) {
         let t = self.pending_triggers.remove(i);
+        // One that triggered since this round began is of the next. Two
+        // abilities that each trigger on the other going on the stack
+        // (two Scalelord Reckoners) never let a player have priority.
+        if t.timestamp >= self.trigger_rounds.1 {
+            self.trigger_rounds = (self.trigger_rounds.0 + 1, self.next_timestamp);
+            if self.trigger_rounds.0 >= crate::state::MAX_RESOLUTIONS_PER_TURN {
+                self.resolutions_this_turn = crate::state::MAX_RESOLUTIONS_PER_TURN;
+            }
+        }
         let def = t.ability.def;
         let attacking = self
             .attack_caused
@@ -6532,7 +6569,11 @@ fn once_per_batch(spec: &TriggerSpec) -> bool {
         TriggerSpec::EntersBatch(_)
             | TriggerSpec::LeavesBatch { .. }
             | TriggerSpec::LeavesGraveyard(_)
-            | TriggerSpec::DiscardsBatch { .. }
+            // "Whenever a player discards one or more cards" is once for
+            // each player (`once_per_player`).
+            | TriggerSpec::DiscardsBatch {
+                whose: Who::You | Who::Opponents
+            }
             | TriggerSpec::CausedToDiscard
             | TriggerSpec::SacrificesBatch(_)
             | TriggerSpec::Batch(_)
@@ -6554,6 +6595,9 @@ fn once_per_player(spec: &TriggerSpec) -> bool {
             // at the same time (CR 119.3, 120.3a; "each creature deals 1
             // damage to its controller").
             | TriggerSpec::LosesLife { .. }
+            // "Whenever a player discards one or more cards"; "one or more
+            // players" is a `Batch`.
+            | TriggerSpec::DiscardsBatch { whose: Who::Any }
     ) || matches!(spec, TriggerSpec::Combat(c) if c.per_player())
 }
 

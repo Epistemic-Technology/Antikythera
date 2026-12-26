@@ -921,6 +921,9 @@ impl GameState {
             }) else {
                 continue;
             };
+            if id != ctx.source && !self.objects.contains_key(ctx.source) {
+                self.delayed_after_move.push((ctx.source, ability));
+            }
             self.delayed_triggers.push(DelayedTrigger {
                 controller: ctx.controller,
                 ability: StackAbility {

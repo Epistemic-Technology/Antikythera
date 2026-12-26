@@ -2870,8 +2870,8 @@ impl GameState {
             return false;
         }
         let f = &*self.with_source_chosen(f, source);
-        // State ("attacking", "unblocked") is judged while the source is on
-        // the battlefield; one that has left has none.
+        // State ("attacking", "tapped") is judged as the source is on the
+        // battlefield, or as it last was there (CR 608.2h).
         let on_battlefield = self
             .objects
             .get(src)
@@ -2888,7 +2888,11 @@ impl GameState {
             .needs_state_own();
         f.matches(src, ctl, &c, Some(source), Some(controller))
             && (!f.needs_state_any()
-                || ((on_battlefield || mana_value_only) && self.status_ok(f, src)))
+                || ((on_battlefield || mana_value_only) && self.status_ok(f, src))
+                || (!on_battlefield
+                    && self.lki.get(&src).is_some_and(|l| {
+                        l.object.zone == Zone::Battlefield && self.lki_status_ok(f, src, l)
+                    })))
             // "by creatures blocking it" (Armored Transport).
             && self.combat_with_ok(f.combat_with, Some(source), src)
     }

@@ -5893,6 +5893,14 @@ impl Compiler<'_> {
                 .map(|m| (m, ts.len())),
             shift: 0,
             they_target: false,
+            their_graveyard: ts.iter().any(|t| {
+                matches!(t, Target::Many { .. })
+                    && matches!(t.base(), Target::GraveyardCard { filter, .. }
+                    if matches!(
+                        filter.that_player,
+                        Some(antikythera_core::card::ThatPlayer::Target(_))
+                    ))
+            }),
             per_opponent: false,
             that_player: None,
             spell: false,
@@ -8713,6 +8721,12 @@ impl Compiler<'_> {
                 place: *place,
                 by: match wording {
                     crate::ast::LibraryWording::By(who) => Some(r(*who)),
+                    // "in any order": yours to choose.
+                    _ if self.tmap.their_graveyard
+                        && *place == antikythera_core::card::LibraryPlace::Top =>
+                    {
+                        Some(CoreRecipient::You)
+                    }
                     _ => None,
                 },
             }),
@@ -14933,7 +14947,7 @@ impl Compiler<'_> {
                 // "for the first time each turn" is "only once each turn".
                 limit: if matches!(
                     trigger,
-                    Trigger::TargetedFirstTime | Trigger::AttacksWithPower { first: true, .. }
+                    Trigger::AttacksWithPower { first: true, .. }
                 ) {
                     antikythera_core::card::TurnLimit::Triggers(1)
                 } else {
@@ -16777,8 +16791,8 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // attacks that opponent this turn if able. They gain haste.
                 // Sacrifice them at the beginning of the next end step.
                 // Activate only as a sorcery." One token: the game has one
-                // opponent, and "attacks this turn if able" is attacking
-                // whatever it can.
+                // opponent, whom the token must attack, not a planeswalker of
+                // theirs.
                 Mechanic::Encore(cost) => {
                     let Some(token) = self.token else {
                         return self.err("the token is missing");
@@ -16816,10 +16830,12 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                                 tapped: false,
                                 attached: None,
                             },
-                            CoreEffect::Grant {
-                                keywords: KeywordSet::NONE
-                                    .with(antikythera_core::card::Keyword::MustAttack),
-                                to: CoreRecipient::CreatedTokens,
+                            CoreEffect::AttackDemand {
+                                who: antikythera_core::card::DemandWho::Creature(
+                                    CoreRecipient::CreatedTokens,
+                                ),
+                                aim: antikythera_core::card::DemandAim::Opponent,
+                                span: antikythera_core::card::DemandSpan::ThisTurn,
                             },
                             // "The tokens gain haste.", with no duration
                             // (CR 611.2a).
@@ -18084,21 +18100,29 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // CR 702.121a: "Whenever this creature attacks, it gets +1/+1
         // until end of turn for each opponent you attacked with a creature
         // this combat." With one opponent, +1/+1 if that player was
-        // attacked.
+        // attacked; it triggers whatever this creature attacked.
         Mechanic::Melee => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
             from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
-            condition: Some(crate::ast::TrigCond::Core(
-                antikythera_core::card::Condition::AttackedOpponent,
-            )),
+            condition: None,
             targets: Vec::new(),
-            effects: one(E::Pump {
-                power: 1,
-                toughness: 1,
-                to: Recipient::Source,
-            }),
+            effects: one(E::IfCondition(
+                // Attackers that have left combat still count (its ruling).
+                StaticCond::CountAtLeast(
+                    Box::new(crate::ast::CountExpr::Seat(
+                        antikythera_core::card::SeatCount::AttackedThisCombat,
+                    )),
+                    1,
+                ),
+                one(E::Pump {
+                    power: 1,
+                    toughness: 1,
+                    to: Recipient::Source,
+                }),
+                crate::ast::IfWording::Lead,
+            )),
         },
         // CR 702.163a: "When this Equipment enters, create a 2/2 red Rebel
         // creature token, then attach this Equipment to it."
@@ -19371,6 +19395,10 @@ struct TargetMap {
     /// triggering player is you, so "they" is the first target's
     /// controller (CR 608.2c).
     they_target: bool,
+    /// A variable group of cards in a target player's graveyard, which are
+    /// put on top of their library "in any order" (Drafna's Restoration):
+    /// the spell's controller chooses it.
+    their_graveyard: bool,
     /// Compiling a `for each opponent, ...` sentence: "that player" is the
     /// opponent (two players), not the triggering player.
     per_opponent: bool,

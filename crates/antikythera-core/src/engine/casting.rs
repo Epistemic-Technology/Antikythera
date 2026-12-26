@@ -1918,7 +1918,8 @@ impl GameState {
             // Animosity): the triggering creature, else the source.
             CountExpr::SharesTypeWithIt(f) => {
                 let it = ctx.trigger_obj.unwrap_or(ctx.source);
-                let Some(me) = self.characteristics(it) else {
+                // As it last existed if it has left (CR 608.2h).
+                let Some(me) = self.characteristics_or_lki(it) else {
                     return 0;
                 };
                 let f = &*self.chosen_filter(f, ctx);
@@ -8939,6 +8940,9 @@ impl GameState {
         }
         for target in targets {
             self.emit(Event::Targeted { target, by: obj });
+            if self.pool.first_targets && !self.targeted_this_turn.contains(&target) {
+                self.targeted_this_turn.push(target);
+            }
             // Valiant: the first time each turn its controller targets it
             // (the trigger above saw it unrecorded).
             if self.valiant_watchers > 0
@@ -12573,6 +12577,14 @@ impl GameState {
             .or_else(|| self.lki.get(&of).map(|l| l.x).filter(|x| *x > 0))
         {
             self.x_values.push((copy, x));
+        }
+        // "If this spell was kicked, it has split second.": so is the copy
+        // (CR 707.10).
+        if let Some((kw, cond)) = self.pool.get(orig.def).keywords_if {
+            let c = self.pool.condition(cond).clone();
+            if self.condition_for(&c, controller, copy, None) {
+                self.spell_gains.push((copy, kw));
+            }
         }
         self.copy_division_and_costs(of, copy);
         // CR 702.47c: text spliced onto the spell is copied with it.
@@ -16883,11 +16895,11 @@ impl GameState {
             Effect::Strip { keywords, to } => self.strip_effect(ctx, *keywords, *to),
             Effect::PutInLibrary {
                 what,
-                place: _,
+                place: crate::card::LibraryPlace::Shuffle,
                 by: Some(by),
             } => self.shuffles_into_library_effect(ctx, *by, *what),
-            Effect::PutInLibrary { what, place, .. } => {
-                self.put_in_library_effect(ctx, *what, *place);
+            Effect::PutInLibrary { what, place, by } => {
+                self.put_in_library_effect(ctx, *what, *place, by.is_some());
             }
             Effect::PutInGraveyard { what } => self.put_in_graveyard_effect(ctx, *what),
             Effect::CantBeTargeted { what, ban } => self.cant_be_targeted_effect(ctx, *what, *ban),

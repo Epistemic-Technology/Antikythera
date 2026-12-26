@@ -1716,7 +1716,7 @@ impl GameState {
     }
 
     /// How many times `spell`'s caster could pay its multikicker cost on
-    /// top of its cost (CR 702.33c), at most 15.
+    /// top of its cost (CR 702.33c), at most `CastInfo::MOST_TIMES`.
     pub(in crate::engine) fn multikicker_max(&self, spell: ObjId) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
@@ -1724,7 +1724,7 @@ impl GameState {
             return 0;
         }
         let mut n = 0;
-        while n < 15 {
+        while n < crate::state::CastInfo::MOST_TIMES {
             let req = self.requirements_with(spell, |c| c.set_kicks(n + 1));
             if !self.kicker_req_payable(o.controller, spell, req) {
                 break;
@@ -1735,7 +1735,7 @@ impl GameState {
     }
 
     /// How many times `spell`'s caster could pay its replicate cost on top
-    /// of its cost (CR 702.56a), at most 15.
+    /// of its cost (CR 702.56a), at most `CastInfo::MOST_TIMES`.
     pub(in crate::engine) fn replicate_max(&self, spell: ObjId) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
@@ -1745,8 +1745,9 @@ impl GameState {
         let mut n = 0;
         // "Replicate—Pay {E}{E}{E}.": no more times than the energy pays.
         let cap = match def.replicate_energy {
-            0 => 15,
-            e => (self.player(o.controller).energy / u32::from(e)).min(15),
+            0 => crate::state::CastInfo::MOST_TIMES,
+            e => (self.player(o.controller).energy / u32::from(e))
+                .min(crate::state::CastInfo::MOST_TIMES),
         };
         while n < cap {
             let req = self.requirements_with(spell, |c| c.set_replicated(n + 1));
