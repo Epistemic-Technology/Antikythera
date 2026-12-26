@@ -111,7 +111,7 @@ scenario "Nahiri, Forged in Fury: only the face that is an Equipment is free" {
   start turn 1 A precombat_main
   turn 1 A: attack "Grizzly Bears"
   turn 1 postcombat_main A: check cannot_cast "Halvar, God of Battle"
-  turn 1 postcombat_main A: cast "Sword of the Realms"
+  turn 1 postcombat_main A: cast "Sword of the Realms" free
   run_to turn 1 end
   assert battlefield A contains "Sword of the Realms"
 }
