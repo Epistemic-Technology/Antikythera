@@ -1,0 +1,37 @@
+# CR 205.3d: a permanent has no subtype that its card types can't have; an
+# effect with no duration gives it again when the card type returns.
+
+scenario "Archangel Elspeth: a Vehicle that has stopped being a creature isn't an Angel" {
+  # Ruling: "If the target of the second ability stops being a creature after the ability has resolved, it will also stop being an Angel until it becomes a creature again".
+  # CR 205.3d.
+  battlefield A: "Archangel Elspeth" with 4 loyalty, "Smuggler's Copter", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Archangel Elspeth" ability 2 targeting "Smuggler's Copter"
+  turn 3 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert is "Smuggler's Copter" angel
+  run_to turn 2 upkeep
+  assert is not "Smuggler's Copter" creature
+  assert is not "Smuggler's Copter" angel
+  run_to turn 3 begin_combat
+  assert is "Smuggler's Copter" angel
+}
+
+scenario "Olivia Voldaren: a crewed Vehicle is a Vampire only while it's a creature" {
+  # CR 205.3d, the same form.
+  battlefield A: "Olivia Voldaren", "Smuggler's Copter", "Grizzly Bears", "Mountain", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Olivia Voldaren" targeting "Smuggler's Copter"
+  turn 3 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert is "Smuggler's Copter" vampire
+  run_to turn 2 upkeep
+  assert is not "Smuggler's Copter" creature
+  assert is not "Smuggler's Copter" vampire
+  run_to turn 3 begin_combat
+  assert is "Smuggler's Copter" vampire
+}

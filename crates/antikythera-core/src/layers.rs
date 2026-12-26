@@ -1270,6 +1270,22 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
             }
         }
     }
+    // CR 205.3d: a permanent has no subtype its card types can't have. An
+    // effect that gives it one goes on, and does so again while another
+    // makes it that type (a crewed Vehicle made an Angel, Archangel
+    // Elspeth's ruling): judged once every type change has applied.
+    if layer == Layer::L4Type {
+        for l in live[from..].iter().filter(|l| l.started && !l.dead) {
+            if !l.parts.iter().any(|p| p.layer() == Layer::L4Type) {
+                continue;
+            }
+            for t in l.affected.iter().flatten() {
+                if let Some(&wi) = work.index.get(t) {
+                    work.chars[wi].retain_typed_subtypes();
+                }
+            }
+        }
+    }
     granted_static
 }
 
