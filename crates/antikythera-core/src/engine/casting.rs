@@ -10654,6 +10654,7 @@ impl GameState {
             if let Some(sp) = &spliced {
                 self.apply_spliced(&ctx, sp, crate::state::targets_in(&pool, &obj).len());
             }
+            self.order_pending_casts();
             self.end_this_way(outer);
             // CR 702.50a: epic's two spell abilities, last. A copy of the
             // spell has them too (CR 707.10); the copies epic makes don't.
@@ -10847,45 +10848,177 @@ impl GameState {
                 {
                     self.apply_spell_grants(spell, new);
                 }
-            } else if obj.cast.copy() {
-                // CR 707.10a: a copy ceases to exist off the stack (no
-                // buyback to hand, no adventure in exile).
-                self.leave_stack(spell);
-            } else if obj.cast.adventure() {
-                self.finish_adventure(spell);
-            } else if let ways = self.own_ways(spell)
-                && ways != 0
-            {
-                self.finish_own_way(spell, ways);
-            } else if def.keywords.contains(Keyword::Paradigm) {
-                self.paradigm(spell);
-            } else if !(def.keywords.contains(Keyword::Cipher)
-                && !obj.cast.copy()
-                && self.encode(spell, obj.controller))
-            {
-                self.leave_stack(spell);
-                // CR 702.55a: haunt on an instant or sorcery triggers as it
-                // is put into a graveyard during its resolution.
-                if let Some(ability) = def.haunt_spell
-                    && let Some(card) = self.current_object(spell)
-                    && self.objects[card].zone == Zone::Graveyard
-                {
-                    let timestamp = self.tick();
-                    self.pending_triggers.push(crate::state::PendingTrigger {
-                        trigger_other: None,
-                        controller: obj.controller,
-                        ability: StackAbility {
-                            ability,
-                            source: card,
-                            def: self.objects[card].def,
-                            trigger_obj: None,
-                            trigger_player: None,
-                            trigger_amount: 0,
-                        },
-                        timestamp,
-                    });
-                }
+            } else if !self.hold_resolution(spell) {
+                self.finish_spell(spell);
             }
+        }
+    }
+
+    /// The last part of an instant or sorcery's resolution (CR 608.2n): it
+    /// leaves the stack for its owner's graveyard, or where a rule or its
+    /// own text puts it instead.
+    fn finish_spell(&mut self, spell: ObjId) {
+        let pool = std::sync::Arc::clone(&self.pool);
+        let (def, cast, controller) = {
+            let o = &self.objects[spell];
+            (pool.get(o.def), o.cast, o.controller)
+        };
+        if cast.copy() {
+            // CR 707.10a: a copy ceases to exist off the stack (no
+            // buyback to hand, no adventure in exile).
+            self.leave_stack(spell);
+        } else if cast.adventure() {
+            self.finish_adventure(spell);
+        } else if let ways = self.own_ways(spell)
+            && ways != 0
+        {
+            self.finish_own_way(spell, ways);
+        } else if def.keywords.contains(Keyword::Paradigm) {
+            self.paradigm(spell);
+        } else if !(def.keywords.contains(Keyword::Cipher) && self.encode(spell, controller)) {
+            self.leave_stack(spell);
+            // CR 702.55a: haunt on an instant or sorcery triggers as it
+            // is put into a graveyard during its resolution.
+            if let Some(ability) = def.haunt_spell
+                && let Some(card) = self.current_object(spell)
+                && self.objects[card].zone == Zone::Graveyard
+            {
+                let timestamp = self.tick();
+                self.pending_triggers.push(crate::state::PendingTrigger {
+                    trigger_other: None,
+                    controller,
+                    ability: StackAbility {
+                        ability,
+                        source: card,
+                        def: self.objects[card].def,
+                        trigger_obj: None,
+                        trigger_player: None,
+                        trigger_amount: 0,
+                    },
+                    timestamp,
+                });
+            }
+        }
+    }
+
+    /// CR 608.2g, 608.2n: with spells still to be cast as part of its
+    /// resolution, `id` stays on the stack until they have been
+    /// (`finish_held_resolution`): "While you're casting your free spell,
+    /// the Expertise spell is still on the stack. ... It can target the
+    /// Expertise spell" (Baral's Expertise's ruling). Whether it does.
+    pub(super) fn hold_resolution(&mut self, id: ObjId) -> bool {
+        let Some(e) = self.exile_casts.as_mut() else {
+            return false;
+        };
+        let exile = std::mem::take(&mut e.then_exile);
+        if e.pending.is_empty() || e.unfinished.is_some() {
+            return false;
+        }
+        e.unfinished = Some((id, exile));
+        true
+    }
+
+    /// Ends the resolution `hold_resolution` left open, if there is one:
+    /// the spell or ability leaves the stack.
+    pub(super) fn finish_held_resolution(&mut self) -> bool {
+        let Some((id, exile)) = self.exile_casts.as_mut().and_then(|e| e.unfinished.take()) else {
+            return false;
+        };
+        let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Stack) else {
+            return true;
+        };
+        if o.kind == ObjKind::Ability || exile && o.cast.copy() {
+            self.remove_from_game(id);
+        } else if exile {
+            self.move_object(id, Zone::Exile, true);
+        } else {
+            self.finish_spell(id);
+        }
+        true
+    }
+
+    /// CR 608.2g: a player who is to cast several cards as an effect
+    /// resolves casts them in the order they choose ("You can cast the
+    /// copies in either order", Spelltwine's ruling): the next one is asked
+    /// for while two or more different ones are left. One that can't be
+    /// cast yet (its target would be a spell cast before it) isn't offered
+    /// until it can.
+    pub(super) fn order_pending_casts(&mut self) {
+        let Some(e) = self.exile_casts.as_mut() else {
+            return;
+        };
+        let ordered = std::mem::take(&mut e.ordered);
+        let shown = std::mem::take(&mut e.shown);
+        if ordered || e.unfinished.is_some() || e.pending.len() < 2 {
+            return;
+        }
+        let p = e.pending[0].0;
+        if e.pending.iter().any(|q| q.0 != p) {
+            return;
+        }
+        // The last pending is cast first.
+        let mut left: Vec<(ObjId, AltCast, crate::card::CardRef)> = e
+            .pending
+            .iter()
+            .rev()
+            .map(|(_, card, alt)| {
+                let face = e
+                    .transformed
+                    .iter()
+                    .find(|(c, _)| c == card)
+                    .map_or(self.objects[*card].def, |(_, f)| *f);
+                (*card, *alt, face)
+            })
+            .collect();
+        let mut order: Vec<(ObjId, AltCast, crate::card::CardRef)> = Vec::new();
+        while left.len() > 1 {
+            let same = |x: &(ObjId, AltCast, crate::card::CardRef)| {
+                x.1 == left[0].1
+                    && x.2 == left[0].2
+                    && self.objects[x.0].def == self.objects[left[0].0].def
+            };
+            if left.iter().all(same) {
+                break;
+            }
+            let before: Vec<(ObjId, crate::card::CardRef)> =
+                order.iter().map(|(c, _, f)| (*c, *f)).collect();
+            let then = self.as_if_cast(p, &before);
+            let mut next: Vec<usize> = (0..left.len())
+                .filter(|i| {
+                    let (card, alt, face) = left[*i];
+                    then.exile_castable_as(p, card, alt, face)
+                })
+                .collect();
+            if next.is_empty() {
+                next = (0..left.len()).collect();
+            }
+            let k = if next.len() == 1 {
+                0
+            } else {
+                let options = next
+                    .iter()
+                    .map(|i| {
+                        let card = left[*i].0;
+                        Choice::Discard {
+                            card: shown
+                                .iter()
+                                .find(|(c, _)| *c == card)
+                                .map_or_else(|| self.before_resolution(card), |(_, s)| *s),
+                            def: self.objects[card].def,
+                        }
+                    })
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            order.push(left.remove(next[k.min(next.len() - 1)]));
+        }
+        order.append(&mut left);
+        if let Some(e) = self.exile_casts.as_mut() {
+            e.pending = order
+                .into_iter()
+                .rev()
+                .map(|(card, alt, _)| (p, card, alt))
+                .collect();
         }
     }
 
@@ -11031,6 +11164,8 @@ impl GameState {
         };
         let alt = if free { AltCast::Free } else { AltCast::None };
         let mut any = false;
+        // "Cast the copies if able": all of them made, then cast.
+        let mut must: Vec<ObjId> = Vec::new();
         // "up to three of the copies": how many more may be cast; "with
         // total mana value 6 or less": how much mana value is left.
         let (mut left, mut mv_left) = match among {
@@ -11093,20 +11228,16 @@ impl GameState {
                 let copy = self.new_object(def, p, Zone::Exile);
                 self.objects[copy].cast = self.objects[copy].cast.copied();
                 self.player_mut(p).exile.push(copy);
-                let cast = if among == CopyAmong::Must {
-                    // "Cast the copies if able": no choice to decline.
-                    let faces = self.castable_faces(p, copy, alt);
-                    (!faces.is_empty()).then(|| {
-                        self.exile_casts
-                            .get_or_insert_with(Box::default)
-                            .pending
-                            .push((p, copy, alt));
-                        self.choose_cast_face(p, copy, &faces)
-                    })
-                } else {
-                    let within = |st: &Self, f: crate::card::CardRef| face_mv(st, f) <= mv_left;
-                    self.offer_exile_cast_face(copy, alt, p, &within, shown)
-                };
+                self.exile_casts
+                    .get_or_insert_with(Box::default)
+                    .shown
+                    .push((copy, shown));
+                if among == CopyAmong::Must {
+                    must.push(copy);
+                    continue;
+                }
+                let within = |st: &Self, f: crate::card::CardRef| face_mv(st, f) <= mv_left;
+                let cast = self.offer_exile_cast_face(copy, alt, p, &within, shown);
                 if let Some(face) = cast {
                     any = true;
                     left -= 1;
@@ -11116,7 +11247,40 @@ impl GameState {
                 }
             }
         }
+        if !must.is_empty() {
+            any = self.cast_copies_if_able(p, must, alt);
+        }
         ctx.did = any;
+    }
+
+    /// "Cast the copies if able" (Spelltwine), with no choice to decline:
+    /// each that can be cast, one that needs another on the stack to target
+    /// (Counterspell) after it. The rest cease to exist (CR 707.12).
+    /// Whether any will be cast.
+    fn cast_copies_if_able(&mut self, p: PlayerId, mut copies: Vec<ObjId>, alt: AltCast) -> bool {
+        let mut cast: Vec<(ObjId, crate::card::CardRef)> = Vec::new();
+        while !copies.is_empty() {
+            let then = (!cast.is_empty()).then(|| self.as_if_cast(p, &cast));
+            let st = then.as_ref().unwrap_or(self);
+            let Some((i, faces)) = copies.iter().enumerate().find_map(|(i, c)| {
+                let faces = st.castable_faces(p, *c, alt);
+                (!faces.is_empty()).then_some((i, faces))
+            }) else {
+                break;
+            };
+            let copy = copies.remove(i);
+            let face = self.choose_cast_face(p, copy, &faces);
+            cast.push((copy, face));
+        }
+        for copy in copies {
+            self.remove_from_game(copy);
+        }
+        // The last pending is cast first.
+        let e = self.exile_casts.get_or_insert_with(Box::default);
+        for (copy, _) in cast.iter().rev() {
+            e.pending.push((p, *copy, alt));
+        }
+        !cast.is_empty()
     }
 
     /// `Effect::CopySpells`: `times` copies of each recipient spell. "Copy

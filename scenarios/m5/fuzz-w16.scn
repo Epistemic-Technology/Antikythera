@@ -48,15 +48,16 @@ scenario "a dredge card discarded by the effect that then draws" {
   assert graveyard A contains "Dangerous Wager"
 }
 
-scenario "a card cast as an ability resolves cannot count that ability as its target" {
+scenario "a card cast as an ability resolves can target that ability, and finds it gone" {
   # Bilbo, Thief in the Night with Defabricate ("counter target activated
-  # or triggered ability") in the graveyard: nothing else is on the stack
-  # once Bilbo's trigger has resolved, so the card is not offered.
+  # or triggered ability") in the graveyard: Bilbo's trigger is still on the
+  # stack while it resolves (CR 608.2g, 608.2n), so the card may be cast.
   battlefield A: "Bilbo, Thief in the Night", 3 "Island"
   graveyard A: "Defabricate"
   start turn 3 A precombat_main
   turn 3 A: attack "Bilbo, Thief in the Night"
+  turn 3 declare_attackers A: cast "Defabricate" mode 2 targeting "Bilbo, Thief in the Night"
   run_to turn 3 postcombat_main
-  assert graveyard A contains "Defabricate"
+  assert exile A contains "Defabricate"
   assert life B 18
 }

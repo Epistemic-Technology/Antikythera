@@ -1017,22 +1017,16 @@ impl GameState {
                     .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == ctx.controller))
     }
 
-    /// The game as it will be once `resolving`'s ability has left the stack
-    /// and `p` has cast `cards` as those faces: what may be cast after them
-    /// (CR 608.2g).
+    /// The game as it will be once `p` has cast `cards` as those faces,
+    /// the resolving spell or ability still on the stack beneath them: what
+    /// may be cast after them (CR 608.2g).
     #[cold]
-    fn as_if_cast(
+    pub(in crate::engine) fn as_if_cast(
         &self,
         p: PlayerId,
-        resolving: ObjId,
         cards: &[(ObjId, crate::card::CardRef)],
     ) -> Self {
         let mut s = self.clone();
-        if let Some(t) = s.stack.last().copied()
-            && (t == resolving || s.objects[t].ability.is_some_and(|a| a.source == resolving))
-        {
-            s.stack.pop();
-        }
         for (card, face) in cards {
             s.suppose_cast(p, *card, *face);
         }
@@ -1477,23 +1471,12 @@ impl GameState {
         }
         let mut chosen: Vec<ObjId> = Vec::new();
         for group in groups {
-            // The cast begins once this resolution is over, when the
-            // resolving spell or ability has left the stack: it is no
-            // target for the card ("counter target activated or triggered
-            // ability", Defabricate off Bilbo, Thief in the Night).
-            let resolving = self.stack.last().copied().filter(|t| {
-                *t == source || self.objects[*t].ability.is_some_and(|a| a.source == source)
-            });
-            if resolving.is_some() {
-                self.stack.pop();
-            }
+            // The resolving spell or ability is still on the stack as the
+            // card is cast (`hold_resolution`), and may be its target.
             // "up to two" of them: a later one may need an earlier one.
             let several = !named && more.up_to > 1;
             let all = if several { group.clone() } else { Vec::new() };
             let castable: Vec<ObjId> = group.into_iter().filter(|id| any_face(self, *id)).collect();
-            if let Some(t) = resolving {
-                self.stack.push(t);
-            }
             if castable.is_empty() {
                 continue;
             }
@@ -1508,7 +1491,7 @@ impl GameState {
                         left.retain(|id| !chosen.contains(id));
                     } else {
                         // Its targets may be the spells cast before it.
-                        let then = self.as_if_cast(p, source, &first);
+                        let then = self.as_if_cast(p, &first);
                         left = all
                             .iter()
                             .copied()
@@ -1538,7 +1521,7 @@ impl GameState {
                     if first.is_empty() {
                         faces.retain(|f| face_fits(self, card, *f));
                     } else {
-                        let then = self.as_if_cast(p, source, &first);
+                        let then = self.as_if_cast(p, &first);
                         faces.retain(|f| face_fits(&then, card, *f));
                     }
                     let face = self.choose_cast_face(p, card, &faces);
@@ -1559,6 +1542,7 @@ impl GameState {
                 }
                 // The first chosen is cast first: the last pending is.
                 let e = self.exile_casts.get_or_insert_with(Box::default);
+                e.ordered = true;
                 for card in chosen.iter().rev() {
                     e.pending.push((p, *card, alt));
                 }
@@ -1602,6 +1586,10 @@ impl GameState {
                 let copy = self.new_object(def, p, Zone::Exile);
                 self.objects[copy].cast = self.objects[copy].cast.copied();
                 self.player_mut(p).exile.push(copy);
+                self.exile_casts
+                    .get_or_insert_with(Box::default)
+                    .shown
+                    .push((copy, card));
                 if self.offer_exile_cast_shown(copy, alt, p, card) {
                     chosen.push(copy);
                 } else {
@@ -1822,24 +1810,12 @@ impl GameState {
         let fits = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
             allowed(st, id, face) && st.exile_castable_as(p, id, alt, face)
         };
-        // The cast begins once this resolution is over: the resolving spell
-        // or ability is no target (Twincast off Villainous Wealth), as in
-        // `cast_free`.
-        let resolving = self.stack.last().copied().filter(|t| {
-            *t == source || self.objects[*t].ability.is_some_and(|a| a.source == source)
-        });
-        if resolving.is_some() {
-            self.stack.pop();
-        }
         let (castable, rest): (Vec<(ObjId, ObjId)>, Vec<_>) =
             cards.into_iter().partition(|(id, _)| {
                 self.effect_cast_faces(*id)
                     .iter()
                     .any(|f| fits(self, *id, *f))
             });
-        if let Some(t) = resolving {
-            self.stack.push(t);
-        }
         // Those only a spell cast before them could make castable
         // ("Counter target spell").
         let mut later: Vec<(ObjId, ObjId)> = rest
@@ -1881,10 +1857,9 @@ impl GameState {
         // "A spell you cast this way can be the target of a later spell you
         // cast this way." (Etali, Primal Storm's ruling: Twincast, with
         // Lightning Strike cast before it).
-        let mut dependent = false;
         if !later.is_empty() && chosen.len() < most {
             let first: Vec<_> = chosen.iter().map(|(c, _, f)| (*c, *f)).collect();
-            let mut then = self.as_if_cast(p, source, &first);
+            let mut then = self.as_if_cast(p, &first);
             while chosen.len() < most {
                 let Some(i) = later.iter().position(|(id, _)| {
                     then.effect_cast_faces(*id)
@@ -1905,60 +1880,17 @@ impl GameState {
                     let face = self.choose_cast_face(p, card, &faces);
                     then.suppose_cast(p, card, face);
                     chosen.push((card, s, face));
-                    dependent = true;
                 }
             }
         }
-        // The caster casts them in the order they choose (CR 608.2g): the
-        // next one cast asked while two or more are left, the exile
-        // order the first option.
-        let mut order: Vec<ObjId> = Vec::with_capacity(chosen.len());
-        // One that needs an earlier spell isn't offered before it.
-        let mut then = dependent.then(|| self.as_if_cast(p, source, &[]));
-        while chosen.len() > 1 {
-            let mut next: Vec<usize> = (0..chosen.len())
-                .filter(|i| {
-                    let (card, _, face) = chosen[*i];
-                    then.as_ref().is_none_or(|st| fits(st, card, face))
-                })
-                .collect();
-            if next.is_empty() {
-                next = (0..chosen.len()).collect();
-            }
-            let options: Vec<Choice> = next
-                .iter()
-                .map(|i| &chosen[*i])
-                .map(|(_, s, _)| Choice::Discard {
-                    card: *s,
-                    def: self.objects.get(*s).map_or_else(
-                        || {
-                            self.lki
-                                .get(s)
-                                .map_or(crate::card::CardRef(0), |l| l.object.def)
-                        },
-                        |o| o.def,
-                    ),
-                })
-                .collect();
-            let k = if next.len() == 1 {
-                0
-            } else {
-                self.choose_mid(p, DecisionKind::ChooseCard, options)
-            };
-            let (card, _, face) = chosen.remove(next[k.min(next.len() - 1)]);
-            if let Some(st) = &mut then {
-                st.suppose_cast(p, card, face);
-            }
-            order.push(card);
-        }
-        order.extend(chosen.into_iter().map(|(c, ..)| c));
-        let chosen = order;
         if let Some(key) = once {
             self.limited_this_turn.push(key);
         }
-        // The last pending is cast first: the first chosen goes last.
+        // The last pending is cast first: the first chosen goes last. The
+        // caster orders them as the resolution ends
+        // (`order_pending_casts`).
         let e = self.exile_casts.get_or_insert_with(Box::default);
-        for card in chosen.into_iter().rev() {
+        for (card, ..) in chosen.into_iter().rev() {
             e.pending.push((p, card, alt));
         }
     }

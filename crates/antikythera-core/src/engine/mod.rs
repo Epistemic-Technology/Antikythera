@@ -1338,11 +1338,9 @@ impl GameState {
                             // Not cast, a copy of a card ceases to exist
                             // (CR 707.12).
                             let def = face.unwrap_or(self.objects[card].def);
-                            // Targets are judged again as it is cast: a
-                            // free spell from discover could target the
-                            // triggered ability still resolving when it was
-                            // offered (Return the Favor off Chimil, the
-                            // Inner Sun), gone by now (CR 601.2c).
+                            // Targets are judged again as it is cast (CR
+                            // 601.2c): a spell cast before it may have
+                            // taken its only one away.
                             // Nor with a split second spell cast before
                             // it on the stack (CR 702.61a).
                             // Nor with what it needs gone to a spell cast
@@ -1413,6 +1411,9 @@ impl GameState {
                         let mut rest = std::mem::take(&mut e.then_graveyard);
                         rest.retain(|c| self.is_in(*c, Zone::Library));
                         self.move_all(rest, Zone::Graveyard);
+                        continue;
+                    }
+                    if self.finish_held_resolution() {
                         continue;
                     }
                     if self.sba_loop() {

@@ -1,0 +1,49 @@
+# Several cards or copies cast by one effect: their controller casts them in
+# the order they like, and a later one may target an earlier one (CR 608.2g,
+# Spelltwine's rulings).
+
+scenario "Spelltwine: the second copy may counter the first" {
+  # Ruling: "If that spell targets a spell, you may choose the first copy as a legal target."
+  battlefield A: 6 "Island"
+  graveyard A: "Lava Spike"
+  graveyard B: "Counterspell"
+  hand A: "Spelltwine"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spelltwine" targeting "Lava Spike", "Counterspell"
+  target A: player B
+  target A: "Lava Spike"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert exile A contains "Lava Spike"
+  assert exile B contains "Counterspell"
+}
+
+scenario "Spelltwine: the opponent's card may be cast first" {
+  battlefield A: 6 "Island"
+  graveyard A: "Counterspell"
+  graveyard B: "Lava Spike"
+  hand A: "Spelltwine"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spelltwine" targeting "Counterspell", "Lava Spike"
+  turn 1 A: choose "Lava Spike"
+  target A: player B
+  target A: "Lava Spike"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert exile A contains "Counterspell"
+  assert exile B contains "Lava Spike"
+}
+
+scenario "Etali: the cards are cast in the order chosen" {
+  battlefield A: "Etali, Primal Storm"
+  library A: "Lava Spike", "Plains"
+  library B: "Healing Salve", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Etali, Primal Storm"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 declare_attackers A: cast "Lava Spike" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 11
+}

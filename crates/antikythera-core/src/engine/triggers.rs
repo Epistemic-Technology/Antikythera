@@ -5621,6 +5621,7 @@ impl GameState {
             _ => false,
         };
         self.apply_effects(&mut ctx, effects, &split);
+        self.order_pending_casts();
         if final_chapter {
             self.note_act(
                 obj.controller,
@@ -5633,7 +5634,7 @@ impl GameState {
         self.resolution_number = outer_number;
         self.doing_once = doing;
         self.end_this_way(outer);
-        if self.objects.contains_key(id) {
+        if self.objects.contains_key(id) && !self.hold_resolution(id) {
             self.remove_from_game(id);
         }
     }

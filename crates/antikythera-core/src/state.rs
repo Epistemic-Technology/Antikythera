@@ -413,6 +413,20 @@ pub struct ExileCasts {
     /// Cards to be cast as the current resolution finishes ("you may cast
     /// it without paying its mana cost"): the caster, the card, how.
     pub pending: Vec<(PlayerId, ObjId, AltCast)>,
+    /// Whether the player has chosen the order of the pending casts already
+    /// (`order_pending_casts`).
+    pub ordered: bool,
+    /// Copies of cards waiting to be cast, each with the card a decision
+    /// shows for it (the copy doesn't exist before the resolution).
+    pub shown: Vec<(ObjId, ObjId)>,
+    /// The spell or ability whose resolution the pending casts are part
+    /// of: still on the stack while they are cast (CR 608.2g, 608.2n), it
+    /// leaves once they have been. With `true`, exiled ("Exile
+    /// Spelltwine.").
+    pub unfinished: Option<(ObjId, bool)>,
+    /// Whether the resolving spell's own text exiles it after the pending
+    /// casts.
+    pub then_exile: bool,
     /// Library cards put into their owner's graveyard once nothing is
     /// pending ("You may cast ... from among them. Then that player puts
     /// the rest into their graveyard.", Talent of the Telepath).
@@ -3671,8 +3685,7 @@ impl GameState {
                 .entered_as
                 .iter()
                 .filter(|(controller, id, ch)| {
-                    whose(*controller)
-                        && f.matches(*id, *controller, ch, Some(source), Some(you))
+                    whose(*controller) && f.matches(*id, *controller, ch, Some(source), Some(you))
                 })
                 .count(),
             TurnEvent::Died => self
@@ -6518,6 +6531,12 @@ impl GameState {
             // The cards a restart left in exile enter as the first turn
             // begins (CR 727.4), at whatever pregame action ends it.
             || self.restart_return.is_some()
+            // A spell whose resolution ends once the spells it lets a
+            // player cast have been cast may ask as it leaves the stack.
+            || self
+                .exile_casts
+                .as_ref()
+                .is_some_and(|e| e.unfinished.is_some())
             // A spell or ability that turns a face-down permanent face up
             // as it resolves: one that chooses as it turns up asks then.
             || (self.enters_choice_cards > 0

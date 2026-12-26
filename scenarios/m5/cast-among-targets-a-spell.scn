@@ -44,9 +44,9 @@ scenario "Villainous Wealth: a spell cast this way can be the target of a later 
   library B: "Twincast", "Lightning Bolt", "Forest", "Plains"
   start turn 1 A precombat_main
   turn 1 A: cast "Villainous Wealth" x 3 targeting player B
-  turn 1 A: wait
-  turn 1 A: cast "Lightning Bolt" targeting player B
-  turn 1 A: cast "Twincast" targeting "Lightning Bolt"
+  turn 1 A: choose "Lightning Bolt"
+  target A: player B
+  target A: "Lightning Bolt"
   run_to turn 1 postcombat_main
   assert life B 14
 }
