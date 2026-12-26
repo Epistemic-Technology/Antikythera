@@ -1089,6 +1089,8 @@ impl GameState {
             end_turn: false,
             extra_turns: Vec::new(),
             no_powerup_extra: Vec::new(),
+            skip_untap_extra: Vec::new(),
+            skip_untap_turn: false,
             no_powerup_turn: false,
             unpreventable_extra: Vec::new(),
             unpreventable_turn: false,
@@ -5464,8 +5466,14 @@ impl GameState {
         // CR 500.11: "skips their next untap step": the step doesn't
         // happen, nothing in it untaps (the turn's land plays still start
         // over, CR 305.2).
-        if self.step == Step::Untap && self.players[active.index()].skip_untap > 0 {
-            self.players[active.index()].skip_untap -= 1;
+        // "Skip the untap step of that turn" (Savor the Moment) is about
+        // this turn alone; a step another effect skips is already gone.
+        if self.step == Step::Untap
+            && (self.players[active.index()].skip_untap > 0 || self.skip_untap_turn)
+        {
+            let owed = &mut self.players[active.index()].skip_untap;
+            *owed = owed.saturating_sub(1);
+            self.skip_untap_turn = false;
             if self.resume_step.is_none() {
                 for p in 0..self.num_players() {
                     self.players[p].lands_played_this_turn = 0;
@@ -6254,6 +6262,7 @@ impl GameState {
     fn next_extra_turn(&mut self) -> Option<PlayerId> {
         self.no_powerup_turn = false;
         self.unpreventable_turn = false;
+        self.skip_untap_turn = false;
         self.extra_turn_now = false;
         while let Some(p) = self.extra_turns.pop() {
             // Kang the Conqueror: "During that turn, power-up abilities
@@ -6268,6 +6277,11 @@ impl GameState {
             let unpreventable = self.unpreventable_extra.iter().position(|i| *i == at);
             if let Some(i) = unpreventable {
                 self.unpreventable_extra.swap_remove(i);
+            }
+            // Savor the Moment: "Skip the untap step of that turn."
+            let no_untap = self.skip_untap_extra.iter().position(|i| *i == at);
+            if let Some(i) = no_untap {
+                self.skip_untap_extra.swap_remove(i);
             }
             // "If a player would begin an extra turn, that player skips
             // that turn instead." (Ugin's Nexus, CR 614.10).
@@ -6287,6 +6301,7 @@ impl GameState {
             if begins {
                 self.no_powerup_turn = banned.is_some();
                 self.unpreventable_turn = unpreventable.is_some();
+                self.skip_untap_turn = no_untap.is_some();
                 self.player_mut(p).began_extra_turn = true;
                 self.extra_turn_now = true;
                 return Some(p);

@@ -11772,6 +11772,9 @@ pub enum SkipWhat {
     /// "Each opponent skips their next untap step." (CR 500.11): the
     /// whole step doesn't happen, so nothing untaps.
     UntapStep,
+    /// "Skip the untap step of that turn." (Savor the Moment): of the
+    /// extra turn just made.
+    UntapOfThatTurn,
     /// "You skip your next turn.", "Target opponent skips their next X
     /// turns" (CR 500.11): the player's next turns, extra or not, don't
     /// happen; the turn order goes on as if each had.

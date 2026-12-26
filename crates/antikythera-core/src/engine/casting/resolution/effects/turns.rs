@@ -113,6 +113,13 @@ impl GameState {
                 crate::card::SkipWhat::UntapStep => {
                     ps.skip_untap = ps.skip_untap.saturating_add(1);
                 }
+                // The extra turn this spell has just made, wherever in the
+                // order it comes (CR 500.7), or skipped with it.
+                crate::card::SkipWhat::UntapOfThatTurn => {
+                    if self.extra_turns.last() == Some(&p) {
+                        self.skip_untap_extra.push(self.extra_turns.len() - 1);
+                    }
+                }
                 crate::card::SkipWhat::Turns(_) => {
                     ps.skip_turns = ps.skip_turns.saturating_add(turns);
                 }

@@ -25004,13 +25004,12 @@ impl P {
                 })
             }
             // `skip untap step of that turn`: "Skip the untap step of that
-            // turn." (Savor the Moment), after `you take extra turn`: your
-            // next untap step, which is that turn's.
+            // turn." (Savor the Moment), after `you take extra turn`.
             "skip" if self.at_words(&["untap", "step", "of", "that", "turn"]) => {
                 self.pos += 5;
                 Ok(Effect::SkipNext {
                     who: Recipient::You,
-                    what: antikythera_core::card::SkipWhat::UntapStep,
+                    what: antikythera_core::card::SkipWhat::UntapOfThatTurn,
                     bare: true,
                 })
             }

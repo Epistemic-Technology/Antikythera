@@ -3490,6 +3490,12 @@ pub struct GameState {
     /// Set by a resolving "End the turn." (CR 724.1): once the resolution
     /// is over, the game skips to the cleanup step.
     pub end_turn: bool,
+    /// The extra turns (by their place in `extra_turns`) whose untap step
+    /// is skipped (Savor the Moment).
+    pub skip_untap_extra: Vec<usize>,
+    /// "Skip the untap step of that turn": this turn is such an extra
+    /// turn, its untap step still to come.
+    pub skip_untap_turn: bool,
     /// Extra turns to come (CR 500.7), the next last: each player takes
     /// them directly after the current turn, the most recently created
     /// first.
