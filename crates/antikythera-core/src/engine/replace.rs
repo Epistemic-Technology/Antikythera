@@ -2134,7 +2134,7 @@ impl GameState {
                     } && Self::covers_putter(
                         &r.replaces,
                         controller,
-                        self.effect_controller.unwrap_or(*ctl),
+                        *ctl, // CR 122.6a
                     ))
                     && self.objects.contains_key(*obj)
                     && on.matches(
@@ -2265,7 +2265,7 @@ impl GameState {
                         && Self::covers_putter(
                             &r.replaces,
                             controller,
-                            self.effect_controller.unwrap_or(*ctl),
+                            *ctl, // CR 122.6a
                         ))
                     && self.objects.contains_key(*obj)
                     && on.matches(
@@ -2381,7 +2381,7 @@ impl GameState {
         let others = Self::covers_putter(
             r,
             c.controller,
-            self.effect_controller.unwrap_or(*controller),
+            *controller, // CR 122.6a
         );
         if of_kind && Self::covers_putter(r, c.controller, p) {
             // "That many plus one" is one more of the kind in all.
