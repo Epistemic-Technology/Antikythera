@@ -64,7 +64,7 @@ impl GameState {
         if to == Recipient::DefendingPlayer
             && let Some(at) = ctx.trigger_obj.and_then(|a| self.attacked_by(a))
         {
-            return at.into_iter().collect();
+            return at;
         }
         self.recipients(ctx, to)
     }
@@ -135,31 +135,33 @@ impl GameState {
     }
 
     /// "The player or planeswalker it's attacking" for the attacker `id`:
-    /// `Some(None)` where there is none, `None` for a creature that hasn't
+    /// empty where there is none, `None` for a creature that hasn't
     /// attacked this combat. One that left the battlefield was attacking
     /// what it last attacked (CR 608.2h); one that left combat but not the
     /// battlefield attacks nothing (Fathom Fleet Swordjack's ruling). A
     /// battle is neither (Raid Bombardment's), nor is a planeswalker that
     /// has left the battlefield or stopped being one.
-    fn attacked_by(&self, id: ObjId) -> Option<Option<Target>> {
+    fn attacked_by(&self, id: ObjId) -> Option<SmallVec<[Target; 2]>> {
         let combat = self.combat.as_ref()?;
-        let at = match combat.attacker(id) {
-            Some(a) => a.attacking,
-            None => {
-                let a = combat.left_attackers.iter().rfind(|a| a.id == id)?;
-                if combat.gone.iter().all(|g| g.id != id) {
-                    return Some(None);
-                }
-                a.attacking
+        let at = if let Some(a) = combat.attacker(id) {
+            a.attacking
+        } else {
+            let a = combat.left_attackers.iter().rfind(|a| a.id == id)?;
+            if combat.gone.iter().all(|g| g.id != id) {
+                return Some(SmallVec::new());
+            }
+            a.attacking
+        };
+        let there = match at {
+            Target::Player(_) => true,
+            Target::Object(pw) => {
+                on_battlefield(self, at).is_some()
+                    && self
+                        .characteristics(pw)
+                        .is_some_and(|c| c.is_planeswalker())
             }
         };
-        Some(match at {
-            Target::Player(_) => Some(at),
-            Target::Object(pw) => on_battlefield(self, at)
-                .and_then(|_| self.characteristics(pw))
-                .filter(crate::state::Characteristics::is_planeswalker)
-                .map(|_| at),
-        })
+        Some(there.then_some(at).into_iter().collect())
     }
 
     /// `Effect::DealDamageEvenly`.
