@@ -200,7 +200,7 @@ AKY_VERIFY_CACHE=1 <any program that runs the engine>
 | [`antikythera-scenario/tests/cache_equivalence.rs`](../../crates/antikythera-scenario/tests/cache_equivalence.rs) | Every scenario |
 | [`antikythera-sim/tests/cache_equivalence.rs`](../../crates/antikythera-sim/tests/cache_equivalence.rs) | Seeded games on the benchmark suite's decks |
 
-Both are part of `cargo test --workspace`, so CI runs them. In a debug build the first takes about 20 seconds, 2 more than the corpus without verification, and the second about 12. Run them, and a verified fuzz, after any change to what calls `cbump` or `off_board_bump`, or to what the layer pass reads. A failure means one of two things:
+Both are part of `cargo test --workspace`, so CI runs them. In a debug build the first takes two to three minutes, about twice the corpus without verification, and the second under one. Run them, and a verified fuzz, after any change to what calls `cbump` or `off_board_bump`, or to what the layer pass reads. A failure means one of two things:
 
 | Cause | Fix |
 |---|---|
