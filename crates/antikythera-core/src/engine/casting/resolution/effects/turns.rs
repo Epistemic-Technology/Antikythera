@@ -223,16 +223,10 @@ impl GameState {
 
     /// `Effect::LoyaltyAgain`.
     pub(in crate::engine::casting) fn loyalty_again_effect(&mut self, ctx: &EffectCtx) {
-        // The Chain Veil (CR 606.3): each planeswalker the controller
-        // controls now.
-        let walkers: SmallVec<[ObjId; 4]> = self
-            .permanents_of(ctx.controller)
-            .filter(|id| {
-                self.characteristics(*id)
-                    .is_some_and(|c| c.is_planeswalker())
-            })
-            .collect();
-        self.loyalty_again.extend(walkers);
+        // The Chain Veil (CR 606.3, 611.2c): it changes the rules of the
+        // game, so a planeswalker its controller gets later in the turn is
+        // covered too (its ruling).
+        self.loyalty_again.push(ctx.controller);
     }
 
     /// `Effect::RestartGame`.

@@ -1917,7 +1917,7 @@ impl GameState {
                     .is_some_and(|c| f.matches(id, p, &c, Some(id), Some(p)))
         }) || self.loyalty_twice_walkers.contains(&id)
             || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, true));
-        let again = self.loyalty_again.iter().filter(|x| **x == id).count();
+        let again = self.loyalty_again.iter().filter(|q| **q == p).count();
         used < usize::from(twice) + 1 + again
     }
 

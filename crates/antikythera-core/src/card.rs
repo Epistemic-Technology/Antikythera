@@ -11200,8 +11200,8 @@ pub enum Effect {
     /// "For each planeswalker you control, you may activate one of its
     /// loyalty abilities once this turn as though none of its loyalty
     /// abilities have been activated this turn." (The Chain Veil; CR
-    /// 606.3): each planeswalker the controller controls as it resolves
-    /// may activate one more loyalty ability this turn
+    /// 606.3): each planeswalker the controller controls, now or later in
+    /// the turn, may activate one more loyalty ability this turn
     /// (`GameState::loyalty_again`).
     LoyaltyAgain,
     /// "gains all creature types until end of turn" (`all`), "loses all

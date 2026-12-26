@@ -2864,10 +2864,11 @@ pub struct GameState {
     /// planeswalkers matching the filter twice this turn rather than only
     /// once (`Effect::LoyaltyTwice`, CR 606.3).
     pub loyalty_twice: Vec<(PlayerId, crate::card::ObjFilter)>,
-    /// Planeswalkers that may activate one more loyalty ability this turn
-    /// "as though none of its loyalty abilities have been activated this
-    /// turn" (`Effect::LoyaltyAgain`, The Chain Veil), once per entry.
-    pub loyalty_again: Vec<ObjId>,
+    /// Players who may activate one more loyalty ability of each
+    /// planeswalker they control this turn "as though none of its loyalty
+    /// abilities have been activated this turn" (`Effect::LoyaltyAgain`,
+    /// The Chain Veil), once per entry.
+    pub loyalty_again: Vec<PlayerId>,
     /// Planeswalkers whose own loyalty abilities may be activated twice
     /// this turn rather than only once (Kaito, Dancing Shadow), each once.
     pub loyalty_twice_walkers: Vec<ObjId>,
