@@ -1,0 +1,107 @@
+# CR 122.6: counters a permanent enters with are put on it, by its controller
+# unless the effect says otherwise (CR 122.6a), for what looks back at the
+# counters put this turn.
+
+scenario "Iridescent Hornbeetle: counters a creature entered with count" {
+  # Its ruling.
+  battlefield A: "Iridescent Hornbeetle", 6 "Forest"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 3
+  run_to turn 2 upkeep
+  assert battlefield A contains 3 "Insect"
+}
+
+scenario "Iridescent Hornbeetle: counters entered with and put later add up" {
+  battlefield A: "Iridescent Hornbeetle", 5 "Forest"
+  hand A: "Walking Ballista", "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 2
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Walking Ballista"
+  run_to turn 2 upkeep
+  assert battlefield A contains 3 "Insect"
+}
+
+scenario "Iridescent Hornbeetle: tribute's counters are the opponent's" {
+  # CR 702.104a: "that player may put".
+  battlefield A: "Iridescent Hornbeetle", 5 "Forest"
+  hand A: "Snake of the Golden Grove"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: accept "Snake of the Golden Grove"
+  run_to turn 2 upkeep
+  assert counters "Snake of the Golden Grove" +1/+1 3
+  assert battlefield A lacks "Insect"
+}
+
+scenario "Iridescent Hornbeetle: Renata's counter counts, tribute's don't" {
+  battlefield A: "Iridescent Hornbeetle", "Renata, Called to the Hunt", 5 "Forest"
+  hand A: "Snake of the Golden Grove"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snake of the Golden Grove"
+  turn 1 B: accept "Snake of the Golden Grove"
+  run_to turn 2 upkeep
+  assert counters "Snake of the Golden Grove" +1/+1 4
+  assert battlefield A contains 1 "Insect"
+}
+
+scenario "Kid Loki: a creature that entered with +1/+1 counters has hexproof this turn" {
+  battlefield A: "Kid Loki", "Hill Giant", 6 "Forest"
+  hand A: "Walking Ballista"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Ballista" x 3
+  run_to turn 1 postcombat_main
+  assert has "Walking Ballista" hexproof
+  assert has not "Hill Giant" hexproof
+  run_to turn 2 upkeep
+  assert has not "Walking Ballista" hexproof
+}
+
+scenario "Kid Loki: a creature an opponent's effect puts onto the battlefield, with its own counters" {
+  # CR 122.6a: its controller puts them.
+  battlefield A: "Kid Loki"
+  battlefield B: 3 "Island"
+  hand A: "Triskelion"
+  hand B: "Show and Tell"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Show and Tell"
+  turn 2 precombat_main A: choose "Triskelion"
+  run_to turn 2 postcombat_main
+  assert counters "Triskelion" +1/+1 3
+  assert has "Triskelion" hexproof
+}
+
+scenario "Stocking the Pantry: a creature an opponent's effect puts onto the battlefield, with its own counters" {
+  # CR 122.6a, as above, for the trigger.
+  battlefield A: "Stocking the Pantry"
+  battlefield B: 3 "Island"
+  hand A: "Triskelion"
+  hand B: "Show and Tell"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Show and Tell"
+  turn 2 precombat_main A: choose "Triskelion"
+  run_to turn 2 postcombat_main
+  assert counters "Stocking the Pantry" supply 1
+}
+
+scenario "Beast, Erudite Aerialist: entering with a +1/+1 counter he flies that turn" {
+  battlefield A: "Renata, Called to the Hunt", 4 "Forest"
+  hand A: "Beast, Erudite Aerialist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beast, Erudite Aerialist"
+  run_to turn 1 postcombat_main
+  assert counters "Beast, Erudite Aerialist" +1/+1 1
+  assert has "Beast, Erudite Aerialist" flying
+  run_to turn 2 upkeep
+  assert has not "Beast, Erudite Aerialist" flying
+}
+
+scenario "Fractal Tender: entering with a counter makes a Fractal at that end step" {
+  battlefield A: "Renata, Called to the Hunt", 4 "Forest", "Island"
+  hand A: "Fractal Tender"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fractal Tender"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Fractal"
+}

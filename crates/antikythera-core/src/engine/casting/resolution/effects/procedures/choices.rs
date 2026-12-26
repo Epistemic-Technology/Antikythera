@@ -175,7 +175,7 @@ impl GameState {
             }
             P::RandomHost => {
                 // The card this Aura became in the graveyard; not targeted.
-                let hosts: Vec<ObjId> = match self.current_object(ctx.source) {
+                let hosts: Vec<ObjId> = match self.source_now(ctx) {
                     Some(card) => self.could_host(card),
                     None => Vec::new(),
                 };

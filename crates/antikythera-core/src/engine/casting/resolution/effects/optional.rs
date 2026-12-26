@@ -1279,10 +1279,7 @@ impl GameState {
         ctx: &EffectCtx,
         cost: &ManaCost,
     ) {
-        let Some(id) = self
-            .current_object(ctx.source)
-            .filter(|s| self.objects[*s].zone == Zone::Battlefield)
-        else {
+        let Some(id) = self.source_permanent(ctx) else {
             return;
         };
         self.add_counters(id, CounterKind::Age, 1);
@@ -1319,10 +1316,7 @@ impl GameState {
         ctx: &EffectCtx,
         cost: &Cost,
     ) {
-        let Some(id) = self
-            .current_object(ctx.source)
-            .filter(|s| self.objects[*s].zone == Zone::Battlefield)
-        else {
+        let Some(id) = self.source_permanent(ctx) else {
             return;
         };
         self.add_counters(id, CounterKind::Age, 1);
@@ -1370,10 +1364,7 @@ impl GameState {
         // CR 702.24a: "Cumulative upkeep—An opponent gains 1 life.":
         // the effects once for each age counter, if its controller
         // pays; else it is sacrificed.
-        let Some(id) = self
-            .current_object(ctx.source)
-            .filter(|s| self.objects[*s].zone == Zone::Battlefield)
-        else {
+        let Some(id) = self.source_permanent(ctx) else {
             return;
         };
         self.add_counters(id, CounterKind::Age, 1);

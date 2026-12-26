@@ -746,7 +746,7 @@ impl GameState {
     /// `Effect::ExileHaunting`.
     pub(in crate::engine::casting) fn exile_haunting_effect(&mut self, ctx: &EffectCtx) {
         let Some(card) = self
-            .current_object(ctx.source)
+            .source_now(ctx)
             .filter(|id| self.objects[*id].zone == Zone::Graveyard)
         else {
             return;
@@ -1236,9 +1236,7 @@ impl GameState {
     ) {
         let p = ctx.controller;
         let mut go: Vec<ObjId> = Vec::new();
-        if let Some(id) = self.current_object_from_battlefield(ctx.source)
-            && self.objects[id].zone == Zone::Battlefield
-        {
+        if let Some(id) = self.source_permanent(ctx) {
             go.push(id);
         }
         let mut options: Vec<Choice> = self
@@ -1802,7 +1800,7 @@ impl GameState {
     pub(in crate::engine::casting) fn return_transformed_effect(&mut self, ctx: &mut EffectCtx) {
         // CR 702.167a, 712.14: the card exiled to pay the cost
         // returns with its back face up, under its owner's control.
-        if let Some(id) = self.current_object(ctx.source)
+        if let Some(id) = self.source_now(ctx)
             && self.objects[id].zone == Zone::Exile
         {
             let card = self.objects[id].card;
