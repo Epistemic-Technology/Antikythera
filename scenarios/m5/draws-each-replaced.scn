@@ -1,0 +1,134 @@
+# Limits on and replacements of draws, whoever draws in the end (CR 121.2, 121.6, 614.5, 616.1).
+
+# CR 121.2b: "Such an effect applies to individual card draws." Thought Reflection makes
+# two draws of the one; the second of them is the turn's second and can't happen.
+scenario "121.2b Thought Reflection under Spirit of the Labyrinth: the draw becomes two, only the first happens" {
+  battlefield A: "Thought Reflection", 3 "Island"
+  battlefield B: "Spirit of the Labyrinth"
+  hand A: "Divination"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+  assert library A count 3
+}
+
+# CR 121.2b, 614.11: B's draws are skipped; "you draw a card" is A's own draw, and A may draw only one a turn.
+scenario "121.2b Notion Thief's controller may draw only one card a turn: the second stolen draw gives nothing" {
+  battlefield A: "Notion Thief"
+  battlefield B: 3 "Island", "Narset, Parter of Veils" with 5 loyalty
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert hand B count 0
+  assert hand A count 1
+}
+
+# CR 616.1f: after Notion Thief's effect "you draw a card" is an instruction to draw one or more cards,
+# to which Quantum Riddler's effect now applies ("As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead").
+scenario "121.2a a draw taken with Notion Thief is one more with its controller's Quantum Riddler" {
+  battlefield A: "Notion Thief", "Quantum Riddler"
+  battlefield B: 2 "Island"
+  hand B: "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  run_to turn 2 end
+  assert hand B count 0
+  assert hand A count 2
+}
+
+# CR 616.1g: the instruction first (1 becomes 2), then Blood Scrivener on the first of the two draws.
+scenario "121.2a Quantum Riddler with Blood Scrivener and an empty hand: one draw is three cards and 1 life" {
+  battlefield A: "Quantum Riddler", "Blood Scrivener", 2 "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert hand A count 3
+  assert life A 19
+}
+
+# CR 121.2a: the opponent "draws a card", one or more, so their Quantum Riddler makes it two.
+scenario "121.2a Kynaios and Tiro: the opponent's draw is one more with Quantum Riddler" {
+  battlefield A: "Kynaios and Tiro of Meletis"
+  library A: "Shock", "Shock", "Shock"
+  battlefield B: "Quantum Riddler"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 1
+  assert hand B count 2
+}
+
+# CR 121.2a: three cards become four.
+scenario "121.2a Coveted Jewel: the attacker's three cards are four with Quantum Riddler" {
+  battlefield A: "Coveted Jewel"
+  battlefield B: "Quantum Riddler"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Quantum Riddler"
+  run_to turn 2 postcombat_main
+  assert hand B count 4
+  assert battlefield B contains "Coveted Jewel"
+}
+
+# CR 616.1: the player chooses the order. Thought Reflection first: two draws, the first of them two cards and 1 life: three cards.
+scenario "121.6 Thought Reflection, then Blood Scrivener: three cards and 1 life" {
+  battlefield A: "Thought Reflection", "Blood Scrivener", 2 "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: apply "Thought Reflection"
+  run_to turn 1 end
+  assert hand A count 3
+  assert life A 19
+}
+
+# CR 121.2b: Plagiarize gives its controller the draws, but the controller may draw only one card this turn.
+scenario "121.2b Plagiarize under Spirit of the Labyrinth: one card for its controller, none for the target" {
+  battlefield A: 4 "Island"
+  battlefield B: 3 "Island", "Spirit of the Labyrinth"
+  hand A: "Plagiarize"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Plagiarize" targeting player B
+  turn 2 B: wait
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert hand B count 0
+  assert hand A count 1
+}
+
+# CR 121.2b: Bard doubles a draw only once a turn's one draw is not over.
+scenario "121.2b Bard, King of Dale under Narset: a draw outside the draw step is two draws, one of them possible" {
+  battlefield A: "Bard, King of Dale", 2 "Island"
+  battlefield B: "Narset, Parter of Veils" with 5 loyalty
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+# CR 121.2b: Phial of Galadriel likewise.
+scenario "121.2b Phial of Galadriel under Narset: an empty hand draws one card, not two" {
+  battlefield A: "Phial of Galadriel", 2 "Island"
+  battlefield B: "Narset, Parter of Veils" with 5 loyalty
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+# The limit is on each draw, whatever doubles it (CR 121.2b).
+scenario "121.2b Teferi's Ageless Insight under Spirit of the Labyrinth: one card" {
+  battlefield A: "Teferi's Ageless Insight", 2 "Island"
+  battlefield B: "Spirit of the Labyrinth"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert hand A count 1
+}

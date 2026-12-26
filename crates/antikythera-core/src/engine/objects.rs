@@ -3546,6 +3546,7 @@ impl GameState {
         let old = |o: ObjId, a: AbilityId| o != id || !copied.contains(&a);
         self.activated_once.retain(|x| old(x.0, x.1));
         self.activated_ever.retain(|x| old(x.0, x.1));
+        self.borrowed_uses.retain(|x| old(x.by, x.ability));
         self.limited_this_turn.retain(|x| old(x.0, x.1));
         self.done_this_turn.retain(|x| old(x.0, x.1));
         self.resolved_this_turn.retain(|x| old(x.0, x.1));
@@ -5326,7 +5327,9 @@ impl GameState {
         if by.is_some() {
             self.effect_controller = by;
         }
+        let outer = std::mem::replace(&mut self.damage_counters, true);
         self.add_counters(id, CounterKind::MinusOneMinusOne, n);
+        self.damage_counters = outer;
         self.effect_controller = was;
     }
 
@@ -5788,6 +5791,11 @@ impl GameState {
     /// Put the top `n` cards of `p`'s library into their graveyard (CR 701.13).
     pub(super) fn mill(&mut self, p: PlayerId, n: u32) {
         let n = self.mill_count(p, n);
+        self.mill_exactly(p, n);
+    }
+
+    /// `mill`, `n` being the number after what replaces it (`mill_count`).
+    pub(super) fn mill_exactly(&mut self, p: PlayerId, n: u32) {
         let mut milled = 0;
         for _ in 0..n {
             let Some(top) = self.library_top_below_entering(p) else {

@@ -1,0 +1,78 @@
+# Rad, hone, and -1/-1 counters (CR 122.1, 614.16).
+
+# CR 728.1, 701.17d: Bruvac has the player mill two cards for one rad counter;
+# both were milled this way, so each nonland one costs 1 life.
+scenario "122.1i rad counters with Bruvac: twice the cards, 1 life for each nonland one" {
+  rad A: 1
+  library A: "Shock", "Hill Giant", "Shock"
+  battlefield B: "Bruvac the Grandiloquent"
+  start turn 1 A
+  run_to turn 1 end
+  assert graveyard A count 2
+  assert life A 18
+  assert rad A 0
+}
+
+# CR 122.1j: "A hone counter on an Equipment causes the creature ... to get
+# +1/+0".
+scenario "122.1j a hone counter on an Aura does nothing" {
+  battlefield A: "Grizzly Bears", "Rancor" on "Grizzly Bears" with 1 hone
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 2
+}
+
+# CR 122.1j: "A hone counter on an Equipment causes the creature ... to get
+# +1/+0".
+scenario "122.1j a hone counter on a Fortification does nothing" {
+  battlefield A: "Mutavault", "Darksteel Garrison" on "Mutavault" with 1 hone, "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  run_to turn 1 begin_combat
+  assert pt "Mutavault" 2 2
+}
+
+# Selesnya Loft Gardens's ruling, the same wording as Doubling Season: "Any
+# -1/-1 counters that are placed on a creature because of wither or infect are
+# also not doubled." (CR 614.16: "if an effect would put").
+scenario "122.1a, 614.16 -1/-1 counters from infect combat damage aren't doubled by Doubling Season" {
+  battlefield A: "Glistener Elf"
+  battlefield B: "Craw Wurm", "Doubling Season"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Glistener Elf"
+  turn 1 B: block "Glistener Elf" with "Craw Wurm"
+  run_to turn 1 end
+  assert counters "Craw Wurm" -1/-1 1
+}
+
+# CR 122.1j: on an Equipment they do count.
+scenario "122.1j a hone counter on an Equipment gives +1/+0" {
+  battlefield A: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears" with 1 hone
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 5 2
+}
+
+# Four cards milled at once: the pair that shares a color may be any two of
+# them, and the process repeats.
+scenario "701.17d Grindstone with Bruvac: any two of the four cards sharing a color repeat it" {
+  battlefield A: "Grindstone", "Bruvac the Grandiloquent", 3 "Island"
+  library B: "Shock", "Forest", "Hill Giant", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grindstone" targeting player B
+  run_to turn 1 end
+  assert graveyard B count 8
+  assert library B count 1
+}
+
+# Counters an effect puts are doubled (CR 614.16).
+scenario "614.16 Doubling Season still doubles -1/-1 counters an effect puts" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Darksteel Colossus", "Doubling Season"
+  hand A: "Skinrender"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skinrender"
+  turn 1 A: trigger "Skinrender" targeting "Darksteel Colossus"
+  run_to turn 1 end
+  assert counters "Darksteel Colossus" -1/-1 6
+}

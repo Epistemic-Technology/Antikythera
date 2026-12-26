@@ -2821,9 +2821,9 @@ pub struct StatusQuals {
     /// (`player_quals`).
     #[serde(default)]
     pub entered_under_you_this_turn: bool,
-    /// "target planeswalker that was activated this turn" (Cut Short): a
-    /// loyalty ability of it was activated this turn
-    /// (`GameState::loyalty_activated`, CR 606.3).
+    /// "target planeswalker that was activated this turn" (Cut Short): any
+    /// ability of it was activated this turn (CR 700.10;
+    /// `GameState::loyalty_activated`, `walkers_activated`).
     #[serde(default)]
     pub activated_this_turn: bool,
     /// "Noncreature spells with mana value equal to the chosen number",
@@ -7334,6 +7334,9 @@ pub enum Recipient {
     /// Named twice, a player gains life once, both amounts together (the
     /// card's ruling; `Effect::GainLife`).
     YouAndTriggeringPlayer,
+    /// "you and target opponent each draw a card": the controller and the
+    /// `n`th target.
+    YouAndTarget(usize),
     /// "each player this creature attacked this turn" (Angel of Destiny):
     /// the players the source was declared attacking this turn (CR
     /// 508.1b; `GameState::player_attackers_this_turn`), not those whose
@@ -19672,6 +19675,10 @@ pub struct CardPool {
     /// Whether some card lets exhaust abilities be activated again
     /// (`AbilityDef::ExhaustAgain`).
     pub exhaust_again: bool,
+    /// Whether some card has, or gives permanents, an activated ability
+    /// that players other than its controller may activate (CR 602.1b): a
+    /// permanent that has it from another is then offered to them too.
+    pub foreign_activated: bool,
     /// The triggered ability prowess stands for (CR 702.108a).
     prowess: AbilityId,
     /// Exalted, persist, and undying (CR 702.83a, 702.79a, 702.93a).
@@ -19873,6 +19880,7 @@ impl CardPool {
             cast_snapshots: Vec::new(),
             powerup_again: false,
             exhaust_again: false,
+            foreign_activated: false,
             entered_counts: false,
             prowess: AbilityId(0),
             exalted: AbilityId(0),

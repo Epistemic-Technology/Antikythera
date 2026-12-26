@@ -740,8 +740,10 @@ impl GameState {
             stray_tokens: Vec::new(),
             emblems: Vec::new(),
             loyalty_activated: Vec::new(),
+            walkers_activated: Vec::new(),
             replacing_draw: Vec::new(),
             activated_once: Vec::new(),
+            borrowed_uses: Vec::new(),
             grave_types_used: Vec::new(),
             top_counter_spells: Vec::new(),
             resolved_this_turn: Vec::new(),
@@ -1141,6 +1143,7 @@ impl GameState {
             extra_turn_now: false,
             effect_controller: None,
             paying_cost: false,
+            damage_counters: false,
             life_source: None,
             lifelink_batch: None,
             wither_batch: Vec::new(),
@@ -6957,7 +6960,9 @@ impl GameState {
                     .retain(|(id, _)| objects.get(*id).is_some_and(|o| o.zone == Zone::Stack));
             }
             self.loyalty_activated.clear();
+            self.walkers_activated.clear();
             self.activated_once.clear();
+            self.borrowed_uses.retain(|u| u.ever);
             self.grave_types_used.clear();
             self.limited_this_turn.clear();
             self.done_this_turn.clear();

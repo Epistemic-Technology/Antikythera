@@ -11,7 +11,7 @@ use super::{CostBasis, EffectCtx, Sources, Spend, without};
 use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, Layout, SacCost};
 use crate::decision::{Choice, GRANTED_PROTOTYPED, GRANTED_WHOLE};
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{AltCast, GameState, Zone};
+use crate::state::{AltCast, BorrowedUse, GameState, Zone};
 use smallvec::SmallVec;
 
 /// One permission to play the top card of a library
@@ -2781,7 +2781,143 @@ impl GameState {
         each: usize,
     ) -> bool {
         let used = log.iter().filter(|x| **x == (id, a)).count();
+        if used < each {
+            return false;
+        }
+        let ever = std::ptr::eq(log, self.activated_ever.as_slice());
+        let used = used.saturating_sub(self.lapsed_uses(id, a, ever));
         used >= each && used >= each * self.ability_instances(id, a)
+    }
+
+    /// How many recorded uses of `id`'s ability `a` were of one it had from
+    /// an object that no longer gives it (CR 602.5c): the same ability of
+    /// another object, or of that card returned, is unused.
+    pub(in crate::engine) fn lapsed_uses(&self, id: ObjId, a: AbilityId, ever: bool) -> usize {
+        let of = |u: &&BorrowedUse| u.by == id && u.ability == a && u.ever == ever;
+        if !self.borrowed_uses.iter().any(|u| of(&u)) {
+            return 0;
+        }
+        let lenders = self.lenders_of(id, a);
+        self.borrowed_uses
+            .iter()
+            .filter(of)
+            .filter(|u| !lenders.contains(&u.from))
+            .count()
+    }
+
+    /// `id`'s ability `a`, whose uses are limited, is about to be recorded
+    /// as used: if `id` has it from other objects, of which one.
+    pub(in crate::engine) fn note_borrowed_use(&mut self, id: ObjId, a: AbilityId, ever: bool) {
+        if self.grant_sources == 0 {
+            return;
+        }
+        let lenders = self.lenders_of(id, a);
+        if lenders.is_empty() {
+            return;
+        }
+        let uses = |from: ObjId| {
+            self.borrowed_uses
+                .iter()
+                .filter(|u| u.by == id && u.ability == a && u.ever == ever && u.from == from)
+                .count()
+        };
+        // Its own instances first, then the lender used least.
+        let log = if ever {
+            &self.activated_ever
+        } else {
+            &self.activated_once
+        };
+        let all = log.iter().filter(|x| **x == (id, a)).count();
+        let lent = self
+            .borrowed_uses
+            .iter()
+            .filter(|u| u.by == id && u.ability == a && u.ever == ever)
+            .count();
+        let own = self.ability_instances(id, a).saturating_sub(lenders.len());
+        if own > all.saturating_sub(lent) {
+            return;
+        }
+        if let Some(from) = lenders.into_iter().min_by_key(|x| uses(*x)) {
+            self.borrowed_uses.push(BorrowedUse {
+                by: id,
+                ability: a,
+                from,
+                ever,
+            });
+        }
+    }
+
+    /// The objects `id` has the activated ability `ability` from now, by a
+    /// static "has all activated abilities of ..."
+    /// (`Modification::AddActivatedOf`).
+    #[cold]
+    #[inline(never)]
+    fn lenders_of(&self, id: ObjId, ability: AbilityId) -> SmallVec<[ObjId; 2]> {
+        use crate::card::{CountExpr, Modification};
+        let mut out = SmallVec::new();
+        for source in self.battlefield.iter().copied() {
+            let Some(chars) = self.characteristics(source) else {
+                continue;
+            };
+            let you = self.objects[source].controller;
+            for have in chars.abilities.iter() {
+                let AbilityDef::Static(lending) = self.pool.ability(*have) else {
+                    continue;
+                };
+                let Some(from) = lending.parts.iter().find_map(|part| match part {
+                    Modification::AddActivatedOf(from)
+                    | Modification::AddNonmanaActivatedOf(from) => Some(&**from),
+                    _ => None,
+                }) else {
+                    continue;
+                };
+                if !self.filter_matches(&lending.affected, id, source, you) {
+                    continue;
+                }
+                let (among, filter): (Vec<ObjId>, _) = match from {
+                    CountExpr::Permanents(filter) => (self.battlefield.clone(), Some(filter)),
+                    CountExpr::CardsInGraveyard(filter) => {
+                        (self.player(you).graveyard.clone(), filter.as_ref())
+                    }
+                    CountExpr::CardsInAllGraveyards(filter) => (
+                        self.players
+                            .iter()
+                            .flat_map(|p| p.graveyard.iter().copied())
+                            .collect(),
+                        filter.as_ref(),
+                    ),
+                    CountExpr::ExiledWith(filter) => {
+                        (self.exiled_with(source).collect(), filter.as_ref())
+                    }
+                    CountExpr::LibraryTop => (
+                        self.player(you)
+                            .library
+                            .last()
+                            .copied()
+                            .into_iter()
+                            .collect(),
+                        None,
+                    ),
+                    _ => continue,
+                };
+                out.extend(among.into_iter().filter(|lender| {
+                    let o = &self.objects[*lender];
+                    if *lender == id {
+                        return false;
+                    }
+                    if o.zone == Zone::Battlefield {
+                        return self
+                            .characteristics(*lender)
+                            .is_some_and(|its| its.abilities.contains(&ability))
+                            && filter.is_none_or(|f| self.filter_matches(f, *lender, source, you));
+                    }
+                    let its = self.base_characteristics(o);
+                    its.abilities.contains(&ability)
+                        && filter.is_none_or(|f| f.matches(*lender, o.owner, &its, None, Some(you)))
+                }));
+            }
+        }
+        out
     }
 
     /// How many instances of the ability `a` the object `id` has (CR

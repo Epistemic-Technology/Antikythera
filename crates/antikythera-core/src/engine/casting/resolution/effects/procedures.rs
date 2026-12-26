@@ -340,11 +340,7 @@ impl GameState {
                 // The intervening "if" (CR 603.4): with none left, nothing.
                 if let Some(p) = them {
                     let n = self.player(p).rad;
-                    let nonland = self
-                        .mill_seen(p, n as usize)
-                        .iter()
-                        .filter(|c| !c.is_land())
-                        .count();
+                    let nonland = self.mill_seen(p, n).iter().filter(|c| !c.is_land()).count();
                     let nonland = u32::try_from(nonland).unwrap_or(u32::MAX);
                     if nonland > 0 {
                         self.lose_life(p, nonland);
@@ -1380,8 +1376,12 @@ impl GameState {
                 // still ends at its size.
                 for _ in 0..=self.player(p).library.len() {
                     let gone = self.mill_seen(p, 2);
-                    let [a, b] = gone[..] else { break };
-                    if !a.colors.intersects(b.colors) {
+                    // More than two with Bruvac: any two of them.
+                    let shared = gone
+                        .iter()
+                        .enumerate()
+                        .any(|(i, a)| gone[..i].iter().any(|b| a.colors.intersects(b.colors)));
+                    if !shared {
                         break;
                     }
                 }
@@ -1539,7 +1539,7 @@ impl GameState {
                             .is_none_or(|c| !c.is_creature() || c.power < power)
                 });
                 if greatest && self.asks_may(p, ctx) {
-                    self.draw(p);
+                    self.draw_n(p, 1);
                 }
             }
             P::OtherSpellsUncounterable => {
@@ -1663,7 +1663,7 @@ impl GameState {
                 }
                 self.enter_all(lands, false);
                 for p in without {
-                    self.draw(p);
+                    self.draw_n(p, 1);
                 }
             }
             P::BottomCardEnters => {
@@ -2982,14 +2982,16 @@ impl GameState {
         Some((l.characteristics, self.mana_value(&l.object)))
     }
 
-    /// `p` mills `n`: the cards milled, as they were in the library.
-    fn mill_seen(&mut self, p: PlayerId, n: usize) -> Vec<Characteristics> {
+    /// `p` mills `n`, or as many as that becomes (Bruvac the
+    /// Grandiloquent): the cards milled, as they were in the library.
+    fn mill_seen(&mut self, p: PlayerId, n: u32) -> Vec<Characteristics> {
+        let n = self.mill_count(p, n);
         let top: Vec<(ObjId, Characteristics)> = self
-            .top_of(p, n)
+            .top_of(p, n as usize)
             .into_iter()
             .map(|c| (c, self.card_chars(c)))
             .collect();
-        self.mill(p, u32::try_from(n).unwrap_or(u32::MAX));
+        self.mill_exactly(p, n);
         top.into_iter()
             .filter(|(c, _)| !self.is_in(*c, Zone::Library))
             .map(|(_, k)| k)

@@ -5396,9 +5396,11 @@ impl GameState {
                 self.mana_ability_rest(p, act.id, act.ability, &act.mana);
             }
             if act.per_turn {
+                self.note_borrowed_use(act.id, act.ability, false);
                 self.activated_once.push((act.id, act.ability));
             }
             if act.once_ever {
+                self.note_borrowed_use(act.id, act.ability, true);
                 self.activated_ever.push((act.id, act.ability));
             }
             if act.sac {

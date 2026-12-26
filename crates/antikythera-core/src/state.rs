@@ -2476,13 +2476,23 @@ pub struct GameState {
     /// Planeswalkers whose loyalty ability was activated this turn (CR
     /// 606.3: one per planeswalker per turn).
     pub loyalty_activated: Vec<ObjId>,
-    /// Static draw replacements whose effects are happening now ("If you
-    /// would draw a card, reveal the top card ... Otherwise, draw a
-    /// card.", Enduring Renewal): the draw they make isn't replaced by
-    /// the same ability again (CR 614.5). Empty but while one applies.
+    /// Planeswalkers another activated ability of which was activated this
+    /// turn ("target planeswalker that was activated this turn", CR
+    /// 700.10; with `loyalty_activated`).
+    pub walkers_activated: Vec<ObjId>,
+    /// Static abilities that applied to the draw being replaced, or to the
+    /// instruction being carried out ("If you would draw a card, reveal
+    /// the top card ... Otherwise, draw a card.", Enduring Renewal): the
+    /// draws made instead aren't replaced by the same ability again (CR
+    /// 614.5). Empty but while one applies.
     pub replacing_draw: Vec<(ObjId, crate::card::AbilityId)>,
     /// "Activate only once each turn" abilities used this turn.
     pub activated_once: Vec<(ObjId, crate::card::AbilityId)>,
+    /// Of the uses in `activated_once` (false) and `activated_ever` (true),
+    /// those of an ability had from another object ("has all activated
+    /// abilities of ..."), and which object: the restriction is only on
+    /// the ability as acquired from that one (CR 602.5c).
+    pub borrowed_uses: Vec<BorrowedUse>,
     /// "a land and ... a permanent spell of each permanent type from your
     /// graveyard" (`GraveRider::each_type`, Muldrotha): each permission's
     /// permanent types used this turn, as bits of `CardType` (CR 601.3).
@@ -3874,6 +3884,11 @@ pub struct GameState {
     /// effect say how (`Effect::CumulativeUpkeepDo`): counters put so
     /// aren't put by an effect (Doubling Season's ruling).
     pub paying_cost: bool,
+    /// Counters are being put by wither or infect damage, a result of the
+    /// damage (CR 120.3d) and not of an effect ("if an effect would put
+    /// one or more counters", Doubling Season; Selesnya Loft Gardens'
+    /// ruling), though `effect_controller` says whose they are.
+    pub damage_counters: bool,
     /// While a source with lifelink causes its controller to gain life
     /// (CR 702.15b): that source, for "Whenever a white instant or sorcery
     /// spell causes you to gain life" (`TriggerSpec::GainsLifeFrom`).
@@ -5976,7 +5991,9 @@ impl GameState {
 
     /// "Your devotion ... is increased by one." (Altar of the Pantheon):
     /// how many such statics `controller_of` says `p` controls. Read from
-    /// the printed definitions only, so a layer pass can ask it.
+    /// the printed definitions only, so a layer pass can ask it: only copy,
+    /// control and text-changing effects come before devotion (CR 700.5a),
+    /// so one whose abilities are lost still counts (the Altar's ruling).
     pub(crate) fn devotion_bonus(
         &self,
         p: PlayerId,
@@ -5986,9 +6003,13 @@ impl GameState {
             return 0;
         }
         let n = self
-            .player_static_ids()
-            .into_iter()
-            .filter(|id| controller_of(*id) == p)
+            .battlefield
+            .iter()
+            .chain(&self.emblems)
+            .copied()
+            .filter(|id| {
+                self.flags_of(&self.objects[*id]).has_player_static() && controller_of(*id) == p
+            })
             .map(|id| {
                 self.own_abilities(id)
                     .iter()
@@ -9886,7 +9907,10 @@ impl GameState {
         if q.blocked_this_turn && !self.blockers_this_turn.contains(&id) {
             return false;
         }
-        if q.activated_this_turn && !self.loyalty_activated.contains(&id) {
+        if q.activated_this_turn
+            && !self.loyalty_activated.contains(&id)
+            && !self.walkers_activated.contains(&id)
+        {
             return false;
         }
         // "target nonattacking creature".
@@ -14970,6 +14994,19 @@ impl GameState {
             .map(move |i| PlayerId(u8::try_from((first + i) % n).unwrap_or(0)))
             .filter(move |p| self.player(*p).lost.is_none())
     }
+}
+
+/// One use of an ability with limited uses that a permanent had from
+/// another object (`GameState::borrowed_uses`, CR 602.5c).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub struct BorrowedUse {
+    /// The permanent whose ability was activated.
+    pub by: ObjId,
+    pub ability: crate::card::AbilityId,
+    /// The object it had the ability from.
+    pub from: ObjId,
+    /// Recorded in `activated_ever`, not `activated_once`.
+    pub ever: bool,
 }
 
 /// The kinds of event (`replace::Proposed`) a replacement effect of `r`
