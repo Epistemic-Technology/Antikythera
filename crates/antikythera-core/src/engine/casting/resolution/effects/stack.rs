@@ -617,6 +617,11 @@ impl GameState {
         // another; a like word of its own may (CR 115.3).
         let free_targets = self.free_targets_of(obj);
         let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
+        // A change of one target among several is judged with the others
+        // (Spellskite's and Mizzium Meddler's rulings).
+        let before = (!all && o.targets.len() > 1).then(|| {
+            self.targets_legal(controller, &specs, &o.targets, Some(source), None, None, 0)
+        });
         let slots: Vec<usize> = (0..o.targets.len())
             .filter(|i| !o.targets[*i].is_none())
             .filter(|i| {
@@ -629,6 +634,11 @@ impl GameState {
                 crate::card::spec_for(&specs, *i).is_some_and(|spec| {
                     self.legal_targets(controller, spec, Some(source))
                         .contains(&new)
+                })
+            })
+            .filter(|i| {
+                before.as_ref().is_none_or(|before| {
+                    self.change_keeps_legal(obj, (controller, source), &specs, before, *i, new)
                 })
             })
             .collect();
@@ -665,6 +675,30 @@ impl GameState {
         self.objects[obj].targets[i] = new;
         self.cbump();
         self.emit_targeted_objects(obj);
+    }
+
+    /// Whether target `i` of `obj` becoming `t` leaves it legal and makes
+    /// no other target illegal that was legal `before` (CR 115.7): two
+    /// creatures controlled by the same player (Incriminate). `whose`: the
+    /// controller and source it is judged for.
+    fn change_keeps_legal(
+        &self,
+        obj: ObjId,
+        whose: (PlayerId, ObjId),
+        specs: &[TargetSpec],
+        before: &[bool],
+        i: usize,
+        t: Target,
+    ) -> bool {
+        let mut trial = self.objects[obj].targets.clone();
+        trial[i] = t;
+        let after = self.targets_legal(whose.0, specs, &trial, Some(whose.1), None, None, 0);
+        after.get(i).copied().unwrap_or(true)
+            && before
+                .iter()
+                .zip(&after)
+                .enumerate()
+                .all(|(j, (b, a))| j == i || !*b || *a)
     }
 
     /// CR 707.10c: the copy's controller may change each of its targets to
@@ -740,23 +774,7 @@ impl GameState {
                         let Some(before) = &before_legal else {
                             return true;
                         };
-                        let mut trial = self.objects[obj].targets.clone();
-                        trial[i] = *t;
-                        let after = self.targets_legal(
-                            controller,
-                            &specs,
-                            &trial,
-                            Some(source),
-                            None,
-                            None,
-                            0,
-                        );
-                        after.get(i).copied().unwrap_or(true)
-                            && before
-                                .iter()
-                                .zip(&after)
-                                .enumerate()
-                                .all(|(j, (b, a))| j == i || !*b || *a)
+                        self.change_keeps_legal(obj, (controller, source), &specs, before, i, *t)
                     })
                     .map(Choice::Target),
             );

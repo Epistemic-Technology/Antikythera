@@ -41,3 +41,49 @@ scenario "Spellskite: one of three targets is changed" {
   assert pt "Hill Giant" 5 5
   assert pt "Spellskite" 1 5
 }
+
+scenario "Mizzium Meddler: a change that would make the other target illegal isn't made" {
+  # Ruling: "If changing one target of a spell or ability to Mizzium Meddler would make other targets of that spell or ability illegal, the targets remain unchanged."
+  # Incriminate: "Choose two target creatures controlled by the same player. That player sacrifices one of them."
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Swamp"
+  hand A: "Mizzium Meddler"
+  hand B: "Incriminate"
+  start turn 2 B
+  turn 2 B: cast "Incriminate" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 B: choose "Grizzly Bears"
+  turn 2 A: cast "Mizzium Meddler" in response to "Incriminate"
+  turn 2 A: trigger "Mizzium Meddler" targeting "Incriminate"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Mizzium Meddler"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Spellskite: a change that would make the other target illegal isn't made" {
+  battlefield A: "Spellskite", "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Swamp"
+  hand B: "Incriminate"
+  start turn 2 B
+  turn 2 B: cast "Incriminate" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 B: choose "Grizzly Bears"
+  turn 2 A: activate "Spellskite" targeting "Incriminate"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Spellskite"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Spellskite: with both targets its controller's, one is changed" {
+  battlefield A: "Spellskite", "Grizzly Bears", "Hill Giant", "Island"
+  battlefield B: 2 "Swamp"
+  hand B: "Incriminate"
+  start turn 2 B
+  turn 2 B: cast "Incriminate" targeting "Grizzly Bears", "Hill Giant"
+  turn 2 A: activate "Spellskite" targeting "Incriminate"
+  turn 2 A: choose "Grizzly Bears"
+  turn 2 A: choose "Spellskite"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Spellskite"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
