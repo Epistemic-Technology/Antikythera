@@ -407,13 +407,13 @@ impl GameState {
         if names.is_empty() && what == Recipient::ExiledThisWay {
             return;
         }
-        let top_limit = self.search_limit(ctx.controller);
         for t in self.recipients(ctx, who) {
             let Target::Player(p) = t else {
                 continue;
             };
+            let top_limit = self.search_limit_in(ctx.controller, p);
             // "If an opponent searched their library this turn".
-            if p == ctx.controller {
+            if p == ctx.controller && top_limit > 0 {
                 self.log_event(crate::card::TurnEvent::Searched, p, 1);
             }
             let ps = self.player(p);
@@ -517,11 +517,12 @@ impl GameState {
             let top_limit = if *hand_graveyard || *hand {
                 0
             } else {
+                let limit = self.search_limit_in(ctx.controller, owner_ctl);
                 // "If an opponent searched their library this turn".
-                if owner_ctl == ctx.controller {
+                if owner_ctl == ctx.controller && limit > 0 {
                     self.log_event(crate::card::TurnEvent::Searched, owner_ctl, 1);
                 }
-                self.search_limit(ctx.controller)
+                limit
             };
             let ps = self.player(owner_ctl);
             let graveyard: &[ObjId] = if *hand { &[] } else { &ps.graveyard };
@@ -574,13 +575,13 @@ impl GameState {
             crate::card::NameSearch::UpTo(n) => usize::from(n),
             _ => usize::MAX,
         };
-        let top_limit = self.search_limit(ctx.controller);
         for t in self.recipients(ctx, who) {
             let Target::Player(p) = t else {
                 continue;
             };
+            let top_limit = self.search_limit_in(ctx.controller, p);
             // "If an opponent searched their library this turn".
-            if p == ctx.controller {
+            if p == ctx.controller && top_limit > 0 {
                 self.log_event(crate::card::TurnEvent::Searched, p, 1);
             }
             let ps = self.player(p);

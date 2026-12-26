@@ -6271,6 +6271,18 @@ impl GameState {
             })
     }
 
+    /// `search_limit` for `p`, who controls the searching spell or ability,
+    /// in `library`: none of their own under "Spells and abilities your
+    /// opponents control can't cause their controller to search their
+    /// library." (Ashiok, Dream Render).
+    pub fn search_limit_in(&self, p: PlayerId, library: PlayerId) -> usize {
+        if p == library && self.self_search_banned(p) {
+            0
+        } else {
+            self.search_limit(p)
+        }
+    }
+
     /// The number of lands `p` controls (Lavinia, Azorius Renegade).
     pub fn lands_controlled(&self, p: PlayerId) -> u32 {
         let n = self

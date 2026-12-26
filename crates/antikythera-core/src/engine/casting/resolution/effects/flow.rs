@@ -1443,7 +1443,9 @@ impl GameState {
 
     /// Whether a delayed triggered ability about several objects is one
     /// ability about them all: it triggers at the beginning of a step, and
-    /// all it does is move them.
+    /// all it does is move them, or grant them keywords once it has ("return
+    /// those cards to the battlefield ... and those creatures gain haste
+    /// until end of turn", Legion's Initiative).
     fn about_a_group(&self, ability: AbilityId) -> bool {
         use crate::card::TriggerSpec;
         let AbilityDef::Triggered(t) = self.pool.ability(ability) else {
@@ -1462,6 +1464,7 @@ impl GameState {
                 Effect::Exile { what }
                 | Effect::Sacrifice { what }
                 | Effect::ReturnToHand { what }
+                | Effect::Grant { to: what, .. }
                 | Effect::ReturnToBattlefield {
                     what,
                     attached: None,

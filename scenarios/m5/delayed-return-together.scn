@@ -19,3 +19,23 @@ scenario "mobilize 2: one delayed trigger sacrifices both Warriors (CR 702.181a)
   run_to turn 2 upkeep
   assert battlefield A lacks "Warrior"
 }
+
+# "At the beginning of the next combat, return those cards to the battlefield under their owner's control and those
+# creatures gain haste until end of turn.": one ability too, though it does more than return them.
+scenario "Legion's Initiative: they return together and see each other enter" {
+  battlefield A: "Legion's Initiative", "Soul Warden", "Hill Giant", "Grizzly Bears", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Legion's Initiative"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+
+scenario "Legion's Initiative: one trigger on the stack, and every creature has haste" {
+  battlefield A: "Legion's Initiative", "Hill Giant", "Grizzly Bears", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Legion's Initiative"
+  turn 1 begin_combat A: check stack count 1
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
