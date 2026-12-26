@@ -1,0 +1,112 @@
+# An intervening "if" about the ability's own source is judged as it
+# resolves (CR 603.4); if the source has left the battlefield by then, its
+# last known information is used (CR 608.2h).
+
+scenario "Polis Crusher: the trigger resolves although it has died" {
+  # Ruling: "Once the ability triggers, it resolves even if Polis Crusher isn't on the battlefield."
+  battlefield A: "Polis Crusher", 3 "Mountain", 3 "Forest"
+  battlefield B: "Glorious Anthem", 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Polis Crusher"
+  turn 1 A: attack "Polis Crusher"
+  turn 1 combat_damage A: trigger "Polis Crusher" targeting "Glorious Anthem"
+  turn 1 combat_damage B: cast "Murder" targeting "Polis Crusher" in response to trigger "Polis Crusher"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Polis Crusher"
+  assert graveyard B contains "Glorious Anthem"
+}
+
+# B: 20 - 2 combat - 2 (Murder's trigger) - 2 (Shock's trigger, resolving
+# after the Berserker died).
+scenario "Scab-Clan Berserker: gone before its trigger resolves, renowned as it last existed" {
+  battlefield A: "Scab-Clan Berserker"
+  battlefield B: 2 "Mountain", "Swamp", 2 "Swamp"
+  hand B: "Murder", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Scab-Clan Berserker"
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  turn 1 postcombat_main B: cast "Murder" targeting "Scab-Clan Berserker" in response to trigger "Scab-Clan Berserker"
+  run_to turn 1 end
+  assert graveyard A contains "Scab-Clan Berserker"
+  assert life B 14
+}
+
+scenario "Consul's Lieutenant: dead, renowned as it last existed" {
+  battlefield A: "Consul's Lieutenant", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Consul's Lieutenant"
+  turn 3 A: attack "Consul's Lieutenant", "Grizzly Bears"
+  turn 3 declare_attackers B: cast "Murder" targeting "Consul's Lieutenant" in response to trigger "Consul's Lieutenant"
+  run_to turn 3 declare_blockers
+  assert graveyard A contains "Consul's Lieutenant"
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Ian the Reckless: modified as it last existed" {
+  # 2/1 with a +1/+1 counter: 3 damage to A and to B.
+  battlefield A: "Ian the Reckless" with 1 +1/+1
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ian the Reckless"
+  turn 1 declare_attackers A: trigger "Ian the Reckless" targeting player B
+  turn 1 declare_attackers B: cast "Shock" targeting "Ian the Reckless" in response to trigger "Ian the Reckless"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ian the Reckless"
+  assert life A 17
+  assert life B 17
+}
+
+scenario "Frantic Scapegoat: suspected as it last existed, another creature is suspected" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Frantic Scapegoat", "Gray Ogre"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frantic Scapegoat"
+  turn 3 A: cast "Gray Ogre"
+  turn 3 precombat_main B: cast "Shock" targeting "Frantic Scapegoat" in response to trigger "Frantic Scapegoat"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Frantic Scapegoat"
+  assert has "Gray Ogre" menace
+}
+
+scenario "Thousand-Faced Shadow: attacking as it last existed" {
+  battlefield A: 2 "Grizzly Bears", 4 "Island", "Mountain"
+  hand A: "Thousand-Faced Shadow", "Shock"
+  turn 1 A: attack "Grizzly Bears", "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Thousand-Faced Shadow" sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: wait one
+  turn 1 declare_blockers A: cast "Shock" targeting "Thousand-Faced Shadow"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Thousand-Faced Shadow"
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert life B 16
+}
+
+scenario "Thirsting Axe: destroyed in response, it still sacrifices the creature it was attached to" {
+  battlefield A: "Grizzly Bears", "Thirsting Axe" on "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Naturalize" targeting "Thirsting Axe" in response to trigger "Thirsting Axe"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Thirsting Axe"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "The Soul Stone: harnessed as it last existed" {
+  battlefield A: "The Soul Stone", 7 "Swamp", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  graveyard A: "Hill Giant"
+  hand B: "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Soul Stone" sacrificing "Grizzly Bears"
+  turn 3 upkeep B: cast "Boomerang" targeting "The Soul Stone" in response to trigger "The Soul Stone"
+  run_to turn 3 precombat_main
+  assert hand A contains "The Soul Stone"
+  assert battlefield A contains "Hill Giant"
+}

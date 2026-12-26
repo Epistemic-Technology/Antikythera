@@ -10431,7 +10431,7 @@ impl GameState {
             }
             C::YourTurn => self.active_player == you,
             C::SourceAttackedBattle => self.battle_attackers_this_turn.contains(&source),
-            C::LifeAtLeastNoted => match self.objects.get(source).map(|o| o.chosen) {
+            C::LifeAtLeastNoted => match self.object_or_lki(source).map(|o| o.chosen) {
                 Some(Chosen::NotedLife(b)) => {
                     self.player(you).life >= i32::from(i16::from_le_bytes(b))
                 }
@@ -10464,23 +10464,32 @@ impl GameState {
             C::FirstUpkeep => self.step == Step::Upkeep && self.upkeeps_this_turn <= 1,
             C::NotBeingDeclaredAttacker => !self.declaring_attackers,
             C::HostCombatDamagedCreature => self
-                .objects
-                .get(source)
+                .object_or_lki(source)
                 .and_then(|o| o.attached_to)
                 .is_some_and(|h| self.combat_damaged_creature_this_turn.contains(&h)),
-            C::SourceAttacking => self
-                .combat
-                .as_ref()
-                .is_some_and(|c| c.attackers.iter().any(|a| a.id == source)),
+            // Attacking as it left the battlefield, if it has (CR 608.2h).
+            C::SourceAttacking => {
+                self.combat
+                    .as_ref()
+                    .is_some_and(|c| c.attackers.iter().any(|a| a.id == source))
+                    || (!self.objects.contains_key(source)
+                        && self.lki.get(&source).is_some_and(|l| l.attacking))
+            }
             C::SourceNotInCombat => !self.combat.as_ref().is_some_and(|c| {
                 c.attackers
                     .iter()
                     .any(|a| a.id == source || a.blockers.contains(&source))
             }),
-            C::SourceMonstrous => self.objects.get(source).is_some_and(GameObject::monstrous),
-            C::SourceRenowned => self.objects.get(source).is_some_and(GameObject::renowned),
+            // An intervening "if" about a source that has left asks about it
+            // as it last existed (CR 603.4, 608.2h).
+            C::SourceMonstrous => self
+                .object_or_lki(source)
+                .is_some_and(GameObject::monstrous),
+            C::SourceRenowned => self.object_or_lki(source).is_some_and(GameObject::renowned),
             C::SourceSuspected(want) => {
-                self.objects.get(source).is_some_and(GameObject::suspected) == *want
+                self.object_or_lki(source)
+                    .is_some_and(GameObject::suspected)
+                    == *want
             }
             C::SourceEnchanted | C::SourceEquipped => {
                 let want = if *cond == C::SourceEnchanted {
@@ -10771,14 +10780,16 @@ impl GameState {
                     let o = &l.object;
                     self.characteristics_or_lki(source).is_some_and(|c| {
                         filter.matches(source, o.controller, &c, Some(source), Some(you))
-                    }) && filter.tapped.is_none_or(|t| o.tapped == t)
-                        && !filter.attacking
-                        && !filter.blocking
-                        && (!filter.status.any() || self.status_quals_ok(filter.status, source, o))
-                        && filter
-                            .status
-                            .token
-                            .is_none_or(|t| (o.kind == ObjKind::Token) == t)
+                    }) && self.lki_status_ok(filter, source, l)
+                        && {
+                            // What was attached to it is judged above.
+                            let mut q = filter.status;
+                            q.enchanted = None;
+                            q.equipped = false;
+                            q.enchanted_or_equipped = false;
+                            q.modified = false;
+                            !q.any() || self.status_quals_ok(q, source, o)
+                        }
                 }),
             },
             C::AttachedInCombatWith(filter) => {
@@ -10807,19 +10818,20 @@ impl GameState {
                 })
             }
             C::AttachedIs(filter) => self
-                .objects
-                .get(source)
+                .object_or_lki(source)
                 .and_then(|o| o.attached_to)
                 .is_some_and(|host| {
-                    self.characteristics(host).is_some_and(|c| {
-                        filter.matches(
-                            host,
-                            self.objects[host].controller,
-                            &c,
-                            Some(source),
-                            Some(you),
-                        )
-                    }) && self.status_ok(filter, host)
+                    self.object_or_lki(host).is_some_and(|h| {
+                        self.characteristics_or_lki(host).is_some_and(|c| {
+                            filter.matches(host, h.controller, &c, Some(source), Some(you))
+                        })
+                    }) && if self.objects.contains_key(host) {
+                        self.status_ok(filter, host)
+                    } else {
+                        self.lki
+                            .get(&host)
+                            .is_some_and(|l| self.lki_status_ok(filter, host, l))
+                    }
                 }),
             C::MostCommonColor(c) => self.most_common_colors().contains(*c),
             C::SourceOnBattlefield => self
@@ -11306,7 +11318,7 @@ impl GameState {
                 .dealt_damage_ever
                 .iter()
                 .any(|&(o, c)| o == source && (c || !combat)),
-            H::EnteredThisTurn => self.objects.get(source).is_some_and(|o| {
+            H::EnteredThisTurn => self.object_or_lki(source).is_some_and(|o| {
                 o.zone == Zone::Battlefield && o.timestamp >= self.turn_started_at
             }),
             // Declared as an attacker in the current combat (CR 506.1):
@@ -11344,7 +11356,19 @@ impl GameState {
         aura: impl Fn(ObjId) -> bool,
     ) -> bool {
         let Some(o) = self.objects.get(id) else {
-            return false;
+            // As it last existed (CR 608.2h).
+            return self.lki.get(&id).is_some_and(|l| {
+                l.object.counters.iter().any(|(_, n)| *n > 0)
+                    || l.attached.iter().any(|a| {
+                        self.object_or_lki(*a).is_some_and(|att| {
+                            self.characteristics_or_lki(*a).is_some_and(|c| {
+                                c.has_subtype(crate::card::Subtype::EQUIPMENT)
+                                    || (att.controller == l.object.controller
+                                        && c.has_subtype(crate::card::Subtype::AURA))
+                            })
+                        })
+                    })
+            });
         };
         if o.counters.iter().any(|(_, n)| *n > 0) {
             return true;

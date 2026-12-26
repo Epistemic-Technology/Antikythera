@@ -5945,8 +5945,7 @@ impl GameState {
             Condition::NotPrepared => self.objects.get(source).is_some_and(|o| !o.prepared()),
 
             Condition::Harnessed => self
-                .objects
-                .get(source)
+                .object_or_lki(source)
                 .is_some_and(|o| o.marks & crate::state::OBJ_HARNESSED != 0),
             Condition::Evolves => {
                 let this = self.characteristics_or_lki(source);
