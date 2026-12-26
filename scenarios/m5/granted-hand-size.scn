@@ -1,0 +1,13 @@
+# "You have no maximum hand size" given to a creature is its controller's.
+
+scenario "Nerd Rage: the creature's controller, not the Aura's, has no maximum hand size" {
+  battlefield A: "Nerd Rage" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand A: 9 "Forest"
+  hand B: 9 "Forest"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 7
+  run_to turn 3 upkeep
+  assert hand B count 10
+}

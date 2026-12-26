@@ -331,6 +331,7 @@ impl Effect {
             | Effect::ExileChosen { .. }
             | Effect::PlayerChooses { .. }
             | Effect::ChooseFor(..)
+            | Effect::ChangeText { .. }
             | Effect::Balance(..)
             | Effect::PermanentPilesSacrifice { .. }
             | Effect::SacrificeAllBut { .. }
@@ -694,6 +695,7 @@ impl Effect {
             | Effect::CreatedBlock { .. }
             | Effect::EnteredBlock { .. }
             | Effect::CreatedAttackOpponent
+            | Effect::EnteredAttackOpponent
             | Effect::BecomeSaddled => F::NONE,
         }
     }
@@ -1987,6 +1989,7 @@ pool_caps! {
     granted_target_costs,
     life_for_mana,
     stack_grants,
+    first_targets,
     powerup_again,
     exhaust_again,
 }
@@ -2153,6 +2156,14 @@ impl CardPool {
             ]))))
         });
 
+        let first_time = |a: &AbilityDef| matches!(a, AbilityDef::Triggered(t) if t.trigger == TriggerSpec::TargetedFirstTime);
+        let first_targets = def.abilities.iter().any(|a| {
+            first_time(a)
+                || matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| matches!(m,
+                    Modification::AddAbility(id)
+                        if self.abilities.get(id.0 as usize).is_some_and(first_time))))
+        });
+
         PoolCaps {
             equip_discounts,
             activation_target_costs,
@@ -2183,6 +2194,7 @@ impl CardPool {
             granted_target_costs: grants_target_cost,
             life_for_mana,
             stack_grants,
+            first_targets,
             powerup_again,
             exhaust_again,
         }

@@ -765,6 +765,28 @@ impl GameState {
         if left {
             abouts.push(Target::Object(ctx.source));
         }
+        // "Counter target spell. ... where X is that spell's mana value."
+        // (Plasm Capture): the trigger is about the spell as it last existed
+        // on the stack (CR 608.2h), with its X (CR 202.3e), not about the
+        // card it became; a copy of a spell became none.
+        let spell_left = match about {
+            Recipient::Target(i) if ctx.legal.get(i).copied().unwrap_or(false) => ctx
+                .targets
+                .get(i)
+                .and_then(|t| match t {
+                    Target::Object(id) if !self.objects.contains_key(*id) => Some(*id),
+                    _ => None,
+                })
+                .filter(|id| {
+                    self.lki
+                        .get(id)
+                        .is_some_and(|l| l.object.zone == Zone::Stack && l.object.ability.is_none())
+                }),
+            _ => None,
+        };
+        if let Some(id) = spell_left {
+            abouts = smallvec::smallvec![Target::Object(id)];
+        }
         // "... for each of those cards that are still exiled": the
         // cards this resolution exiled, remembered for it.
         let returns_both = matches!(self.pool.ability(ability), AbilityDef::Triggered(t)
@@ -892,13 +914,16 @@ impl GameState {
             };
             // "That card": the object it became after the effect
             // that moved it (CR 400.7 exceptions).
-            let Some(id) = (if lki_copy || left {
+            let Some(id) = (if lki_copy || left || spell_left.is_some() {
                 Some(id)
             } else {
                 self.current_object(id)
             }) else {
                 continue;
             };
+            if id != ctx.source && !self.objects.contains_key(ctx.source) {
+                self.delayed_after_move.push((ctx.source, ability));
+            }
             self.delayed_triggers.push(DelayedTrigger {
                 controller: ctx.controller,
                 ability: StackAbility {

@@ -1388,6 +1388,7 @@ impl GameState {
         } else {
             (old.card, None)
         };
+        let def = self.text_moved(def, old.zone, to);
         // CR 601.2b: the Phyrexian symbols its caster paid with life, for
         // compleated (CR 702.150a); forgotten as the spell leaves the
         // stack.
@@ -1605,6 +1606,9 @@ impl GameState {
         }
         // CR 400.7a: an effect that changed the permanent spell's color
         // applies to the permanent too.
+        if to == Zone::Battlefield && old.zone == Zone::Stack && !self.text_changes.is_empty() {
+            self.text_follows(id, new);
+        }
         if to == Zone::Battlefield && old.zone == Zone::Stack && !self.spell_colors.is_empty() {
             self.apply_spell_colors(id, new);
         }
@@ -1759,30 +1763,6 @@ impl GameState {
                 self.cast_by_other.push((new, by));
             }
         }
-        // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
-        // CR 506.3a): attacking the opponent, planeswalker, or battle its
-        // controller chooses (its ruling), what the first attacking
-        // creature they control attacks first.
-        if let Some(at) = enter.attacking_at
-            && to == Zone::Battlefield
-        {
-            self.enter_attacking(new, at);
-        } else if enter.attacking
-            && to == Zone::Battlefield
-            && let Some(c) = &self.combat
-            && let Some(at) = c
-                .attackers
-                .iter()
-                .find(|a| {
-                    self.objects
-                        .get(a.id)
-                        .is_some_and(|o| o.controller == controller)
-                })
-                .map(|a| a.attacking)
-        {
-            let at = self.choose_entering_defender(controller, at);
-            self.enter_attacking(new, at);
-        }
         // CR 714.3a: its controller put a lore counter on the Saga as it
         // entered ("During any turn you put a lore counter on this Saga").
         if to == Zone::Battlefield && self.objects[new].counters(CounterKind::Lore) > 0 {
@@ -1836,6 +1816,15 @@ impl GameState {
             && let Some(i) = self.spent_mana.iter().position(|(o, _)| *o == id)
         {
             self.spent_mana[i].0 = new;
+        }
+        // "if you cast it during your main phase", of a spell that enters
+        // as a copy of the card that asks.
+        if old.zone == Zone::Stack && to == Zone::Battlefield {
+            for held in &mut self.cast_held {
+                if held.0 == id {
+                    held.0 = new;
+                }
+            }
         }
         // CR 609.7a: a permanent spell chosen as a source of damage is still
         // the chosen source as the permanent it becomes. CR 400.7b: so is a
@@ -2119,6 +2108,33 @@ impl GameState {
             // "This creature can't be blocked if you had another Wizard
             // enter ..." reads the list.
             self.cbump();
+        }
+        // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
+        // CR 506.3a): attacking the opponent, planeswalker, or battle its
+        // controller chooses (its ruling), what the first attacking
+        // creature they control attacks first. Now that it is on the
+        // battlefield, where it is seen whether it is a creature (CR
+        // 506.3a), and before its enters event.
+        if let Some(at) = enter.attacking_at
+            && to == Zone::Battlefield
+        {
+            self.enter_attacking(new, at);
+        } else if enter.attacking
+            && to == Zone::Battlefield
+            && let Some(c) = &self.combat
+            && let Some(at) = c
+                .attackers
+                .iter()
+                .find(|a| {
+                    self.objects
+                        .get(a.id)
+                        .is_some_and(|o| o.controller == controller)
+                })
+                .map(|a| a.attacking)
+        {
+            let at = self.entering_default(Some(at));
+            let at = self.choose_entering_defender(controller, at);
+            self.enter_attacking(new, at);
         }
         self.emit(Event::ZoneChange {
             old: id,
@@ -2882,6 +2898,8 @@ impl GameState {
             self.room_count += d(flags.has_room());
             self.saga_count += d(flags.has_saga());
             self.player_static_sources += d(flags.has_player_static());
+            // One of them may change text or graveyards: `sync_text` looks.
+            self.text_active |= flags.has_player_static();
             self.top_play_sources += d(flags.has_top_play());
             self.top_static_sources += d(flags.has_top_static());
             self.zone_type_sources += d(flags.has_zone_types());
@@ -3008,7 +3026,12 @@ impl GameState {
     ) -> ObjId {
         let (def, was, sized, front) = {
             let o = &self.objects[of];
-            (o.def, o.except, o.sized, self.front_if_transformed(o))
+            (
+                self.pool.unchanged_text(o.def),
+                o.except,
+                o.sized,
+                self.front_if_transformed(o),
+            )
         };
         let status = self.face_status(of).copied();
         let copy_back = status.filter(|s| s.copy).map(|s| s.back_up);
@@ -3016,6 +3039,7 @@ impl GameState {
             status.is_some_and(|s| s.single) || !self.pool.is_double_faced(self.objects[of].card);
         let x = self.except_over(except, was);
         let new = self.create_token_copy_of((def, front), x, sized, controller, tapped);
+        self.copy_maker(of, new);
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values.
         if !self.merged.is_empty() {
@@ -3042,8 +3066,7 @@ impl GameState {
         let d = self.pool.get(o.card);
         (o.zone == Zone::Battlefield
             && d.layout == crate::card::Layout::Transform
-            && o.def != o.card
-            && d.faces.first() == Some(&o.def))
+            && d.faces.first() == Some(&self.pool.unchanged_text(o.def)))
         .then_some(o.card)
     }
 
@@ -3404,6 +3427,7 @@ impl GameState {
             self.inherit_merged(of, id);
         }
         self.renew_abilities(id);
+        self.copy_maker(of, id);
         self.emit(Event::BecameCopy { obj: id, of: def });
     }
 
@@ -3461,6 +3485,7 @@ impl GameState {
         // CR 707.2: a bestowed permanent, or one an effect made an Aura
         // (Lightform, a Licid), is copied as what its card is: the effect
         // that changed its types isn't copied.
+        let def = self.pool.unchanged_text(def);
         let def = self.pool.aura_card(def).unwrap_or(def);
         // CR 707.2, 110.5a: status isn't copied: the copy of a flipped
         // permanent isn't flipped, that of a face-down one is face up.
@@ -3613,7 +3638,8 @@ impl GameState {
         if !self.pool.is_double_faced(o.card) || self.is_copy(id) {
             return;
         }
-        let back = o.def != o.card && self.pool.get(o.card).faces.first() == Some(&o.def);
+        let shown = self.pool.unchanged_text(o.def);
+        let back = self.pool.get(o.card).faces.first() == Some(&shown);
         let s = self.face_status_mut(id);
         s.copy = true;
         s.back_up = back;
@@ -3627,8 +3653,10 @@ impl GameState {
         if o.zone == Zone::Battlefield && self.pool.is_face_down(o.def) {
             return self.face_up_values(id);
         }
+        // Nor is a text change copied (CR 707.2).
+        let def = self.pool.unchanged_text(o.def);
         crate::state::Copiable {
-            def: self.pool.flip_card(o.def).unwrap_or(o.def),
+            def: self.pool.flip_card(def).unwrap_or(def),
             except: o.except,
             sized: o.sized,
         }
@@ -4610,13 +4638,61 @@ impl GameState {
         }
     }
 
+    /// "If your life total would be reduced to 0 or less, instead transform
+    /// this creature and your life total becomes 3. Then if this creature
+    /// didn't transform this way, you lose the game." (Enduring Angel; CR
+    /// 614.1a): whether that replaced `p`'s loss of life. The rest of the
+    /// same event (combat damage from several creatures) is part of what
+    /// was replaced.
+    #[cold]
+    fn kept_at_three(&mut self, p: PlayerId, delta: i32) -> bool {
+        if self.kept_at_three == Some((p, self.batch_from)) {
+            return true;
+        }
+        let life = self.player(p).life;
+        if life <= 0 || life + delta > 0 {
+            return false;
+        }
+        let kind = crate::card::PlayerStaticKind::TransformInsteadOfZero;
+        let Some(src) = self
+            .player_statics_of()
+            .find(|(who, k, _)| *who == p && *k == kind)
+            .map(|(_, _, src)| src)
+        else {
+            return false;
+        };
+        let transformed = self.transform_now(src);
+        self.kept_at_three = Some((p, self.batch_from));
+        // CR 119.5: the life total becomes 3 by gaining or losing the
+        // difference.
+        match life {
+            ..=2 => {
+                self.gain_life(p, (3 - life).unsigned_abs());
+            }
+            3 => {}
+            _ => {
+                self.kept_at_three = None;
+                self.change_life(p, 3 - life);
+                self.kept_at_three = Some((p, self.batch_from));
+            }
+        }
+        if !transformed {
+            self.lose_by_effect(p);
+        }
+        true
+    }
+
     /// Change a life total directly (life loss, or a gain that has passed
     /// through the pipeline).
     pub(super) fn change_life(&mut self, p: PlayerId, delta: i32) {
-        if delta != 0 {
-            self.player_mut(p).life += delta;
-            self.life_changed(p, delta);
+        if delta == 0 {
+            return;
         }
+        if delta < 0 && self.player_static_sources > 0 && self.kept_at_three(p, delta) {
+            return;
+        }
+        self.player_mut(p).life += delta;
+        self.life_changed(p, delta);
     }
 
     /// What follows a player's life total changing by `delta`, which it has.
@@ -5214,6 +5290,15 @@ impl GameState {
                 }
             }
             let after = before + sum(&life);
+            // Enduring Angel replaces the whole loss, as `change_life` has
+            // it for a loss outside damage.
+            if after < before
+                && self.player_static_sources > 0
+                && self.kept_at_three(p, i32::try_from(after - before).unwrap_or(i32::MIN))
+            {
+                life.retain(|l| l.player != p);
+                continue;
+            }
             self.player_mut(p).life =
                 i32::try_from(after).unwrap_or(if after < 0 { i32::MIN } else { i32::MAX });
         }
@@ -5681,22 +5766,25 @@ impl GameState {
             }
             return;
         }
-        // Mayhem a permanent may give it later this turn (Green Goblin's
-        // "Each nonland card in your graveyard has mayhem."): remembered
-        // in a game with such a grant.
-        let mayhem =
-            self.pool.get(self.objects[card].def).mayhem.is_some() || self.pool.card_grants;
         let new = self.move_object(card, Zone::Graveyard, true);
         if self
             .objects
             .get(new)
             .is_some_and(|o| o.zone == Zone::Graveyard)
         {
-            if mayhem {
-                self.mayhem_discarded.push(new);
-            }
-            self.discarded_this_turn.push(new);
+            self.note_discarded(new);
         }
+    }
+
+    /// Remember `card`, in a graveyard, as discarded this turn.
+    pub(super) fn note_discarded(&mut self, card: ObjId) {
+        // Mayhem a permanent may give it later this turn (Green Goblin's
+        // "Each nonland card in your graveyard has mayhem."): remembered
+        // in a game with such a grant.
+        if self.pool.card_grants || self.pool.get(self.objects[card].def).mayhem.is_some() {
+            self.mayhem_discarded.push(card);
+        }
+        self.discarded_this_turn.push(card);
     }
 
     /// "When you discard this card" (CR 701.9): triggers from the card
@@ -6130,6 +6218,7 @@ impl GameState {
         }
         self.note_combat_left(id);
         self.remove_from_combat(id);
+        self.stop_being_attacked(id);
         // The board counts are of the battlefield list, which it leaves.
         let (flags, legend) = {
             let o = &self.objects[id];

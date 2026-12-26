@@ -2870,8 +2870,8 @@ impl GameState {
             return false;
         }
         let f = &*self.with_source_chosen(f, source);
-        // State ("attacking", "unblocked") is judged while the source is on
-        // the battlefield; one that has left has none.
+        // State ("attacking", "tapped") is judged as the source is on the
+        // battlefield, or as it last was there (CR 608.2h).
         let on_battlefield = self
             .objects
             .get(src)
@@ -2888,7 +2888,11 @@ impl GameState {
             .needs_state_own();
         f.matches(src, ctl, &c, Some(source), Some(controller))
             && (!f.needs_state_any()
-                || ((on_battlefield || mana_value_only) && self.status_ok(f, src)))
+                || ((on_battlefield || mana_value_only) && self.status_ok(f, src))
+                || (!on_battlefield
+                    && self.lki.get(&src).is_some_and(|l| {
+                        l.object.zone == Zone::Battlefield && self.lki_status_ok(f, src, l)
+                    })))
             // "by creatures blocking it" (Armored Transport).
             && self.combat_with_ok(f.combat_with, Some(source), src)
     }
@@ -3413,7 +3417,12 @@ impl GameState {
                     o.deathtouch_damage = false;
                 }
                 self.tap(obj);
-                self.remove_from_combat(obj);
+                // CR 506.4: an attacking or blocking creature; one that is
+                // a planeswalker being attacked too then isn't any more.
+                if self.combat.as_ref().is_some_and(|c| c.is_in_combat(obj)) {
+                    self.remove_from_combat(obj);
+                    self.stop_being_attacked(obj);
+                }
                 self.sba_touch();
                 self.emit(Event::Regenerated { obj, by: c.def });
                 Outcome::Nothing

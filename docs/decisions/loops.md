@@ -32,7 +32,7 @@ The repetitions don't count towards the 1,000 resolutions that end a turn in a d
 
 A position is compared whole, except for what only grows, such as the turn's history. When it comes up five times and no player chose anything in between, the game is a draw. Passing isn't choosing: a player who could have broken the loop had the chance each time round. Five and not two, because some abilities count how often they have resolved this turn.
 
-A mandatory loop that changes something is left to run. Either it ends the game (Exquisite Blood and Sanguine Bond), or it reaches the cap of 1,000 resolutions, which stays as the backstop and is a draw. A player who keeps choosing a loop by hand and never takes the shortcut reaches the cap as well.
+A mandatory loop that changes something is left to run. Either it ends the game (Exquisite Blood and Sanguine Bond), or it reaches the cap of 1,000 resolutions, which stays as the backstop and is a draw. A player who keeps choosing a loop by hand and never takes the shortcut reaches the cap as well. Triggered abilities that set each other off as they are put on the stack (two Scalelord Reckoners, each targeting the other) never let anything resolve or a player have priority: their rounds are counted against the same cap (`GameState::trigger_rounds`), and that too is a draw (CR 104.4b).
 
 ## Cost
 

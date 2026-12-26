@@ -1,0 +1,13 @@
+# A card put into a graveyard goes to exile instead and is still "it" (CR
+# 400.7j).
+
+scenario "Oriq Loremage with Rest in Peace: the exiled instant still counts" {
+  battlefield A: "Oriq Loremage"
+  battlefield B: "Rest in Peace"
+  library A: "Forest", "Shock", "Plains"
+  turn 1 A: activate "Oriq Loremage"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert pt "Oriq Loremage" 4 4
+}

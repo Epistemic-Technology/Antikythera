@@ -85,6 +85,7 @@ impl GameState {
     /// Bring every permanent's controller in line with the control-changing
     /// effects in force. Does nothing on boards without any.
     pub(crate) fn sync_control(&mut self) {
+        self.sync_text();
         if self.control_sources == 0 && self.control_effects == 0 && !self.control_dirty {
             return;
         }
@@ -301,9 +302,9 @@ impl GameState {
     }
 
     /// CR 506.4: an attacking or blocking creature that has stopped being
-    /// a creature leaves combat, and stays out if it becomes one again (a
-    /// God whose controller's devotion fell). So does an attacked
-    /// planeswalker or battle that is neither now.
+    /// a creature, or has become a battle, leaves combat, and stays out if
+    /// that ends (a God whose controller's devotion fell). So does an
+    /// attacked planeswalker or battle that has stopped being one.
     pub(super) fn drop_noncreatures_from_combat(&mut self) {
         let Some(c) = self.combat.as_ref() else {
             return;
@@ -314,32 +315,66 @@ impl GameState {
                 self.objects
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Battlefield)
-                    && !self.is_creature_on_battlefield(*id)
+                    && !self.is_fighting_creature(*id)
             })
             .collect();
         // One that is a creature now may still block (Spark Rupture).
-        let unattacked: SmallVec<[ObjId; 4]> = c
-            .attackers
-            .iter()
-            .filter_map(|a| match a.attacking {
-                Target::Object(id) => Some(id),
-                Target::Player(_) => None,
-            })
-            .filter(|id| {
-                self.objects
-                    .get(*id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                    && !self
-                        .characteristics(*id)
-                        .is_some_and(|c| c.is_planeswalker() || c.is_battle())
-            })
-            .collect();
+        let mut attacked: SmallVec<[(ObjId, bool, bool); 1]> = SmallVec::new();
+        let mut unattacked: SmallVec<[ObjId; 4]> = SmallVec::new();
+        for a in &c.attackers {
+            let Target::Object(id) = a.attacking else {
+                continue;
+            };
+            if attacked.iter().any(|(o, ..)| *o == id) {
+                continue;
+            }
+            let (Some(o), Some(ch)) = (
+                self.objects.get(id).filter(|o| o.zone == Zone::Battlefield),
+                self.characteristics(id),
+            ) else {
+                continue;
+            };
+            let now = (ch.is_planeswalker(), ch.is_battle());
+            let was = c
+                .attacked
+                .iter()
+                .find(|(o, ..)| *o == id)
+                .map_or(now, |w| (w.1, w.2));
+            // CR 506.4e: what was both and is only a planeswalker stays if
+            // its controller is the player who protected it.
+            let stays = match (was, now) {
+                (_, (false, false))
+                | ((true, false), (false, true))
+                | ((false, true), (true, false)) => false,
+                ((true, true), (true, false)) => o.controller != self.active_player,
+                _ => true,
+            };
+            if stays {
+                attacked.push((id, now.0, now.1));
+            } else {
+                unattacked.push(id);
+            }
+        }
+        if let Some(c) = self.combat.as_mut() {
+            c.attacked = attacked;
+        }
         for id in gone {
             self.remove_from_combat(id);
         }
         for id in unattacked {
             self.stop_being_attacked(id);
         }
+    }
+
+    /// Whether `id` is a creature that can be attacking or blocking: not
+    /// one that is a battle too (CR 506.3f, 506.4).
+    pub(super) fn is_fighting_creature(&self, id: ObjId) -> bool {
+        self.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+            && self
+                .characteristics(id)
+                .is_some_and(|c| c.is_creature() && !c.is_battle())
     }
 
     /// CR 506.4c: `id`, a planeswalker or battle, leaves combat. What

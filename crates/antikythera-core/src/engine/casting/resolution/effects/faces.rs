@@ -424,8 +424,9 @@ impl GameState {
         let up = match status {
             Some(s) if s.copy && s.back_up => back.unwrap_or(o.card),
             Some(s) if s.copy => o.card,
-            _ => o.def,
+            _ => self.pool.unchanged_text(o.def),
         };
+        let def = self.pool.unchanged_text(def);
         up != def && (def == o.card || back == Some(def))
     }
 
