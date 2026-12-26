@@ -1936,9 +1936,7 @@ impl GameState {
             // A face-down permanent put into a graveyard is its card there
             // ("When Kozilek is put into a graveyard from anywhere", CR
             // 603.6c).
-            || matches!(event, Event::ZoneChange { new, def, to: Zone::Graveyard, .. }
-                if self.pool.is_face_down(*def)
-                    && self.objects.get(*new).is_some_and(|o| self.pool.get(o.def).has_triggers()))
+            || self.face_down_card_triggers(event)
     }
 
     /// Permanents whose abilities see `event`, with the characteristics they

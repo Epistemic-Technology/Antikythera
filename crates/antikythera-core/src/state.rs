@@ -4450,6 +4450,15 @@ impl GameState {
         )
     }
 
+    /// Whether `event` puts a face-down permanent whose card has a
+    /// triggered ability into a graveyard, where it is that card ("When
+    /// Kozilek is put into a graveyard from anywhere", CR 603.6c).
+    pub(crate) fn face_down_card_triggers(&self, event: &Event) -> bool {
+        matches!(event, Event::ZoneChange { new, def, to: Zone::Graveyard, .. }
+            if self.pool.is_face_down(*def)
+                && self.objects.get(*new).is_some_and(|o| self.pool.get(o.def).has_triggers()))
+    }
+
     fn emit_now(&mut self, event: Event) {
         // CR 702.131b, 702.195a: the tenth permanent gives the city's
         // blessing as it enters, before what that triggers is judged
@@ -4481,6 +4490,7 @@ impl GameState {
             // An emblem's triggered abilities (CR 114.4); emblems are rare.
             || (!self.emblems.is_empty() && event.watch_bit() != 0)
             || matches!(&event, Event::ZoneChange { def, .. } if self.pool.get(*def).has_triggers())
+            || self.face_down_card_triggers(&event)
             // "When you cycle this card": the card itself watches.
             || matches!(&event, Event::Cycled { def, .. } if self.pool.get(*def).has_triggers())
             // "When you cast this spell": the spell itself watches.
