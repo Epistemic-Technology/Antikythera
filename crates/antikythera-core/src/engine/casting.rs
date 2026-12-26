@@ -15454,8 +15454,8 @@ impl GameState {
     }
 
     /// `Effect::RevealEachUnlessLife` (Sword-Point Diplomacy). The cards
-    /// go by library order, not an order the controller chooses (its
-    /// ruling).
+    /// were revealed, so every player still knows those put into the hand
+    /// (CR 701.20a).
     #[cold]
     #[inline(never)]
     fn reveal_each_unless_life(&mut self, ctx: &mut EffectCtx, count: u8, life: u8) {
@@ -15475,8 +15475,7 @@ impl GameState {
             .copied()
             .collect();
         for &id in &top {
-            let d = self.objects[id].def;
-            self.emit(Event::Revealed { obj: id, def: d });
+            self.reveal_in_library(id);
         }
         let life_n = i32::from(life);
         let mut rest = Vec::new();
@@ -15521,7 +15520,12 @@ impl GameState {
                 .get(id)
                 .is_some_and(|o| o.zone == Zone::Library)
             {
-                self.move_object(id, Zone::Hand, false);
+                let new = self.move_object(id, Zone::Hand, false);
+                if let Some(o) = self.objects.get_mut(new)
+                    && o.zone == Zone::Hand
+                {
+                    o.revealed = u8::MAX;
+                }
             }
         }
         for id in rest {
