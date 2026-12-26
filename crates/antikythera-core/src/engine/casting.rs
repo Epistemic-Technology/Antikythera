@@ -369,6 +369,14 @@ impl GameState {
                 if self.castable(p, def, *id, sorcery_timing, &sources, &changers) {
                     options.push(Choice::Cast(*id));
                 }
+                // CR 118.9: or for an alternative cost a permanent gives a
+                // spell cast from exile (another Tlincalli Hunter).
+                if self.pool.alt_grants
+                    && !changers.is_empty()
+                    && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
+                {
+                    options.push(Choice::CastAlt(*id));
+                }
             }
         }
         // Impulse draw: exiled cards the player may play, paying their
