@@ -108,6 +108,21 @@ impl GameState {
             ctx.did = false;
             return;
         }
+        // "you may have that player lose 2 life" (Bloodchief Ascension): of
+        // a player whose life total can't change (CR 119.8, 608.2d).
+        if inner.iter().any(|e| {
+            let Effect::LoseLife { who, .. } = e else {
+                return false;
+            };
+            let who = self.recipients(ctx, *who);
+            !who.is_empty()
+                && who
+                    .iter()
+                    .all(|t| matches!(t, Target::Player(p) if self.life_cant_change(*p)))
+        }) {
+            ctx.did = false;
+            return;
+        }
         // "You may mill three cards" with two in the library (CR 701.17b),
         // "you may pay {1} and discard a card" without the {1} or with no
         // card: an option that can't be carried out in full isn't offered
