@@ -12373,6 +12373,14 @@ impl GameState {
         {
             self.x_values.push((copy, x));
         }
+        // "If this spell was kicked, it has split second.": so is the copy
+        // (CR 707.10).
+        if let Some((kw, cond)) = self.pool.get(orig.def).keywords_if {
+            let c = self.pool.condition(cond).clone();
+            if self.condition_for(&c, controller, copy, None) {
+                self.spell_gains.push((copy, kw));
+            }
+        }
         self.copy_division_and_costs(of, copy);
         // CR 702.47c: text spliced onto the spell is copied with it.
         if let Some(sp) = self
