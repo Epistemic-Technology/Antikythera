@@ -56,17 +56,14 @@ fn play(config: MatchConfig, agents: [&str; 2]) -> Match {
     m
 }
 
-/// Answer 0 until the match asks something between games again (or ends).
+/// Two greedy agents play until the match asks something between games
+/// again, or ends.
 fn finish_game(m: &mut Match) {
-    let (mut a, mut b) = (GreedyAgent::default(), GreedyAgent::default());
-    while let MatchStep::Game(e) = m.current() {
-        let d = e.current().decision().unwrap();
-        let c = if d.player == P1 {
-            a.choose_in(e, d)
-        } else {
-            b.choose_in(e, d)
-        };
-        m.step(c).unwrap();
+    let mut agents = [GreedyAgent::default(), GreedyAgent::default()];
+    while let MatchStep::Game(engine) = m.current() {
+        let d = engine.current().decision().unwrap();
+        let choice = agents[d.player.index()].choose_in(engine, d);
+        m.step(choice).unwrap();
     }
 }
 
