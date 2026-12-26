@@ -14853,7 +14853,10 @@ impl GameState {
             self.equipment_could_attach(obj, host)
         } else if c.has_subtype(crate::card::Subtype::FORTIFICATION) {
             // CR 301.6: a Fortification attaches only to a land.
-            !c.is_creature() && self.characteristics(host).is_some_and(|h| h.is_land())
+            // Not to one with protection from it (CR 702.16d).
+            !c.is_creature()
+                && self.characteristics(host).is_some_and(|h| h.is_land())
+                && !self.protected_attachment(obj, host)
         } else {
             false
         };

@@ -1,0 +1,24 @@
+# CR 702.16d, 704.5n: a permanent with protection from a quality can't be fortified by a Fortification with it.
+
+scenario "a Fortification comes off a land with protection from artifacts" {
+  # 702.16d: "Such Equipment or Fortifications become unattached from that permanent as a
+  # state-based action". The Garrison stays attached and the Mountain stays indestructible:
+  # sba.rs (~453) asks only whether the host is a land, not protected_attachment.
+  battlefield A: "Mountain", "Darksteel Garrison" on "Mountain", 2 "Plains"
+  hand A: "Razor Barrier"
+  turn 1 A: cast "Razor Barrier" targeting "Mountain"
+  turn 1 A: choose "1"
+  run_to turn 1 end
+  assert has not "Mountain" indestructible
+  assert battlefield A contains "Darksteel Garrison"
+}
+
+scenario "Darksteel Garrison: fortify does nothing to a land with protection from artifacts" {
+  battlefield A: "Mountain", "Darksteel Garrison", 5 "Plains"
+  hand A: "Razor Barrier"
+  turn 1 A: activate "Darksteel Garrison" targeting "Mountain"
+  turn 1 A: cast "Razor Barrier" targeting "Mountain" in response to "Darksteel Garrison"
+  turn 1 A: choose "1"
+  run_to turn 1 end
+  assert has not "Mountain" indestructible
+}
