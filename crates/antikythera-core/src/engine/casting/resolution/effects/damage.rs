@@ -21,31 +21,9 @@ impl GameState {
             .this_way
             .as_ref()
             .is_some_and(|l| l.excess_to_controller);
-        let mut recipients = self.recipients(ctx, to);
-        // Damage "to defending player" is printed today as "to the
-        // player or planeswalker that creature is attacking" (Raid
-        // Bombardment): the planeswalker or battle attacked.
-        if to == Recipient::DefendingPlayer
-            && let Some(at) = ctx
-                .trigger_obj
-                .and_then(|a| self.combat.as_ref()?.attacker(a).map(|at| at.attacking))
-        {
-            recipients.clear();
-            recipients.push(at);
-        }
+        let recipients = self.damage_recipients(ctx, to);
         for t in recipients {
-            // "deals damage to each player equal to the number of
-            // nonbasic lands that player controls": a player's
-            // amount is read for them.
-            let n = if let Target::Player(p) = t {
-                let was = self.acting();
-                self.set_acting(Some(p));
-                let n = self.eval_num(amount, ctx);
-                self.set_acting(was);
-                n
-            } else {
-                self.eval_num(amount, ctx)
-            };
+            let n = self.damage_amount(ctx, amount, t);
             // CR 120.4a: "Excess damage is dealt to that
             // creature's controller instead"; from a source with
             // deathtouch (Pestilent Spirit's spells) all but 1.
@@ -76,6 +54,61 @@ impl GameState {
             }
             self.deal_damage(ctx.source, t, n, false);
         }
+    }
+
+    /// What an `Effect::DealDamage` to `to` deals damage to.
+    fn damage_recipients(&mut self, ctx: &EffectCtx, to: Recipient) -> SmallVec<[Target; 2]> {
+        // Damage "to defending player" is printed today as "to the
+        // player or planeswalker that creature is attacking" (Raid
+        // Bombardment).
+        if to == Recipient::DefendingPlayer
+            && let Some(at) = ctx.trigger_obj.and_then(|a| self.attacked_by(a))
+        {
+            return at.into_iter().collect();
+        }
+        self.recipients(ctx, to)
+    }
+
+    /// How much an `Effect::DealDamage` of `amount` deals to `t`: "deals
+    /// damage to each player equal to the number of nonbasic lands that
+    /// player controls" is read for each player.
+    fn damage_amount(&mut self, ctx: &EffectCtx, amount: Num, t: Target) -> u32 {
+        let Target::Player(p) = t else {
+            return self.eval_num(amount, ctx);
+        };
+        let was = self.acting();
+        self.set_acting(Some(p));
+        let n = self.eval_num(amount, ctx);
+        self.set_acting(was);
+        n
+    }
+
+    /// "The player or planeswalker it's attacking" for the attacker `id`:
+    /// `Some(None)` where there is none, `None` for a creature that hasn't
+    /// attacked this combat. One that left the battlefield was attacking
+    /// what it last attacked (CR 608.2h); one that left combat but not the
+    /// battlefield attacks nothing (Fathom Fleet Swordjack's ruling). A
+    /// battle is neither (Raid Bombardment's), nor is a planeswalker that
+    /// has left the battlefield or stopped being one.
+    fn attacked_by(&self, id: ObjId) -> Option<Option<Target>> {
+        let combat = self.combat.as_ref()?;
+        let at = match combat.attacker(id) {
+            Some(a) => a.attacking,
+            None => {
+                let a = combat.left_attackers.iter().rfind(|a| a.id == id)?;
+                if combat.gone.iter().all(|g| g.id != id) {
+                    return Some(None);
+                }
+                a.attacking
+            }
+        };
+        Some(match at {
+            Target::Player(_) => Some(at),
+            Target::Object(pw) => on_battlefield(self, at)
+                .and_then(|_| self.characteristics(pw))
+                .filter(crate::state::Characteristics::is_planeswalker)
+                .map(|_| at),
+        })
     }
 
     /// `Effect::DealDamageEvenly`.
