@@ -1721,7 +1721,7 @@ impl GameState {
         // "you may cast" like any first "you may" (`TurnLimit::Do`).
         let once = self.doing_once.take();
         if let Some(key) = once
-            && self.limited_this_turn.contains(&key)
+            && self.done_once(key, ctx.controller)
         {
             ctx.did = false;
             return;
@@ -1921,8 +1921,8 @@ impl GameState {
                 }
             }
         }
-        if let Some(key) = once {
-            self.limited_this_turn.push(key);
+        if let Some((source, ability)) = once {
+            self.done_this_turn.push((source, ability, p));
         }
         // The last pending is cast first: the first chosen goes last. The
         // caster orders them as the resolution ends

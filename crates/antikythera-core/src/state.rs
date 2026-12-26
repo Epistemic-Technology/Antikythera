@@ -2304,11 +2304,15 @@ pub struct GameState {
     /// "that creature enters with an additional +1/+1 counter on it"
     /// (`TopPlayMore::counter`), while they're on the stack.
     pub top_counter_spells: Vec<ObjId>,
-    /// Triggered abilities limited each turn (`TurnLimit`): one entry each
-    /// time one triggered (`TurnLimit::Triggers`) or its controller did
-    /// what it limits (`TurnLimit::Do`) this turn. A new object has a new
-    /// id, so it starts fresh (CR 400.7).
+    /// Triggered abilities limited each turn (`TurnLimit::Triggers`): one
+    /// entry each time one triggered this turn. A new object has a new id,
+    /// so it starts fresh (CR 400.7).
     pub limited_this_turn: Vec<(ObjId, crate::card::AbilityId)>,
+    /// "Do this only once each turn" (`TurnLimit::Do`): the abilities whose
+    /// action was taken this turn, each with the player who took it. The
+    /// ability still triggers for a player who has gained control of its
+    /// source since and hasn't taken it (CR 603.2h).
+    pub done_this_turn: Vec<(ObjId, crate::card::AbilityId, PlayerId)>,
     /// The same for a limited triggered ability a static ability of
     /// another permanent grants (Cursed Wombat): its object, the ability,
     /// and the granter. A granter that left and returned is a new object,
@@ -4446,6 +4450,15 @@ impl GameState {
         )
     }
 
+    /// Whether `event` puts a face-down permanent whose card has a
+    /// triggered ability into a graveyard, where it is that card ("When
+    /// Kozilek is put into a graveyard from anywhere", CR 603.6c).
+    pub(crate) fn face_down_card_triggers(&self, event: &Event) -> bool {
+        matches!(event, Event::ZoneChange { new, def, to: Zone::Graveyard, .. }
+            if self.pool.is_face_down(*def)
+                && self.objects.get(*new).is_some_and(|o| self.pool.get(o.def).has_triggers()))
+    }
+
     fn emit_now(&mut self, event: Event) {
         // CR 702.131b, 702.195a: the tenth permanent gives the city's
         // blessing as it enters, before what that triggers is judged
@@ -4477,6 +4490,7 @@ impl GameState {
             // An emblem's triggered abilities (CR 114.4); emblems are rare.
             || (!self.emblems.is_empty() && event.watch_bit() != 0)
             || matches!(&event, Event::ZoneChange { def, .. } if self.pool.get(*def).has_triggers())
+            || self.face_down_card_triggers(&event)
             // "When you cycle this card": the card itself watches.
             || matches!(&event, Event::Cycled { def, .. } if self.pool.get(*def).has_triggers())
             // "When you cast this spell": the spell itself watches.
