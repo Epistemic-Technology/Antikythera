@@ -8204,7 +8204,14 @@ impl GameState {
         // target (CR 601.2c).
         let max_x = match self.targets_of(spell).last() {
             Some(s @ TargetSpec::Many(i)) if self.pool.many(*i).min == crate::card::Num::X => {
-                u32::try_from(self.legal_targets(caster, *s, Some(spell)).len()).unwrap_or(MAX_X)
+                let n = u32::try_from(self.legal_targets(caster, *s, Some(spell)).len())
+                    .unwrap_or(MAX_X);
+                // "deals 8 damage divided as you choose among X targets":
+                // each is dealt at least 1 (CR 601.2d; Meteor Swarm).
+                (0..=n)
+                    .rev()
+                    .find(|x| self.divided_total_at(spell, *x).is_none_or(|t| *x <= t))
+                    .unwrap_or(0)
             }
             _ => MAX_X,
         };
@@ -8592,6 +8599,11 @@ impl GameState {
     /// group (CR 601.2d), as it is being cast; `None` if it divides
     /// nothing.
     pub(super) fn divided_total(&self, spell: ObjId) -> Option<u32> {
+        self.divided_total_at(spell, self.x_of(spell))
+    }
+
+    /// `divided_total` were `spell`'s X `x`.
+    fn divided_total_at(&self, spell: ObjId, x: u32) -> Option<u32> {
         // "you may sacrifice an artifact. If you do, this creature deals 4
         // damage divided as you choose among any number of targets"
         // (Kuldotha Flamefiend): the division is announced with the
@@ -8652,7 +8664,7 @@ impl GameState {
             trigger_obj: o.ability.and_then(|a| a.trigger_obj),
             trigger_player: o.ability.and_then(|a| a.trigger_player),
             trigger_amount: o.ability.map_or(0, |a| a.trigger_amount),
-            x: self.x_of(spell),
+            x,
             ..EffectCtx::new(o.ability.map_or(spell, |a| a.source), o.controller)
         };
         let amount = find(self, &ctx, self.effects_of(spell))?;
