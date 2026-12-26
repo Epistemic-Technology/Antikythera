@@ -13358,6 +13358,10 @@ pub enum Affects {
     /// last was ("artifacts", "a creature"; CR 109.2), where `Objects`
     /// takes an "artifact source" in any zone (CR 609.7).
     Permanents(ObjFilter),
+    /// Of a source of damage: a spell or permanent matching a filter ("an
+    /// instant or sorcery spell"), not a card elsewhere whose ability deals
+    /// it (a cycled Slice and Dice; CR 112.1).
+    SpellsAndPermanents(ObjFilter),
     /// The controller and objects matching a filter ("you and creatures
     /// you control").
     YouAnd(ObjFilter),
@@ -13740,6 +13744,7 @@ impl Affects {
         match self {
             Affects::Objects(f)
             | Affects::Permanents(f)
+            | Affects::SpellsAndPermanents(f)
             | Affects::YouAnd(f)
             | Affects::OpponentsAnd(f)
             | Affects::PlayersAnd(f)
@@ -18123,6 +18128,12 @@ pub struct CardDef {
     /// object created (`GameState::pick_cost_cards`).
     #[serde(skip)]
     pub pick_cost: bool,
+    /// Filled in by `CardPool::add`: a triggered ability of it asks for
+    /// this many creature cards above it in its graveyard, or (0) one
+    /// directly above it (`StaticCondition::CreatureCardsAbove`), so the
+    /// order cards arrive there in matters (`GameState::grave_order_cards`).
+    #[serde(skip)]
+    pub grave_order: Option<u32>,
     /// Filled in by `CardPool::add`: has an `AbilityDef::TargetedLife`
     /// ("Spells your opponents cast that target this creature cost an
     /// additional 3 life"), so a targeting decision looks for one in play.
@@ -20718,6 +20729,7 @@ impl Builder {
         Builder(CardDef {
             hand_static: false,
             pick_cost: false,
+            grave_order: None,
             targeted_life: false,
             mana_req: crate::mana::ManaRequirement::default(),
             spent: SpentUse::default(),

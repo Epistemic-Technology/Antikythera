@@ -86,6 +86,26 @@ scenario "SuspendTest.test_CostManipulation" {
   assert hand A lacks "Rift Bolt"
 }
 
+scenario "SuspendTest.test_ThatNotCastFromHand" {
+  # from cards/abilities/keywords/SuspendTest.java
+  hand A: "Rift Bolt"
+  battlefield A: "Mountain"
+  hand B: "Knowledge Pool"
+  battlefield B: 6 "Plains"
+  library A: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  library B: "Silvercoat Lion", "Silvercoat Lion", "Silvercoat Lion", 30 "Mountain"
+  turn 1 precombat_main A: suspend "Rift Bolt"
+  turn 2 precombat_main B: cast "Knowledge Pool" any_cost targeting auto
+  answer A: yes
+  target A: player B
+  run_through turn 3 begin_combat
+  assert battlefield B contains 1 "Knowledge Pool"
+  assert hand A lacks "Rift Bolt"
+  assert graveyard A contains 1 "Rift Bolt"
+  assert life B 17
+  assert battlefield A lacks "Silvercoat Lion"
+}
+
 scenario "SuspendTest.test_Delay_SimpleSpell" {
   # from cards/abilities/keywords/SuspendTest.java
   hand A: "Delay"

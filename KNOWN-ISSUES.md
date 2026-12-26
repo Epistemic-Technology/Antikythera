@@ -28,11 +28,11 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 110 |
+| 2. Wrong in a specific interaction | 106 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 17 |
 | 5. Unconfirmed | 3 |
-| 6. Card-language traps | 161 |
+| 6. Card-language traps | 160 |
 | 7. Tools and performance | 63 |
 
 ## 1. Wrong in ordinary play
@@ -68,20 +68,20 @@ touch the most played cards come first.
   characteristics, not those of the face being cast (CR 715.3a-b). The
   "from among them" impulse permission is right.
 - **A spell or ability is offered when no choice of X and targets can finish
-  it.** The offer asks whether each target has a candidate and whether the
-  least cost can be paid; it doesn't search the combinations. The action is
-  begun and reversed (CR 733.1) when a choice can't be made, so nothing
-  illegal happens, but it shouldn't have been offered (CR 601.2c). Found by
-  the legality check (`aky scenario --legality`), which reports each:
-  targets that limit each other (Bioshift, Incriminate, Cannibalize, Run
-  Away Together, Rivals' Duel, True Polymorph, Betrayal at the Vault,
-  Dissension in the Ranks); a target or cost tied to X (Spell Blast,
-  Disembowel, Stolen by the Fae, Lazav, the Multifarious, Likeness Looter,
-  Geth, Hearth Kami, Aryel, Knollspine Invocation, Fabrication Foundry,
-  Ruthless Technomancer, Chthonian Nightmare, March of Otherworldly Light);
-  a target the spell's colour can't have (Doom Blade under Autumn's Veil or
-  Display of Dominance, Murder at Karplusan Strider); and a required player
-  target under Leyline of Sanctity (Searing Blaze).
+  it.** The offer asks whether each target has a candidate, whether targets
+  held to each other by controller, type, power, mana value or attachment fit
+  together, and whether the least cost can be paid; it doesn't search the
+  other combinations. The action is begun and reversed (CR 733.1) when a
+  choice can't be made, so nothing illegal happens, but it shouldn't have been
+  offered (CR 601.2c). Found by the legality check (`aky scenario
+  --legality`), which reports each: targets that must differ (True Polymorph,
+  Betrayal at the Vault, Dissension in the Ranks); a target or cost tied to X
+  (Spell Blast, Disembowel, Stolen by the Fae, Lazav, the Multifarious,
+  Likeness Looter, Geth, Hearth Kami, Aryel, Knollspine Invocation,
+  Fabrication Foundry, Ruthless Technomancer, Chthonian Nightmare, March of
+  Otherworldly Light); a target the spell's colour can't have (Doom Blade
+  under Autumn's Veil or Display of Dominance, Murder at Karplusan Strider);
+  and a required player target under Leyline of Sanctity (Searing Blaze).
 - **Weftwalking's free first spell is offered from the hand only.** "The
   first spell each player casts during each of their turns" may come from any
   zone the player can cast it from (a graveyard, exile).
@@ -308,10 +308,6 @@ touch the most played cards come first.
   controls; creatures leaving in the same event (a wrath) aren't compared, so
   each may count as the greatest (its ruling looks at the board immediately
   before). `lki_status_ok` would need the event's batch of leaving objects.
-- **"Deals 4 or more damage" is judged per recipient.** Spinneret and
-  Spiderling: combat damage split among several recipients doesn't add up. The
-  fix is a batched damage trigger summing one combat damage event across
-  recipients.
 - **"Whenever you cast a spell using mana produced by this" sees only the
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or
@@ -496,6 +492,12 @@ touch the most played cards come first.
 - **"From among them" also takes cards the resolution milled.** `CastAmong`
   offers both the exiled and the milled cards when one resolution does both
   (Jace's Mindseeker).
+- **Cards put into a graveyard together are arranged only where a card
+  counts what is above it.** CR 404.3 lets the owner choose their order. It is
+  asked with Nether Shadow, Death Spark or Krovikan Horror among them or just
+  under them; "the top creature card of ... graveyard" (Bone Dancer, Corpse
+  Dance, Shallow Grave, Necratog, Zombie Scavengers) sees them in the order
+  they were moved.
 - **Salt Vampire's look at the hand is logged as a reveal.** Every "look at
   target player's hand" is modelled as `reveal_hand`, so the fix is a look
   that only the looking player learns from, for all of them.
@@ -961,9 +963,6 @@ the feature they also need.
 - **`for each opponent, ... target creature that player controls` has no
   target**, though it prints right; write `that opponent controls` (The Horus
   Heresy).
-- **`exile 2 target ...; delayed target 1: return those cards` returns only the
-  first.** It prints "Return them ..."; write `delayed exiled them: return the
-  exiled cards ...` (Temporal Tribulation).
 - **`choose target creature you control; each other creature you control ...`
   in a permanent's ability leaves out the source, not the target.** Write
   `each creature you control except target 1` (Loki, Lord of Misrule).
@@ -1054,9 +1053,6 @@ the feature they also need.
   `that creature` are the damaged permanent**, printed as if they were the
   creature. `procedure destroy damaging creature` is the other one
   (Liliana's Talent).
-- **`triggered when this dies if enchanted` never triggers**, though it prints
-  "if it's enchanted": the condition looks at the permanent once it is gone.
-  Gunner Conscript waits for a form that looks back (CR 603.10a).
 - **`exile that card and create ...` in a card-to-graveyard trigger exiles
   nothing.** In "Whenever a creature card is put into an opponent's graveyard
   from their library, exile that card and create a 2/2 black Zombie creature
@@ -1274,9 +1270,6 @@ the feature they also need.
 - **After `you may put 1 ... card onto battlefield chosen; if you do`, `it` is
   not the permanent put.** `if it is Equipment card, you may attach it` never
   attaches; write `that token` in both places (Vault 101: Birthday Party).
-- **`for each <permanent> destroyed this way its controller: deal 1 damage to
-  that player ...` does nothing**, and prints "its controller stenchs of Evil
-  deals ...". The block works with `create` and the like (Stench of Evil).
 - **"Exile a creature you control" as an activation cost links nothing.** The
   exiled card is not linked to the permanent whose cost exiled it, so "the
   exiled card" after such a cost would find nothing. The Soul Stone and the
@@ -1485,10 +1478,8 @@ the feature they also need.
   should refuse the first form.
 - **A Saga chapter's `exile 1 creature ... target opponent controls chosen` is
   removed for want of a target.** The chapter ability should target the
-  opponent and have that choice made on resolution (Fall of the Impostor, not
-  in). Backlog: "You choosing the greatest-power creature a target opponent
-  controls" in [Choices and
-  randomness](docs/coverage-backlog.md#choices-and-randomness).
+  opponent and have that choice made on resolution. Write `target opponent
+  procedure exile their greatest creature` (Fall of the Impostor).
 - **`exile that card if it is instant or sorcery card` judges the face-down
   creature, not the card.** Cryptic Pursuit: a manifested Lightning Bolt that
   dies stays in the graveyard. The card is not in.

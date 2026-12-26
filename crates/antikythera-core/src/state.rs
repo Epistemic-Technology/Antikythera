@@ -406,6 +406,10 @@ pub struct ExileCasts {
     /// Cards to be cast as the current resolution finishes ("you may cast
     /// it without paying its mana cost"): the caster, the card, how.
     pub pending: Vec<(PlayerId, ObjId, AltCast)>,
+    /// Library cards put into their owner's graveyard once nothing is
+    /// pending ("You may cast ... from among them. Then that player puts
+    /// the rest into their graveyard.", Talent of the Telepath).
+    pub then_graveyard: Vec<ObjId>,
     /// Pending cards ripple revealed, still in the library.
     pub rippled: Vec<ObjId>,
     /// Pending cards to be cast transformed, with the face they are cast
@@ -491,9 +495,10 @@ pub struct PlayableExile {
     /// "..., and mana of any type can be spent to cast that spell".
     pub rider: crate::card::CastRider,
     /// "you may play one of those cards" (Flameskull): playing one of the
-    /// cards with this mark, the same source and player ends the others'
-    /// permissions (as `ONE_OF`, with any duration).
-    pub one_of: bool,
+    /// cards of this group ends the others' permissions (as `ONE_OF`, with
+    /// any duration). Each time the effect happens gives a permission of
+    /// its own, named by the first card it covers.
+    pub one_of: Option<ObjId>,
     /// With `one_of`, "you may play up to two of those cards" (March of
     /// Reckless Joy): the first play leaves the others one more
     /// (`one_of` alone).
@@ -2605,6 +2610,14 @@ pub struct GameState {
     /// Cards with dredge in the game, in any zone (CR 702.52): with any,
     /// a draw may ask whether to dredge instead.
     pub dredge_cards: u32,
+    /// Cards in the game with an ability that works from the graveyard by
+    /// what is above them (`CardDef::grave_order`): with one, the owner of
+    /// cards put into a graveyard at once orders them where it matters (CR
+    /// 404.3).
+    pub grave_order_cards: u32,
+    /// Cards put into a graveyard, not yet ordered (`order_graved`); kept
+    /// only with a `grave_order_cards`.
+    pub graved: Vec<ObjId>,
     /// The card being discarded to pay its own cycling cost (CR 702.29a),
     /// while it moves: "and it wasn't cycled" (`StatusQuals::not_cycled`,
     /// Abandoned Sarcophagus).
@@ -6510,6 +6523,7 @@ impl GameState {
             || self.mana_trigger_sources > 0
             || self.rare_mid_choices()
             || self.dredge_cards > 0
+            || self.grave_order_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
             || (self.attack_cost_cards > 0

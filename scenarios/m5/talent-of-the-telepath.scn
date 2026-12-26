@@ -1,0 +1,27 @@
+# "You may cast an instant or sorcery spell from among them ... Then that
+# player puts the rest into their graveyard.": the spell is cast first (CR
+# 608.2c, 608.2g), so the rest aren't in the graveyard for it to target.
+
+scenario "Talent of the Telepath: Reanimate can't take a card revealed with it" {
+  battlefield A: 4 "Island"
+  hand A: "Talent of the Telepath"
+  graveyard B: "Grizzly Bears"
+  library B: "Reanimate", "Serra Angel", 6 "Forest"
+  turn 1 A: cast "Talent of the Telepath" targeting player B
+  turn 1 A: choose "Reanimate"
+  target A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Talent of the Telepath: with nothing else to target Reanimate can't be cast" {
+  battlefield A: 4 "Island"
+  hand A: "Talent of the Telepath"
+  library B: "Reanimate", "Serra Angel", 6 "Forest"
+  turn 1 A: cast "Talent of the Telepath" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Serra Angel"
+  assert graveyard B count 7
+  assert library B count 1
+}
