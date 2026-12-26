@@ -2,6 +2,6 @@ card "Fires of Mount Doom" {
   oracle_id f4944fde-2066-4aed-85c0-6e5e00a4bfe6
   cost {2}{R}
   type Legendary Enchantment
-  triggered when this enters: it deals 2 damage to target creature an opponent controls; destroy each Equipment attached to that creature
+  triggered when this enters: it deals 2 damage to target creature an opponent controls; destroy all Equipment attached to target 1
   activated {2}{R}: exile top 1 card; may play that card this turn; delayed that card: when you play a card this way, deal 2 damage to each player
 }

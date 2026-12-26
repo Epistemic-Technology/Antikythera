@@ -63,7 +63,7 @@ procedures! {
     /// Havengul Lich.
     GainsActivatedOfCast: "gains its activated abilities" => "this creature gains all activated abilities of that card until end of turn";
     /// Dancing Sword.
-    IsntEquipment: "isnt equipment" => "{this} isn't an Equipment";
+    IsntEquipment: "isnt equipment" => "it isn't an Equipment";
     /// Quenchable Fire, a delayed trigger's (`tail`).
     ThreeMoreThen: "three more" => "it deals an additional 3 damage to that player or planeswalker";
     /// Shuriken: "that creature" is the ability's target, "it" the

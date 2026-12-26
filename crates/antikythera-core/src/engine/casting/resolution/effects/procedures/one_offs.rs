@@ -70,9 +70,10 @@ impl GameState {
             // "half that many": the counters it had as it died (CR 608.2h).
             P::HalfCounteredCopy => {
                 let Some(of) = ctx.trigger_obj else { return };
+                // The source is the creature as it was on the battlefield.
                 let had = self
                     .lki
-                    .get(&of)
+                    .get(&ctx.source)
                     .map_or(0, |l| l.object.counters(CounterKind::PlusOnePlusOne));
                 self.token_counters = Some((CounterKind::PlusOnePlusOne, had / 2));
                 self.token_copies(ctx, of, me, None);
@@ -207,8 +208,13 @@ impl GameState {
                     );
                 }
             }
+            // What the delayed trigger is about.
             P::ThreeMoreThen => {
-                if let Some(t) = it.map(Target::Object).or(them.map(Target::Player)) {
+                if let Some(t) = ctx
+                    .trigger_obj
+                    .map(Target::Object)
+                    .or(ctx.trigger_player.map(Target::Player))
+                {
                     self.deal_damage(ctx.source, t, 3, false);
                 }
             }

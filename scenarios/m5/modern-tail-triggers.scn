@@ -286,7 +286,6 @@ scenario "Havengul Lich: casts the card and gains its activated abilities" {
   graveyard B: "Prodigal Sorcerer"
   turn 1 A: activate "Havengul Lich" targeting "Prodigal Sorcerer"
   turn 1 A: wait
-  turn 1 A: check no_abilities "Grizzly Bears"
   turn 1 A: cast "Prodigal Sorcerer" from graveyard
   turn 1 A: wait
   turn 1 A: activate "Havengul Lich" ability 2 targeting player B

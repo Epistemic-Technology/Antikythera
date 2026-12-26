@@ -4,11 +4,11 @@ card "Lazav, Dimir Mastermind" {
   type Legendary Creature — Shapeshifter
   pt 3/3
   keywords hexproof
-  triggered whenever creature card is put into an opponent's graveyard from anywhere: you may this becomes a copy of that card with exceptions
+  triggered whenever creature card is put into an opponent's graveyard from anywhere: you may this becomes a copy of it with exceptions
   except {
     named this
     legendary addition
     keywords hexproof
-    triggered whenever creature card is put into an opponent's graveyard from anywhere: you may this becomes a copy of that card with exceptions
+    triggered whenever creature card is put into an opponent's graveyard from anywhere: you may this becomes a copy of it with exceptions
   }
 }

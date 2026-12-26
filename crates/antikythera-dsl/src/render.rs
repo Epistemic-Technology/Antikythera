@@ -4191,13 +4191,27 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// Whether the ability's trigger is about a card put into a graveyard
+    /// "from anywhere" (Lazav, Dimir Mastermind): "that card" after it.
+    fn current_trigger_moves_card(&self) -> bool {
+        self.trigger
+            .is_some_and(|t| crate::format::trigger_text(t, false).has("graveyard from anywhere"))
+    }
+
     /// `phrase` and the filter's "attached to ..." relation.
     fn attached_phrase(&mut self, f: &Filter, phrase: String) -> String {
         // "all Auras attached to it", "all Equipment attached to that
         // creature", "all Auras and Equipment attached to target creature".
         match f.attached_to {
             Some(AttachedRef::Target(n)) => {
-                let what = self.obj(Recipient::Target(n));
+                // "it deals 2 damage to target creature an opponent
+                // controls. Destroy all Equipment attached to that
+                // creature." (Fires of Mount Doom): "it" is the source.
+                let source_it = self.source_mentioned;
+                let what = match self.obj(Recipient::Target(n)) {
+                    it if source_it && it == "it" => "that creature".to_string(),
+                    what => what,
+                };
                 format!("{phrase} attached to {what}")
             }
             Some(AttachedRef::ThatTarget(n)) => {
@@ -27970,6 +27984,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && !ctx.card.types.contains(&CardType::Battle);
             let body = sentences(effects, &mut inner);
             ctx.source_mentioned |= inner.source_mentioned;
+            // "When a creature is put onto the battlefield this way, it deals
+            // damage equal to its power" (Vivien's Invocation): the one the
+            // event named.
+            let body = if when
+                .as_ref()
+                .is_some_and(|c| c.wording == crate::ast::ThisWayWording::IsPutOntoBattlefield)
+                && let Some(rest) = body
+                    .strip_prefix("That creature ")
+                    .or_else(|| body.strip_prefix("that creature "))
+            {
+                format!("it {rest}")
+            } else {
+                body
+            };
             // "When you do, General Traag deals 4 damage".
             let body = if starts_with_name(&body, ctx.card) {
                 body
@@ -30780,7 +30808,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let o = ctx.obj(*of);
                 // A card put into a graveyard: "that card" (Lazav, Dimir
                 // Mastermind).
-                let o = if o == "it" && *of == Recipient::TriggeringObject {
+                let o = if o == "it" && ctx.current_trigger_moves_card() {
                     "that card".to_string()
                 } else {
                     o
@@ -47727,13 +47755,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             {
                 ctx.attached_mentioned = true;
             }
+            out.push_str(", ");
+            let mut text = effects_after(effects, &mut ctx, true);
             // "When you play a card exiled with this creature, transform
             // this creature." (Voltaic Visionary).
             if *inner == Trigger::OneOff(antikythera_core::card::OneOffTrigger::PlaysExiledWith) {
-                ctx.source_mentioned = false;
+                text = text.sub("transform it", &format!("transform {}", this_ref(card)));
             }
-            out.push_str(", ");
-            let mut text = effects_after(effects, &mut ctx, true);
+            // "you may have this Equipment become ... If you do, it isn't
+            // an Equipment." (Dancing Sword): not the creature that died.
+            if text.has("that creature isn't an Equipment") {
+                text = text.sub("that creature isn't an Equipment", "it isn't an Equipment");
+            }
             // "remove an egg counter from it. Then if this card has no egg
             // counters on it, return it to the battlefield." (Darigaaz
             // Reincarnated): the card in exile, its owner's to begin with.
