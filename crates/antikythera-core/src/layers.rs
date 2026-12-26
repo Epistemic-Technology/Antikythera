@@ -1775,6 +1775,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::SourceDamagedThisTurn(_)
         | StaticCondition::SourceDamagedOtherCreature
         | StaticCondition::TriggerIs(_)
+        | StaticCondition::HappilyEverAfter
         | StaticCondition::ExploitedThat => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
         StaticCondition::PairedWithSoulbond => state.paired_with_soulbond(source),
@@ -3190,6 +3191,7 @@ fn per_count(
         CountExpr::ItsAttacks => source.map_or(0, |s| state.times_attacked(s)),
         // "for each point of bushido it has": its abilities as layer 6
         // left them.
+        CountExpr::MakerCounters(kind) => source.map_or(0, |s| state.maker_counters(s, *kind) as usize),
         CountExpr::ItsBushido => source.and_then(|s| work.index.get(&s)).map_or(0, |wi| {
             state
                 .pool
