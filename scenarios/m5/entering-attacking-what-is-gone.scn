@@ -29,7 +29,7 @@ scenario "sneak: the planeswalker still there, it is attacking" {
   turn 1 declare_blockers A: wait
   turn 1 declare_blockers A: cast "Helicarrier Strike" targeting "Splinter, Hamato Yoshi"
   run_to turn 1 postcombat_main
-  assert graveyard A contains "Splinter, Hamato Yoshi"
+  assert damage "Splinter, Hamato Yoshi" 2
 }
 
 scenario "ninjutsu: the planeswalker gone first, it isn't attacking" {
