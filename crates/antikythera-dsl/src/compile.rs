@@ -92,6 +92,12 @@ const KEYWORD_EXPANSIONS: &str = "card \"Keywords\" {
 
 /// The `i`th ability of `KEYWORD_EXPANSIONS`, its `N` replaced by `n` and
 /// `COST` by `cost`.
+/// Whether `a` is an activated ability of a permanent, not of a card in a
+/// hand, a graveyard or exile.
+fn works_on_battlefield(a: &AbilityDef) -> bool {
+    matches!(a, AbilityDef::Activated(x) if !x.from_hand && !x.from_graveyard && !x.from_exile)
+}
+
 fn keyword_expansion(i: usize, n: u32, cost: Option<&antikythera_core::mana::ManaCost>) -> Ability {
     let line = KEYWORD_EXPANSIONS
         .lines()
@@ -2664,15 +2670,15 @@ impl Compiler<'_> {
                     })?
                 } else {
                     let compiled = self.ability(a)?;
-                    if matches!(
-                        compiled,
-                        AbilityDef::Static(_) | AbilityDef::Activated(_) | AbilityDef::Triggered(_)
-                    ) {
+                    if matches!(compiled, AbilityDef::Static(_) | AbilityDef::Triggered(_)) {
                         let c = self.static_cond(cond);
                         self.while_holds(compiled, c, "a level symbol")?
                     } else {
-                        // A blocking restriction, protection, and the like:
-                        // granted to itself while the level holds.
+                        // An activated ability (part of the symbol's static
+                        // ability, CR 711.2: not one the card has for
+                        // Necrotic Ooze), a blocking restriction,
+                        // protection, and the like: granted to itself while
+                        // the level holds.
                         self.ability(&Ability::Static {
                             filter: crate::ast::Filter::this(),
                             mods: vec![Mod::AddAbility(Box::new(a.clone()))],
@@ -3736,6 +3742,22 @@ impl Compiler<'_> {
             out.push(both);
         }
         Ok(out)
+    }
+
+    /// The static ability "as long as `c`, this has [the activated
+    /// ability `a`]" (max speed, CR 702.178a; a station symbol, CR 721.2a):
+    /// the ability is the permanent's while `c` holds, and none of a card
+    /// that would give it (Skill Borrower).
+    fn has_while(&mut self, a: &Ability, c: StaticCond) -> Result<AbilityDef, CompileError> {
+        self.ability(&Ability::Static {
+            filter: crate::ast::Filter::this(),
+            mods: vec![Mod::AddAbility(Box::new(a.clone()))],
+            condition: Some(c),
+            cond_first: false,
+            cond_if: false,
+            instead: false,
+            otherwise: Vec::new(),
+        })
     }
 
     /// An ability the source has only while `c` holds ("Max speed —
@@ -15377,17 +15399,24 @@ impl Compiler<'_> {
             // own condition.
             Ability::Labeled { label, ability } if label == "Max speed" => {
                 let a = self.ability(ability)?;
+                if works_on_battlefield(&a) {
+                    return self.has_while(ability, StaticCond::MaxSpeed);
+                }
                 return self.while_holds(a, StaticCondition::MaxSpeed, "max speed");
             }
             // CR 721.2a: "As long as this permanent has N or more charge
             // counters on it, it has [ability]."
             Ability::StationAbility { n, ability } => {
                 let a = self.ability(ability)?;
-                let c = self.static_cond(&StaticCond::SourceCounters {
+                let c = StaticCond::SourceCounters {
                     kind: antikythera_core::card::CounterKind::Charge,
                     n: *n,
                     at_least: true,
-                });
+                };
+                if works_on_battlefield(&a) {
+                    return self.has_while(ability, c);
+                }
+                let c = self.static_cond(&c);
                 return self.while_holds(a, c, "a station level");
             }
             // "• Khans — ...": the ability while that option was chosen as
