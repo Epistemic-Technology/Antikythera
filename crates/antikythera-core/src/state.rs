@@ -1035,6 +1035,15 @@ pub struct ContinuousEffect {
     pub parts: SmallVec<[Modification; 2]>,
 }
 
+/// A text-changing effect on one object (`GameState::text_changes`).
+#[derive(Copy, Clone, Debug)]
+pub struct TextChange {
+    pub obj: ObjId,
+    pub map: crate::card::TextMap,
+    pub timestamp: Timestamp,
+    pub duration: Duration,
+}
+
 /// An effect that made a spell on the stack a color
 /// (`GameState::spell_colors`).
 #[derive(Copy, Clone, Debug)]
@@ -3235,6 +3244,17 @@ pub struct GameState {
     /// the effect's duration (CR 400.7a). Stale entries are dropped as one
     /// is added.
     pub spell_colors: Vec<SpellColor>,
+    /// Resolved text-changing effects on spells and permanents (CR 612).
+    pub text_changes: Vec<TextChange>,
+    /// Whether `sync_text` has anything to do: a text-changing effect
+    /// applies, or did until just now.
+    pub text_active: bool,
+    /// Tokens whose text names the permanent that created them, with it
+    /// (Gutter Grime, `CountExpr::MakerCounters`).
+    pub token_makers: Vec<(ObjId, ObjId)>,
+    /// The player whose loss of life Enduring Angel just replaced, and the
+    /// event it was part of (`batch_from`).
+    pub kept_at_three: Option<(PlayerId, Timestamp)>,
     /// A control source or effect just went away: the next `sync_control`
     /// must run even though the counts say nothing applies.
     pub control_dirty: bool,
@@ -4545,6 +4565,49 @@ impl GameState {
         self.sba_dirty = true;
     }
 
+    /// The counters of `kind` on the permanent that created `token` (CR
+    /// 607.2), 0 once it has left.
+    pub fn maker_counters(&self, token: ObjId, kind: crate::card::CounterKind) -> u32 {
+        self.token_makers
+            .iter()
+            .find(|(t, _)| *t == token)
+            .and_then(|(_, maker)| self.objects.get(*maker))
+            .filter(|o| o.zone == Zone::Battlefield)
+            .map_or(0, |o| o.counters(kind))
+    }
+
+    /// Remember that `maker` created `token`, if the token's text names it.
+    pub(crate) fn note_maker(&mut self, token: ObjId, maker: ObjId) {
+        if self
+            .objects
+            .get(token)
+            .is_some_and(|o| self.names_maker(o.def))
+        {
+            self.token_makers.push((token, maker));
+            self.cbump();
+        }
+    }
+
+    /// `to` is now a copy of `of`: if that is a token whose text names its
+    /// maker, so does the copy's.
+    pub(crate) fn copy_maker(&mut self, of: ObjId, to: ObjId) {
+        if let Some((_, maker)) = self.token_makers.iter().find(|(t, _)| *t == of).copied() {
+            self.token_makers.retain(|(t, _)| *t != to);
+            self.token_makers.push((to, maker));
+            self.cbump();
+        }
+    }
+
+    fn names_maker(&self, def: CardRef) -> bool {
+        self.pool.get(def).ability_ids.iter().any(|a| {
+            matches!(self.pool.ability(*a), crate::card::AbilityDef::Static(s)
+            if s.parts.iter().any(|p| matches!(p, crate::card::Modification::CdaPt {
+                count: crate::card::CountExpr::MakerCounters(_),
+                ..
+            })))
+        })
+    }
+
     /// X of a spell on the stack (CR 107.3), or as it last existed there
     /// once it has left (CR 608.2h); 0 if none was chosen.
     pub fn x_of(&self, spell: ObjId) -> u32 {
@@ -4786,7 +4849,8 @@ impl GameState {
     pub fn is_transformed(&self, o: &GameObject) -> bool {
         o.zone == Zone::Battlefield && o.def != o.card && {
             let d = self.pool.get(o.card);
-            d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.def)
+            d.layout == crate::card::Layout::Transform
+                && d.faces.first() == Some(&self.pool.unchanged_text(o.def))
         }
     }
 
@@ -10324,7 +10388,7 @@ impl GameState {
         if self.no_mana_cost_copy(o) {
             return 0;
         }
-        let d = self.pool.get(o.def);
+        let d = self.pool.get(self.pool.unchanged_text(o.def));
         if o.def != o.card {
             // CR 202.3b, c: a copy, though its own card has that face too.
             if self.excepts(o.except).any(|x| x == self.pool.back_copy) {
@@ -10399,9 +10463,9 @@ impl GameState {
         let into = &*self.pool.get(o.def).name;
         self.pool.get(o.card).abilities.iter().find_map(|a| {
             a.all_effects().into_iter().find_map(|e| match e {
-                crate::card::Effect::Meld { partner, into: i } if &**i == into => {
-                    self.pool.lookup(partner)
-                }
+                crate::card::Effect::Meld {
+                    partner, into: i, ..
+                } if &**i == into => self.pool.lookup(partner),
                 _ => None,
             })
         })
@@ -11798,6 +11862,29 @@ impl GameState {
                             .is_some_and(|l| self.lki_status_ok(filter, host, l))
                     }
                 }),
+            C::HappilyEverAfter => {
+                let mut colors = ColorSet::default();
+                let mut types = self
+                    .player(you)
+                    .graveyard
+                    .iter()
+                    .map(|id| &self.objects[*id])
+                    .filter(|o| o.kind != ObjKind::Token)
+                    .fold(crate::card::TypeSet::default(), |t, o| {
+                        t.union(self.card_types(o))
+                    });
+                for id in &self.battlefield {
+                    if self.objects[*id].controller == you
+                        && let Some(c) = self.characteristics(*id)
+                    {
+                        colors = colors.union(c.colors);
+                        types = types.union(c.types);
+                    }
+                }
+                colors.iter().count() == 5
+                    && types.len() >= 6
+                    && self.player(you).life >= self.starting_life
+            }
             C::MostCommonColor(c) => self.most_common_colors().contains(*c),
             C::SourceOnBattlefield => self
                 .objects

@@ -85,6 +85,7 @@ impl GameState {
     /// Bring every permanent's controller in line with the control-changing
     /// effects in force. Does nothing on boards without any.
     pub(crate) fn sync_control(&mut self) {
+        self.sync_text();
         if self.control_sources == 0 && self.control_effects == 0 && !self.control_dirty {
             return;
         }

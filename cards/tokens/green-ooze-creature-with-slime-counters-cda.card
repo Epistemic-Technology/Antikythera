@@ -1,0 +1,6 @@
+token "green Ooze creature with slime counters cda" {
+  name "Ooze"
+  type Creature — Ooze
+  color green
+  static this: cda pt maker slime counters on "Gutter Grime"
+}
