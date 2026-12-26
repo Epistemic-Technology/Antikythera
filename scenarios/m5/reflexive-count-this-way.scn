@@ -1,0 +1,87 @@
+# "Tap any number of ... When you do, ... target ... with mana value X or
+# less, where X is the number tapped this way": the number is known as the
+# reflexive ability triggers, before its target is chosen (CR 603.12,
+# 603.3d), and none is a number too.
+
+scenario "Teferi Akosa -3: with no creature tapped, X is 0 and the ability still triggers" {
+  # Ruling: "If you don't tap any creatures (including if you don't control any), X is 0."
+  battlefield A: "Teferi Akosa of Zhalfir"
+  battlefield B: "Ornithopter", "Llanowar Elves"
+  turn 1 A: activate "Teferi Akosa of Zhalfir" ability 3
+  illegal turn 1 A: trigger "Teferi Akosa of Zhalfir" targeting "Llanowar Elves"
+  turn 1 A: trigger "Teferi Akosa of Zhalfir" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert library B contains "Ornithopter"
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "Teferi Akosa -3: choosing to tap none, X is 0 and the ability still triggers" {
+  # Ruling: "After you tap creatures or not, the reflexive triggered ability triggers."
+  battlefield A: "Teferi Akosa of Zhalfir", "Grizzly Bears"
+  battlefield B: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi Akosa of Zhalfir" ability 3
+  turn 1 A: choose done
+  turn 1 A: trigger "Teferi Akosa of Zhalfir" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert untapped "Grizzly Bears"
+  assert library B contains "Ornithopter"
+}
+
+scenario "Teferi Akosa -3: two creatures tapped reach mana value 2" {
+  # "shuffle target nonland permanent an opponent controls with mana value X or less into its owner's library, where X is the number of creatures tapped this way."
+  battlefield A: "Teferi Akosa of Zhalfir", "Hill Giant", "Craw Wurm"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi Akosa of Zhalfir" ability 3
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: trigger "Teferi Akosa of Zhalfir" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library B contains "Grizzly Bears"
+}
+
+scenario "Teferi Akosa -3: a stolen permanent is shuffled into its owner's library" {
+  battlefield A: "Teferi Akosa of Zhalfir", "Hill Giant", "Ornithopter", "Grizzly Bears", "Savannah Lions", "Llanowar Elves"
+  battlefield B: "Control Magic" on "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi Akosa of Zhalfir" ability 3
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: choose "Savannah Lions"
+  turn 1 A: trigger "Teferi Akosa of Zhalfir" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert library A contains "Hill Giant"
+  assert graveyard B contains "Control Magic"
+}
+
+scenario "Teferi Akosa -3: one creature tapped doesn't reach mana value 2" {
+  battlefield A: "Teferi Akosa of Zhalfir", "Hill Giant", "Craw Wurm"
+  battlefield B: "Grizzly Bears", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi Akosa of Zhalfir" ability 3
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  illegal turn 1 A: trigger "Teferi Akosa of Zhalfir" targeting "Grizzly Bears"
+  turn 1 A: trigger "Teferi Akosa of Zhalfir" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert library B contains "Llanowar Elves"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Yotia Declares War: chapter II with no artifact tapped still triggers and deals no damage" {
+  # Ruling: "If you choose to tap zero artifacts ..., the reflexive triggered
+  # ability still triggers, but deals no damage". It targets, so the Illusion
+  # is sacrificed.
+  battlefield A: 2 "Mountain", "Ornithopter"
+  battlefield B: "Phantasmal Bear"
+  hand A: "Yotia Declares War"
+  turn 1 A: cast "Yotia Declares War"
+  turn 1 A: choose "2"
+  turn 1 A: choose done
+  turn 1 A: trigger "Yotia Declares War" targeting "Phantasmal Bear"
+  run_to turn 1 postcombat_main
+  assert untapped "Ornithopter"
+  assert graveyard B contains "Phantasmal Bear"
+}

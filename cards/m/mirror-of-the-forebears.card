@@ -3,7 +3,7 @@ card "Mirror of the Forebears" {
   cost {2}
   type Artifact
   as this enters choose creature type
-  activated {1}: until end of turn, this becomes a copy of target of chosen type creature you control with exceptions
+  activated {1}: until end of turn, this becomes a copy of target of chosen type creature you control with exceptions until end of turn
   except {
     types Artifact
   }

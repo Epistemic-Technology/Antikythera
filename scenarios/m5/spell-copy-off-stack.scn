@@ -1,0 +1,25 @@
+# CR 704.5e, 707.10a: a copy of a spell ceases to exist off the stack.
+
+scenario "Arc Blade: a copy of the spell is only a copy; the card is suspended" {
+  battlefield A: 7 "Mountain"
+  hand A: "Arc Blade", "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Blade" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Arc Blade" in response to "Arc Blade"
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert exile A count 1
+  assert counters "Arc Blade" time 3
+}
+
+scenario "Festering March: a copy of the spell is not suspended" {
+  battlefield A: 5 "Swamp", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Festering March", "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Festering March"
+  turn 1 A: cast "Reverberate" targeting "Festering March" in response to "Festering March"
+  run_to turn 1 begin_combat
+  assert exile A count 1
+  assert counters "Festering March" time 3
+}

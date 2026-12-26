@@ -243,6 +243,13 @@ impl GameState {
             // "You control" filters read the controller.
             self.cbump();
             self.emit(Event::ControlChanged { obj: id, from, to });
+            // CR 701.54a: a Ring-bearer is one "until ... another player
+            // gains control of it", so not again if it comes back.
+            for b in &mut self.desig.ring_bearer {
+                if *b == Some(id) {
+                    *b = None;
+                }
+            }
             // "for as long as you control this Saga" has ended, even if
             // control comes back (CR 611.2b; The Great Synthesis).
             if !self.player(from).hand_size_effects.is_empty() {
