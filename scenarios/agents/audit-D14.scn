@@ -7,7 +7,7 @@ scenario "Emrakul: cast from exile with the land's {C}{C}, which the land then l
   hand A: "Emrakul, the Exigent Doom", "Emrakul, the Exigent Doom"
   start turn 1 A precombat_main
   turn 1 A: activate "Emrakul, the Exigent Doom" targeting "Forest"
-  turn 3 A: cast "Emrakul, the Exigent Doom"
+  turn 3 A: cast "Emrakul, the Exigent Doom" from exile
   turn 3 A: wait
   turn 3 A: check untapped_count "Wastes" 8
   turn 3 A: check untapped "Forest"
