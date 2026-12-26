@@ -150,3 +150,22 @@ scenario "702.145b a double-faced copy of a daybound creature turns over underne
   run_to turn 2 upkeep
   assert battlefield A contains "Thraben Militia"
 }
+
+# CR 730.2i, 712.9: Moonmist turns the merged Human's own card over under the copy effect.
+scenario "730.2i a merged permanent that is a copy of something else turns over under the copy, keeping its abilities" {
+  battlefield A: 12 "Tropical Island", "Kessig Prowler", "Elite Vanguard"
+  hand A: "Dreamtail Heron", "Cytoshape", "Moonmist"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Kessig Prowler"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: choose "Elite Vanguard"
+  turn 1 A: cast "Cytoshape" targeting "Kessig Prowler"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Elite Vanguard"
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  run_to turn 2 upkeep
+  assert battlefield A contains "Sinuous Predator"
+  assert battlefield A contains 1 "Elite Vanguard"
+  assert has "Sinuous Predator" flying
+}

@@ -356,7 +356,7 @@ impl GameState {
     fn granted_spend(&self, b: &CostBasis, changers: &[ObjId]) -> crate::card::SpendAs {
         let mut spend = crate::card::SpendAs::Normal;
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && g.spend != crate::card::SpendAs::Normal

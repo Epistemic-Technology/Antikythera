@@ -84,7 +84,17 @@ impl GameState {
                 }
             }
             // CR 702.138a: for its mana cost and other cards exiled.
-            Choice::CastEscaped(card) => CastWay::new(card, Self::given_escape(def_of(card))),
+            // Of a split card it is the aftermath half, exiled however it
+            // was cast from there (CR 702.127a).
+            Choice::CastEscaped(card) => {
+                let half = self.aftermath_index(card);
+                let faces = &def_of(card).faces;
+                CastWay {
+                    flashback: half.is_some(),
+                    ..CastWay::new(card, Self::given_escape(def_of(card)))
+                }
+                .face(half.and_then(|i| faces.get(usize::from(i)).copied()))
+            }
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
             // CR 702.48a: the offering is an additional cost.
             Choice::CastOffered { card, how } => CastWay {
@@ -242,7 +252,7 @@ impl GameState {
                         main.layout,
                         Layout::Adventure | Layout::Omen | Layout::ModalDfc
                     )
-                    && self.grave_way_given(card, main)
+                    && self.face_way_given(player, card, main)
                 {
                     return Some(
                         CastWay {

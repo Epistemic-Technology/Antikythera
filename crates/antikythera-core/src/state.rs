@@ -1401,7 +1401,7 @@ impl Characteristics {
         opposing: bool,
         pool: &crate::card::CardPool,
         spell: bool,
-        source_x: u32,
+        source_mana_value: impl FnOnce() -> u32,
     ) -> bool {
         self.keywords
             .intersects(crate::card::KeywordSet::PROTECTION)
@@ -1413,25 +1413,28 @@ impl Characteristics {
                     self.has(Keyword::protection_from(col)) && source.colors.contains(col)
                 })
                 || self.has(Keyword::ProtectionFromFilter)
-                    && self.abilities.iter().any(|a| {
+                    && {
+                        let mv = source_mana_value();
+                        self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
                         crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
                             && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
                             // "protection from mana value 3 or greater"
-                            // (Mistmeadow Skulk): the source's printed
-                            // mana value, with X as chosen for a spell on
-                            // the stack (`source_x`, CR 202.3e). "each mana
+                            // (Mistmeadow Skulk): the source's, with X as
+                            // chosen for a spell on the stack (CR 202.3e),
+                            // and a back face's or melded permanent's from
+                            // its front (CR 202.3b, c). "each mana
                             // value other than the chosen number" (Haktos
                             // the Unscarred): below it or (`or`) above it.
                             && {
-                                let mv = pool.get(source.def).mana_cost.mana_value() + source_x;
                                 let ok = |g: &crate::card::ObjFilter| {
                                     g.mana_value
                                         .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
                                 };
                                 ok(f) || f.or.as_deref().is_some_and(|g| g.mana_value.is_some() && ok(g))
                             })
-                    }))
+                        })
+                    })
     }
 
     /// CR 205.1a, 205.3d: drop the subtypes of card types it no longer
@@ -1979,6 +1982,9 @@ pub struct Merged {
     /// (CR 702.140e), as copiable values (CR 730.2a, 707.2): those of
     /// `cards`, or of what a copy copied.
     pub defs: SmallVec<[CardRef; 3]>,
+    /// Those of `top` and then of `defs`: all the permanent's own
+    /// (`GameState::own_abilities`).
+    pub abilities: crate::card::AbilitySet,
     /// The definition these abilities go with: while a later copy effect
     /// gives the permanent another one, they don't apply (CR 707.2).
     pub top: CardRef,
@@ -4360,15 +4366,29 @@ impl GameState {
             && o.zone == Zone::Battlefield
             && let Some(n) = self.characteristics(id).map(|c| c.name)
         {
-            return self.pool.name_text(n);
+            // A face-down permanent has none (CR 708.2a): what it is
+            // shown as.
+            if n != crate::card::NameId::NONE {
+                return self.pool.name_text(n);
+            }
         }
         self.obj_name(o)
     }
 
+    /// The name `id` has now, or last had (CR 201.2, 608.2h): a copy's own
+    /// if it kept it (CR 707.9b), or the one an effect gave it. Compare it
+    /// with `CardPool::shares_name`; `NameId::NONE` for an object without
+    /// a name.
+    pub fn current_name(&self, id: ObjId) -> crate::card::NameId {
+        self.characteristics_or_lki(id)
+            .map_or(crate::card::NameId::NONE, |c| c.name)
+    }
+
     /// The name of an object with characteristics `c`, for "with the same
-    /// name": `None` for a face-down object, which has none (CR 708.2).
+    /// name": `None` for an object without one, as a face-down object is
+    /// (CR 708.2) unless an effect names it.
     pub fn name_key(&self, c: &Characteristics) -> Option<crate::card::NameId> {
-        (!self.pool.is_nameless(c.def)).then_some(c.name)
+        (c.name != crate::card::NameId::NONE).then_some(c.name)
     }
 
     /// An object's name: its definition's, or, for a copy whose exception
@@ -4993,6 +5013,25 @@ impl GameState {
             .map_or_else(crate::card::DefFlags::default, |m| m.flags)
     }
 
+    /// The rules marks (ascend, daybound) of permanent `o`: its
+    /// definition's, and those of a merged permanent's components (CR
+    /// 702.140e).
+    pub(crate) fn marks_of(&self, o: &GameObject) -> crate::card::Marks {
+        let marks = self.pool.get(o.def).marks;
+        if o.marks & OBJ_MERGED == 0 {
+            return marks;
+        }
+        self.merged
+            .iter()
+            .find(|m| self.objects.get(m.perm).is_some_and(|x| std::ptr::eq(x, o)))
+            .filter(|m| m.top == o.def)
+            .map_or(marks, |m| {
+                m.defs
+                    .iter()
+                    .fold(marks, |k, d| k.union(self.pool.get(*d).marks))
+            })
+    }
+
     /// `merged_flags_of` by id: an object just taken out of `objects` as
     /// it moves (its entry not yet gone).
     pub fn merged_flags(&self, id: ObjId) -> crate::card::DefFlags {
@@ -5579,7 +5618,7 @@ impl GameState {
         let Some(c) = chars.get(id, o) else {
             return false;
         };
-        let printed = &self.pool.get(o.def).ability_ids;
+        let printed = self.own_abilities(id);
         !printed.is_empty()
             && !printed.iter().any(|a| {
                 c.abilities.contains(a)
@@ -5606,6 +5645,28 @@ impl GameState {
             && crate::layers::loses_printed_abilities(self, id)
     }
 
+    /// The abilities of the permanent (or emblem) `id` by its definition,
+    /// with a merged permanent's from under its top card (CR 702.140e),
+    /// whatever effects take or give.
+    #[inline]
+    pub(crate) fn own_abilities(&self, id: ObjId) -> &crate::card::AbilitySet {
+        let o = &self.objects[id];
+        if o.marks & OBJ_MERGED != 0
+            && let Some(m) = self.merged.iter().find(|m| m.perm == id)
+            && m.top == o.def
+        {
+            return &m.abilities;
+        }
+        &self.pool.get(o.def).ability_ids
+    }
+
+    /// Whether the permanent (or emblem) `id` may have a static ability
+    /// that gives a player-level one.
+    fn may_grant_player_static(&self, id: ObjId) -> bool {
+        let o = &self.objects[id];
+        o.marks & OBJ_MERGED != 0 || self.pool.get(o.def).grants_player_static
+    }
+
     /// The abilities printed on permanent (or emblem) `id`, none once it
     /// has lost them (`abilities_lost`): what a scan for one kind of static
     /// ability reads.
@@ -5613,7 +5674,7 @@ impl GameState {
         if self.abilities_lost(id) {
             &crate::card::NO_ABILITIES
         } else {
-            &self.pool.get(self.objects[id].def).ability_ids
+            self.own_abilities(id)
         }
     }
 
@@ -5635,15 +5696,11 @@ impl GameState {
         // permanent's characteristics.
         let granted = self.granted_player_statics > 0
             || (self.pool.static_player_grants
-                && ids
-                    .iter()
-                    .any(|id| self.pool.get(self.objects[*id].def).grants_player_static));
+                && ids.iter().any(|id| self.may_grant_player_static(*id)));
         ids.into_iter()
             .flat_map(move |id| {
                 let o = &self.objects[id];
-                self.pool
-                    .get(o.def)
-                    .ability_ids
+                self.own_abilities(id)
                     .iter()
                     .filter_map(move |a| match self.pool.ability(*a) {
                         crate::card::AbilityDef::PlayerStatic { kind, condition }
@@ -5704,12 +5761,7 @@ impl GameState {
         self.battlefield
             .iter()
             .chain(self.emblems.iter())
-            .filter(|id| {
-                self.pool
-                    .get(self.objects[**id].def)
-                    .flags()
-                    .has_player_static()
-            })
+            .filter(|id| self.flags_of(&self.objects[**id]).has_player_static())
             .copied()
             .filter(|id| !self.abilities_lost(*id))
             .collect()
@@ -5731,9 +5783,7 @@ impl GameState {
             .into_iter()
             .filter(|id| controller_of(*id) == p)
             .map(|id| {
-                self.pool
-                    .get(self.objects[id].def)
-                    .ability_ids
+                self.own_abilities(id)
                     .iter()
                     .filter(|a| {
                         matches!(
@@ -5764,7 +5814,7 @@ impl GameState {
                 continue;
             };
             let o = &self.objects[id];
-            let printed = &self.pool.get(o.def).ability_ids;
+            let printed = self.own_abilities(id);
             for a in &c.abilities {
                 if printed.contains(a) {
                     continue;
@@ -6028,6 +6078,16 @@ impl GameState {
             }
         }
         bits
+    }
+
+    /// Whether some player has both "If you would lose unspent mana, that
+    /// mana becomes red instead." and "... becomes colorless instead."
+    /// (Ozai beside Horizon Stone).
+    fn lost_mana_choice(&self) -> bool {
+        use crate::card::PlayerStaticKind as K;
+        self.player_statics().any(|(p, k)| {
+            k == K::LostManaBecomesRed && self.has_player_static(p, K::LostManaBecomesColorless)
+        })
     }
 
     /// Whether player `p` has protection from player `q` ("You have
@@ -6419,11 +6479,7 @@ impl GameState {
         self.battlefield
             .iter()
             .filter(|id| {
-                self.pool
-                    .get(self.objects[**id].def)
-                    .flags()
-                    .has_player_static()
-                    && !self.abilities_lost(**id)
+                self.flags_of(&self.objects[**id]).has_player_static() && !self.abilities_lost(**id)
             })
             .filter_map(move |id| {
                 let o = &self.objects[*id];
@@ -6432,19 +6488,15 @@ impl GameState {
                 // A permanent that has lost its abilities bans nothing
                 // (CR 613.1f; a land made a basic type, CR 305.7).
                 let has = self.characteristics(*id)?.abilities;
-                Some(
-                    self.pool
-                        .get(o.def)
-                        .ability_ids
-                        .iter()
-                        .filter_map(move |a| match self.pool.ability(*a) {
-                            crate::card::AbilityDef::PlayerStatic {
-                                kind: crate::card::PlayerStaticKind::ChosenName(ban),
-                                ..
-                            } if has.contains(a) => Some((*ban, name, ctl)),
-                            _ => None,
-                        }),
-                )
+                Some(self.own_abilities(*id).iter().filter_map(
+                    move |a| match self.pool.ability(*a) {
+                        crate::card::AbilityDef::PlayerStatic {
+                            kind: crate::card::PlayerStaticKind::ChosenName(ban),
+                            ..
+                        } if has.contains(a) => Some((*ban, name, ctl)),
+                        _ => None,
+                    },
+                ))
             })
             .flatten()
     }
@@ -6521,7 +6573,9 @@ impl GameState {
                 .count(),
         )
         .unwrap_or(0);
-        let mv = cost.mana_value().saturating_add(x.saturating_mul(xs));
+        // The front face's for a disturbed spell (CR 202.3b).
+        let mv = self.pool.mana_value_cost(self.pool.get(def)).mana_value();
+        let mv = mv.saturating_add(x.saturating_mul(xs));
         !self.cast_bans.is_empty() && self.cast_banned(def, p, mv)
             || self.player_static_sources > 0
                 && self.player_statics_of().any(|(who, kind, src)| {
@@ -6539,18 +6593,18 @@ impl GameState {
                         crate::card::PlayerStaticKind::CantCastAboveLands { players, spells }
                             if self.rule_players_include(players, who, src, p) =>
                         {
-                            return self.printed_matches(spells, def, src, mv)
+                            return self.spell_matches(spells, def, p, src, mv)
                                 && mv > self.lands_controlled(p);
                         }
                         crate::card::PlayerStaticKind::LastSpellColors => {
-                            let c = self.printed(def);
+                            let c = self.spell_chars(def, p);
                             return self.casts_this_turn().next_back().is_some_and(|s| {
                                 c.colors.iter().any(|k| s.chars.colors.contains(k))
                             });
                         }
                         crate::card::PlayerStaticKind::NoMoreThanYou => {
                             use crate::card::CardType as T;
-                            let c = self.printed(def);
+                            let c = self.spell_chars(def, p);
                             return p != who
                                 && [T::Creature, T::Artifact, T::Enchantment]
                                     .into_iter()
@@ -6560,7 +6614,7 @@ impl GameState {
                         crate::card::PlayerStaticKind::CastLimitOf { players, spells }
                             if self.rule_players_include(players, who, src, p) =>
                         {
-                            return self.printed_matches(spells, def, src, mv)
+                            return self.spell_matches(spells, def, p, src, mv)
                                 && self.casts_this_turn().any(|s| {
                                     s.caster == p
                                         && self.chars_match(spells, &s.chars, s.mana_value, src)
@@ -6568,7 +6622,7 @@ impl GameState {
                         }
                         _ => return false,
                     };
-                    self.printed_matches(spells, def, src, mv)
+                    self.spell_matches(spells, def, p, src, mv)
                 })
     }
 
@@ -6678,7 +6732,7 @@ impl GameState {
         for (who, kind, src) in self.player_statics_of() {
             if let crate::card::PlayerStaticKind::CantCastAboveLands { players, spells } = kind
                 && self.rule_players_include(players, who, src, p)
-                && self.printed_matches(spells, def, src, cost.mana_value())
+                && self.spell_matches(spells, def, p, src, cost.mana_value())
             {
                 let xs = cost
                     .symbols()
@@ -6694,9 +6748,9 @@ impl GameState {
     }
 
     /// Whether an `Effect::CastBan` in force now forbids `p` casting the
-    /// spell `def` (judged by its printed characteristics, X as 0).
+    /// spell `def` (`spell_chars`), with mana value `mv`.
     fn cast_banned(&self, def: crate::card::CardRef, p: PlayerId, mv: u32) -> bool {
-        let c = self.printed(def);
+        let c = self.spell_chars(def, p);
         self.cast_bans.iter().any(|b| {
             b.player == p
                 && b.starts
@@ -6721,6 +6775,27 @@ impl GameState {
                     hit
                 }
         })
+    }
+
+    /// The characteristics `def` will have as a spell of `p`'s: its printed
+    /// ones, with the colors and types that spells are given (Painter's
+    /// Servant, Encroaching Mycosynth; CR 105.3, 601.3e).
+    fn spell_chars(&self, def: crate::card::CardRef, p: PlayerId) -> Characteristics {
+        let mut c = self.printed(def);
+        self.add_zone_types_for(p, &mut c);
+        c
+    }
+
+    /// `printed_matches` for `def` cast by `p` (`spell_chars`).
+    fn spell_matches(
+        &self,
+        spells: u16,
+        def: crate::card::CardRef,
+        p: PlayerId,
+        src: ObjId,
+        mv: u32,
+    ) -> bool {
+        self.chars_match(spells, &self.spell_chars(def, p), mv, src)
     }
 
     /// Whether card `def`'s printed characteristics match the pooled
@@ -6843,7 +6918,7 @@ impl GameState {
             && self.player_statics_of().any(|(_, kind, src)| {
                 matches!(kind, crate::card::PlayerStaticKind::CantCastFrom { spells, zones, .. }
                     if zones.has(zone)
-                        && self.printed_matches(spells, def, src, self.pool.get(def).mana_cost.mana_value()))
+                        && self.printed_matches(spells, def, src, self.pool.mana_value_cost(self.pool.get(def)).mana_value()))
             })
     }
 
@@ -6880,16 +6955,16 @@ impl GameState {
     /// can't be activated by a chosen-name ban (Pithing Needle).
     pub fn name_cant_activate(&self, source: ObjId, mana: bool) -> bool {
         self.player_static_sources > 0 && {
-            let Some(o) = self.objects.get(source) else {
-                return false;
-            };
-            // A Room with both doors unlocked has both names (CR 709.5).
+            // The name it has now, not its definition's (CR 201.2). A Room
+            // with both doors unlocked has both names (CR 709.5).
             self.name_bans().any(|(ban, d, _)| {
                 (match ban {
                     crate::card::NameBan::ActivateNonMana => !mana,
                     crate::card::NameBan::Activate => true,
                     crate::card::NameBan::Cast | crate::card::NameBan::CastOpponents => false,
-                }) && self.pool.defs_share_name(d, o.def)
+                }) && self
+                    .pool
+                    .shares_name(self.pool.def_name(d), self.current_name(source))
             })
         }
     }
@@ -7286,6 +7361,9 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.rare_mid_choices()
+            // Unspent mana that would be lost becomes red or colorless,
+            // the player's choice (CR 616.1), as a step ends.
+            || (self.player_static_sources >= 2 && self.lost_mana_choice())
             || self.dredge_cards > 0
             || self.grave_order_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
@@ -7556,21 +7634,15 @@ impl GameState {
         let ids = self.player_static_ids();
         if self.granted_player_statics > 0
             || (self.pool.static_player_grants
-                && ids
-                    .iter()
-                    .any(|id| self.pool.get(self.objects[*id].def).grants_player_static))
+                && ids.iter().any(|id| self.may_grant_player_static(*id)))
         {
             return true;
         }
         ids.iter().any(|id| {
-            self.pool
-                .get(self.objects[*id].def)
-                .ability_ids
-                .iter()
-                .any(|a| {
-                    matches!(self.pool.ability(*a),
+            self.own_abilities(*id).iter().any(|a| {
+                matches!(self.pool.ability(*a),
                         crate::card::AbilityDef::PlayerStatic { kind, .. } if is(*kind))
-                })
+            })
         })
     }
 
@@ -7869,25 +7941,7 @@ impl GameState {
         let obj = self.objects.get(id)?;
         if obj.zone != Zone::Battlefield {
             let mut c = self.base_characteristics(obj);
-            if !self.spell_colors.is_empty()
-                && obj.zone == Zone::Stack
-                && let Some(s) = self.spell_colors.iter().rev().find(|s| s.spell == id)
-            {
-                c.colors = s.colors;
-            }
-            // "It ... is a Vampire in addition to its other types.": on the
-            // stack too (The Tomb of Aclazotz's ruling).
-            if !self.grave_cast_spells.is_empty()
-                && obj.zone == Zone::Stack
-                && let Some(t) = self
-                    .grave_cast_spells
-                    .iter()
-                    .find(|(s, _)| *s == id)
-                    .and_then(|(_, r)| r.subtype)
-                && !c.subtypes.contains(&t)
-            {
-                c.subtypes.push(t);
-            }
+            self.add_spell_changes(id, obj, &mut c);
             // CR 604.3: a characteristic-defining ability functions in
             // every zone (Maro in a hand, Tarmogoyf in a library).
             if self.pool.get(obj.def).has_cda() {
@@ -8188,10 +8242,37 @@ impl GameState {
     /// power 6 or greater", "that card's toughness").
     pub fn zone_characteristics(&self, id: ObjId, o: &GameObject) -> Characteristics {
         let mut c = self.base_characteristics(o);
+        self.add_spell_changes(id, o, &mut c);
         if o.zone != Zone::Battlefield && self.pool.get(o.def).has_cda() {
             self.cda_off_battlefield(id, o, &mut c);
         }
         c
+    }
+
+    /// What effects changed about the spell `o` (whose id is `id`) on the
+    /// stack: a color that replaces its own (Purelace; CR 105.3), and "It
+    /// ... is a Vampire in addition to its other types.", on the stack too
+    /// (The Tomb of Aclazotz's ruling).
+    #[inline]
+    fn add_spell_changes(&self, id: ObjId, o: &GameObject, c: &mut Characteristics) {
+        if o.zone != Zone::Stack {
+            return;
+        }
+        if !self.spell_colors.is_empty()
+            && let Some(s) = self.spell_colors.iter().rev().find(|s| s.spell == id)
+        {
+            c.colors = s.colors;
+        }
+        if !self.grave_cast_spells.is_empty()
+            && let Some(t) = self
+                .grave_cast_spells
+                .iter()
+                .find(|(s, _)| *s == id)
+                .and_then(|(_, r)| r.subtype)
+            && !c.subtypes.contains(&t)
+        {
+            c.subtypes.push(t);
+        }
     }
 
     /// The card types of `o`'s card as printed, and creature too where
@@ -8920,7 +9001,7 @@ impl GameState {
         you: PlayerId,
         c: &Characteristics,
     ) -> bool {
-        if self.pool.is_nameless(c.def) {
+        if c.name == crate::card::NameId::NONE {
             return true;
         }
         let mut g = g.clone();
@@ -8964,9 +9045,6 @@ impl GameState {
         let Some(c) = self.characteristics(id) else {
             return false;
         };
-        if self.pool.is_nameless(c.def) {
-            return false;
-        }
         let mut g = g.clone();
         g.relation = crate::card::Relation::Any;
         // "with the same name as a card in your graveyard" (Frostpyre
@@ -8988,7 +9066,6 @@ impl GameState {
                 && (anyone || self.objects[x].controller == o.controller)
                 && self.characteristics(x).is_some_and(|cx| {
                     self.pool.shares_name(cx.name, c.name)
-                        && !self.pool.is_nameless(cx.def)
                         && g.matches(x, o.controller, &cx, None, Some(o.controller))
                         && self.status_ok(&g, x)
                 })
@@ -9809,7 +9886,10 @@ impl GameState {
             self.protection_opposes(&t, target, controller),
             &self.pool,
             false,
-            0,
+            || {
+                id.and_then(|id| self.mana_value_or_lki(id))
+                    .unwrap_or_else(|| self.pool.get(a.def).mana_cost.mana_value())
+            },
         ) || id.is_some_and(|id| self.cast_this_turn_protected(&t, id))
             // "can't be enchanted by other Auras" (Consecrate Land):
             // another Aura so marked is attached to it.
@@ -10065,7 +10145,9 @@ impl GameState {
             spec,
             TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
         ) || last.object.controller == p)
-            && !was.protected_from(&a, last.object.controller != p, &self.pool, false, 0)
+            && !was.protected_from(&a, last.object.controller != p, &self.pool, false, || {
+                self.mana_value(o)
+            })
     }
 
     /// Whether `o` is a suspended card (CR 702.62b): in exile, with
@@ -10238,17 +10320,56 @@ impl GameState {
         }
         let d = self.pool.get(o.def);
         if o.def != o.card {
+            // CR 202.3b, c: a copy, though its own card has that face too.
+            if self.excepts(o.except).any(|x| x == self.pool.back_copy) {
+                return d.mana_cost.mana_value();
+            }
             if d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.card) {
                 return self.pool.get(o.card).mana_cost.mana_value();
             }
             if self.pool.get(o.card).flags().has_meld()
-                && let Some(partner) = self.meld_pair_of(o)
+                && let Some(partner) = self.meld_pair_of(o.def, o.card)
             {
                 return self.pool.get(o.card).mana_cost.mana_value()
                     + self.pool.get(partner).mana_cost.mana_value();
             }
         }
         d.mana_cost.mana_value()
+    }
+
+    /// `id` was just made a copy: marks it if what it copies is the back
+    /// face, or the combined face of a meld pair, that its own card has as
+    /// well, so that it isn't taken for a transformed or melded permanent
+    /// (`CardPool::back_copy`; CR 202.3b, c). Not for a copy that has both
+    /// faces itself, whose mana value is its front face's: a token copy of
+    /// a transformed permanent (CR 707.8a) or a copy of a spell cast
+    /// transformed (CR 707.10g). Of a face-down permanent, what it copies
+    /// underneath is marked (CR 708.10).
+    pub(crate) fn mark_back_copy(&mut self, id: ObjId) {
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        let card = o.card;
+        let under = if self.pool.is_face_down(o.def) {
+            self.face_status(id).and_then(|s| s.under)
+        } else {
+            None
+        };
+        let (def, except) = under.map_or((o.def, o.except), |u| (u.def, u.except));
+        if def == card {
+            return;
+        }
+        let d = self.pool.get(def);
+        let back = d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&card);
+        if back || self.pool.get(card).flags().has_meld() && self.meld_pair_of(def, card).is_some()
+        {
+            let x = self.except_over(Some(self.pool.back_copy), except);
+            if let Some(u) = under {
+                self.face_status_mut(id).under = Some(Copiable { except: x, ..u });
+            } else {
+                self.objects[id].except = x;
+            }
+        }
     }
 
     /// An object's mana cost (CR 202.1), for what counts its symbols
@@ -10280,9 +10401,9 @@ impl GameState {
     /// into the definition it has), the other card of the pair, by name.
     /// A copy of a melded permanent isn't one (its card has no such
     /// ability).
-    fn meld_pair_of(&self, o: &GameObject) -> Option<crate::card::CardRef> {
-        let into = &*self.pool.get(o.def).name;
-        self.pool.get(o.card).abilities.iter().find_map(|a| {
+    fn meld_pair_of(&self, def: CardRef, card: CardRef) -> Option<CardRef> {
+        let into = &*self.pool.get(def).name;
+        self.pool.get(card).abilities.iter().find_map(|a| {
             a.all_effects().into_iter().find_map(|e| match e {
                 crate::card::Effect::Meld { partner, into: i } if &**i == into => {
                     self.pool.lookup(partner)
@@ -13384,6 +13505,18 @@ impl GameState {
         }
     }
 
+    /// The mana value `source_characteristics` goes with (CR 202.3), X on
+    /// the stack as chosen.
+    pub(crate) fn source_mana_value(&self, id: ObjId) -> u32 {
+        match self.casting_face.get() {
+            Some((card, face)) if card == id => {
+                let def = self.pool.get(face);
+                self.pool.mana_value_cost(def).mana_value() + self.stack_x_mana(id)
+            }
+            _ => self.mana_value_or_lki(id).unwrap_or(0),
+        }
+    }
+
     /// `f` run with `card` judged as cast as `face` (`casting_face`).
     pub(crate) fn as_face<R>(&self, card: ObjId, face: CardRef, f: impl FnOnce() -> R) -> R {
         let old = self.casting_face.replace(Some((card, face)));
@@ -14459,7 +14592,7 @@ impl GameState {
                                 self.protection_opposes(&c, id, caster),
                                 &self.pool,
                                 spell,
-                                source.map_or(0, |s| self.stack_x_mana(s)),
+                                || source.map_or(0, |s| self.source_mana_value(s)),
                             ) || source.is_some_and(|s| self.cast_this_turn_protected(&c, s))
                         });
                 type_ok && hexproof_ok && protection_ok && self.target_ban_ok(id, caster, source)

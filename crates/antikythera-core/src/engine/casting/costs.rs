@@ -333,8 +333,7 @@ impl GameState {
         // to it (Humility animated), so the printed ones are read too.
         let any = self.effects.iter().any(|e| takes(&e.parts))
             || self.battlefield.iter().chain(&self.emblems).any(|s| {
-                let def = self.pool.get(self.objects[*s].def);
-                def.ability_ids.iter().any(gives)
+                self.own_abilities(*s).iter().any(gives)
                     || self
                         .characteristics(*s)
                         .is_some_and(|c| c.abilities.iter().any(gives))
@@ -470,7 +469,7 @@ impl GameState {
         }
         for src in changers {
             let o = &self.objects[*src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && self.cost_change_applies_as(cc, p, def, id, *src, chosen_x, false)
                 {
@@ -549,7 +548,7 @@ impl GameState {
             let Some(chars) = self.characteristics(*src) else {
                 continue;
             };
-            let printed = &self.pool.get(self.objects[*src].def).ability_ids;
+            let printed = self.own_abilities(*src);
             for a in chars.abilities.iter().filter(|a| !printed.contains(a)) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(ct) = &cc.target
@@ -685,7 +684,7 @@ impl GameState {
         req: &mut ManaRequirement,
     ) {
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && !cc.pay_life.is_colorless()
                     && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
@@ -787,7 +786,7 @@ impl GameState {
         let mut more = [0u32; 5];
         for src in changers {
             let o = &self.objects[*src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && !(cc.less_colors.is_colorless() && cc.more_colors.is_colorless())
                     && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
@@ -818,6 +817,7 @@ impl GameState {
     /// Whether the turn's change `tc` (`Effect::SpellsThisTurn`) applies
     /// to `def`, the card or spell `id` that `p` casts with X as `x`.
     pub(super) fn turn_change_applies(
+        &self,
         tc: &crate::state::TurnSpellChange,
         p: PlayerId,
         def: &crate::card::CardDef,
@@ -826,10 +826,9 @@ impl GameState {
     ) -> bool {
         tc.player == p
             && def.printed.as_ref().is_some_and(|c| {
-                tc.spells
-                    .mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value_x(x), u32::from(n)))
-                    && tc.spells.matches(id, p, c, None, Some(p))
+                tc.spells.mana_value.is_none_or(|(cmp, n)| {
+                    cmp.holds(self.pool.mana_value_cost(def).mana_value_x(x), u32::from(n))
+                }) && tc.spells.matches(id, p, c, None, Some(p))
             })
     }
 
@@ -841,7 +840,7 @@ impl GameState {
     fn turn_spell_less(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId, x: u32) -> i32 {
         let mut d = 0i32;
         for tc in &self.turn_spell_changes {
-            if !Self::turn_change_applies(tc, p, def, id, x) {
+            if !self.turn_change_applies(tc, p, def, id, x) {
                 continue;
             }
             d = d.saturating_add(i32::try_from(tc.less).unwrap_or(i32::MAX));
@@ -948,14 +947,14 @@ impl GameState {
         let mv_ok = cc
             .spells
             .mana_value
-            .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value_x(x), u32::from(n)))
+            .is_none_or(|(cmp, n)| cmp.holds(self.pool.mana_value_cost(def).mana_value_x(x), u32::from(n)))
             // "a spell you cast with mana value X or less, where X is the
             // number of time counters on this enchantment" (As Foretold):
             // a count of the source's.
             && cc.spells.status.bound.is_none_or(|b| {
                 b.stat != crate::card::Stat::ManaValue || {
                     let v = b.threshold(self.eval_num_of(b.n, src, o.controller));
-                    b.cmp.holds(i64::from(def.mana_cost.mana_value_x(x)), v)
+                    b.cmp.holds(i64::from(self.pool.mana_value_cost(def).mana_value_x(x)), v)
                 }
             });
         // "The first creature spell you cast each turn": none cast before
@@ -1030,7 +1029,7 @@ impl GameState {
     ) -> u32 {
         let mut floor = 0;
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && cc.floor > 0
                     && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
@@ -1168,7 +1167,7 @@ impl GameState {
         let p = o.controller;
         let mut off = 0i32;
         for src in self.cost_changers() {
-            for a in &self.pool.get(self.objects[src].def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && cc.spells.status.kicked
                     && cc.target.is_none()
@@ -1562,10 +1561,10 @@ impl GameState {
                                 })
                         }
                         // CR 201.3: the chosen name, in any zone.
-                        AbilitySources::ChosenName => holder
-                            .chosen
-                            .card_ref()
-                            .is_some_and(|d| self.pool.defs_share_name(d, obj.def)),
+                        AbilitySources::ChosenName => holder.chosen.card_ref().is_some_and(|d| {
+                            let name = self.current_name(source);
+                            self.pool.shares_name(self.pool.def_name(d), name)
+                        }),
                     }
                     || condition
                         .is_some_and(|i| !self.condition_now(self.pool.condition(i), you, *id))

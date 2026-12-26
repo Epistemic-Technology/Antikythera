@@ -54,6 +54,7 @@ impl GameState {
                 let def = self.undesignated_def(def, Some(id));
                 self.mark_copy(id);
                 self.set_copy_def(id, def, ex, sized);
+                self.mark_back_copy(id);
                 self.renew_abilities(id);
                 self.emit(Event::BecameCopy { obj: id, of: def });
             }
@@ -130,6 +131,7 @@ impl GameState {
                     let ex = self.except_over(x, ex);
                     self.mark_copy(id);
                     self.set_copy_def(id, d, ex, sz);
+                    self.mark_back_copy(id);
                     self.objects[id].chosen = crate::state::Chosen::None;
                     self.renew_abilities(id);
                     self.emit(Event::BecameCopy { obj: id, of: d });

@@ -1,0 +1,172 @@
+# CR 202.3b, 202.3c: the mana values of back faces, melded permanents and their copies.
+
+# CR 202.3b: "If a permanent or spell is a copy of the back face of a nonmodal double-faced object (even if the
+# card representing that copy is itself a double-faced card), the mana value of the copy is 0."
+scenario "202.3b Huntmaster of the Fells made a copy of Ravager of the Fells: mana value 0, not its own front's 4" {
+  battlefield A: 6 "Swamp", 3 "Island", 3 "Forest", "Huntmaster of the Fells"
+  battlefield B: "Ravager of the Fells"
+  hand A: "Cytoshape", "Reckoner's Bargain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Huntmaster of the Fells"
+  turn 1 A: choose "Ravager of the Fells"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Ravager of the Fells"
+  turn 1 A: cast "Reckoner's Bargain" sacrificing "Ravager of the Fells"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life A 20
+}
+
+# CR 202.3c: "If a permanent is a copy of a melded permanent (even if that copy is represented by two other meld
+# cards), the mana value of the copy is 0."
+scenario "202.3c Graf Rats made a copy of Chittering Host: mana value 0" {
+  battlefield A: 6 "Swamp", 3 "Island", 3 "Forest", 2 "Graf Rats", "Midnight Scavengers"
+  battlefield B: 2 "Swamp"
+  hand A: "Cytoshape"
+  hand B: "Eliminate"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Chittering Host"
+  assert battlefield A contains "Graf Rats"
+  turn 1 postcombat_main A: cast "Cytoshape" targeting "Graf Rats"
+  turn 1 postcombat_main A: choose "Chittering Host"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check battlefield A contains 2 "Chittering Host"
+  turn 1 end B: cast "Eliminate" targeting oldest "Chittering Host"
+  run_to turn 1 cleanup
+  assert graveyard A contains "Graf Rats"
+}
+
+# CR 202.3b, 702.16f: Ravager's mana value is 4 (its front's), and the Skulk has protection from mana value 3 or greater.
+scenario "202.3b Ravager of the Fells (4) can't block Mistmeadow Skulk" {
+  battlefield A: "Mistmeadow Skulk"
+  battlefield B: "Ravager of the Fells"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mistmeadow Skulk"
+  illegal turn 1 B: block "Mistmeadow Skulk" with "Ravager of the Fells"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# CR 202.3c, 702.16f: Chittering Host's mana value is 2 + 5.
+scenario "202.3c Chittering Host (7) can't block Mistmeadow Skulk" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Mistmeadow Skulk"
+  start turn 1 A precombat_main
+  turn 2 B: attack "Mistmeadow Skulk"
+  illegal turn 2 A: block "Mistmeadow Skulk" with "Chittering Host"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Chittering Host"
+  assert life A 19
+}
+
+# CR 202.3b: a nonmodal double-faced spell with its back face up has the front's mana value: Mirrorhall Mimic {3}{U}
+# cast disturbed is Ghastly Mimicry, a noncreature spell with mana value 4.
+scenario "202.3b Gaddock Teeg: Ghastly Mimicry cast disturbed has mana value 4, so it can't be cast" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  graveyard A: "Mirrorhall Mimic"
+  battlefield B: "Gaddock Teeg"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mirrorhall Mimic" disturbed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mirrorhall Mimic"
+}
+
+scenario "202.3b Reidane: Ghastly Mimicry cast disturbed has mana value 4 and costs {2} more" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  graveyard A: "Mirrorhall Mimic"
+  battlefield B: "Reidane, God of the Worthy"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mirrorhall Mimic" disturbed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mirrorhall Mimic"
+}
+
+scenario "202.3b Sanctum Prelate on 0: Ghastly Mimicry cast disturbed isn't mana value 0" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  graveyard A: "Mirrorhall Mimic"
+  battlefield B: 3 "Plains"
+  hand B: "Sanctum Prelate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sanctum Prelate"
+  turn 2 B: choose "0"
+  turn 3 A: cast "Mirrorhall Mimic" disturbed targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert attached "Ghastly Mimicry" to "Grizzly Bears"
+}
+
+scenario "202.3b Sanctum Prelate on 4 stops Ghastly Mimicry cast disturbed" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  graveyard A: "Mirrorhall Mimic"
+  battlefield B: 3 "Plains"
+  hand B: "Sanctum Prelate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sanctum Prelate"
+  turn 2 B: choose "4"
+  illegal turn 3 A: cast "Mirrorhall Mimic" disturbed targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Mirrorhall Mimic"
+}
+
+scenario "202.3b Lavinia: with three lands Ghastly Mimicry (4) can't be cast disturbed, whatever pays" {
+  battlefield A: 3 "Island", 2 "Mox Sapphire", "Grizzly Bears"
+  graveyard A: "Mirrorhall Mimic"
+  battlefield B: "Lavinia, Azorius Renegade"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mirrorhall Mimic" disturbed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mirrorhall Mimic"
+}
+
+# CR 202.3b, 702.146: the disturbed creature face counts too.
+scenario "202.3b Brisela: a disturbed spell with a front of mana value 4 may be cast" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  graveyard A: "Mirrorhall Mimic"
+  battlefield B: "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  start turn 2 B precombat_main
+  turn 3 A: check battlefield B contains "Brisela, Voice of Nightmares"
+  turn 3 A: cast "Mirrorhall Mimic" disturbed targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert attached "Ghastly Mimicry" to "Grizzly Bears"
+}
+
+# CR 707.10g, 712.8e: the copy of a disturbed spell has both faces, and so has the token it becomes. "That token's
+# mana value is equal to the mana value of the front face." (Innistrad Remastered release notes, on disturb)
+scenario "712.8e a copy of a spell cast transformed becomes a token with its front face's mana value" {
+  battlefield A: 8 "Island", "Ratchet Bomb"
+  graveyard A: "Baithook Angler"
+  hand A: "See Double"
+  turn 1 A: cast "Baithook Angler" disturbed
+  turn 1 A: cast "See Double" mode 1 targeting "Hook-Haunt Drifter"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Hook-Haunt Drifter"
+  turn 1 A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hook-Haunt Drifter"
+}
+
+# CR 707.8a, 712.8e: so does a token copy of a transformed permanent.
+scenario "712.8e a token copy of Gatstaf Howler has its front face's mana value" {
+  battlefield A: 3 "Island", 2 "Forest", "Gatstaf Shepherd", "Ratchet Bomb"
+  hand A: "Moonmist", "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: cast "Quasiduplicate" targeting "Gatstaf Howler"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Gatstaf Howler"
+  turn 1 A: activate "Ratchet Bomb" ability 2
+  run_to turn 1 end
+  assert battlefield A contains 2 "Gatstaf Howler"
+}
+
+# The Skulk may be blocked by a creature of mana value 2.
+scenario "702.16f Grizzly Bears (2) can block Mistmeadow Skulk" {
+  battlefield A: "Mistmeadow Skulk"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mistmeadow Skulk"
+  turn 1 B: block "Mistmeadow Skulk" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

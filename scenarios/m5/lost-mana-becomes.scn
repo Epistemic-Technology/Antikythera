@@ -1,0 +1,192 @@
+# "If you would lose unspent mana, that mana becomes colorless instead."
+# (Horizon Stone, Kruphix, Omnath, Locus of the Void), "... red instead."
+# (Ozai): only mana that would be lost (CR 106.4, 614.1a), whatever makes the
+# player lose it, one such effect of the player's choice (CR 616.1), and as
+# the turn is ended too (CR 724.1d: the step ends).
+
+scenario "Horizon Stone: mana lost to Power Sink becomes colorless instead" {
+  battlefield A: "Horizon Stone", "Swamp"
+  battlefield B: 6 "Island"
+  hand A: "Dark Ritual", "Ornithopter", "Mind Stone", "Dakmor Scorpion"
+  hand B: "Power Sink"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 B: cast "Power Sink" x 5 targeting "Ornithopter" in response to "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Ornithopter"
+  turn 1 A: check cannot_cast "Dakmor Scorpion"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Horizon Stone and Ozai: the player chooses colorless" {
+  battlefield A: "Horizon Stone", "Ozai, the Phoenix King", "Swamp"
+  hand A: "Dark Ritual", "Lightning Bolt", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: apply "Horizon Stone"
+  turn 1 begin_combat A: check cannot_cast "Lightning Bolt"
+  turn 1 postcombat_main A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Horizon Stone and Ozai: the player chooses red" {
+  battlefield A: "Horizon Stone", "Ozai, the Phoenix King", "Swamp"
+  hand A: "Dark Ritual", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: apply "Ozai, the Phoenix King"
+  turn 1 begin_combat A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "Horizon Stone and Electro: red mana isn't lost and stays red, black becomes colorless" {
+  battlefield A: "Horizon Stone", "Electro, Assaulting Battery", "Swamp"
+  hand A: "Dark Ritual", "Lightning Bolt", "Mind Stone", "Dakmor Scorpion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 postcombat_main A: check cannot_cast "Dakmor Scorpion"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Mind Stone"
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Horizon Stone and Upwelling: no mana would be lost, so it stays black" {
+  battlefield A: "Horizon Stone", "Upwelling", "Swamp"
+  hand A: "Dark Ritual", "Dakmor Scorpion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 postcombat_main A: cast "Dakmor Scorpion"
+  run_to turn 1 end
+  assert battlefield A contains "Dakmor Scorpion"
+}
+
+scenario "Horizon Stone and Savage Ventmaw: the kept mana turns colorless only as the turn ends" {
+  battlefield A: "Horizon Stone", "Savage Ventmaw"
+  hand A: "Lightning Bolt", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Savage Ventmaw"
+  turn 1 end A: check can_cast "Lightning Bolt"
+  turn 2 upkeep A: check cannot_cast "Lightning Bolt"
+  turn 3 A: check cannot_cast "Lightning Bolt"
+  turn 3 A: cast "Mind Stone"
+  run_to turn 3 end
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Omnath, Locus of Mana: the turn ended by Sundial, the green mana is kept" {
+  battlefield A: "Omnath, Locus of Mana", "Heritage Druid", 2 "Elvish Mystic", "Sundial of the Infinite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heritage Druid"
+  turn 1 A: check pt "Omnath, Locus of Mana" 4 4
+  # {G} of the three pays the {1}.
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert pt "Omnath, Locus of Mana" 3 3
+}
+
+scenario "Horizon Stone: the turn ended by Sundial, the mana becomes colorless" {
+  battlefield A: "Horizon Stone", "Swamp", "Sundial of the Infinite"
+  hand A: "Dark Ritual", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  # One of the three pays the {1}.
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 3 A: cast "Mind Stone"
+  run_to turn 3 end
+  assert battlefield A contains "Mind Stone"
+}
+
+scenario "Omnath, Locus of the Void and Upwelling: the mana isn't lost, so it stays green" {
+  battlefield A: "Omnath, Locus of the Void", "Upwelling", "Heritage Druid", 2 "Elvish Mystic"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heritage Druid"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Firebending's mana isn't lost until combat ends (CR 702.189a).
+scenario "Kruphix and firebending: the mana stays red through combat, then becomes colorless" {
+  battlefield A: "Kruphix, God of Horizons", "Loyal Fire Sage"
+  hand A: "Shock", "Shock", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Loyal Fire Sage"
+  turn 1 combat_damage A: check can_cast "Shock"
+  turn 1 postcombat_main A: check cannot_cast "Shock"
+  turn 1 postcombat_main A: cast "Sol Ring"
+  run_to turn 1 end
+  assert battlefield A contains "Sol Ring"
+}
+
+# Another player's restricted mana goes by what that player keeps.
+scenario "Horizon Stone doesn't make another player lose restricted mana Upwelling keeps" {
+  battlefield A: "Horizon Stone"
+  battlefield B: "Upwelling", "Myr Reservoir"
+  hand B: "Copper Myr"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Myr Reservoir"
+  turn 2 postcombat_main B: cast "Copper Myr"
+  run_to turn 2 end
+  assert battlefield B contains "Copper Myr"
+}
+
+scenario "Without Upwelling the other player's restricted mana is lost" {
+  battlefield A: "Horizon Stone"
+  battlefield B: "Myr Reservoir"
+  hand B: "Copper Myr"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Myr Reservoir"
+  turn 2 postcombat_main B: check cannot_cast "Copper Myr"
+  run_to turn 2 end
+}
+
+scenario "Power Sink: Upwelling keeps no mana an effect makes the player lose" {
+  battlefield A: "Upwelling", "Swamp"
+  battlefield B: 6 "Island"
+  hand A: "Dark Ritual", "Ornithopter", "Dakmor Scorpion"
+  hand B: "Power Sink"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 B: cast "Power Sink" x 5 targeting "Ornithopter" in response to "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Ornithopter"
+  turn 1 A: check cannot_cast "Dakmor Scorpion"
+  run_to turn 1 end
+}
+
+scenario "Upwelling: the turn ended by Sundial, the mana is kept" {
+  battlefield A: "Upwelling", "Swamp", "Sundial of the Infinite"
+  hand A: "Dark Ritual", "Dakmor Scorpion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  # {B}{B} is left; the Swamp alone couldn't cast the Scorpion.
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 3 A: cast "Dakmor Scorpion"
+  run_to turn 3 end
+  assert battlefield A contains "Dakmor Scorpion"
+}
+
+scenario "Without them the mana is lost as Sundial ends the turn" {
+  battlefield A: "Swamp", "Sundial of the Infinite"
+  hand A: "Dark Ritual", "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: activate "Sundial of the Infinite"
+  turn 3 A: check cannot_cast "Mind Stone"
+  run_to turn 3 end
+}

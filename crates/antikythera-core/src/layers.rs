@@ -579,9 +579,48 @@ pub fn entering_loses_rules_text(state: &GameState, obj: ObjId, controller: Play
 }
 
 thread_local! {
-    /// The permanent a pass is asked about by `loses_printed_abilities`,
-    /// and its answer.
-    static LOSS_OF: std::cell::Cell<Option<(ObjId, bool)>> = const { std::cell::Cell::new(None) };
+    /// The permanent a pass is asked about by `loses_printed_abilities` or
+    /// `entering_loses_granted`, and its answer.
+    static LOSS_OF: std::cell::Cell<Option<Loss>> = const { std::cell::Cell::new(None) };
+}
+
+/// What `LOSS_OF` asks a pass.
+#[derive(Clone, Copy)]
+struct Loss {
+    id: ObjId,
+    /// Of the abilities an effect of this timestamp gives it, lost only to
+    /// a later effect (CR 613.7); of its printed ones if `None`.
+    granted: Option<Timestamp>,
+    lost: bool,
+}
+
+impl Loss {
+    /// The answer of a pass, `run`, about this.
+    fn ask(self, run: impl FnOnce()) -> bool {
+        LOSS_OF.with(|f| f.set(Some(self)));
+        run();
+        LOSS_OF.with(|f| f.replace(None)).is_some_and(|l| l.lost)
+    }
+}
+
+/// Whether `obj`, entering under `controller`, would lose an ability that
+/// a static ability with timestamp `granted` gives it (Rhythm of the Wild's
+/// riot) to a later effect: "Creatures lose all abilities." (CR 613.7,
+/// 614.12).
+pub(crate) fn entering_loses_granted(
+    state: &GameState,
+    obj: ObjId,
+    controller: PlayerId,
+    granted: Timestamp,
+) -> bool {
+    let ask = Loss {
+        id: obj,
+        granted: Some(granted),
+        lost: false,
+    };
+    ask.ask(|| {
+        let _ = compute_entering(state, obj, controller);
+    })
 }
 
 /// Whether an effect takes from the permanent `id` the abilities of its
@@ -589,11 +628,14 @@ thread_local! {
 /// (CR 305.7). For abilities kept off `Characteristics::abilities`, such
 /// as morph.
 pub(crate) fn loses_printed_abilities(state: &GameState, id: ObjId) -> bool {
-    LOSS_OF.with(|f| f.set(Some((id, false))));
-    let _ = compute(state, None);
-    LOSS_OF
-        .with(|f| f.replace(None))
-        .is_some_and(|(_, lost)| lost)
+    let ask = Loss {
+        id,
+        granted: None,
+        lost: false,
+    };
+    ask.ask(|| {
+        let _ = compute(state, None);
+    })
 }
 
 /// CR 614.12: the characteristics `obj` would have on the battlefield under
@@ -892,10 +934,13 @@ fn pass(
         restore_rules(&mut work, &live);
     }
 
-    if let Some((id, _)) = LOSS_OF.with(std::cell::Cell::get) {
-        let lost = work.index.get(&id).is_some_and(|wi| work.lost_printed[*wi])
+    if let Some(ask) = LOSS_OF.with(std::cell::Cell::get) {
+        let id = ask.id;
+        let lost = ask.granted.is_none()
+            && work.index.get(&id).is_some_and(|wi| work.lost_printed[*wi])
             || live.iter().any(|l| {
                 l.started
+                    && ask.granted.is_none_or(|ts| l.timestamp > ts)
                     && l.affected.as_ref().is_some_and(|a| a.contains(&id))
                     && l.parts.iter().any(|p| {
                         matches!(
@@ -905,7 +950,7 @@ fn pass(
                         )
                     })
             });
-        LOSS_OF.with(|f| f.set(Some((id, lost))));
+        LOSS_OF.with(|f| f.set(Some(Loss { lost, ..ask })));
     }
 
     let again = work.needs_settled.get() && work.settled.is_none();
@@ -3217,7 +3262,7 @@ fn per_count(
                 return 0;
             };
             let me = work.chars[si];
-            if state.pool.is_nameless(me.def) {
+            if me.name == crate::card::NameId::NONE {
                 return 0;
             }
             let f = same_filled(work, f, source);
@@ -3227,7 +3272,6 @@ fn per_count(
                     let c = work.chars[work.index[*id]];
                     **id != s
                         && state.pool.shares_name(c.name, me.name)
-                        && !state.pool.is_nameless(c.def)
                 })
                 .count()
         }

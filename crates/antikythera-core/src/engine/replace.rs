@@ -1407,6 +1407,30 @@ impl GameState {
             .any(|c| matches!(c.ability.replacement, Replacement::Prevent))
     }
 
+    /// Whether `obj`, sacrificed or discarded by its owner `p`, would be a
+    /// card in `p`'s graveyard: no token, another player's card, or one a
+    /// replacement effect may send elsewhere (madness, Rest in Peace).
+    pub(super) fn reaches_graveyard(&self, p: PlayerId, obj: ObjId) -> bool {
+        let Some(o) = self.objects.get(obj) else {
+            return false;
+        };
+        let ev = Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            to_top: true,
+            controller: p,
+            enter: Enter::default(),
+        };
+        o.kind == crate::state::ObjKind::Card
+            && o.owner == p
+            && !self.pool.get(o.def).graveyard_exile
+            && !(o.zone == Zone::Battlefield
+                && (o.exile_on_leave() || o.counters(CounterKind::Finality) > 0))
+            && !(o.zone == Zone::Hand
+                && (self.pool.get(o.def).madness.is_some() || self.granted_madness(obj)))
+            && self.candidates(&ev, &Applied::default()).is_empty()
+    }
+
     /// Whether another permanent's replacement effect (umbra armor) would
     /// apply to an effect, or a state-based action (`by_rule`), destroying
     /// `id`.
@@ -2274,6 +2298,17 @@ impl GameState {
                     &chosen
                 };
                 *obj != source
+                    // "Nontoken creatures you control have riot.": lost to
+                    // a later "Creatures lose all abilities." (Dress Down;
+                    // CR 613.7, 614.12), as the creature would exist on
+                    // the battlefield.
+                    && !(matches!(
+                        r.replacement,
+                        Replacement::EnterWithCountersMay { haste: true, .. }
+                    ) && {
+                        let granted = self.effect_timestamp(source);
+                        crate::layers::entering_loses_granted(self, *obj, *ctl, granted)
+                    })
                     && self.objects.get(*obj).is_some_and(|o| {
                         if o.zone == Zone::Battlefield {
                             return false;
@@ -4319,9 +4354,10 @@ impl GameState {
                 },
             ) => {
                 let def = self.objects[obj].def;
-                let denied = self.counter_deniers > 0
-                    && crate::layers::compute_entering(self, obj, controller)
-                        .has(Keyword::CantHaveCounters);
+                // Asked of the layers whatever is on the battlefield: the
+                // entering creature may say so of itself (Tatterkite).
+                let denied = crate::layers::compute_entering(self, obj, controller)
+                    .has(Keyword::CantHaveCounters);
                 let take = !denied
                     && self.choose_mid(
                         controller,
@@ -4716,6 +4752,7 @@ impl GameState {
                         s.except = except;
                         s.sized = sized;
                     }
+                    self.mark_back_copy(obj);
                     self.bump();
                     self.emit(Event::BecameCopy { obj, of: def });
                 }
@@ -4803,9 +4840,10 @@ impl GameState {
                 let def = self.objects[obj].def;
                 // The opponent can't pay tribute for a creature that can't
                 // have counters put on it (Solemnity's ruling).
-                let denied = self.counter_deniers > 0
-                    && crate::layers::compute_entering(self, obj, controller)
-                        .has(Keyword::CantHaveCounters);
+                // Asked of the layers whatever is on the battlefield: the
+                // entering creature may say so of itself (Tatterkite).
+                let denied = crate::layers::compute_entering(self, obj, controller)
+                    .has(Keyword::CantHaveCounters);
                 let chosen = match opponents.as_slice() {
                     _ if denied => None,
                     [] => None,

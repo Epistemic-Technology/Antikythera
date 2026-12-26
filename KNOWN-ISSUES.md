@@ -218,9 +218,6 @@ touch the most played cards come first.
   Security Rhox refuse pool mana even when it came from a matching source, and
   can't use mana abilities that payment can't plan: Myr Superion can't be cast
   with Palladium Myr's {C}{C} (CR 106.6). `SpendOnlyManaProducedByTest`.
-- **Kruphix's "becomes colorless instead" mishandles some mana.** Kruphix, God
-  of Horizons ignores firebending's combat mana and drops other players'
-  restricted mana, as Ozai's red form does.
 - **An equipped creature that is not an artifact can pay Lotus Ring's granted
   "Sacrifice this artifact" cost.** The granted ability is written `sacrifice
   this`, so Grizzly Bears wearing the Ring sacrifices itself for three mana;
