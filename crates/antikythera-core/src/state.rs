@@ -4195,15 +4195,29 @@ impl GameState {
             && o.zone == Zone::Battlefield
             && let Some(n) = self.characteristics(id).map(|c| c.name)
         {
-            return self.pool.name_text(n);
+            // A face-down permanent has none (CR 708.2a): what it is
+            // shown as.
+            if n != crate::card::NameId::NONE {
+                return self.pool.name_text(n);
+            }
         }
         self.obj_name(o)
     }
 
+    /// The name `id` has now, or last had (CR 201.2, 608.2h): a copy's own
+    /// if it kept it (CR 707.9b), or the one an effect gave it. Compare it
+    /// with `CardPool::shares_name`; `NameId::NONE` for an object without
+    /// a name.
+    pub fn current_name(&self, id: ObjId) -> crate::card::NameId {
+        self.characteristics_or_lki(id)
+            .map_or(crate::card::NameId::NONE, |c| c.name)
+    }
+
     /// The name of an object with characteristics `c`, for "with the same
-    /// name": `None` for a face-down object, which has none (CR 708.2).
+    /// name": `None` for an object without one, as a face-down object is
+    /// (CR 708.2) unless an effect names it.
     pub fn name_key(&self, c: &Characteristics) -> Option<crate::card::NameId> {
-        (!self.pool.is_face_down(c.def)).then_some(c.name)
+        (c.name != crate::card::NameId::NONE).then_some(c.name)
     }
 
     /// An object's name: its definition's, or, for a copy whose exception
@@ -6638,16 +6652,16 @@ impl GameState {
     /// can't be activated by a chosen-name ban (Pithing Needle).
     pub fn name_cant_activate(&self, source: ObjId, mana: bool) -> bool {
         self.player_static_sources > 0 && {
-            let Some(o) = self.objects.get(source) else {
-                return false;
-            };
-            // A Room with both doors unlocked has both names (CR 709.5).
+            // The name it has now, not its definition's (CR 201.2). A Room
+            // with both doors unlocked has both names (CR 709.5).
             self.name_bans().any(|(ban, d, _)| {
                 (match ban {
                     crate::card::NameBan::ActivateNonMana => !mana,
                     crate::card::NameBan::Activate => true,
                     crate::card::NameBan::Cast | crate::card::NameBan::CastOpponents => false,
-                }) && self.pool.defs_share_name(d, o.def)
+                }) && self
+                    .pool
+                    .shares_name(self.pool.def_name(d), self.current_name(source))
             })
         }
     }
@@ -8661,9 +8675,6 @@ impl GameState {
         let Some(c) = self.characteristics(id) else {
             return false;
         };
-        if self.pool.is_face_down(c.def) {
-            return false;
-        }
         let mut g = g.clone();
         g.relation = crate::card::Relation::Any;
         // "with the same name as a card in your graveyard" (Frostpyre
@@ -8685,7 +8696,6 @@ impl GameState {
                 && (anyone || self.objects[x].controller == o.controller)
                 && self.characteristics(x).is_some_and(|cx| {
                     self.pool.shares_name(cx.name, c.name)
-                        && !self.pool.is_face_down(cx.def)
                         && g.matches(x, o.controller, &cx, None, Some(o.controller))
                         && self.status_ok(&g, x)
                 })

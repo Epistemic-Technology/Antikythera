@@ -1919,9 +1919,6 @@ impl GameState {
                 let Some(me) = self.characteristics(it) else {
                     return 0;
                 };
-                if self.pool.is_face_down(me.def) {
-                    return 0;
-                }
                 let f = &*self.chosen_filter(f, ctx);
                 self.battlefield
                     .iter()
@@ -1929,7 +1926,6 @@ impl GameState {
                         **id != it
                             && self.characteristics(**id).is_some_and(|c| {
                                 self.pool.shares_name(c.name, me.name)
-                                    && !self.pool.is_face_down(c.def)
                                     && f.matches(
                                         **id,
                                         self.objects[**id].controller,

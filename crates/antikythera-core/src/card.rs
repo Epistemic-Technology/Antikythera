@@ -1270,6 +1270,9 @@ impl fmt::Debug for KeywordSet {
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct NameId(pub std::num::NonZeroU16);
 
+/// What a face-down definition is shown as; it has no name (CR 708.2a).
+const FACE_DOWN_NAME: &str = "face-down creature";
+
 impl NameId {
     /// No object's name: a "named" filter filled from an object with no
     /// name (CR 708.2), or one that should match nothing. Never interned.
@@ -3745,7 +3748,7 @@ impl ObjFilter {
         // Its name as it is now (CR 201.2): a name an effect gave it
         // replaces its card's (CR 201.1).
         if let Some((name, named)) = self.named
-            && (c.name == name || self.named_kin.contains(&c.name)) != named
+            && (c.name == name && name != NameId::NONE || self.named_kin.contains(&c.name)) != named
         {
             return false;
         }
@@ -19866,7 +19869,7 @@ impl CardPool {
         pool.add_designations();
         // Named only for logs: a face-down permanent has no name.
         pool.face_down = pool.add(
-            Builder::new("face-down creature", "")
+            Builder::new(FACE_DOWN_NAME, "")
                 .types([CardType::Creature])
                 .pt(2, 2)
                 .build(),
@@ -19889,14 +19892,14 @@ impl CardPool {
             }],
         });
         pool.face_down_ward = pool.add(
-            Builder::new("face-down creature", "")
+            Builder::new(FACE_DOWN_NAME, "")
                 .types([CardType::Creature])
                 .pt(2, 2)
                 .ability(ward)
                 .build(),
         );
         pool.face_down_artifact = pool.add(
-            Builder::new("face-down creature", "")
+            Builder::new(FACE_DOWN_NAME, "")
                 .types([CardType::Artifact, CardType::Creature])
                 .pt(5, 5)
                 .build(),
@@ -20828,7 +20831,12 @@ impl CardPool {
     }
 
     /// Intern a name: a definition's, or one an effect gives an object.
+    /// An object with no name (a Room with no door unlocked, CR 709.5; a
+    /// face-down object, CR 708.2a) has `NameId::NONE`.
     pub fn name_id(&mut self, name: &str) -> NameId {
+        if name.is_empty() || name == FACE_DOWN_NAME {
+            return NameId::NONE;
+        }
         if let Some(n) = self.name_index.get(name) {
             return *n;
         }

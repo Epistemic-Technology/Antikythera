@@ -5105,7 +5105,8 @@ impl GameState {
                                 .is_some_and(|c| c.is_creature())
                     } else {
                         let d = self.objects.get(w.source)?.chosen.card_ref()?;
-                        self.name_of_or_lki(*source) == self.pool.get(d).name
+                        self.pool
+                            .shares_name(self.pool.def_name(d), self.current_name(*source))
                     };
                 ok.then_some((Some(*source), Some(*player)))
             }
@@ -5140,7 +5141,8 @@ impl GameState {
                     // creature sacrificed to pay the cost).
                     crate::card::ActivationKind::OfChosenName => {
                         let d = self.objects.get(w.source)?.chosen.card_ref()?;
-                        self.name_of_or_lki(*source) == self.pool.get(d).name
+                        self.pool
+                            .shares_name(self.pool.def_name(d), self.current_name(*source))
                     }
                     // A creature is a permanent (CR 109.2): not a creature
                     // card cycled from a hand.

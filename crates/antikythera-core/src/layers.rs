@@ -3217,7 +3217,7 @@ fn per_count(
                 return 0;
             };
             let me = work.chars[si];
-            if state.pool.is_face_down(me.def) {
+            if me.name == crate::card::NameId::NONE {
                 return 0;
             }
             let f = same_filled(work, f, source);
@@ -3227,7 +3227,6 @@ fn per_count(
                     let c = work.chars[work.index[*id]];
                     **id != s
                         && state.pool.shares_name(c.name, me.name)
-                        && !state.pool.is_face_down(c.def)
                 })
                 .count()
         }

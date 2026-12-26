@@ -1565,10 +1565,10 @@ impl GameState {
                                 })
                         }
                         // CR 201.3: the chosen name, in any zone.
-                        AbilitySources::ChosenName => holder
-                            .chosen
-                            .card_ref()
-                            .is_some_and(|d| self.pool.defs_share_name(d, obj.def)),
+                        AbilitySources::ChosenName => holder.chosen.card_ref().is_some_and(|d| {
+                            let name = self.current_name(source);
+                            self.pool.shares_name(self.pool.def_name(d), name)
+                        }),
                     }
                     || condition
                         .is_some_and(|i| !self.condition_now(self.pool.condition(i), you, *id))
