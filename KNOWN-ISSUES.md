@@ -904,18 +904,19 @@ an entry that can't be reproduced should be deleted.
   unknown" at the top of each file, as every file in `scenarios/xmage/` now
   says. The entry should be carried over from the file being replaced. The
   last commit recorded was d9b802438a24661ed9a5761f37360096a866adc9.
-- **Needs a decision: Ghost Council of Orzhova sacrificed to its own ability.**
-  Its ruling of 2006-02-01 says "it will wind up in the graveyard, not
-  exiled". The engine exiles it from the graveyard and returns it, as CR
-  400.7j now reads (an ability's effects can find an object its cost moved to
-  a public zone; `moved_source_known`). Rule and ruling disagree.
-- **Needs a decision: "attacks this turn if able" with two combat phases.**
-  Goblin Diplomats' creatures must attack again in a second combat phase of
-  the turn if they can, as CR 508.1d says ("during each declare attackers
-  step in that turn"). No ruling on a card with these words says that
-  attacking once is enough, but one on Relentless Assault says so of a
-  creature that "attacks each turn if able" (2025-09-19), a different
-  wording. Nothing was changed.
+- **Decided: Ghost Council of Orzhova sacrificed to its own ability stays in
+  the graveyard**, as its ruling of 2006-02-01 says ("it will wind up in the
+  graveyard, not exiled"). CR 400.7j lets an ability's effects find an object
+  its cost moved to a public zone; the engine applies that to a cost that
+  names the source ("Sacrifice this") and not to a permanent the player chose
+  for "Sacrifice a creature" that was the source (project owner, 2026-12-26;
+  `chose_source` in `finish_activation`).
+- **Decided: "attacks this turn if able" with two combat phases.** Goblin
+  Diplomats' creatures must attack again in a second combat phase of the turn
+  if they can, as CR 508.1d says ("during each declare attackers step in that
+  turn"). A ruling on Relentless Assault (2025-09-19) says attacking once is
+  enough for "attacks each turn if able", a different wording (project owner,
+  2026-12-26).
 
 ## 6. Card-language traps
 

@@ -9483,7 +9483,14 @@ impl GameState {
                 s.pay_other_costs(controller, &ab.cost, sa.source, sacrifice, discard);
             }
         });
-        if !ab.is_mana_ability() && !self.objects.contains_key(sa.source) {
+        // A cost that names the source ("Sacrifice this") lets the effect
+        // find it where it went (CR 400.7j). A permanent the player chose
+        // for "Sacrifice a creature" that turned out to be the source
+        // doesn't: Ghost Council of Orzhova sacrificed to its own ability
+        // "will wind up in the graveyard, not exiled" (ruling, 2006-02-01).
+        let chose_source =
+            sacrifice == Some(sa.source) && matches!(ab.cost.sacrifice, Some(SacCost::Filter(_)));
+        if !ab.is_mana_ability() && !self.objects.contains_key(sa.source) && !chose_source {
             // Entries of abilities countered before resolving go here.
             let objects = &self.objects;
             self.moved_source_known.retain(|o| objects.contains_key(*o));

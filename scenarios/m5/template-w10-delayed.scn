@@ -37,6 +37,19 @@ scenario "Ghost Council of Orzhova: sacrifice a creature, it returns and drains 
   assert life A 21
 }
 
+# Ruling (2006-02-01): "If you sacrifice Ghost Council of Orzhova to its own
+# ability, it will wind up in the graveyard, not exiled."
+scenario "Ghost Council of Orzhova: sacrificed to its own ability, it stays in the graveyard" {
+  battlefield A: "Ghost Council of Orzhova", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ghost Council of Orzhova" sacrificing "Ghost Council of Orzhova"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ghost Council of Orzhova"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Ghost Council of Orzhova"
+  assert life B 20
+}
+
 scenario "Djinn of the Fountain: the exile mode returns it" {
   battlefield A: "Djinn of the Fountain", "Mountain"
   hand A: "Shock"
