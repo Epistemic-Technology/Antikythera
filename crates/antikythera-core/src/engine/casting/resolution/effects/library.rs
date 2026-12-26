@@ -2164,10 +2164,41 @@ impl GameState {
                         options.push(Choice::Target(Target::Object(*id)));
                     }
                 }
+                // "exactly two cards ... that have different names": only a
+                // card that can be one of so many (one with another name for
+                // it), and the search doesn't stop short of them.
+                if more.exactly {
+                    let after = (*n as usize).saturating_sub(found.len() + 1);
+                    let ids: Vec<ObjId> = options
+                        .iter()
+                        .filter_map(|o| match o {
+                            Choice::Target(Target::Object(id)) => Some(*id),
+                            _ => None,
+                        })
+                        .collect();
+                    options.retain(|o| {
+                        let Choice::Target(Target::Object(first)) = o else {
+                            return false;
+                        };
+                        let mut with = vec![*first];
+                        for id in &ids {
+                            let same = |w: &ObjId| {
+                                let (a, b) = (self.objects[*w].def, self.objects[*id].def);
+                                self.pool.defs_share_name(a, b)
+                            };
+                            if with.len() <= after && !with.iter().any(same) {
+                                with.push(*id);
+                            }
+                        }
+                        with.len() > after
+                    });
+                }
                 if options.is_empty() {
                     break;
                 }
-                if quality || name.is_some() || *filter != bare {
+                if (quality || name.is_some() || *filter != bare)
+                    && !(more.exactly && !found.is_empty())
+                {
                     options.push(Choice::Decline);
                 }
                 let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());

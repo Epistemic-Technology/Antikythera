@@ -9367,6 +9367,7 @@ impl Compiler<'_> {
                             && matches!(count, Num::N(n) if *n > 2),
                         no_shuffle: m.wording == crate::ast::SearchWording::Unshuffled,
                         up_to: false,
+                        exactly: m.exactly,
                     })
                 });
                 let filter = self.filter(filter);

@@ -5973,6 +5973,10 @@ pub struct SearchMore {
     /// must find it (CR 701.23d).
     #[serde(default)]
     pub up_to: bool,
+    /// "for exactly two cards ... that have different names. If you do,
+    /// ..." (Burning-Rune Demon): that many cards are found, or none.
+    #[serde(default)]
+    pub exactly: bool,
 }
 
 /// `SearchMore::pick`: `by` (an opponent of the searcher's choice with
