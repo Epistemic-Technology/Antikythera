@@ -440,6 +440,9 @@ pub struct ExileCasts {
     /// Pending cards to be cast transformed, with the face they are cast
     /// as (CR 712.11a: a defeated Siege).
     pub transformed: Vec<(ObjId, CardRef)>,
+    /// Pending cards to be cast for an alternative cost (CR 118.9a), with
+    /// the way chosen (`GameState::effect_own_ways`).
+    pub own_ways: Vec<(ObjId, crate::decision::Choice)>,
     /// Cards foretold or plotted this turn (CR 702.143a, 702.170d:
     /// castable on a later turn).
     pub foretold_this_turn: Vec<ObjId>,

@@ -172,6 +172,45 @@ fn label_named(d: &Decision, want: &str) -> Option<usize> {
     exact.or_else(|| d.labels.iter().position(|l| is_card_name(l, want)))
 }
 
+/// The alternative cost a `cast` line scripts, in the words the option that
+/// casts the spell so ends with (`Choice::describe`).
+fn way_words(a: &Action) -> Option<&'static str> {
+    let Action::Cast {
+        face_down,
+        evoked,
+        dashed,
+        warped,
+        sneaked,
+        webslung,
+        impending,
+        alternative,
+        bestowed,
+        mutated,
+        overloaded,
+        awakened,
+        ..
+    } = a
+    else {
+        return None;
+    };
+    [
+        (*face_down, "face down"),
+        (*evoked, "for its evoke cost"),
+        (*dashed, "for its dash cost"),
+        (*warped, "for its warp cost"),
+        (*sneaked, "for its sneak cost"),
+        (*webslung, "for its web-slinging cost"),
+        (*impending, "for its impending cost"),
+        (*alternative, "for its alternative cost"),
+        (*bestowed, "for its bestow cost"),
+        (*mutated, "for its mutate cost"),
+        (*overloaded, "for its overload cost"),
+        (*awakened, "for its awaken cost"),
+    ]
+    .into_iter()
+    .find_map(|(is, words)| is.then_some(words))
+}
+
 /// Whether a scripted target names a player or an object.
 fn is_named(t: &TargetRef) -> bool {
     !matches!(t, TargetRef::Auto | TargetRef::None)
@@ -252,6 +291,9 @@ struct Runner {
     pending_conspired: bool,
     /// `other_cost` on the cast being made.
     pending_other_cost: bool,
+    /// The alternative cost scripted for the spell an effect is about to
+    /// cast (`way_words`), and its line: the way asked for next.
+    pending_way: Option<(usize, &'static str)>,
     /// Cards still to splice onto the spell being cast (`splicing`).
     pending_splice: Vec<String>,
     /// `splicing` cards scripted `illegal`: they must not be offered.
@@ -477,6 +519,7 @@ impl Runner {
             life_before: None,
             pending_conspired: false,
             pending_other_cost: false,
+            pending_way: None,
             pending_splice: Vec::new(),
             refused_splice: Vec::new(),
             attack_queue: None,
@@ -1800,6 +1843,12 @@ impl Runner {
 
     #[allow(clippy::too_many_lines)] // one arm per decision kind
     fn decide(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        if let Some((line, way)) = self.pending_way.take() {
+            return match d.labels.iter().position(|l| l.ends_with(way)) {
+                Some(i) => Ok(idx_u32(i)),
+                None => fail(line, format!("the effect doesn't offer the cast \"{way}\"")),
+            };
+        }
         self.take_chosen_line(d, pos);
         if let DecisionKind::ChooseTarget { index, .. } = d.kind {
             self.check_target_asked(Some(index))?;
@@ -4548,15 +4597,20 @@ impl Runner {
             self.fired[i] = true;
             return index_of(d, &Choice::Decline).unwrap_or(0);
         }
-        let idxs = self.matching(
-            d.player,
-            pos,
-            true,
-            |a| matches!(a, Action::Cast { name: n, .. } if *n == name),
-        );
+        // When only an alternative cost can be paid, the question names it.
+        let only = d.labels.first().filter(|l| !l.is_empty());
+        let idxs = self.matching(d.player, pos, true, |a| {
+            matches!(a, Action::Cast { name: n, .. } if *n == name)
+                && only.is_none_or(|l| way_words(a).is_some_and(|w| l.ends_with(w)))
+        });
         if let Some(&i) = idxs.first() {
             self.fired[i] = true;
             self.take_costs(i);
+            // `cast "X" overloaded`: the way is asked for next.
+            if only.is_none() {
+                self.pending_way =
+                    way_words(&self.actions[i].action).map(|w| (self.actions[i].line, w));
+            }
             if let Action::Cast { targets, .. } = &self.actions[i].action
                 && !targets.is_empty()
             {

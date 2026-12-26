@@ -1,0 +1,188 @@
+# "You may cast that card" as an effect resolves, its costs paid: any
+# alternative cost of its own, or one a permanent gives its spells, may be paid
+# instead of its mana cost (CR 118.9a, 601.2b), and additional costs as usual.
+# Rulings: Chandra, Flame's Catalyst ("If that spell has any alternative costs,
+# you may pay those."), Harness the Storm (awaken, kicker), Chandra, Torch of
+# Defiance (emerge). Not "without paying its mana cost" (CR 118.9a: one only).
+
+scenario "Chandra, Flame's Catalyst: the card is cast for its overload cost" {
+  battlefield A: "Chandra, Flame's Catalyst", 5 "Mountain"
+  battlefield B: "Sol Ring", "Rod of Ruin"
+  graveyard A: "Vandalblast"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 2 targeting "Vandalblast"
+  turn 1 A: cast "Vandalblast" overloaded
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert graveyard B contains "Rod of Ruin"
+  assert exile A contains "Vandalblast"
+}
+
+scenario "Chandra, Flame's Catalyst: with no artifact to target, overload is still offered" {
+  battlefield A: "Chandra, Flame's Catalyst", 5 "Mountain"
+  graveyard A: "Vandalblast"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 2 targeting "Vandalblast"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Vandalblast"
+}
+
+scenario "Chandra, Flame's Catalyst: Vandalblast for its mana cost destroys one artifact" {
+  battlefield A: "Chandra, Flame's Catalyst", 5 "Mountain"
+  battlefield B: "Sol Ring", "Rod of Ruin"
+  graveyard A: "Vandalblast"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 2 targeting "Vandalblast"
+  turn 1 A: cast "Vandalblast" targeting "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert battlefield B contains "Rod of Ruin"
+}
+
+scenario "Chandra, Flame's Catalyst: four lands don't pay for overload, and nothing is offered" {
+  battlefield A: "Chandra, Flame's Catalyst", 4 "Mountain"
+  graveyard A: "Vandalblast"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 2 targeting "Vandalblast"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vandalblast"
+}
+
+scenario "Chandra, Flame's Catalyst: a kicker is paid" {
+  battlefield A: "Chandra, Flame's Catalyst", 5 "Mountain"
+  graveyard A: "Burst Lightning"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 2 targeting "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Burst Lightning"
+}
+
+scenario "Chandra, Flame's Catalyst: a spree mode is chosen and paid" {
+  battlefield A: "Chandra, Flame's Catalyst", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Caught in the Crossfire"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 2 targeting "Caught in the Crossfire"
+  turn 1 A: cast "Caught in the Crossfire" mode 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Chandra, Flame's Catalyst: X is chosen and paid" {
+  battlefield A: "Chandra, Flame's Catalyst", 4 "Mountain"
+  graveyard A: "Blaze"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 2 targeting "Blaze"
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Chandra, Torch of Defiance: the exiled card is evoked" {
+  battlefield A: "Chandra, Torch of Defiance", 3 "Island"
+  library A: "Mulldrifter", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+  assert life B 20
+}
+
+scenario "Chandra, Torch of Defiance: the exiled card is cast for its emerge cost" {
+  battlefield A: "Chandra, Torch of Defiance", 4 "Island", "Grizzly Bears"
+  library A: "Wretched Gryff", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Chandra, Torch of Defiance: the exiled card is cast face down" {
+  # CR 702.37c: wherever it may be cast from, paying {3} rather than its mana cost.
+  battlefield A: "Chandra, Torch of Defiance", 3 "Island"
+  library A: "Battering Craghorn", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  turn 1 A: cast "Battering Craghorn" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A count 5
+  assert life B 20
+}
+
+scenario "Chandra, Torch of Defiance: for the alternative cost Jodah gives" {
+  battlefield A: "Chandra, Torch of Defiance", "Jodah, Archmage Eternal", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Craw Wurm", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  turn 1 A: cast "Craw Wurm" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+}
+
+scenario "Conduit of Worlds: a prototype is cast for its prototype cost" {
+  battlefield A: "Conduit of Worlds", 3 "Swamp"
+  graveyard A: "Phyrexian Fleshgorger"
+  turn 1 A: activate "Conduit of Worlds" targeting "Phyrexian Fleshgorger"
+  turn 1 A: cast "Phyrexian Fleshgorger" from graveyard prototyped
+  run_to turn 1 postcombat_main
+  assert power "Phyrexian Fleshgorger" 3
+}
+
+scenario "Conduit of Worlds: a card is cast for its bestow cost" {
+  battlefield A: "Conduit of Worlds", 4 "Swamp", "Grizzly Bears"
+  graveyard A: "Nighthowler", "Hill Giant"
+  turn 1 A: activate "Conduit of Worlds" targeting "Nighthowler"
+  turn 1 A: cast "Nighthowler" bestowed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Harness the Storm: the card in the graveyard is cast for its awaken cost" {
+  battlefield A: "Harness the Storm", 11 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Ruinous Path"
+  graveyard A: "Ruinous Path"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ruinous Path" targeting "Grizzly Bears"
+  turn 1 A: cast "Ruinous Path" awakened targeting "Hill Giant", oldest A "Swamp"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains 11 "Swamp"
+}
+
+scenario "Bilbo, Thief in the Night: a graveyard card is overloaded, {1} less" {
+  battlefield A: "Bilbo, Thief in the Night", 4 "Mountain"
+  battlefield B: "Sol Ring", "Rod of Ruin"
+  graveyard A: "Vandalblast"
+  turn 1 A: attack "Bilbo, Thief in the Night"
+  turn 1 declare_attackers A: choose "Vandalblast"
+  turn 1 declare_attackers A: choose "cast Vandalblast for its overload cost"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert graveyard B contains "Rod of Ruin"
+  assert exile A contains "Vandalblast"
+}
+
+scenario "Tinybones, the Pickpocket: mana of any type pays an evoke cost" {
+  battlefield A: "Tinybones, the Pickpocket", 3 "Swamp"
+  graveyard B: "Mulldrifter"
+  library A: 6 "Plains"
+  turn 1 A: attack "Tinybones, the Pickpocket"
+  turn 1 combat_damage A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mulldrifter"
+  assert hand A count 2
+}
+
+scenario "Sram's Expertise: a card cast without paying its mana cost isn't overloaded" {
+  battlefield A: 4 "Plains", 5 "Mountain"
+  battlefield B: "Sol Ring", "Rod of Ruin"
+  hand A: "Sram's Expertise", "Vandalblast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sram's Expertise"
+  target A: "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Sol Ring"
+  assert battlefield B contains "Rod of Ruin"
+}

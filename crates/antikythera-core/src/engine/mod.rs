@@ -1306,6 +1306,7 @@ impl GameState {
                             i.map(|i| e.discovered.swap_remove(i)).is_some()
                         });
                         let uncast = |s: &mut Self| {
+                            s.take_own_way(card);
                             if discovered
                                 && s.objects.get(card).is_some_and(|o| o.zone == Zone::Exile)
                             {
@@ -1353,7 +1354,7 @@ impl GameState {
                             // before it (the only creature, sacrificed for
                             // the first of two Village Rites).
                             if self.split_second_on_stack()
-                                || !self.exile_castable_as(p, card, alt, def)
+                                || !self.pending_castable(p, card, alt, def)
                             {
                                 if self.objects[card].cast.copy() {
                                     self.remove_from_game(card);
@@ -1388,13 +1389,17 @@ impl GameState {
                             } else {
                                 alt
                             };
+                            // CR 118.9a: for the alternative cost chosen.
+                            let own = self
+                                .take_own_way(card)
+                                .and_then(|c| self.effect_own_way(p, &c));
                             let spell = self.begin_way(
                                 p,
-                                cast_way::CastWay {
+                                own.unwrap_or(cast_way::CastWay {
                                     face,
                                     adventure,
                                     ..cast_way::CastWay::new(card, alt)
-                                },
+                                }),
                             );
                             if beside {
                                 self.cast_beside(spell, crate::card::GraveRider::a_discard());

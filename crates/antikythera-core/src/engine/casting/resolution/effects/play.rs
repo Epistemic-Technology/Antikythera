@@ -4,7 +4,7 @@
 
 use crate::card::{BanUntil, CounterKind, Effect, ExileCast, Layout, Num, ObjFilter, Recipient};
 use crate::decision::{Choice, DecisionKind};
-use crate::engine::casting::{EffectCtx, mv_fits};
+use crate::engine::casting::{EffectCast, EffectCtx, mv_fits};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, Duration, GameState, ObjKind, Target, Zone};
@@ -1322,7 +1322,7 @@ impl GameState {
             }
         };
         let riding = more.paid;
-        let fits = |st: &Self, id: ObjId| -> bool {
+        let card_fits = |st: &Self, id: ObjId| -> bool {
             let Some(o) = st.objects.get(id) else {
                 return false;
             };
@@ -1357,7 +1357,7 @@ impl GameState {
                     return false;
                 }
             }
-            st.exile_castable(p, id, alt)
+            true
         };
         // The same for another face of the card: its Adventure, Omen or
         // split half is judged by what that spell would be (CR 715.3a,
@@ -1367,7 +1367,7 @@ impl GameState {
                 return false;
             };
             if face == o.def && st.pool.get(face).layout != Layout::Split {
-                return fits(st, id);
+                return card_fits(st, id);
             }
             if !(matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
                 || o.zone == Zone::Library && more.from == CastFreeFrom::Library
@@ -1399,15 +1399,17 @@ impl GameState {
                     return false;
                 }
             }
-            st.exile_castable_as(p, id, alt, face)
+            true
         };
-        let any_face = |st: &Self, id: ObjId| -> bool {
-            st.objects.contains_key(id)
-                && st
-                    .effect_cast_faces(id)
-                    .iter()
-                    .any(|f| face_fits(st, id, *f))
+        // Each way it could be cast now, for an alternative cost too when
+        // its costs are paid (CR 118.9a).
+        let casts = |st: &Self, id: ObjId| -> Vec<EffectCast> {
+            if !st.objects.contains_key(id) {
+                return Vec::new();
+            }
+            st.effect_casts(p, id, alt, &|st, f| face_fits(st, id, f))
         };
+        let any_face = |st: &Self, id: ObjId| -> bool { !casts(st, id).is_empty() };
         // The cards it may cast: those `what` names, or the zone's.
         let named = what.is_some();
         let mut cards: Vec<ObjId> = match what {
@@ -1529,14 +1531,12 @@ impl GameState {
                         break;
                     };
                     chosen.push(card);
-                    let mut faces = self.effect_cast_faces(card);
-                    if first.is_empty() {
-                        faces.retain(|f| face_fits(self, card, *f));
+                    let ways = if first.is_empty() {
+                        casts(self, card)
                     } else {
-                        let then = self.as_if_cast(p, &first);
-                        faces.retain(|f| face_fits(&then, card, *f));
-                    }
-                    let face = self.choose_cast_face(p, card, &faces);
+                        casts(&self.as_if_cast(p, &first), card)
+                    };
+                    let face = self.choose_effect_cast(p, card, &ways);
                     first.push((card, face));
                     // The spell's mana value: the face cast (a split
                     // card's half, an MDFC's back; CR 709.3a, 712.8).
@@ -1609,9 +1609,8 @@ impl GameState {
                 }
             } else if let Some(&card) = castable.get(k) {
                 chosen.push(card);
-                let mut faces = self.effect_cast_faces(card);
-                faces.retain(|f| face_fits(self, card, *f));
-                self.choose_cast_face(p, card, &faces);
+                let ways = casts(self, card);
+                self.choose_effect_cast(p, card, &ways);
                 self.exile_casts
                     .get_or_insert_with(Box::default)
                     .pending
@@ -1830,15 +1829,13 @@ impl GameState {
                         &crate::card::GraveRider::a_discard(),
                     )
         };
-        let fits = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
-            allowed(st, id, face) && st.exile_castable_as(p, id, alt, face)
+        // For an alternative cost too when its costs are paid (CR 118.9a).
+        let casts = |st: &Self, id: ObjId| -> Vec<EffectCast> {
+            st.effect_casts(p, id, alt, &|st, f| allowed(st, id, f))
         };
-        let (castable, rest): (Vec<(ObjId, ObjId)>, Vec<_>) =
-            cards.into_iter().partition(|(id, _)| {
-                self.effect_cast_faces(*id)
-                    .iter()
-                    .any(|f| fits(self, *id, *f))
-            });
+        let (castable, rest): (Vec<(ObjId, ObjId)>, Vec<_>) = cards
+            .into_iter()
+            .partition(|(id, _)| !casts(self, *id).is_empty());
         // Those only a spell cast before them could make castable
         // ("Counter target spell").
         let mut later: Vec<(ObjId, ObjId)> = rest
@@ -1861,15 +1858,9 @@ impl GameState {
             if chosen.len() >= most {
                 break;
             }
-            let k = self.choose_mid(
-                p,
-                DecisionKind::CastFromExile { card: s },
-                vec![Choice::Accept, Choice::Decline],
-            );
-            if k == 0 {
-                let mut faces = self.effect_cast_faces(card);
-                faces.retain(|f| fits(self, card, *f));
-                let face = self.choose_cast_face(p, card, &faces);
+            let ways = casts(self, card);
+            if self.ask_effect_cast(p, s, &ways) {
+                let face = self.choose_effect_cast(p, card, &ways);
                 chosen.push((card, s, face));
             }
         }
@@ -1884,23 +1875,16 @@ impl GameState {
             let first: Vec<_> = chosen.iter().map(|(c, _, f)| (*c, *f)).collect();
             let mut then = self.as_if_cast(p, &first);
             while chosen.len() < most {
-                let Some(i) = later.iter().position(|(id, _)| {
-                    then.effect_cast_faces(*id)
-                        .iter()
-                        .any(|f| fits(&then, *id, *f))
-                }) else {
+                let Some(i) = later
+                    .iter()
+                    .position(|(id, _)| !casts(&then, *id).is_empty())
+                else {
                     break;
                 };
                 let (card, s) = later.remove(i);
-                let k = self.choose_mid(
-                    p,
-                    DecisionKind::CastFromExile { card: s },
-                    vec![Choice::Accept, Choice::Decline],
-                );
-                if k == 0 {
-                    let mut faces = self.effect_cast_faces(card);
-                    faces.retain(|f| fits(&then, card, *f));
-                    let face = self.choose_cast_face(p, card, &faces);
+                let ways = casts(&then, card);
+                if self.ask_effect_cast(p, s, &ways) {
+                    let face = self.choose_effect_cast(p, card, &ways);
                     then.suppose_cast(p, card, face);
                     chosen.push((card, s, face));
                 }
