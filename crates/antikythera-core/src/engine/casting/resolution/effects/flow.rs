@@ -755,12 +755,14 @@ impl GameState {
         // delayed trigger is still made, about the object it was
         // (CR 400.7, 603.7c), so the rest of what it does happens
         // ("exile it and up to one creature that saddled it",
-        // Fortune blinked in response).
-        if abouts.is_empty()
+        // Fortune blinked in response). Not about the card it became:
+        // "exile it. Return it to the battlefield ..." returns nothing if
+        // it was killed in response (Aetherling's ruling).
+        let left = abouts.is_empty()
             && about == Recipient::Source
             && !self.objects.contains_key(ctx.source)
-            && self.lki.contains_key(&ctx.source)
-        {
+            && self.lki.contains_key(&ctx.source);
+        if left {
             abouts.push(Target::Object(ctx.source));
         }
         // "... for each of those cards that are still exiled": the
@@ -874,7 +876,7 @@ impl GameState {
             };
             // "That card": the object it became after the effect
             // that moved it (CR 400.7 exceptions).
-            let Some(id) = (if lki_copy {
+            let Some(id) = (if lki_copy || left {
                 Some(id)
             } else {
                 self.current_object(id)

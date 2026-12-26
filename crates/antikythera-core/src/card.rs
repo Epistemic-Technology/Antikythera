@@ -15776,6 +15776,16 @@ impl TriggerSpec {
         )
     }
 
+    /// "When you sacrifice this creature", "Whenever you sacrifice an
+    /// artifact", alone or as one of two events.
+    pub fn on_sacrifice(&self) -> bool {
+        match self {
+            TriggerSpec::Sacrificed { .. } | TriggerSpec::SacrificedCastingEmerge => true,
+            TriggerSpec::Either(pair) => pair.0.on_sacrifice() || pair.1.on_sacrifice(),
+            _ => false,
+        }
+    }
+
     /// "When you cycle this card", alone or as one of two events.
     pub fn cycles_this(&self) -> bool {
         match self {

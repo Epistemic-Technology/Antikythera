@@ -5287,6 +5287,13 @@ impl GameState {
         let AbilityDef::Triggered(tr) = self.pool.ability(sa.ability) else {
             return true;
         };
+        // "When you sacrifice this creature", "When you discard this card":
+        // seen just before that very move (Biolume Egg, Pure Intentions).
+        if sa.trigger_obj == Some(sa.source)
+            && (tr.trigger.on_sacrifice() || tr.trigger.discards_this())
+        {
+            return true;
+        }
         // `id` had left its zone when the ability triggered.
         let moved_before = |id: ObjId| {
             !self.objects.contains_key(id)
