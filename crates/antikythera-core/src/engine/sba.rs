@@ -870,6 +870,8 @@ impl GameState {
                 characteristics: self.characteristics(*id)?,
                 except: o.except,
                 granted,
+                graveyard_exile_lost: self.pool.get(o.def).graveyard_exile
+                    && self.printed_abilities_lost(*id),
             })
         }));
         out

@@ -1,0 +1,21 @@
+# Wort, the Raidmother's ruling (CR 702.78a, 601.2i): "If you sacrifice Wort to
+# pay that cost, that spell won't have conspire at the moment it becomes cast, so
+# conspire won't trigger, even if you tapped two creatures."
+
+scenario "Wort, the Raidmother sacrificed for Fling: two creatures tapped, no copy" {
+  battlefield A: "Wort, the Raidmother", 2 "Raging Goblin", 2 "Mountain"
+  hand A: "Fling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" conspired sacrificing "Wort, the Raidmother" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Fling conspired with Wort, the Raidmother staying: a copy" {
+  battlefield A: "Wort, the Raidmother", 2 "Raging Goblin", "Grizzly Bears", 2 "Mountain"
+  hand A: "Fling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" conspired sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

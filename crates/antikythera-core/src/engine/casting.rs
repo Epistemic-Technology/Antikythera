@@ -41,6 +41,16 @@ use crate::state::{
 /// the first X that can't be paid).
 const MAX_X_TRIED: u32 = 200;
 
+/// One way a player may cast a card as an effect resolves
+/// (`GameState::effect_casts`).
+#[derive(Clone)]
+pub(super) struct EffectCast {
+    /// The characteristics of the spell it would be.
+    face: crate::card::CardRef,
+    /// The alternative cost it is cast for, if one is (CR 118.9a).
+    own: Option<Choice>,
+}
+
 impl GameState {
     // ----- priority actions --------------------------------------------------------
 
@@ -6655,48 +6665,206 @@ impl GameState {
         faces
     }
 
+    /// The ways `p` may cast `card` for an alternative cost as an effect
+    /// that says nothing of how it is paid for (`alt` is `None`) resolves
+    /// (CR 118.9a, 601.2b): the card's own (evoke, overload, awaken ...),
+    /// one a permanent gives its spells, and face down (CR 702.37c).
+    /// Its type's timing doesn't matter; what forbids the cast does.
+    pub(in crate::engine) fn effect_own_ways(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        alt: AltCast,
+    ) -> Vec<Choice> {
+        let mut ways = Vec::new();
+        if alt != AltCast::None {
+            return ways;
+        }
+        let o = &self.objects[card];
+        let def = self.pool.get(o.def);
+        if def.is_land() && def.faces.is_empty() || !def.other_casts && !self.pool.alt_grants {
+            return ways;
+        }
+        let sources = self.mana_sources(p);
+        let changers = self.cost_changers();
+        if def.layout != Layout::Split {
+            let from_hand = o.zone == Zone::Hand;
+            self.own_way_options(p, card, from_hand, true, &sources, &changers, &mut ways);
+            if def.morph.is_some() {
+                self.face_down_option(p, card, true, &sources, &mut ways);
+            }
+        }
+        if self.pool.alt_grants && !changers.is_empty() {
+            if def.layout != Layout::Split
+                && self.granted_alt_castable(p, def, card, true, &sources, &changers)
+            {
+                ways.push(Choice::CastAlt(card));
+            }
+            let any = |_| true;
+            self.granted_alt_faces(p, card, true, &sources, &changers, any, &mut ways);
+        }
+        if !ways.is_empty() && !self.cast_only_ok(p, def, card) {
+            ways.clear();
+        }
+        ways.retain(|c| !self.choice_prohibited(p, c));
+        ways
+    }
+
+    /// Every way `p` may cast `card` as an effect resolves, as a spell
+    /// `fits` allows: as each of its faces `alt`'s way, then for its
+    /// alternative costs (`effect_own_ways`).
+    pub(super) fn effect_casts(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        alt: AltCast,
+        fits: &dyn Fn(&Self, crate::card::CardRef) -> bool,
+    ) -> Vec<EffectCast> {
+        // Prototyped for its prototype's cost is among `effect_own_ways`.
+        let faces = if alt == AltCast::None {
+            self.effect_cast_faces(card)
+        } else {
+            self.resolving_cast_faces(card)
+        };
+        let mut out: Vec<EffectCast> = faces
+            .into_iter()
+            .filter(|f| fits(self, *f) && self.exile_castable_as(p, card, alt, *f))
+            .map(|face| EffectCast { face, own: None })
+            .collect();
+        for own in self.effect_own_ways(p, card, alt) {
+            let face = self.own_way_face(p, card, &own);
+            if fits(self, face) {
+                out.push(EffectCast {
+                    face,
+                    own: Some(own),
+                });
+            }
+        }
+        out
+    }
+
+    /// The characteristics `card` has as the spell cast by `own`, one of
+    /// `effect_own_ways`.
+    fn own_way_face(&self, p: PlayerId, card: ObjId, own: &Choice) -> crate::card::CardRef {
+        self.way_of(p, own)
+            .and_then(|w| w.face)
+            .unwrap_or(self.objects[card].def)
+    }
+
+    /// Whether the pending cast of `card` as `face` can be made now, by the
+    /// way chosen for it (`ExileCasts::own_ways`).
+    pub(in crate::engine) fn pending_castable(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        alt: AltCast,
+        face: crate::card::CardRef,
+    ) -> bool {
+        match self.pending_own_way(card) {
+            Some(own) => self.effect_own_ways(p, card, alt).contains(own),
+            None => self.exile_castable_as(p, card, alt, face),
+        }
+    }
+
+    fn pending_own_way(&self, card: ObjId) -> Option<&Choice> {
+        let e = self.exile_casts.as_ref()?;
+        e.own_ways.iter().find(|(c, _)| *c == card).map(|(_, w)| w)
+    }
+
     /// The face `p` casts `card` as, of `faces` (asked when there are
-    /// several); another than its front is remembered for the cast
-    /// (`ExileCasts::transformed`).
+    /// several).
     pub(super) fn choose_cast_face(
         &mut self,
         p: PlayerId,
         card: ObjId,
         faces: &[crate::card::CardRef],
     ) -> crate::card::CardRef {
+        let casts: Vec<EffectCast> = faces
+            .iter()
+            .map(|f| EffectCast {
+                face: *f,
+                own: None,
+            })
+            .collect();
+        self.choose_effect_cast(p, card, &casts)
+    }
+
+    /// The way `p` casts `card`, of `casts` (asked when there are several):
+    /// the face it is cast as. Another face than its front, or an
+    /// alternative cost, is remembered for the cast
+    /// (`ExileCasts::transformed`, `own_ways`).
+    pub(super) fn choose_effect_cast(
+        &mut self,
+        p: PlayerId,
+        card: ObjId,
+        casts: &[EffectCast],
+    ) -> crate::card::CardRef {
         let main = self.objects[card].def;
-        let face = match faces {
-            [] => main,
-            [f] => *f,
-            _ => {
-                let labels = faces
-                    .iter()
-                    .map(|f| {
-                        // The same name as the card's.
-                        let how = if self.pool.get(main).prototype_face == Some(*f) {
-                            " prototyped"
-                        } else {
-                            ""
-                        };
-                        format!("cast {}{how}", self.pool.get(*f).name)
-                    })
-                    .collect();
-                let k = self.choose_mid_labeled(
-                    p,
-                    DecisionKind::ChooseOption { def: main },
-                    (0..faces.len()).map(Choice::Mode).collect(),
-                    labels,
-                );
-                faces[k.min(faces.len() - 1)]
-            }
+        let k = if casts.len() < 2 {
+            0
+        } else {
+            let labels = casts
+                .iter()
+                .map(|c| self.effect_cast_label(card, c))
+                .collect();
+            self.choose_mid_labeled(
+                p,
+                DecisionKind::ChooseOption { def: main },
+                (0..casts.len()).map(Choice::Mode).collect(),
+                labels,
+            )
         };
-        if face != main {
+        let Some(cast) = casts.get(k.min(casts.len().saturating_sub(1))) else {
+            return main;
+        };
+        if let Some(own) = &cast.own {
+            self.exile_casts
+                .get_or_insert_with(Box::default)
+                .own_ways
+                .push((card, own.clone()));
+        } else if cast.face != main {
             self.exile_casts
                 .get_or_insert_with(Box::default)
                 .transformed
-                .push((card, face));
+                .push((card, cast.face));
         }
-        face
+        cast.face
+    }
+
+    fn effect_cast_label(&self, card: ObjId, cast: &EffectCast) -> String {
+        if let Some(own) = &cast.own {
+            return own.describe(self);
+        }
+        // A prototype has the same name as the card.
+        let main = self.pool.get(self.objects[card].def);
+        let how = if main.prototype_face == Some(cast.face) {
+            " prototyped"
+        } else {
+            ""
+        };
+        format!("cast {}{how}", self.pool.get(cast.face).name)
+    }
+
+    /// Asks `p` whether to cast a card now, one of `casts`, the decision
+    /// naming `shown`; it says so when only an alternative cost can be paid.
+    pub(super) fn ask_effect_cast(
+        &mut self,
+        p: PlayerId,
+        shown: ObjId,
+        casts: &[EffectCast],
+    ) -> bool {
+        let labels = match casts {
+            [c @ EffectCast { own: Some(_), .. }] => {
+                vec![self.effect_cast_label(shown, c), "no".to_string()]
+            }
+            _ => Vec::new(),
+        };
+        self.choose_mid_labeled(
+            p,
+            DecisionKind::CastFromExile { card: shown },
+            vec![Choice::Accept, Choice::Decline],
+            labels,
+        ) == 0
     }
 
     /// `offer_exile_cast_by`, as one of the faces `fits` allows (a
@@ -6723,25 +6891,11 @@ impl GameState {
         fits: &dyn Fn(&Self, crate::card::CardRef) -> bool,
         shown: ObjId,
     ) -> Option<crate::card::CardRef> {
-        let main = self.objects[card].def;
-        let mut faces = self.resolving_cast_faces(card);
-        if faces.as_slice() == [main] {
-            return (fits(self, main) && self.offer_exile_cast_as(card, alt, p, main, shown))
-                .then_some(main);
-        }
-        faces.retain(|f| fits(self, *f) && self.exile_castable_as(p, card, alt, *f));
-        if faces.is_empty() {
+        let casts = self.effect_casts(p, card, alt, fits);
+        if casts.is_empty() || !self.ask_effect_cast(p, shown, &casts) {
             return None;
         }
-        let k = self.choose_mid(
-            p,
-            DecisionKind::CastFromExile { card: shown },
-            vec![Choice::Accept, Choice::Decline],
-        );
-        if k != 0 {
-            return None;
-        }
-        let face = self.choose_cast_face(p, card, &faces);
+        let face = self.choose_effect_cast(p, card, &casts);
         self.exile_casts
             .get_or_insert_with(Box::default)
             .pending
@@ -10461,6 +10615,14 @@ impl GameState {
         // as it last existed, whoever controlled it
         // (`TurnEvent::ToGraveyard`). The copies of one trigger are made
         // together (`Effect::CopySpell` reads the trigger's amount).
+        // "If you sacrifice Wort to pay that cost, that spell won't have
+        // conspire at the moment it becomes cast, so conspire won't
+        // trigger, even if you tapped two creatures." (Wort's ruling).
+        let conspired = if conspired > 0 {
+            conspired.min(usize::from(self.spell_conspire(spell)))
+        } else {
+            0
+        };
         let single = conspired + casualties;
         let replicated = self.objects.get(spell).map_or(0, |o| o.cast.replicated());
         let ability = self.pool.builtin(crate::card::Builtin::Conspire);
@@ -11180,17 +11342,23 @@ impl GameState {
         if e.pending.iter().any(|q| q.0 != p) {
             return;
         }
+        let Some(e) = &self.exile_casts else {
+            return;
+        };
         // The last pending is cast first.
         let mut left: Vec<(ObjId, AltCast, crate::card::CardRef)> = e
             .pending
             .iter()
             .rev()
             .map(|(_, card, alt)| {
-                let face = e
-                    .transformed
-                    .iter()
-                    .find(|(c, _)| c == card)
-                    .map_or(self.objects[*card].def, |(_, f)| *f);
+                let face = match self.pending_own_way(*card) {
+                    Some(own) => self.own_way_face(p, *card, own),
+                    None => e
+                        .transformed
+                        .iter()
+                        .find(|(c, _)| c == card)
+                        .map_or(self.objects[*card].def, |(_, f)| *f),
+                };
                 (*card, *alt, face)
             })
             .collect();
@@ -11199,6 +11367,8 @@ impl GameState {
             let same = |x: &(ObjId, AltCast, crate::card::CardRef)| {
                 x.1 == left[0].1
                     && x.2 == left[0].2
+                    && self.pending_own_way(x.0).is_none()
+                    && self.pending_own_way(left[0].0).is_none()
                     && self.objects[x.0].def == self.objects[left[0].0].def
             };
             if left.iter().all(same) {
@@ -11210,7 +11380,7 @@ impl GameState {
             let mut next: Vec<usize> = (0..left.len())
                 .filter(|i| {
                     let (card, alt, face) = left[*i];
-                    then.exile_castable_as(p, card, alt, face)
+                    then.pending_castable(p, card, alt, face)
                 })
                 .collect();
             if next.is_empty() {

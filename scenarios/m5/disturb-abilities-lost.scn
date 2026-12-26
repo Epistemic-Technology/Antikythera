@@ -1,0 +1,76 @@
+# "If ~ would be put into a graveyard from anywhere, exile it instead." is an
+# ability of a disturb card's back face (CR 702.146, 613.1f): a permanent that
+# has lost its abilities goes to the graveyard. What would leave at the same time
+# is judged by the battlefield as it was before (CR 614.4).
+
+scenario "Hook-Haunt Drifter: having lost its abilities, it dies into the graveyard" {
+  # Ruling: "The back face of each card with disturb has an ability that instructs its controller to exile if it would be
+  # put into a graveyard from anywhere." Frogify: "loses all abilities", so nothing exiles it (a leaving permanent is
+  # judged by what it has on the battlefield).
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Island", 2 "Swamp", "Mountain"
+  graveyard A: "Baithook Angler"
+  hand B: "Frogify", "Shock"
+  turn 1 A: cast "Baithook Angler" disturbed
+  turn 2 B: cast "Frogify" targeting "Hook-Haunt Drifter"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Hook-Haunt Drifter"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Baithook Angler"
+  assert exile A count 0
+}
+
+scenario "Hook-Haunt Drifter: with its abilities, it is exiled" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mountain"
+  graveyard A: "Baithook Angler"
+  hand B: "Shock"
+  turn 1 A: cast "Baithook Angler" disturbed
+  turn 2 B: cast "Shock" targeting "Hook-Haunt Drifter"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Baithook Angler"
+  assert graveyard A count 0
+}
+
+scenario "Hook-Haunt Drifter destroyed along with the Frogify on it" {
+  # The Aura was on it as both were destroyed, in whichever order they move.
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Island", 6 "Plains"
+  graveyard A: "Baithook Angler"
+  hand B: "Frogify", "Planar Cleansing"
+  turn 1 A: cast "Baithook Angler" disturbed
+  turn 2 B: cast "Frogify" targeting "Hook-Haunt Drifter"
+  turn 2 B: wait
+  turn 2 B: cast "Planar Cleansing"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Frogify"
+  assert graveyard A contains "Baithook Angler"
+  assert exile A count 0
+}
+
+scenario "Benevolent Geist: an Elk by Kenrith's Transformation, it dies into the graveyard" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Forest", 2 "Swamp"
+  graveyard A: "Malevolent Hermit"
+  hand B: "Kenrith's Transformation", "Murder"
+  library B: 6 "Swamp"
+  turn 1 A: cast "Malevolent Hermit" disturbed
+  turn 2 B: cast "Kenrith's Transformation" targeting "Benevolent Geist"
+  turn 4 B: play "Swamp"
+  turn 4 B: cast "Murder" targeting "Benevolent Geist"
+  run_to turn 4 postcombat_main
+  assert graveyard A contains "Malevolent Hermit"
+  assert exile A count 0
+}
+
+# The same text on a creature's front face, a replacement ability like any.
+scenario "Possessed Skaab: having lost its abilities, it isn't exiled as it dies" {
+  battlefield A: "Possessed Skaab"
+  battlefield B: 2 "Island", "Mountain"
+  hand B: "Frogify", "Shock"
+  turn 2 B: cast "Frogify" targeting "Possessed Skaab"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Possessed Skaab"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Possessed Skaab"
+}

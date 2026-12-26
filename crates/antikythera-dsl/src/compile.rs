@@ -229,6 +229,7 @@ pub fn add_card(
             chose_target: None,
             created_tokens: false,
             after_tap_choice: false,
+            asked_this_way: false,
             eot_first: false,
             choice_names: Vec::new(),
             scavenge: None,
@@ -338,6 +339,7 @@ pub fn add_card(
             unknown_subtype: None,
             created_tokens: false,
             after_tap_choice: false,
+            asked_this_way: false,
             eot_first: false,
             choice_names: Vec::new(),
         };
@@ -362,6 +364,7 @@ pub fn add_card(
                 chose_target: None,
                 created_tokens: false,
                 after_tap_choice: false,
+                asked_this_way: false,
                 eot_first: false,
                 choice_names: Vec::new(),
                 scavenge: None,
@@ -411,6 +414,7 @@ pub fn add_card(
         chose_target: None,
         created_tokens: false,
         after_tap_choice: false,
+        asked_this_way: false,
         eot_first: false,
         choice_names: Vec::new(),
         scavenge: None,
@@ -532,6 +536,7 @@ fn add_stages(
             chose_target: None,
             created_tokens: false,
             after_tap_choice: false,
+            asked_this_way: false,
             eot_first: false,
             choice_names: Vec::new(),
             scavenge: None,
@@ -664,6 +669,9 @@ struct Compiler<'a> {
     /// Inside the "if you do" after "you may tap any number of ..."
     /// (Urge to Feed): `each of them` is the permanents tapped.
     after_tap_choice: bool,
+    /// Whether the last `IfCard` compiled asks about a card moved "this way"
+    /// ("If an instant card is exiled this way"), not about "that card".
+    asked_this_way: bool,
     /// The sentence being compiled starts "Until end of turn,": a rule in it
     /// is a quoted ability ("creatures you control gain '...'").
     eot_first: bool,
@@ -10308,24 +10316,6 @@ impl Compiler<'_> {
                 }
                 out.push(CoreEffect::IfYouDo(effects));
             }
-            // "If an instant card or a card with flash is exiled this way,
-            // they lose 1 life. Otherwise, you lose 1 life." (Check for
-            // Traps; CR 608.2c): the same check, negated.
-            Effect::Otherwise(inner)
-                if matches!(out.last(), Some(CoreEffect::IfThisWay { cond, .. })
-                    if cond.verb != antikythera_core::card::ThisWay::Revealed) =>
-            {
-                let effects = self.sentences(inner)?;
-                let Some(CoreEffect::IfThisWay { cond, .. }) = out.last() else {
-                    unreachable!("matched above");
-                };
-                let mut cond = cond.clone();
-                cond.negated = !cond.negated;
-                out.push(CoreEffect::IfThisWay {
-                    cond,
-                    then: effects,
-                });
-            }
             Effect::Otherwise(inner) => {
                 if !matches!(
                     out.last(),
@@ -10343,7 +10333,8 @@ impl Compiler<'_> {
                             | CoreEffect::IfCard { .. }
                             | CoreEffect::IfYouDo(..)
                             // "If a land was destroyed this way, ...
-                            // Otherwise, ..." (Dire-Strain Rampage).
+                            // Otherwise, ..." (Dire-Strain Rampage): the
+                            // check failed, with nothing destroyed too.
                             | CoreEffect::IfThisWay { .. }
                             // Faramir, Prince of Ithilien.
                             | CoreEffect::Procedure {
@@ -10363,13 +10354,16 @@ impl Compiler<'_> {
                 ) {
                     return self.err("`otherwise` needs a conditional sentence before it");
                 }
+                let asked_this_way = self.asked_this_way;
                 let mut effects = self.sentences(inner)?;
                 // "If that card has the chosen name, ... Otherwise, ...":
                 // with no card to look at (an empty library) the otherwise
                 // doesn't happen either ("If the player has no cards in
                 // their library, the effect does nothing", Vexing Arcanix's
-                // ruling).
-                if matches!(out.last(), Some(CoreEffect::IfCard { .. })) {
+                // ruling). "If an instant card ... is exiled this way, ...
+                // Otherwise, ..." (Check for Traps) asks whether one was: it
+                // happens with none exiled too.
+                if matches!(out.last(), Some(CoreEffect::IfCard { .. })) && !asked_this_way {
                     effects = vec![CoreEffect::IfCard {
                         filter: ObjFilter::default(),
                         negated: false,
@@ -11633,10 +11627,13 @@ impl Compiler<'_> {
                 negated,
                 shares_type,
                 revealed,
+                exiled,
+                that,
                 then,
                 ..
             } => {
                 let then = self.sentences(then)?;
+                self.asked_this_way = (*revealed || *exiled) && !*that;
                 out.push(CoreEffect::IfCard {
                     filter: self.filter(filter),
                     negated: *negated,

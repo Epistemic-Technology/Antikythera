@@ -672,20 +672,9 @@ impl GameState {
             Choice::Cast(id) if self.objects[id].zone == Zone::Command => {
                 self.take_from_outside(player, id);
             }
-            // "Once each turn, you may pay {0} rather than pay the mana
-            // cost ...": that permanent's grant is used.
-            Choice::CastAlt(card) | Choice::CastFaceAlt { card, .. }
-                if way.alt == AltCast::Granted =>
-            {
-                let def = self.pool.get(way.face.unwrap_or(self.objects[card].def));
-                if let Some((src, a, _, true)) =
-                    self.granted_alt(player, def, card, &self.cost_changers(), false)
-                {
-                    self.activated_once.push((src, a));
-                }
-            }
             _ => {}
         }
+        self.use_granted_alt(player, &way);
         // CR 702.180b: the creature to tap is chosen now, and its power
         // comes off the cost.
         let tapped = match *choice {
@@ -756,6 +745,38 @@ impl GameState {
         if let Some((c, power)) = tapped {
             self.harmonized.push((spell, c, power));
         }
+    }
+
+    /// "Once each turn, you may pay {0} rather than pay the mana cost ...":
+    /// a cast for that cost uses the permanent's grant.
+    fn use_granted_alt(&mut self, player: PlayerId, way: &CastWay) {
+        if way.alt != AltCast::Granted {
+            return;
+        }
+        let def = self
+            .pool
+            .get(way.face.unwrap_or(self.objects[way.card].def));
+        if let Some((src, a, _, true)) =
+            self.granted_alt(player, def, way.card, &self.cost_changers(), false)
+        {
+            self.activated_once.push((src, a));
+        }
+    }
+
+    /// The way an effect casts a card for the alternative cost chosen
+    /// (`effect_own_ways`), with what that uses up.
+    pub(super) fn effect_own_way(&mut self, player: PlayerId, own: &Choice) -> Option<CastWay> {
+        let way = self.way_of(player, own)?;
+        self.use_granted_alt(player, &way);
+        Some(way)
+    }
+
+    /// The alternative cost chosen for the pending cast of `card`
+    /// (`ExileCasts::own_ways`), no longer waiting.
+    pub(super) fn take_own_way(&mut self, card: ObjId) -> Option<Choice> {
+        let e = self.exile_casts.as_mut()?;
+        let i = e.own_ways.iter().position(|(c, _)| *c == card)?;
+        Some(e.own_ways.swap_remove(i).1)
     }
 
     /// The spell `spell` is cast by a permission or way that adds `r`

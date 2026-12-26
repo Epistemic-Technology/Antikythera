@@ -924,6 +924,19 @@ impl GameState {
             })
     }
 
+    /// Whether the permanent `id` has lost its own "If this would be put
+    /// into a graveyard from anywhere, exile it instead." (CR 613.1f:
+    /// Frogify), judged for permanents leaving at once by the battlefield
+    /// as it was before any left.
+    #[cold]
+    #[inline(never)]
+    fn graveyard_exile_lost(&self, id: ObjId) -> bool {
+        match self.lookback.iter().flatten().find(|l| l.id == id) {
+            Some(l) => l.graveyard_exile_lost,
+            None => self.printed_abilities_lost(id),
+        }
+    }
+
     /// The zone change itself (stage 2). A copy effect set on the object
     /// before it enters the battlefield (Clone, a token copy) carries over;
     /// leaving the battlefield, the object is its printed card again (CR
@@ -945,6 +958,7 @@ impl GameState {
         // battlefield is exiled instead of put anywhere else.
         let to = if (to == Zone::Graveyard
             && (self.pool.get(self.objects[id].def).graveyard_exile
+                && !self.graveyard_exile_lost(id)
                 || (self.objects[id].zone == Zone::Battlefield
                     && self.objects[id].counters(CounterKind::Finality) > 0)))
             || (self.objects[id].zone == Zone::Battlefield
