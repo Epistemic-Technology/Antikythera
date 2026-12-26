@@ -2898,6 +2898,7 @@ impl GameState {
         if let Some(front) = front {
             t.card = front;
         }
+        self.mark_back_copy(id);
         // "create a tapped token that's a copy of ..." (CR 614.1c).
         let new = self.put_onto_battlefield_with(
             id,
@@ -3129,6 +3130,7 @@ impl GameState {
         let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(self.objects[id].def));
         self.set_copy_def(id, def, x, sized);
+        self.mark_back_copy(id);
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
         }
@@ -4424,7 +4426,7 @@ impl GameState {
                         self.objects
                             .get(source)
                             .is_some_and(|s| s.zone == Zone::Stack && s.ability.is_none()),
-                        self.stack_x_mana(source),
+                        || self.source_mana_value(source),
                     ) || self.cast_this_turn_protected(&c, source))
                     && !self.damage_unpreventable(combat, source)
                 {

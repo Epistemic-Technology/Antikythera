@@ -5864,7 +5864,7 @@ impl GameState {
         if !self.turn_spell_changes.is_empty() {
             for tc in &self.turn_spell_changes {
                 if let Some(g) = &tc.grant
-                    && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
+                    && self.turn_change_applies(tc, p, def, id, self.x_of(id))
                     && self.grant_from_ok(g, id)
                 {
                     kw = kw.union(g.keywords);
@@ -5989,7 +5989,7 @@ impl GameState {
             .sum::<usize>();
         for tc in &self.turn_spell_changes {
             if let Some(g) = &tc.grant
-                && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
+                && self.turn_change_applies(tc, p, def, id, self.x_of(id))
                 && self.grant_from_ok(g, id)
             {
                 n += has(g.keywords);
@@ -10704,11 +10704,11 @@ impl GameState {
                 .filter(|tc| {
                     tc.next
                         && tc.grant.as_ref().is_some_and(|g| g.storm)
-                        && Self::turn_change_applies(tc, caster, def, spell, self.x_of(spell))
+                        && self.turn_change_applies(tc, caster, def, spell, self.x_of(spell))
                 })
                 .count();
             for tc in std::mem::take(&mut self.turn_spell_changes) {
-                if tc.next && Self::turn_change_applies(&tc, caster, def, spell, self.x_of(spell)) {
+                if tc.next && self.turn_change_applies(&tc, caster, def, spell, self.x_of(spell)) {
                     if let Some(g) = &tc.grant
                         && !g.keywords.is_empty()
                     {
@@ -12401,6 +12401,8 @@ impl GameState {
             };
             o.targets.clone_from(&orig.targets);
         }
+        // A copy of a disturbed spell (CR 202.3b).
+        self.mark_back_copy(copy);
         self.retarget_copy(copy, retarget);
         // CR 702.190b: what the creature returned for the sneak cost was
         // attacking, for the copy too.
@@ -13303,6 +13305,7 @@ impl GameState {
         s.def = def;
         s.except = except;
         s.sized = sized;
+        self.mark_back_copy(obj);
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values (taken onto the battlefield with it).
         if !self.merged.is_empty() {

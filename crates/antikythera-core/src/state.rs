@@ -1392,7 +1392,7 @@ impl Characteristics {
         opposing: bool,
         pool: &crate::card::CardPool,
         spell: bool,
-        source_x: u32,
+        source_mana_value: impl FnOnce() -> u32,
     ) -> bool {
         self.keywords
             .intersects(crate::card::KeywordSet::PROTECTION)
@@ -1404,25 +1404,28 @@ impl Characteristics {
                     self.has(Keyword::protection_from(col)) && source.colors.contains(col)
                 })
                 || self.has(Keyword::ProtectionFromFilter)
-                    && self.abilities.iter().any(|a| {
+                    && {
+                        let mv = source_mana_value();
+                        self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
                         crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
                             && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
                             // "protection from mana value 3 or greater"
-                            // (Mistmeadow Skulk): the source's printed
-                            // mana value, with X as chosen for a spell on
-                            // the stack (`source_x`, CR 202.3e). "each mana
+                            // (Mistmeadow Skulk): the source's, with X as
+                            // chosen for a spell on the stack (CR 202.3e),
+                            // and a back face's or melded permanent's from
+                            // its front (CR 202.3b, c). "each mana
                             // value other than the chosen number" (Haktos
                             // the Unscarred): below it or (`or`) above it.
                             && {
-                                let mv = pool.get(source.def).mana_cost.mana_value() + source_x;
                                 let ok = |g: &crate::card::ObjFilter| {
                                     g.mana_value
                                         .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
                                 };
                                 ok(f) || f.or.as_deref().is_some_and(|g| g.mana_value.is_some() && ok(g))
                             })
-                    }))
+                        })
+                    })
     }
 
     /// CR 205.1a, 205.3d: drop the subtypes of card types it no longer
@@ -6308,7 +6311,9 @@ impl GameState {
                 .count(),
         )
         .unwrap_or(0);
-        let mv = cost.mana_value().saturating_add(x.saturating_mul(xs));
+        // The front face's for a disturbed spell (CR 202.3b).
+        let mv = self.pool.mana_value_cost(self.pool.get(def)).mana_value();
+        let mv = mv.saturating_add(x.saturating_mul(xs));
         !self.cast_bans.is_empty() && self.cast_banned(def, p, mv)
             || self.player_static_sources > 0
                 && self.player_statics_of().any(|(who, kind, src)| {
@@ -6630,7 +6635,7 @@ impl GameState {
             && self.player_statics_of().any(|(_, kind, src)| {
                 matches!(kind, crate::card::PlayerStaticKind::CantCastFrom { spells, zones, .. }
                     if zones.has(zone)
-                        && self.printed_matches(spells, def, src, self.pool.get(def).mana_cost.mana_value()))
+                        && self.printed_matches(spells, def, src, self.pool.mana_value_cost(self.pool.get(def)).mana_value()))
             })
     }
 
@@ -9460,7 +9465,10 @@ impl GameState {
             controller != self.objects[target].controller,
             &self.pool,
             false,
-            0,
+            || {
+                id.and_then(|id| self.mana_value_or_lki(id))
+                    .unwrap_or_else(|| self.pool.get(a.def).mana_cost.mana_value())
+            },
         ) || id.is_some_and(|id| self.cast_this_turn_protected(&t, id))
             // "can't be enchanted by other Auras" (Consecrate Land):
             // another Aura so marked is attached to it.
@@ -9716,7 +9724,9 @@ impl GameState {
             spec,
             TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
         ) || last.object.controller == p)
-            && !was.protected_from(&a, last.object.controller != p, &self.pool, false, 0)
+            && !was.protected_from(&a, last.object.controller != p, &self.pool, false, || {
+                self.mana_value(o)
+            })
     }
 
     /// Whether `o` is a suspended card (CR 702.62b): in exile, with
@@ -9889,6 +9899,10 @@ impl GameState {
         }
         let d = self.pool.get(o.def);
         if o.def != o.card {
+            // CR 202.3b, c: a copy, though its own card has that face too.
+            if self.excepts(o.except).any(|x| x == self.pool.back_copy) {
+                return d.mana_cost.mana_value();
+            }
             if d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.card) {
                 return self.pool.get(o.card).mana_cost.mana_value();
             }
@@ -9900,6 +9914,26 @@ impl GameState {
             }
         }
         d.mana_cost.mana_value()
+    }
+
+    /// `id` was just made a copy: marks it if what it copies is the back
+    /// face, or the combined face of a meld pair, that its own card has as
+    /// well, so that it isn't taken for a transformed or melded permanent
+    /// (`CardPool::back_copy`; CR 202.3b, c).
+    pub(crate) fn mark_back_copy(&mut self, id: ObjId) {
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        let (def, card, except) = (o.def, o.card, o.except);
+        if def == card {
+            return;
+        }
+        let d = self.pool.get(def);
+        let back = d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&card);
+        if back || self.pool.get(card).flags().has_meld() && self.meld_pair_of(o).is_some() {
+            let x = self.except_over(Some(self.pool.back_copy), except);
+            self.objects[id].except = x;
+        }
     }
 
     /// An object's mana cost (CR 202.1), for what counts its symbols
@@ -13013,6 +13047,18 @@ impl GameState {
         }
     }
 
+    /// The mana value `source_characteristics` goes with (CR 202.3), X on
+    /// the stack as chosen.
+    pub(crate) fn source_mana_value(&self, id: ObjId) -> u32 {
+        match self.casting_face.get() {
+            Some((card, face)) if card == id => {
+                let def = self.pool.get(face);
+                self.pool.mana_value_cost(def).mana_value() + self.stack_x_mana(id)
+            }
+            _ => self.mana_value_or_lki(id).unwrap_or(0),
+        }
+    }
+
     /// `f` run with `card` judged as cast as `face` (`casting_face`).
     pub(crate) fn as_face<R>(&self, card: ObjId, face: CardRef, f: impl FnOnce() -> R) -> R {
         let old = self.casting_face.replace(Some((card, face)));
@@ -14093,7 +14139,7 @@ impl GameState {
                                 caster != obj.controller,
                                 &self.pool,
                                 spell,
-                                source.map_or(0, |s| self.stack_x_mana(s)),
+                                || source.map_or(0, |s| self.source_mana_value(s)),
                             ) || source.is_some_and(|s| self.cast_this_turn_protected(&c, s))
                         });
                 type_ok && hexproof_ok && protection_ok && self.target_ban_ok(id, caster, source)

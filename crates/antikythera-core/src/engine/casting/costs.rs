@@ -812,6 +812,7 @@ impl GameState {
     /// Whether the turn's change `tc` (`Effect::SpellsThisTurn`) applies
     /// to `def`, the card or spell `id` that `p` casts with X as `x`.
     pub(super) fn turn_change_applies(
+        &self,
         tc: &crate::state::TurnSpellChange,
         p: PlayerId,
         def: &crate::card::CardDef,
@@ -820,10 +821,9 @@ impl GameState {
     ) -> bool {
         tc.player == p
             && def.printed.as_ref().is_some_and(|c| {
-                tc.spells
-                    .mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value_x(x), u32::from(n)))
-                    && tc.spells.matches(id, p, c, None, Some(p))
+                tc.spells.mana_value.is_none_or(|(cmp, n)| {
+                    cmp.holds(self.pool.mana_value_cost(def).mana_value_x(x), u32::from(n))
+                }) && tc.spells.matches(id, p, c, None, Some(p))
             })
     }
 
@@ -835,7 +835,7 @@ impl GameState {
     fn turn_spell_less(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId, x: u32) -> i32 {
         let mut d = 0i32;
         for tc in &self.turn_spell_changes {
-            if !Self::turn_change_applies(tc, p, def, id, x) {
+            if !self.turn_change_applies(tc, p, def, id, x) {
                 continue;
             }
             d = d.saturating_add(i32::try_from(tc.less).unwrap_or(i32::MAX));
@@ -948,14 +948,14 @@ impl GameState {
         let mv_ok = cc
             .spells
             .mana_value
-            .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value_x(x), u32::from(n)))
+            .is_none_or(|(cmp, n)| cmp.holds(self.pool.mana_value_cost(def).mana_value_x(x), u32::from(n)))
             // "a spell you cast with mana value X or less, where X is the
             // number of time counters on this enchantment" (As Foretold):
             // a count of the source's.
             && cc.spells.status.bound.is_none_or(|b| {
                 b.stat != crate::card::Stat::ManaValue || {
                     let v = b.threshold(self.eval_num_of(b.n, src, o.controller));
-                    b.cmp.holds(i64::from(def.mana_cost.mana_value_x(x)), v)
+                    b.cmp.holds(i64::from(self.pool.mana_value_cost(def).mana_value_x(x)), v)
                 }
             });
         // "The first creature spell you cast each turn": none cast before
