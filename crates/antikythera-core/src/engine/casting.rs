@@ -11075,6 +11075,15 @@ impl GameState {
             // A spell whose optional targets were all declined has none.
             if all_illegal(&legal, &obj.targets) {
                 self.emit(Event::Fizzle {
+            // CR 303.4i: a legal target it can't be attached to ("This land
+            // can't be enchanted by other Auras.", Consecrate Land): the
+            // Aura is put into the graveyard instead of entering.
+            if let Some(Target::Object(t)) = target
+                && self.protected_attachment(spell, t)
+            {
+                self.leave_stack(spell);
+                return;
+            }
                     spell,
                     def: obj.def,
                 });

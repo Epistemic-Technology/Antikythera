@@ -1,0 +1,50 @@
+# "This land can't be enchanted by other Auras." (Consecrate Land; Anti-Magic
+# Aura): an Aura spell that targets it, which it may, is put into the
+# graveyard instead of entering (CR 303.4i); an Aura put onto the battlefield
+# otherwise stays where it is.
+
+scenario "Consecrate Land: another Aura's spell doesn't enter the battlefield" {
+  battlefield A: "Forest", "Consecrate Land" on "Forest"
+  battlefield B: 4 "Plains"
+  hand B: "Faith's Fetters"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Faith's Fetters" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Faith's Fetters"
+  assert battlefield A contains "Consecrate Land"
+  assert life B 20
+}
+
+scenario "Consecrate Land: a second one doesn't remove the first" {
+  battlefield A: "Forest", "Consecrate Land" on "Forest"
+  battlefield B: "Plains"
+  hand B: "Consecrate Land"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Consecrate Land" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Consecrate Land"
+  assert battlefield A contains "Consecrate Land"
+}
+
+scenario "Faith's Fetters: on a land with no such Aura it enters and gains life" {
+  battlefield A: "Forest"
+  battlefield B: 4 "Plains"
+  hand B: "Faith's Fetters"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Faith's Fetters" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Faith's Fetters"
+  assert life B 24
+}
+
+scenario "Sun Titan: an Aura with only that land to enchant stays in the graveyard" {
+  battlefield A: 6 "Mox Pearl", "Forest", "Consecrate Land" on "Forest"
+  hand A: "Sun Titan"
+  graveyard A: "Wild Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sun Titan"
+  turn 1 A: trigger "Sun Titan" targeting "Wild Growth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wild Growth"
+  assert battlefield A contains "Consecrate Land"
+}
