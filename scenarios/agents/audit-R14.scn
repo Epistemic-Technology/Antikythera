@@ -1,0 +1,1372 @@
+# Rules audit R14: CR 702.55 to 702.63 (haunt, replicate, forecast, graft, recover, ripple, split second, suspend, vanishing).
+
+scenario "R14 702.55a haunt on a sorcery: under Rest in Peace it never reaches the graveyard, so it haunts nothing" {
+  # 702.55a: "When this spell is put into a graveyard during its resolution, exile it haunting target creature."
+  battlefield A: "Rest in Peace", "Plains", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Benediction of Moons", "Shock"
+  turn 1 A: cast "Benediction of Moons"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Benediction of Moons"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert life A 22
+}
+
+scenario "R14 702.55b the haunted object is no longer a creature when it is put into the graveyard" {
+  # "regardless of whether or not that object is still a creature"
+  battlefield A: "Mutavault", "Plains", "Plains", 3 "Mountain"
+  hand A: "Benediction of Moons", "Stone Rain"
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Benediction of Moons"
+  turn 1 A: trigger "Benediction of Moons" targeting "Mutavault"
+  turn 3 A: check life A 22
+  turn 3 A: check is not "Mutavault" creature
+  turn 3 A: cast "Stone Rain" targeting "Mutavault"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Mutavault"
+  assert life A 24
+}
+
+scenario "R14 702.55b two cards haunting one creature both trigger" {
+  battlefield A: 2 "Plains", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: 2 "Benediction of Moons", "Shock"
+  turn 1 A: cast "Benediction of Moons"
+  turn 1 A: wait
+  turn 1 A: cast "Benediction of Moons"
+  turn 1 A: wait
+  turn 1 A: check exile A contains 2 "Benediction of Moons"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 28
+}
+
+scenario "R14 702.55a, c Teysa Karlov: haunt triggers twice, one haunting; the ability from exile isn't a permanent's" {
+  # Teysa: "a triggered ability of a permanent you control". The second haunt ability to resolve finds the card gone (CR 400.7).
+  battlefield A: "Teysa Karlov", "Blind Hunter", 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Raging Goblin"
+  hand A: 3 "Shock"
+  turn 1 A: cast "Shock" targeting "Blind Hunter"
+  # The first put on the stack resolves last.
+  turn 1 A: trigger "Blind Hunter" targeting "Grizzly Bears"
+  turn 1 A: trigger "Blind Hunter" targeting "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check life B 20
+  turn 1 A: cast "Shock" targeting "Raging Goblin"
+  turn 1 A: trigger "Blind Hunter" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R14 702.55b phased out and in, the creature is still haunted" {
+  # CR 702.26e: phasing isn't a zone change; it is the same object.
+  battlefield A: "Plains", "Mountain", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Benediction of Moons", "Reality Ripple", "Shock"
+  turn 1 A: cast "Benediction of Moons"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Grizzly Bears"
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 24
+}
+
+scenario "R14 702.55a the haunt ability countered: the card stays in the graveyard" {
+  battlefield A: "Blind Hunter", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Island"
+  hand A: 2 "Shock"
+  hand B: "Stifle"
+  turn 1 A: cast "Shock" targeting "Blind Hunter"
+  turn 1 B: cast "Stifle" targeting "Blind Hunter" in response to trigger "Blind Hunter"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blind Hunter"
+  assert life B 20
+}
+
+scenario "R14 702.55a rebound exiles the spell first; cast again from exile it haunts" {
+  # The first time it is exiled by rebound, not put into a graveyard (CR 702.88a).
+  battlefield A: "Cast Through Time", "Plains", 2 "Seal of Fire"
+  battlefield B: "Grizzly Bears", "Raging Goblin"
+  hand A: "Benediction of Moons"
+  turn 1 A: cast "Benediction of Moons"
+  turn 1 A: wait
+  turn 1 A: activate "Seal of Fire" targeting "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: check life A 22
+  turn 3 upkeep A: trigger "Benediction of Moons" targeting "Grizzly Bears"
+  turn 3 A: check life A 24
+  turn 3 A: check exile A contains "Benediction of Moons"
+  turn 3 A: activate "Seal of Fire" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life A 26
+}
+
+scenario "R14 702.55a a commandeered spell: its controller haunts, its owner has the ability in exile" {
+  # The haunt trigger is the spell's controller's (CR 603.3a); the card in exile has no controller, its owner acts (CR 109.4, 113.8).
+  battlefield A: "Swamp", 2 "Mountain"
+  battlefield B: 7 "Island", "Grizzly Bears", "Raging Goblin"
+  hand A: "Cry of Contrition", "Shock"
+  hand B: "Commandeer", "Forest", "Plains"
+  turn 1 A: cast "Cry of Contrition" targeting player B
+  turn 1 B: cast "Commandeer" targeting "Cry of Contrition"
+  turn 1 B: trigger "Cry of Contrition" targeting "Raging Goblin"
+  turn 1 precombat_main B: discard "Forest"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Cry of Contrition"
+  turn 1 A: check hand B count 1
+  turn 1 A: cast "Shock" targeting "Raging Goblin"
+  turn 1 A: trigger "Cry of Contrition" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+}
+
+scenario "R14 702.55c a haunting card's ability works though the haunted creature lost its abilities" {
+  battlefield A: "Plains", 2 "Mountain", 2 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Benediction of Moons", "Shock", "Turn to Frog"
+  turn 1 A: cast "Benediction of Moons"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life A 24
+}
+
+scenario "R14 702.55a one Hunter haunts another, whose own haunt then triggers too" {
+  battlefield A: 2 "Blind Hunter", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting oldest A "Blind Hunter"
+  turn 1 A: trigger "Blind Hunter" targeting A "Blind Hunter"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting A "Blind Hunter"
+  turn 1 A: trigger "Blind Hunter" targeting "Grizzly Bears"
+  turn 1 A: trigger "Blind Hunter" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A contains 2 "Blind Hunter"
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R14 702.59a two creatures die at once: two triggers, the second finds the card gone" {
+  battlefield A: 2 "Memnite", 3 "Swamp", 2 "Mountain"
+  graveyard A: "Grim Harvest"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  turn 1 A: accept "Grim Harvest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grim Harvest"
+  assert exile A lacks "Grim Harvest"
+}
+
+scenario "R14 702.59a two triggers: the first declined exiles the card, the second can't return it" {
+  battlefield A: 2 "Memnite", 3 "Swamp", 2 "Mountain"
+  graveyard A: "Grim Harvest"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  turn 1 A: decline "Grim Harvest"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Grim Harvest"
+  assert exile A contains "Grim Harvest"
+}
+
+scenario "R14 702.59a a card with recover dying together with a creature wasn't in the graveyard yet" {
+  # A leaves-the-battlefield trigger looks back (CR 603.10a); recover works only from the graveyard.
+  battlefield A: "Garza's Assassin", "Memnite", 2 "Mountain"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Garza's Assassin"
+  assert life A 20
+}
+
+scenario "R14 702.59a an animated land dying is a creature put into the graveyard" {
+  battlefield A: "Mutavault", 3 "Swamp", 2 "Mountain"
+  graveyard A: "Grim Harvest"
+  hand A: "Shock"
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Mutavault"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mutavault"
+  assert hand A contains "Grim Harvest"
+}
+
+scenario "R14 702.59a an animated land destroyed after it stopped being a creature doesn't trigger recover" {
+  battlefield A: "Mutavault", 3 "Swamp", 3 "Mountain"
+  graveyard A: "Grim Harvest"
+  hand A: "Stone Rain"
+  turn 1 A: cast "Stone Rain" targeting "Mutavault"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grim Harvest"
+}
+
+scenario "R14 702.59a exiled instead of dying, a creature triggers no recover" {
+  battlefield A: "Memnite", 3 "Swamp", "Mountain"
+  battlefield B: "Leyline of the Void"
+  graveyard A: "Grim Harvest"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Memnite"
+  assert graveyard A contains "Grim Harvest"
+}
+
+scenario "R14 702.59a Teysa Karlov doesn't double recover: the card isn't a permanent" {
+  battlefield A: "Teysa Karlov", "Memnite", 3 "Swamp", "Mountain"
+  graveyard A: "Grim Harvest"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Memnite"
+  turn 1 A: wait one
+  turn 1 A: check stack count 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grim Harvest"
+}
+
+scenario "R14 702.59a recover countered: neither returned nor exiled" {
+  battlefield A: "Memnite", 3 "Swamp", "Mountain"
+  battlefield B: "Island"
+  graveyard A: "Grim Harvest"
+  hand A: "Shock"
+  hand B: "Stifle"
+  turn 1 A: cast "Shock" targeting "Memnite"
+  turn 1 B: cast "Stifle" targeting "Grim Harvest" in response to trigger "Grim Harvest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grim Harvest"
+}
+
+scenario "R14 702.59a two cards with recover: mana for one, the other is exiled" {
+  battlefield A: "Memnite", 2 "Plains", "Mountain"
+  graveyard A: "Sun's Bounty", "Resize"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sun's Bounty"
+  assert exile A contains "Resize"
+}
+
+scenario "R14 702.59a recovered in the opponent's turn" {
+  battlefield A: "Memnite", 3 "Swamp"
+  battlefield B: "Mountain"
+  graveyard A: "Grim Harvest"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting "Memnite"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grim Harvest"
+  assert tapped_count "Swamp" 3
+}
+
+scenario "R14 702.61a cascade under split second: the exiled card can't be cast" {
+  # Ruling: "If the resolution of a triggered ability involves casting a spell, that spell can't be cast if a spell with split second is on the stack."
+  battlefield A: "Maelstrom Nexus", 2 "Mountain"
+  hand A: "Sudden Shock"
+  library A: "Island", "Lightning Bolt", 8 "Island"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A contains "Lightning Bolt"
+  assert library A count 10
+}
+
+scenario "R14 702.61a the same cascade without split second" {
+  battlefield A: "Maelstrom Nexus", 4 "Mountain"
+  hand A: "Volcanic Hammer"
+  library A: "Island", "Lightning Bolt", 8 "Island"
+  target A: player B
+  turn 1 A: cast "Volcanic Hammer"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R14 702.61a ripple under split second: the card of the same name can't be cast" {
+  battlefield A: "Thrumming Stone", 2 "Mountain"
+  hand A: "Sudden Shock"
+  library A: "Island", "Sudden Shock", 8 "Island"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A contains "Sudden Shock"
+}
+
+scenario "R14 702.61a madness under split second: the card can't be cast and goes to the graveyard" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Painful Quandary"
+  hand A: "Sudden Shock", "Fiery Temper"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 18
+  assert graveyard A contains "Fiery Temper"
+}
+
+scenario "R14 702.61a a copy of a spell with split second has it, the original countered" {
+  battlefield A: "Swarm Intelligence", 2 "Mountain"
+  battlefield B: "Chalice of the Void" with 2 charge, "Mountain"
+  hand A: "Sudden Shock"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  # Chalice's trigger resolves first (B's go on last), then the copy is made.
+  turn 1 B: wait one
+  turn 1 B: check graveyard A contains "Sudden Shock"
+  turn 1 B: wait one
+  turn 1 B: check stack count 1
+  turn 1 B: check stack top "Sudden Shock"
+  turn 1 B: check cannot_cast "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R14 702.61b foretelling is a special action, allowed under split second" {
+  battlefield A: 2 "Mountain", 2 "Island"
+  hand A: "Sudden Shock", "Behold the Multiverse"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  turn 1 A: foretell "Behold the Multiverse"
+  turn 1 A: check stack count 1
+  turn 1 A: check exile A contains "Behold the Multiverse"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R14 702.61a no forecast under split second" {
+  battlefield A: 2 "Mountain", 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Sudden Shock", "Piercing Rays"
+  start turn 3 A
+  turn 3 upkeep A: cast "Sudden Shock" targeting player B
+  illegal turn 3 upkeep A: activate "Piercing Rays" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert life B 18
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R14 702.61a split second given by Samut ends when Samut dies" {
+  battlefield A: "Samut, Tyrant of Naktamun", "Mountain"
+  battlefield B: "Kaervek the Merciless", "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: trigger "Kaervek the Merciless" targeting "Samut, Tyrant of Naktamun"
+  turn 1 B: check cannot_cast "Shock"
+  turn 1 B: wait one
+  turn 1 B: check graveyard A contains "Samut, Tyrant of Naktamun"
+  turn 1 B: check stack count 1
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 17
+}
+
+scenario "R14 702.61b ward triggers under split second and may be paid with mana abilities" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Waterfall Aerialist"
+  hand A: "Sudden Shock"
+  turn 1 A: cast "Sudden Shock" targeting "Waterfall Aerialist"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Waterfall Aerialist"
+  assert tapped_count "Mountain" 4
+}
+
+scenario "R14 702.61a once it has resolved, players may respond to what was below it" {
+  # Ruling: "After a spell with split second resolves ..., players may again cast spells ... before the next object on the stack resolves."
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Sudden Shock"
+  hand B: "Lightning Bolt", "Shock"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Sudden Shock" targeting player B in response to "Lightning Bolt"
+  turn 2 A: check stack count 2
+  turn 2 B: wait one
+  turn 2 B: check stack count 1
+  turn 2 B: check can_cast "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert life B 18
+}
+
+scenario "R14 702.61c two instances of split second are redundant" {
+  battlefield A: "Samut, Tyrant of Naktamun", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Sudden Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  turn 1 B: check cannot_cast "Shock"
+  turn 1 B: wait
+  turn 1 B: check can_cast "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R14 702.61a, 702.62c no suspending under split second, even with flash for everything" {
+  battlefield A: "Vedalken Orrery", 3 "Mountain"
+  hand A: "Sudden Shock", "Rift Bolt"
+  turn 1 A: cast "Sudden Shock" targeting player B
+  illegal turn 1 A: suspend "Rift Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rift Bolt"
+  assert life B 18
+}
+
+scenario "R14 702.63a an additional upkeep removes another time counter" {
+  # Paradox Haze's ruling: "at the beginning of your upkeep" abilities trigger in each additional upkeep as well.
+  battlefield A: "Calciderm" with 4 time, 3 "Island"
+  hand A: "Paradox Haze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Paradox Haze" targeting player A
+  run_to turn 3 precombat_main
+  assert counters "Calciderm" time 2
+}
+
+scenario "R14 702.63a the upkeep ability copied: two counters off" {
+  battlefield A: "Lost Auramancers" with 3 time, "Strionic Resonator", 2 "Plains"
+  start turn 3 A
+  turn 3 upkeep A: activate "Strionic Resonator" targeting "Lost Auramancers"
+  run_to turn 3 precombat_main
+  assert counters "Lost Auramancers" time 1
+}
+
+scenario "R14 702.63a the copy takes the last counter; the original does nothing, one sacrifice" {
+  battlefield A: "Keldon Marauders" with 1 time, "Strionic Resonator", 2 "Plains"
+  start turn 3 A
+  turn 3 upkeep A: activate "Strionic Resonator" targeting "Keldon Marauders"
+  target A: player B
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Keldon Marauders"
+  assert life B 19
+}
+
+scenario "R14 702.63a the upkeep ability countered: no counter goes this turn" {
+  battlefield A: "Waning Wurm" with 1 time
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 3 A
+  turn 3 upkeep B: cast "Stifle" targeting "Waning Wurm" in response to trigger "Waning Wurm"
+  run_to turn 3 precombat_main
+  assert counters "Waning Wurm" time 1
+  run_to turn 5 precombat_main
+  assert graveyard A contains "Waning Wurm"
+}
+
+scenario "R14 702.63a the last counter moved away is removed: sacrificed" {
+  # Nesting Grounds: "the counter is removed from the first permanent and put on the second."
+  battlefield A: "Waning Wurm" with 1 time, "Nesting Grounds", "Memnite", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Waning Wurm", "Memnite"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Waning Wurm"
+  assert counters "Memnite" time 1
+}
+
+scenario "R14 702.63a stolen with the sacrifice on the stack, it isn't sacrificed" {
+  # CR 701.21a: a player can't sacrifice something they don't control.
+  battlefield A: "Waning Wurm" with 1 time, "Nesting Grounds", "Memnite", "Swamp"
+  battlefield B: 5 "Mountain"
+  hand B: "Word of Seizing"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Waning Wurm", "Memnite"
+  turn 1 B: cast "Word of Seizing" targeting "Waning Wurm" in response to trigger "Waning Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Waning Wurm"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Waning Wurm"
+}
+
+scenario "R14 702.63a blinked with the sacrifice on the stack, the new object stays" {
+  battlefield A: "Waning Wurm" with 1 time, "Nesting Grounds", "Memnite", "Swamp", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nesting Grounds" targeting "Waning Wurm", "Memnite"
+  turn 1 A: cast "Cloudshift" targeting "Waning Wurm" in response to trigger "Waning Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Waning Wurm" time 2
+}
+
+scenario "R14 702.63a given away, it counts its new controller's upkeeps" {
+  battlefield A: "Waning Wurm" with 2 time, 3 "Island"
+  hand A: "Donate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Donate" targeting player B, "Waning Wurm"
+  run_to turn 2 precombat_main
+  assert counters "Waning Wurm" time 1
+  run_to turn 3 precombat_main
+  assert counters "Waning Wurm" time 1
+  run_to turn 4 precombat_main
+  assert battlefield B lacks "Waning Wurm"
+  assert graveyard A contains "Waning Wurm"
+}
+
+scenario "R14 702.63a having lost vanishing, no counter goes and removing the last does nothing" {
+  battlefield A: "Waning Wurm" with 1 time, "Nesting Grounds", "Memnite", "Swamp"
+  battlefield B: "Lignify" on "Waning Wurm"
+  start turn 3 A
+  turn 3 A: check counters "Waning Wurm" time 1
+  turn 3 A: activate "Nesting Grounds" targeting "Waning Wurm", "Memnite"
+  run_to turn 3 postcombat_main
+  assert counters "Waning Wurm" time 0
+  assert battlefield A contains "Waning Wurm"
+}
+
+scenario "R14 702.63a vanishing lost in response to the upkeep ability: the counter goes, nothing sacrifices it" {
+  # The upkeep ability is already on the stack (CR 113.7a); the last-counter ability must be there as the counter is removed.
+  battlefield A: "Waning Wurm" with 1 time
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 3 A
+  turn 3 upkeep B: cast "Turn to Frog" targeting "Waning Wurm" in response to trigger "Waning Wurm"
+  run_to turn 3 precombat_main
+  assert counters "Waning Wurm" time 0
+  assert battlefield A contains "Waning Wurm"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Waning Wurm"
+}
+
+scenario "R14 702.63a the turn ended with the sacrifice on the stack: it stays with no counters" {
+  battlefield A: "Waning Wurm" with 1 time, "Sundial of the Infinite", "Swamp"
+  battlefield B: "Island"
+  start turn 3 A
+  turn 3 upkeep A: wait one
+  turn 3 upkeep A: activate "Sundial of the Infinite"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Waning Wurm"
+  assert counters "Waning Wurm" time 0
+}
+
+scenario "R14 702.63b vanishing without a number: counters put on by another effect tick down" {
+  # Tidewalker's own first ability gives the counters; vanishing only removes them.
+  battlefield A: 5 "Island"
+  hand A: "Tidewalker"
+  turn 1 A: cast "Tidewalker"
+  run_to turn 1 postcombat_main
+  assert counters "Tidewalker" time 5
+  run_to turn 3 precombat_main
+  assert pt "Tidewalker" 4 4
+}
+
+scenario "R14 702.63a a vanishing permanent phased out loses no counter" {
+  battlefield A: "Waning Wurm" with 2 time
+  battlefield B: 2 "Island"
+  hand B: "Reality Ripple"
+  start turn 3 A
+  turn 3 upkeep B: cast "Reality Ripple" targeting "Waning Wurm" in response to trigger "Waning Wurm"
+  run_to turn 5 untap
+  run_to turn 5 precombat_main
+  # Phased out as the first ability resolved (CR 702.26d); one counter off in turn 5.
+  assert counters "Waning Wurm" time 1
+}
+
+scenario "R14 702.58a two creatures with graft enter together: each sees the other" {
+  # CR 603.6a: each permanent entering at the same time sees the others enter.
+  battlefield A: 4 "Plains"
+  graveyard A: "Simic Initiate", "Aquastrand Spider"
+  hand A: "Rally the Ancestors"
+  turn 1 A: cast "Rally the Ancestors" x 2
+  turn 1 A: accept "Aquastrand Spider"
+  turn 1 A: decline "Simic Initiate"
+  run_to turn 1 postcombat_main
+  assert counters "Simic Initiate" +1/+1 2
+  assert counters "Aquastrand Spider" +1/+1 1
+}
+
+scenario "R14 702.58a Panharmonicon: graft triggers twice, both counters go to the one creature" {
+  battlefield A: "Panharmonicon", "Aquastrand Spider" with 2 +1/+1, 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert graveyard A contains "Aquastrand Spider"
+}
+
+scenario "R14 702.58a a land creature entering triggers graft, though it isn't cast" {
+  battlefield A: "Aquastrand Spider" with 2 +1/+1
+  hand A: "Dryad Arbor"
+  turn 1 A: play "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert pt "Dryad Arbor" 2 2
+  assert pt "Aquastrand Spider" 1 1
+}
+
+scenario "R14 702.58a a land that isn't a creature doesn't trigger graft" {
+  battlefield A: "Aquastrand Spider" with 2 +1/+1
+  hand A: "Mutavault"
+  turn 1 A: play "Mutavault"
+  run_to turn 1 postcombat_main
+  assert counters "Aquastrand Spider" +1/+1 2
+}
+
+scenario "R14 702.58a without its abilities it has no graft to give" {
+  battlefield A: "Aquastrand Spider" with 2 +1/+1, 2 "Forest"
+  battlefield B: "Lignify" on "Aquastrand Spider"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Aquastrand Spider" 2 6
+}
+
+scenario "R14 702.58a any +1/+1 counter will do, not only those it entered with" {
+  battlefield A: "Aquastrand Spider" with 1 +1/+1, "Memnite" with 2 +1/+1, 4 "Forest"
+  hand A: 2 "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Aquastrand Spider"
+  assert counters "Memnite" +1/+1 2
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R14 702.58a a Clone of a graft creature has its own counters and is given another" {
+  battlefield A: "Aquastrand Spider" with 2 +1/+1, 4 "Island"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Aquastrand Spider"
+  run_to turn 1 postcombat_main
+  assert counters newest A "Aquastrand Spider" +1/+1 3
+  assert counters oldest A "Aquastrand Spider" +1/+1 1
+}
+
+scenario "R14 702.58a stolen in response, the ability's controller may still move the counter" {
+  battlefield A: "Aquastrand Spider" with 2 +1/+1, 2 "Forest"
+  battlefield B: 5 "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Word of Seizing"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Word of Seizing" targeting "Aquastrand Spider" in response to trigger "Aquastrand Spider"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Aquastrand Spider"
+  assert pt "Grizzly Bears" 3 3
+  assert counters "Aquastrand Spider" +1/+1 1
+}
+
+scenario "R14 702.58a the entering creature stolen in response still gets the counter" {
+  battlefield A: "Aquastrand Spider" with 2 +1/+1, 2 "Forest"
+  battlefield B: 5 "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Word of Seizing"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Word of Seizing" targeting "Grizzly Bears" in response to trigger "Aquastrand Spider"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R14 702.58a a face-down creature entering triggers graft; the counter stays as it turns up" {
+  battlefield A: "Aquastrand Spider" with 2 +1/+1, 3 "Swamp", 2 "Island"
+  hand A: "Fathom Seer"
+  turn 1 A: cast "Fathom Seer" face_down
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 3 3
+  turn 1 A: unmorph "Fathom Seer"
+  run_to turn 1 postcombat_main
+  assert pt "Fathom Seer" 2 4
+}
+
+scenario "R14 702.62c Rule of Law: no suspending after a spell was cast this turn" {
+  # "take into consideration any effects that would prohibit that card from being cast"
+  battlefield A: 2 "Mountain"
+  battlefield B: "Rule of Law"
+  hand A: "Shock", "Rift Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: suspend "Rift Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rift Bolt"
+}
+
+scenario "R14 702.62a Rule of Law: suspending isn't casting, so a spell may follow" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Rule of Law"
+  hand A: "Shock", "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A contains "Rift Bolt"
+  assert face_up "Rift Bolt"
+  assert life B 18
+}
+
+scenario "R14 702.62d a cost increase applies to the spell cast by suspend, not to suspending" {
+  # CR 601.2f: an alternative cost (none) plus increases; suspending is a special action.
+  battlefield A: "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 17
+  assert tapped "Mountain"
+}
+
+scenario "R14 702.62d a cost increase that can't be paid keeps the card in exile" {
+  battlefield A: "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben", "Sphere of Resistance"
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  run_to turn 3 precombat_main
+  assert life B 20
+  assert exile A contains "Rift Bolt"
+  run_to turn 5 precombat_main
+  assert exile A contains "Rift Bolt"
+}
+
+scenario "R14 702.62d Trinisphere makes the spell cast by suspend cost three" {
+  battlefield A: 3 "Mountain", "Memnite"
+  battlefield B: "Trinisphere"
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 17
+  assert tapped_count "Mountain" 3
+}
+
+scenario "R14 702.62a a cost reduction for spells doesn't reduce the suspend cost" {
+  # Wheel of Fate: suspend 4—{1}{R}.
+  battlefield A: "Goblin Electromancer", "Mountain"
+  hand A: "Wheel of Fate"
+  illegal turn 1 A: suspend "Wheel of Fate"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wheel of Fate"
+}
+
+scenario "R14 702.62a an additional upkeep removes another time counter" {
+  # Knight of Sursi: suspend 3—{W}. Turn 3 takes two, turn 5 the last.
+  battlefield A: 3 "Island", "Plains"
+  hand A: "Paradox Haze", "Knight of Sursi"
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 1 A: wait
+  turn 1 A: suspend "Knight of Sursi"
+  run_to turn 3 precombat_main
+  assert exile A contains "Knight of Sursi"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Knight of Sursi"
+}
+
+scenario "R14 702.62a the upkeep ability copied removes two counters" {
+  battlefield A: "Strionic Resonator", 3 "Plains"
+  hand A: "Knight of Sursi"
+  turn 1 A: suspend "Knight of Sursi"
+  turn 3 upkeep A: activate "Strionic Resonator" targeting "Knight of Sursi"
+  run_to turn 3 precombat_main
+  assert exile A contains "Knight of Sursi"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Knight of Sursi"
+}
+
+scenario "R14 702.62a the last-counter ability copied: cast once" {
+  battlefield A: "Strionic Resonator", 3 "Mountain"
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: wait one
+  turn 3 upkeep A: activate "Strionic Resonator" targeting "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 17
+  assert graveyard A contains "Rift Bolt"
+}
+
+scenario "R14 702.62a Doubling Season doesn't double time counters on a card in exile" {
+  # "counters on a permanent you control"
+  battlefield A: "Doubling Season", "Plains"
+  hand A: "Knight of Sursi"
+  turn 1 A: suspend "Knight of Sursi"
+  run_to turn 5 precombat_main
+  assert exile A contains "Knight of Sursi"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Knight of Sursi"
+}
+
+scenario "R14 702.62d a kicker may be paid for a spell cast by suspend" {
+  # Ruling: "You can, however, pay additional costs."
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Goblin Bushwhacker"
+  hand B: "Delay"
+  turn 1 A: cast "Goblin Bushwhacker"
+  turn 1 B: cast "Delay" targeting "Goblin Bushwhacker"
+  turn 7 upkeep A: cast "Goblin Bushwhacker" kicked
+  run_to turn 7 precombat_main
+  assert pt "Goblin Bushwhacker" 2 1
+  assert has "Goblin Bushwhacker" haste
+  assert tapped_count "Mountain" 1
+}
+
+scenario "R14 702.62d a mandatory additional cost must be paid: with no creature the spell isn't cast" {
+  battlefield A: "Swamp", "Memnite"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand A: "Bone Splinters"
+  hand B: "Delay"
+  turn 1 A: cast "Bone Splinters" sacrificing "Memnite" targeting "Grizzly Bears"
+  turn 1 B: cast "Delay" targeting "Bone Splinters"
+  run_to turn 7 precombat_main
+  assert exile A contains "Bone Splinters"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R14 702.62d a mandatory additional cost paid as the suspended spell is cast" {
+  battlefield A: "Swamp", "Memnite", "Ornithopter"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand A: "Bone Splinters"
+  hand B: "Delay"
+  turn 1 A: cast "Bone Splinters" sacrificing "Memnite" targeting "Grizzly Bears"
+  turn 1 B: cast "Delay" targeting "Bone Splinters"
+  turn 7 upkeep A: cast "Bone Splinters" sacrificing "Ornithopter" targeting "Grizzly Bears"
+  run_to turn 7 precombat_main
+  assert graveyard A contains "Ornithopter"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R14 702.62a under an older Humility the creature still has suspend's haste" {
+  # CR 613.7: the haste is an effect with a later timestamp than Humility's.
+  battlefield A: "Plains"
+  battlefield B: "Humility"
+  hand A: "Knight of Sursi"
+  turn 1 A: suspend "Knight of Sursi"
+  turn 7 A: attack "Knight of Sursi"
+  run_to turn 7 postcombat_main
+  assert life B 19
+  assert has "Knight of Sursi" haste
+  assert has not "Knight of Sursi" flying
+}
+
+scenario "R14 702.62a haste goes when a later effect takes all abilities" {
+  battlefield A: "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Knight of Sursi"
+  hand B: "Turn to Frog"
+  turn 1 A: suspend "Knight of Sursi"
+  turn 7 A: check has "Knight of Sursi" haste
+  turn 7 B: cast "Turn to Frog" targeting "Knight of Sursi"
+  run_to turn 7 begin_combat
+  assert has not "Knight of Sursi" haste
+}
+
+scenario "R14 702.62a a Clone of a creature cast by suspend has no haste" {
+  # CR 707.2: an effect that gives an ability isn't copied.
+  battlefield A: "Plains", 4 "Island"
+  hand A: "Knight of Sursi", "Clone"
+  turn 1 A: suspend "Knight of Sursi"
+  turn 7 A: cast "Clone"
+  turn 7 A: copy "Knight of Sursi"
+  run_to turn 7 begin_combat
+  assert has oldest A "Knight of Sursi" haste
+  assert has not newest A "Knight of Sursi" haste
+}
+
+scenario "R14 702.62a blinked, the creature is a new object without haste" {
+  battlefield A: 2 "Plains"
+  hand A: "Knight of Sursi", "Cloudshift"
+  turn 1 A: suspend "Knight of Sursi"
+  turn 7 A: cast "Cloudshift" targeting "Knight of Sursi"
+  run_to turn 7 begin_combat
+  assert has not "Knight of Sursi" haste
+}
+
+scenario "R14 702.62a haste lasts beyond the turn it entered" {
+  battlefield A: "Plains"
+  hand A: "Knight of Sursi"
+  turn 1 A: suspend "Knight of Sursi"
+  run_to turn 9 precombat_main
+  assert has "Knight of Sursi" haste
+}
+
+scenario "R14 702.62a two suspended cards each have their own abilities" {
+  battlefield A: 2 "Mountain"
+  hand A: 2 "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  target A: player B
+  target A: player B
+  run_to turn 3 precombat_main
+  assert life B 14
+}
+
+scenario "R14 702.62a an effect on creatures (Cursed Totem) leaves a suspended creature card ticking" {
+  battlefield A: "Plains"
+  battlefield B: "Cursed Totem"
+  hand A: "Knight of Sursi"
+  turn 1 A: suspend "Knight of Sursi"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Knight of Sursi"
+}
+
+scenario "R14 702.62a the turn ended with the cast trigger on the stack: the card stays in exile, not suspended" {
+  battlefield A: 2 "Mountain", "Sundial of the Infinite"
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 3 upkeep A: wait one
+  turn 3 upkeep A: activate "Sundial of the Infinite"
+  run_to turn 7 precombat_main
+  assert exile A contains "Rift Bolt"
+  assert life B 20
+}
+
+scenario "R14 702.60a fewer than N cards: all of them are revealed" {
+  battlefield A: 2 "Mountain"
+  hand A: "Surging Flame"
+  library A: "Island", "Forest", "Surging Flame"
+  turn 1 A: cast "Surging Flame" targeting player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert library A count 2
+}
+
+scenario "R14 702.60a with no library ripple does nothing" {
+  battlefield A: 2 "Mountain"
+  hand A: "Surging Flame"
+  library A:
+  turn 1 A: cast "Surging Flame" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert not game_over
+}
+
+scenario "R14 702.60a a cost increase must be paid for the rippled spell" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Surging Flame"
+  library A: "Island", "Surging Flame", 8 "Island"
+  turn 1 A: cast "Surging Flame" targeting player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped_count "Mountain" 4
+}
+
+scenario "R14 702.60a a cost increase that can't be paid: the card goes to the bottom" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Surging Flame"
+  library A: "Island", "Surging Flame", 8 "Island"
+  turn 1 A: cast "Surging Flame" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A contains "Surging Flame"
+}
+
+scenario "R14 702.60a Rule of Law: the rippled card can't be cast" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Rule of Law"
+  hand A: "Surging Flame"
+  library A: "Island", "Surging Flame", 8 "Island"
+  turn 1 A: cast "Surging Flame" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A contains "Surging Flame"
+}
+
+scenario "R14 702.60a Drannith Magistrate: not from the library" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Surging Flame"
+  library A: "Island", "Surging Flame", 8 "Island"
+  turn 1 A: cast "Surging Flame" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A contains "Surging Flame"
+}
+
+scenario "R14 702.60a a copy of the spell wasn't cast, so it doesn't ripple" {
+  battlefield A: "Swarm Intelligence", 2 "Mountain"
+  hand A: "Surging Flame"
+  library A: 5 "Island", "Surging Flame", 4 "Island"
+  turn 1 A: cast "Surging Flame" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert library A contains "Surging Flame"
+}
+
+scenario "R14 702.60a a rippled card is cast: Guttersnipe sees each" {
+  battlefield A: "Guttersnipe", 2 "Mountain"
+  hand A: "Surging Flame"
+  library A: "Island", "Surging Flame", 8 "Island"
+  turn 1 A: cast "Surging Flame" targeting player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R14 702.60a the Stone destroyed in response, its ripple still resolves" {
+  # CR 113.7a: the ability on the stack is independent of its source.
+  battlefield A: "Thrumming Stone", "Mountain"
+  battlefield B: 3 "Forest"
+  hand A: "Lightning Bolt"
+  hand B: "Krosan Grip"
+  library A: "Island", "Lightning Bolt", 8 "Island"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Krosan Grip" targeting "Thrumming Stone" in response to trigger "Lightning Bolt"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Thrumming Stone"
+  assert life B 14
+}
+
+scenario "R14 702.60a creature spells rippled at the ability's timing" {
+  battlefield A: "Thrumming Stone", 3 "Swamp"
+  hand A: "Relentless Rats"
+  library A: "Relentless Rats", "Island", "Relentless Rats", 8 "Island"
+  turn 1 A: cast "Relentless Rats"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Relentless Rats"
+  assert pt all "Relentless Rats" 4 4
+}
+
+scenario "R14 702.60a Chalice counters the rippled spell too, by its real mana value" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand A: "Surging Flame"
+  library A: "Island", "Surging Flame", 8 "Island"
+  turn 1 A: cast "Surging Flame" targeting player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains 2 "Surging Flame"
+}
+
+scenario "R14 702.60a ripple countered: nothing is revealed or moved" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island"
+  hand A: "Surging Flame"
+  hand B: "Stifle"
+  library A: "Surging Flame", 8 "Island"
+  turn 1 A: cast "Surging Flame" targeting player B
+  turn 1 B: cast "Stifle" targeting "Surging Flame" in response to trigger "Surging Flame"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A count 9
+  assert unknown A "Surging Flame"
+}
+
+scenario "R14 702.57b two copies of a card: each may be used once" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: 2 "Piercing Rays"
+  start turn 3 A
+  turn 3 upkeep A: activate "Piercing Rays" targeting "Grizzly Bears"
+  turn 3 upkeep A: activate "Piercing Rays" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+
+scenario "R14 702.57a a forecast ability is an activated ability: Suppression Field taxes it" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears", "Suppression Field"
+  hand A: "Piercing Rays"
+  start turn 3 A
+  turn 3 upkeep A: activate "Piercing Rays" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert tapped_count "Plains" 5
+  assert tapped "Grizzly Bears"
+}
+
+scenario "R14 702.57a Suppression Field's tax not payable" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears", "Suppression Field"
+  hand A: "Piercing Rays"
+  start turn 3 A
+  illegal turn 3 upkeep A: activate "Piercing Rays" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R14 702.57a Pithing Needle stops a forecast ability of the named card" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Piercing Rays"
+  hand B: "Pithing Needle"
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Piercing Rays"
+  illegal turn 3 upkeep A: activate "Piercing Rays" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R14 702.57b countered, it was still activated this turn" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears", "Island"
+  hand A: "Piercing Rays"
+  hand B: "Stifle"
+  start turn 3 A
+  turn 3 upkeep A: activate "Piercing Rays" targeting "Grizzly Bears"
+  turn 3 upkeep B: cast "Stifle" targeting auto
+  turn 3 upkeep A: wait
+  illegal turn 3 upkeep A: activate "Piercing Rays" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R14 702.57a not from the battlefield" {
+  battlefield A: "Sky Hussar", 2 "Savannah Lions"
+  start turn 3 A
+  illegal turn 3 upkeep A: activate "Sky Hussar"
+  run_to turn 3 precombat_main
+  assert untapped_count "Savannah Lions" 2
+}
+
+scenario "R14 702.57a Sky Hussar's forecast taps a creature that has just arrived" {
+  # Ruling: "including ones you haven't controlled continuously since the beginning of your most recent turn"
+  battlefield A: "Vedalken Orrery", "Savannah Lions", "Plains"
+  hand A: "Sky Hussar", "Savannah Lions"
+  start turn 3 A
+  turn 3 upkeep A: cast "Savannah Lions"
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: activate "Sky Hussar"
+  run_to turn 3 draw
+  assert tapped_count "Savannah Lions" 2
+  run_to turn 3 precombat_main
+  assert hand A count 3
+}
+
+scenario "R14 702.57a Cursed Totem is about creatures on the battlefield, not a creature card's forecast" {
+  battlefield A: 4 "Tundra"
+  battlefield B: "Cursed Totem"
+  hand A: "Pride of the Clouds"
+  start turn 3 A
+  turn 3 upkeep A: activate "Pride of the Clouds"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Bird"
+}
+
+scenario "R14 702.57a Training Grounds doesn't make a card in hand's forecast cheaper" {
+  battlefield A: 3 "Tundra", "Training Grounds"
+  hand A: "Pride of the Clouds"
+  start turn 3 A
+  illegal turn 3 upkeep A: activate "Pride of the Clouds"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Bird"
+}
+
+scenario "R14 702.57b used again in your next turn's upkeep" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Piercing Rays"
+  start turn 3 A
+  turn 3 upkeep A: activate "Piercing Rays" targeting "Grizzly Bears"
+  turn 5 upkeep A: activate "Piercing Rays" targeting "Hill Giant"
+  run_to turn 5 precombat_main
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R14 702.56a a reduction applies once to the total with the replicate costs" {
+  # CR 601.2f. {1}{R} and {1}{R} twice more, less {1}: five mana.
+  battlefield A: "Goblin Electromancer", 5 "Mountain"
+  hand A: "Pyromatics"
+  turn 1 A: cast "Pyromatics" replicated 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped_count "Mountain" 5
+}
+
+scenario "R14 702.56a a reduction isn't applied to each replicate cost" {
+  battlefield A: "Goblin Electromancer", 4 "Mountain"
+  hand A: "Pyromatics"
+  illegal turn 1 A: cast "Pyromatics" replicated 2 targeting player B
+  run_to turn 1 postcombat_main
+}
+
+scenario "R14 702.56a an increase applies once to the total" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Pyromatics"
+  turn 1 A: cast "Pyromatics" replicated 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped_count "Mountain" 5
+}
+
+scenario "R14 702.56a Trinisphere counts the replicate costs in the total" {
+  battlefield A: 3 "Island"
+  battlefield B: "Trinisphere", 3 "Memnite"
+  hand A: "Gigadrowse"
+  turn 1 A: cast "Gigadrowse" replicated 2 targeting "Trinisphere"
+  run_to turn 1 postcombat_main
+  assert tapped "Trinisphere"
+  assert tapped_count "Island" 3
+}
+
+scenario "R14 702.56a cast without paying its mana cost, replicate may still be paid" {
+  battlefield A: "Omniscience", 4 "Mountain"
+  hand A: "Pyromatics"
+  turn 1 A: cast "Pyromatics" free replicated 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped_count "Mountain" 4
+}
+
+scenario "R14 702.56a the copies aren't cast" {
+  battlefield A: "Guttersnipe", 6 "Mountain"
+  hand A: "Pyromatics"
+  turn 1 A: cast "Pyromatics" replicated 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "R14 702.56a the replicate ability copied makes its copies again" {
+  battlefield A: "Strionic Resonator", 6 "Mountain"
+  hand A: "Pyromatics"
+  turn 1 A: cast "Pyromatics" replicated 1 targeting player B
+  turn 1 A: activate "Strionic Resonator" targeting "Pyromatics"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R14 702.56a a copy of a replicated spell isn't cast, so it has no replicate trigger" {
+  battlefield A: "Swarm Intelligence", 4 "Mountain"
+  hand A: "Pyromatics"
+  turn 1 A: cast "Pyromatics" replicated 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R14 702.56a replicate and storm are separate abilities, and copies aren't cast for storm" {
+  battlefield A: "Djinn Illuminatus", 5 "Mountain"
+  hand A: "Shock", "Grapeshot"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" replicated 1 targeting player B
+  run_to turn 1 postcombat_main
+  # 2 + the spell, one storm copy, one replicate copy.
+  assert life B 15
+}
+
+scenario "R14 702.56a the copy takes a new target, the original's having gone" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Memnite", "Mountain"
+  hand A: "Pyromatics"
+  turn 1 A: cast "Pyromatics" replicated 1 targeting "Memnite"
+  run_to turn 1 postcombat_main
+  # Both had the Memnite: the copy kills it, the original has no legal target.
+  assert graveyard B contains "Memnite"
+  assert life B 20
+}
+
+scenario "R14 702.56a fifteen times" {
+  life B 60
+  battlefield A: "Djinn Illuminatus", 16 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" replicated 15 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "R14 702.56a replicate beside a kicker: the replicate cost is the mana cost, the copy is kicked too" {
+  # Burst Lightning: kicker {4}. {R} + {4} + {R}.
+  battlefield A: "Djinn Illuminatus", 6 "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked replicated 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert tapped_count "Mountain" 6
+}
+
+scenario "R14 702.55b a haunted token dying triggers the ability" {
+  battlefield A: 3 "Plains", "Mountain"
+  hand A: "Raise the Alarm", "Benediction of Moons", "Shock"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: wait
+  turn 1 A: cast "Benediction of Moons"
+  turn 1 A: trigger "Benediction of Moons" targeting newest A "Soldier"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting newest A "Soldier"
+  run_to turn 1 postcombat_main
+  assert life A 24
+}
+
+scenario "R14 702.55a Torpor Orb stops the enters half, not the haunting or the haunted creature's death" {
+  battlefield A: "Torpor Orb", 2 "Plains", 2 "Swamp", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Blind Hunter", 2 "Shock"
+  turn 1 A: cast "Blind Hunter"
+  turn 1 A: wait
+  turn 1 A: check life B 20
+  turn 1 A: cast "Shock" targeting A "Blind Hunter"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  target A: "Grizzly Bears"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R14 702.55a Panharmonicon doubles only the enters half" {
+  battlefield A: "Panharmonicon", 2 "Plains", 2 "Swamp", 2 "Seal of Fire"
+  battlefield B: "Grizzly Bears"
+  hand A: "Blind Hunter"
+  turn 1 A: cast "Blind Hunter"
+  target A: player B
+  target A: player B
+  turn 1 A: wait
+  turn 1 A: check life B 16
+  turn 1 A: activate "Seal of Fire" targeting A "Blind Hunter"
+  target A: "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Seal of Fire" targeting "Grizzly Bears"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R14 702.60a Grafdigger's Cage: no casting from the library" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Surging Flame"
+  library A: "Island", "Surging Flame", 8 "Island"
+  turn 1 A: cast "Surging Flame" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert library A contains "Surging Flame"
+}
+
+scenario "R14 702.62a cast as its Adventure by suspend, the creature cast later from exile has no haste" {
+  # Only a creature spell cast "this way" gains haste.
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island", "Memnite"
+  hand A: "Embereth Shieldbreaker"
+  hand B: "Delay"
+  turn 1 A: cast "Embereth Shieldbreaker"
+  turn 1 B: cast "Delay" targeting "Embereth Shieldbreaker"
+  # the card or its Adventure, Battle Display
+  turn 7 upkeep A: choose "2"
+  target A: "Memnite"
+  turn 7 A: cast "Embereth Shieldbreaker" from exile
+  run_to turn 7 begin_combat
+  assert graveyard B contains "Memnite"
+  assert battlefield A contains "Embereth Shieldbreaker"
+  assert has not "Embereth Shieldbreaker" haste
+}
+
+scenario "R14 702.62a the haste stays through phasing" {
+  # CR 702.26e: the permanent phases in as the same object, never having left its controller.
+  battlefield A: "Plains", 2 "Island"
+  hand A: "Knight of Sursi", "Reality Ripple"
+  turn 1 A: suspend "Knight of Sursi"
+  turn 7 A: cast "Reality Ripple" targeting "Knight of Sursi"
+  run_to turn 9 precombat_main
+  assert has "Knight of Sursi" haste
+}
+
+scenario "R14 702.58a a creature with graft loses the counter for good: annihilated counters can't be moved" {
+  # CR 704.5q: a +1/+1 and a -1/-1 counter are removed together, so there is no +1/+1 counter for the intervening if.
+  battlefield A: "Aquastrand Spider" with 1 +1/+1, "Glorious Anthem", 2 "Forest"
+  battlefield B: "Swamp"
+  hand A: "Grizzly Bears"
+  hand B: "Scar"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Scar" targeting "Aquastrand Spider" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert pt "Aquastrand Spider" 1 1
+}

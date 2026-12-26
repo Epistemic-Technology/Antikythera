@@ -633,6 +633,11 @@ hand first.
   choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
   look it up again), so a fix offers one `Choice::CastAlt` per grant and
   records the grant used on the spell.
+- **Offering isn't offered beside every other way to cast.** A card with
+  offering (CR 702.48a) can be cast with it for its mana cost, for free by a
+  static permission or for a granted alternative cost, but not for a granted
+  cost that takes a permanent itself (web-slinging, emerge), nor by paying
+  life from the top of the library (Bolas's Citadel) (`offering_options`).
 - **Teamwork's creatures are chosen for the player.** A spell cast using
   teamwork taps the least powerful untapped creature that is enough alone,
   else the most powerful first, creatures that make mana last

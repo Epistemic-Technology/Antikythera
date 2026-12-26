@@ -1,0 +1,1821 @@
+
+
+# CR 702.46 Soulshift
+
+scenario "R13 702.46b soulshift 4, soulshift 4: both at the same card, the second does nothing" {
+  # "each triggers separately": two abilities may take the same target; for the second it is gone (CR 608.2b).
+  battlefield A: "Forked-Branch Garami", 3 "Swamp"
+  graveyard A: "Hana Kami", "Thief of Hope"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Forked-Branch Garami"
+  turn 1 A: trigger "Forked-Branch Garami" targeting "Hana Kami"
+  turn 1 A: trigger "Forked-Branch Garami" targeting "Hana Kami"
+  run_to turn 1 begin_combat
+  assert hand A contains 1 "Hana Kami"
+  assert graveyard A contains "Thief of Hope"
+  assert graveyard A contains "Forked-Branch Garami"
+}
+
+scenario "R13 702.46b one of two soulshift triggers countered, the other still returns" {
+  battlefield A: "Forked-Branch Garami", 3 "Swamp"
+  battlefield B: "Island"
+  graveyard A: "Hana Kami", "Thief of Hope"
+  hand A: "Murder"
+  hand B: "Stifle"
+  turn 1 A: cast "Murder" targeting "Forked-Branch Garami"
+  turn 1 A: trigger "Forked-Branch Garami" targeting "Hana Kami"
+  turn 1 A: trigger "Forked-Branch Garami" targeting "Thief of Hope"
+  turn 1 B: cast "Stifle" targeting "Forked-Branch Garami" in response to trigger "Forked-Branch Garami"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A count 3
+}
+
+scenario "R13 702.46a Dress Down: the creature had lost soulshift as it died" {
+  # CR 603.10a: leaves-the-battlefield abilities look back; it had no abilities then.
+  battlefield A: "Scuttling Death", 3 "Swamp", 2 "Island"
+  graveyard A: "Hana Kami"
+  hand A: "Murder", "Dress Down"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Scuttling Death"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Scuttling Death"
+  assert graveyard A contains "Hana Kami"
+}
+
+scenario "R13 702.46a a face-down creature has no soulshift" {
+  # CR 708.2a: Ixidron's face-down creatures have no abilities, and they had none as they died.
+  battlefield A: "Scuttling Death", 5 "Island", 3 "Swamp"
+  graveyard A: "Hana Kami"
+  hand A: "Ixidron", "Murder"
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Scuttling Death"
+  assert graveyard A contains "Hana Kami"
+}
+
+scenario "R13 702.46a Imprisoned in the Moon: the land it became has no soulshift" {
+  battlefield A: "Scuttling Death", 3 "Island", 3 "Mountain"
+  battlefield B: 3 "Island"
+  graveyard A: "Hana Kami"
+  hand A: "Imprisoned in the Moon", "Stone Rain"
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Scuttling Death"
+  turn 1 A: wait
+  turn 1 A: cast "Stone Rain" targeting "Scuttling Death"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Scuttling Death"
+  assert graveyard A contains "Hana Kami"
+}
+
+scenario "R13 702.46a the target exiled in response: nothing returns" {
+  battlefield A: "Scuttling Death", 3 "Swamp"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Hana Kami"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Scuttling Death"
+  turn 1 A: trigger "Scuttling Death" targeting "Hana Kami"
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 begin_combat
+  assert hand A count 0
+}
+
+scenario "R13 702.46a a double-faced card with a Spirit only on its back is no Spirit card" {
+  # CR 712.8a: in the graveyard it has only its front face's characteristics (Human Peasant).
+  battlefield A: "Scuttling Death", 3 "Swamp"
+  graveyard A: "Baithook Angler"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Scuttling Death"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Baithook Angler"
+  assert hand A count 0
+}
+
+scenario "R13 702.46a X in the mana cost of a Spirit card counts as 0" {
+  # CR 202.3e: Wan Shi Tong, Librarian {X}{U}{U} has mana value 2 in the graveyard.
+  battlefield A: "Elder Pine of Jukai", 3 "Swamp"
+  graveyard A: "Wan Shi Tong, Librarian"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Elder Pine of Jukai"
+  turn 1 A: trigger "Elder Pine of Jukai" targeting "Wan Shi Tong, Librarian"
+  run_to turn 1 begin_combat
+  assert hand A contains "Wan Shi Tong, Librarian"
+}
+
+scenario "R13 702.46a dying together, each soulshift may return another that died" {
+  # CR 603.10a and 603.3d: all are in the graveyard as targets are chosen.
+  battlefield A: "Body of Jukai", "Thousand-legged Kami", "Scuttling Death", "Hana Kami", 4 "Plains"
+  hand A: "Day of Judgment"
+  turn 1 A: cast "Day of Judgment"
+  turn 1 A: trigger "Body of Jukai" targeting "Thousand-legged Kami"
+  turn 1 A: trigger "Thousand-legged Kami" targeting "Scuttling Death"
+  turn 1 A: trigger "Scuttling Death" targeting "Hana Kami"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert hand A contains "Thousand-legged Kami"
+  assert hand A contains "Scuttling Death"
+  assert hand A contains "Hana Kami"
+  assert graveyard A contains "Body of Jukai"
+}
+
+scenario "R13 702.46a Hushbringer: no soulshift trigger" {
+  battlefield A: "Scuttling Death", 3 "Swamp"
+  battlefield B: "Hushbringer"
+  graveyard A: "Hana Kami"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Scuttling Death"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hana Kami"
+}
+
+scenario "R13 702.46a Teysa Karlov: soulshift triggers an additional time, with its own target" {
+  battlefield A: "Scuttling Death", "Teysa Karlov", 3 "Swamp"
+  graveyard A: "Hana Kami", "Thief of Hope"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Scuttling Death"
+  turn 1 A: trigger "Scuttling Death" targeting "Hana Kami"
+  turn 1 A: trigger "Scuttling Death" targeting "Thief of Hope"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+scenario "R13 702.46a a Clone of a soulshift creature has soulshift; the Clone card is no Spirit" {
+  battlefield A: 4 "Island", 3 "Swamp"
+  battlefield B: "Scuttling Death"
+  graveyard A: "Hana Kami"
+  hand A: "Clone", "Murder"
+  turn 1 A: cast "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting A "Scuttling Death"
+  turn 1 A: trigger "Scuttling Death" targeting "Hana Kami"
+  run_to turn 1 begin_combat
+  assert hand A contains "Hana Kami"
+  assert graveyard A contains "Clone"
+}
+
+scenario "R13 702.46a a merged permanent keeps soulshift from the card beneath" {
+  # CR 702.140e, 730.3: one permanent died; soulshift triggers once.
+  battlefield A: "Scuttling Death", 4 "Island", 3 "Swamp"
+  graveyard A: "Hana Kami"
+  library A: 5 "Plains"
+  hand A: "Dreamtail Heron", "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Scuttling Death"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Dreamtail Heron"
+  turn 1 A: trigger "Dreamtail Heron" targeting "Hana Kami"
+  run_to turn 1 begin_combat
+  assert hand A contains "Hana Kami"
+  assert graveyard A contains "Scuttling Death"
+  assert graveyard A contains "Dreamtail Heron"
+}
+
+scenario "R13 702.46a Leyline of the Void: exiled, not put into a graveyard, no soulshift" {
+  battlefield A: "Scuttling Death", 3 "Swamp"
+  battlefield B: "Leyline of the Void"
+  graveyard A: "Hana Kami"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Scuttling Death"
+  run_to turn 1 begin_combat
+  assert exile A contains "Scuttling Death"
+  assert graveyard A contains "Hana Kami"
+}
+
+scenario "R13 702.46a a soulshift permanent countered as a spell doesn't trigger" {
+  # "from the battlefield"
+  battlefield A: 5 "Swamp"
+  battlefield B: 2 "Island"
+  graveyard A: "Hana Kami"
+  hand A: "Scuttling Death"
+  hand B: "Counterspell"
+  turn 1 A: cast "Scuttling Death"
+  turn 1 B: cast "Counterspell" targeting "Scuttling Death"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Scuttling Death"
+  assert graveyard A contains "Hana Kami"
+}
+
+scenario "R13 702.46a a changeling card is a Spirit card" {
+  # CR 702.73a: changeling works in every zone.
+  battlefield A: "Elder Pine of Jukai", 3 "Swamp"
+  graveyard A: "Woodland Changeling"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Elder Pine of Jukai"
+  turn 1 A: trigger "Elder Pine of Jukai" targeting "Woodland Changeling"
+  run_to turn 1 begin_combat
+  assert hand A contains "Woodland Changeling"
+}
+
+# CR 702.50 Epic
+
+scenario "R13 702.50a the epic copy keeps text spliced onto the spell" {
+  # CR 702.47c: splice is a text change of the spell; CR 707.10: a copy copies it. Everdream splices onto a sorcery.
+  battlefield A: 8 "Forest", 3 "Island"
+  hand A: "Endless Swarm", "Everdream"
+  library A: 10 "Plains"
+  turn 1 A: cast "Endless Swarm" splicing "Everdream"
+  run_to turn 1 begin_combat
+  # Everdream alone in hand: one Snake, then a card drawn.
+  assert battlefield A contains 1 "Snake"
+  assert hand A count 2
+  run_to turn 3 draw
+  assert battlefield A contains 3 "Snake"
+  assert hand A count 3
+}
+
+scenario "R13 702.50a each of your upkeeps: Paradox Haze's additional one too" {
+  battlefield A: 8 "Forest", 3 "Island"
+  hand A: "Endless Swarm", "Paradox Haze", 2 "Plains"
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Endless Swarm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Snake"
+  run_to turn 3 draw
+  assert battlefield A contains 6 "Snake"
+}
+
+scenario "R13 702.50a not at the opponent's upkeep" {
+  battlefield A: 8 "Forest"
+  hand A: "Endless Swarm", 2 "Plains"
+  turn 1 A: cast "Endless Swarm"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 2 "Snake"
+}
+
+scenario "R13 702.50a the copy countered, the next upkeep makes another" {
+  # The delayed trigger lasts for the rest of the game.
+  battlefield A: 8 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Endless Swarm", 2 "Plains"
+  hand B: "Counterspell"
+  turn 1 A: cast "Endless Swarm"
+  turn 3 upkeep B: wait one
+  turn 3 upkeep B: cast "Counterspell" targeting "Endless Swarm" in response to "Endless Swarm"
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Snake"
+  run_to turn 5 draw
+  assert battlefield A contains 5 "Snake"
+}
+
+scenario "R13 702.50a the epic trigger countered, only that upkeep is lost" {
+  battlefield A: 8 "Forest"
+  battlefield B: "Island"
+  hand A: "Endless Swarm", 2 "Plains"
+  hand B: "Stifle"
+  turn 1 A: cast "Endless Swarm"
+  turn 3 upkeep B: cast "Stifle" targeting "Endless Swarm" in response to trigger "Endless Swarm"
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Snake"
+  run_to turn 5 draw
+  assert battlefield A contains 5 "Snake"
+}
+
+scenario "R13 702.50b a suspended card's last counter: it can't be cast and stays exiled" {
+  # CR 702.62a: "If you don't [cast it], it remains exiled."
+  battlefield A: 8 "Forest", "Mountain"
+  hand A: "Endless Swarm", "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: cast "Endless Swarm"
+  run_to turn 3 precombat_main
+  assert life B 20
+  assert exile A contains "Rift Bolt"
+}
+
+scenario "R13 702.50b a card can't be suspended once you can't cast spells" {
+  # CR 702.62a "If you could begin to cast this card by putting it onto the stack from your hand"
+  battlefield A: 8 "Forest", "Mountain"
+  hand A: "Endless Swarm", "Rift Bolt"
+  turn 1 A: cast "Endless Swarm"
+  illegal turn 1 postcombat_main A: suspend "Rift Bolt"
+  run_to turn 1 end
+  assert hand A contains "Rift Bolt"
+}
+
+scenario "R13 702.50b a card can still be foretold, but not cast afterwards" {
+  # CR 116.2h: foretelling is a special action, not casting.
+  battlefield A: 12 "Forest", 4 "Island"
+  hand A: "Endless Swarm", "Behold the Multiverse"
+  turn 1 A: cast "Endless Swarm"
+  turn 1 postcombat_main A: foretell "Behold the Multiverse"
+  turn 3 A: check cannot_cast "Behold the Multiverse"
+  run_to turn 3 begin_combat
+  assert exile A contains "Behold the Multiverse"
+}
+
+scenario "R13 702.50b Isochron Scepter's copy can't be cast" {
+  battlefield A: 8 "Forest", 4 "Mountain"
+  hand A: "Endless Swarm", "Isochron Scepter", "Shock"
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  turn 1 postcombat_main A: cast "Endless Swarm"
+  run_to turn 3 begin_combat
+  assert life B 20
+  assert tapped "Isochron Scepter"
+}
+
+scenario "R13 702.50b Isochron Scepter without epic: its copy of Shock is cast" {
+  battlefield A: 4 "Mountain"
+  hand A: "Isochron Scepter", "Shock"
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  target A: player B
+  run_to turn 3 begin_combat
+  assert life B 18
+}
+
+scenario "R13 702.50b a flashback card can't be cast from the graveyard either, nor a card face down" {
+  battlefield A: 8 "Forest", 4 "Mountain"
+  hand A: "Endless Swarm", "Battering Craghorn"
+  graveyard A: "Firebolt"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Firebolt"
+  turn 1 A: cast "Endless Swarm"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Firebolt"
+  illegal turn 1 postcombat_main A: cast "Battering Craghorn" face_down
+  run_to turn 1 end
+  assert battlefield A contains 1 "Snake"
+}
+
+scenario "R13 702.50a the copies aren't cast" {
+  # CR 707.10: a copy put onto the stack isn't cast. Young Pyromancer triggers for the original only.
+  battlefield A: "Young Pyromancer", 6 "Mountain"
+  library A: "Forest", "Forest", "Hill Giant", "Forest", "Hill Giant", "Hill Giant", "Forest"
+  hand A: "Undying Flames"
+  turn 1 A: cast "Undying Flames" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Elemental"
+  assert life B 16
+  run_to turn 3 draw
+  assert battlefield A contains 1 "Elemental"
+  assert life B 12
+}
+
+# CR 702.47 Splice
+
+scenario "R13 702.47a Example: the spliced card itself is discarded for the spell's own cost" {
+  # "It can even be discarded to pay a 'discard a card' cost of the spell it's spliced onto."
+  battlefield A: 2 "Mountain", 3 "Island"
+  hand A: "Tormenting Voice", "Everdream"
+  library A: 6 "Plains"
+  turn 1 A: cast "Tormenting Voice" discarding "Everdream" splicing "Everdream"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Everdream"
+  assert hand A count 3
+}
+
+scenario "R13 702.47a Example: the spliced card is cast normally later" {
+  battlefield A: 3 "Mountain", 3 "Island"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  turn 1 postcombat_main A: cast "Glacial Ray" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert graveyard A contains "Glacial Ray"
+}
+
+scenario "R13 702.47a splice is an additional cost: Omniscience doesn't waive it" {
+  # CR 118.9d
+  battlefield A: "Omniscience", "Mountain"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  illegal turn 1 A: cast "Reach Through Mists" free splicing "Glacial Ray"
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+scenario "R13 702.47a under Omniscience only the splice cost is paid" {
+  battlefield A: "Omniscience", 2 "Mountain"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  turn 1 A: cast "Reach Through Mists" free splicing "Glacial Ray" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert tapped_count "Mountain" 2
+}
+
+scenario "R13 702.47a Trinisphere counts the splice cost toward three" {
+  # CR 601.2f: the total {U}+{1}{R} is three already.
+  battlefield A: 3 "Volcanic Island"
+  battlefield B: "Trinisphere"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "R13 702.47a splicing isn't casting: Nevermore naming the card doesn't stop it" {
+  battlefield A: 3 "Volcanic Island"
+  battlefield B: 3 "Plains"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  hand B: "Nevermore"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Nevermore"
+  turn 2 B: choose "Glacial Ray"
+  turn 3 A: check cannot_cast "Glacial Ray"
+  turn 3 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 18
+}
+
+scenario "R13 702.47a a copy cast with Isochron Scepter is an Arcane spell being cast: splice onto it" {
+  # CR 707.12: the copy is cast.
+  battlefield A: 6 "Volcanic Island"
+  hand A: "Isochron Scepter", "Reach Through Mists", "Glacial Ray"
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  answer A: "Reach Through Mists"
+  answer A: "Glacial Ray"
+  target A: player B
+  run_to turn 3 begin_combat
+  assert life B 18
+}
+
+scenario "R13 702.47a the card is exiled as the alternative cost of the spell it is spliced onto" {
+  # Disrupting Shoal: exile a blue card with mana value X; a revealed Psychic Puppetry is still in the hand (CR 702.47a example).
+  battlefield A: "Island"
+  battlefield B: 2 "Forest", "Hill Giant"
+  hand A: "Disrupting Shoal", "Psychic Puppetry"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Disrupting Shoal" alternative splicing "Psychic Puppetry" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert exile A contains "Psychic Puppetry"
+  assert tapped "Hill Giant"
+}
+
+scenario "R13 702.47b no creature to target: Blessed Breath can't be spliced" {
+  battlefield A: 3 "Tundra"
+  battlefield B: "Grizzly Bears"
+  hand A: "Reach Through Mists", "Blessed Breath"
+  illegal turn 1 A: cast "Reach Through Mists" splicing "Blessed Breath"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Reach Through Mists"
+}
+
+scenario "R13 702.47b no creature card in the graveyard: Soulless Revival can't be spliced" {
+  battlefield A: 4 "Underground Sea"
+  graveyard A: "Shock"
+  hand A: "Reach Through Mists", "Soulless Revival"
+  illegal turn 1 A: cast "Reach Through Mists" splicing "Soulless Revival"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Reach Through Mists"
+}
+
+scenario "R13 702.47b the order of the spliced effects is chosen: mill, then draw" {
+  # Main effect first (Reach draws the Island), then Dampen Thought mills four, then Evermind draws the sixth card.
+  battlefield A: 5 "Island"
+  library A: "Island", "Shock", "Shock", "Shock", "Shock", "Hill Giant", "Serra Angel"
+  hand A: "Reach Through Mists", "Dampen Thought", "Evermind"
+  turn 1 A: cast "Reach Through Mists" splicing "Dampen Thought", "Evermind" targeting player A
+  run_to turn 1 begin_combat
+  assert hand A contains "Island"
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains 4 "Shock"
+}
+
+scenario "R13 702.47b the order of the spliced effects is chosen: draw, then mill" {
+  battlefield A: 5 "Island"
+  library A: "Island", "Shock", "Shock", "Shock", "Shock", "Hill Giant", "Serra Angel"
+  hand A: "Reach Through Mists", "Dampen Thought", "Evermind"
+  turn 1 A: cast "Reach Through Mists" splicing "Evermind", "Dampen Thought" targeting player A
+  run_to turn 1 begin_combat
+  assert hand A contains "Island"
+  assert hand A contains 1 "Shock"
+  assert graveyard A contains 3 "Shock"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R13 702.47b the main spell's effect happens first" {
+  # Glacial Ray kills the Bears' owner's creature first; the spliced Soulless Revival's target was chosen on casting, so it can't be the creature that died.
+  battlefield A: 4 "Badlands", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  hand A: "Glacial Ray", "Soulless Revival"
+  turn 1 A: cast "Glacial Ray" splicing "Soulless Revival" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R13 702.47c Example: Reach Through Mists deals the damage, to a creature with protection from red" {
+  battlefield A: 3 "Volcanic Island"
+  battlefield B: "Silver Knight"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting "Silver Knight"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Silver Knight"
+}
+
+scenario "R13 702.47c the blue spell can't take a creature with protection from blue for the spliced black text" {
+  # CR 702.47b, c: Horobi's Whisper could only target Guma, and the spell is blue.
+  battlefield A: 2 "Island", "Swamp"
+  battlefield B: "Guma"
+  graveyard A: 4 "Shock"
+  hand A: "Reach Through Mists", "Horobi's Whisper"
+  illegal turn 1 A: cast "Reach Through Mists" splicing "Horobi's Whisper"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Guma"
+  assert graveyard A count 5
+}
+
+scenario "R13 702.47c a black spliced card adds no color: protection from white decides" {
+  # Horobi's Whisper spliced onto Ethereal Haze: a white spell destroying a creature with protection from black.
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "White Knight"
+  graveyard A: 4 "Shock"
+  hand A: "Ethereal Haze", "Horobi's Whisper"
+  turn 1 A: cast "Ethereal Haze" splicing "Horobi's Whisper" targeting "White Knight"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "White Knight"
+}
+
+scenario "R13 702.47c the spell stays blue: Red Elemental Blast counters it" {
+  battlefield A: 3 "Volcanic Island"
+  battlefield B: "Mountain"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  hand B: "Red Elemental Blast"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  turn 1 B: cast "Red Elemental Blast" mode 1 targeting "Reach Through Mists"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert hand A count 1
+}
+
+scenario "R13 702.47c the spell isn't red: Blue Elemental Blast can't target it" {
+  battlefield A: 3 "Volcanic Island"
+  battlefield B: "Island"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  hand B: "Blue Elemental Blast"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  illegal turn 1 B: cast "Blue Elemental Blast" mode 1 targeting "Reach Through Mists"
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "R13 702.47d heroic seen on a survivor" {
+  battlefield A: 2 "Plains", "Favored Hoplite"
+  hand A: "Ethereal Haze", "Blessed Breath"
+  turn 1 A: cast "Ethereal Haze" splicing "Blessed Breath" targeting "Favored Hoplite"
+  turn 1 A: choose red
+  run_to turn 1 begin_combat
+  assert counters "Favored Hoplite" +1/+1 1
+}
+
+scenario "R13 702.47e Remand: the spell cast again has no spliced text" {
+  battlefield A: 4 "Volcanic Island"
+  battlefield B: 2 "Island"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  hand B: "Remand"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  turn 1 B: cast "Remand" targeting "Reach Through Mists"
+  turn 1 postcombat_main A: cast "Reach Through Mists"
+  run_to turn 1 end
+  assert life B 20
+  assert hand A count 2
+}
+
+scenario "R13 702.47e flashed back with Snapcaster Mage: no spliced text, and it can be spliced onto again" {
+  battlefield A: 8 "Volcanic Island"
+  hand A: "Reach Through Mists", "Glacial Ray", "Snapcaster Mage"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Reach Through Mists" from graveyard
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains "Reach Through Mists"
+}
+
+scenario "R13 702.47a splice cost paid beside a sacrifice cost of the spell" {
+  # Call for Blood: the Hill Giant is sacrificed, -3/-3; the spliced Ray hits the player.
+  battlefield A: 7 "Badlands", "Hill Giant"
+  battlefield B: "Serra Angel", "Craw Wurm"
+  hand A: "Call for Blood", "Glacial Ray"
+  turn 1 A: cast "Call for Blood" sacrificing "Hill Giant" splicing "Glacial Ray" targeting "Serra Angel", "Serra Angel"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R13 702.47a Thalia taxes the spell once, not each spliced card" {
+  battlefield A: 4 "Volcanic Island"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "R13 702.47c replicate copies the spliced text" {
+  # Djinn Illuminatus: replicate {U}; the copy has Glacial Ray's text too (CR 707.10).
+  battlefield A: 4 "Volcanic Island", "Djinn Illuminatus"
+  library A: 10 "Plains"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  turn 1 A: cast "Reach Through Mists" replicated 1 splicing "Glacial Ray" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert hand A count 3
+}
+
+scenario "R13 702.47a Mirari copies the spliced text" {
+  battlefield A: 6 "Volcanic Island", "Mirari"
+  library A: 10 "Plains"
+  hand A: "Reach Through Mists", "Glacial Ray"
+  turn 1 A: cast "Reach Through Mists" splicing "Glacial Ray" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert hand A count 3
+}
+
+scenario "R13 702.47a an opponent's Arcane spell can't be spliced onto" {
+  battlefield A: 3 "Volcanic Island"
+  battlefield B: "Island"
+  hand A: "Glacial Ray"
+  hand B: "Reach Through Mists"
+  start turn 2 B
+  turn 2 B: cast "Reach Through Mists"
+  run_to turn 2 begin_combat
+  assert life B 20
+  assert life A 20
+  assert untapped_count "Volcanic Island" 3
+}
+
+scenario "R13 702.47a Evermind has no mana cost but its splice cost is paid" {
+  battlefield A: 3 "Island"
+  library A: 5 "Plains"
+  hand A: "Reach Through Mists", "Evermind"
+  turn 1 A: check cannot_cast "Evermind"
+  turn 1 A: cast "Reach Through Mists" splicing "Evermind"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+# CR 702.48 Offering
+
+scenario "R13 702.48b the offered Snake may first be tapped for mana" {
+  # CR 601.2g before 601.2h: mana abilities first, then the sacrifice as the cost is paid. {6}{G}{G} less {1}{G} is {5}{G}: five Forests and the Sustainer's own {G}.
+  battlefield A: "Orochi Sustainer", 5 "Forest"
+  hand A: "Patron of the Orochi"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Orochi" alternative sacrificing "Orochi Sustainer"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Patron of the Orochi"
+  assert graveyard A contains "Orochi Sustainer"
+}
+
+scenario "R13 702.48a countered, the offered Goblin stays sacrificed" {
+  battlefield A: "Goblin Piker", 4 "Mountain"
+  battlefield B: 2 "Island", "Blood Artist"
+  hand A: "Patron of the Akki"
+  hand B: "Counterspell"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Goblin Piker"
+  turn 2 B: trigger "Blood Artist" targeting player A
+  turn 2 B: cast "Counterspell" targeting "Patron of the Akki" in response to "Patron of the Akki"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Goblin Piker"
+  assert graveyard A contains "Patron of the Akki"
+  assert life A 19
+}
+
+scenario "R13 702.48a a Goblin permanent that isn't a creature can be offered" {
+  # "sacrifice a [quality] permanent": Boggart Shenanigans is a Kindred Enchantment - Goblin with cost {2}{R}; {4}{R}{R} less that is {2}{R}.
+  battlefield A: "Boggart Shenanigans", 3 "Mountain"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Boggart Shenanigans"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+  assert graveyard A contains "Boggart Shenanigans"
+}
+
+scenario "R13 702.48c a permanent without a mana cost reduces nothing" {
+  # CR 202.1b, 712.8e: Reflection of Kiki-Jiki, a back face, is a Goblin with no mana cost.
+  battlefield A: "Reflection of Kiki-Jiki", 6 "Mountain"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Reflection of Kiki-Jiki"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+  assert tapped_count "Mountain" 6
+}
+
+scenario "R13 702.48c a permanent without a mana cost reduces nothing: five lands are too few" {
+  battlefield A: "Reflection of Kiki-Jiki", 5 "Mountain"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Patron of the Akki"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Reflection of Kiki-Jiki"
+}
+
+scenario "R13 702.48c a Clone of a Goblin takes off the copied mana cost" {
+  # CR 707.2: the mana cost is copied: Goblin Piker's {1}{R}, not Clone's {3}{U}: {4}{R}{R} less that is {3}{R}.
+  battlefield A: 4 "Volcanic Island"
+  battlefield B: "Goblin Piker"
+  hand A: "Clone", "Patron of the Akki"
+  turn 1 A: cast "Clone"
+  turn 4 A: cast "Patron of the Akki" alternative sacrificing "Goblin Piker"
+  run_to turn 4 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+  assert graveyard A contains "Clone"
+  assert tapped_count "Volcanic Island" 4
+}
+
+scenario "R13 702.48c X in the offered permanent's mana cost is 0" {
+  # CR 107.3m: Stonecoil Serpent {X} with three counters still takes nothing off.
+  battlefield A: "Stonecoil Serpent" with 3 +1/+1, 7 "Forest"
+  hand A: "Patron of the Orochi"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Patron of the Orochi"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Stonecoil Serpent"
+}
+
+scenario "R13 702.48a Sphere of Resistance: the increase first, the offering's reduction after" {
+  # CR 601.2f: {5}{R}{R} less {1}{R} is {4}{R}.
+  battlefield A: "Goblin Piker", 5 "Mountain", "Sphere of Resistance"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Goblin Piker"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "R13 702.48a Sphere of Resistance: one land short" {
+  battlefield A: "Goblin Piker", 4 "Mountain", "Sphere of Resistance"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Patron of the Akki"
+  run_to turn 2 begin_combat
+}
+
+scenario "R13 702.48a Yasharn: a nonland permanent can't be sacrificed to cast it" {
+  battlefield A: "Goblin Piker", 6 "Mountain"
+  battlefield B: "Yasharn, Implacable Earth"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Patron of the Akki"
+  run_to turn 2 begin_combat
+}
+
+scenario "R13 702.48a Angel of Jubilation stops offering a creature, not a Goblin enchantment" {
+  battlefield A: "Boggart Shenanigans", 3 "Mountain"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Boggart Shenanigans"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+}
+
+scenario "R13 702.48a offering works from the top of the library" {
+  # The ability functions while the spell is on the stack: with Vizier of the Menagerie (a Snake Cleric, {3}{G}) the Patron is cast from the library at instant speed.
+  battlefield A: "Vizier of the Menagerie", "Goblin Piker", 4 "Mountain"
+  library A: "Patron of the Akki", 5 "Plains"
+  start turn 2 B
+  turn 2 A: check can_cast "Patron of the Akki"
+  run_to turn 2 begin_combat
+}
+
+scenario "R13 702.48a without the sacrifice it costs its mana cost, at sorcery speed" {
+  battlefield A: "Goblin Piker", 6 "Mountain"
+  hand A: "Patron of the Akki"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patron of the Akki"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Goblin Piker"
+  assert tapped_count "Mountain" 6
+}
+
+scenario "R13 702.48c the spell's mana value isn't changed by the offering" {
+  # CR 202.3: four mana were paid at most, but Disdainful Stroke (mana value 4 or greater) can target it: 6.
+  battlefield A: "Goblin Piker", 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Patron of the Akki"
+  hand B: "Disdainful Stroke"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Goblin Piker"
+  turn 2 B: cast "Disdainful Stroke" targeting "Patron of the Akki" in response to "Patron of the Akki"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Patron of the Akki"
+}
+
+scenario "R13 702.48a an opponent's Goblin can't be offered" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Goblin Piker"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Patron of the Akki"
+  run_to turn 2 begin_combat
+}
+
+scenario "R13 702.48b the Patron of the Akki offered while a Goblin attacks: its trigger isn't there yet" {
+  # Offered in the declare blockers step; the Patron isn't attacking.
+  battlefield A: "Goblin Piker", "Raging Goblin", 4 "Mountain"
+  hand A: "Patron of the Akki"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Goblin Piker", "Raging Goblin"
+  turn 1 declare_blockers A: cast "Patron of the Akki" alternative sacrificing "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert untapped "Patron of the Akki"
+}
+
+# CR 702.49 Ninjutsu
+
+scenario "R13 702.49a countered: the Ninja stays in hand and the attacker is already back" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Island"
+  hand A: "Ninja of the Deep Hours"
+  hand B: "Stifle"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Stifle" targeting auto in response to trigger "Ninja of the Deep Hours"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ninja of the Deep Hours"
+  assert hand A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "R13 702.49a one Ninja's ninjutsu activated twice returns two attackers, and it enters once" {
+  # Revealing the card doesn't stop a second activation while the first is on the stack.
+  battlefield A: "Grizzly Bears", "Hill Giant", 4 "Island"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Ninja of the Deep Hours"
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert life B 18
+}
+
+scenario "R13 702.49c two activations, neither countered: the second resolves first and sets the target" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 4 "Island"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R13 702.49c it attacks the battle the returned creature attacked" {
+  battlefield A: "Grizzly Bears", 6 "Tropical Island"
+  library A: 5 "Plains"
+  hand A: "Invasion of Zendikar", "Ninja of the Deep Hours"
+  turn 1 A: cast "Invasion of Zendikar"
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Zendikar"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Zendikar" defense 1
+  assert life B 20
+}
+
+scenario "R13 702.49c the planeswalker gone before the ability resolves: the Ninja enters tapped but not attacking" {
+  # CR 508.4a: put onto the battlefield but never an attacking creature.
+  battlefield A: "Grizzly Bears", 2 "Island", "Mountain"
+  battlefield B: "Jace Beleren" with 2 loyalty
+  hand A: "Ninja of the Deep Hours", "Shock"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Shock" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ninja of the Deep Hours"
+  assert tapped "Ninja of the Deep Hours"
+  assert life B 20
+  assert hand A count 1
+}
+
+scenario "R13 702.49a a Ninja put in this way is itself an unblocked attacker for the next ninjutsu" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  hand A: "Ninja of the Deep Hours", "Mistblade Shinobi"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Mistblade Shinobi" sacrificing "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Mistblade Shinobi"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mistblade Shinobi"
+  assert hand A contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "R13 702.49a a stolen attacker goes to its owner's hand" {
+  battlefield A: 3 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason", "Ninja of the Deep Hours"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert hand A lacks "Hill Giant"
+  assert life B 18
+}
+
+scenario "R13 702.49a a token can be returned" {
+  battlefield A: "Soldier", 2 "Island"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Soldier"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Soldier"
+  assert life B 18
+}
+
+scenario "R13 702.49a the blocker gone, the attacker is still blocked" {
+  # CR 509.1h
+  battlefield A: "Grizzly Bears", 2 "Island", "Mountain"
+  battlefield B: "Savannah Lions"
+  hand A: "Ninja of the Deep Hours", "Shock"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Savannah Lions"
+  turn 1 declare_blockers A: cast "Shock" targeting "Savannah Lions"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check cannot_activate "Ninja of the Deep Hours"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Savannah Lions"
+}
+
+scenario "R13 702.49a Suppression Field: ninjutsu costs {2} more" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Suppression Field"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: check cannot_activate "Ninja of the Deep Hours"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R13 702.49a Suppression Field: ninjutsu with the {2} paid" {
+  battlefield A: "Grizzly Bears", 4 "Island"
+  battlefield B: "Suppression Field"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ninja of the Deep Hours"
+  assert tapped_count "Island" 4
+}
+
+scenario "R13 702.49a Containment Priest: not cast, so exiled instead" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Containment Priest"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Ninja of the Deep Hours"
+  assert life B 20
+}
+
+scenario "R13 702.49a Cursed Totem doesn't stop an ability of a card in hand" {
+  # "creatures" are permanents (CR 109.2).
+  battlefield A: "Grizzly Bears", 2 "Island", "Cursed Totem"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R13 702.49a Training Grounds doesn't reduce a card in hand" {
+  battlefield A: "Grizzly Bears", "Island", "Training Grounds"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: check cannot_activate "Ninja of the Deep Hours"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R13 702.49c Ghostly Prison asks nothing for the Ninja" {
+  # CR 508.4c: a creature put onto the battlefield attacking isn't affected by requirements or restrictions on declared attackers.
+  battlefield A: "Grizzly Bears", 4 "Island"
+  battlefield B: "Ghostly Prison"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R13 702.49c a creature with defender given ninjutsu attacks" {
+  # CR 508.4c. Wall of Air is 1/5 defender flying.
+  battlefield A: "Satoru Umezawa", "Grizzly Bears", 4 "Underground Sea"
+  hand A: "Wall of Air"
+  library A: 6 "Plains"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Wall of Air" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped "Wall of Air"
+}
+
+scenario "R13 702.49a vigilance doesn't keep it untapped" {
+  battlefield A: "Satoru Umezawa", "Grizzly Bears", 4 "Underground Sea"
+  hand A: "Serra Angel"
+  library A: 6 "Plains"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Serra Angel" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped "Serra Angel"
+}
+
+scenario "R13 702.49a the defending player can't use ninjutsu, and it isn't offered outside combat" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand B: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers B: check cannot_activate "Ninja of the Deep Hours"
+  turn 2 B: check cannot_activate "Ninja of the Deep Hours"
+  run_to turn 2 begin_combat
+  assert life B 18
+}
+
+scenario "R13 702.49a Rings of Brighthearth copies the ability: the copy brings the Ninja in, the original does nothing" {
+  # CR 707.10b, 702.49c: the copy has the same source and the same returned creature.
+  battlefield A: "Grizzly Bears", 4 "Island", "Rings of Brighthearth"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Ninja of the Deep Hours"
+  assert life B 18
+}
+
+scenario "R13 702.49a put in by the ninjutsu Satoru gives, a creature's enters ability triggers" {
+  battlefield A: "Satoru Umezawa", "Grizzly Bears", 4 "Underground Sea"
+  graveyard A: "Hill Giant"
+  hand A: "Gravedigger"
+  library A: 6 "Plains"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Gravedigger" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert life B 18
+}
+
+# CR 702.51 Convoke
+
+scenario "R13 702.51b Example: Heartless Summoning, then two green and three other creatures pay for Siege Wurm" {
+  battlefield A: "Heartless Summoning", 2 "Centaur Courser", 3 "Hill Giant"
+  hand A: "Siege Wurm"
+  turn 1 A: cast "Siege Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Siege Wurm"
+  assert tapped all "Centaur Courser"
+  assert tapped all "Hill Giant"
+}
+
+scenario "R13 702.51b Example: up to three other creatures, one green one is a {G} short" {
+  battlefield A: "Heartless Summoning", "Centaur Courser", 5 "Hill Giant"
+  hand A: "Siege Wurm"
+  turn 1 A: check cannot_cast "Siege Wurm"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.51b Example: four creatures leave one mana to pay" {
+  battlefield A: "Heartless Summoning", 2 "Centaur Courser", 2 "Hill Giant", "Plains"
+  hand A: "Siege Wurm"
+  turn 1 A: cast "Siege Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Siege Wurm"
+  assert tapped "Plains"
+}
+
+scenario "R13 702.51a convoke can't pay for {C}" {
+  # {C} is neither colored nor generic mana (CR 107.4c). Eirdu gives Thought-Knot Seer {3}{C} convoke.
+  battlefield A: "Eirdu, Carrier of Dawn", 3 "Hill Giant", "Ornithopter", "Plains"
+  hand A: "Thought-Knot Seer"
+  turn 1 A: check cannot_cast "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.51a convoke pays the generic part beside a source of {C}" {
+  battlefield A: "Eirdu, Carrier of Dawn", 2 "Hill Giant", "Wastes"
+  hand A: "Thought-Knot Seer"
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Thought-Knot Seer"
+  assert tapped "Wastes"
+  assert tapped "Eirdu, Carrier of Dawn"
+}
+
+scenario "R13 702.51a convoke can't pay for {S}" {
+  # CR 107.4h: {S} is one mana from a snow source. Chief Engineer gives Icehide Golem convoke.
+  battlefield A: "Chief Engineer", 2 "Hill Giant", "Plains"
+  hand A: "Icehide Golem"
+  turn 1 A: check cannot_cast "Icehide Golem"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.51a a white creature pays for {W/P}" {
+  # CR 107.4f: the symbol is a colored mana symbol; {W} is chosen for it, so no life is paid.
+  battlefield A: "Chief Engineer", "Hill Giant", "Savannah Lions"
+  hand A: "Porcelain Legionnaire"
+  turn 1 A: cast "Porcelain Legionnaire" paying_life 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Porcelain Legionnaire"
+  assert life A 20
+  assert tapped "Savannah Lions"
+}
+
+scenario "R13 702.51a the Phyrexian symbol paid with life, the rest convoked" {
+  battlefield A: "Chief Engineer", "Hill Giant"
+  hand A: "Porcelain Legionnaire"
+  turn 1 A: cast "Porcelain Legionnaire" paying_life 1
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Porcelain Legionnaire"
+  assert life A 18
+}
+
+scenario "R13 702.51a a hybrid symbol: a creature of either color" {
+  # Merrow Skyswimmer {3}{W/U}{W/U}: one blue and one white creature, three red ones.
+  battlefield A: "Savannah Lions", "Wind Drake", 3 "Hill Giant"
+  hand A: "Merrow Skyswimmer"
+  turn 1 A: cast "Merrow Skyswimmer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Merrow Skyswimmer"
+}
+
+scenario "R13 702.51a a hybrid symbol: a creature of neither color can't" {
+  battlefield A: "Savannah Lions", 6 "Hill Giant"
+  hand A: "Merrow Skyswimmer"
+  turn 1 A: check cannot_cast "Merrow Skyswimmer"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.51a {2/W}: a white creature for {W}, two others for {2}" {
+  # CR 107.4e, 601.2b: how each hybrid symbol is paid is chosen first. Caetus gives Spectral Procession {2/W}{2/W}{2/W} convoke.
+  battlefield A: "Caetus, Sea Tyrant of Segovia", 2 "Savannah Lions", "Hill Giant"
+  hand A: "Spectral Procession"
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Spirit"
+  assert tapped "Caetus, Sea Tyrant of Segovia"
+  assert tapped "Hill Giant"
+}
+
+scenario "R13 702.51a {2/W}: one creature short" {
+  battlefield A: "Caetus, Sea Tyrant of Segovia", 2 "Savannah Lions"
+  hand A: "Spectral Procession"
+  turn 1 A: check cannot_cast "Spectral Procession"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.51d convoke printed and granted: each creature still pays for one mana" {
+  battlefield A: "Eirdu, Carrier of Dawn", 5 "Centaur Courser"
+  hand A: "Siege Wurm"
+  turn 1 A: check cannot_cast "Siege Wurm"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.51d convoke printed and granted: seven creatures pay for seven mana" {
+  battlefield A: "Eirdu, Carrier of Dawn", 6 "Centaur Courser"
+  hand A: "Siege Wurm"
+  turn 1 A: cast "Siege Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Siege Wurm"
+}
+
+scenario "R13 702.51a the colors a creature has now count: Painter's Servant" {
+  # Stoke the Flames {2}{R}{R}: with red chosen every creature is red.
+  battlefield A: 3 "Memnite", 2 "Island"
+  hand A: "Painter's Servant", "Stoke the Flames"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Stoke the Flames" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert tapped all "Memnite"
+}
+
+scenario "R13 702.51a colorless creatures can't pay for {R}" {
+  battlefield A: 6 "Memnite"
+  hand A: "Stoke the Flames"
+  turn 1 A: check cannot_cast "Stoke the Flames"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.51a which creature pays which color: the gold one for the color no other has" {
+  # Eirdu gives Watchwolf {G}{W} convoke: Kitchen Finks (green and white) must pay {W}, the Courser {G}.
+  battlefield A: "Eirdu, Carrier of Dawn" tapped, "Kitchen Finks", "Centaur Courser"
+  hand A: "Watchwolf"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Watchwolf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Watchwolf"
+  assert tapped "Kitchen Finks"
+  assert tapped "Centaur Courser"
+}
+
+scenario "R13 702.51a convoke doesn't help pay for ward" {
+  # CR 702.21a: ward's {2} isn't part of the spell's total cost. Two untapped creatures are left, no mana.
+  battlefield A: 6 "Hill Giant"
+  battlefield B: "Waterfall Aerialist"
+  hand A: "Stoke the Flames"
+  turn 1 A: cast "Stoke the Flames" targeting "Waterfall Aerialist"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Waterfall Aerialist"
+  assert graveyard A contains "Stoke the Flames"
+  assert untapped_count "Hill Giant" 2
+}
+
+scenario "R13 702.51a a crewed Vehicle is a creature that can convoke" {
+  battlefield A: "Smuggler's Copter", 4 "Hill Giant"
+  hand A: "Stoke the Flames"
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: cast "Stoke the Flames" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert tapped "Smuggler's Copter"
+}
+
+scenario "R13 702.51a an uncrewed Vehicle can't convoke" {
+  battlefield A: "Smuggler's Copter", 3 "Hill Giant"
+  hand A: "Stoke the Flames"
+  turn 1 A: check cannot_cast "Stoke the Flames"
+  run_to turn 1 begin_combat
+}
+
+# CR 702.52 Dredge
+
+scenario "R13 702.52a under Leyline of the Void the milled cards are exiled, and the card still returns" {
+  battlefield A: 3 "Island"
+  battlefield B: "Leyline of the Void"
+  graveyard A: "Stinkweed Imp"
+  library A: 5 "Shock", 3 "Plains"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  turn 1 A: choose "Stinkweed Imp"
+  run_to turn 1 begin_combat
+  assert exile A contains 5 "Shock"
+  assert hand A contains "Stinkweed Imp"
+  assert hand A contains 1 "Plains"
+}
+
+scenario "R13 702.52a Gaea's Blessing milled by the dredge: the graveyard is shuffled in once the card has returned" {
+  battlefield A: "Island", "Forest"
+  graveyard A: "Stinkweed Imp", "Shock"
+  library A: "Gaea's Blessing", 4 "Forest", "Plains"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: choose "Stinkweed Imp"
+  run_to turn 1 begin_combat
+  assert hand A contains "Stinkweed Imp"
+  assert library A count 8
+  assert graveyard A count 0
+}
+
+scenario "R13 702.52b the library milled empty by dredge: the next draw loses the game" {
+  # CR 704.5b: Divination's second draw is from an empty library, and with no cards nothing can be dredged.
+  battlefield A: 3 "Island"
+  graveyard A: "Greater Mossdog", "Dakmor Salvage"
+  library A: 3 "Plains"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  turn 1 A: choose "Greater Mossdog"
+  run_to turn 1 begin_combat
+  assert winner B
+}
+
+scenario "R13 702.52b Laboratory Maniac: an empty library can't be dredged, the draw wins" {
+  battlefield A: "Island", "Laboratory Maniac"
+  graveyard A: "Dakmor Salvage"
+  library A:
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  run_to turn 1 begin_combat
+  assert winner A
+}
+
+scenario "R13 702.52a the returned card is known to the opponent" {
+  # It moves from a public zone.
+  battlefield A: "Island"
+  graveyard A: "Greater Mossdog"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: choose "Greater Mossdog"
+  run_to turn 1 begin_combat
+  assert known B "Greater Mossdog"
+}
+
+scenario "R13 702.52a which of two dredge cards returns is chosen" {
+  battlefield A: "Island"
+  graveyard A: "Greater Mossdog", "Dakmor Salvage"
+  library A: 10 "Plains"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: choose "Dakmor Salvage"
+  run_to turn 1 begin_combat
+  assert hand A contains "Dakmor Salvage"
+  assert graveyard A contains "Greater Mossdog"
+  assert library A count 8
+}
+
+scenario "R13 702.52a Tidings: four draws, four dredges, each its own" {
+  battlefield A: 5 "Island"
+  graveyard A: "Greater Mossdog", "Dakmor Salvage", "Stinkweed Imp", "Life from the Loam"
+  library A: 14 "Plains"
+  hand A: "Tidings"
+  turn 1 A: cast "Tidings"
+  turn 1 A: choose "Greater Mossdog"
+  turn 1 A: choose "Dakmor Salvage"
+  turn 1 A: choose "Stinkweed Imp"
+  turn 1 A: choose "Life from the Loam"
+  run_to turn 1 begin_combat
+  assert hand A count 4
+  assert library A count 1
+}
+
+scenario "R13 702.52a dredge is one replacement among others: Underrealm Lich or dredge" {
+  # CR 616.1: the player chooses; dredging leaves no draw for the Lich.
+  battlefield A: "Island", "Underrealm Lich"
+  graveyard A: "Greater Mossdog"
+  library A: 10 "Plains"
+  hand A: "Reach Through Mists"
+  turn 1 A: cast "Reach Through Mists"
+  turn 1 A: choose "Greater Mossdog"
+  run_to turn 1 begin_combat
+  assert hand A contains "Greater Mossdog"
+  assert hand A count 1
+  assert library A count 7
+  assert graveyard A count 4
+}
+
+scenario "R13 702.52a dredge functions only in the graveyard" {
+  battlefield A: "Island", "Greater Mossdog"
+  exile A: "Stinkweed Imp"
+  library A: 10 "Plains"
+  hand A: "Reach Through Mists", "Golgari Brownscale"
+  turn 1 A: cast "Reach Through Mists"
+  run_to turn 1 begin_combat
+  assert library A count 9
+  assert hand A contains "Plains"
+}
+
+# CR 702.53 Transmute
+
+scenario "R13 702.53b a land with transmute has an activated ability that isn't a mana ability" {
+  # The ability exists on the battlefield too: Ravager Wurm can destroy Tolaria West.
+  battlefield A: 3 "Forest", 3 "Mountain"
+  battlefield B: "Tolaria West", "Island"
+  hand A: "Ravager Wurm"
+  turn 1 A: cast "Ravager Wurm"
+  turn 1 A: trigger "Ravager Wurm" mode 2 targeting "Tolaria West"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Tolaria West"
+}
+
+scenario "R13 702.53b Necrotic Ooze has transmute but can't activate it on the battlefield" {
+  battlefield A: "Necrotic Ooze", 3 "Island"
+  graveyard A: "Drift of Phantasms"
+  turn 1 A: check cannot_activate "Necrotic Ooze"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.53a countered: the card was discarded as a cost, nothing is found" {
+  battlefield A: 3 "Island"
+  battlefield B: "Island"
+  library A: "Hill Giant", "Centaur Courser"
+  hand A: "Drift of Phantasms"
+  hand B: "Stifle"
+  turn 1 A: activate "Drift of Phantasms"
+  turn 1 B: cast "Stifle" targeting auto in response to trigger "Drift of Phantasms"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Drift of Phantasms"
+  assert hand A count 0
+}
+
+scenario "R13 702.53a discarded into exile, its mana value still counts" {
+  # CR 608.2h, 400.7: Leyline of the Void exiles it as the cost is paid.
+  battlefield A: 3 "Island"
+  battlefield B: "Leyline of the Void"
+  library A: "Hill Giant", "Centaur Courser", "Shock"
+  hand A: "Drift of Phantasms"
+  turn 1 A: activate "Drift of Phantasms"
+  run_to turn 1 begin_combat
+  assert exile A contains "Drift of Phantasms"
+  assert hand A contains "Centaur Courser"
+}
+
+scenario "R13 702.53a the discard is a discard: Megrim" {
+  battlefield A: 3 "Island"
+  battlefield B: "Megrim"
+  library A: "Centaur Courser"
+  hand A: "Drift of Phantasms"
+  turn 1 A: activate "Drift of Phantasms"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert hand A contains "Centaur Courser"
+}
+
+scenario "R13 702.53a Suppression Field: transmute costs {2} more" {
+  battlefield A: 4 "Island"
+  battlefield B: "Suppression Field"
+  hand A: "Drift of Phantasms"
+  turn 1 A: check cannot_activate "Drift of Phantasms"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.53a Zirda: transmute costs {2} less, its colored mana stays" {
+  # {1}{U}{U} less {2}: only the generic {1} can go.
+  battlefield A: "Zirda, the Dawnwaker", 2 "Island"
+  library A: "Centaur Courser"
+  hand A: "Drift of Phantasms"
+  turn 1 A: activate "Drift of Phantasms"
+  run_to turn 1 begin_combat
+  assert hand A contains "Centaur Courser"
+  assert tapped_count "Island" 2
+}
+
+scenario "R13 702.53a Zirda: one Island is too few" {
+  battlefield A: "Zirda, the Dawnwaker", "Island"
+  hand A: "Drift of Phantasms"
+  turn 1 A: check cannot_activate "Drift of Phantasms"
+  run_to turn 1 begin_combat
+}
+
+scenario "R13 702.53a Cursed Totem and Training Grounds look at creatures on the battlefield only" {
+  battlefield A: 3 "Island", "Cursed Totem", "Training Grounds"
+  library A: "Centaur Courser"
+  hand A: "Drift of Phantasms"
+  turn 1 A: activate "Drift of Phantasms"
+  run_to turn 1 begin_combat
+  assert hand A contains "Centaur Courser"
+  assert tapped_count "Island" 3
+}
+
+scenario "R13 702.53a Aven Mindcensor: only the top four cards are searched" {
+  battlefield A: 3 "Island"
+  battlefield B: "Aven Mindcensor"
+  library A: 4 "Plains", "Centaur Courser"
+  hand A: "Drift of Phantasms"
+  turn 1 A: activate "Drift of Phantasms"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert library A count 5
+}
+
+scenario "R13 702.53a finding nothing is allowed though a card is there" {
+  # CR 701.23b: a card with a stated quality needn't be found.
+  battlefield A: 3 "Island"
+  library A: "Centaur Courser", "Plains"
+  hand A: "Drift of Phantasms"
+  turn 1 A: activate "Drift of Phantasms"
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert library A count 2
+}
+
+scenario "R13 702.53a an adventurer card and a double-faced card have their front's mana value" {
+  # CR 715.4, 712.8a: Bonecrusher Giant 3, Stomp 2; Valki 2, Tibalt 7.
+  battlefield A: 3 "Island"
+  library A: "Valki, God of Lies", "Bonecrusher Giant", "Plains"
+  hand A: "Drift of Phantasms"
+  turn 1 A: activate "Drift of Phantasms"
+  run_to turn 1 begin_combat
+  assert hand A contains "Bonecrusher Giant"
+  assert known B "Bonecrusher Giant"
+}
+
+scenario "R13 702.53a the double-faced card for mana value 2, not 7" {
+  battlefield A: 3 "Island"
+  library A: "Bonecrusher Giant", "Valki, God of Lies", "Plains"
+  hand A: "Muddle the Mixture"
+  turn 1 A: activate "Muddle the Mixture"
+  run_to turn 1 begin_combat
+  assert hand A contains "Valki, God of Lies"
+}
+
+# CR 702.54 Bloodthirst
+
+scenario "R13 702.54a damage dealt to a planeswalker isn't damage to an opponent" {
+  battlefield A: 2 "Mountain", "Forest"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  hand A: "Scab-Clan Mauler", "Shock"
+  turn 1 A: cast "Shock" targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: cast "Scab-Clan Mauler"
+  run_to turn 1 begin_combat
+  assert counters "Scab-Clan Mauler" +1/+1 0
+}
+
+scenario "R13 702.54a infect damage is damage" {
+  # CR 120.3b
+  battlefield A: "Blighted Agent", "Mountain", "Forest"
+  hand A: "Scab-Clan Mauler"
+  turn 1 A: attack "Blighted Agent"
+  turn 1 postcombat_main A: cast "Scab-Clan Mauler"
+  run_to turn 1 end
+  assert poison B 1
+  assert counters "Scab-Clan Mauler" +1/+1 2
+}
+
+scenario "R13 702.54a damage prevented wasn't dealt" {
+  battlefield A: 2 "Mountain", "Forest"
+  battlefield B: "Plains"
+  hand A: "Scab-Clan Mauler", "Shock"
+  hand B: "Healing Salve"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Healing Salve" mode 2 targeting player B in response to "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Scab-Clan Mauler"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert counters "Scab-Clan Mauler" +1/+1 0
+}
+
+scenario "R13 702.54a damage redirected by Pariah wasn't dealt to the opponent" {
+  battlefield A: 2 "Mountain", "Forest"
+  battlefield B: "Hill Giant", "Pariah" on "Hill Giant"
+  hand A: "Scab-Clan Mauler", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Scab-Clan Mauler"
+  run_to turn 1 begin_combat
+  assert damage "Hill Giant" 2
+  assert counters "Scab-Clan Mauler" +1/+1 0
+}
+
+scenario "R13 702.54a damage counts though the life total can't change" {
+  # Platinum Emperion's ruling: damage is still dealt.
+  battlefield A: 2 "Mountain", "Forest"
+  battlefield B: "Platinum Emperion"
+  hand A: "Scab-Clan Mauler", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Scab-Clan Mauler"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert counters "Scab-Clan Mauler" +1/+1 2
+}
+
+scenario "R13 702.54a damage dealt last turn doesn't count" {
+  battlefield A: 2 "Mountain", "Forest"
+  hand A: "Scab-Clan Mauler", "Shock"
+  turn 2 A: cast "Shock" targeting player B
+  turn 3 A: cast "Scab-Clan Mauler"
+  run_to turn 3 begin_combat
+  assert life B 18
+  assert counters "Scab-Clan Mauler" +1/+1 0
+}
+
+scenario "R13 702.54a the damage may come while the spell is on the stack" {
+  # Judged as the permanent enters.
+  battlefield A: 2 "Mountain", "Forest"
+  hand A: "Scab-Clan Mauler", "Shock"
+  turn 1 A: cast "Scab-Clan Mauler"
+  turn 1 A: cast "Shock" targeting player B in response to "Scab-Clan Mauler"
+  run_to turn 1 begin_combat
+  assert counters "Scab-Clan Mauler" +1/+1 2
+}
+
+scenario "R13 702.54a Doubling Season doubles bloodthirst's counters" {
+  battlefield A: 2 "Mountain", "Forest", "Doubling Season"
+  hand A: "Scab-Clan Mauler", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Scab-Clan Mauler"
+  run_to turn 1 begin_combat
+  assert counters "Scab-Clan Mauler" +1/+1 4
+}
+
+scenario "R13 702.54a a Clone of a bloodthirst creature has bloodthirst as it enters" {
+  # CR 707.5
+  battlefield A: 5 "Volcanic Island", "Scab-Clan Mauler"
+  hand A: "Clone", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  run_to turn 1 begin_combat
+  assert counters newest "Scab-Clan Mauler" +1/+1 2
+  assert counters oldest "Scab-Clan Mauler" +1/+1 0
+}
+
+scenario "R13 702.54a a token copy enters with bloodthirst's counters" {
+  battlefield A: 4 "Volcanic Island", "Scab-Clan Mauler"
+  hand A: "Quasiduplicate", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Quasiduplicate" targeting "Scab-Clan Mauler"
+  run_to turn 1 begin_combat
+  assert counters newest "Scab-Clan Mauler" +1/+1 2
+}
+
+scenario "R13 702.54a blinked later in the turn it enters with the counters again" {
+  battlefield A: 2 "Plateau", "Scab-Clan Mauler"
+  hand A: "Shock", "Cloudshift"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Scab-Clan Mauler"
+  run_to turn 1 begin_combat
+  assert counters "Scab-Clan Mauler" +1/+1 2
+}
+
+scenario "R13 702.54b bloodthirst X: combat damage, infect damage and the opponent's own, all counted" {
+  # Blighted Agent 1 (infect), Hill Giant 3, Shock 2: X is 6.
+  battlefield A: "Blighted Agent", "Hill Giant", 8 "Taiga"
+  hand A: "Petrified Wood-Kin", "Shock"
+  turn 1 A: attack "Blighted Agent", "Hill Giant"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Petrified Wood-Kin"
+  run_to turn 1 end
+  assert counters "Petrified Wood-Kin" +1/+1 6
+}
+
+scenario "R13 702.54b bloodthirst X counts all the damage though the life total can't change" {
+  battlefield A: 9 "Taiga"
+  battlefield B: "Platinum Emperion"
+  hand A: "Petrified Wood-Kin", "Shock", "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Petrified Wood-Kin"
+  run_to turn 1 begin_combat
+  assert counters "Petrified Wood-Kin" +1/+1 5
+}
+
+scenario "R13 702.54c two instances with Hardened Scales: one more in all" {
+  # The permanent enters with 3 + 2 counters in one event; Hardened Scales applies once to it (CR 614.5).
+  battlefield A: "Bloodlord of Vaasgoth", "Hardened Scales", 4 "Badlands", "Mountain"
+  hand A: "Vampire Outcasts", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Vampire Outcasts"
+  run_to turn 1 begin_combat
+  assert counters "Vampire Outcasts" +1/+1 6
+}
+
+scenario "R13 702.47a splice onto an Adventure's instant: the card still goes on its adventure" {
+  # CR 715.3b: Stomp is an instant spell; Everdream splices onto instant or sorcery.
+  battlefield A: 5 "Volcanic Island"
+  library A: 5 "Plains"
+  hand A: "Bonecrusher Giant", "Everdream"
+  turn 1 A: cast "Stomp" splicing "Everdream" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+  assert hand A contains "Plains"
+  assert hand A contains "Everdream"
+}
+
+scenario "R13 702.47a splice onto a spell with X: both costs paid" {
+  battlefield A: 7 "Volcanic Island"
+  library A: 5 "Plains"
+  hand A: "Blaze", "Everdream"
+  turn 1 A: cast "Blaze" x 3 splicing "Everdream" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert hand A count 2
+  assert tapped_count "Volcanic Island" 7
+}
+
+scenario "R13 702.47a splice onto a spell cascade casts: only the splice cost is paid" {
+  # CR 118.9d: additional costs may be paid for a spell cast without paying its mana cost.
+  battlefield A: 6 "Taiga"
+  library A: "Lava Spike", 5 "Plains"
+  hand A: "Bloodbraid Elf", "Glacial Ray"
+  turn 1 A: cast "Bloodbraid Elf"
+  answer A: "Lava Spike"
+  target A: player B
+  answer A: "Glacial Ray"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 15
+  assert hand A contains "Glacial Ray"
+  assert tapped_count "Taiga" 6
+}
+
+scenario "R13 702.47a splice onto a suspended card as its last counter goes" {
+  battlefield A: "Mountain", 3 "Island"
+  library A: 5 "Plains"
+  hand A: "Rift Bolt", "Everdream"
+  turn 1 A: suspend "Rift Bolt"
+  answer A: "Everdream"
+  target A: player B
+  run_to turn 3 draw
+  assert life B 17
+  assert tapped_count "Island" 2
+  assert tapped "Mountain"
+  assert hand A count 3
+}
+
+scenario "R13 702.51a convoke pays for a splice cost too" {
+  # CR 702.51b: it applies to the total cost: {2}{R}{R} and Everdream's {2}{U}.
+  battlefield A: 6 "Hill Giant", "Wind Drake"
+  library A: 5 "Plains"
+  hand A: "Stoke the Flames", "Everdream"
+  turn 1 A: cast "Stoke the Flames" splicing "Everdream" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert hand A count 2
+  assert tapped "Wind Drake"
+}
+
+scenario "R13 702.51a convoke for a splice cost needs the blue creature" {
+  battlefield A: 7 "Hill Giant"
+  library A: 5 "Plains"
+  hand A: "Stoke the Flames", "Everdream"
+  illegal turn 1 A: cast "Stoke the Flames" splicing "Everdream" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert hand A count 1
+}
+
+scenario "R13 702.48b the offered creature may be tapped for convoke before it is sacrificed" {
+  # CR 601.2h: the parts of the total cost are paid in any order. {4}{R}{R} less {1}{R} is {3}{R}: Eirdu and two Memnites, and the Goblin for {R}.
+  battlefield A: "Eirdu, Carrier of Dawn", 2 "Memnite", "Goblin Piker"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Goblin Piker"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+  assert graveyard A contains "Goblin Piker"
+}
+
+scenario "R13 702.48b offering and convoke, one creature short" {
+  battlefield A: "Eirdu, Carrier of Dawn", "Memnite", "Goblin Piker"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Patron of the Akki"
+  run_to turn 2 begin_combat
+}
+
+scenario "R13 702.49a own ninjutsu beside the one Satoru gives: the cheaper cost is enough" {
+  battlefield A: "Satoru Umezawa", "Grizzly Bears", 2 "Island"
+  library A: 6 "Plains"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R13 702.49a double-faced card with Satoru: it enters front face up" {
+  battlefield A: "Satoru Umezawa", "Grizzly Bears", 4 "Underground Sea"
+  library A: 6 "Plains"
+  hand A: "Baithook Angler"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Baithook Angler" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Baithook Angler"
+  assert life B 18
+}
+
+scenario "R13 702.50b under epic a creature with ninjutsu still comes in, it isn't cast" {
+  battlefield A: 8 "Forest", 2 "Island", "Grizzly Bears"
+  hand A: "Endless Swarm", "Ninja of the Deep Hours"
+  turn 1 A: cast "Endless Swarm"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Ninja of the Deep Hours"
+}
+
+scenario "R13 702.50b under epic transmute is still possible" {
+  battlefield A: 8 "Forest", 3 "Island"
+  library A: "Centaur Courser", 9 "Plains"
+  hand A: "Endless Swarm", "Drift of Phantasms"
+  turn 1 A: cast "Endless Swarm"
+  turn 1 A: wait
+  turn 1 A: activate "Drift of Phantasms"
+  run_to turn 1 begin_combat
+  assert hand A contains "Centaur Courser"
+}
+
+scenario "R13 702.50b a creature card may still be put onto the battlefield by an ability" {
+  # Quicksilver Amulet doesn't cast it.
+  battlefield A: 12 "Forest", "Quicksilver Amulet"
+  hand A: "Endless Swarm", "Serra Angel"
+  turn 1 A: cast "Endless Swarm"
+  turn 1 A: wait
+  turn 1 A: activate "Quicksilver Amulet"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "R13 702.50a Strionic Resonator copies the epic trigger: two copies of the spell" {
+  battlefield A: 10 "Forest", "Strionic Resonator"
+  hand A: "Endless Swarm", 2 "Plains"
+  turn 1 A: cast "Endless Swarm"
+  turn 3 upkeep A: activate "Strionic Resonator" targeting auto
+  run_to turn 3 draw
+  assert battlefield A contains 6 "Snake"
+}

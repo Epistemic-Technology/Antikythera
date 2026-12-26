@@ -1047,6 +1047,9 @@ impl GameState {
             for e in pool.ability(a).effects() {
                 self.apply_effect(&mut ctx, e);
             }
+            // Its damage has had its results before whatever is being paid
+            // for goes on.
+            self.settle_damage();
         }
     }
 

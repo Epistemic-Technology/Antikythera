@@ -1,0 +1,41 @@
+# A miracle ability something gives a card (CR 702.94a).
+
+# The ability on the stack is independent of its source (CR 113.7a), and its cost
+# is fixed.
+scenario "Molecule Man: killed with the miracle trigger on the stack, the card is still cast" {
+  battlefield A: "Molecule Man"
+  battlefield B: 3 "Swamp"
+  library A: "Lightning Bolt", "Plains"
+  hand B: "Murder"
+  start turn 3 A
+  target A: player B
+  turn 3 draw B: cast "Murder" targeting "Molecule Man" in response to trigger "Lightning Bolt"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Molecule Man"
+  assert life B 17
+}
+
+# The same for miracle {2}.
+scenario "Lorehold, the Historian: killed with the miracle trigger on the stack, the card is still cast" {
+  battlefield A: "Lorehold, the Historian", 2 "Mountain"
+  battlefield B: 3 "Swamp"
+  library A: "Lava Spike", "Plains"
+  hand B: "Murder"
+  start turn 3 A
+  target A: player B
+  turn 3 draw B: cast "Murder" targeting "Lorehold, the Historian" in response to trigger "Lava Spike"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Lorehold, the Historian"
+  assert life B 17
+}
+
+# A card with a miracle of its own has both.
+scenario "Molecule Man: Terminus, with miracle {W} of its own, may be cast for {0}" {
+  battlefield A: "Molecule Man"
+  battlefield B: "Hill Giant"
+  library A: "Terminus", "Plains"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Terminus"
+  assert battlefield B lacks "Hill Giant"
+}

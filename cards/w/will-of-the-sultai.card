@@ -4,6 +4,6 @@ card "Will of the Sultai" {
   type Sorcery
   choose one or both if may you control commander {
     mode: target player mills 3 cards; return all land card from your graveyard to battlefield tapped
-    mode: put count where land you control +1/+1 counters on target creature; it gains trample until end of turn
+    mode: put count where land you control +1/+1 counters on target creature; target 1 gains trample until end of turn
   }
 }

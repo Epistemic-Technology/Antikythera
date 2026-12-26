@@ -1663,18 +1663,25 @@ const SUBTYPE_INLINE: usize = 6;
 static BASIC_LAND_TYPES: [Subtype; 5] =
     [Subtype(0), Subtype(1), Subtype(2), Subtype(3), Subtype(4)];
 
+/// Set in `SubtypeSet::more`: the last of `items` names an interned list.
+const SUBTYPE_SPILLED: u8 = 1 << 7;
+
+/// Interned lists of the subtypes beyond a `SubtypeSet`'s first five, as
+/// `AbilitySpill` holds abilities: leaked, few being ever met.
+static SUBTYPE_SPILL: std::sync::Mutex<Vec<&'static [Subtype]>> = std::sync::Mutex::new(Vec::new());
+
 /// An object's subtypes, or a filter's: up to six in the order given, and
 /// with those full any of the five basic land types besides, one bit each
 /// in what would be padding ("Lands you control are every basic land type
 /// in addition to their other types", Leyline of the Guildpact, makes
-/// Urza's Tower a land of seven subtypes). So a basic land type always
-/// fits, and six other subtypes do. A seventh other one is dropped (with a
-/// debug assertion): ask `has_room` where an effect could add it.
+/// Urza's Tower a land of seven subtypes). With seven or more others
+/// (Mistform Sliver activated over and over; CR 205.3 sets no limit) the
+/// last place names an interned list of those after the fifth.
 #[derive(Copy, Clone, Default, Eq, PartialEq, Hash)]
 pub struct SubtypeSet {
     len: u8,
     /// Bit `i`: `Subtype(i)`, a basic land type, that `items` had no room
-    /// for. Zero while `items` has room.
+    /// for; and `SUBTYPE_SPILLED`. Zero while `items` has room.
     more: u8,
     items: [Subtype; SUBTYPE_INLINE],
 }
@@ -1695,7 +1702,7 @@ impl SubtypeSet {
 
     pub fn push(&mut self, item: Subtype) {
         let i = usize::from(self.len);
-        if i < SUBTYPE_INLINE {
+        if i < SUBTYPE_INLINE && self.more & SUBTYPE_SPILLED == 0 {
             self.items[i] = item;
             self.len += 1;
         } else {
@@ -1710,32 +1717,62 @@ impl SubtypeSet {
     fn push_full(&mut self, item: Subtype) {
         if item.basic_color().is_some() {
             self.more |= 1 << item.0;
-        } else if let Some(i) = self.items.iter().position(|s| s.basic_color().is_some()) {
+        } else if let Some(i) = self.inline().iter().position(|s| s.basic_color().is_some()) {
             self.more |= 1 << self.items[i].0;
             self.items.copy_within(i + 1.., i);
             self.items[SUBTYPE_INLINE - 1] = item;
         } else {
-            debug_assert!(false, "SubtypeSet: a seventh subtype not a basic land type");
+            let last = SUBTYPE_INLINE - 1;
+            let mut list = self.spilled().to_vec();
+            if list.is_empty() {
+                list.push(self.items[last]);
+            }
+            list.push(item);
+            let mut lists = SUBTYPE_SPILL
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let at = lists.iter().position(|l| *l == list).unwrap_or(lists.len());
+            let Ok(name) = u16::try_from(at) else {
+                return;
+            };
+            if at == lists.len() {
+                lists.push(Box::leak(list.into_boxed_slice()));
+            }
+            self.items[last] = Subtype(name);
+            self.len = u8::try_from(last).unwrap_or(0);
+            self.more |= SUBTYPE_SPILLED;
         }
     }
 
-    /// Whether `push(item)` would keep it.
-    pub fn has_room(&self, item: Subtype) -> bool {
-        usize::from(self.len) < SUBTYPE_INLINE
-            || item.basic_color().is_some()
-            || self.items.iter().any(|s| s.basic_color().is_some())
+    /// The subtypes after the fifth, when there are more than six.
+    #[inline]
+    fn spilled(&self) -> &'static [Subtype] {
+        if self.more & SUBTYPE_SPILLED == 0 {
+            return &[];
+        }
+        self.spill_list()
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn spill_list(&self) -> &'static [Subtype] {
+        let lists = SUBTYPE_SPILL
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        lists[usize::from(self.items[SUBTYPE_INLINE - 1].0)]
     }
 
     #[inline]
     pub fn iter(&self) -> SubtypeIter<'_> {
         SubtypeIter {
             items: self.inline().iter(),
-            more: self.more,
+            spill: self.spilled(),
+            more: self.more & !SUBTYPE_SPILLED,
         }
     }
 
     pub fn len(&self) -> usize {
-        usize::from(self.len) + self.more.count_ones() as usize
+        self.iter().len()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -1745,7 +1782,8 @@ impl SubtypeSet {
     #[inline]
     pub fn contains(&self, item: &Subtype) -> bool {
         self.inline().contains(item)
-            || (self.more != 0 && item.0 < 5 && self.more & (1 << item.0) != 0)
+            || (self.more != 0
+                && (item.0 < 5 && self.more & (1 << item.0) != 0 || self.spilled().contains(item)))
     }
 
     pub fn clear(&mut self) {
@@ -1761,6 +1799,7 @@ impl SubtypeSet {
 #[derive(Clone)]
 pub struct SubtypeIter<'a> {
     items: std::slice::Iter<'a, Subtype>,
+    spill: &'static [Subtype],
     more: u8,
 }
 
@@ -1772,6 +1811,10 @@ impl<'a> Iterator for SubtypeIter<'a> {
         if let Some(s) = self.items.next() {
             return Some(s);
         }
+        if let Some((s, rest)) = self.spill.split_first() {
+            self.spill = rest;
+            return Some(s);
+        }
         if self.more == 0 {
             return None;
         }
@@ -1781,7 +1824,7 @@ impl<'a> Iterator for SubtypeIter<'a> {
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let n = self.items.len() + self.more.count_ones() as usize;
+        let n = self.items.len() + self.spill.len() + self.more.count_ones() as usize;
         (n, Some(n))
     }
 }
@@ -1822,17 +1865,7 @@ impl Serialize for SubtypeSet {
 impl<'de> Deserialize<'de> for SubtypeSet {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let items: Vec<Subtype> = Vec::deserialize(deserializer)?;
-        let mut v = Self::new();
-        for i in &items {
-            if !v.has_room(*i) {
-                return Err(serde::de::Error::custom(format!(
-                    "{} subtypes are more than a set holds",
-                    items.len()
-                )));
-            }
-            v.push(*i);
-        }
-        Ok(v)
+        Ok(Self::from_slice(&items))
     }
 }
 
@@ -7763,6 +7796,13 @@ pub enum Effect {
     DestroyNoRegen {
         to: Recipient,
     },
+    /// One instruction over several targets or groups ("destroy target
+    /// artifact and target creature", "exile target creature and all
+    /// Equipment attached to it"): one `Destroy`, `DestroyNoRegen`,
+    /// `Exile`, `ExileLinked` or `ReturnToHand` for each, all of one kind.
+    /// What each names is determined before anything moves, and all of it
+    /// moves at once (CR 608.2c, 603.10a).
+    Together(Vec<Effect>),
     /// The recipient player puts the top `count` cards of their library into
     /// their graveyard (CR 701.13).
     Mill {
@@ -15853,6 +15893,34 @@ impl TriggerSpec {
         )
     }
 
+    /// The event is about an object that stays where it is, or has just
+    /// entered: a creature attacks, blocks, is dealt or deals damage,
+    /// becomes a target, becomes tapped. Once that object has moved, the
+    /// ability can't find what it became (CR 400.7). One that triggers on
+    /// the move itself ("dies", "leaves the battlefield") can (400.7e).
+    pub fn object_stays(&self) -> bool {
+        const STAYS: u32 = WATCH_ATTACK
+            | WATCH_BLOCK
+            | WATCH_DAMAGE
+            | WATCH_TARGETED
+            | WATCH_TAP
+            | WATCH_FACE_UP
+            | WATCH_ATTACH
+            | WATCH_COUNTERS;
+        match self {
+            TriggerSpec::Either(pair) => pair.0.object_stays() && pair.1.object_stays(),
+            TriggerSpec::Next(t)
+            | TriggerSpec::Batch(t)
+            | TriggerSpec::Each(t)
+            | TriggerSpec::OnNextTurn(t)
+            | TriggerSpec::YourTurn(t) => t.object_stays(),
+            _ => {
+                let mask = self.watch_mask();
+                self.on_entering() || (mask != 0 && mask & !STAYS == 0)
+            }
+        }
+    }
+
     /// "When you sacrifice this creature", "Whenever you sacrifice an
     /// artifact", alone or as one of two events.
     pub fn on_sacrifice(&self) -> bool {
@@ -18036,13 +18104,13 @@ pub struct CardDef {
     /// creature's mana value.
     #[serde(default)]
     pub emerge: bool,
-    /// Offering (CR 702.48a): the card's alternative cost (`alt_cost`) is
-    /// its mana cost with a permanent of the quality sacrificed, reduced
-    /// by that permanent's mana cost (colored mana included, CR 702.48c),
-    /// and the spell may then be cast any time its caster could cast an
-    /// instant.
+    /// Offering (CR 702.48a): the sacrifice its caster may add to its
+    /// costs, whichever way it is cast (`Choice::CastOffered`): the total
+    /// cost is reduced by that permanent's mana cost (colored mana
+    /// included, CR 702.48c), and the spell may then be cast any time its
+    /// caster could cast an instant.
     #[serde(default)]
-    pub offering: bool,
+    pub offering: Option<Box<Cost>>,
     /// Awaken N (CR 702.113): an alternative cost; cast for it, the spell
     /// also puts N +1/+1 counters on target land you control, which
     /// becomes a 0/0 Elemental creature with haste (`awaken_face`).
@@ -19197,6 +19265,8 @@ pub struct CardPool {
     /// (`CardDef::bestow_face`, `aura_face`), with that card
     /// (`aura_card`).
     aura_cards: Vec<(CardRef, CardRef)>,
+    /// Each flip card's flipped half, with that card (`flip_card`).
+    flip_cards: Vec<(CardRef, CardRef)>,
     /// The cards whose names may be chosen (`nameable`), worked out at the
     /// first such choice and dropped when a definition is added.
     nameable: OnceLock<Vec<NameableCard>>,
@@ -19240,6 +19310,10 @@ pub struct CardPool {
     /// For each ability, whether it names its batch's objects
     /// (`ability_keeps_batch`).
     keeps_batch: Vec<bool>,
+    /// Per ability: whether it is of a card that refers to what it exiled
+    /// (`CardDef::links_exile`): borrowed by another permanent, it is
+    /// linked there too (CR 607.2a; Robaran Mercenaries' ruling).
+    links_exile: Vec<bool>,
     /// Whether any ability does: until one is registered, nothing looks
     /// for granters.
     pub granter_abilities: bool,
@@ -19396,8 +19470,8 @@ pub struct CardPool {
     /// compiled (CR 702.173a): combat damage to players by Assassins is
     /// then recorded.
     assassin: Option<Subtype>,
-    /// The creature types of the pool's prowl cards (CR 702.76a).
-    prowl_types: Vec<Subtype>,
+    /// A card with prowl is compiled (CR 702.76a).
+    prowl: bool,
     /// Embalm as a grant gives it (CR 702.128a; `Effect::GrantFlashback`'s
     /// `embalm`): "Exile this card from your graveyard and pay its mana
     /// cost: Create a token that's a copy of it, except it's a white
@@ -19405,6 +19479,9 @@ pub struct CardPool {
     /// Activate only as a sorcery." The exceptions are `embalm_except`'s.
     embalm_grant: AbilityId,
     embalm_except: CardRef,
+    /// The definition holding the exceptions of offspring's token, "except
+    /// it's 1/1" (CR 702.175a).
+    offspring_except: CardRef,
 }
 
 /// The inherent triggered abilities of the monarch (CR 725.2), the
@@ -19464,6 +19541,7 @@ impl CardPool {
             by_name: HashMap::new(),
             reserved: HashMap::new(),
             aura_cards: Vec::new(),
+            flip_cards: Vec::new(),
             nameable: OnceLock::new(),
             subtypes: Vec::new(),
             subtype_ids: HashMap::new(),
@@ -19480,6 +19558,7 @@ impl CardPool {
             enters: Vec::new(),
             counts_owner: Vec::new(),
             names_granter: Vec::new(),
+            links_exile: Vec::new(),
             keeps_batch: Vec::new(),
             granter_abilities: false,
             history: 0,
@@ -19530,9 +19609,10 @@ impl CardPool {
             dungeons: Vec::new(),
             desig: DesigBuiltins::default(),
             assassin: None,
-            prowl_types: Vec::new(),
+            prowl: false,
             embalm_grant: AbilityId(0),
             embalm_except: CardRef(0),
+            offspring_except: CardRef(0),
         };
         for c in Color::ALL {
             let id = pool.subtype(c.basic_land_type());
@@ -19957,9 +20037,16 @@ impl CardPool {
         self.granter_abilities |= facts.names_granter;
         self.names_granter.push(facts.names_granter);
         self.keeps_batch.push(facts.keeps_batch);
+        self.links_exile.push(false);
         self.abilities.push(a);
         self.counts_owner.push(None);
         id
+    }
+
+    /// Whether what ability `id` exiles is linked to the permanent that has
+    /// it, whichever card that is.
+    pub fn ability_links_exile(&self, id: AbilityId) -> bool {
+        self.links_exile[id.0 as usize]
     }
 
     /// Whether batched ability `id` names its batch's objects
@@ -20178,6 +20265,12 @@ impl CardPool {
         self.embalm_grant
     }
 
+    /// What makes offspring's token 1/1 (CR 702.175a), as
+    /// `Effect::CreateTokenCopy::except_from`.
+    pub fn offspring_except(&self) -> CardRef {
+        self.offspring_except
+    }
+
     /// The built-in embalm ability (`embalm_grant`) and the definition
     /// holding its token's exceptions (CR 702.128a, 707.9b).
     fn add_embalm_grant(&mut self) {
@@ -20193,6 +20286,15 @@ impl CardPool {
             Builder::new("embalm token exceptions", "")
                 .types([CardType::Creature])
                 .copy_except(except)
+                .build(),
+        );
+        self.offspring_except = self.add(
+            Builder::new("offspring token exceptions", "")
+                .types([CardType::Creature])
+                .copy_except(CopyExcept {
+                    pt: Some((1, 1)),
+                    ..CopyExcept::default()
+                })
                 .build(),
         );
         self.embalm_grant = self.register(AbilityDef::Activated(ActivatedAbility {
@@ -20543,6 +20645,11 @@ impl CardPool {
                 self.counts_owner[a.0 as usize] = Some(r);
             }
         }
+        if def.links_exile {
+            for a in &def.ability_ids {
+                self.links_exile[a.0 as usize] = true;
+            }
+        }
         // The first instance is the keyword itself (as for a granted one,
         // `Modification::AddKeywords`).
         for k in &def.repeated_keywords {
@@ -20625,6 +20732,11 @@ impl CardPool {
         for face in [def.bestow_face, def.aura_face].into_iter().flatten() {
             self.aura_cards.push((face, r));
         }
+        if def.layout == Layout::Flip
+            && let Some(half) = def.faces.first()
+        {
+            self.flip_cards.push((*half, r));
+        }
         if slot.is_some() {
             self.defs[r.0 as usize] = def;
         } else {
@@ -20642,6 +20754,14 @@ impl CardPool {
             .iter()
             .rev()
             .find(|(face, _)| *face == def)
+            .map(|(_, card)| *card)
+    }
+
+    /// The flip card whose flipped half `def` is (CR 710).
+    pub fn flip_card(&self, def: CardRef) -> Option<CardRef> {
+        self.flip_cards
+            .iter()
+            .find(|(half, _)| *half == def)
             .map(|(_, card)| *card)
     }
 
@@ -20933,19 +21053,15 @@ impl CardPool {
         }
     }
 
-    /// A card with prowl is in the pool (CR 702.76a): record combat damage
-    /// to players by creatures of these types.
-    pub fn note_prowl(&mut self, types: &[Subtype]) {
-        for t in types {
-            if !self.prowl_types.contains(t) {
-                self.prowl_types.push(*t);
-            }
-        }
+    /// A card with prowl is in the pool (CR 702.76a): record the creature
+    /// types that deal combat damage to players.
+    pub fn note_prowl(&mut self) {
+        self.prowl = true;
     }
 
-    /// The creature types prowl cards in the pool watch.
-    pub fn prowl_types(&self) -> &[Subtype] {
-        &self.prowl_types
+    /// Whether a card in the pool has prowl.
+    pub fn has_prowl(&self) -> bool {
+        self.prowl
     }
 
     /// Counters put on permanents this turn, by whom
@@ -21248,7 +21364,7 @@ impl Builder {
             cleave_face: None,
             prowl: false,
             emerge: false,
-            offering: false,
+            offering: None,
             miracle: None,
             awaken: None,
             awaken_face: None,
@@ -21734,23 +21850,13 @@ impl Builder {
     /// [quality] permanent. If you chose to pay the additional cost, this
     /// spell's total cost is reduced by the sacrificed permanent's mana
     /// cost, and you may cast this spell any time you could cast an
-    /// instant." Modeled as an alternative cost of the card's own mana
-    /// cost with the sacrifice (the card has no other alternative cost).
+    /// instant."
     #[must_use]
     pub fn offering(mut self, quality: ObjFilter) -> Self {
-        self.0.alt_cost = Some(Box::new(AltCost {
-            cost: Cost {
-                mana: self.0.mana_cost.clone(),
-                sacrifice: Some(SacCost::Filter(quality)),
-                ..Cost::default()
-            },
-            count: 1,
-            condition: None,
-            others_gain: 0,
-            evoke: false,
-            flash: false,
+        self.0.offering = Some(Box::new(Cost {
+            sacrifice: Some(SacCost::Filter(quality)),
+            ..Cost::default()
         }));
-        self.0.offering = true;
         self
     }
 
@@ -22628,7 +22734,6 @@ mod tests {
             all(&[&others[..], &basics[..]].concat()),
             all(&[&basics[..], &others[..]].concat()),
         ] {
-            assert!(!set.has_room(Subtype(106)));
             let mut few = set;
             few.retain(|s| !s.is_land_type());
             assert_eq!(few.iter().copied().collect::<Vec<_>>(), others);
@@ -22639,8 +22744,23 @@ mod tests {
                 SubtypeSet::from_slice(&few.iter().copied().collect::<Vec<_>>())
             );
             assert_eq!(few.len(), 5);
-            assert!(few.has_room(Subtype(106)));
         }
+    }
+
+    /// Seven or more subtypes that aren't basic land types: none is lost.
+    #[test]
+    fn subtype_sets_hold_more_than_six() {
+        let many: Vec<Subtype> = (100..109).map(Subtype).collect();
+        let mut set = SubtypeSet::from_slice(&many);
+        assert_eq!(set.iter().copied().collect::<Vec<_>>(), many);
+        assert_eq!(set, SubtypeSet::from_slice(&many));
+        assert_ne!(set, SubtypeSet::from_slice(&many[..8]));
+        set.push(Subtype::basic(Color::Red));
+        assert_eq!(set.len(), 10);
+        assert!(set.contains(&many[8]) && set.contains(&Subtype::basic(Color::Red)));
+        assert!(!set.contains(&Subtype(109)));
+        set.retain(|s| s.0 % 2 == 0);
+        assert!(set.contains(&many[8]) && !set.contains(&many[7]));
     }
 
     /// The names a player may choose come in name order, definitions that

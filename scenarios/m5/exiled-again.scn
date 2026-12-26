@@ -1,0 +1,16 @@
+# CR 406.7: "If an object in the exile zone becomes exiled, it doesn't change
+# zones, but it becomes a new object that has just been exiled." (No ruling on
+# the card.)
+
+# Rest in Peace exiles the sacrificed creature before "exile it" resolves; it is
+# exiled with the Geistcatcher all the same.
+scenario "Prowling Geistcatcher: with Rest in Peace, the exiled card is exiled again, with it" {
+  # CR 406.7: "If an object in the exile zone becomes exiled, it doesn't change zones, but it becomes a new object that has just been exiled."
+  battlefield A: "Prowling Geistcatcher", "Grizzly Bears", "Viscera Seer", "Rest in Peace", "Island"
+  hand A: "Unsummon"
+  turn 1 A: activate "Viscera Seer" sacrificing "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting "Prowling Geistcatcher"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}

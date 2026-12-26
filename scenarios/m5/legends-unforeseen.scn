@@ -1,0 +1,137 @@
+# Questions met with nothing about them known before the action: which legend
+# to keep (CR 704.5j) and what to enter as a copy of (CR 614.12). A debug
+# build panicked in each of these ("mid-event decision without a snapshot");
+# a release build took the first option without asking.
+
+# Two of one name enter together, with no legend on the battlefield before.
+# "One other target creature card" is another object, not another name.
+scenario "Slimefoot and Squee returns another Slimefoot and Squee" {
+  battlefield A: "Saproling", "Swamp", "Mountain", "Forest", "Plains"
+  graveyard A: 2 "Slimefoot and Squee"
+  turn 1 A: activate "Slimefoot and Squee" sacrificing "Saproling" targeting any "Slimefoot and Squee"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Slimefoot and Squee"
+  assert battlefield A contains 2 "Saproling"
+  assert graveyard A contains "Slimefoot and Squee"
+}
+
+# A flip card becomes a legend already there (CR 710.1c): the second Student
+# gains flying from Tobita and flips.
+scenario "a second Student of Elements flips under Tobita" {
+  battlefield A: 3 "Island", "Student of Elements"
+  hand A: "Flight", "Student of Elements"
+  turn 1 A: cast "Flight" targeting "Student of Elements"
+  turn 1 A: wait
+  turn 1 A: cast "Student of Elements"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Tobita, Master of Winds"
+  assert graveyard A contains "Student of Elements"
+  assert battlefield A lacks "Student of Elements"
+}
+
+# "You may have this creature enter as a copy of any creature on the
+# battlefield": its controller chooses which, put in by ninjutsu too.
+scenario "Sakashima's Student: ninjutsu in as the second of two creatures" {
+  battlefield A: "Ornithopter", 2 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Sakashima's Student"
+  turn 1 A: attack "Ornithopter"
+  turn 1 declare_blockers A: activate "Sakashima's Student" sacrificing "Ornithopter"
+  turn 1 declare_blockers A: copy "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# Ruling: "You can choose not to copy anything."
+scenario "Sakashima's Student: ninjutsu in, copying nothing" {
+  battlefield A: "Ornithopter", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Sakashima's Student"
+  turn 1 A: attack "Ornithopter"
+  turn 1 declare_blockers A: activate "Sakashima's Student" sacrificing "Ornithopter"
+  turn 1 declare_blockers A: copy nothing
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Sakashima's Student"
+}
+
+# CR 704.5j: the player chooses which of the two legends stays.
+scenario "Higure: a second one by ninjutsu, the new one kept" {
+  battlefield A: "Ornithopter", 4 "Island", "Higure, the Still Wind" with 1 +1/+1
+  hand A: "Higure, the Still Wind"
+  turn 1 A: attack "Ornithopter"
+  turn 1 declare_blockers A: activate "Higure, the Still Wind" sacrificing "Ornithopter"
+  turn 1 declare_blockers A: keep newest "Higure, the Still Wind"
+  run_to turn 1 combat_damage
+  assert counters "Higure, the Still Wind" +1/+1 0
+}
+
+# Ninjutsu: "Put this card onto the battlefield from your hand tapped and
+# attacking"; it's a Ninja in addition, and copies no counters or Auras.
+scenario "Sakashima's Student: ninjutsu in as a Hill Giant without its counters" {
+  battlefield A: "Ornithopter", 2 "Island"
+  battlefield B: "Hill Giant" with 2 +1/+1, "Holy Strength" on "Hill Giant"
+  hand A: "Sakashima's Student"
+  turn 1 A: attack "Ornithopter"
+  turn 1 declare_blockers A: activate "Sakashima's Student" sacrificing "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt A "Hill Giant" 3 3
+  assert tapped A "Hill Giant"
+  assert is A "Hill Giant" ninja
+  assert is A "Hill Giant" giant
+  assert hand A contains "Ornithopter"
+}
+
+# A face-down permanent turned face up as a special action (CR 116.2b), with
+# nothing on the stack.
+scenario "Arno Dorian turned face up beside another" {
+  battlefield A: "Arno Dorian" with 1 +1/+1, 4 "Mountain", 4 "Swamp"
+  hand A: "Arno Dorian"
+  turn 1 A: cast "Arno Dorian" face_down
+  turn 1 A: unmorph "Arno Dorian"
+  turn 1 A: keep newest "Arno Dorian"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Arno Dorian"
+  assert counters "Arno Dorian" +1/+1 0
+  assert graveyard A contains "Arno Dorian"
+}
+
+# A phased-out legend isn't there for the legend rule (CR 702.26b) until it
+# phases in, before its controller untaps (CR 502.1).
+scenario "Isamaru phases in beside another" {
+  battlefield A: "Isamaru, Hound of Konda" with 1 +1/+1, 2 "Island", "Plains"
+  hand A: "Reality Ripple", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 2 A: keep newest "Isamaru, Hound of Konda"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert graveyard A lacks "Isamaru, Hound of Konda"
+  assert pt "Isamaru, Hound of Konda" 2 2
+  run_to turn 3 draw
+  assert counters "Isamaru, Hound of Konda" +1/+1 1
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert graveyard A contains 1 "Isamaru, Hound of Konda"
+  assert pt "Isamaru, Hound of Konda" 3 3
+}
+
+# A legend that is a copy of something else until end of turn is a legend
+# again at cleanup (CR 514.2), and players choose then (CR 514.3a).
+scenario "Isamaru stops being a Hill Giant beside another Isamaru" {
+  battlefield A: "Isamaru, Hound of Konda" with 1 +1/+1, "Forest", 2 "Island", 1 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Cytoshape", "Isamaru, Hound of Konda"
+  library A: 5 "Plains"
+  library B: 5 "Plains"
+  turn 1 A: cast "Cytoshape" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: keep newest "Isamaru, Hound of Konda"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert counters "Isamaru, Hound of Konda" +1/+1 0
+  assert graveyard A contains "Isamaru, Hound of Konda"
+}

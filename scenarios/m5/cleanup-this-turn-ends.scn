@@ -1,0 +1,116 @@
+# CR 514.2: "this turn" and "until end of turn" effects end in the cleanup
+# step, before players may get priority there (CR 514.3a; Magmakin Artillerist
+# triggers on the discard).
+
+scenario "'until end of turn, you may play those cards' (Act on Impulse) is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", 4 "Mountain"
+  library A: "Shock", "Forest", "Forest"
+  hand A: "Act on Impulse", 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act on Impulse"
+  turn 1 postcombat_main A: check can_cast "Shock"
+  illegal turn 1 cleanup A: cast "Shock" from exile targeting player B
+  run_to turn 2 upkeep
+  assert exile A contains "Shock"
+  assert life B 19
+}
+
+scenario "'until the end of your next turn' (Reckless Impulse) is over in that turn's cleanup step" {
+  battlefield A: "Magmakin Artillerist", 3 "Mountain"
+  library A: "Shock", "Forest", "Forest", "Forest"
+  hand A: "Reckless Impulse", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reckless Impulse"
+  turn 3 postcombat_main A: check can_cast "Shock"
+  illegal turn 3 cleanup A: cast "Shock" from exile targeting player B
+  run_to turn 4 upkeep
+  assert exile A contains "Shock"
+  assert life B 19
+}
+
+scenario "Gravebind's 'can't be regenerated this turn' is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", "Mountain", "Swamp"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  hand A: "Gravebind", "Shock", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravebind" targeting "Drudge Skeletons"
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Shock" targeting "Drudge Skeletons"
+  turn 1 cleanup B: activate "Drudge Skeletons" in response to "Shock"
+  run_to turn 2 untap
+  assert battlefield B contains "Drudge Skeletons"
+}
+
+scenario "Quicken's 'next sorcery spell this turn' is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", "Island", 2 "Mountain"
+  hand A: "Quicken", "Volcanic Hammer", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quicken"
+  turn 1 end A: check can_cast "Volcanic Hammer"
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: discard "Hill Giant"
+  illegal turn 1 cleanup A: cast "Volcanic Hammer" targeting player B
+  run_to turn 2 upkeep
+  assert hand A contains "Volcanic Hammer"
+}
+
+scenario "Mistrise Village's 'next spell this turn can't be countered' is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", "Island", "Mountain", "Mistrise Village"
+  battlefield B: 2 "Island"
+  hand A: "Shock", 7 "Hill Giant"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mistrise Village"
+  turn 1 cleanup A: discard "Hill Giant"
+  turn 1 cleanup A: cast "Shock" targeting player B
+  turn 1 cleanup B: cast "Counterspell" targeting "Shock"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Counterspell"
+  assert life B 19
+}
+
+scenario "Kaza's cost reduction 'this turn' is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", "Kaza, Roil Chaser", "Mountain"
+  hand A: "Lightning Strike", 7 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaza, Roil Chaser"
+  turn 1 end A: check can_cast "Lightning Strike"
+  turn 1 cleanup A: discard "Hill Giant"
+  illegal turn 1 cleanup A: cast "Lightning Strike" targeting player B
+  run_to turn 2 upkeep
+  assert hand A contains "Lightning Strike"
+}
+
+scenario "Wish's 'from outside the game this turn' is over in the cleanup step" {
+  battlefield A: "Magmakin Artillerist", 4 "Mountain"
+  sideboard A: "Shock"
+  hand A: "Wish", 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wish"
+  turn 1 end A: check can_cast "Shock"
+  illegal turn 1 cleanup A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 19
+}
+
+scenario "Reckless Impulse: cast on an earlier turn, it lasts through your next turn's end step" {
+  battlefield A: 3 "Mountain"
+  library A: "Shock", "Forest", "Forest", "Forest"
+  hand A: "Reckless Impulse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reckless Impulse"
+  turn 3 end A: cast "Shock" from exile targeting player B
+  run_to turn 4 upkeep
+  assert life B 18
+}
+
+scenario "Reckless Impulse: the cleanup step taken twice in its own turn doesn't use up the next" {
+  battlefield A: "Magmakin Artillerist", 3 "Mountain"
+  library A: "Shock", "Forest", "Forest", "Forest"
+  hand A: "Reckless Impulse", 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reckless Impulse"
+  turn 3 precombat_main A: cast "Shock" from exile targeting player B
+  run_to turn 3 begin_combat
+  assert life B 17
+}

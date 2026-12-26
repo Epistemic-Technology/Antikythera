@@ -1,0 +1,24 @@
+# "Spend only black mana on X.": X is generic mana until the total cost is
+# determined, so a cost reduction can take it off (CR 601.2f).
+
+# Thunderscape Familiar's ruling: "The generic X cost is still considered
+# generic even if there is a requirement that a specific color be used for it."
+# {3}{1}{B} less {2} is three black mana.
+scenario "Thunderscape Familiar: Consume Spirit's X" {
+  battlefield A: 2 "Thunderscape Familiar", 3 "Swamp"
+  hand A: "Consume Spirit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consume Spirit" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 23
+}
+
+# The same for an activated ability: {5} less {2}.
+scenario "Crypt Rats: Training Grounds takes {2} off X" {
+  battlefield A: "Crypt Rats", "Training Grounds", 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crypt Rats" x 5
+  run_to turn 1 postcombat_main
+  assert life B 15
+}

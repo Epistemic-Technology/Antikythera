@@ -1,0 +1,1031 @@
+# R46: CR 303, Enchantments.
+
+# CR 303.1: an enchantment card is cast during a main phase of your turn with the stack empty.
+scenario "R46 303.1 an enchantment can't be cast in the upkeep, in combat or in the opponent's turn" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  hand A: "Glorious Anthem", "Holy Strength"
+  start turn 1 A upkeep
+  turn 1 upkeep A: check cannot_cast "Glorious Anthem"
+  turn 1 upkeep A: check cannot_cast "Holy Strength"
+  turn 1 precombat_main A: check can_cast "Glorious Anthem"
+  turn 1 precombat_main A: check can_cast "Holy Strength"
+  turn 1 begin_combat A: check cannot_cast "Glorious Anthem"
+  turn 1 end A: check cannot_cast "Holy Strength"
+  turn 2 precombat_main A: check cannot_cast "Glorious Anthem"
+  run_to turn 2 end
+}
+
+scenario "R46 303.1 an enchantment can be cast in the postcombat main phase" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  hand A: "Glorious Anthem"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Glorious Anthem"
+  run_to turn 1 end
+  assert life B 18
+  assert pt "Grizzly Bears" 3 3
+}
+
+# CR 303.1: the stack must be empty; the enchantment itself uses the stack.
+scenario "R46 303.1 an enchantment can't be cast in response to an enchantment" {
+  battlefield A: 6 "Plains"
+  hand A: "Glorious Anthem", "Honor of the Pure"
+  turn 1 A: cast "Glorious Anthem"
+  turn 1 A: check stack top "Glorious Anthem"
+  turn 1 A: check cannot_cast "Honor of the Pure"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Honor of the Pure"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glorious Anthem"
+}
+
+# CR 303.1: Quicken's permission is about sorcery spells; an enchantment has the timing of one but isn't one.
+scenario "R46 303.1 Quicken doesn't let an enchantment be cast as an instant" {
+  battlefield A: 4 "Plains", 2 "Island"
+  hand A: "Quicken", "Glorious Anthem", "Day of Judgment"
+  turn 2 upkeep A: cast "Quicken"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: check cannot_cast "Glorious Anthem"
+  turn 2 upkeep A: check can_cast "Day of Judgment"
+  run_to turn 2 draw
+  assert graveyard A contains "Quicken"
+}
+
+# CR 303.1, 601.3b: Vedalken Orrery, "You may cast spells as though they had flash."
+scenario "R46 303.1 Vedalken Orrery lets an Aura be cast in the opponent's combat" {
+  battlefield A: 2 "Plains", "Vedalken Orrery"
+  battlefield B: "Hill Giant"
+  hand A: "Pacifism"
+  turn 2 begin_combat A: cast "Pacifism" targeting "Hill Giant"
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert attached "Pacifism" to "Hill Giant"
+  assert life A 20
+}
+
+# CR 303.2: the enchantment spell's controller as it resolves puts it onto the battlefield under their control.
+scenario "R46 303.2 an enchantment spell taken with Commandeer is its new controller's permanent" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: 7 "Island", "Hill Giant"
+  hand A: "Glorious Anthem"
+  hand B: "Commandeer"
+  turn 1 A: cast "Glorious Anthem"
+  turn 1 B: cast "Commandeer" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Glorious Anthem"
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 4 4
+}
+
+# CR 303.2, 303.4a, 109.5: "Enchant creature you control" on an Aura spell under a new controller: "you" is the
+# player who controls the spell now, so the old target is illegal unless a new one is chosen.
+scenario "R46 303.4a Demonic Appetite taken with Commandeer may target its new controller's creature" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: 7 "Island", "Hill Giant"
+  hand A: "Demonic Appetite"
+  hand B: "Commandeer"
+  turn 1 A: cast "Demonic Appetite" targeting "Grizzly Bears"
+  turn 1 B: cast "Commandeer" targeting "Demonic Appetite"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Demonic Appetite"
+  assert attached "Demonic Appetite" to "Hill Giant"
+  assert pt "Hill Giant" 6 6
+}
+
+# CR 608.2b: with no creature of the new controller's the target can't be changed; it is illegal and the spell does nothing.
+scenario "R46 303.4a Demonic Appetite taken with Commandeer, its old target now illegal" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: 7 "Island"
+  hand A: "Demonic Appetite"
+  hand B: "Commandeer"
+  turn 1 A: cast "Demonic Appetite" targeting "Grizzly Bears"
+  turn 1 B: cast "Commandeer" targeting "Demonic Appetite"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Demonic Appetite"
+  assert battlefield B lacks "Demonic Appetite"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 303.3, 205.3h: Shrine is an enchantment type; an enchantment creature may have it (Go-Shintai).
+scenario "R46 303.3 Honden of Seeing Winds counts a Shrine that is an enchantment creature" {
+  battlefield A: "Honden of Seeing Winds", "Go-Shintai of Shared Purpose"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  # two for the Honden, one for the turn
+  assert hand A count 3
+}
+
+# CR 205.3d, 702.73a: a creature with every creature type has no enchantment type.
+scenario "R46 303.3 a creature of every creature type isn't a Shrine" {
+  battlefield A: "Honden of Seeing Winds", "Mistform Ultimus", "Woodland Changeling"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  # one for the Honden, one for the turn
+  assert hand A count 2
+  assert is not "Mistform Ultimus" shrine
+}
+
+# CR 303.3: "Aura Curse" is two subtypes. Curse of Thirst counts the Curses attached to the player, not the other Auras.
+scenario "R46 303.3 Curse of Thirst counts Curses, not Grievous Wound" {
+  battlefield A: 14 "Swamp"
+  hand A: "Curse of Thirst", "Grievous Wound"
+  turn 1 A: cast "Grievous Wound" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Curse of Thirst" targeting player B
+  run_to turn 2 upkeep
+  turn 2 upkeep B: wait
+  # 1 damage for the one Curse, then Grievous Wound: half of 19, rounded up, is 10.
+  run_to turn 2 draw
+  assert life B 9
+}
+
+# CR 303.3: "an Aura or Shrine card": each word is a type of its own; an Aura Curse card is an Aura card.
+scenario "R46 303.3 Shrine Steward finds an Aura Curse card, not another enchantment" {
+  battlefield A: 5 "Plains"
+  hand A: "Shrine Steward"
+  library A: "Glorious Anthem", "Plains", "Curse of Exhaustion"
+  turn 1 A: cast "Shrine Steward"
+  illegal turn 1 A: choose "Glorious Anthem"
+  turn 1 A: choose "Curse of Exhaustion"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Curse of Exhaustion"
+}
+
+# CR 303.4c: Imprisoned in the Moon makes the creature a land: Pacifism ("enchant creature") is put into the graveyard,
+# and it doesn't come back when the creature is a creature again.
+scenario "R46 303.4c Imprisoned in the Moon takes off the creature's other Auras for good" {
+  battlefield A: 5 "Island", "Vedalken Orrery"
+  battlefield B: "Hill Giant", 2 "Plains", "Holy Strength" on "Hill Giant"
+  hand A: "Imprisoned in the Moon"
+  hand B: "Disenchant"
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check is "Hill Giant" land
+  turn 1 A: check graveyard B contains "Holy Strength"
+  turn 2 B: cast "Disenchant" targeting "Imprisoned in the Moon"
+  run_to turn 2 postcombat_main
+  assert pt "Hill Giant" 3 3
+  assert graveyard B contains "Holy Strength"
+}
+
+# CR 303.4c, 702.5a: Wild Growth enchants a land; the creature that is a land under Imprisoned in the Moon may be enchanted,
+# until Imprisoned in the Moon leaves.
+scenario "R46 303.4c Wild Growth on a creature made a land falls off with what made it one" {
+  battlefield A: 3 "Island", "Forest", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Imprisoned in the Moon", "Wild Growth", "Disenchant"
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Wild Growth" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check attached "Wild Growth" to "Hill Giant"
+  turn 1 A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wild Growth"
+  assert is "Hill Giant" creature
+}
+
+# CR 303.4c: "Enchant Forest" follows the land's types as other effects make them.
+scenario "R46 303.4c Utopia Sprawl on a land that is a Forest only by Yavimaya, Cradle of Growth" {
+  battlefield A: "Yavimaya, Cradle of Growth", "Forest", "Island", 3 "Mountain"
+  hand A: "Utopia Sprawl", "Molten Rain"
+  turn 1 A: cast "Utopia Sprawl" targeting "Island"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: check attached "Utopia Sprawl" to "Island"
+  turn 1 A: cast "Molten Rain" targeting "Yavimaya, Cradle of Growth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Utopia Sprawl"
+  assert battlefield A contains "Island"
+}
+
+# CR 303.4c, 305.7: Blood Moon makes Overgrown Tomb a Mountain, no longer a Forest.
+scenario "R46 303.4c Utopia Sprawl falls off a nonbasic Forest under Blood Moon" {
+  battlefield A: "Overgrown Tomb", "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Utopia Sprawl"
+  hand B: "Blood Moon"
+  turn 1 A: cast "Utopia Sprawl" targeting "Overgrown Tomb"
+  turn 2 B: cast "Blood Moon"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Utopia Sprawl"
+  assert is not "Overgrown Tomb" forest
+}
+
+# CR 303.4c: Genju of the Spires ("Enchant Mountain") on a nonbasic land that is a Mountain only under Blood Moon.
+scenario "R46 303.4c Genju of the Spires stays while Blood Moon makes the land a Mountain" {
+  battlefield A: "Blood Moon", "Treetop Village", "Mountain", 2 "Plains"
+  hand A: "Genju of the Spires", "Disenchant"
+  turn 1 A: cast "Genju of the Spires" targeting "Treetop Village"
+  turn 1 A: wait
+  turn 1 A: check attached "Genju of the Spires" to "Treetop Village"
+  turn 1 A: cast "Disenchant" targeting "Blood Moon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Genju of the Spires"
+}
+
+# CR 303.4c: Steal Enchantment on a land that is an enchantment only by Enchanted Evening.
+scenario "R46 303.4c Steal Enchantment on a land lasts as long as Enchanted Evening" {
+  battlefield A: "Enchanted Evening", 2 "Island", 2 "Plains"
+  battlefield B: "Swamp"
+  hand A: "Steal Enchantment", "Disenchant"
+  turn 1 A: cast "Steal Enchantment" targeting "Swamp"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Swamp"
+  turn 1 A: cast "Disenchant" targeting "Enchanted Evening"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Steal Enchantment"
+  assert battlefield B contains "Swamp"
+}
+
+# CR 303.4c, 704.3: an Aura on an Aura: the creature dies, Pacifism follows, then Confiscate, whose object no longer exists.
+scenario "R46 303.4c Confiscate on a Pacifism whose creature dies" {
+  battlefield A: 6 "Island", "Mountain"
+  battlefield B: 2 "Plains"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  hand A: "Confiscate", "Shock"
+  turn 1 A: cast "Confiscate" targeting "Pacifism"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Pacifism"
+  turn 1 A: check attached "Pacifism" to "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Confiscate"
+  assert graveyard B contains "Pacifism"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# CR 303.4c: the Aura goes to its owner's graveyard, not its controller's.
+scenario "R46 303.4c a stolen Aura goes to its owner's graveyard" {
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  battlefield B: 2 "Island", "Hill Giant", 3 "Swamp"
+  hand B: "Aura Graft", "Murder"
+  turn 1 B: cast "Aura Graft" targeting "Holy Strength"
+  turn 1 B: wait
+  turn 1 B: check battlefield B contains "Holy Strength"
+  turn 1 B: check pt "Hill Giant" 4 5
+  turn 1 B: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Holy Strength"
+  assert graveyard B lacks "Holy Strength"
+}
+
+# CR 303.4c, 109.5: Archnemesis ("Enchant opponent"): its controller changes to the enchanted player, who is no opponent of itself.
+scenario "R46 303.4c Archnemesis taken by the enchanted player falls off" {
+  battlefield A: 3 "Island", "Swamp"
+  battlefield B: "Aura Thief", "Mountain"
+  hand A: "Archnemesis"
+  hand B: "Shock"
+  turn 1 A: cast "Archnemesis" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Archnemesis"
+  turn 2 B: cast "Shock" targeting "Aura Thief"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Archnemesis"
+}
+
+# CR 303.4c: a Curse taken by the enchanted player still enchants them ("Enchant player").
+scenario "R46 303.4e Curse of the Pierced Heart taken by the enchanted player stays on them" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Aura Thief", "Mountain"
+  hand A: "Curse of the Pierced Heart"
+  hand B: "Shock"
+  turn 1 A: cast "Curse of the Pierced Heart" targeting player B
+  turn 2 B: cast "Shock" targeting "Aura Thief"
+  run_to turn 5 upkeep
+  assert battlefield B contains "Curse of the Pierced Heart"
+  run_to turn 5 draw
+  # one each on turns 2 and 4; none on A's
+  assert life B 18
+  assert life A 20
+}
+
+# CR 303.4d: Opalescence animates only non-Aura enchantments: Lightform is a creature until it becomes an Aura.
+scenario "R46 303.4d Lightform under Opalescence is no creature once it is an Aura" {
+  battlefield A: "Opalescence", 3 "Plains"
+  hand A: "Lightform"
+  library A: "Craw Wurm", 5 "Plains"
+  turn 1 A: cast "Lightform"
+  turn 1 A: wait one
+  turn 1 A: check is "Lightform" creature
+  turn 1 A: check pt "Lightform" 3 3
+  turn 1 A: wait
+  turn 1 A: check is not "Lightform" creature
+  turn 1 A: check attached "Lightform" to "face-down creature"
+  turn 1 A: check has "face-down creature" flying
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lightform"
+}
+
+# CR 303.4d, 702.103f: a bestowed Boon Satyr is no creature under Opalescence; once unattached it is a non-Aura enchantment,
+# so its base power and toughness are its mana value.
+scenario "R46 303.4d a bestowed Boon Satyr under Opalescence" {
+  battlefield A: "Opalescence", 5 "Forest", "Grizzly Bears", "Island"
+  hand A: "Boon Satyr", "Unsummon"
+  turn 1 A: cast "Boon Satyr" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is not "Boon Satyr" creature
+  turn 1 A: check pt "Grizzly Bears" 6 4
+  turn 1 A: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is "Boon Satyr" creature
+  run_to turn 1 postcombat_main
+  assert pt "Boon Satyr" 3 3
+}
+
+# CR 303.4d-e: two Confiscates, each enchanting the other: neither enchants itself, so both stay.
+scenario "R46 303.4d two Confiscates enchanting each other" {
+  battlefield A: 8 "Island", "Mind Stone"
+  battlefield B: 6 "Island"
+  hand A: "Confiscate", "Aura Graft"
+  hand B: "Confiscate"
+  start turn 2 B
+  turn 2 B: cast "Confiscate" targeting "Mind Stone"
+  turn 3 A: cast "Confiscate" targeting "Confiscate"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains 2 "Confiscate"
+  turn 3 A: check battlefield A contains "Mind Stone"
+  turn 3 A: cast "Aura Graft" targeting oldest A "Confiscate"
+  turn 3 A: choose "Confiscate"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Confiscate"
+  assert battlefield A contains "Mind Stone"
+}
+
+# CR 303.4e: only the Aura's controller can activate the Aura's own ability; what it does is to the enchanted creature.
+scenario "R46 303.4e Firebreathing on an opponent's creature: its controller, not the creature's, activates it" {
+  battlefield A: "Grizzly Bears", 3 "Mountain", "Firebreathing" on "Hill Giant"
+  battlefield B: "Hill Giant", 3 "Mountain"
+  turn 1 B: check cannot_activate "Firebreathing"
+  turn 1 B: check cannot_activate "Hill Giant"
+  turn 1 A: activate "Firebreathing"
+  turn 1 A: wait
+  turn 1 A: check pt "Hill Giant" 4 3
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 4 3
+}
+
+# CR 303.4e: "has": the ability is the creature's, so the player who takes the creature has it; the Aura stays its controller's.
+scenario "R46 303.4e Hermetic Study on a creature the opponent takes" {
+  battlefield A: "Grizzly Bears", "Hermetic Study" on "Grizzly Bears"
+  battlefield B: 4 "Island"
+  hand B: "Control Magic"
+  start turn 2 B
+  turn 2 A: check can_activate "Grizzly Bears"
+  turn 2 B: cast "Control Magic" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: check battlefield A contains "Hermetic Study"
+  turn 4 B: activate "Grizzly Bears" targeting player A
+  turn 4 A: check cannot_activate "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert life A 19
+  assert battlefield A contains "Hermetic Study"
+}
+
+# CR 303.4e, 109.5: Relic Bane's granted "you lose 2 life" is about the artifact's controller.
+scenario "R46 303.4e Relic Bane on an opponent's artifact: the artifact's controller loses the life" {
+  battlefield A: "Relic Bane" on "Mind Stone"
+  battlefield B: "Mind Stone"
+  run_to turn 3 draw
+  assert life B 18
+  assert life A 20
+}
+
+# CR 303.4e: "Enchant creature you control" and a creature stolen: the Aura's controller doesn't change with it, so it falls off.
+scenario "R46 303.4e an Aura doesn't follow the creature to its new controller" {
+  battlefield A: "Grizzly Bears", "Demonic Appetite" on "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: "Threaten"
+  start turn 2 B
+  turn 2 B: cast "Threaten" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: check pt "Grizzly Bears" 2 2
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Demonic Appetite"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# The same with a permanent to enchant: the enters ability does trigger.
+scenario "R46 303.4f Copy Enchantment as Twisted Embrace enchants its controller's artifact" {
+  battlefield A: 3 "Island", "Mind Stone", "Raging Goblin"
+  battlefield B: 4 "Swamp", "Hill Giant", "Craw Wurm"
+  hand A: "Copy Enchantment"
+  hand B: "Twisted Embrace"
+  start turn 2 B
+  turn 2 B: cast "Twisted Embrace" targeting "Craw Wurm"
+  turn 3 A: cast "Copy Enchantment"
+  turn 3 A: trigger "Twisted Embrace" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert attached A "Twisted Embrace" to "Mind Stone"
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 303.4g: a token copy of an Aura with nothing to enchant isn't created: no enchantment enters (Setessan Champion).
+scenario "R46 303.4g Mythos of Illuna on an Aura with nothing to enchant: no token, no constellation" {
+  battlefield A: 4 "Island", "Setessan Champion"
+  battlefield B: "Mechanized Production" on "Mind Stone", "Mind Stone"
+  hand A: "Mythos of Illuna"
+  turn 1 A: cast "Mythos of Illuna" targeting "Mechanized Production"
+  run_to turn 1 postcombat_main
+  # "Enchant artifact you control": A has none
+  assert battlefield A lacks "Mechanized Production"
+  assert counters "Setessan Champion" +1/+1 0
+}
+
+# CR 303.4h: Gift of Immortality's delayed trigger returns "this card attached to that creature"; the card is a Copy
+# Enchantment, no Aura, so it enters unattached, and may copy something else.
+scenario "R46 303.4h a Copy Enchantment that was Gift of Immortality returns unattached" {
+  battlefield A: 3 "Island", "Swamp", 2 "Swamp", "Grizzly Bears", "Glorious Anthem"
+  battlefield B: "Hill Giant", "Gift of Immortality" on "Hill Giant"
+  hand A: "Copy Enchantment", "Murder"
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Gift of Immortality"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check attached A "Gift of Immortality" to "Grizzly Bears"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Grizzly Bears"
+  turn 1 A: check graveyard A contains "Copy Enchantment"
+  turn 1 end A: copy "Glorious Anthem"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Glorious Anthem"
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R46 303.4h a Copy Enchantment that was Gift of Immortality returns copying nothing" {
+  battlefield A: 3 "Island", "Swamp", 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Gift of Immortality" on "Hill Giant"
+  hand A: "Copy Enchantment", "Murder"
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Gift of Immortality"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 end A: copy nothing
+  run_to turn 2 upkeep
+  assert battlefield A contains "Copy Enchantment"
+  assert graveyard A lacks "Copy Enchantment"
+}
+
+# CR 303.4i: a Role token can't be created attached to a creature "can't be enchanted by other Auras".
+scenario "R46 303.4i Asinine Antics: no Role for a creature with Anti-Magic Aura or protection from everything" {
+  battlefield A: 4 "Island", "Setessan Champion"
+  battlefield B: "Hill Giant", "Anti-Magic Aura" on "Hill Giant", "Progenitus", "Grizzly Bears"
+  hand A: "Asinine Antics"
+  turn 1 A: cast "Asinine Antics"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+  assert pt "Progenitus" 10 10
+  assert pt "Grizzly Bears" 1 1
+  assert battlefield A contains 1 "Cursed"
+  assert counters "Setessan Champion" +1/+1 1
+}
+
+# CR 303.4i: "create a Cursed Role token attached to it": by then the Courtier is a land, not a creature.
+scenario "R46 303.4i Cursed Courtier made a land in response gets no Role" {
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Island", "Vedalken Orrery"
+  hand A: "Cursed Courtier"
+  hand B: "Imprisoned in the Moon"
+  turn 1 A: cast "Cursed Courtier"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Cursed Courtier" in response to trigger "Cursed Courtier"
+  run_to turn 1 postcombat_main
+  assert is "Cursed Courtier" land
+  assert battlefield A lacks "Cursed"
+}
+
+# CR 303.4i: the object is undefined: the Courtier has left.
+scenario "R46 303.4i Cursed Courtier bounced in response: the Role isn't created" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Eidolon of Blossoms"
+  battlefield B: "Island"
+  hand A: "Cursed Courtier"
+  hand B: "Unsummon"
+  turn 1 A: cast "Cursed Courtier"
+  turn 1 B: cast "Unsummon" targeting "Cursed Courtier" in response to trigger "Cursed Courtier"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Cursed"
+  assert hand A count 1
+}
+
+# CR 303.4f: Copy Enchantment as Control Magic doesn't target: a creature with shroud may be chosen.
+scenario "R46 303.4f Copy Enchantment as Control Magic takes a creature with shroud" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Control Magic" on "Grizzly Bears", "Argothian Enchantress"
+  hand A: "Copy Enchantment"
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: choose "Argothian Enchantress"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Argothian Enchantress"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# CR 303.4f: the choice is no targeting: an opponent's hexproof creature may be chosen.
+scenario "R46 303.4f Starfield of Nyx returns Pacifism onto an opponent's hexproof creature" {
+  battlefield A: "Starfield of Nyx", "Grizzly Bears"
+  battlefield B: "Slippery Bogle"
+  graveyard A: "Pacifism"
+  start turn 3 A
+  turn 3 upkeep A: trigger "Starfield of Nyx" targeting "Pacifism"
+  turn 3 upkeep A: accept "Starfield of Nyx"
+  turn 3 upkeep A: choose "Slippery Bogle"
+  run_to turn 3 draw
+  assert attached "Pacifism" to "Slippery Bogle"
+}
+
+# CR 303.4f: "under a player's control": Open the Vaults: each owner chooses, and "you control" is that player.
+scenario "R46 303.4f Open the Vaults: an opponent's Demonic Appetite goes on that opponent's creature" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Open the Vaults"
+  graveyard B: "Demonic Appetite"
+  turn 1 A: cast "Open the Vaults"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Demonic Appetite"
+  assert attached "Demonic Appetite" to "Hill Giant"
+}
+
+# CR 303.7a: the Role that stays is the one with the newest timestamp, though control of both changed at once.
+scenario "R46 303.7a Aura Thief gives one player both Roles on a creature: the newer stays" {
+  battlefield A: "Aura Thief", "Hill Giant", "Royal" on "Hill Giant", "Mountain"
+  battlefield B: "Monster" on "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: check pt "Hill Giant" 5 5
+  turn 1 A: cast "Shock" targeting "Aura Thief"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Monster"
+  assert battlefield A lacks "Royal"
+  assert battlefield B lacks "Monster"
+  assert pt "Hill Giant" 4 4
+}
+
+scenario "R46 303.7a Aura Thief: the other player's Role was the older one, so it goes" {
+  battlefield A: "Monster" on "Hill Giant"
+  battlefield B: "Aura Thief", "Hill Giant", "Royal" on "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Aura Thief"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Royal"
+  assert battlefield A lacks "Monster"
+  assert battlefield B lacks "Monster"
+}
+
+# CR 303.7a, 707.2: a card that is a copy of a Role is a Role.
+scenario "R46 303.7a Copy Enchantment as a Role replaces its controller's older Role" {
+  battlefield A: 3 "Island", "Grizzly Bears", "Monster" on "Grizzly Bears"
+  battlefield B: "Hill Giant", "Royal" on "Hill Giant"
+  hand A: "Copy Enchantment"
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Royal"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Monster"
+  assert attached A "Royal" to "Grizzly Bears"
+  assert battlefield B contains "Royal"
+  assert pt "Grizzly Bears" 3 3
+}
+
+# CR 303.7a: the copy of the Role is a card; replaced, it is put into its owner's graveyard.
+scenario "R46 303.7a a Copy Enchantment that is a Role is itself replaced by a newer Role" {
+  battlefield A: 3 "Island", "Grizzly Bears", "Mountain"
+  battlefield B: "Hill Giant", "Royal" on "Hill Giant"
+  hand A: "Copy Enchantment", "Monstrous Rage"
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Royal"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Monstrous Rage" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Copy Enchantment"
+  assert attached "Monster" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 3
+}
+
+# CR 303.7a, 303.4e: the thief's Role and the owner's Role have different controllers whoever controls the creature.
+scenario "R46 303.7a a Role on a creature taken for a turn doesn't replace its owner's" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant", "Monster" on "Hill Giant"
+  hand A: "Twisted Fealty"
+  turn 1 A: cast "Twisted Fealty" targeting "Hill Giant", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Hill Giant"
+  turn 1 A: check pt "Hill Giant" 5 5
+  run_to turn 2 upkeep
+  assert battlefield A contains "Wicked"
+  assert battlefield B contains "Monster"
+  assert battlefield B contains "Hill Giant"
+}
+
+# CR 303.7a, 614.1: "put into its owner's graveyard" under Rest in Peace: the Wicked Role is exiled, so no life is lost.
+scenario "R46 303.7a a Wicked Role replaced under Rest in Peace costs no life" {
+  battlefield A: "Grizzly Bears", "Wicked" on "Grizzly Bears", "Mountain", "Rest in Peace"
+  hand A: "Monstrous Rage"
+  turn 1 A: cast "Monstrous Rage" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Wicked"
+  assert battlefield A contains "Monster"
+  assert life B 20
+}
+
+# CR 303.4j, 701.3b: attached to the creature it already enchants, the Aura doesn't move and keeps its timestamp.
+scenario "R46 303.4j Aura Finesse onto the creature already enchanted gives no new timestamp" {
+  battlefield A: "Hill Giant", "Frogify" on "Hill Giant", "Lignify" on "Hill Giant", "Island"
+  hand A: "Aura Finesse"
+  turn 1 A: cast "Aura Finesse" targeting "Frogify", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 0 4
+}
+
+# CR 613.7e: moved from another creature it does get one.
+scenario "R46 303.4j Aura Finesse from another creature: Frogify is now the newer effect" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Frogify" on "Grizzly Bears", "Lignify" on "Hill Giant", "Island"
+  hand A: "Aura Finesse"
+  turn 1 A: cast "Aura Finesse" targeting "Frogify", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 1 1
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 303.4j: Wild Growth can't be attached to a creature; it stays on its land.
+scenario "R46 303.4j Aura Finesse can't move Wild Growth to a creature" {
+  battlefield A: "Grizzly Bears", "Forest", "Wild Growth" on "Forest", "Island"
+  hand A: "Aura Finesse"
+  turn 1 A: cast "Aura Finesse" targeting "Wild Growth", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Wild Growth" to "Forest"
+  assert hand A count 1
+}
+
+# CR 701.40g, 303.4c: a manifested Aura card turned face up by an effect enchants nothing.
+scenario "R46 303.4c a manifested Pacifism turned face up goes to the graveyard, and Lightform after it" {
+  battlefield A: 3 "Plains", "Skirk Alarmist"
+  hand A: "Lightform"
+  library A: "Pacifism", 5 "Plains"
+  turn 1 A: cast "Lightform"
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Alarmist" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pacifism"
+  assert graveyard A contains "Lightform"
+}
+
+# CR 303.4f: "under a player's control": the opponent's Aura card put onto the battlefield by Crime is yours to place.
+scenario "R46 303.4f Crime puts an opponent's Pacifism onto the creature its caster chooses" {
+  battlefield A: 5 "Plains", "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Crime // Punishment"
+  graveyard B: "Pacifism"
+  turn 1 A: cast "Crime" targeting "Pacifism"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Pacifism"
+  assert attached "Pacifism" to "Hill Giant"
+}
+
+# CR 303.4f, 109.5: "Enchant creature you control" is about the player who will control it.
+scenario "R46 303.4f Crime puts an opponent's Demonic Appetite onto its caster's creature" {
+  battlefield A: 5 "Plains", "Swamp", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Crime // Punishment"
+  graveyard B: "Demonic Appetite"
+  turn 1 A: cast "Crime" targeting "Demonic Appetite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demonic Appetite"
+  assert attached "Demonic Appetite" to "Grizzly Bears"
+}
+
+# CR 303.4g: with no creature of Crime's caster it stays in its owner's graveyard.
+scenario "R46 303.4g Crime on a Demonic Appetite with no creature of its caster" {
+  battlefield A: 5 "Plains", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Crime // Punishment"
+  graveyard B: "Demonic Appetite"
+  turn 1 A: cast "Crime" targeting "Demonic Appetite"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Demonic Appetite"
+}
+
+# CR 303.4f-g: an Aura put from the hand at the same time as the only creature can't enchant it and stays in the hand.
+scenario "R46 303.4g Show and Tell: an Aura can't enchant the creature entering with it" {
+  battlefield A: 3 "Island"
+  hand A: "Show and Tell", "Pacifism"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Show and Tell"
+  turn 1 A: choose "Pacifism"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A lacks "Pacifism"
+}
+
+# CR 303.4e: control of the Aura given away: it stays where it is, and only its new controller activates its ability.
+scenario "R46 303.4e Firebreathing given to the opponent" {
+  battlefield A: "Grizzly Bears", "Firebreathing" on "Grizzly Bears", 4 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Harmless Offering"
+  turn 1 A: cast "Harmless Offering" targeting player B, "Firebreathing"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Firebreathing"
+  turn 1 A: check battlefield A contains "Grizzly Bears"
+  turn 1 begin_combat B: activate "Firebreathing"
+  run_to turn 1 postcombat_main
+  assert attached "Firebreathing" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 3 2
+}
+
+# CR 303.4e: Control Magic given away: "you" is its new controller.
+scenario "R46 303.4e Control Magic given to the opponent takes the creature along" {
+  battlefield A: "Control Magic" on "Hill Giant", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Harmless Offering"
+  turn 1 A: check battlefield A contains "Hill Giant"
+  turn 1 A: cast "Harmless Offering" targeting player B, "Control Magic"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Control Magic"
+}
+
+# CR 303.4a, 601.2c: an Aura spell needs a target; with none it can't be cast.
+scenario "R46 303.4a Holy Strength can't be cast with no creature on the battlefield" {
+  battlefield A: "Plains", "Mind Stone"
+  hand A: "Holy Strength"
+  turn 1 A: check cannot_cast "Holy Strength"
+  run_to turn 1 postcombat_main
+}
+
+# CR 303.4a, 115.7: a changed target must be one the enchant ability allows.
+scenario "R46 303.4a Spellskite takes Pacifism but not Utopia Sprawl" {
+  battlefield A: "Forest", 2 "Plains", "Grizzly Bears"
+  battlefield B: "Spellskite", 2 "Island", "Hill Giant"
+  hand A: "Utopia Sprawl", "Pacifism"
+  turn 1 A: cast "Utopia Sprawl" targeting "Forest"
+  turn 1 B: activate "Spellskite" targeting "Utopia Sprawl" in response to "Utopia Sprawl"
+  turn 1 A: wait
+  turn 1 A: check attached "Utopia Sprawl" to "Forest"
+  turn 1 A: cast "Pacifism" targeting "Hill Giant"
+  turn 1 B: activate "Spellskite" targeting "Pacifism" in response to "Pacifism"
+  run_to turn 1 postcombat_main
+  assert attached "Pacifism" to "Spellskite"
+}
+
+# CR 303.4a, 608.2b: the target stops being a creature in response: the Aura spell doesn't resolve.
+scenario "R46 303.4a an Aura spell on a creature made a land in response never enters" {
+  battlefield A: 4 "Plains"
+  battlefield B: 3 "Island", "Vedalken Orrery", "Hill Giant"
+  hand A: "Faith Unbroken", "Holy Strength"
+  hand B: "Imprisoned in the Moon"
+  turn 1 A: cast "Holy Strength" targeting "Hill Giant"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Hill Giant" in response to "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Holy Strength"
+}
+
+scenario "R46 303.4f a Role entering attached (Bramble Elemental)" {
+  battlefield A: "Mountain", "Bramble Elemental"
+  hand A: "Monstrous Rage"
+  turn 1 A: cast "Monstrous Rage" targeting "Bramble Elemental"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Saproling"
+}
+
+scenario "R46 303.4f Dragon Breath returns attached to the creature that entered, not to another" {
+  battlefield A: 6 "Forest", "Bramble Elemental", "Mountain"
+  hand A: "Craw Wurm"
+  graveyard A: "Dragon Breath"
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert attached "Dragon Breath" to "Craw Wurm"
+  assert battlefield A lacks "Saproling"
+}
+
+# CR 303.4f, 603.4: the Aura enters attached, so "when this Aura enters, if enchanted permanent is tapped" is true.
+scenario "R46 303.4f Volition Reins returned by Replenish untaps the tapped permanent it takes" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Serra Angel" tapped
+  hand A: "Replenish"
+  graveyard A: "Volition Reins"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Replenish"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert untapped "Serra Angel"
+}
+
+scenario "R46 303.4f Copy Enchantment as Volition Reins untaps the tapped permanent it takes" {
+  battlefield A: 3 "Island"
+  battlefield B: "Serra Angel" tapped, "Hill Giant", "Volition Reins" on "Hill Giant"
+  hand A: "Copy Enchantment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert untapped "Serra Angel"
+}
+
+scenario "R46 303.4f a token copy of Volition Reins untaps the tapped permanent it takes" {
+  battlefield A: 4 "Island"
+  battlefield B: "Serra Angel" tapped, "Hill Giant", "Volition Reins" on "Hill Giant"
+  hand A: "Mythos of Illuna"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mythos of Illuna" targeting "Volition Reins"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert untapped "Serra Angel"
+}
+
+# CR 303.4f: "Enchant creature with another Aura attached to it": a creature with none can't be chosen for a token copy either.
+scenario "R46 303.4f a token copy of Daybreak Coronet can't be put on a creature with no other Aura" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Hill Giant", "Holy Strength" on "Hill Giant", "Daybreak Coronet" on "Hill Giant"
+  hand A: "Mythos of Illuna"
+  turn 1 A: cast "Mythos of Illuna" targeting "Daybreak Coronet"
+  illegal turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Daybreak Coronet"
+}
+
+# CR 303.4c: "Enchant nonblack creature" and a creature made black for the turn.
+scenario "R46 303.4c Call to Serve falls off a creature that becomes black for a turn" {
+  battlefield A: "Grizzly Bears", "Call to Serve" on "Grizzly Bears"
+  battlefield B: "Swamp"
+  hand B: "Aphotic Wisps"
+  turn 1 B: cast "Aphotic Wisps" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Call to Serve"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 303.4c: "Enchant planeswalker": the planeswalker is only a land under Imprisoned in the Moon.
+scenario "R46 303.4c Liliana's Talent falls off a planeswalker made a land" {
+  battlefield A: "Ajani Goldmane" with 4 loyalty, "Liliana's Talent" on "Ajani Goldmane"
+  battlefield B: 3 "Island"
+  hand B: "Imprisoned in the Moon"
+  start turn 2 B
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Ajani Goldmane"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Liliana's Talent"
+  assert attached "Imprisoned in the Moon" to "Ajani Goldmane"
+}
+
+# CR 303.4c, 205.1a: Kenrith's Transformation makes the Giant an Elk; Giant's Grasp goes and what it took goes back.
+scenario "R46 303.4c Giant's Grasp falls off a Giant made an Elk and gives back what it took" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: 2 "Forest", "Serra Angel"
+  hand A: "Giant's Grasp"
+  hand B: "Kenrith's Transformation"
+  turn 1 A: cast "Giant's Grasp" targeting "Hill Giant"
+  turn 1 A: trigger "Giant's Grasp" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Serra Angel"
+  turn 2 B: cast "Kenrith's Transformation" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Giant's Grasp"
+  assert battlefield B contains "Serra Angel"
+}
+
+# CR 303.4c: One with the Stars ("Enchant creature or enchantment") stays on what it made an enchantment; Holy Strength doesn't.
+scenario "R46 303.4c One with the Stars stays, the Aura with enchant creature goes" {
+  battlefield A: "Hill Giant", "Holy Strength" on "Hill Giant", 4 "Island"
+  hand A: "One with the Stars"
+  turn 1 A: cast "One with the Stars" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "One with the Stars" to "Hill Giant"
+  assert graveyard A contains "Holy Strength"
+  assert is not "Hill Giant" creature
+}
+
+# CR 303.7a with 303.4e: moving a Role to a creature that has the other player's Role leaves both.
+scenario "R46 303.7a a Role moved onto a creature with the other player's Role: both stay" {
+  battlefield A: "Grizzly Bears", "Monster" on "Grizzly Bears", "Island"
+  battlefield B: "Hill Giant", "Royal" on "Hill Giant", "Craw Wurm"
+  hand A: "Enchantment Alteration"
+  turn 1 A: cast "Enchantment Alteration" targeting "Monster"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Monster"
+  assert battlefield B contains "Royal"
+  assert pt "Hill Giant" 5 5
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 303.7: a Role is an Aura and an enchantment: an effect that destroys enchantments destroys it, and "each opponent loses 1 life".
+scenario "R46 303.7 Tranquility destroys Roles too" {
+  battlefield A: "Grizzly Bears", "Wicked" on "Grizzly Bears", 3 "Forest"
+  battlefield B: "Hill Giant", "Wicked" on "Hill Giant"
+  hand A: "Tranquility"
+  turn 1 A: cast "Tranquility"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 19
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 3 3
+}
+
+# CR 303.4c, 702.26: Slip Out the Back phases the creature out with its Aura; the Aura isn't put into the graveyard.
+scenario "R46 303.4c a creature phased out keeps its Aura" {
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Island"
+  hand A: "Slip Out the Back"
+  turn 1 A: cast "Slip Out the Back" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Holy Strength"
+  turn 1 A: check graveyard A lacks "Holy Strength"
+  run_to turn 3 upkeep
+  assert attached "Holy Strength" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 5
+}
+
+# CR 303.4a: two Auras with one target in response: the second to resolve finds its target gone.
+scenario "R46 303.4a an Aura spell whose creature is stolen: enchant creature you control judged on resolution" {
+  battlefield A: 4 "Plains", "Hill Giant"
+  battlefield B: 5 "Mountain"
+  hand A: "Faith Unbroken"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Faith Unbroken" targeting "Hill Giant"
+  turn 1 B: cast "Act of Aggression" targeting "Hill Giant" in response to "Faith Unbroken"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Faith Unbroken"
+  assert battlefield A contains "Hill Giant"
+  assert pt "Hill Giant" 3 3
+}
+
+# CR 303.4m: "enchanted creature" of a permanent attached to nothing: a bestow creature by itself names no creature.
+scenario "R46 303.4m Boon Satyr as a creature enchants nothing, itself included" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Boon Satyr"
+  turn 1 A: cast "Boon Satyr"
+  run_to turn 1 postcombat_main
+  assert pt "Boon Satyr" 4 2
+  assert pt "Grizzly Bears" 2 2
+}
+
+# CR 303.4a, 109.5: "Enchant opponent" on a spell taken with Commandeer: the target is chosen anew for its new controller.
+scenario "R46 303.4a Archnemesis taken with Commandeer may enchant its caster" {
+  battlefield A: 2 "Island", "Swamp"
+  battlefield B: 7 "Island"
+  hand A: "Archnemesis"
+  hand B: "Commandeer"
+  turn 1 A: cast "Archnemesis" targeting player B
+  turn 1 B: cast "Commandeer" targeting "Archnemesis"
+  turn 1 B: choose "player A"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Archnemesis"
+  assert graveyard A lacks "Archnemesis"
+}
+
+# CR 608.2b: not given a new target, it still targets its new controller, who is no opponent of themself.
+scenario "R46 303.4a Archnemesis taken with Commandeer, its target unchanged" {
+  battlefield A: 2 "Island", "Swamp"
+  battlefield B: 7 "Island"
+  hand A: "Archnemesis"
+  hand B: "Commandeer"
+  turn 1 A: cast "Archnemesis" targeting player B
+  turn 1 B: cast "Commandeer" targeting "Archnemesis"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Archnemesis"
+  assert battlefield B lacks "Archnemesis"
+}
+
+# CR 303.4c: "Enchant creature you don't control".
+scenario "R46 303.4c Captured by the Consulate falls off a creature its controller takes for a turn" {
+  battlefield A: "Captured by the Consulate" on "Hill Giant", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Threaten"
+  turn 1 A: cast "Threaten" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Captured by the Consulate"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# CR 303.4g: a Copy Enchantment that would enter from the graveyard as an Aura with nothing to enchant stays there.
+scenario "R46 303.4g Copy Enchantment returned by Replenish as an Aura with nothing to enchant stays in the graveyard" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant", "Demonic Appetite" on "Hill Giant"
+  hand A: "Replenish"
+  graveyard A: "Copy Enchantment"
+  turn 1 A: cast "Replenish"
+  turn 1 A: copy "Demonic Appetite"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Copy Enchantment"
+  assert battlefield A lacks "Demonic Appetite"
+}
+
+# CR 303.4f: the player's choice of what the copy enchants comes as it enters: a Curse for either player.
+scenario "R46 303.4f Copy Enchantment as a Curse may enchant its own controller" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Curse of the Pierced Heart"
+  hand B: "Copy Enchantment"
+  turn 1 A: cast "Curse of the Pierced Heart" targeting player B
+  turn 2 B: cast "Copy Enchantment"
+  turn 2 B: choose "player A"
+  run_to turn 3 draw
+  assert battlefield B contains "Curse of the Pierced Heart"
+  assert life A 19
+  assert life B 19
+}

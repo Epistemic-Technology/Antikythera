@@ -1,0 +1,1541 @@
+# Comprehensive Rules 603, Handling Triggered Abilities (data/cr/MagicCompRules-20260925.txt).
+
+# 603.2a: "triggered abilities can trigger even when it isn't legal to cast spells and activate abilities."
+scenario "R65 603.2a split second: a trigger from casting the spell resolves before it" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Young Pyromancer", "Island"
+  battlefield A: "Pyre Hound"
+  hand A: "Sudden Shock"
+  hand B: "Unsummon"
+  turn 1 A: cast "Sudden Shock" targeting "Young Pyromancer"
+  illegal turn 1 precombat_main B: cast "Unsummon" targeting "Pyre Hound"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Young Pyromancer"
+  assert counters "Pyre Hound" +1/+1 1
+}
+
+scenario "R65 603.2a Cursed Totem stops no triggered ability, a creature's or an inspired one" {
+  battlefield A: "Cursed Totem", "Essence Warden", "Servant of Tymaret" tapped, 3 "Swamp"
+  battlefield A: 2 "Plains"
+  hand A: "Wall of Omens"
+  start turn 3 A
+  turn 3 A: cast "Wall of Omens"
+  illegal turn 3 A: activate "Servant of Tymaret"
+  run_to turn 3 postcombat_main
+  # untapped in the untap step: B loses 1, A gains 1; the Wall entering: 1 more
+  assert life B 19
+  assert life A 22
+  assert hand A count 2
+}
+
+# 603.2b: only abilities there as the step begins trigger.
+scenario "R65 603.2b an enchantment cast during the upkeep has missed its beginning" {
+  battlefield A: "Vedalken Orrery", 3 "Swamp"
+  hand A: "Phyrexian Arena"
+  start turn 1 A
+  turn 1 upkeep A: cast "Phyrexian Arena"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Phyrexian Arena"
+  assert life A 20
+  assert hand A count 0
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert hand A count 2
+}
+
+# 603.2c: once for each occurrence within one event.
+scenario "R65 603.2c two tokens made at once: each trigger twice, each its own occurrence" {
+  battlefield A: "Purphoros, God of the Forge", "Impact Tremors", "Cathars' Crusade", 2 "Plains"
+  battlefield B: "Essence Warden"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  # 2 + 2 from Purphoros, 1 + 1 from Tremors, B gains 1 + 1
+  assert life B 16
+  assert pt all "Soldier" 3 3
+}
+
+scenario "R65 603.2c Obliterate: a creature land counts as a creature dying and as a land" {
+  battlefield A: 8 "Mountain", "Dingus Egg", "Blood Artist"
+  battlefield B: "Dryad Arbor"
+  hand A: "Obliterate"
+  turn 1 A: cast "Obliterate"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  # Egg: A 8 lands x 2 = 16, B 1 land x 2 = 2. Blood Artist: itself and the Arbor.
+  assert life A 6
+  assert life B 16
+}
+
+# 603.2d: "refers only to triggered abilities that object has, not to any delayed or reflexive triggered abilities"
+scenario "R65 603.2d Roaming Throne doubles the enters ability, not its reflexive one" {
+  battlefield A: 8 "Mountain", "Hill Giant"
+  hand A: "Roaming Throne", "Heart-Piercer Manticore"
+  turn 1 A: choose Manticore
+  turn 1 A: cast "Roaming Throne"
+  turn 1 A: wait
+  turn 1 A: cast "Heart-Piercer Manticore"
+  answer A: yes
+  answer A: "Hill Giant"
+  answer A: no
+  target A: player B
+  run_to turn 1 postcombat_main
+  # one sacrifice, one 3 damage trigger
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Roaming Throne"
+}
+
+scenario "R65 603.2d Katara doubles firebending but not Jeong Jeong's delayed copy" {
+  battlefield A: "Katara, the Fearless", "Jeong Jeong, the Deserter", 5 "Mountain"
+  battlefield B: "Worldspine Wurm"
+  hand A: "Firebending Lesson"
+  turn 1 A: activate "Jeong Jeong, the Deserter"
+  turn 1 A: wait
+  turn 1 A: cast "Firebending Lesson" targeting "Worldspine Wurm"
+  run_to turn 1 begin_combat
+  # the spell and one copy: 4 damage
+  assert damage "Worldspine Wurm" 4
+}
+
+scenario "R65 603.2d Harmonic Prodigy: Najal's attack trigger twice, paid once, one delayed copy" {
+  battlefield A: "Najal, the Storm Runner", "Harmonic Prodigy", 2 "Island", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Najal, the Storm Runner"
+  answer A: yes
+  answer A: no
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  # Bolt + one copy 6, Najal 5
+  assert life B 9
+}
+
+scenario "R65 603.2d three Harmonic Prodigies: each prowess triggers three times" {
+  battlefield A: 3 "Harmonic Prodigy", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert pt all "Harmonic Prodigy" 4 6
+}
+
+scenario "R65 603.2d Panharmonicon and Yarok: three triggers for an artifact creature or creature, two for a land" {
+  battlefield A: "Panharmonicon", "Yarok, the Desecrated", "Purphoros, God of the Forge", "Tannuk, Memorial Ensign", 2 "Forest"
+  hand A: "Elvish Visionary", "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: check life B 18
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  # Tannuk twice for the land (second time draws), Purphoros three times 2, Visionary draws 3
+  assert life B 12
+  assert hand A count 4
+}
+
+scenario "R65 603.2d two opposing Elesh Norns: neither player's enters abilities trigger" {
+  battlefield A: "Elesh Norn, Mother of Machines", "Essence Warden", 2 "Plains"
+  battlefield B: "Elesh Norn, Mother of Machines", "Essence Warden"
+  hand A: "Wall of Omens"
+  turn 1 A: cast "Wall of Omens"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+  assert life B 20
+}
+
+# 603.2e
+scenario "R65 603.2e tapping a tapped City of Brass is not becoming tapped" {
+  battlefield A: "City of Brass" tapped
+  battlefield B: "Icy Manipulator", "Island"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: activate "Icy Manipulator" targeting "City of Brass"
+  run_to turn 1 begin_combat
+  assert tapped "Icy Manipulator"
+  assert life A 20
+}
+
+scenario "R65 603.2e blocked by two creatures at once, Deepwood Tantiv becomes blocked once" {
+  battlefield A: "Deepwood Tantiv"
+  battlefield B: 2 "Grizzly Bears"
+  turn 1 A: attack "Deepwood Tantiv"
+  turn 1 B: block "Deepwood Tantiv" with "Grizzly Bears"
+  turn 1 B: block "Deepwood Tantiv" with "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert life A 22
+}
+
+scenario "R65 603.2e a blocker added to a blocked creature doesn't make it become blocked again" {
+  battlefield A: "Deepwood Tantiv"
+  battlefield B: "Grizzly Bears", 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Deepwood Tantiv"
+  turn 1 B: block "Deepwood Tantiv" with "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Deepwood Tantiv"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand B count 1
+}
+
+scenario "R65 603.2e an effect that makes it blocked makes it become blocked" {
+  battlefield A: "Deepwood Tantiv", 3 "Plains"
+  hand A: "Dazzling Beauty"
+  turn 1 A: attack "Deepwood Tantiv"
+  turn 1 declare_blockers A: cast "Dazzling Beauty" targeting "Deepwood Tantiv"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 20
+}
+
+scenario "R65 603.2e untapping an untapped creature isn't becoming untapped" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Servant of Tymaret"
+  hand A: "Threaten"
+  turn 1 A: cast "Threaten" targeting "Servant of Tymaret"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Servant of Tymaret"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R65 603.2e Act of Treason takes the tapped creature, then untaps it: its new controller's trigger" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Servant of Tymaret" tapped
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Servant of Tymaret"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert life B 19
+}
+
+# "Untap target creature and gain control of it": untapped while its first controller still has it (CR 608.2c, 603.3a)
+scenario "R65 603.3a Threaten untaps it first: the trigger is its old controller's" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Servant of Tymaret" tapped
+  hand A: "Threaten"
+  turn 1 A: cast "Threaten" targeting "Servant of Tymaret"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Servant of Tymaret"
+  assert life A 19
+  assert life B 21
+}
+
+# 603.2g
+scenario "R65 603.2g prevented combat damage triggers nothing, nor lifelink's life" {
+  battlefield A: "Grizzly Bears", "Curiosity" on "Grizzly Bears", "Vampiric Link" on "Grizzly Bears"
+  battlefield B: "Forest"
+  hand B: "Fog"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Fog"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert hand A count 0
+}
+
+scenario "R65 603.2g Leyline of the Void: a card is exiled and doesn't die, a token still does" {
+  battlefield A: "Leyline of the Void", "Blood Artist", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Soldier"
+  hand A: 2 "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check life B 20
+  turn 1 A: cast "Lightning Bolt" targeting "Soldier"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert life A 21
+  assert life B 19
+}
+
+scenario "R65 603.2g under Rest in Peace a sacrifice still happened, a death didn't" {
+  battlefield A: "Rest in Peace", "Kingpin, Wilson Fisk", "Blood Artist", "Nantuko Husk", "Grizzly Bears"
+  turn 1 A: activate "Nantuko Husk" sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Treasure"
+  assert life A 20
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R65 603.2g a draw replaced: only the player who actually draws is punished" {
+  battlefield A: "Notion Thief", "Phyrexian Tyranny"
+  battlefield B: 4 "Island"
+  hand B: "Inspiration"
+  turn 1 precombat_main B: cast "Inspiration" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert life A 16
+  assert hand A count 2
+  assert hand B count 0
+}
+
+scenario "R65 603.2g life gain replaced by none: no trigger" {
+  battlefield A: "Ajani's Pridemate", "Forest", "Plains"
+  battlefield B: "Sulfuric Vortex"
+  hand A: "Heroes' Reunion"
+  turn 1 A: cast "Heroes' Reunion" targeting player A
+  run_to turn 1 begin_combat
+  assert counters "Ajani's Pridemate" +1/+1 0
+}
+
+scenario "R65 603.2h Elesh Norn doubles Ondu Spiritdancer's trigger, still one token" {
+  battlefield A: "Elesh Norn, Mother of Machines", "Ondu Spiritdancer", 3 "Plains"
+  hand A: "Glorious Anthem"
+  turn 1 A: cast "Glorious Anthem"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Glorious Anthem"
+}
+
+# 603.3: put on the stack the next time a player would receive priority: above the spell whose cost caused it
+scenario "R65 603.3 a trigger from paying a cost resolves before the spell" {
+  life B 1
+  library A:
+  battlefield A: "Blood Artist", "Grizzly Bears", 2 "Swamp"
+  hand A: "Altar's Reap"
+  turn 1 A: cast "Altar's Reap" sacrificing "Grizzly Bears"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to end
+  assert winner A
+}
+
+# 603.3a
+scenario "R65 603.3a a stolen creature's death trigger belongs to the player who controlled it" {
+  life A 20
+  battlefield A: 3 "Mountain", "Nantuko Husk"
+  battlefield B: "Zulaport Cutthroat"
+  hand A: "Threaten"
+  turn 1 A: cast "Threaten" targeting "Zulaport Cutthroat"
+  turn 1 A: wait
+  turn 1 A: activate "Nantuko Husk" sacrificing "Zulaport Cutthroat"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert life B 19
+  assert graveyard B contains "Zulaport Cutthroat"
+}
+
+# 603.3b
+scenario "R65 603.3b APNAP: the nonactive player's trigger resolves first and wins" {
+  life A 1
+  life B 1
+  battlefield A: "Zulaport Cutthroat", 4 "Plains"
+  battlefield B: "Zulaport Cutthroat"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to end
+  assert winner B
+}
+
+scenario "R65 603.3b APNAP: Blood Artist's life comes first, then the active player's two Massacre Wurm triggers" {
+  life A 2
+  battlefield A: "Blood Artist", "City of Brass"
+  battlefield B: "Massacre Wurm" , 6 "Swamp"
+  hand B: "Massacre Wurm"
+  start turn 2 B
+  turn 2 B: cast "Massacre Wurm"
+  run_to end
+  assert winner B
+}
+
+# 603.4
+scenario "R65 603.4 false for a while in between, true again as it resolves: it wins" {
+  life A 40
+  battlefield A: "Felidar Sovereign", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Healing Salve"
+  hand B: "Lightning Bolt"
+  turn 1 upkeep B: cast "Lightning Bolt" targeting player A
+  turn 1 upkeep B: wait one
+  turn 1 upkeep A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 precombat_main
+  assert winner A
+}
+
+# 603.5
+scenario "R65 603.5 'unless' is paid as it resolves: the lands tapped in response, no payment" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Phyrexian Tyranny"
+  hand A: "Opt"
+  start turn 3 A draw
+  turn 3 draw A: cast "Opt"
+  run_to turn 3 precombat_main
+  # the turn's draw and Opt's draw: one untapped land pays for neither
+  assert life A 16
+  assert hand A count 2
+}
+
+# 603.6
+scenario "R65 603.6 undying can't find a card that has left the graveyard and become a permanent" {
+  battlefield A: "Strangleroot Geist", 3 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Corpse Dance"
+  hand B: "Lightning Bolt"
+  turn 1 precombat_main B: cast "Lightning Bolt" targeting "Strangleroot Geist"
+  turn 1 A: cast "Corpse Dance" in response to trigger "Strangleroot Geist"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Strangleroot Geist"
+  assert counters "Strangleroot Geist" +1/+1 0
+  run_to turn 2 upkeep
+  assert exile A contains "Strangleroot Geist"
+}
+
+scenario "R65 603.6 blinked in response, the creature that entered is gone; the new one has its own trigger" {
+  battlefield A: "The Great Henge", 3 "Plains", 2 "Forest"
+  hand A: "Grizzly Bears", "Cloudshift"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears" in response to trigger "The Great Henge"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 1
+  assert hand A count 2
+}
+
+scenario "R65 603.6 in a hidden zone: bounced in response, Juniper Order Ranger grows alone" {
+  battlefield A: "Juniper Order Ranger", 2 "Forest"
+  battlefield B: "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Unsummon"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears" in response to trigger "Juniper Order Ranger"
+  run_to turn 1 begin_combat
+  assert hand A contains "Grizzly Bears"
+  assert counters "Juniper Order Ranger" +1/+1 1
+}
+
+# 603.6a
+scenario "R65 603.6a creatures entering together each see the others" {
+  battlefield A: 2 "Plains", 3 "Swamp", 2 "Forest"
+  battlefield B: "Essence Warden"
+  graveyard A: "Essence Warden", "Soul Warden", "Purphoros, God of the Forge", "Grizzly Bears"
+  hand A: "Eerie Ultimatum"
+  turn 1 A: cast "Eerie Ultimatum"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  # the two Wardens see each other and the Bears: 4; Purphoros isn't a creature, but sees three
+  assert life A 24
+  assert life B 17
+}
+
+# 603.6b
+scenario "R65 603.6b Nature's Revolt: a land played enters as a creature" {
+  battlefield A: "Nature's Revolt", "Essence Warden", "Impact Tremors"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert life B 19
+}
+
+scenario "R65 603.6b a God without the devotion is never a creature entering" {
+  battlefield A: "Essence Warden", "Impact Tremors", 4 "Mountain"
+  hand A: "Purphoros, God of the Forge"
+  turn 1 A: cast "Purphoros, God of the Forge"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert is not "Purphoros, God of the Forge" creature
+}
+
+scenario "R65 603.6b Dress Down: the entering creature never had its ability, others' abilities are gone too" {
+  battlefield A: "Dress Down", "Essence Warden", "Impact Tremors", 2 "Plains"
+  hand A: "Wall of Omens"
+  turn 1 A: cast "Wall of Omens"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert life A 20
+  assert life B 19
+}
+
+# 603.6c
+scenario "R65 603.6c phasing out is not leaving the battlefield" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Icy Manipulator", 2 "Island"
+  hand A: "Leonin Relic-Warder"
+  hand B: "Reality Ripple"
+  turn 1 A: cast "Leonin Relic-Warder"
+  turn 1 A: trigger "Leonin Relic-Warder" targeting "Icy Manipulator"
+  turn 1 begin_combat B: cast "Reality Ripple" targeting "Leonin Relic-Warder"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Icy Manipulator"
+  assert battlefield A lacks "Leonin Relic-Warder"
+  run_to turn 3 precombat_main
+  assert exile B contains "Icy Manipulator"
+  assert battlefield A contains "Leonin Relic-Warder"
+}
+
+scenario "R65 603.6c 'from anywhere' doesn't look back: a Wurm that lost its abilities still shuffles, without tokens" {
+  battlefield A: "Worldspine Wurm"
+  battlefield B: 2 "Island", 3 "Swamp"
+  hand B: "Turn to Frog", "Murder"
+  library A: "Plains"
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Worldspine Wurm"
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Murder" targeting "Worldspine Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Wurm"
+  assert graveyard A lacks "Worldspine Wurm"
+  assert library A contains "Worldspine Wurm"
+}
+
+# 603.6d
+scenario "R65 603.6d entering tapped or with counters is no trigger: nothing on the stack to respond to" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Blind Obedience", "Torpor Orb", "Island"
+  hand A: "Triskelion"
+  hand B: "Stifle"
+  turn 1 A: cast "Triskelion"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  turn 1 A: check tapped "Triskelion"
+  turn 1 A: check counters "Triskelion" +1/+1 3
+  run_to turn 1 begin_combat
+  assert pt "Triskelion" 4 4
+}
+
+scenario "R65 603.6d under Humility the creature doesn't enter with its own counters" {
+  battlefield A: 6 "Forest", "Humility"
+  hand A: "Triskelion"
+  turn 1 A: cast "Triskelion"
+  run_to turn 1 begin_combat
+  # Humility's effect already applies as it would enter (CR 614.12)
+  assert counters "Triskelion" +1/+1 0
+  assert pt "Triskelion" 1 1
+}
+
+# 603.7a, second example
+scenario "R65 603.7a untapped before the ability resolves: the delayed trigger waits for the next untapping" {
+  battlefield A: "Merieke Ri Berit", 3 "Island", "Icy Manipulator"
+  battlefield B: "Craw Wurm"
+  hand A: 2 "Dream's Grip"
+  turn 1 A: activate "Merieke Ri Berit" targeting "Craw Wurm"
+  turn 1 A: cast "Dream's Grip" mode 2 targeting "Merieke Ri Berit"
+  turn 1 A: wait
+  turn 1 A: check untapped "Merieke Ri Berit"
+  turn 1 A: check battlefield A contains "Craw Wurm"
+  turn 1 A: activate "Icy Manipulator" targeting "Merieke Ri Berit"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Craw Wurm"
+  turn 1 A: cast "Dream's Grip" mode 2 targeting "Merieke Ri Berit"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Craw Wurm"
+}
+
+# 603.7b
+scenario "R65 603.7b Najal's delayed copy triggers once: the second spell isn't copied" {
+  battlefield A: "Najal, the Storm Runner", 2 "Island", 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  turn 1 A: attack "Najal, the Storm Runner"
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting player B
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 6
+}
+
+scenario "R65 603.7b Together Forever used twice on one creature: each delayed trigger once" {
+  battlefield A: "Together Forever", "Grizzly Bears" with 1 +1/+1, 3 "Plains", "Nantuko Husk"
+  turn 1 A: activate "Together Forever" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Together Forever" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Nantuko Husk" sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A contains 1 "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+# 603.7c
+scenario "R65 603.7c Kiki-Jiki's token turned into a land is still sacrificed at the end step" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Hill Giant", 3 "Island"
+  hand A: "Imprisoned in the Moon"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Imprisoned in the Moon" targeting newest "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check is newest A "Hill Giant" land
+  turn 1 A: check is not newest A "Hill Giant" creature
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+  assert is "Hill Giant" creature
+  assert graveyard A contains "Imprisoned in the Moon"
+}
+
+scenario "R65 603.7c Corpse Dance: the returned creature blinked is a new object and isn't exiled" {
+  battlefield A: 3 "Swamp", "Plains"
+  graveyard A: "Hill Giant"
+  hand A: "Corpse Dance", "Cloudshift"
+  turn 1 A: cast "Corpse Dance"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+# 603.7d
+scenario "R65 603.7d the source of the delayed trigger is the red spell: Torbran adds 2 to it" {
+  battlefield A: "Torbran, Thane of Red Fell", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Searing Blood"
+  turn 1 A: cast "Searing Blood" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert life B 15
+}
+
+scenario "R65 603.7d Commandeered: the player who controlled the spell as it resolved controls the delayed trigger" {
+  battlefield A: "Swamp", 1 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "A Good Day to Die", "Lightning Bolt"
+  hand B: "Commandeer", "Opt", "Unsummon"
+  turn 1 A: cast "A Good Day to Die" targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Commandeer" alternative targeting "A Good Day to Die"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B count 1
+  assert hand A count 0
+}
+
+# 603.7e
+scenario "R65 603.7e Najal stolen after the trigger resolved: the delayed trigger is still A's" {
+  battlefield A: "Najal, the Storm Runner", 2 "Island", "Mountain"
+  battlefield B: 6 "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Act of Aggression", "Lightning Bolt"
+  turn 1 A: attack "Najal, the Storm Runner"
+  turn 1 declare_blockers B: cast "Act of Aggression" targeting "Najal, the Storm Runner"
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: cast "Lightning Bolt" targeting player A
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life A 17
+  assert life B 14
+}
+
+# 603.7f
+scenario "R65 603.7f the replacement effect's controller when it applied has the trigger" {
+  battlefield A: 3 "Mountain", "Hill Giant", "Swamp", "Mountain"
+  battlefield B: "Head of the Hunt", "Grizzly Bears"
+  hand A: "Threaten", "Lightning Bolt"
+  turn 1 A: cast "Threaten" targeting "Head of the Hunt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Wolf"
+  assert battlefield B lacks "Wolf"
+}
+
+# 603.7g
+scenario "R65 603.7g exerted, then killed in response: the trigger still draws" {
+  battlefield A: "Watchful Naga"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Watchful Naga"
+  turn 1 A: accept "Watchful Naga"
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Watchful Naga"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Watchful Naga"
+  assert hand A count 1
+}
+
+# 603.8
+scenario "R65 603.8 a state trigger's source stolen in response: not sacrificed, then it triggers for the new controller" {
+  battlefield A: "Emperor Crocodile", "Mogg Fanatic"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Emperor Crocodile"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Emperor Crocodile"
+}
+
+# 603.10, 603.10a
+scenario "R65 603.10a Humility destroyed with the creatures: just before, Blood Artist had no ability" {
+  battlefield A: "Humility", "Blood Artist", 6 "Plains"
+  battlefield B: "Grizzly Bears", "Doomed Traveler"
+  hand A: "Planar Cleansing"
+  turn 1 A: cast "Planar Cleansing"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield B lacks "Spirit"
+}
+
+scenario "R65 603.10a Control Magic destroyed with the creature: you controlled it as it died" {
+  battlefield A: "Zulaport Cutthroat", 6 "Plains"
+  battlefield B: "Hill Giant", "Zulaport Cutthroat"
+  battlefield A: "Control Magic" on "Hill Giant"
+  hand A: "Akroma's Vengeance"
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 begin_combat
+  # A: Cutthroat and Hill Giant, 2; B: its Cutthroat, 1
+  assert life A 21
+  assert life B 19
+}
+
+scenario "R65 603.10a Nature's Revolt's lands die as creatures" {
+  battlefield A: "Nature's Revolt", "Zulaport Cutthroat", 8 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Obliterate"
+  turn 1 A: cast "Obliterate"
+  run_to turn 1 begin_combat
+  # eight Mountains and the Cutthroat
+  assert life A 29
+  assert life B 11
+}
+
+# 603.10b
+scenario "R65 603.10b a creature without its abilities as it phases out triggers nothing" {
+  battlefield A: "Ertai's Familiar"
+  battlefield B: 4 "Island"
+  hand B: "Turn to Frog", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Ertai's Familiar"
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Reality Ripple" targeting "Ertai's Familiar"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Ertai's Familiar"
+  assert graveyard A count 0
+}
+
+# 603.10c
+scenario "R65 603.10c Wargear destroyed together with other artifacts: it looks back, the creature is sacrificed" {
+  battlefield A: "Grafted Wargear" on "Darksteel Myr", 6 "Plains"
+  battlefield A: "Darksteel Myr"
+  hand A: "Akroma's Vengeance"
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grafted Wargear"
+  assert graveyard A contains "Darksteel Myr"
+}
+
+# 603.10d
+scenario "R65 603.10d Zidane himself taken: his ability looks back and triggers for the player who lost him" {
+  battlefield A: "Zidane, Tantalus Thief"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Zidane, Tantalus Thief"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Zidane, Tantalus Thief"
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield B lacks "Treasure"
+}
+
+# 603.11
+scenario "R65 603.11 one first draw revealed to two abilities: Dryad Arbor is a creature card but not a basic land" {
+  battlefield A: "Rowen", "Primitive Etchings"
+  library A: "Dryad Arbor", "Hill Giant", "Snow-Covered Forest", "Plains", "Plains"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  # Arbor: Etchings draws the Hill Giant, not the first card of the turn, so it isn't revealed
+  assert hand A count 2
+  assert known A "Dryad Arbor"
+  assert unknown A "Hill Giant"
+  run_to turn 5 precombat_main
+  assert hand A count 4
+}
+
+# 603.12
+scenario "R65 603.12 Edgar's Awakening: the target is chosen only once {B} was paid" {
+  battlefield A: 2 "Swamp", "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Edgar's Awakening", "Tormenting Voice", "Swamp"
+  battlefield A: 2 "Mountain"
+  turn 1 A: cast "Tormenting Voice" discarding "Edgar's Awakening"
+  turn 1 A: trigger "Edgar's Awakening" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R65 603.12 not paid, the reflexive ability never triggers" {
+  battlefield A: 2 "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Edgar's Awakening", "Tormenting Voice"
+  turn 1 A: cast "Tormenting Voice" discarding "Edgar's Awakening"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+}
+
+# 603.2b, CR 514.3a: triggers in the cleanup step
+scenario "R65 603.3 a discard in the cleanup step triggers there, and players get priority" {
+  battlefield B: "Megrim", "Mountain"
+  hand A: 9 "Forest"
+  hand B: "Lightning Bolt"
+  start turn 1 A end
+  turn 1 cleanup B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert hand A count 7
+  # two discards, 2 each, and the Bolt
+  assert life A 13
+}
+
+# 603.2c/603.10a
+scenario "R65 603.10a Living Death: what leaves the graveyard and what dies trigger; what returns saw none of it" {
+  battlefield A: "Tormod, the Desecrator", 5 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Zulaport Cutthroat", "Hill Giant"
+  graveyard B: "Blood Artist"
+  hand A: "Living Death"
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  # the two cards leaving A's graveyard were one event, seen by Tormod, sacrificed later in the resolution
+  assert battlefield A contains 1 "Zombie"
+  assert graveyard A contains "Tormod, the Desecrator"
+  # Cutthroat and Blood Artist entered after the creatures died
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R65 603.6a Living Death's returning creatures see one another enter, the dying Warden doesn't" {
+  battlefield A: "Soul Warden", 5 "Swamp"
+  graveyard A: "Essence Warden", "Hill Giant"
+  graveyard B: "Grizzly Bears"
+  hand A: "Living Death"
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  assert life A 22
+}
+
+scenario "R65 603.10a sacrificed itself: Kingpin sees his own sacrifice" {
+  battlefield A: "Kingpin, Wilson Fisk", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Innocent Blood"
+  turn 1 A: cast "Innocent Blood"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Kingpin, Wilson Fisk"
+  assert battlefield A contains 2 "Treasure"
+}
+
+# 603.10: damage is seen by what is there just after it, before state-based actions
+scenario "R65 603.10 a watcher that dies in the same combat damage still sees the damage to the player" {
+  battlefield A: "Ohran Frostfang", "Hill Giant"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Ohran Frostfang", "Hill Giant"
+  turn 1 B: block "Ohran Frostfang" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ohran Frostfang"
+  assert life B 17
+  assert hand A count 1
+}
+
+# 603.2d: Teysa refers to abilities of permanents: the shuffle ability works from the graveyard
+scenario "R65 603.2d Teysa Karlov: Worldspine Wurm's dies ability twice" {
+  battlefield A: "Teysa Karlov", "Worldspine Wurm"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Plains"
+  turn 1 precombat_main B: cast "Murder" targeting "Worldspine Wurm"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 6 "Wurm"
+  assert library A contains "Worldspine Wurm"
+}
+
+scenario "R65 603.2d Isshin doubles the defending player's own trigger on the attack" {
+  battlefield A: "Craw Wurm", "Worldspine Wurm"
+  battlefield B: "Isshin, Two Heavens as One", "Lightmine Field"
+  turn 1 A: attack "Craw Wurm", "Worldspine Wurm"
+  run_to turn 1 declare_blockers
+  # 2 damage to each, twice
+  assert graveyard A contains "Craw Wurm"
+  assert damage "Worldspine Wurm" 4
+}
+
+scenario "R65 603.2c an attack of three creatures is one event for 'one or more', three for 'a creature'" {
+  battlefield A: "Hellrider", 2 "Worldspine Wurm"
+  battlefield B: "Lightmine Field"
+  turn 1 A: attack "Hellrider", "Worldspine Wurm", "Worldspine Wurm"
+  run_to turn 1 declare_blockers
+  assert life B 17
+  assert damage oldest "Worldspine Wurm" 3
+  assert graveyard A contains "Hellrider"
+}
+
+# "If this is the first time this ability has resolved": countered instances haven't
+scenario "R65 603.7h/603.3 a countered instance hasn't resolved: the next one is the first" {
+  battlefield A: "Belladonna Took", 4 "Plains"
+  battlefield B: "Island"
+  hand A: "Raise the Alarm"
+  hand B: "Stifle"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 B: cast "Stifle" targeting "Belladonna Took" in response to trigger "Belladonna Took"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert hand A count 0
+}
+
+# 603.8
+scenario "R65 603.8 the only other creature phased out: the state is true" {
+  battlefield A: "Emperor Crocodile", "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Reality Ripple"
+  turn 1 precombat_main B: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Emperor Crocodile"
+}
+
+scenario "R65 603.8 on the stack, the ability is independent: Turn to Frog doesn't save it" {
+  battlefield A: "Emperor Crocodile", "Mogg Fanatic"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 B: cast "Turn to Frog" targeting "Emperor Crocodile" in response to trigger "Emperor Crocodile"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Emperor Crocodile"
+}
+
+# 603.2g
+scenario "R65 603.2g regenerated: the destruction was replaced, nothing died" {
+  battlefield A: "Blood Artist"
+  battlefield B: "Servant of Tymaret", 3 "Swamp"
+  battlefield A: 3 "Swamp"
+  hand A: "Doom Blade"
+  battlefield A: "Zulaport Cutthroat"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  turn 1 precombat_main B: activate "Servant of Tymaret"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Servant of Tymaret"
+  run_to turn 1 begin_combat
+  assert tapped "Servant of Tymaret"
+  assert life A 20
+  assert life B 20
+}
+
+# 603.4
+scenario "R65 603.4 the condition met later in the same upkeep: Barren Glory triggers only the next time" {
+  battlefield A: "Barren Glory"
+  hand A: "Gut Shot"
+  turn 1 upkeep A: cast "Gut Shot" paying_life 1 targeting player B
+  run_to turn 1 precombat_main
+  assert not game_over
+  assert life B 19
+  run_to turn 3 draw
+  assert winner A
+}
+
+scenario "R65 603.4 a copy of the ability checks the condition itself as it resolves" {
+  life A 42
+  battlefield A: "Felidar Sovereign", "Strionic Resonator", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 upkeep A: activate "Strionic Resonator" targeting "Felidar Sovereign"
+  turn 1 upkeep B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 precombat_main
+  # the Bolt resolves first: 39 life for both
+  assert not game_over
+  assert life A 39
+}
+
+# 603.5
+scenario "R65 603.5 the 'may' ability is on the stack before anyone chooses" {
+  battlefield A: "Soul's Attendant", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Lightning Bolt" targeting "Soul's Attendant" in response to trigger "Soul's Attendant"
+  turn 1 A: decline "Soul's Attendant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Soul's Attendant"
+  assert life A 20
+}
+
+# 603.6b
+scenario "R65 603.6b March of the Machines: an artifact enters as a creature, and a 0/0 dies" {
+  battlefield A: "March of the Machines", "Essence Warden", "Zulaport Cutthroat"
+  hand A: "Tormod's Crypt"
+  turn 1 A: cast "Tormod's Crypt"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Tormod's Crypt"
+  # entered: 1; died: 1 and B loses 1
+  assert life A 22
+  assert life B 19
+}
+
+scenario "R65 603.6b Magus of the Moon: Teferi's Isle is a Mountain as it enters, untapped" {
+  battlefield A: "Magus of the Moon"
+  hand A: "Teferi's Isle"
+  turn 1 A: play "Teferi's Isle"
+  run_to turn 1 begin_combat
+  assert untapped "Teferi's Isle"
+}
+
+# 603.7a: ended turn
+scenario "R65 603.7b Time Stop skips the end step: the delayed sacrifice waits for the next one" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Hill Giant", 6 "Island"
+  hand A: "Time Stop"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Time Stop"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+# 603.7d
+scenario "R65 603.7d the copy of a spell makes its own delayed trigger, controlled by the copy's controller" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", 2 "Mountain"
+  hand A: "A Good Day to Die", "Lightning Bolt"
+  hand B: "Reverberate"
+  turn 1 A: cast "A Good Day to Die" targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Reverberate" targeting "A Good Day to Die"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert hand B count 1
+}
+
+scenario "R65 603.7d the delayed trigger's damage is noncombat damage by the spell: Chandra's Spitfire sees it" {
+  battlefield A: 2 "Mountain", "Chandra's Spitfire"
+  battlefield B: "Grizzly Bears"
+  hand A: "Searing Blood"
+  turn 1 A: cast "Searing Blood" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  # noncombat damage to an opponent: +3/+0
+  assert life B 17
+  assert power "Chandra's Spitfire" 4
+}
+
+# 603.7e
+scenario "R65 603.7e Kiki-Jiki stolen in response: the token and its sacrifice are the activating player's" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Hill Giant"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Kiki-Jiki, Mirror Breaker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield B contains "Kiki-Jiki, Mirror Breaker"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+}
+
+# 603.12
+scenario "R65 603.12 Strionic Resonator copies the reflexive ability: the same creature's power twice" {
+  battlefield A: 4 "Mountain", "Strionic Resonator", 2 "Plains", "Hill Giant"
+  hand A: "Heart-Piercer Manticore"
+  turn 1 A: cast "Heart-Piercer Manticore"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Heart-Piercer Manticore"
+  answer A: yes
+  answer A: "Hill Giant"
+  target A: player B
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 14
+}
+
+scenario "R65 603.12 the choice not taken: Lithobraking without a sacrifice deals no damage" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lithobraking"
+  turn 1 A: cast "Lithobraking"
+  turn 1 A: decline "Lithobraking"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Lander"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R65 603.12 the reflexive ability can be countered; the sacrifice stands" {
+  battlefield A: 3 "Mountain", "Zulaport Cutthroat"
+  battlefield B: "Grizzly Bears", "Island"
+  hand A: "Lithobraking"
+  hand B: "Stifle"
+  turn 1 A: cast "Lithobraking"
+  turn 1 B: cast "Stifle" targeting "Lithobraking" in response to trigger "Lithobraking"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Lander"
+}
+
+# 603.3c
+scenario "R65 603.3c Teval's Judgment: with every mode chosen this turn the fourth trigger is removed" {
+  battlefield A: "Teval's Judgment", 8 "Swamp"
+  graveyard A: "Reassembling Skeleton"
+  battlefield A: "Nantuko Husk"
+  turn 1 A: activate "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Nantuko Husk" sacrificing "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Nantuko Husk" sacrificing "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Nantuko Husk" sacrificing "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Reassembling Skeleton"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield A contains 1 "Zombie Druid"
+  assert battlefield A contains "Reassembling Skeleton"
+}
+
+# 603.2e
+scenario "R65 603.2e tokens created attacking don't trigger 'whenever a creature attacks'" {
+  battlefield A: "Hellrider", "Hero of Bladehold"
+  turn 1 A: attack "Hellrider", "Hero of Bladehold"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 2 "Soldier"
+  assert life B 18
+}
+
+# 603.10c / 603.2e
+scenario "R65 603.10c the equipped creature is what leaves: Wargear is unattached and stays, nothing more is sacrificed" {
+  battlefield A: "Hill Giant", "Grafted Wargear" on "Hill Giant", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 precombat_main B: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grafted Wargear"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# 603.10d
+scenario "R65 603.10d Zidane and another permanent change hands one after the other: two Treasures for A" {
+  battlefield A: "Zidane, Tantalus Thief", "Hill Giant"
+  battlefield B: 10 "Mountain"
+  hand B: 2 "Act of Aggression"
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Hill Giant"
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Zidane, Tantalus Thief"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Treasure"
+  # at the cleanup B loses both at once: B's Zidane looks back, and A is B's opponent
+  run_to turn 2 upkeep
+  assert battlefield A contains "Zidane, Tantalus Thief"
+  assert battlefield B contains 2 "Treasure"
+}
+
+scenario "R65 603.10d Aura Thief takes every enchantment as Zidane watches from the other side" {
+  battlefield A: "Zidane, Tantalus Thief", "Glorious Anthem", "Impact Tremors"
+  battlefield B: "Aura Thief", "Nantuko Husk"
+  turn 1 precombat_main B: activate "Nantuko Husk" sacrificing "Aura Thief"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Glorious Anthem"
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "R65 603.10a Living Death with Syr Konrad: a card leaving your graveyard and another creature dying, seen before he goes" {
+  battlefield A: "Syr Konrad, the Grim", 5 "Swamp"
+  battlefield B: "Craw Wurm"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Hill Giant"
+  hand A: "Living Death"
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Syr Konrad, the Grim"
+  assert life B 18
+}
+
+scenario "R65 603.2d Teysa Karlov: a spell's delayed trigger is no ability of a permanent, one card" {
+  battlefield A: "Teysa Karlov", "Grizzly Bears", "Swamp", "Mountain"
+  hand A: "A Good Day to Die", "Lightning Bolt"
+  turn 1 A: cast "A Good Day to Die" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "R65 603.7b Prized Amalgam triggers twice in a turn: two delayed abilities, the second finds nothing" {
+  battlefield A: 4 "Swamp", "Nantuko Husk", "Essence Warden"
+  graveyard A: "Prized Amalgam", "Reassembling Skeleton"
+  turn 1 A: activate "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Nantuko Husk" sacrificing "Reassembling Skeleton"
+  turn 1 A: wait
+  turn 1 A: activate "Reassembling Skeleton"
+  run_to turn 1 end
+  assert life A 22
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Prized Amalgam"
+  assert life A 23
+}
+
+scenario "R65 603.7b/400.7 undying: the creature that comes back is another object, one card only" {
+  battlefield A: "Strangleroot Geist", "Swamp", 2 "Mountain"
+  hand A: "A Good Day to Die", 2 "Lightning Bolt"
+  turn 1 A: cast "A Good Day to Die" targeting "Strangleroot Geist"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Strangleroot Geist"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Strangleroot Geist"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Strangleroot Geist"
+  assert hand A count 1
+}
+
+scenario "R65 603.6a five Soul Warden tokens made at once each see the other four, and the old one all five" {
+  battlefield A: "Soul Warden", 9 "Island"
+  hand A: "Rite of Replication"
+  turn 1 A: cast "Rite of Replication" kicked targeting "Soul Warden"
+  run_to turn 1 begin_combat
+  assert life A 45
+}
+
+scenario "R65 603.2 a phased-out permanent's ability sees nothing" {
+  battlefield A: "Zulaport Cutthroat", "Grizzly Bears"
+  battlefield B: 2 "Island", "Mountain"
+  hand B: "Reality Ripple", "Lightning Bolt"
+  turn 1 precombat_main B: cast "Reality Ripple" targeting "Zulaport Cutthroat"
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 20
+  assert life B 20
+}
+
+# 603.2d: judged as it triggers
+scenario "R65 603.2d Delney: the dying creature's power just before counts" {
+  battlefield A: "Delney, Streetwise Lookout", "Footlight Fiend", "Forest", "Swamp", 2 "Swamp"
+  hand A: "Giant Growth", "Murder"
+  turn 1 A: cast "Giant Growth" targeting "Footlight Fiend"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Footlight Fiend"
+  turn 1 A: trigger "Footlight Fiend" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+scenario "R65 603.2d Delney: at power 1 the same creature's ability triggers twice" {
+  battlefield A: "Delney, Streetwise Lookout", "Footlight Fiend", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Footlight Fiend"
+  turn 1 A: trigger "Footlight Fiend" targeting player B
+  turn 1 A: trigger "Footlight Fiend" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+# 603.3a with a control change that ends in the cleanup step (CR 514.3a)
+scenario "R65 603.10d a borrowed creature going home in the cleanup step gives its borrower's Zidane a Treasure there" {
+  battlefield A: "Zidane, Tantalus Thief", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains 1 "Treasure"
+}
+
+# 603.6c: checks only the first zone it went to
+scenario "R65 603.6c Relic-Warder bounced with its enters trigger waiting: the artifact is exiled for good" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Icy Manipulator", "Island"
+  hand A: "Leonin Relic-Warder"
+  hand B: "Unsummon"
+  turn 1 A: cast "Leonin Relic-Warder"
+  turn 1 A: trigger "Leonin Relic-Warder" targeting "Icy Manipulator"
+  turn 1 B: cast "Unsummon" targeting "Leonin Relic-Warder" in response to trigger "Leonin Relic-Warder"
+  run_to turn 1 begin_combat
+  # the leaves trigger resolves first and finds nothing exiled
+  assert hand A contains "Leonin Relic-Warder"
+  assert exile B contains "Icy Manipulator"
+}
+
+# 603.7c first example, with the object no longer a creature
+scenario "R65 603.7c Corpse Dance exiles the permanent though it's a land by then" {
+  battlefield A: 3 "Swamp", 3 "Island"
+  graveyard A: "Hill Giant"
+  hand A: "Corpse Dance", "Imprisoned in the Moon"
+  turn 1 A: cast "Corpse Dance"
+  turn 1 A: wait
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert exile A contains "Hill Giant"
+}
+
+scenario "R65 603.2c Mind Rot takes two creature cards at once: Surly Badgersaur and Megrim each trigger twice" {
+  battlefield A: "Surly Badgersaur"
+  battlefield B: "Megrim", 3 "Swamp"
+  hand A: 2 "Hill Giant"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 begin_combat
+  assert counters "Surly Badgersaur" +1/+1 2
+  assert life A 16
+}
+
+scenario "R65 603.3 Time Stop: triggers on the stack are exiled with it and never resolve" {
+  battlefield A: "Purphoros, God of the Forge", 2 "Forest"
+  battlefield B: 6 "Island"
+  hand A: "Elvish Visionary"
+  hand B: "Time Stop"
+  turn 1 A: cast "Elvish Visionary"
+  turn 1 B: cast "Time Stop" in response to trigger "Purphoros, God of the Forge"
+  run_to turn 2 precombat_main
+  assert life B 20
+  assert hand A count 0
+  assert battlefield A contains "Elvish Visionary"
+}
+
+scenario "R65 603.7a Together Forever aimed at a creature that dies in response: never created" {
+  battlefield A: "Together Forever", "Grizzly Bears" with 1 +1/+1, "Plains", "Nantuko Husk"
+  turn 1 A: activate "Together Forever" targeting "Grizzly Bears"
+  turn 1 A: activate "Nantuko Husk" sacrificing "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R65 603.6c a manifested Worldspine Wurm dies beside Blood Artist: no tokens, but it is shuffled away" {
+  battlefield A: 2 "Plains", "Blood Artist"
+  battlefield B: 3 "Swamp"
+  library A: "Worldspine Wurm", "Plains"
+  hand A: "Soul Summons"
+  hand B: "Murder"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Murder" targeting "face-down creature"
+  run_to turn 1 declare_attackers
+  assert battlefield A lacks "Wurm"
+  assert library A contains "Worldspine Wurm"
+}
+
+# 603.10a, 603.2c: seen by an opponent's watcher too, and by a watcher under a stolen controller
+scenario "R65 603.10a a stolen Cutthroat dying with everything else counts its borrower's creatures" {
+  battlefield A: 7 "Mountain", 4 "Plains", "Grizzly Bears"
+  battlefield B: "Zulaport Cutthroat", "Hill Giant"
+  hand A: "Act of Treason", "Wrath of God"
+  turn 1 A: cast "Act of Treason" targeting "Zulaport Cutthroat"
+  turn 1 A: wait
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 begin_combat
+  # A's: the Bears and the Cutthroat
+  assert life A 22
+  assert life B 18
+}
+
+# 603.4: "As it resolves" a second check of an enters trigger under a false condition mid-way
+scenario "R65 603.4 Thran Quarry: a creature cast in response makes the condition false, nothing is sacrificed" {
+  battlefield A: "Thran Quarry", "Vedalken Orrery", 2 "Forest"
+  hand A: "Elvish Visionary"
+  turn 1 end A: cast "Elvish Visionary"
+  run_to turn 2 upkeep
+  # no creature as the end step began: it triggered; a creature by its resolution: nothing happens
+  assert battlefield A contains "Thran Quarry"
+}
+
+scenario "R65 603.10a Grave Betrayal destroyed together with the creatures still returns them at the end step" {
+  battlefield A: "Grave Betrayal", 6 "Plains", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Craw Wurm"
+  hand A: "Akroma's Vengeance"
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grave Betrayal"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Craw Wurm"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R65 603.7c Grave Betrayal: the card has left the graveyard and come back, so it isn't returned" {
+  battlefield A: "Grave Betrayal", 2 "Mountain"
+  battlefield B: "Grizzly Bears", 3 "Swamp", "Nantuko Husk"
+  hand A: "Lightning Bolt"
+  hand B: "Corpse Dance"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 begin_combat B: cast "Corpse Dance"
+  turn 1 begin_combat B: wait
+  turn 1 postcombat_main B: activate "Nantuko Husk" sacrificing "Grizzly Bears"
+  run_to turn 2 upkeep
+  # the second death makes a trigger of its own, which does find it: one Bears, one counter
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R65 603.10a Mirrorweave: every creature dies as a Doomed Traveler, each controller gets the Spirits" {
+  battlefield A: "Doomed Traveler", "Blood Artist", 4 "Island", 4 "Plains"
+  battlefield B: 2 "Hill Giant"
+  hand A: "Mirrorweave", "Wrath of God"
+  turn 1 A: cast "Mirrorweave" targeting "Doomed Traveler"
+  turn 1 A: wait
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Spirit"
+  assert battlefield B contains 2 "Spirit"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R65 603.10a Abattoir Ghoul and the creature it damaged die together: life for its last toughness" {
+  battlefield A: "Abattoir Ghoul"
+  battlefield B: "Craw Wurm", 4 "Plains"
+  battlefield B: "Vedalken Orrery"
+  hand B: "Day of Judgment"
+  turn 1 A: attack "Abattoir Ghoul"
+  turn 1 B: block "Abattoir Ghoul" with "Craw Wurm"
+  turn 1 first_strike_damage B: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Abattoir Ghoul"
+  assert graveyard B contains "Craw Wurm"
+  assert life A 24
+}
+
+scenario "R65 603.4 Verity Circle: attacking taps it but doesn't trigger, being tapped by an effect does" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Verity Circle", "Icy Manipulator", "Island"
+  turn 1 precombat_main B: activate "Icy Manipulator" targeting "Grizzly Bears"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert hand B count 1
+}
+
+scenario "R65 603.3 tapped as a cost, Fallowsage draws before the ability it paid for resolves" {
+  battlefield A: "Fallowsage", "Opposition"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Opposition" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 A: check hand A count 1
+  turn 1 A: check untapped "Hill Giant"
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+}
+
+scenario "R65 603.2c Waste Not: a creature card, a land card and an instant discarded at once" {
+  battlefield A: "Waste Not", 5 "Swamp", "Sadistic Hypnotist", "Grizzly Bears"
+  hand B: "Hill Giant", "Lightning Bolt"
+  turn 1 A: activate "Sadistic Hypnotist" sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Zombie"
+  assert hand A count 1
+  assert hand B count 0
+}
+
+scenario "R65 603.5 Angelic Renewal: two creatures die together, it triggers twice but can be sacrificed once" {
+  battlefield B: "Angelic Renewal", "Hill Giant", "Craw Wurm"
+  battlefield A: 4 "Plains"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Angelic Renewal"
+  assert graveyard B count 2
+}
+
+scenario "R65 603.6a phasing in is not entering" {
+  battlefield A: "Essence Warden", "Breezekeeper", "Impact Tremors"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A lacks "Breezekeeper"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Breezekeeper"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R65 603.7 a delayed triggered ability can be copied" {
+  battlefield A: "Strionic Resonator", "Grizzly Bears", "Swamp", "Mountain", 2 "Plains"
+  hand A: "A Good Day to Die", "Lightning Bolt"
+  turn 1 A: cast "A Good Day to Die" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "A Good Day to Die"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+scenario "R65 603.7b the delayed sacrifice countered: it triggered its one time, the token stays" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Hill Giant", "Island"
+  hand A: "Stifle"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  turn 1 end A: cast "Stifle" targeting "Kiki-Jiki, Mirror Breaker"
+  run_to turn 4 upkeep
+  assert battlefield A contains 2 "Hill Giant"
+}
+
+scenario "R65 603.7 Saffi: put into another player's graveyard, 'your graveyard' never happens" {
+  battlefield A: "Saffi Eriksdotter", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason", "Lightning Bolt"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Saffi Eriksdotter" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R65 603.7 Saffi: your creature dying under another player's control comes to your graveyard and returns" {
+  battlefield A: "Saffi Eriksdotter", "Hill Giant", "Mountain"
+  battlefield B: 5 "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Act of Aggression"
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Hill Giant"
+  turn 1 begin_combat A: activate "Saffi Eriksdotter" targeting "Hill Giant"
+  turn 1 begin_combat A: wait
+  turn 1 begin_combat A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R65 603.10a Reveillark returned to hand: leaving the battlefield is enough" {
+  battlefield A: "Reveillark"
+  battlefield B: "Island"
+  graveyard A: "Grizzly Bears", "Wall of Omens"
+  hand B: "Unsummon"
+  turn 1 precombat_main B: cast "Unsummon" targeting "Reveillark"
+  turn 1 A: trigger "Reveillark" targeting "Grizzly Bears", "Wall of Omens"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Wall of Omens"
+  assert hand A count 2
+}
+
+scenario "R65 603.3d Vindictive Lich: each mode needs a different player, so only one with one opponent" {
+  battlefield A: "Vindictive Lich", 3 "Swamp"
+  hand A: "Murder"
+  hand B: 2 "Forest"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Murder" targeting "Vindictive Lich"
+  run_to turn 1 begin_combat
+  # the first mode: the opponent sacrifices, and neither discards nor loses life
+  assert battlefield B lacks "Hill Giant"
+  assert hand B count 2
+  assert life B 20
+}
+
+scenario "R65 603.8 Phylactery Lich: the artifact gone, it is sacrificed though indestructible" {
+  battlefield A: "Tormod's Crypt", 3 "Swamp"
+  hand A: "Phylactery Lich"
+  turn 1 A: cast "Phylactery Lich"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Phylactery Lich"
+  turn 1 A: activate "Tormod's Crypt" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Phylactery Lich"
+}
+
+scenario "R65 603.12 Magma Pummeler: the prevented damage's counters, dealt back by a reflexive ability" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Magma Pummeler"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Magma Pummeler" x 4
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Magma Pummeler"
+  turn 1 A: trigger "Magma Pummeler" targeting player B
+  run_to turn 1 declare_attackers
+  assert counters "Magma Pummeler" +1/+1 1
+  assert life B 17
+}
+
+scenario "R65 603.7c Teferi's Veil's attacker is a creature no more: it phases out all the same" {
+  battlefield A: "Teferi's Veil", "Hill Giant", "Vedalken Orrery", 3 "Island"
+  hand A: "Imprisoned in the Moon"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers A: cast "Imprisoned in the Moon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A lacks "Imprisoned in the Moon"
+  assert life B 20
+}

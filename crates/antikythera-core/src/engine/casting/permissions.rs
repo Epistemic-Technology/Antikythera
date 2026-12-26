@@ -6,8 +6,9 @@
 //! (`cast_way.rs`) records the permission a cast used. Permissions a
 //! permanent gives cards in a hand or graveyard are in `grants`.
 
+use super::ways::Weighed;
 use super::{CostBasis, EffectCtx, Sources, Spend, without};
-use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, SacCost};
+use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, Layout, SacCost};
 use crate::decision::Choice;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, GameState, Zone};
@@ -202,21 +203,27 @@ impl GameState {
             Choice::CastFace { card, face } if self.land_face(card, face).is_some() => return None,
             Choice::CastFace { card, face }
             | Choice::CastFaceAlt { card, face }
-            | Choice::CastFaceFree { card, face } => {
+            | Choice::CastFaceFree { card, face }
+            | Choice::CastHarmonize {
+                card,
+                face: Some(face),
+                ..
+            } => {
                 let d = self.pool.get(self.objects.get(card)?.def);
                 (card, Some(*d.faces.get(usize::from(face))?))
             }
+            Choice::CastHarmonize { card, .. } => (card, None),
             Choice::Cast(id)
             | Choice::CastEvoke(id)
             | Choice::CastDash(id)
             | Choice::CastFree(id)
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
+            | Choice::CastOffered { card: id, .. }
             | Choice::CastWarp(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
-            | Choice::CastImpending(id)
-            | Choice::CastHarmonize { card: id, .. } => (id, None),
+            | Choice::CastImpending(id) => (id, None),
             // Of a split card, its aftermath half.
             Choice::CastEscaped(id) => (id, self.aftermath_face(id)),
             Choice::CastBestow(id)
@@ -336,6 +343,7 @@ impl GameState {
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastEscaped(id)
+                | Choice::CastOffered { card: id, .. }
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -427,6 +435,7 @@ impl GameState {
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastEscaped(id)
+                | Choice::CastOffered { card: id, .. }
                 | Choice::CastWarp(id)
                 | Choice::CastSneak(id)
                 | Choice::CastWebSlinging(id)
@@ -461,6 +470,7 @@ impl GameState {
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastEscaped(_)
+                | Choice::CastOffered { .. }
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastImpending(_)
@@ -586,6 +596,7 @@ impl GameState {
         if !from_hand
             && options.iter().any(|c| match c {
                 Choice::CastAlt(x) => *x == id && def.alt_cost.is_some(),
+                Choice::CastOffered { card: x, .. } => *x == id,
                 Choice::CastEvoke(x)
                 | Choice::CastDash(x)
                 | Choice::CastWebSlinging(x)
@@ -621,6 +632,9 @@ impl GameState {
             && self.alt_castable(p, def, id, sorcery_timing, sources, changers)
         {
             options.push(Choice::CastAlt(id));
+        }
+        if def.offering.is_some() {
+            self.offering_options(p, id, sources, changers, options);
         }
         // CR 702.109a: cast for the dash cost instead.
         if def.dash.is_some()
@@ -709,7 +723,11 @@ impl GameState {
         // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix).
         (def.bestow_evidence == 0 || self.evidence_payable(p, u32::from(def.bestow_evidence), id))
             && self.alt_payable(p, id, face, AltCast::Bestow, sources, changers)
-            && self.targets_available(p, face.unkicked_cast_targets(), Some(id))
+            // Judged as the Aura spell it will be, not a creature (CR
+            // 702.103b): protection from creatures doesn't stop it.
+            && self.as_face(id, face_ref, || {
+                self.targets_available(p, face.unkicked_cast_targets(), Some(id))
+            })
     }
 
     /// CR 702.140a: whether `p` could cast the card `id` (in their hand,
@@ -803,31 +821,93 @@ impl GameState {
         if !self.timing_ok(p, face, id, sorcery_timing) {
             return false;
         }
-        self.targets_available(p, face.cast_targets(), Some(id))
-            && self.alt_payable(p, id, face, AltCast::Disturb, sources, changers)
+        // Judged as its back face, which the spell is (CR 712.8c).
+        self.as_face(id, face_ref, || {
+            self.targets_available(p, face.cast_targets(), Some(id))
+        }) && self.alt_payable(p, id, face, AltCast::Disturb, sources, changers)
     }
 
     /// CR 702.180a: the ways `p` may cast `id` from their graveyard for
-    /// its harmonize cost now: tapping no creature, or one untapped
-    /// creature they control with power above 0 (its power off the
-    /// generic mana, and it no longer a mana source), each if the rest
-    /// can be paid.
+    /// its harmonize cost now, its own or (`given`) one given to it: tapping
+    /// no creature, or one untapped creature they control (its power off the
+    /// generic mana, and it no longer a mana source), each if the rest can
+    /// be paid. A split card is cast as one half, and a card given harmonize
+    /// also as another face it has (CR 709.3, 712.11b).
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
     pub(super) fn harmonize_options(
         &self,
         p: PlayerId,
-        def: &crate::card::CardDef,
         id: ObjId,
+        given: bool,
         sorcery_timing: bool,
         sources: &Sources,
         changers: &[ObjId],
         options: &mut Vec<Choice>,
     ) {
-        // Its own harmonize cost, or one given to it: its mana cost
-        // (`cost_of`).
-        if !self.timing_ok(p, def, id, sorcery_timing)
+        let def = self.pool.get(self.objects[id].def);
+        let split = def.layout == Layout::Split && def.faces.len() >= 2;
+        if !split {
+            self.harmonize_face_options(
+                p,
+                (id, None, given && def.harmonize.is_some()),
+                sorcery_timing,
+                sources,
+                changers,
+                options,
+            );
+        }
+        if !given
+            || !matches!(
+                def.layout,
+                Layout::Split | Layout::Adventure | Layout::Omen | Layout::ModalDfc
+            )
+        {
+            return;
+        }
+        for (i, f) in def.faces.iter().take(2).enumerate() {
+            if self.pool.get(*f).is_land() {
+                continue;
+            }
+            self.as_face(id, *f, || {
+                self.harmonize_face_options(
+                    p,
+                    (id, u8::try_from(i).ok(), false),
+                    sorcery_timing,
+                    sources,
+                    changers,
+                    options,
+                );
+            });
+        }
+    }
+
+    /// `harmonize_options` for the card as one face (its number; `None`: the
+    /// card itself), and whether for a cost given to it beside its own.
+    #[allow(clippy::too_many_arguments)] // as `harmonize_options`
+    fn harmonize_face_options(
+        &self,
+        p: PlayerId,
+        (id, face, given): (ObjId, Option<u8>, bool),
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        let main = self.pool.get(self.objects[id].def);
+        let def = match face {
+            Some(i) => self.pool.get(main.faces[usize::from(i)]),
+            None => main,
+        };
+        let alt = if given {
+            AltCast::GrantedHarmonize
+        } else {
+            AltCast::Harmonize
+        };
+        // CR 118.6: a cost given to it is its mana cost.
+        if (given || def.harmonize.is_none()) && def.no_mana_cost
+            || !self.timing_ok(p, def, id, sorcery_timing)
             || !self.additional_payable(p, &def.additional, id)
         {
             return;
@@ -844,27 +924,26 @@ impl GameState {
         // As it is cast: exiled as it leaves the stack (CR 702.180a).
         let b = CostBasis {
             flashback: true,
-            ..self.offer_basis(p, id, def, AltCast::Harmonize)
+            ..self.offer_basis(p, id, def, alt)
+        };
+        let way = |tap: Option<ObjId>| Choice::CastHarmonize {
+            card: id,
+            tap,
+            face,
+            given,
         };
         if self.basis_payable(&b, sources, changers) {
-            options.push(Choice::CastHarmonize {
-                card: id,
-                tap: None,
-            });
+            options.push(way(None));
         }
         let tappers: Vec<(ObjId, i16)> = self
             .creatures_of(p)
             .filter(|c| !self.objects[*c].tapped)
             .filter_map(|c| Some((c, self.characteristics(c)?.power)))
-            .filter(|(_, power)| *power > 0)
             .collect();
         for (c, power) in tappers {
             let less = u32::try_from(power).unwrap_or(0);
             if self.basis_payable(&CostBasis { less, ..b }, &without(sources, &[c]), changers) {
-                options.push(Choice::CastHarmonize {
-                    card: id,
-                    tap: Some(c),
-                });
+                options.push(way(Some(c)));
             }
         }
     }
@@ -1344,6 +1423,52 @@ impl GameState {
             && self.exile_castable_as(p, card, AltCast::Free, f)
         {
             options.push(Choice::CastFreePrototyped(card));
+        }
+    }
+
+    /// CR 702.48a: the ways `p` may cast `id` now sacrificing a permanent
+    /// for its offering, any time they could cast an instant: for its mana
+    /// cost, free by a static permission, or for an alternative cost a
+    /// permanent gives it (CR 118.9d), each if some permanent of the quality
+    /// leaves the rest payable.
+    #[cold]
+    #[inline(never)]
+    fn offering_options(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        let def = self.pool.get(self.objects[id].def);
+        if !self.timing_ok(p, def, id, true) || self.graveyard_only_elsewhere(def, id) {
+            return;
+        }
+        for how in [AltCast::None, AltCast::Free, AltCast::Granted] {
+            let allowed = match how {
+                AltCast::Free => self.free_cast_permission(p, id, None).is_some(),
+                // Not beside a cost that takes a permanent of its own.
+                AltCast::Granted => {
+                    self.granted_alt(p, def, id, changers, false)
+                        .is_some_and(|(_, _, c, _)| {
+                            c.sacrifice.is_none()
+                                && c.energy <= self.player(p).energy
+                                && self.additional_payable(p, c, id)
+                        })
+                }
+                _ => true,
+            };
+            let basis = CostBasis {
+                weighed: Weighed::Offering,
+                ..self.offer_basis(p, id, def, how)
+            };
+            if allowed
+                && self.basis_payable(&basis, sources, changers)
+                && self.way_targets_available(&basis)
+            {
+                options.push(Choice::CastOffered { card: id, how });
+            }
         }
     }
 
@@ -2040,11 +2165,10 @@ impl GameState {
             .prototype_face
             .or(def.cleave_face)
             .map_or(def, |f| self.pool.get(f));
-        // CR 702.48a: cast with its offering, any time an instant could be.
         // Qasali Ambusher: "... and as though it had flash" (CR 702.8a).
         // CR 718.3a: only the prototyped spell's characteristics say
         // whether it can be cast (Yeva's flash for green creature spells).
-        if !self.timing_ok(p, face, id, sorcery_timing || def.offering || alt.flash)
+        if !self.timing_ok(p, face, id, sorcery_timing || alt.flash)
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
         {
@@ -2113,9 +2237,9 @@ impl GameState {
         }
         // CR 601.2h: a tax paid beside it leaves the permanents it gives up
         // to be given up (Hand of Emrakul's four Spawn).
-        // (An emerge or offering sacrifice changes the mana, and is judged
-        // with it above.)
-        if alt.cost.gives_up_chosen() && !def.emerge && !def.offering {
+        // (An emerge sacrifice changes the mana, and is judged with it
+        // above.)
+        if alt.cost.gives_up_chosen() && !def.emerge {
             let basis = self.offer_basis(p, id, face, AltCast::AltCost);
             let req = self.cost_of(&basis, changers);
             let own = self.basis_sources(&basis, sources);
@@ -2413,10 +2537,7 @@ impl GameState {
                         .as_ref()
                         .is_some_and(|e| e.madness_granted.contains(&card))
             }
-            AltCast::Miracle => {
-                def.miracle.is_some()
-                    || self.card_grants_live() && self.granted_miracle(card).is_some()
-            }
+            AltCast::Miracle => def.miracle.is_some() || self.miracle_granted(card).is_some(),
             // A card foretold by a grant keeps its foretell cost (Dream
             // Devourer).
             AltCast::Foretell => {

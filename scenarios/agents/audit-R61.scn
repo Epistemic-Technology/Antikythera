@@ -1,0 +1,915 @@
+# R61: Comprehensive Rules 510, the combat damage step, subrule by subrule.
+
+# ---- 510.1, 510.1a ----------------------------------------------------------
+
+# CR 510.1: the active player announces first, then the defending player.
+scenario "R61 510.1 both players divide: the attacker's damage, then the blocker's" {
+  battlefield A: "Craw Wurm", "Hill Giant"
+  battlefield B: "Palace Guard", "Grizzly Bears", "Glorious Anthem"
+  turn 1 A: attack "Craw Wurm", "Hill Giant"
+  turn 1 B: block "Craw Wurm" with "Palace Guard"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 A: assign "Craw Wurm" to "Palace Guard" 1, "Grizzly Bears" 5
+  turn 1 B: assign "Palace Guard" to "Craw Wurm" 0, "Hill Giant" 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Palace Guard" 4        # 1 from the Wurm, 3 from the Giant
+  assert damage "Hill Giant" 2
+  assert damage "Craw Wurm" 3           # the Bears' alone
+  assert life B 20
+}
+
+scenario "R61 510.1a power is read as damage is assigned, not as blocks are declared" {
+  battlefield A: "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  battlefield B: "Wall of Stone"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Stone"
+  turn 1 declare_blockers A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Stone" 5
+}
+
+# "Creatures that would assign 0 or less damage this way don't assign combat damage at all."
+scenario "R61 510.1a an attacker with 0 power blocked by three: nothing to divide, the blockers still hit" {
+  battlefield A: "Wall of Frost", "Rolling Stones"
+  battlefield B: "Ripjaw Raptor", "Grizzly Bears", "Elvish Mystic"
+  turn 1 A: attack "Wall of Frost"
+  turn 1 B: block "Wall of Frost" with "Ripjaw Raptor"
+  turn 1 B: block "Wall of Frost" with "Grizzly Bears"
+  turn 1 B: block "Wall of Frost" with "Elvish Mystic"
+  run_through turn 1 combat_damage
+  assert graveyard A contains "Wall of Frost"   # 4 + 2 + 1
+  assert hand B count 0                          # enrage: the Raptor wasn't dealt damage
+}
+
+scenario "R61 510.1a a blocker brought to 0 power assigns nothing to either attacker it blocks" {
+  battlefield A: "Ripjaw Raptor", "Hill Giant", "Swamp"
+  hand A: "Festering Goblin"
+  battlefield B: "Palace Guard", "Swamp"
+  hand B: "Disfigure"
+  library A: "Plains", "Plains"
+  turn 1 A: attack "Ripjaw Raptor", "Hill Giant"
+  turn 1 B: block "Ripjaw Raptor" with "Palace Guard"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  turn 1 declare_blockers B: cast "Disfigure" targeting "Palace Guard"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Palace Guard"
+  assert hand A count 1
+  assert damage "Ripjaw Raptor" 0
+  assert damage "Hill Giant" 0
+}
+
+scenario "R61 510.1a Doran: a divided attacker divides its toughness, a blocker assigns its own" {
+  battlefield A: "Doran, the Siege Tower"
+  battlefield B: "Palace Guard", "Grizzly Bears"
+  turn 1 A: attack "Doran, the Siege Tower"
+  turn 1 B: block "Doran, the Siege Tower" with "Palace Guard"
+  turn 1 B: block "Doran, the Siege Tower" with "Grizzly Bears"
+  turn 1 A: assign "Doran, the Siege Tower" to "Palace Guard" 4, "Grizzly Bears" 1
+  run_through turn 1 combat_damage
+  assert graveyard B contains "Palace Guard"
+  assert damage "Grizzly Bears" 1
+  assert graveyard A contains "Doran, the Siege Tower"   # 4 + 2
+}
+
+# ---- 510.1b -----------------------------------------------------------------
+scenario "R61 510.1b unblocked at a player, a planeswalker and a battle in one combat" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Elvish Mystic", "Invasion of Zendikar // Awakened Skyclave"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 A: attack "Elvish Mystic" at "Invasion of Zendikar"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# "If it isn't currently attacking anything ..., it assigns no combat damage."
+scenario "R61 510.1b the battle defeated before damage: its unblocked attacker assigns nothing" {
+  battlefield A: "Hill Giant", "Invasion of Zendikar // Awakened Skyclave" with 3 defense, "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Hill Giant" at "Invasion of Zendikar"
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting "Invasion of Zendikar"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert life A 20
+}
+
+scenario "R61 510.1b the attacked planeswalker bolted after blocks: two attackers assign nothing, a third hits" {
+  battlefield A: "Hill Giant", "Grizzly Bears", "Elvish Mystic", "Mountain"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 A: attack "Elvish Mystic"
+  turn 1 declare_blockers A: cast "Lightning Bolt" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 19
+}
+
+scenario "R61 510.1b an unblocked attacker removed from combat assigns nothing and stays tapped" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Labyrinth of Skophos", 4 "Plains"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 declare_blockers B: activate "Labyrinth of Skophos" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Hill Giant"
+}
+
+# ---- 510.1c -----------------------------------------------------------------
+scenario "R61 510.1c the only blocker removed from combat: neither deals damage" {
+  battlefield A: "Craw Wurm", "Labyrinth of Skophos", 4 "Plains"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Labyrinth of Skophos" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Hill Giant" 0
+  assert damage "Craw Wurm" 0
+}
+
+scenario "R61 510.1c the only blocker phased out: no damage to anyone" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand B: "Reality Ripple"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Craw Wurm" 0
+}
+
+scenario "R61 510.1c the only blocker stolen: it is out of combat, no damage" {
+  battlefield A: "Craw Wurm", 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Aggression"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Act of Aggression" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Craw Wurm" 0
+  assert damage "Hill Giant" 0
+}
+
+scenario "R61 510.1c two blockers, one removed from combat: all of it to the other" {
+  battlefield A: "Craw Wurm", "Labyrinth of Skophos", 4 "Plains"
+  battlefield B: "Hill Giant", "Wall of Stone"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 declare_blockers A: activate "Labyrinth of Skophos" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Stone" 6
+  assert damage "Hill Giant" 0
+  assert damage "Craw Wurm" 0
+}
+
+# No order of blockers and no lethal damage first (CR 510.1c as it stands now).
+scenario "R61 510.1c six damage among three blockers, lethal to none" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Hill Giant", "Palace Guard", "Wall of Stone"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 B: block "Craw Wurm" with "Palace Guard"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 A: assign "Craw Wurm" to "Hill Giant" 2, "Palace Guard" 3, "Wall of Stone" 1
+  run_through turn 1 combat_damage
+  assert damage "Hill Giant" 2
+  assert damage "Palace Guard" 3
+  assert damage "Wall of Stone" 1
+}
+
+scenario "R61 510.1c more than lethal to the last blocker, nothing to the first" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Ripjaw Raptor", "Elvish Mystic"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Ripjaw Raptor"
+  turn 1 B: block "Craw Wurm" with "Elvish Mystic"
+  turn 1 A: assign "Craw Wurm" to "Elvish Mystic" 6
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Elvish Mystic"
+  assert damage "Ripjaw Raptor" 0
+  assert hand B count 0          # not dealt damage: no enrage
+}
+
+scenario "R61 510.1c a blocked attacker without trample can't assign any to the player" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Elvish Mystic", "Raging Goblin"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Elvish Mystic"
+  turn 1 B: block "Craw Wurm" with "Raging Goblin"
+  illegal turn 1 A: assign "Craw Wurm" to "Elvish Mystic" 1, "Raging Goblin" 1, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R61 510.1c all the damage must be assigned" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Elvish Mystic", "Raging Goblin"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Elvish Mystic"
+  turn 1 B: block "Craw Wurm" with "Raging Goblin"
+  illegal turn 1 A: assign "Craw Wurm" to "Elvish Mystic" 1, "Raging Goblin" 1
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R61 510.1c a creature put in blocking: the unblocked attacker's damage goes to it" {
+  battlefield A: "Craw Wurm"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Craw Wurm" 1
+  assert battlefield B lacks "Saproling"
+}
+
+scenario "R61 510.1c a creature put in blocking beside a declared blocker shares the division" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Hill Giant", 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Craw Wurm"
+  turn 1 A: assign "Craw Wurm" to "Hill Giant" 5, "Saproling" 1
+  run_through turn 1 combat_damage
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B lacks "Saproling"
+  assert graveyard A contains "Craw Wurm"    # 3 + 1
+}
+
+scenario "R61 510.1c as though it weren't blocked: all to the player past two blockers" {
+  battlefield A: "Thorn Elemental"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Thorn Elemental"
+  turn 1 B: block "Thorn Elemental" with "Hill Giant"
+  turn 1 B: block "Thorn Elemental" with "Grizzly Bears"
+  turn 1 A: assign "Thorn Elemental" to player B 7
+  run_through turn 1 combat_damage
+  assert life B 13
+  assert damage "Hill Giant" 0
+  assert damage "Thorn Elemental" 5
+}
+
+# ---- 510.1d -----------------------------------------------------------------
+scenario "R61 510.1d a blocker of two attackers, one removed: all of its damage to the other" {
+  battlefield A: "Hill Giant", "Craw Wurm", "Reconnaissance"
+  battlefield B: "Two-Headed Giant of Foriys"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Hill Giant" with "Two-Headed Giant of Foriys"
+  turn 1 B: block "Craw Wurm" with "Two-Headed Giant of Foriys"
+  turn 1 declare_blockers A: activate "Reconnaissance" targeting "Hill Giant"
+  run_through turn 1 combat_damage
+  assert graveyard A contains "Craw Wurm"
+  assert damage "Hill Giant" 0
+  assert untapped "Hill Giant"
+}
+
+scenario "R61 510.1d a blocker whose attacker is removed from combat assigns nothing" {
+  battlefield A: "Hill Giant", "Reconnaissance"
+  battlefield B: "Two-Headed Giant of Foriys"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Two-Headed Giant of Foriys"
+  turn 1 declare_blockers A: activate "Reconnaissance" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert damage "Two-Headed Giant of Foriys" 0
+  assert life A 20      # trample on a blocker assigns nothing to a player
+}
+
+scenario "R61 510.1d a blocker may give all its damage to one attacker, more than lethal" {
+  battlefield A: "Ripjaw Raptor", "Elvish Mystic"
+  battlefield B: "Two-Headed Giant of Foriys"
+  turn 1 A: attack "Ripjaw Raptor", "Elvish Mystic"
+  turn 1 B: block "Ripjaw Raptor" with "Two-Headed Giant of Foriys"
+  turn 1 B: block "Elvish Mystic" with "Two-Headed Giant of Foriys"
+  turn 1 B: assign "Two-Headed Giant of Foriys" to "Elvish Mystic" 4
+  run_through turn 1 combat_damage
+  assert damage "Ripjaw Raptor" 0
+  assert hand A count 0
+  assert graveyard A contains "Elvish Mystic"
+}
+
+scenario "R61 510.1d a deathtouch blocker of two attackers kills both with 1 each" {
+  battlefield A: "Craw Wurm", "Vastwood Gorger"
+  battlefield B: "Vampire Nighthawk", "Brave the Sands"
+  turn 1 A: attack "Craw Wurm", "Vastwood Gorger"
+  turn 1 B: block "Craw Wurm" with "Vampire Nighthawk"
+  turn 1 B: block "Vastwood Gorger" with "Vampire Nighthawk"
+  turn 1 B: assign "Vampire Nighthawk" to "Craw Wurm" 1, "Vastwood Gorger" 1
+  run_through turn 1 combat_damage
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard A contains "Vastwood Gorger"
+  assert life B 22        # lifelink for both
+}
+
+scenario "R61 510.1d a blocker's damage can't be divided to the attacking player" {
+  battlefield A: "Elvish Mystic", "Raging Goblin"
+  battlefield B: "Two-Headed Giant of Foriys"
+  turn 1 A: attack "Elvish Mystic", "Raging Goblin"
+  turn 1 B: block "Elvish Mystic" with "Two-Headed Giant of Foriys"
+  turn 1 B: block "Raging Goblin" with "Two-Headed Giant of Foriys"
+  illegal turn 1 B: assign "Two-Headed Giant of Foriys" to "Elvish Mystic" 1, "Raging Goblin" 1, player A 2
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+# ---- 510.1e, 510.2 ----------------------------------------------------------
+
+# CR 510.2: all combat damage is dealt simultaneously, so what the damage of
+# one creature causes doesn't change the damage of another.
+
+scenario "R61 510.2 lethal and lifelink damage at once: the defending player survives at 1" {
+  life B 2
+  battlefield A: "Hill Giant", "Elvish Mystic"
+  battlefield B: "Child of Night"
+  turn 1 A: attack "Hill Giant", "Elvish Mystic"
+  turn 1 B: block "Elvish Mystic" with "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life B 1
+  assert not game_over
+}
+
+scenario "R61 510.2 lifelink in the first-strike step is in time for the regular damage" {
+  life B 2
+  battlefield A: "Hill Giant", "Craw Wurm"
+  battlefield B: "Child of Night", "Mountain"
+  hand B: "Kindled Fury"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Child of Night"
+  turn 1 declare_blockers B: cast "Kindled Fury" targeting "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life B 2                         # 2 + 3 - 3
+  assert not game_over
+}
+
+scenario "R61 510.2 first-strike damage is lethal before the regular lifelink damage" {
+  life B 2
+  battlefield A: "Youthful Knight", "Elvish Mystic"
+  battlefield B: "Child of Night"
+  turn 1 A: attack "Youthful Knight", "Elvish Mystic"
+  turn 1 B: block "Elvish Mystic" with "Child of Night"
+  run_to end
+  assert winner A
+  assert life B 0
+}
+
+# A lord killed in the damage step still counted as damage was assigned; its follower then dies of its marked damage.
+scenario "R61 510.2 a lord and its follower: 2 damage each, the lord's death kills the follower too" {
+  battlefield A: "Grizzly Bears", "Glory Seeker"
+  battlefield B: "Lord of Atlantis", "Merfolk of the Pearl Trident", "Holy Strength" on "Merfolk of the Pearl Trident"
+  turn 1 A: attack "Grizzly Bears", "Glory Seeker"
+  turn 1 B: block "Grizzly Bears" with "Lord of Atlantis"
+  turn 1 B: block "Glory Seeker" with "Merfolk of the Pearl Trident"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lord of Atlantis"
+  assert battlefield B contains "Merfolk of the Pearl Trident"    # 1/1 +1/+2: toughness 3 after the lord died
+  assert damage "Merfolk of the Pearl Trident" 2
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Glory Seeker"                      # 1 + 1 + 1 = 3 damage
+}
+
+scenario "R61 510.2 the lord's death leaves the follower with lethal damage" {
+  battlefield A: "Grizzly Bears", "Elvish Mystic"
+  battlefield B: "Lord of Atlantis", "Merfolk of the Pearl Trident"
+  turn 1 A: attack "Grizzly Bears", "Elvish Mystic"
+  turn 1 B: block "Grizzly Bears" with "Lord of Atlantis"
+  turn 1 B: block "Elvish Mystic" with "Merfolk of the Pearl Trident"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Lord of Atlantis"
+  assert graveyard B contains "Merfolk of the Pearl Trident"
+}
+
+scenario "R61 510.2 Vigor dying in the same damage still turned the Bears' damage into counters" {
+  battlefield A: "Hill Giant", "Craw Wurm"
+  battlefield B: "Vigor", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Vigor"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Vigor"
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+scenario "R61 510.2 no priority between assigning and dealing: a trick must come before" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Hill Giant", "Wall of Stone", "Forest"
+  hand B: "Giant Growth"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 A: assign "Craw Wurm" to "Hill Giant" 6
+  illegal turn 1 combat_damage B: cast "Giant Growth" targeting "Hill Giant"   # already dead when players get priority
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 510.1e: the assignment is checked as a whole.
+scenario "R61 510.1e two attackers, two blockers each: each divides for itself" {
+  battlefield A: "Craw Wurm", "Hill Giant"
+  battlefield B: "Wall of Stone", "Palace Guard", "Grizzly Bears", "Elvish Mystic"
+  turn 1 A: attack "Craw Wurm", "Hill Giant"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 B: block "Craw Wurm" with "Palace Guard"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Elvish Mystic"
+  turn 1 A: assign "Craw Wurm" to "Wall of Stone" 5, "Palace Guard" 1
+  turn 1 A: assign "Hill Giant" to "Grizzly Bears" 1, "Elvish Mystic" 2
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Stone" 5
+  assert damage "Palace Guard" 1
+  assert damage "Grizzly Bears" 1
+  assert graveyard B contains "Elvish Mystic"
+}
+
+# ---- 510.3 ------------------------------------------------------------------
+scenario "R61 510.3 the active player gets priority first in the combat damage step" {
+  battlefield A: "Craw Wurm", "Mountain"
+  battlefield B: "Wall of Stone", "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 combat_damage A: cast "Shock" targeting "Wall of Stone"
+  turn 1 combat_damage B: cast "Shock" targeting player A in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wall of Stone"    # 6 + 2
+  assert life A 18
+}
+
+# CR 510.3a: damage triggers and those of the state-based actions go on the stack together, in the order their controller likes.
+scenario "R61 510.3a a damage trigger put over a dies trigger" {
+  battlefield A: "Thieving Magpie", "Doomed Traveler"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Thieving Magpie", "Doomed Traveler"
+  turn 1 B: block "Doomed Traveler" with "Hill Giant"
+  turn 1 combat_damage A: trigger "Doomed Traveler"
+  turn 1 combat_damage A: check stack count 2
+  turn 1 combat_damage A: check stack top "Thieving Magpie"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Spirit"
+}
+
+scenario "R61 510.3a the dies trigger put over the damage trigger, though it triggered later" {
+  battlefield A: "Thieving Magpie", "Doomed Traveler"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Thieving Magpie", "Doomed Traveler"
+  turn 1 B: block "Doomed Traveler" with "Hill Giant"
+  turn 1 combat_damage A: trigger "Thieving Magpie"
+  turn 1 combat_damage A: check stack count 2
+  turn 1 combat_damage A: check stack top "Doomed Traveler"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Spirit"
+}
+
+# CR 603.3b: the active player's triggers go on first, so the defending player's resolves first though its creature died later.
+scenario "R61 510.3a the defending player's dies trigger is above the active player's damage trigger" {
+  battlefield A: "Thieving Magpie", "Hill Giant"
+  battlefield B: "Doomed Traveler"
+  turn 1 A: attack "Thieving Magpie", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Doomed Traveler"
+  turn 1 combat_damage A: check stack count 2
+  turn 1 combat_damage A: check stack top "Doomed Traveler"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield B contains "Spirit"
+}
+
+# State-based actions come before the triggers: the empty library is never drawn from.
+scenario "R61 510.3a lethal damage ends the game before the damage trigger is put on the stack" {
+  life B 1
+  library A:
+  battlefield A: "Thieving Magpie"
+  turn 1 A: attack "Thieving Magpie"
+  run_to end
+  assert winner A
+}
+
+scenario "R61 510.3a the damage trigger of a creature that died in the same damage" {
+  battlefield A: "Ripjaw Raptor"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Ripjaw Raptor"
+  turn 1 B: block "Ripjaw Raptor" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ripjaw Raptor"
+  assert hand A count 1
+}
+
+scenario "R61 510.3a a dies trigger has its target chosen after the damage: a damaged creature shrinks and dies" {
+  battlefield A: "Festering Goblin", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Elvish Mystic"
+  turn 1 A: attack "Festering Goblin", "Grizzly Bears"
+  turn 1 B: block "Festering Goblin" with "Elvish Mystic"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 combat_damage A: trigger "Festering Goblin" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"      # 2 damage and -1/-1
+}
+
+# ---- 510.4 ------------------------------------------------------------------
+
+# A first striker with no power still makes the first combat damage step, and players get priority in it.
+scenario "R61 510.4 a first striker with 0 power makes two combat damage steps" {
+  battlefield A: "Rograkh, Son of Rohgahh", "Hill Giant", "Mountain"
+  battlefield B: "Wall of Stone"
+  hand A: "Shock"
+  turn 1 A: attack "Rograkh, Son of Rohgahh", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Wall of Stone"
+  turn 1 first_strike_damage A: check damage "Wall of Stone" 0
+  turn 1 first_strike_damage A: cast "Shock" targeting "Wall of Stone"
+  turn 1 combat_damage A: check damage "Wall of Stone" 5
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# It had first strike as the first step began, so power it gets there comes too late.
+scenario "R61 510.4 a first striker pumped from 0 in the first step deals nothing in the second" {
+  battlefield A: "Rograkh, Son of Rohgahh", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: attack "Rograkh, Son of Rohgahh"
+  turn 1 first_strike_damage A: cast "Giant Growth" targeting "Rograkh, Son of Rohgahh"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R61 510.4 a regular attacker pumped in the first step deals the greater damage in the second" {
+  battlefield A: "Youthful Knight", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: attack "Youthful Knight", "Grizzly Bears"
+  turn 1 first_strike_damage A: check life B 18
+  turn 1 first_strike_damage A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "R61 510.4 the only first striker removed from combat: one combat damage step" {
+  battlefield A: "Youthful Knight", "Hill Giant", "Reconnaissance"
+  turn 1 A: attack "Youthful Knight", "Hill Giant"
+  turn 1 declare_blockers A: activate "Reconnaissance" targeting "Youthful Knight"
+  run_to turn 1 first_strike_damage
+  assert step combat_damage
+  assert life B 17
+}
+
+scenario "R61 510.4 first strikers only: the second step still comes, with priority" {
+  battlefield A: "Youthful Knight", "Mountain"
+  hand A: "Shock"
+  turn 1 A: attack "Youthful Knight"
+  turn 1 combat_damage A: check life B 18
+  turn 1 combat_damage A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R61 510.4 everyone in combat dead after the first step: the second still comes" {
+  battlefield A: "Youthful Knight", "Mountain"
+  battlefield B: "White Knight"
+  hand A: "Shock"
+  turn 1 A: attack "Youthful Knight"
+  turn 1 B: block "Youthful Knight" with "White Knight"
+  turn 1 combat_damage A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Youthful Knight"
+  assert graveyard B contains "White Knight"
+  assert life B 18
+}
+
+# A creature put in attacking during the first step had neither ability as that step began.
+scenario "R61 510.4 ninjutsu in the first-strike step: the Knight has hit, the Ninja hits in the second" {
+  battlefield A: "Youthful Knight", 2 "Island"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Youthful Knight"
+  turn 1 first_strike_damage A: activate "Ninja of the Deep Hours" sacrificing "Youthful Knight"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A contains "Youthful Knight"
+  assert hand A count 2           # the Knight and the Ninja's card
+}
+
+scenario "R61 510.4 a blocker put in during the first step: a double striker's second hit goes to it" {
+  battlefield A: "Fencing Ace", "Bonesplitter" on "Fencing Ace"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 first_strike_damage B: cast "Flash Foliage" targeting "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield B lacks "Saproling"
+  assert graveyard A contains "Fencing Ace"    # the Saproling deals its 1 in the second step
+}
+
+scenario "R61 510.4 a blocker put in during the first step deals regular damage to a first striker" {
+  battlefield A: "Youthful Knight"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Youthful Knight"
+  turn 1 first_strike_damage B: cast "Flash Foliage" targeting "Youthful Knight"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Youthful Knight"
+  assert battlefield B contains "Saproling"    # the Knight assigns nothing in the second step
+}
+
+scenario "R61 510.4 first strike in one combat doesn't count in the next" {
+  battlefield A: "Youthful Knight", 4 "Mountain", 2 "Island"
+  hand A: "Relentless Assault", "Turn to Frog"
+  turn 1 A: attack "Youthful Knight"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Turn to Frog" targeting "Youthful Knight"
+  turn 1 declare_attackers combat 2 A: attack "Youthful Knight"
+  run_to turn 1 end
+  assert life B 17                # 2, then 1 as a Frog without first strike
+}
+
+scenario "R61 510.4 the double striker divides afresh in each step" {
+  battlefield A: "Craw Wurm", "Mountain"
+  battlefield B: "Wall of Stone", "Ripjaw Raptor"
+  hand A: "Assault Strobe"
+  turn 1 A: cast "Assault Strobe" targeting "Craw Wurm"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 B: block "Craw Wurm" with "Ripjaw Raptor"
+  turn 1 first_strike_damage A: assign "Craw Wurm" to "Wall of Stone" 2, "Ripjaw Raptor" 4
+  turn 1 combat_damage A: assign "Craw Wurm" to "Wall of Stone" 5, "Ripjaw Raptor" 1
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Stone" 7
+  assert graveyard B contains "Ripjaw Raptor"
+  assert hand B count 2           # dealt damage in each step
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R61 510.4 one of two blockers dead after the first step: all the second hit to the other" {
+  battlefield A: "Craw Wurm", "Mountain"
+  battlefield B: "Wall of Stone", "Grizzly Bears"
+  hand A: "Assault Strobe"
+  turn 1 A: cast "Assault Strobe" targeting "Craw Wurm"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 first_strike_damage A: assign "Craw Wurm" to "Wall of Stone" 1, "Grizzly Bears" 5
+  run_to turn 1 postcombat_main
+  assert damage "Wall of Stone" 7
+  assert damage "Craw Wurm" 0     # the Bears died first
+  assert life B 20
+}
+
+# Damage marked in the first step counts toward lethal in the second (CR 702.19b).
+scenario "R61 510.4 a trampling double striker: 6 on the Wall, then 2 on it and 4 through" {
+  battlefield A: "Craw Wurm", "Rancor" on "Grizzly Bears", "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Wall of Stone"
+  hand A: "Temur Battle Rage"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 declare_blockers A: cast "Temur Battle Rage" targeting "Craw Wurm"
+  turn 1 combat_damage A: assign "Craw Wurm" to "Wall of Stone" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Wall of Stone"
+  assert life B 16
+}
+
+scenario "R61 510.4 a trampling double striker can't leave the Wall short of lethal in the second step" {
+  battlefield A: "Craw Wurm", 2 "Mountain"
+  battlefield B: "Wall of Stone"
+  hand A: "Temur Battle Rage"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 declare_blockers A: cast "Temur Battle Rage" targeting "Craw Wurm"
+  illegal turn 1 combat_damage A: assign "Craw Wurm" to "Wall of Stone" 1, player B 5
+  run_to turn 1 postcombat_main
+}
+
+scenario "R61 510.4 a double striking blocker of two attackers kills one in each step" {
+  battlefield A: "Craw Wurm", "Hill Giant"
+  battlefield B: "Two-Headed Giant of Foriys", "Boros Swiftblade", 2 "Mountain"
+  hand B: "Temur Battle Rage"
+  turn 1 A: attack "Craw Wurm", "Hill Giant"
+  turn 1 B: block "Craw Wurm" with "Two-Headed Giant of Foriys"
+  turn 1 B: block "Hill Giant" with "Two-Headed Giant of Foriys"
+  turn 1 declare_blockers B: cast "Temur Battle Rage" targeting "Two-Headed Giant of Foriys"
+  turn 1 first_strike_damage B: assign "Two-Headed Giant of Foriys" to "Craw Wurm" 4
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard A contains "Hill Giant"
+  assert damage "Two-Headed Giant of Foriys" 3     # the Hill Giant's alone, in the second step
+}
+
+scenario "R61 510.4 wither in the first step shrinks what the other creature assigns in the second" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Rustrazor Butcher", "Wall of Stone"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Rustrazor Butcher"
+  turn 1 B: block "Craw Wurm" with "Wall of Stone"
+  turn 1 combat_damage A: assign "Craw Wurm" to "Rustrazor Butcher" 1, "Wall of Stone" 4
+  run_to turn 1 postcombat_main
+  assert pt "Craw Wurm" 5 3
+  assert damage "Rustrazor Butcher" 1
+  assert damage "Wall of Stone" 4
+}
+
+scenario "R61 510.4 first strike and regular damage add up in one combat" {
+  battlefield A: "Fencing Ace", "Bonesplitter" on "Fencing Ace"
+  battlefield B: "Ripjaw Raptor"
+  turn 1 A: attack "Fencing Ace"
+  turn 1 B: block "Fencing Ace" with "Ripjaw Raptor"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ripjaw Raptor"      # 3 + 3 on toughness 5
+  assert hand B count 2
+  assert graveyard A contains "Fencing Ace"
+}
+
+scenario "R61 510.4 the battle defeated in the first step: the regular attacker at it assigns nothing" {
+  battlefield A: "Youthful Knight", "Hill Giant", "Invasion of Zendikar // Awakened Skyclave" with 2 defense
+  turn 1 A: attack "Youthful Knight" at "Invasion of Zendikar"
+  turn 1 A: attack "Hill Giant" at "Invasion of Zendikar"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert life A 20
+  assert battlefield A contains "Awakened Skyclave"
+}
+
+scenario "R61 510.4 the blocker shocked in the first-strike step: the regular attacker stays blocked" {
+  battlefield A: "Youthful Knight", "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: attack "Youthful Knight", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 first_strike_damage A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert damage "Hill Giant" 0
+}
+
+scenario "R61 510.4 a first striker whose damage was prevented has had its step" {
+  battlefield A: "Youthful Knight"
+  battlefield B: "Samite Healer"
+  turn 1 A: attack "Youthful Knight"
+  turn 1 declare_blockers B: activate "Samite Healer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R61 510.4 first-strike damage triggers resolve before regular damage: a drawn trick is in time" {
+  library B: "Giant Growth", "Plains"
+  battlefield A: "Youthful Knight", "Craw Wurm"
+  battlefield B: "Ripjaw Raptor", "Hill Giant", "Forest"
+  turn 1 A: attack "Youthful Knight", "Craw Wurm"
+  turn 1 B: block "Youthful Knight" with "Ripjaw Raptor"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 first_strike_damage B: wait
+  turn 1 first_strike_damage B: cast "Giant Growth" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"          # 6 damage
+  assert graveyard B contains "Hill Giant"         # 6 damage on 6/6
+  assert graveyard A contains "Youthful Knight"
+}
+
+# ---- more of 510.1 to 510.4 -------------------------------------------------
+scenario "R61 510.1c a blocking God that stops being a creature: neither deals damage" {
+  battlefield A: "Craw Wurm", 2 "Plains"
+  battlefield B: "Heliod, God of the Sun", "Glorious Anthem", "Glorious Anthem", "Soul Warden"
+  hand A: "Disenchant"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Heliod, God of the Sun"
+  turn 1 declare_blockers A: cast "Disenchant" targeting any "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert is not "Heliod, God of the Sun" creature
+  assert damage "Craw Wurm" 0
+  assert life B 20
+}
+
+# Out and back, the blocker is a new object that blocks nothing.
+scenario "R61 510.1c the only blocker blinked: the attacker stays blocked and nobody is dealt damage" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Hill Giant", "Plains"
+  hand B: "Cloudshift"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Cloudshift" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Craw Wurm" 0
+  assert damage "Hill Giant" 0
+}
+
+scenario "R61 510.1d one attacker of two shocked in the first-strike step: the blocker's damage all goes to the other" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", "Youthful Knight"
+  battlefield B: "Two-Headed Giant of Foriys", "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Grizzly Bears", "Craw Wurm", "Youthful Knight"
+  turn 1 B: block "Grizzly Bears" with "Two-Headed Giant of Foriys"
+  turn 1 B: block "Craw Wurm" with "Two-Headed Giant of Foriys"
+  turn 1 first_strike_damage B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert life B 18
+}
+
+# CR 603.4: "if you control no other creatures" is asked as the damage is dealt, before state-based actions.
+scenario "R61 510.3a Lone Revenant's companion dying of the same damage was still there: no trigger" {
+  battlefield A: "Lone Revenant", "Elvish Mystic"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Lone Revenant", "Elvish Mystic"
+  turn 1 B: block "Elvish Mystic" with "Grizzly Bears"
+  turn 1 combat_damage A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 0
+}
+
+scenario "R61 510.3a a companion that died in the first-strike step leaves Lone Revenant alone in time" {
+  battlefield A: "Lone Revenant", "Elvish Mystic"
+  battlefield B: "White Knight"
+  turn 1 A: attack "Lone Revenant", "Elvish Mystic"
+  turn 1 B: block "Elvish Mystic" with "White Knight"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 1
+}
+
+# "if this card is in your graveyard": it gets there only with the state-based actions after the damage.
+scenario "R61 510.3a Pyrewild Shaman dying of the same damage wasn't in the graveyard yet" {
+  battlefield A: "Pyrewild Shaman", "Hill Giant", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Pyrewild Shaman", "Hill Giant"
+  turn 1 B: block "Pyrewild Shaman" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Pyrewild Shaman"
+}
+
+scenario "R61 510.3a a creature that dies of the same damage sees another's damage to the player" {
+  battlefield A: "Ohran Frostfang", "Elvish Mystic"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Ohran Frostfang", "Elvish Mystic"
+  turn 1 B: block "Ohran Frostfang" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ohran Frostfang"
+  assert graveyard B contains "Craw Wurm"      # its own deathtouch
+  assert hand A count 1
+}
+
+# The deathtouch it gives was there as the damage was dealt at once.
+scenario "R61 510.2 Ohran Frostfang and the attacker it gives deathtouch die in the same damage" {
+  battlefield A: "Ohran Frostfang", "Elvish Mystic"
+  battlefield B: "Craw Wurm", "Vastwood Gorger"
+  turn 1 A: attack "Ohran Frostfang", "Elvish Mystic"
+  turn 1 B: block "Ohran Frostfang" with "Craw Wurm"
+  turn 1 B: block "Elvish Mystic" with "Vastwood Gorger"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Vastwood Gorger"
+  assert graveyard A contains "Elvish Mystic"
+}
+
+scenario "R61 510.4 Ohran Frostfang killed in the first step: the Mystic has no deathtouch in the second" {
+  battlefield A: "Ohran Frostfang", "Elvish Mystic"
+  battlefield B: "Craw Wurm", "Vastwood Gorger", "Mountain"
+  hand B: "Kindled Fury"
+  turn 1 A: attack "Ohran Frostfang", "Elvish Mystic"
+  turn 1 B: block "Ohran Frostfang" with "Craw Wurm"
+  turn 1 B: block "Elvish Mystic" with "Vastwood Gorger"
+  turn 1 declare_blockers B: cast "Kindled Fury" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ohran Frostfang"
+  assert battlefield B contains "Craw Wurm"
+  assert damage "Vastwood Gorger" 1
+}
+
+scenario "R61 510.1a Laccolith Warrior assigns nothing, its blocker still does" {
+  battlefield A: "Laccolith Warrior"
+  battlefield B: "Wall of Stone", "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Laccolith Warrior"
+  turn 1 B: block "Laccolith Warrior" with "Grizzly Bears"
+  turn 1 declare_blockers A: trigger "Laccolith Warrior" targeting "Hill Giant"
+  turn 1 declare_blockers A: accept "Laccolith Warrior"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Grizzly Bears" 0
+  assert damage "Laccolith Warrior" 2
+}
+
+scenario "R61 510.1c a 12/12 trampler blocked by three divides as its controller chooses" {
+  battlefield A: "Ghalta, Primal Hunger"
+  battlefield B: "Wall of Stone", "Hill Giant", "Elvish Mystic"
+  turn 1 A: attack "Ghalta, Primal Hunger"
+  turn 1 B: block "Ghalta, Primal Hunger" with "Wall of Stone"
+  turn 1 B: block "Ghalta, Primal Hunger" with "Hill Giant"
+  turn 1 B: block "Ghalta, Primal Hunger" with "Elvish Mystic"
+  turn 1 A: assign "Ghalta, Primal Hunger" to "Wall of Stone" 0, "Hill Giant" 11, "Elvish Mystic" 1
+  run_through turn 1 combat_damage
+  assert damage "Wall of Stone" 0
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Elvish Mystic"
+  assert life B 20
+}

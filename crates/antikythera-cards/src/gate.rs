@@ -5,8 +5,10 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use antikythera_core::card::{Keyword, Relation};
+use antikythera_core::mana::{Color, ColorSet};
 use antikythera_dsl::SkippedFile;
-use antikythera_dsl::ast::{Card, Kind};
+use antikythera_dsl::ast::{Ability, Card, Kind, Mod};
 use antikythera_dsl::render::{self, Lookup};
 use anyhow::{Context, Result};
 
@@ -150,11 +152,48 @@ pub fn header_diff(card: &Card, s: &ScryCard) -> Option<String> {
     if defense != s.defense {
         diffs.push(format!("defense {defense:?} vs {:?}", s.defense));
     }
+    diffs.extend(color_diff(card, s));
     if diffs.is_empty() {
         None
     } else {
         Some(diffs.join("; "))
     }
+}
+
+/// How the card's color differs from the snapshot's: its color indicator
+/// (CR 204), which isn't in the Oracle text (a back face without its `color`
+/// line is colorless), and, where the snapshot gives them, its colors (CR
+/// 202.2, 604.3).
+fn color_diff(card: &Card, s: &ScryCard) -> Option<String> {
+    let of = |letters: &[String]| {
+        ColorSet::of(Color::ALL.into_iter().filter(|c| {
+            let letter = c.letter().to_string();
+            letters.contains(&letter)
+        }))
+    };
+    let indicator = card.color_indicator.as_ref();
+    let ours = indicator.map(|cs| ColorSet::of(cs.iter().copied()));
+    let theirs = s.color_indicator.as_deref().map(of);
+    if ours != theirs {
+        return Some(format!("color indicator {ours:?} vs {theirs:?}"));
+    }
+    // "This card is colorless.", a characteristic-defining ability.
+    let defined = card.abilities.iter().find_map(|a| match a {
+        Ability::Static { filter, mods, .. } if filter.relation == Relation::This => {
+            mods.iter().find_map(|m| match m {
+                Mod::CdaColors(cs) => Some(ColorSet::of(cs.iter().copied())),
+                _ => None,
+            })
+        }
+        _ => None,
+    });
+    let colors = if card.keywords.contains(&Keyword::Devoid) {
+        ColorSet::COLORLESS
+    } else {
+        ours.or(defined).unwrap_or_else(|| card.cost.colors())
+    };
+    let theirs = s.colors.as_deref().map(of)?;
+    (colors != theirs).then(|| format!("colors {colors:?} vs {theirs:?}"))
 }
 
 /// The DSL faces of a multi-face card, paired with the snapshot's: the
@@ -307,4 +346,52 @@ pub fn unchecked(names: &[String], cards: &[Card], skipped: &[SkippedFile]) -> V
 /// Whether the snapshot is available for the gate.
 pub fn snapshot_present(data: &DataDir) -> bool {
     Path::new(&data.scryfall_bulk("oracle_cards")).exists()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scryfall::Face;
+
+    /// CR 204.2: a back face's color indicator isn't in its Oracle text, so
+    /// the header check must see it left out.
+    #[test]
+    fn a_missing_color_indicator_differs() {
+        let of = |color: &str| {
+            let text = format!(
+                "card \"Front // Back\" {{\n  layout transform\n  cost {{W}}\n  type Creature — Human\n  pt 1/1\n  \
+                 face \"Back\" {{\n    type Creature — Human\n    pt 2/2\n{color}  }}\n}}\n"
+            );
+            antikythera_dsl::parse::parse(&text)
+                .expect("a card")
+                .remove(0)
+        };
+        let face = |name: &str, cost: &str, n: &str, black: Option<Vec<String>>| Face {
+            name: name.to_string(),
+            mana_cost: Some(cost.to_string()),
+            type_line: Some("Creature — Human".to_string()),
+            power: Some(n.to_string()),
+            toughness: Some(n.to_string()),
+            color_indicator: black,
+            ..Face::default()
+        };
+        let record: ScryCard = serde_json::from_value(serde_json::json!({
+            "object": "card", "name": "Front // Back", "layout": "transform",
+        }))
+        .expect("a record");
+        let record = ScryCard {
+            card_faces: vec![
+                face("Front", "{W}", "1", None),
+                face("Back", "", "2", Some(vec!["B".to_string()])),
+            ],
+            ..record
+        };
+        let back = |card: &Card| {
+            let pairs = face_pairs(card, &record).expect("two faces");
+            header_diff(pairs[1].0, &pairs[1].1)
+        };
+        assert_eq!(back(&of("    color black\n")), None);
+        assert!(back(&of("")).is_some_and(|d| d.contains("color indicator")));
+        assert!(back(&of("    color red\n")).is_some());
+    }
 }
