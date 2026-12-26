@@ -3147,6 +3147,7 @@ impl GameState {
         let used = self.activated_once.iter().any(|x| x.0 == id)
             || self.activated_ever.iter().any(|x| x.0 == id)
             || self.limited_this_turn.iter().any(|x| x.0 == id)
+            || self.done_this_turn.iter().any(|x| x.0 == id)
             || self.resolved_this_turn.iter().any(|x| x.0 == id)
             || self.grave_types_used.iter().any(|x| x.0 == id)
             || self.modes_chosen.iter().any(|x| x.0 == id);
@@ -3169,6 +3170,7 @@ impl GameState {
         self.activated_once.retain(|x| old(x.0, x.1));
         self.activated_ever.retain(|x| old(x.0, x.1));
         self.limited_this_turn.retain(|x| old(x.0, x.1));
+        self.done_this_turn.retain(|x| old(x.0, x.1));
         self.resolved_this_turn.retain(|x| old(x.0, x.1));
         self.grave_types_used.retain(|x| old(x.0, x.1));
         self.modes_chosen.retain(|x| old(x.0, x.1));

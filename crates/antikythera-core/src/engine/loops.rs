@@ -419,6 +419,7 @@ fn exact(s: &GameState, d: &Decision) -> u64 {
         s.pending_triggers.len(),
         s.delayed_triggers.len(),
         s.limited_this_turn.len(),
+        s.done_this_turn.len(),
         s.limited_granted_this_turn.len(),
         s.extra_phases.len(),
         s.extra_steps.len(),

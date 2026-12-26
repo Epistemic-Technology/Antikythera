@@ -730,6 +730,7 @@ impl GameState {
             resolution_number: 0,
             put_on_top: None,
             limited_this_turn: Vec::new(),
+            done_this_turn: Vec::new(),
             limited_granted_this_turn: Vec::new(),
             doing_once: None,
             token_pt: None,
@@ -6740,6 +6741,7 @@ impl GameState {
             self.activated_once.clear();
             self.grave_types_used.clear();
             self.limited_this_turn.clear();
+            self.done_this_turn.clear();
             self.limited_granted_this_turn.clear();
             self.resolved_this_turn.clear();
             self.modes_chosen.retain(|e| !e.3);

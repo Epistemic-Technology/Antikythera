@@ -392,7 +392,7 @@ impl GameState {
                 // many times something would have it trigger (CR 101.2).
                 if limit != crate::card::TurnLimit::None {
                     copies = (0..copies)
-                        .filter(|_| self.count_trigger(limit, w.source, ability))
+                        .filter(|_| self.count_trigger(limit, w.source, ability, w.controller))
                         .count();
                     if copies == 0 {
                         continue;
@@ -597,6 +597,12 @@ impl GameState {
         }
     }
 
+    /// Whether `player` has taken the action of this "Do this only once each
+    /// turn" ability this turn (CR 603.2h).
+    pub(super) fn done_once(&self, key: (ObjId, AbilityId), player: PlayerId) -> bool {
+        self.done_this_turn.contains(&(key.0, key.1, player))
+    }
+
     /// "This ability triggers only once each turn.": whether it may
     /// trigger again this turn, counting it if so.
     #[inline]
@@ -605,6 +611,7 @@ impl GameState {
         limit: crate::card::TurnLimit,
         source: ObjId,
         ability: AbilityId,
+        controller: PlayerId,
     ) -> bool {
         let key = (source, ability);
         if limit == crate::card::TurnLimit::Ever {
@@ -615,10 +622,10 @@ impl GameState {
             self.activated_ever.push(key);
             return true;
         }
-        // CR 603.2h: "Do this only once each turn." triggers only while it
-        // hasn't been done this turn.
+        // CR 603.2h: "Do this only once each turn." triggers only while its
+        // source's controller hasn't done it this turn.
         if limit == crate::card::TurnLimit::Do {
-            return !self.limited_this_turn.contains(&key);
+            return !self.done_once(key, controller);
         }
         let crate::card::TurnLimit::Triggers(n) = limit else {
             return true;

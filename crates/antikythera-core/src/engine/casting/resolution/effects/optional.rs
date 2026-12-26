@@ -34,7 +34,7 @@ impl GameState {
         // offered (`TurnLimit::Do`).
         let once = self.doing_once.take();
         if let Some(key) = once
-            && self.limited_this_turn.contains(&key)
+            && self.done_once(key, ctx.controller)
         {
             ctx.did = false;
             return;
@@ -274,9 +274,12 @@ impl GameState {
             ctx.created = None;
         }
         if k == 0 {
-            if let Some(key) = once {
-                self.limited_this_turn.push(key);
+            // Recorded before the action, which may itself be what the
+            // ability watches for (Ondu Spiritdancer's token).
+            if let Some((source, ability)) = once {
+                self.done_this_turn.push((source, ability, ctx.controller));
             }
+            let mut acted = false;
             for e in inner {
                 match e {
                     Effect::Pay {
@@ -292,6 +295,17 @@ impl GameState {
                         }
                     }
                     _ => self.apply_effect(ctx, e),
+                }
+                acted |= ctx.did;
+            }
+            // An action that couldn't be taken (a discard with no cards in
+            // hand) hasn't been (CR 603.2h).
+            if let Some((source, ability)) = once
+                && !acted
+            {
+                let done = (source, ability, ctx.controller);
+                if let Some(i) = self.done_this_turn.iter().rposition(|d| *d == done) {
+                    self.done_this_turn.remove(i);
                 }
             }
             // "You may put it onto the battlefield. If you don't, put it

@@ -2304,11 +2304,15 @@ pub struct GameState {
     /// "that creature enters with an additional +1/+1 counter on it"
     /// (`TopPlayMore::counter`), while they're on the stack.
     pub top_counter_spells: Vec<ObjId>,
-    /// Triggered abilities limited each turn (`TurnLimit`): one entry each
-    /// time one triggered (`TurnLimit::Triggers`) or its controller did
-    /// what it limits (`TurnLimit::Do`) this turn. A new object has a new
-    /// id, so it starts fresh (CR 400.7).
+    /// Triggered abilities limited each turn (`TurnLimit::Triggers`): one
+    /// entry each time one triggered this turn. A new object has a new id,
+    /// so it starts fresh (CR 400.7).
     pub limited_this_turn: Vec<(ObjId, crate::card::AbilityId)>,
+    /// "Do this only once each turn" (`TurnLimit::Do`): the abilities whose
+    /// action was taken this turn, each with the player who took it. The
+    /// ability still triggers for a player who has gained control of its
+    /// source since and hasn't taken it (CR 603.2h).
+    pub done_this_turn: Vec<(ObjId, crate::card::AbilityId, PlayerId)>,
     /// The same for a limited triggered ability a static ability of
     /// another permanent grants (Cursed Wombat): its object, the ability,
     /// and the granter. A granter that left and returned is a new object,
