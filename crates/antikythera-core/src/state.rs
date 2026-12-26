@@ -4458,14 +4458,14 @@ impl GameState {
     }
 
     /// CR 701.27g: a double-faced permanent on the battlefield with its
-    /// back face up ("transformed permanent").
+    /// back face up ("transformed permanent"). Not a modal one played by
+    /// its back face: "modal double-faced permanents can't enter
+    /// transformed, even if they enter with their back faces up"
+    /// (Corruption of Towashi's ruling, 2023-04-14).
     pub fn is_transformed(&self, o: &GameObject) -> bool {
         o.zone == Zone::Battlefield && o.def != o.card && {
             let d = self.pool.get(o.card);
-            matches!(
-                d.layout,
-                crate::card::Layout::Transform | crate::card::Layout::ModalDfc
-            ) && d.faces.first() == Some(&o.def)
+            d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.def)
         }
     }
 

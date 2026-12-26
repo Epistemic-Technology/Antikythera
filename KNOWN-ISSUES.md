@@ -507,24 +507,6 @@ touch the most played cards come first.
 
 ### Card faces, face-down and merged permanents
 
-- **A modal double-faced card played by its back face enters transformed.**
-  Corruption of Towashi ("... or a permanent you control enters transformed,
-  you may draw a card") triggers when Akoum Warrior is played as Akoum Teeth.
-  Its ruling (2023-04-14): "Only a transforming double-faced permanent can enter
-  the battlefield 'transformed' ... modal double-faced permanents can't enter
-  transformed, even if they enter with their back faces up." The Comprehensive
-  Rules here (2026-09-25) no longer make that distinction in the definition: CR
-  701.27g, "Some spells and abilities refer to a 'transformed permanent.' This
-  phrase refers to a double-faced permanent on the battlefield with its back
-  face up." They do keep choosing a face apart from "transformed": CR 712.11b,
-  "A player casting a modal double-faced card ... chooses which face they are
-  casting before putting it onto the stack", and 712.12, "chooses one of its
-  faces that's a land before putting it onto the battlefield"; while 712.11a and
-  712.14a use "transformed" for an instruction to cast it or put it onto the
-  battlefield "with its back face up". No rule defines "enters transformed"
-  for a face chosen by the player. `GameState::is_transformed` follows
-  701.27g. The project owner has to decide which reading applies; the skipped
-  scenario in `scenarios/m5/modal-back-transformed.scn` follows the ruling.
 - **Expose the Culprit's shuffled face-down pile is not hidden.** "in a
   face-down pile, shuffle that pile" doesn't hide the order: an agent can tell
   which cloaked permanent was which card from the order. A fix would
