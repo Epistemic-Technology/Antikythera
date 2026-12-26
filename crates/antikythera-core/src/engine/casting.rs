@@ -4487,8 +4487,8 @@ impl GameState {
             // CR 121.3: a player who can't draw cards can't choose to.
             Effect::DrawCards {
                 who: crate::card::Recipient::You,
-                ..
-            } => !self.cant_draw(ctx.controller),
+                count,
+            } => !self.cant_draw_all(ctx.controller, self.eval_num(*count, ctx)),
             Effect::Waterbend(mana) => {
                 let p = ctx.controller;
                 let req = mana.requirements(0);

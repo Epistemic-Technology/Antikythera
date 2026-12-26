@@ -4667,8 +4667,19 @@ impl GameState {
     pub fn cant_draw(&self, p: PlayerId) -> bool {
         self.rule_in_force(RuleKind::NoDraw)
             || self.player_static_sources > 0
-                && self.tallied(crate::card::TurnEvent::Drew, p) >= 1
+                && self
+                    .tallied(crate::card::TurnEvent::Drew, p)
+                    .saturating_add(n.max(1))
+                    > 1
                 && self.player_statics_of().any(|(who, kind, src)| {
+        self.cant_draw_all(p, 1)
+    }
+
+    /// Whether `p` can't draw all of `n` cards now, so can't choose to
+    /// (CR 121.3; "if the draws are optional, the player can't choose to
+    /// draw, even if they could draw one card this way", Narset, Parter of
+    /// Veils' ruling). An empty library doesn't matter.
+    pub fn cant_draw_all(&self, p: PlayerId, n: u32) -> bool {
                     matches!(kind, crate::card::PlayerStaticKind::DrawLimit(ps)
                         if self.rule_players_include(ps, who, src, p))
                 })

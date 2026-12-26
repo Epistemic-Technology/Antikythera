@@ -96,14 +96,15 @@ impl GameState {
         // CR 121.3, 121.3a: the choice to have cards drawn can't be taken
         // when who would draw them can't draw (Narset, Parter of Veils).
         if inner.iter().any(|e| {
-            let Effect::DrawCards { who, .. } = e else {
+            let Effect::DrawCards { who, count } = e else {
                 return false;
             };
             let who = self.recipients(ctx, *who);
+            let n = self.eval_num(*count, ctx);
             !who.is_empty()
                 && who
                     .iter()
-                    .all(|t| matches!(t, Target::Player(p) if self.cant_draw(*p)))
+                    .all(|t| matches!(t, Target::Player(p) if self.cant_draw_all(*p, n)))
         }) {
             ctx.did = false;
             return;
