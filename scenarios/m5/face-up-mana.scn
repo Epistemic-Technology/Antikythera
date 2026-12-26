@@ -1,0 +1,71 @@
+# "Spend this mana only to cast face-down creature spells or to pay a mana cost
+# to turn a manifested creature face up or pay a morph cost. (A megamorph cost
+# is a morph cost.)" (Qarsi Deceiver). A disguise cost is no morph cost (CR
+# 702.168) and a cloaked creature isn't a manifested one (CR 701.40, 701.58).
+
+scenario "Qarsi Deceiver: a disguise cost can't be paid with it" {
+  battlefield A: "Qarsi Deceiver", "Island", "Treasure"
+  hand A: "Mistway Spy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mistway Spy" face_down
+  illegal turn 3 A: unmorph "Mistway Spy"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "Qarsi Deceiver: a morph cost can be, and the face-down spell" {
+  battlefield A: "Qarsi Deceiver", "Mountain", 3 "Wastes"
+  hand A: "Ainok Tracker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ainok Tracker" face_down
+  turn 3 A: unmorph "Ainok Tracker"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Ainok Tracker"
+  assert tapped "Qarsi Deceiver"
+}
+
+scenario "Qarsi Deceiver: a megamorph cost is a morph cost" {
+  battlefield A: "Qarsi Deceiver", "Forest", "Treasure"
+  graveyard A: "Shock"
+  hand A: "Den Protector"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Den Protector" face_down
+  turn 3 A: unmorph "Den Protector"
+  run_to turn 3 begin_combat
+  assert counters "Den Protector" +1/+1 1
+}
+
+scenario "Qarsi Deceiver: a manifested creature's mana cost" {
+  battlefield A: "Qarsi Deceiver", "Plains", "Wastes", "Forest"
+  hand A: "Soul Summons"
+  library A: "Grizzly Bears", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat A: unmorph "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Qarsi Deceiver: not for a cloaked creature's mana cost" {
+  battlefield A: "Qarsi Deceiver", 3 "Island"
+  hand A: "Cryptic Coat", "Forest"
+  library A: "Grizzly Bears", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cryptic Coat"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  illegal turn 1 begin_combat A: unmorph "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+# "... or turn a permanent face up": any way.
+scenario "Creeping Peeper: a disguise cost" {
+  battlefield A: "Creeping Peeper", 3 "Wastes"
+  hand A: "Mistway Spy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mistway Spy" face_down
+  turn 3 A: unmorph "Mistway Spy"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Mistway Spy"
+}

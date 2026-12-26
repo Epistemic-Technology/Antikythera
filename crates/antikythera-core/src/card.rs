@@ -16159,8 +16159,10 @@ impl SpendWays {
     pub const UNCOUNTERABLE: u32 = 1 << 12;
     /// Wording: "turn creatures face up" rather than "permanents".
     pub const FACE_UP_CREATURES: u32 = 1 << 13;
-    /// Wording: "pay a mana cost to turn a manifested creature face up, or
-    /// pay a morph cost" (the same rule as `FACE_UP`).
+    /// "pay a mana cost to turn a manifested creature face up, or pay a
+    /// morph cost": beside `FACE_UP`, narrowing it to those two (morph and
+    /// megamorph, CR 702.37b; not disguise, CR 702.168, nor the mana cost of
+    /// a cloaked creature, CR 701.58).
     pub const FACE_UP_MORPH: u32 = 1 << 14;
     /// Wording: "Spend this mana only on costs that contain {X}."
     pub const ON_COSTS: u32 = 1 << 15;
@@ -20166,6 +20168,13 @@ impl CardPool {
     /// Whether a definition is a face-down one.
     pub fn is_face_down(&self, def: CardRef) -> bool {
         def == self.face_down || def == self.face_down_ward || def == self.face_down_artifact
+    }
+
+    /// Whether a face-down definition is a cloaked permanent's, or that of
+    /// a card cast face down for disguise: a 2/2 with ward {2} (CR 701.58a,
+    /// 702.168a).
+    pub fn is_cloaked(&self, def: CardRef) -> bool {
+        def == self.face_down_ward
     }
 
     /// The triggered ability a keyword stands for, for keywords that are

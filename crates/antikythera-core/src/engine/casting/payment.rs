@@ -475,10 +475,33 @@ impl GameState {
     }
 
     /// What paying `cost` to turn `id` face up is, for restricted mana:
-    /// `FACE_UP`.
-    #[allow(clippy::unused_self)]
-    pub(super) fn face_up_ways(&self, _id: ObjId, _cost: &Cost) -> crate::card::SpendWays {
-        crate::card::SpendWays(crate::card::SpendWays::FACE_UP)
+    /// `FACE_UP`, and `FACE_UP_MORPH` for a morph or megamorph cost (CR
+    /// 702.37b) or a manifested card's mana cost (CR 701.40b), not a
+    /// disguise cost or a cloaked card's mana cost.
+    pub(super) fn face_up_ways(&self, id: ObjId, cost: &Cost) -> crate::card::SpendWays {
+        use crate::card::{MorphKind, SpendWays};
+        let ways = SpendWays(SpendWays::FACE_UP);
+        let Some(o) = self.objects.get(id) else {
+            return ways;
+        };
+        let card = self.pool.get(o.card);
+        // With both a morph cost and a mana cost to turn it up for, `cost`
+        // is the one or the other.
+        let (by_mana, by_morph) = match card.morph.as_deref() {
+            None => (true, false),
+            Some((c, kind)) => {
+                let mana = self
+                    .face_up_mana_cost(id)
+                    .is_some_and(|m| m.mana == cost.mana);
+                let morph = !mana || c.mana == cost.mana;
+                (mana, morph && *kind != MorphKind::Disguise)
+            }
+        };
+        if by_morph || (by_mana && !self.pool.is_cloaked(o.def)) {
+            ways.with(SpendWays::FACE_UP_MORPH)
+        } else {
+            ways
+        }
     }
 
     /// Turn the face-down permanent `id` face up (CR 702.37e), paying its
@@ -2693,10 +2716,14 @@ impl GameState {
             Spend::Foretell => r.foretell,
             // "This mana can't be spent to cast nonartifact spells." bars
             // nothing that isn't casting a spell.
+            // "pay a mana cost to turn a manifested creature face up, or
+            // pay a morph cost": not every way up.
             Spend::Special(how) => {
+                let any_way_up = !ways.has(SpendWays::FACE_UP_MORPH);
                 r.wording == crate::card::SpendWording::CantCast
-                    || how.0 & ways.0 & (SpendWays::UNLOCK | SpendWays::FACE_UP | SpendWays::COSTS)
-                        != 0
+                    || how.0 & ways.0 & (SpendWays::UNLOCK | SpendWays::COSTS) != 0
+                    || (how.0 & ways.0 & SpendWays::FACE_UP != 0
+                        && (any_way_up || how.has(SpendWays::FACE_UP_MORPH)))
             }
         }
     }
