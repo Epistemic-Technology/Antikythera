@@ -3755,9 +3755,11 @@ impl Compiler<'_> {
     /// An ability the source has only while `c` holds ("Max speed —
     /// ...", "2+ | ..."): a static ability's or cost change's condition,
     /// an activated ability's activation condition, a triggered
-    /// ability's condition as it triggers. A triggered ability checks it
-    /// again on resolution; neither speed nor charge counters normally
-    /// fall in between.
+    /// ability's condition as it triggers. It is no intervening "if" (CR
+    /// 603.4): once on the stack, the ability no longer depends on its source
+    /// having it (CR 113.7a). One with an "if" of its own checks both again
+    /// on resolution, for want of a condition that keeps them apart; only
+    /// Class levels have any, and those aren't lost.
     fn while_holds(
         &mut self,
         mut a: AbilityDef,
@@ -3774,7 +3776,7 @@ impl Compiler<'_> {
             AbilityDef::Activated(aa) => aa.conditions.push(c),
             AbilityDef::Triggered(ta) if ta.condition.is_none() => {
                 let i = self.pool.intern_condition(c);
-                ta.condition = Some(antikythera_core::card::Condition::Static(i));
+                ta.condition = Some(antikythera_core::card::Condition::While(i));
             }
             // A trigger with an "if" of its own: both.
             AbilityDef::Triggered(ta)
