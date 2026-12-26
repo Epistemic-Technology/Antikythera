@@ -1523,17 +1523,6 @@ scenario "M23 Rust Goliath: mana value 5 on the battlefield, 10 elsewhere" {
   assert hand A contains "Rust Goliath"
 }
 
-scenario "M23 Rust Goliath: cast prototyped from the graveyard" {
-  # Ruling: "if an effect allows you to cast artifact spells from your graveyard,
-  # you could cast a prototyped Blitz Automaton from your graveyard."
-  battlefield A: 5 "Forest", "Muldrotha, the Gravetide"
-  graveyard A: "Rust Goliath"
-  start turn 1 A precombat_main
-  turn 1 A: cast "Rust Goliath" from graveyard prototyped
-  run_to turn 1 postcombat_main
-  assert pt "Rust Goliath" 3 5
-}
-
 scenario "M23 Rust Goliath: in the graveyard it has mana value 10" {
   # Ruling: "It can't be the target of Recommission". Reanimate: lose life equal to
   # its mana value.

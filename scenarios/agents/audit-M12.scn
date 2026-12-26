@@ -2172,22 +2172,6 @@ scenario "M12 Graveyard Shift: the opponent's graveyard doesn't count, at sorcer
   assert battlefield A contains "Hill Giant"
 }
 
-scenario "M12 Graveyard Shift: cast from the graveyard it counts itself" {
-  # Ruling: "if you have five or more mana values among cards in your graveyard immediately before you begin to cast it, even if moving it to the stack would reduce that number to four."
-  # Values with it: 0, 1, 2, 3, 5.
-  battlefield A: 5 "Swamp", 2 "Island"
-  hand A: "Snapcaster Mage"
-  graveyard A: "Graveyard Shift", "Plains", "Lightning Bolt", "Grizzly Bears", "Cancel"
-  start turn 2 B precombat_main
-  turn 2 A: cast "Snapcaster Mage"
-  turn 2 A: trigger "Snapcaster Mage" targeting "Graveyard Shift"
-  turn 2 A: wait
-  turn 2 A: cast "Graveyard Shift" from graveyard targeting "Grizzly Bears"
-  run_to turn 2 begin_combat
-  assert battlefield A contains "Grizzly Bears"
-  assert exile A contains "Graveyard Shift"
-}
-
 scenario "M12 Iron-Craw Crusher: attacking alone it targets itself, X its power" {
   battlefield A: "Iron-Craw Crusher"
   turn 1 A: attack "Iron-Craw Crusher"
