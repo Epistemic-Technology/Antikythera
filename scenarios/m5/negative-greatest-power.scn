@@ -1,0 +1,26 @@
+# CR 107.1b: an effect that sets a creature's power to a value uses a
+# negative one as it is.
+
+scenario "Arni Brokenbrow: a negative greatest power" {
+  # Ruling: "if that greatest power is -3, you could change Arni's base power to -2".
+  battlefield A: "Arni Brokenbrow", "Grizzly Bears", "Mountain", "Forest"
+  hand A: "Shrink"
+  turn 1 A: cast "Shrink" targeting "Grizzly Bears"
+  turn 1 A: attack "Arni Brokenbrow"
+  turn 1 declare_attackers A: activate "Arni Brokenbrow"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" -3
+  assert power "Arni Brokenbrow" -2
+  assert life B 20
+}
+
+scenario "Arni Brokenbrow: no other creature, a base power of 1" {
+  # Ruling: "If you control no other creatures at that time, you can change
+  # Arni's base power to 1".
+  battlefield A: "Arni Brokenbrow", "Mountain"
+  turn 1 A: attack "Arni Brokenbrow"
+  turn 1 declare_attackers A: activate "Arni Brokenbrow"
+  run_to turn 1 postcombat_main
+  assert power "Arni Brokenbrow" 1
+  assert life B 19
+}

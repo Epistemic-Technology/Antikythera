@@ -2299,29 +2299,7 @@ impl GameState {
                 });
             }
             CountExpr::GreatestPower(f) => {
-                let f = &*self.chosen_filter(f, ctx);
-                // "the greatest power among creatures they control" after
-                // "target player" (`they 1 control`, Inscription of
-                // Abundance): that player's.
-                let Some(that) = self.that_player_in(f, ctx) else {
-                    return 0;
-                };
-                let best = self
-                    .battlefield
-                    .iter()
-                    .filter_map(|id| {
-                        let o = &self.objects[*id];
-                        if that.is_some_and(|p| o.controller != p) {
-                            return None;
-                        }
-                        let c = self.characteristics(*id)?;
-                        (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
-                            && self.status_ok(f, *id))
-                        .then(|| c.power())
-                    })
-                    .max()
-                    .unwrap_or(0);
-                return u32::try_from(best.max(0)).unwrap_or(0);
+                return u32::try_from(self.greatest_power(f, ctx).max(0)).unwrap_or(0);
             }
             // CR 702.82c: "for each creature it devoured", the sacrificed
             // permanents as they last existed.
@@ -3126,6 +3104,62 @@ impl GameState {
     /// it has left its zone (CR 608.2h); a negative value counts as 0.
     fn stat_value(&self, id: ObjId, stat: crate::card::Stat) -> u32 {
         u32::try_from(self.signed_stat(id, stat).max(0)).unwrap_or(u32::MAX)
+    }
+
+    /// `CountExpr::GreatestPower`, negative where the greatest is.
+    fn greatest_power(&self, f: &crate::card::ObjFilter, ctx: &EffectCtx) -> i32 {
+        let f = &*self.chosen_filter(f, ctx);
+        // "the greatest power among creatures they control" after "target
+        // player" (`they 1 control`, Inscription of Abundance): that
+        // player's.
+        let Some(that) = self.that_player_in(f, ctx) else {
+            return 0;
+        };
+        self.battlefield
+            .iter()
+            .filter_map(|id| {
+                let o = &self.objects[*id];
+                if that.is_some_and(|p| o.controller != p) {
+                    return None;
+                }
+                let c = self.characteristics(*id)?;
+                (f.matches(
+                    *id,
+                    o.controller,
+                    &c,
+                    Some(ctx.source),
+                    Some(ctx.controller),
+                ) && self.status_ok(f, *id))
+                .then(|| c.power())
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// `n` for an effect that sets a base power to it: a greatest power
+    /// below zero counts as it is (CR 107.1b; Arni Brokenbrow's ruling).
+    pub(super) fn eval_base_power(&self, n: crate::card::Num, ctx: &EffectCtx) -> i32 {
+        use crate::card::CountExpr;
+        let whole = || i32::try_from(self.eval_num(n, ctx)).unwrap_or(i32::MAX);
+        let crate::card::Num::Count(i) = n else {
+            return whole();
+        };
+        let expr = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| ctx.counts.unwrap_or(o.def))
+            .and_then(|d| self.pool.get(d).counts.get(usize::from(i)));
+        let (plus, f) = match expr {
+            Some(CountExpr::GreatestPower(f)) => (0, f),
+            Some(CountExpr::Plus(k, inner)) => match &**inner {
+                CountExpr::GreatestPower(f) => (*k, f),
+                _ => return whole(),
+            },
+            _ => return whole(),
+        };
+        self.greatest_power(f, ctx)
+            .saturating_add(i32::try_from(plus).unwrap_or(i32::MAX))
     }
 
     /// `stat_value`, a negative power or toughness as it is.
