@@ -19421,7 +19421,8 @@ impl CardPool {
             trigger: TriggerSpec::Enters(TriggerObj::This),
             condition: Some(Condition::Evoked),
             targets: Vec::new(),
-            effects: vec![Effect::Sacrifice {
+            effects: vec![Effect::SacrificeBy {
+                who: Recipient::EachPlayer,
                 what: Recipient::Source,
             }],
         }));

@@ -17893,6 +17893,12 @@ impl GameState {
                 // "Whenever this Equipment becomes unattached from a
                 // permanent, sacrifice that permanent." (Grafted Wargear)
                 | Recipient::TriggeringObject
+                // "sacrifice the chosen creature" (Tyrannical Pitlord),
+                // "sacrifice equipped creature" (Thirsting Axe), "sacrifice
+                // this creature" once another player controls it.
+                | Recipient::ChosenLinked
+                | Recipient::Attached
+                | Recipient::Source
         )
             // The Ring's "its controller sacrifices it" (CR
             // 701.54c) is written the same way.

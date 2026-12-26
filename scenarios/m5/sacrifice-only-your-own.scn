@@ -1,0 +1,97 @@
+# A player can sacrifice only a permanent they control (CR 701.21a): "sacrifice
+# the chosen creature", "sacrifice equipped creature" and "sacrifice this
+# creature" do nothing about a permanent another player controls by then.
+
+scenario "Tyrannical Pitlord: the chosen creature under another player's control keeps the bonus, and isn't sacrificed" {
+  # Rulings: "that creature will continue to have flying and get +3/+3"; "If [the] triggered ability resolves while its
+  # controller is not the same as the controller of the chosen creature, that creature will not be sacrificed."
+  battlefield A: 6 "Swamp", "Hill Giant"
+  battlefield B: 3 "Mountain", 3 "Swamp"
+  hand A: "Tyrannical Pitlord"
+  hand B: "Act of Treason", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tyrannical Pitlord"
+  turn 1 A: choose "Hill Giant"
+  turn 2 B: cast "Act of Treason" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: check pt B "Hill Giant" 6 6
+  turn 2 B: check has B "Hill Giant" flying
+  turn 2 B: cast "Murder" targeting "Tyrannical Pitlord"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Tyrannical Pitlord"
+  assert battlefield B contains "Hill Giant"
+  assert pt "Hill Giant" 3 3
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Tyrannical Pitlord: stolen and destroyed, its trigger is the thief's, and nothing is sacrificed" {
+  battlefield A: 6 "Swamp", "Hill Giant"
+  battlefield B: 3 "Mountain", 3 "Swamp", "Grizzly Bears"
+  hand A: "Tyrannical Pitlord"
+  hand B: "Act of Treason", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tyrannical Pitlord"
+  turn 1 A: choose "Hill Giant"
+  turn 2 B: cast "Act of Treason" targeting "Tyrannical Pitlord"
+  turn 2 B: wait
+  turn 2 B: cast "Murder" targeting "Tyrannical Pitlord"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Tyrannical Pitlord"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Tyrannical Pitlord: its controller sacrifices the chosen creature" {
+  battlefield A: 6 "Swamp", "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand A: "Tyrannical Pitlord"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tyrannical Pitlord"
+  turn 1 A: choose "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Tyrannical Pitlord"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Tyrannical Pitlord"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Thirsting Axe: the equipped creature was taken in response" {
+  battlefield A: "Grizzly Bears", "Thirsting Axe" on "Grizzly Bears"
+  battlefield B: 5 "Mountain"
+  hand B: "Turn Against"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Turn Against" targeting "Grizzly Bears" in response to trigger "Thirsting Axe"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Mad Dog: taken in response, its controller can't sacrifice it" {
+  battlefield A: "Mad Dog"
+  battlefield B: 5 "Mountain"
+  hand B: "Turn Against"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Turn Against" targeting "Mad Dog" in response to trigger "Mad Dog"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mad Dog"
+}
+
+scenario "Mad Dog: its controller sacrifices it" {
+  battlefield A: "Mad Dog"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert graveyard A contains "Mad Dog"
+}
+
+scenario "Mulldrifter evoked: whoever controls it sacrifices it" {
+  # CR 702.74a: "When this permanent enters, if its evoke cost was paid, its controller sacrifices it."
+  battlefield A: 3 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Mulldrifter"
+  hand B: "Turn Against"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 precombat_main B: cast "Turn Against" targeting "Mulldrifter" in response to trigger "Mulldrifter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mulldrifter"
+}
