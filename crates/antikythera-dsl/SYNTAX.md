@@ -1482,8 +1482,12 @@ target this ability exiled keeps "that creature's power" in a count
 ("You draw cards equal to that creature's power.").
 
 `this becomes 4/4 green Bear artifact creature` (colors before
-subtypes; the card types replace the permanent's others except land, CR
-205.1a-b, and a creature type replaces its creature types: "becomes a
+subtypes; `artifact creature` joins the permanent's other card types, as do
+the types of what is said to be a land already, "It's still a land", or of a
+planeswalker making itself a creature, "that's still a planeswalker", CR
+205.1b; any others replace them all, Land too, CR 205.1a: Oko, Thief of
+Crowns; a creature type replaces its creature types, except where it is
+still a land or a planeswalker: "becomes a
 Dragon ... (It loses all other creature types.)"), `this becomes
 Shapeshifter artifact creature base 5/5` ("... with base power and
 toughness 5/5"), `this becomes artifact creature` (no new P/T), `this

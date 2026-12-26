@@ -6443,7 +6443,7 @@ multiplayer	cards/single/tmc/CaseyAndRaphHotheadsTest.java	CaseyAndRaphHotheadsT
 multiplayer	cards/single/tmc/CaseyAndRaphHotheadsTest.java	CaseyAndRaphHotheadsTest.testBothModesSamePlayer	multiplayer
 pass	cards/single/tmc/IrmaPartTimeMutantTest.java	IrmaPartTimeMutantTest.testCopyCreatureKeepsAbility	
 pass	cards/single/tmc/IrmaPartTimeMutantTest.java	IrmaPartTimeMutantTest.testCopyCloneCopyingCreature	
-known-issue	cards/single/tmc/IrmaPartTimeMutantTest.java	IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	A copy of a copy drops the first copy's exceptions (ran: "Irma, Part-Time Mutant" is artifact is false, expected true)
+pass	cards/single/tmc/IrmaPartTimeMutantTest.java	IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	
 uncovered	cards/single/tmp/AlurenTest.java	AlurenTest.testAluren	uncovered card: Aluren
 pass	cards/single/tmp/CircleOfProtectionShadowTest.java	CircleOfProtectionShadowTest.test_NotShadow_NoPrevent	
 pass	cards/single/tmp/CircleOfProtectionShadowTest.java	CircleOfProtectionShadowTest.test_Shadow_Prevent	
