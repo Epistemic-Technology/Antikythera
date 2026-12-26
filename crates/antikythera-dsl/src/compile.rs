@@ -1168,6 +1168,9 @@ impl Compiler<'_> {
                 Ability::EveryNonbasicLandType => {
                     b = b.every_nonbasic_land_type();
                 }
+                Ability::EveryCreatureType => {
+                    b = b.every_creature_type();
+                }
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
@@ -2732,6 +2735,7 @@ impl Compiler<'_> {
                     | Ability::Uncounterable
                     | Ability::Uncopyable
                     | Ability::EveryNonbasicLandType
+                    | Ability::EveryCreatureType
                     | Ability::CastTargetTapped { .. }
                     | Ability::XMaxPlayers
                     | Ability::AsTransforms(_)
@@ -14298,6 +14302,9 @@ impl Compiler<'_> {
             }
             Ability::EveryNonbasicLandType => {
                 return self.err("\"every nonbasic land type\" is a property of the card");
+            }
+            Ability::EveryCreatureType => {
+                return self.err("\"every creature type\" is a property of the card");
             }
             Ability::CastTargetTapped { .. } => {
                 return self.err("a cast-time target rule is a property of the spell");

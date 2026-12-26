@@ -49978,6 +49978,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "This {} is every nonbasic land type. (Nonbasic land types include Cave, Desert, Gate, Lair, Locus, Mine, Power-Plant, Sphere, Tower, and Urza's.)",
             self_noun(card)
         ),
+        Ability::EveryCreatureType => format!(
+            "{} is every creature type (even if this card isn't on the battlefield).",
+            card.name
+        ),
         Ability::CastTargetTapped { creature } => format!(
             "You can't choose an untapped {} as this spell's target as you cast it.",
             if *creature { "creature" } else { "permanent" }

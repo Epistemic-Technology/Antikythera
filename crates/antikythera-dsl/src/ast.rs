@@ -4048,6 +4048,10 @@ pub enum Ability {
     /// `this is every nonbasic land type`: "This land is every nonbasic
     /// land type." (Planar Nexus; `CardDef::every_nonbasic_land_type`).
     EveryNonbasicLandType,
+    /// `this is every creature type`: "~ is every creature type (even if
+    /// this card isn't on the battlefield)." (Mistform Ultimus;
+    /// `CardDef::every_creature_type`).
+    EveryCreatureType,
     /// `cast target tapped creature` (`... permanent`): "You can't choose
     /// an untapped creature as this spell's target as you cast it."
     /// (Enthralling Hold, Dream Leash; CR 601.2c): the Aura spell's target

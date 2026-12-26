@@ -5979,6 +5979,11 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::EveryNonbasicLandType)
             }
+            "this" if self.at_words(&["this", "is", "every", "creature", "type"]) => {
+                self.pos += 5;
+                self.end_stmt()?;
+                Ok(Ability::EveryCreatureType)
+            }
             "this" if self.at_words(&["this", "spell", "can't", "be", "copied"]) => {
                 self.pos += 5;
                 self.end_stmt()?;
@@ -36401,11 +36406,6 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     self.pos += 1;
                     f.named_card = Some(self.string()?);
                 }
-                "not" if self.at_words(&["not", "named", "this"]) && f.same.is_none() => {
-                    f.same = Some(SameRef::NotNamedThis);
-                    named_before_who = f.who.is_none();
-                    self.pos += 3;
-                }
                 // "with the same name as this creature" (Evil Twin).
                 "with"
                     if self.at_words(&["with", "same", "name", "as", "this"])
@@ -36413,6 +36413,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 {
                     f.same = Some(SameRef::SameNameAsThis);
                     self.pos += 5;
+                }
+                "not" if self.at_words(&["not", "named", "this"]) && f.same.is_none() => {
+                    f.same = Some(SameRef::NotNamedThis);
+                    named_before_who = f.who.is_none();
+                    self.pos += 3;
                 }
                 // "with the same name as the exiled card", "... as a card
                 // exiled with this enchantment", "that shares a card type

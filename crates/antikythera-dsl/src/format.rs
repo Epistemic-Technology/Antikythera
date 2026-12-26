@@ -17032,6 +17032,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
         Ability::EveryNonbasicLandType => {
             let _ = writeln!(out, "{indent}this is every nonbasic land type");
         }
+        Ability::EveryCreatureType => {
+            let _ = writeln!(out, "{indent}this is every creature type");
+        }
         Ability::Uncopyable => {
             let _ = writeln!(out, "{indent}this spell can't be copied");
         }

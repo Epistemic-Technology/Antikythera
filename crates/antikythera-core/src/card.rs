@@ -17542,6 +17542,12 @@ pub struct CardDef {
     /// `subtype_ids`, in every zone.
     #[serde(default)]
     pub every_nonbasic_land_type: bool,
+    /// "~ is every creature type (even if this card isn't on the
+    /// battlefield)." (Mistform Ultimus; CR 604.3): likewise
+    /// `Subtype::ALL_CREATURE_TYPES`. A type, not a keyword: it stays
+    /// where its abilities are lost.
+    #[serde(default)]
+    pub every_creature_type: bool,
     /// Filled in by `CardPool::add`: `subtypes` interned.
     #[serde(skip)]
     pub subtype_ids: SubtypeSet,
@@ -20430,6 +20436,9 @@ impl CardPool {
         if def.every_nonbasic_land_type {
             def.subtype_ids.push(Subtype::ALL_NONBASIC_LAND_TYPES);
         }
+        if def.every_creature_type {
+            def.subtype_ids.push(Subtype::ALL_CREATURE_TYPES);
+        }
         def.ability_ids = def
             .abilities
             .clone()
@@ -21095,6 +21104,7 @@ impl Builder {
             marks: Marks::NONE,
             copy_except: None,
             every_nonbasic_land_type: false,
+            every_creature_type: false,
             subtype_ids: SubtypeSet::new(),
             ability_ids: AbilitySet::new(),
             except_subtype_ids: SubtypeSet::new(),
@@ -22076,6 +22086,14 @@ impl Builder {
     #[must_use]
     pub fn every_nonbasic_land_type(mut self) -> Self {
         self.0.every_nonbasic_land_type = true;
+        self
+    }
+
+    /// "~ is every creature type (even if this card isn't on the
+    /// battlefield)." (Mistform Ultimus).
+    #[must_use]
+    pub fn every_creature_type(mut self) -> Self {
+        self.0.every_creature_type = true;
         self
     }
 

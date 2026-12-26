@@ -3,5 +3,5 @@ card "Mistform Ultimus" {
   cost {3}{U}
   type Legendary Creature — Illusion
   pt 3/3
-  static this: add subtype every
+  this is every creature type
 }
