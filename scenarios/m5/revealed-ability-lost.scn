@@ -1,0 +1,51 @@
+# "Play with the top card of your library revealed." and "Players play with
+# their hands revealed." are abilities of the permanent, gone while it has
+# lost its abilities (CR 613.1f, 401.5).
+
+scenario "Skill Borrower: the top card is revealed" {
+  battlefield A: "Skill Borrower"
+  library A: "Opt", "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert known B "Opt"
+}
+
+scenario "Skill Borrower under Humility: the top card isn't revealed" {
+  battlefield A: "Skill Borrower"
+  battlefield B: "Humility"
+  library A: "Shock", "Opt", "Island", "Prodigal Sorcerer", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 3 precombat_main
+  assert hand A contains "Shock"
+  assert unknown B "Opt"
+}
+
+scenario "Turn to Frog on Skill Borrower: the next top card stays hidden" {
+  battlefield A: "Skill Borrower", "Island"
+  battlefield B: 2 "Island"
+  hand A: "Opt"
+  hand B: "Turn to Frog"
+  library A: "Shock", "Prodigal Sorcerer", "Forest"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Turn to Frog" targeting "Skill Borrower"
+  turn 1 begin_combat A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert unknown B "Prodigal Sorcerer"
+}
+
+scenario "Wandering Eye: hands are revealed" {
+  battlefield A: "Wandering Eye"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert known B "Opt"
+}
+
+scenario "Wandering Eye under Humility: hands aren't revealed" {
+  battlefield A: "Wandering Eye"
+  battlefield B: "Humility"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert unknown B "Opt"
+}
