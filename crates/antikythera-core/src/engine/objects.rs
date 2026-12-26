@@ -2967,15 +2967,22 @@ impl GameState {
         // CR 708.11: "As this creature is turned face up, put ... counters
         // on it", applied while it turns face up.
         let pool = std::sync::Arc::clone(&self.pool);
+        // CR 614.1e, 614.16: a replacement effect, its controller's, puts
+        // them, whatever turned it up: Doubling Season doubles them.
+        let by = self.objects[id].controller;
+        let outer = self.effect_controller.replace(by);
+        let paying = std::mem::replace(&mut self.paying_cost, false);
         for a in &pool.get(card).abilities {
             if let crate::card::AbilityDef::AsTurnedFaceUp { kind, n } = a {
-                let n = self.eval_num_of(*n, id, self.objects[id].controller);
+                let n = self.eval_num_of(*n, id, by);
                 self.add_counters(id, *kind, n);
             }
         }
         if mega && paid {
             self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
         }
+        self.paying_cost = paying;
+        self.effect_controller = outer;
         self.emit(Event::TurnedFaceUp { obj: id });
     }
 

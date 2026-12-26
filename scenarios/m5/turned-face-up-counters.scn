@@ -1,0 +1,33 @@
+# Counters put on a permanent as it is turned face up are put there by a
+# replacement effect (CR 614.1e, 614.16).
+
+# CR 614.1e, 614.16: "as this creature is turned face up" isn't an ability on the stack; the effect's counters are doubled.
+scenario "614.1e Hooded Hydra turned face up under Doubling Season: ten counters" {
+  battlefield A: "Doubling Season", 8 "Forest"
+  hand A: "Hooded Hydra"
+  turn 1 A: cast "Hooded Hydra" face_down
+  turn 3 A: unmorph "Hooded Hydra"
+  turn 3 A: check stack count 0
+  run_to turn 3 end
+  assert pt "Hooded Hydra" 10 10
+}
+
+# CR 614.1e, 614.16: "As this creature is turned face up, put four +1/+1 counters on it", doubled.
+scenario "614.1e Bubble Smuggler turned face up under Doubling Season: eight counters" {
+  battlefield A: "Doubling Season", 6 "Island"
+  hand A: "Bubble Smuggler"
+  turn 1 A: cast "Bubble Smuggler" face_down
+  turn 3 A: unmorph "Bubble Smuggler"
+  run_to turn 3 end
+  assert counters "Bubble Smuggler" +1/+1 8
+}
+
+# CR 702.37b: megamorph's counter, "as this permanent is turned face up".
+scenario "702.37b megamorph under Doubling Season: two counters" {
+  battlefield A: "Doubling Season", 10 "Forest"
+  hand A: "Aerie Bowmasters"
+  turn 1 A: cast "Aerie Bowmasters" face_down
+  turn 3 A: unmorph "Aerie Bowmasters"
+  run_to turn 3 end
+  assert counters "Aerie Bowmasters" +1/+1 2
+}
