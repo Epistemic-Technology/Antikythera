@@ -529,11 +529,12 @@ impl GameState {
                 })
             {
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
+                let front = self.front_if_transformed(&l.object);
                 let over = self.except_over(x, was);
                 for (d, k) in self.copies_to_create(maker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
-                            self.create_token_copy_of(def, over, sized, maker, *tapped)
+                            self.create_token_copy_of((def, front), over, sized, maker, *tapped)
                         } else {
                             self.create_token_with(d, maker, *tapped)
                         };
@@ -592,11 +593,12 @@ impl GameState {
                 // (Supplant Form): the copiable values it last had
                 // on the battlefield (CR 608.2h, 707.2).
                 let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
+                let front = self.front_if_transformed(&l.object);
                 let over = self.except_over(x, was);
                 for (d, k) in self.copies_to_create(maker, def, over, n) {
                     for _ in 0..k {
                         let new = if d == def {
-                            self.create_token_copy_of(def, over, sized, maker, *tapped)
+                            self.create_token_copy_of((def, front), over, sized, maker, *tapped)
                         } else {
                             self.create_token_with(d, maker, *tapped)
                         };

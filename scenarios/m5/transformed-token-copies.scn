@@ -1,0 +1,50 @@
+# CR 707.8a: a token copy of a double-faced permanent has both faces and enters with the same one up, so it is a
+# "transformed permanent" (CR 701.27g) exactly while its back face is up.
+
+scenario "Oculus Whelp: a token copy of a transformed permanent is one" {
+  # CR 707.8a: the token has both faces, and enters with the same face up as what it copies.
+  battlefield A: "Oculus Whelp", "One of the Pack", 7 "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Quasiduplicate", "Unsummon"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "One of the Pack"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting oldest A "One of the Pack"
+  turn 1 postcombat_main B: cast "Murder" targeting "Oculus Whelp"
+  run_to turn 1 end
+  assert battlefield A contains 1 "One of the Pack"
+  # Solitary Hunter came back, and the Whelp drew one.
+  assert hand A contains "Solitary Hunter"
+  assert hand A count 2
+}
+
+scenario "Oculus Whelp: that token turned back to its front face is no transformed permanent" {
+  # CR 701.27g: "A permanent with its front face up is never considered a transformed permanent, even if it had its back
+  # face up previously."
+  battlefield A: "Oculus Whelp", "One of the Pack", 7 "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Quasiduplicate", "Unsummon"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "One of the Pack"
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting oldest A "One of the Pack"
+  run_to turn 2 draw
+  assert battlefield A contains 1 "Solitary Hunter"
+  turn 2 B: cast "Murder" targeting "Oculus Whelp"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Oculus Whelp"
+  # Only the Solitary Hunter returned in turn 1.
+  assert hand A count 1
+}
+
+scenario "Mutagen Connoisseur: counts a token copy of a transformed permanent" {
+  battlefield A: "Mutagen Connoisseur", "One of the Pack", 4 "Island"
+  hand A: "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "One of the Pack"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "One of the Pack"
+  assert pt "Mutagen Connoisseur" 2 5
+}

@@ -2749,12 +2749,12 @@ impl GameState {
         except: Option<CardRef>,
         tapped: bool,
     ) -> ObjId {
-        let (def, was, sized) = {
+        let (def, was, sized, front) = {
             let o = &self.objects[of];
-            (o.def, o.except, o.sized)
+            (o.def, o.except, o.sized, self.front_if_transformed(o))
         };
         let x = self.except_over(except, was);
-        let new = self.create_token_copy_of(def, x, sized, controller, tapped);
+        let new = self.create_token_copy_of((def, front), x, sized, controller, tapped);
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values.
         if !self.merged.is_empty() {
@@ -2763,12 +2763,18 @@ impl GameState {
         new
     }
 
+    /// The front face of `o`, on the battlefield or last known there, if
+    /// its back face is up: a token copy of it has both (CR 707.8a).
+    pub(super) fn front_if_transformed(&self, o: &crate::state::GameObject) -> Option<CardRef> {
+        self.is_transformed(o).then_some(o.card)
+    }
+
     /// A token copy of the definition `def` with the copy exceptions of
     /// `x` (CR 707.2, 707.9b): what `create_token_copy` makes, also from
     /// an object's last known information.
     pub(super) fn create_token_copy_of(
         &mut self,
-        def: CardRef,
+        (def, front): (CardRef, Option<CardRef>),
         x: Option<CardRef>,
         sized: u8,
         controller: PlayerId,
@@ -2842,6 +2848,11 @@ impl GameState {
         t.kind = ObjKind::Token;
         t.except = x;
         t.sized = sized;
+        // CR 707.8a: a copy of a permanent with its back face up is
+        // double-faced too, and enters with its back face up.
+        if let Some(front) = front {
+            t.card = front;
+        }
         // "create a tapped token that's a copy of ..." (CR 614.1c).
         let new = self.put_onto_battlefield_with(
             id,
