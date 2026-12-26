@@ -7763,6 +7763,13 @@ pub enum Effect {
     DestroyNoRegen {
         to: Recipient,
     },
+    /// One instruction over several targets or groups ("destroy target
+    /// artifact and target creature", "exile target creature and all
+    /// Equipment attached to it"): one `Destroy`, `DestroyNoRegen`,
+    /// `Exile`, `ExileLinked` or `ReturnToHand` for each, all of one kind.
+    /// What each names is determined before anything moves, and all of it
+    /// moves at once (CR 608.2c, 603.10a).
+    Together(Vec<Effect>),
     /// The recipient player puts the top `count` cards of their library into
     /// their graveyard (CR 701.13).
     Mill {
@@ -15851,6 +15858,34 @@ impl TriggerSpec {
                 | TriggerSpec::EntersFrom { .. }
                 | TriggerSpec::EntersFromGraveyard(_)
         )
+    }
+
+    /// The event is about an object that stays where it is, or has just
+    /// entered: a creature attacks, blocks, is dealt or deals damage,
+    /// becomes a target, becomes tapped. Once that object has moved, the
+    /// ability can't find what it became (CR 400.7). One that triggers on
+    /// the move itself ("dies", "leaves the battlefield") can (400.7e).
+    pub fn object_stays(&self) -> bool {
+        const STAYS: u32 = WATCH_ATTACK
+            | WATCH_BLOCK
+            | WATCH_DAMAGE
+            | WATCH_TARGETED
+            | WATCH_TAP
+            | WATCH_FACE_UP
+            | WATCH_ATTACH
+            | WATCH_COUNTERS;
+        match self {
+            TriggerSpec::Either(pair) => pair.0.object_stays() && pair.1.object_stays(),
+            TriggerSpec::Next(t)
+            | TriggerSpec::Batch(t)
+            | TriggerSpec::Each(t)
+            | TriggerSpec::OnNextTurn(t)
+            | TriggerSpec::YourTurn(t) => t.object_stays(),
+            _ => {
+                let mask = self.watch_mask();
+                self.on_entering() || (mask != 0 && mask & !STAYS == 0)
+            }
+        }
     }
 
     /// "When you sacrifice this creature", "Whenever you sacrifice an

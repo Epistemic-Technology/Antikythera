@@ -470,6 +470,7 @@ impl Effect {
             | Effect::TriggerAgainWhileTapped { .. }
             | Effect::Regenerate { .. }
             | Effect::DestroyNoRegen { .. }
+            | Effect::Together(..)
             | Effect::Mill { .. }
             | Effect::ExileTop { .. }
             | Effect::CreateEmblem { .. }
