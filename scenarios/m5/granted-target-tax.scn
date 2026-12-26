@@ -1,0 +1,36 @@
+# CR 601.2f: a tax by the spell's target counts in the total cost when the
+# creature was given the ability, not only when it is printed on it.
+
+scenario "Jubilant Skybonder: with three lands the tax is paid" {
+  battlefield A: "Jubilant Skybonder", "Grizzly Bears", "Flight" on "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert untapped_count "Mountain" 0
+}
+
+scenario "two Jubilant Skybonders: both taxes are paid" {
+  battlefield A: 2 "Jubilant Skybonder", "Grizzly Bears", "Flight" on "Grizzly Bears"
+  battlefield B: 5 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert untapped_count "Mountain" 0
+}
+
+scenario "Jubilant Skybonder: two flyers targeted, each adds its tax" {
+  battlefield A: "Jubilant Skybonder", "Wind Drake", "Storm Crow"
+  battlefield B: 7 "Mountain"
+  hand B: "Arc Trail"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Arc Trail" targeting "Wind Drake", "Storm Crow"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Wind Drake"
+  assert damage "Storm Crow" 1
+  assert untapped_count "Mountain" 1
+}

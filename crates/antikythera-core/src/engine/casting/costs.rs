@@ -383,6 +383,59 @@ impl GameState {
             .collect()
     }
 
+    /// What the "spells your opponents cast that target this creature cost
+    /// {2} more to cast" abilities permanents were given (Jubilant
+    /// Skybonder) add to the cost of the spell `id`, by its targets.
+    #[cold]
+    #[inline(never)]
+    fn granted_target_delta(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        chosen_x: u32,
+    ) -> i32 {
+        let Some(spell) = self.objects.get(id) else {
+            return 0;
+        };
+        let mut d = 0i32;
+        for (i, t) in spell.targets.iter().enumerate() {
+            let Target::Object(src) = *t else {
+                continue;
+            };
+            if spell.targets[..i].contains(t) {
+                continue;
+            }
+            let (Some(o), Some(c)) = (self.objects.get(src), self.characteristics(src)) else {
+                continue;
+            };
+            if o.zone != Zone::Battlefield {
+                continue;
+            }
+            let mut printed: SmallVec<[_; 8]> =
+                self.pool.get(o.def).ability_ids.iter().copied().collect();
+            for a in &c.abilities {
+                let AbilityDef::CostChange(cc) = self.pool.ability(*a) else {
+                    continue;
+                };
+                let Some(ct) = &cc.target else { continue };
+                // Its own is counted with the other cost changers.
+                if let Some(own) = printed.iter().position(|x| x == a) {
+                    printed.swap_remove(own);
+                    continue;
+                }
+                if self.cost_change_applies_as(cc, p, def, id, src, chosen_x, false) {
+                    let times = self.cost_target_times(ct, cc.generic, p, def, id, src);
+                    d = d.saturating_add(
+                        cc.generic
+                            .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX)),
+                    );
+                }
+            }
+        }
+        d
+    }
+
     /// CR 601.2f: how much more (or, below zero, less) generic mana `def`
     /// costs `p` to cast as the card `id`, from its own text and from
     /// `changers`' static abilities.
@@ -427,6 +480,9 @@ impl GameState {
                 n = n.min(sc.max);
             }
             d -= i32::try_from(n).unwrap_or(i32::MAX);
+        }
+        if self.pool.granted_target_costs && self.grant_sources > 0 {
+            d = d.saturating_add(self.granted_target_delta(p, def, id, chosen_x));
         }
         for src in changers {
             let o = &self.objects[*src];
