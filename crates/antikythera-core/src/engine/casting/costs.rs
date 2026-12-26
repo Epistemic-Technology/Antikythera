@@ -428,6 +428,11 @@ impl GameState {
             }
             d -= i32::try_from(n).unwrap_or(i32::MAX);
         }
+        // "Creatures you control have 'Spells your opponents cast that
+        // target this creature cost {1} more to cast.'" (Callaphe).
+        if self.pool.granted_target_costs {
+            d = d.saturating_add(self.granted_target_costs(p, def, id, changers, chosen_x));
+        }
         for src in changers {
             let o = &self.objects[*src];
             for a in &self.pool.get(o.def).ability_ids {
@@ -478,6 +483,55 @@ impl GameState {
                             .count();
                         d -= i32::try_from(n).unwrap_or(i32::MAX);
                     }
+                }
+            }
+        }
+        d
+    }
+
+    /// The part of `cost_delta` from cost changes looking at targets that
+    /// one of `changers` grants to other permanents: each permanent's
+    /// current abilities but its printed ones, which `cost_delta` counts.
+    #[cold]
+    #[inline(never)]
+    fn granted_target_costs(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        changers: &[ObjId],
+        x: u32,
+    ) -> i32 {
+        let targets = |a: &crate::card::AbilityId| matches!(self.pool.ability(*a), AbilityDef::CostChange(cc) if cc.target.is_some());
+        let grants = |src: &ObjId| {
+            self.pool
+                .get(self.objects[*src].def)
+                .abilities
+                .iter()
+                .any(|a| {
+                    matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m|
+                    matches!(m, crate::card::Modification::AddAbility(g) if targets(g))))
+                })
+        };
+        if !changers.iter().any(grants) {
+            return 0;
+        }
+        let mut d = 0i32;
+        for src in &self.battlefield {
+            let Some(chars) = self.characteristics(*src) else {
+                continue;
+            };
+            let printed = &self.pool.get(self.objects[*src].def).ability_ids;
+            for a in chars.abilities.iter().filter(|a| !printed.contains(a)) {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && let Some(ct) = &cc.target
+                    && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
+                {
+                    let times = self.cost_target_times(ct, cc.generic, p, def, id, *src);
+                    d = d.saturating_add(
+                        cc.generic
+                            .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX)),
+                    );
                 }
             }
         }

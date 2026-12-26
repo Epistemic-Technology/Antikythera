@@ -1,0 +1,74 @@
+# "Creatures and enchantments you control have 'Spells your opponents cast
+# that target this permanent cost {1} more to cast.'" (Callaphe, Beloved of
+# the Sea): the granted cost increase is part of the total cost (CR 601.2f),
+# once for each such permanent targeted.
+
+scenario "Callaphe: an enchantment creature has only one instance, so Callaphe costs {1} more" {
+  # Ruling: "gives only one instance of the ability to creatures you control that are also enchantments."; it applies to itself.
+  battlefield A: "Callaphe, Beloved of the Sea"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Callaphe, Beloved of the Sea"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Callaphe, Beloved of the Sea"
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Callaphe: two of your creatures targeted cost {2} more, not payable with 3" {
+  # Ruling: "costs {1} more for each of them". Twin Bolt costs {1}{R}.
+  battlefield A: "Callaphe, Beloved of the Sea", "Savannah Lions", "Raging Goblin"
+  battlefield B: 3 "Mountain"
+  hand B: "Twin Bolt"
+  start turn 2 B
+  illegal turn 2 B: cast "Twin Bolt" targeting "Savannah Lions", "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+}
+
+scenario "Callaphe: two of your creatures targeted cost {2} more, payable with 4" {
+  battlefield A: "Callaphe, Beloved of the Sea", "Savannah Lions", "Raging Goblin"
+  battlefield B: 4 "Mountain"
+  hand B: "Twin Bolt"
+  start turn 2 B
+  turn 2 B: cast "Twin Bolt" targeting "Savannah Lions", "Raging Goblin" dividing 1, 1
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Savannah Lions"
+  assert graveyard A contains "Raging Goblin"
+  assert tapped_count "Mountain" 4
+}
+
+scenario "Callaphe: the same creature targeted three times by one spell costs {1} more" {
+  # Ruling: "An opponent's spell that targets a single creature ... more than once costs only {1} more to cast."
+  battlefield A: "Callaphe, Beloved of the Sea", "Grizzly Bears"
+  battlefield B: "Forest", 2 "Plains"
+  hand B: "Seeds of Strength"
+  start turn 2 B
+  turn 2 B: cast "Seeds of Strength" targeting "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert tapped_count "Plains" 2
+}
+
+scenario "Jubilant Skybonder: a creature with flying costs {2} more to target" {
+  battlefield A: "Jubilant Skybonder", "Serra Angel", "Grizzly Bears"
+  battlefield B: 4 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Serra Angel"
+  turn 2 B: wait
+  turn 2 B: check tapped_count "Mountain" 3
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped_count "Mountain" 4
+}
+
+scenario "Jubilant Skybonder: your own spells cost no more" {
+  battlefield A: "Jubilant Skybonder", "Serra Angel", 3 "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert pt "Serra Angel" 7 7
+  assert tapped_count "Forest" 1
+}
