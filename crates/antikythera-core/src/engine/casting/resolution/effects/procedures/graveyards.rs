@@ -625,6 +625,7 @@ impl GameState {
         }
         // The last pending is cast first.
         let e = self.exile_casts.get_or_insert_with(Box::default);
+        e.ordered = true;
         for c in chosen.iter().rev() {
             e.pending.push((p, *c, AltCast::Free));
         }

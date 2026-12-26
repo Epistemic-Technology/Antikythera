@@ -1,0 +1,50 @@
+# CR 608.2g, 608.2n: a spell that casts another as it resolves is still on the
+# stack, so the other can target it, and finds it gone (the Expertises' rulings).
+
+scenario "Baral's Expertise: the free spell may target it, and then finds it gone" {
+  # Ruling: "It can target the Expertise spell on the stack, but the Expertise spell will become an illegal target before the free spell resolves."
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Baral's Expertise", "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baral's Expertise" targeting "Grizzly Bears"
+  turn 1 A: choose "Counterspell"
+  target A: "Baral's Expertise"
+  run_to turn 1 begin_combat
+  assert hand B contains "Grizzly Bears"
+  assert graveyard A contains "Counterspell"
+  assert graveyard A contains "Baral's Expertise"
+}
+
+scenario "Sram's Expertise: Twincast may target it, and copies nothing" {
+  battlefield A: 4 "Plains"
+  hand A: "Sram's Expertise", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sram's Expertise"
+  turn 1 A: choose "Twincast"
+  target A: "Sram's Expertise"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Twincast"
+  assert graveyard A contains "Sram's Expertise"
+  assert battlefield A contains 3 "Servo"
+}
+
+scenario "Sram's Expertise: it isn't yet a card in the graveyard for Regrowth" {
+  battlefield A: 4 "Plains"
+  hand A: "Sram's Expertise", "Regrowth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sram's Expertise"
+  run_to turn 1 begin_combat
+  assert hand A contains "Regrowth"
+  assert graveyard A contains "Sram's Expertise"
+}
+
+scenario "Chimil: a discovered Return the Favor may copy the discover trigger" {
+  battlefield A: "Chimil, the Inner Sun", "Mountain"
+  library A: "Forest", "Return the Favor"
+  start turn 1 A postcombat_main
+  target A: "Chimil, the Inner Sun"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Return the Favor"
+  assert tapped "Mountain"
+}

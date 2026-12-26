@@ -726,6 +726,7 @@ impl GameState {
             mains_begun: 0,
             untap_locks: Vec::new(),
             entered_this_turn: Vec::new(),
+            entered_as: Vec::new(),
             damaged_by_this_turn: Vec::new(),
             damage_dealt_to_this_turn: Vec::new(),
             token_copy_host: None,
@@ -1342,11 +1343,9 @@ impl GameState {
                             // Not cast, a copy of a card ceases to exist
                             // (CR 707.12).
                             let def = face.unwrap_or(self.objects[card].def);
-                            // Targets are judged again as it is cast: a
-                            // free spell from discover could target the
-                            // triggered ability still resolving when it was
-                            // offered (Return the Favor off Chimil, the
-                            // Inner Sun), gone by now (CR 601.2c).
+                            // Targets are judged again as it is cast (CR
+                            // 601.2c): a spell cast before it may have
+                            // taken its only one away.
                             // Nor with a split second spell cast before
                             // it on the stack (CR 702.61a).
                             // Nor with what it needs gone to a spell cast
@@ -1417,6 +1416,9 @@ impl GameState {
                         let mut rest = std::mem::take(&mut e.then_graveyard);
                         rest.retain(|c| self.is_in(*c, Zone::Library));
                         self.move_all(rest, Zone::Graveyard);
+                        continue;
+                    }
+                    if self.finish_held_resolution() {
                         continue;
                     }
                     if self.sba_loop() {
@@ -6529,6 +6531,7 @@ impl GameState {
             self.lore_put_this_turn.clear();
             self.object_events.clear();
             self.entered_this_turn.clear();
+            self.entered_as.clear();
             self.damaged_by_this_turn.clear();
             self.damage_dealt_to_this_turn.clear();
             self.damaged_by_player_this_turn.clear();

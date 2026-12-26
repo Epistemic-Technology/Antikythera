@@ -1,0 +1,56 @@
+# CR 702.164b: total toxic value is the sum of every instance, however alike
+# the effects that gave them; other abilities that add up count likewise.
+
+scenario "Aspirant's Ascent: cast twice, toxic adds up to 2" {
+  # CR 702.164b: total toxic value is the sum of all N values
+  battlefield A: "Grizzly Bears", 2 "Island"
+  hand A: 2 "Aspirant's Ascent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aspirant's Ascent" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Aspirant's Ascent" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert poison B 2
+  assert toughness "Grizzly Bears" 8
+}
+
+scenario "Plague Nurse: two Nurses each give toxic 1, and the instances add up" {
+  # Ruling: "Multiple instances of toxic are cumulative." Each Nurse: 2, and 1 from the other. The Chorus: 1 and 1 and 1.
+  battlefield A: 2 "Plague Nurse", "Crawling Chorus", 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Plague Nurse"
+  turn 1 A: wait
+  turn 1 A: activate "Plague Nurse"
+  turn 1 A: attack "Crawling Chorus"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert poison B 3
+}
+
+scenario "Lymph Sliver: each instance of absorb prevents 1" {
+  # CR 702.64b
+  battlefield A: 2 "Lymph Sliver"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting newest "Lymph Sliver"
+  run_to turn 1 begin_combat
+  assert damage newest "Lymph Sliver" 1
+}
+
+scenario "Sedge Sliver: each instance gives its bonus" {
+  # Ruling: abilities that Slivers grant are cumulative.
+  battlefield A: 2 "Sedge Sliver", "Metallic Sliver", "Swamp"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Metallic Sliver" 3 3
+}
+
+scenario "Sedge Sliver: one gives its bonus once" {
+  battlefield A: "Sedge Sliver", "Metallic Sliver", "Swamp"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Metallic Sliver" 2 2
+}

@@ -1498,6 +1498,7 @@ impl GameState {
             // finishes (the last pending is cast first).
             ctx.did = !taken.is_empty();
             let e = self.exile_casts.get_or_insert_with(Box::default);
+            e.ordered = true;
             for id in taken.iter().rev() {
                 e.pending.push((p, *id, AltCast::Free));
             }

@@ -901,6 +901,21 @@ impl GameState {
         u8::MAX
     }
 
+    /// Whether the permanent `id` has an ability that makes others trigger
+    /// an additional time, or not at all (`AbilityDef::TriggerAgain`).
+    fn changes_triggering(&self, id: ObjId) -> bool {
+        self.player_static_sources > 0
+            && self.flags_of(&self.objects[id]).has_player_static()
+            && self.characteristics(id).is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(
+                        self.pool.ability(*a),
+                        crate::card::AbilityDef::TriggerAgain { .. }
+                    )
+                })
+            })
+    }
+
     /// The zone change itself (stage 2). A copy effect set on the object
     /// before it enters the battlefield (Clone, a token copy) carries over;
     /// leaving the battlefield, the object is its printed card again (CR
@@ -935,10 +950,13 @@ impl GameState {
         // CR 603.10a: a permanent leaving alone is looked back at too,
         // with the battlefield as it was, when a static may have granted a
         // triggered ability on a condition the leaving permanent met
-        // (sacrificing the only Cleric to Relic Vial still drains).
-        let look = self.trigger_grant_sources > 0
+        // (sacrificing the only Cleric to Relic Vial still drains), or when
+        // it makes abilities trigger again or not at all itself ("If a
+        // creature dying at the same time as Drivnod (including Drivnod
+        // itself dying) ...", its ruling).
+        let look = self.objects[id].zone == Zone::Battlefield
             && self.lookback.is_none()
-            && self.objects[id].zone == Zone::Battlefield;
+            && (self.trigger_grant_sources > 0 || self.changes_triggering(id));
         if look {
             self.lookback = Some(self.snapshot_battlefield());
         }
@@ -1870,6 +1888,15 @@ impl GameState {
             && !self.pending_triggers.is_empty()
         {
             self.untrigger_from_anywhere(id);
+        }
+        if to == Zone::Battlefield
+            && self.pool.entered_counts
+            && let Some(c) = self.characteristics(new)
+        {
+            self.entered_as.push((controller, new, c));
+            // "This creature can't be blocked if you had another Wizard
+            // enter ..." reads the list.
+            self.cbump();
         }
         self.emit(Event::ZoneChange {
             old: id,

@@ -1,0 +1,38 @@
+# "You may cast Equipment spells this way without paying their mana costs":
+# the player may pay instead (Nahiri, Forged in Fury's rulings), choosing X.
+
+scenario "Nahiri: an Equipment's cost may be paid, for an X" {
+  # Rulings: "If you cast an Equipment spell this way, you may choose to pay its mana cost if you want to."; "(If you pay its mana cost, you may choose the value of X as normal.)"
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", 5 "Forest"
+  library A: "Fractal Harness", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Fractal Harness" x 2
+  run_to turn 1 end
+  assert battlefield A contains "Fractal Harness"
+  assert untapped_count "Forest" 0
+  assert pt "Fractal" 2 2
+}
+
+scenario "Nahiri: cast free, an X is 0" {
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", 5 "Forest"
+  library A: "Fractal Harness", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Fractal Harness" free
+  run_to turn 1 end
+  assert battlefield A contains "Fractal Harness"
+  assert untapped_count "Forest" 5
+}
+
+scenario "Nahiri: an exiled card that isn't an Equipment costs its mana" {
+  battlefield A: "Nahiri, Forged in Fury", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", 2 "Forest"
+  library A: "Runeclaw Bear", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 postcombat_main A: cast "Runeclaw Bear" free
+  turn 1 postcombat_main A: cast "Runeclaw Bear"
+  run_to turn 1 end
+  assert battlefield A contains "Runeclaw Bear"
+  assert untapped_count "Forest" 0
+}

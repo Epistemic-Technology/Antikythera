@@ -3507,9 +3507,13 @@ impl Runner {
                         Choice::CastFaceFree { card, face }
                     } else if *free {
                         // "... from your hand or the top of your library"
-                        // (One with the Multiverse).
+                        // (One with the Multiverse); or an exiled card
+                        // (Nahiri, Forged in Fury).
                         let id = match self.in_hand(a.line, whose, name) {
-                            Err(e) => self.top_of_library(whose, name).ok_or(e)?,
+                            Err(e) => self
+                                .top_of_library(whose, name)
+                                .or_else(|| self.playable_in_exile(whose, name, false))
+                                .ok_or(e)?,
                             Ok(id) => id,
                         };
                         if *alternative {

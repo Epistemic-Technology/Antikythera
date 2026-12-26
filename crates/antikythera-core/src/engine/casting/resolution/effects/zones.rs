@@ -788,6 +788,16 @@ impl GameState {
         ctx: &mut EffectCtx,
         what: Recipient,
     ) {
+        // "Cast the copies if able .... Exile Spelltwine.": still on the
+        // stack while they are cast, it is exiled after.
+        if what == Recipient::Source
+            && self.stack.last() == Some(&ctx.source)
+            && let Some(e) = self.exile_casts.as_mut()
+            && !e.pending.is_empty()
+        {
+            e.then_exile = true;
+            return;
+        }
         let ts = self.recipients(ctx, what);
         // "Whenever another creature you control dies, exile this, then
         // return her ..." (Liliana, Heretical Healer) with her gone: "if

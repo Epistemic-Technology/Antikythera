@@ -1,0 +1,62 @@
+# "if you had a [type] enter this turn" reads the permanent as it entered
+# (Nimble Trapfinder's rulings), whatever it is now.
+
+scenario "Nimble Trapfinder: a type gained after entering doesn't count" {
+  # Ruling: "It doesn't apply if an entering object gained the type later in the turn."
+  battlefield A: "Nimble Trapfinder", "Amoeboid Changeling", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Amoeboid Changeling" ability 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is "Grizzly Bears" Wizard
+  turn 1 A: attack "Nimble Trapfinder"
+  turn 1 B: block "Nimble Trapfinder" with "Hill Giant"
+  run_to turn 1 end_combat
+  assert graveyard A contains "Nimble Trapfinder"
+}
+
+scenario "Nimble Trapfinder: a Wizard that entered and lost its types still counts" {
+  battlefield A: "Nimble Trapfinder", "Amoeboid Changeling", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: activate "Amoeboid Changeling" ability 2 targeting "Prodigal Sorcerer"
+  turn 1 A: attack "Nimble Trapfinder"
+  illegal turn 1 B: block "Nimble Trapfinder" with "Hill Giant"
+  run_to turn 1 end_combat
+  assert life B 18
+}
+
+scenario "Cleaving Reaper: an Angel that has become a Treefolk still entered as an Angel" {
+  battlefield A: 5 "Plains", 2 "Forest"
+  graveyard A: "Cleaving Reaper"
+  hand A: "Serra Angel", "Lignify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Lignify" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: activate "Cleaving Reaper"
+  run_to turn 1 begin_combat
+  assert hand A contains "Cleaving Reaper"
+  assert life A 17
+}
+
+scenario "Cleaving Reaper: a creature that became an Angel later doesn't count" {
+  battlefield A: "Amoeboid Changeling", 2 "Forest"
+  graveyard A: "Cleaving Reaper"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Amoeboid Changeling" ability 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Cleaving Reaper"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Cleaving Reaper"
+}

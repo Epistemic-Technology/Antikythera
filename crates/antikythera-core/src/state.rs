@@ -357,6 +357,13 @@ impl PlayableExile {
         }
     }
 
+    /// Whether a card with the characteristics `def` may be cast by the
+    /// permission without paying its mana cost (`Choice::CastFree`) or for
+    /// it (`Choice::Cast`), as its player likes.
+    pub fn either_cost(&self, def: &crate::card::CardDef) -> bool {
+        self.rider.free_equipment && !self.free && def.is_equipment()
+    }
+
     /// Whether the permission lets the card be cast as its face `face`
     /// (`None`: the card itself).
     pub const fn allows_face(&self, face: Option<usize>) -> bool {
@@ -407,6 +414,20 @@ pub struct ExileCasts {
     /// Cards to be cast as the current resolution finishes ("you may cast
     /// it without paying its mana cost"): the caster, the card, how.
     pub pending: Vec<(PlayerId, ObjId, AltCast)>,
+    /// Whether the player has chosen the order of the pending casts already
+    /// (`order_pending_casts`).
+    pub ordered: bool,
+    /// Copies of cards waiting to be cast, each with the card a decision
+    /// shows for it (the copy doesn't exist before the resolution).
+    pub shown: Vec<(ObjId, ObjId)>,
+    /// The spell or ability whose resolution the pending casts are part
+    /// of: still on the stack while they are cast (CR 608.2g, 608.2n), it
+    /// leaves once they have been. With `true`, exiled ("Exile
+    /// Spelltwine.").
+    pub unfinished: Option<(ObjId, bool)>,
+    /// Whether the resolving spell's own text exiles it after the pending
+    /// casts.
+    pub then_exile: bool,
     /// Library cards put into their owner's graveyard once nothing is
     /// pending ("You may cast ... from among them. Then that player puts
     /// the rest into their graveyard.", Talent of the Telepath).
@@ -2261,6 +2282,12 @@ pub struct GameState {
     /// they entered under the control of ("another Knight entered the
     /// battlefield under your control this turn").
     pub entered_this_turn: Vec<(PlayerId, ObjId)>,
+    /// The same permanents with their characteristics as they entered, for
+    /// "if you had another Wizard enter the battlefield under your control
+    /// this turn" (Nimble Trapfinder's ruling: a type gained later doesn't
+    /// count, nor does it matter if it has lost one since). Kept only if
+    /// a card asks (`CardPool::entered_counts`).
+    pub entered_as: Vec<(PlayerId, ObjId, Characteristics)>,
     /// (source, creature) pairs: the source dealt damage to the creature
     /// this turn ("a creature dealt damage by this creature this turn"),
     /// each once.
@@ -3627,11 +3654,10 @@ impl GameState {
 
     /// A filtered turn count (`TurnCount::filter`) of `p`'s events, or with
     /// none every player's, from the turn's list of the objects involved:
-    /// attackers and entered permanents judged as they are or as they last
-    /// existed, dead creatures as they last existed (CR 700.4), and spells
-    /// as they were cast. The layer system judges attackers and entered
-    /// permanents with the characteristics it has so far instead
-    /// (`layers::listed`).
+    /// attackers judged as they are or as they last existed, permanents as
+    /// they entered, dead creatures as they last existed (CR 700.4), and
+    /// spells as they were cast. The layer system judges attackers with
+    /// the characteristics it has so far instead (`layers::attackers`).
     pub fn listed(
         &self,
         c: &crate::card::TurnCount,
@@ -3692,17 +3718,10 @@ impl GameState {
                 .count(),
             // `Relation::Other` in the filter excludes the source.
             TurnEvent::Entered => self
-                .entered_this_turn
+                .entered_as
                 .iter()
-                .filter(|&&(controller, id)| {
-                    let ch = match self.objects.get(id) {
-                        Some(_) => self.characteristics(id),
-                        None => self.lki.get(&id).map(|l| l.characteristics),
-                    };
-                    whose(controller)
-                        && ch.is_some_and(|ch| {
-                            f.matches(id, controller, &ch, Some(source), Some(you))
-                        })
+                .filter(|(controller, id, ch)| {
+                    whose(*controller) && f.matches(*id, *controller, ch, Some(source), Some(you))
                 })
                 .count(),
             TurnEvent::Died => self
@@ -6617,6 +6636,12 @@ impl GameState {
             // The cards a restart left in exile enter as the first turn
             // begins (CR 727.4), at whatever pregame action ends it.
             || self.restart_return.is_some()
+            // A spell whose resolution ends once the spells it lets a
+            // player cast have been cast may ask as it leaves the stack.
+            || self
+                .exile_casts
+                .as_ref()
+                .is_some_and(|e| e.unfinished.is_some())
             // A spell or ability that turns a face-down permanent face up
             // as it resolves: one that chooses as it turns up asks then.
             || (self.enters_choice_cards > 0

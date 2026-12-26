@@ -215,6 +215,17 @@ impl Work<'_> {
         out
     }
 
+    /// Whether a live effect only changes the rules about objects.
+    fn only_rules(&self, l: &Live) -> bool {
+        l.parts.iter().all(|p| match p {
+            Modification::AddKeywords(ks) => crate::card::KeywordSet::RULES.contains_all(*ks),
+            Modification::AddAbility(a) => {
+                matches!(self.state.pool.ability(*a), AbilityDef::BlockRule(_))
+            }
+            _ => false,
+        })
+    }
+
     /// What a live effect applies to. One that only changes the rules
     /// ("creatures with power 3 or greater don't untap ...", Meekstone;
     /// "creatures without flying can't block this turn", Falter) is judged
@@ -222,15 +233,7 @@ impl Work<'_> {
     /// first pass finds.
     fn affected_by(&self, l: &Live) -> SmallVec<[ObjId; 4]> {
         let filter = l.filter.as_ref().expect("filter or locked set");
-        let late = filter_reads_late(filter)
-            && l.parts.iter().all(|p| match p {
-                Modification::AddKeywords(ks) => crate::card::KeywordSet::RULES.contains_all(*ks),
-                Modification::AddAbility(a) => {
-                    matches!(self.state.pool.ability(*a), AbilityDef::BlockRule(_))
-                }
-                _ => false,
-            });
-        if late {
+        if filter_reads_late(filter) && self.only_rules(l) {
             self.needs_settled.set(true);
             if let Some(settled) = &self.settled {
                 return self.matching_in(settled, filter, l.source, l.controller);
@@ -1449,17 +1452,14 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,
         StaticCondition::ManaValuesExiledWith(n) => state.mana_values_exiled_with(source) >= *n,
         StaticCondition::ExiledWithShareType => state.exiled_with_share_type(source),
-        // Permanents still on the battlefield are judged with the
+        // Attackers still on the battlefield are judged with the
         // characteristics worked out so far, the rest as they last existed.
         StaticCondition::Happened { count, cmp, n }
             if count.who == crate::card::TurnWho::You
-                && matches!(
-                    count.kind,
-                    crate::card::TurnEvent::Entered | crate::card::TurnEvent::Attacked
-                ) =>
+                && count.kind == crate::card::TurnEvent::Attacked =>
         {
             match &count.filter {
-                Some(f) => cmp.holds(listed(work, chars, count.kind, f, you, source), *n),
+                Some(f) => cmp.holds(attackers(work, chars, f, you), *n),
                 None => state.condition_history(cond, you, source),
             }
         }
@@ -2058,50 +2058,31 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
     }
 }
 
-/// `GameState::listed` for the layer system: your attackers, or the
-/// permanents that entered under your control, this turn matching the
-/// filter, judged with the characteristics worked out so far if they are
-/// still on the battlefield (asking `characteristics` here would compute
-/// them again), or as they last existed.
-fn listed(
+/// `GameState::listed` for the layer system: your attackers this turn
+/// matching the filter, judged with the characteristics worked out so far
+/// if they are still on the battlefield (asking `characteristics` here
+/// would compute them again), or as they last existed.
+fn attackers(
     work: &Work<'_>,
     chars: &[Characteristics],
-    kind: crate::card::TurnEvent,
     f: &crate::card::ObjFilter,
     you: crate::ids::PlayerId,
-    source: ObjId,
 ) -> u32 {
     let state = work.state;
-    let n = if kind == crate::card::TurnEvent::Attacked {
-        state
-            .attackers_this_turn
-            .iter()
-            .filter(|id| {
-                let (controller, c) = match work.index.get(id) {
-                    Some(wi) if work.on_battlefield(**id) => (work.controller_of(**id), chars[*wi]),
-                    _ => match state.lki.get(*id) {
-                        Some(l) => (l.object.controller, l.characteristics),
-                        None => return false,
-                    },
-                };
-                controller == you && f.matches(**id, controller, &c, None, Some(you))
-            })
-            .count()
-    } else {
-        state
-            .entered_this_turn
-            .iter()
-            .filter(|&&(controller, id)| {
-                let c = match work.get(id) {
-                    Some(c) => Some(*c),
-                    None if state.objects.get(id).is_some() => None,
-                    None => state.lki.get(&id).map(|l| l.characteristics),
-                };
-                controller == you
-                    && c.is_some_and(|c| f.matches(id, controller, &c, Some(source), Some(you)))
-            })
-            .count()
-    };
+    let n = state
+        .attackers_this_turn
+        .iter()
+        .filter(|id| {
+            let (controller, c) = match work.index.get(id) {
+                Some(wi) if work.on_battlefield(**id) => (work.controller_of(**id), chars[*wi]),
+                _ => match state.lki.get(*id) {
+                    Some(l) => (l.object.controller, l.characteristics),
+                    None => return false,
+                },
+            };
+            controller == you && f.matches(**id, controller, &c, None, Some(you))
+        })
+        .count();
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 
@@ -2198,6 +2179,9 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
             } else {
                 work.state.effect_timestamp(*id)
             };
+            let mut parts =
+                exiled_keyword_parts(work, *id, live_parts(obj.chosen, &sa.parts, granted_cda));
+            repeat_bonuses(&mut parts, &sa.parts, &abilities, ability);
             live.push(Live {
                 origin,
                 source: Some(*id),
@@ -2220,11 +2204,7 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                 }),
                 // "the chosen color" is the source's (CR 607.2a); with none
                 // chosen, that part does nothing.
-                parts: exiled_keyword_parts(
-                    work,
-                    *id,
-                    live_parts(obj.chosen, &sa.parts, granted_cda),
-                ),
+                parts,
                 started: false,
                 dead: false,
             });
@@ -2396,8 +2376,8 @@ fn grant_timestamp(live: &[Live], ability: AbilityId, id: ObjId, own: Timestamp)
 }
 
 /// CR 613.8: order `here` (already in timestamp order) so that an effect
-/// applies after any effect it depends on. Cycles fall back to timestamps
-/// (CR 613.8c).
+/// applies after any effect it depends on. The effects of a dependency loop
+/// apply in timestamp order (CR 613.8b).
 /// Also the effects that depend on another (whose affected sets are found
 /// again once those have applied).
 fn dependency_order(
@@ -2419,6 +2399,29 @@ fn dependency_order(
             }
         }
     }
+    // One that waits may reach more objects by then ("creatures with flying
+    // have toxic 1" once another has flying), so what tests what it gives
+    // waits for it too.
+    if layer == Layer::L6Ability && deps.iter().any(|d| !d.is_empty()) {
+        while let Some((a, b)) = (0..n)
+            .flat_map(|a| (0..n).map(move |b| (a, b)))
+            .find(|&(a, b)| {
+                a != b
+                    && !deps[b].is_empty()
+                    && !deps[a].contains(&b)
+                    && !live[here[a]].started
+                    && !leads_to(&deps, b, a)
+                    && live[here[a]].filter.as_ref().is_some_and(|f| {
+                        live[here[b]]
+                            .parts
+                            .iter()
+                            .any(|p| p.layer() == layer && filter_tests_ability(f, p, work.state))
+                    })
+            })
+        {
+            deps[a].push(b);
+        }
+    }
     let waited: Vec<usize> = (0..n)
         .filter(|a| !deps[*a].is_empty())
         .map(|a| here[a])
@@ -2428,23 +2431,43 @@ fn dependency_order(
     let mut out = Vec::with_capacity(n);
     while out.len() < n {
         let next = (0..n).find(|a| !done[*a] && deps[*a].iter().all(|b| done[*b]));
-        match next {
-            Some(a) => {
-                done[a] = true;
-                out.push(here[a]);
-            }
-            None => {
-                // Cycle: take the remaining in timestamp order.
-                for a in 0..n {
-                    if !done[a] {
-                        done[a] = true;
-                        out.push(here[a]);
-                    }
+        let a = next.unwrap_or_else(|| {
+            // A loop: the oldest of the effects in one that waits for
+            // nothing outside it.
+            for (a, d) in deps.iter_mut().enumerate() {
+                if done[a] {
+                    d.clear();
+                } else {
+                    d.retain(|b| !done[*b]);
                 }
+            }
+            (0..n)
+                .find(|a| {
+                    !done[*a] && (0..n).all(|b| !leads_to(&deps, *a, b) || leads_to(&deps, b, *a))
+                })
+                .expect("a loop that waits for nothing else")
+        });
+        done[a] = true;
+        out.push(here[a]);
+    }
+    (out, waited)
+}
+
+/// Whether `a` depends on `b`, directly or through others.
+fn leads_to(deps: &[Vec<usize>], a: usize, b: usize) -> bool {
+    let mut seen = vec![false; deps.len()];
+    let mut next = vec![a];
+    while let Some(x) = next.pop() {
+        for y in &deps[x] {
+            if *y == b {
+                return true;
+            }
+            if !std::mem::replace(&mut seen[*y], true) {
+                next.push(*y);
             }
         }
     }
-    (out, waited)
+    false
 }
 
 /// Whether `a` depends on `b` in `layer` (CR 613.8a): applying `b` would
@@ -2516,7 +2539,15 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     let relevant = match layer {
         Layer::L4Type => filter_tests_types(filter),
         Layer::L5Color => filter.colors.is_some(),
-        Layer::L6Ability => filter.no_abilities,
+        // "Creatures you control with toxic have lifelink" (Skrelv's Hive)
+        // waits for what gives a creature toxic, whichever is older.
+        Layer::L6Ability => {
+            !a.started
+                && b_parts
+                    .iter()
+                    .any(|p| filter_tests_ability(filter, p, work.state))
+                && !work.only_rules(a)
+        }
         _ => false,
     };
     if !relevant {
@@ -2525,6 +2556,50 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     let before = work.matching(filter, a.source, a.controller);
     let after = with_applied(work, &b_targets, &b_parts).matching(filter, a.source, a.controller);
     before != after
+}
+
+/// Whether a filter tests something the layer 6 change `part` can give or
+/// take away: the keywords, toxic, an activated ability, or having no
+/// abilities at all.
+fn filter_tests_ability(f: &ObjFilter, part: &Modification, state: &GameState) -> bool {
+    use crate::card::Keyword;
+    if f.no_abilities {
+        return true;
+    }
+    let q = &f.status;
+    let activated = q.has_activated
+        || q.has_nonmana_activated
+        || q.has_mana_ability
+        || q.no_mana_ability
+        || q.has_tap_activated;
+    let tests = |k: KeywordSet| f.keywords.intersects(k) || f.not_keywords.intersects(k);
+    let tested = match part {
+        Modification::AddKeywords(k)
+        | Modification::RemoveKeywords(k)
+        | Modification::CantHaveKeywords(k) => tests(*k),
+        Modification::AddAbility(a) => match state.pool.ability(*a) {
+            AbilityDef::Toxic(_) => q.toxic,
+            AbilityDef::Protection(_) => tests(KeywordSet::of([Keyword::ProtectionFromFilter])),
+            AbilityDef::HexproofFrom(_) | AbilityDef::Untargetable(_) => {
+                tests(KeywordSet::of([Keyword::HexproofFromFilter]))
+            }
+            AbilityDef::Landwalk(_) => tests(KeywordSet::of([Keyword::LandwalkFilter])),
+            AbilityDef::Activated(_)
+            | AbilityDef::TapForMana(_)
+            | AbilityDef::SacForMana(_)
+            | AbilityDef::RestrictedMana { .. } => activated,
+            _ => false,
+        },
+        Modification::AddActivatedOf(_) | Modification::AddNonmanaActivatedOf(_) => activated,
+        Modification::RemoveAllAbilities | Modification::RemoveAllButManaAbilities => {
+            activated || q.toxic || !f.keywords.is_empty() || !f.not_keywords.is_empty()
+        }
+        _ => false,
+    };
+    tested
+        || f.or
+            .as_deref()
+            .is_some_and(|o| filter_tests_ability(o, part, state))
 }
 
 /// Whether a filter tests card types or subtypes, which layer 4 changes.
@@ -3490,15 +3565,44 @@ fn activated_of(
 /// instances, and each triggers (two Snake Umbras on one creature draw two
 /// cards). So has one given the same activated ability twice, which counts
 /// only if its uses are limited ("Activate only once each turn.": each
-/// instance may be, `GameState::uses_spent`). Other kinds gain nothing
-/// from a second copy, and an ability that names its granter is told apart
-/// by granter where it triggers.
+/// instance may be, `GameState::uses_spent`). Toxic adds up (CR 702.164b),
+/// absorb applies once for each (CR 702.64b), and so do "This creature gets
+/// +1/+1 as long as ..." and "Spells your opponents cast that target this
+/// creature cost {2} more to cast". Other kinds gain nothing from a second
+/// copy, and an ability that names its granter is told apart by granter
+/// where it triggers.
 fn granted_twice(state: &GameState, a: crate::card::AbilityId) -> bool {
     (match state.pool.ability(a) {
-        AbilityDef::Triggered(_) => true,
+        AbilityDef::Triggered(_) | AbilityDef::Toxic(_) => true,
         AbilityDef::Activated(ab) => ab.uses_limited(),
+        AbilityDef::CostChange(cc) => cc.target.is_some(),
+        AbilityDef::Replacement(r) => {
+            matches!(r.replacement, crate::card::Replacement::PreventNext(_))
+        }
+        AbilityDef::Static(sa) => sa.parts.iter().any(adds_pt),
         _ => false,
     }) && !state.pool.ability_names_granter(a)
+}
+
+/// CR 113.2c: each further instance of an ability gives its bonus again
+/// (`granted_twice`).
+fn repeat_bonuses(
+    parts: &mut SmallVec<[Modification; 2]>,
+    of: &[Modification],
+    abilities: &crate::card::AbilitySet,
+    ability: AbilityId,
+) {
+    for _ in 1..abilities.iter().filter(|a| **a == ability).count() {
+        parts.extend(of.iter().filter(|p| adds_pt(p)).cloned());
+    }
+}
+
+/// Whether each instance of an ability with this part adds to the last.
+fn adds_pt(part: &Modification) -> bool {
+    matches!(
+        part,
+        Modification::ModifyPt { .. } | Modification::ModifyPtPer { .. }
+    )
 }
 
 #[allow(clippy::too_many_lines)] // one arm per modification

@@ -1512,7 +1512,7 @@ scenario "M17 Nahiri: Nahiri gone, the card may still be cast, and only this tur
   start turn 1 A precombat_main
   turn 1 A: attack "Grizzly Bears", "Hill Giant"
   turn 1 declare_blockers B: cast "Murder" targeting "Nahiri, Forged in Fury"
-  turn 1 postcombat_main A: cast "Short Sword"
+  turn 1 postcombat_main A: cast "Short Sword" free
   illegal turn 3 A: cast "Mind Stone"
   run_to turn 3 begin_combat
   assert battlefield A contains "Short Sword"
@@ -2977,7 +2977,7 @@ scenario "M17 Nahiri: an Equipment with X cast free has X 0" {
   library A: "Fractal Harness", "Swamp"
   start turn 1 A precombat_main
   turn 1 A: attack "Grizzly Bears"
-  turn 1 postcombat_main A: cast "Fractal Harness"
+  turn 1 postcombat_main A: cast "Fractal Harness" free
   run_to turn 1 end
   assert battlefield A contains "Fractal Harness"
   assert battlefield A lacks "Fractal"
@@ -3004,6 +3004,7 @@ scenario "M17 Spelltwine: a copy cast after the other may counter it" {
   hand A: "Spelltwine"
   start turn 1 A precombat_main
   turn 1 A: cast "Spelltwine" targeting "Counterspell", "Lava Spike"
+  turn 1 A: choose "Lava Spike"
   target A: player B
   target A: "Lava Spike"
   run_to turn 1 begin_combat
