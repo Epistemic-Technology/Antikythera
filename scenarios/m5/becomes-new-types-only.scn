@@ -1,0 +1,116 @@
+# CR 205.1a: "becomes a green Elk creature" sets the card types, so every other
+# one goes, Land too (Oko, Thief of Crowns's ruling: it "loses any other card
+# types it has"). CR 205.1b: "It's still a land", "that's still a planeswalker"
+# and "becomes an artifact creature" keep them all.
+
+scenario "Lizard, Connors's Curse: a land creature is no longer a land" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Dryad Arbor"
+  hand A: "Lizard, Connors's Curse"
+  turn 1 A: cast "Lizard, Connors's Curse"
+  turn 1 A: trigger "Lizard, Connors's Curse" targeting "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert pt "Dryad Arbor" 4 4
+  assert is "Dryad Arbor" creature
+  assert is "Dryad Arbor" lizard
+  assert is not "Dryad Arbor" land
+  assert is not "Dryad Arbor" Forest
+  assert is not "Dryad Arbor" dryad
+}
+
+scenario "Oko, Thief of Crowns: an Elk that was a land creature is no longer a land" {
+  battlefield A: "Oko, Thief of Crowns"
+  battlefield B: "Dryad Arbor"
+  turn 1 A: activate "Oko, Thief of Crowns" ability 2 targeting "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert pt "Dryad Arbor" 3 3
+  assert is "Dryad Arbor" elk
+  assert is not "Dryad Arbor" land
+}
+
+# The Factory's own effect ends with the turn; Lizard's doesn't.
+scenario "Lizard, Connors's Curse: an animated Mishra's Factory stays a Lizard and no land" {
+  battlefield A: 5 "Forest", "Mishra's Factory"
+  hand A: "Lizard, Connors's Curse"
+  turn 1 A: activate "Mishra's Factory"
+  turn 1 A: wait
+  turn 1 A: cast "Lizard, Connors's Curse"
+  turn 1 A: trigger "Lizard, Connors's Curse" targeting "Mishra's Factory"
+  run_to turn 2 upkeep
+  assert pt "Mishra's Factory" 4 4
+  assert is "Mishra's Factory" creature
+  assert is "Mishra's Factory" green
+  assert is not "Mishra's Factory" land
+  assert is not "Mishra's Factory" artifact
+}
+
+# "Enchanted permanent is a colorless land ... and loses all other card types".
+scenario "Imprisoned in the Moon: Dryad Arbor is a Forest land and no creature" {
+  battlefield A: "Dryad Arbor", "Imprisoned in the Moon" on "Dryad Arbor"
+  run_to turn 1 precombat_main
+  assert is "Dryad Arbor" land
+  assert is "Dryad Arbor" Forest
+  assert is not "Dryad Arbor" creature
+  assert is not "Dryad Arbor" dryad
+  assert is not "Dryad Arbor" green
+}
+
+scenario "Darksteel Mutation: Dryad Arbor is only an artifact creature" {
+  battlefield A: "Dryad Arbor", "Darksteel Mutation" on "Dryad Arbor"
+  run_to turn 1 precombat_main
+  assert is "Dryad Arbor" artifact
+  assert is "Dryad Arbor" creature
+  assert is not "Dryad Arbor" land
+  assert is not "Dryad Arbor" Forest
+}
+
+# "It's still a land": an artifact land stays an artifact.
+scenario "Vivify: Darksteel Citadel is an artifact land creature" {
+  battlefield A: "Darksteel Citadel", 3 "Forest"
+  hand A: "Vivify"
+  turn 1 A: cast "Vivify" targeting "Darksteel Citadel"
+  run_to turn 1 postcombat_main
+  assert pt "Darksteel Citadel" 3 3
+  assert is "Darksteel Citadel" land
+  assert is "Darksteel Citadel" artifact
+  assert is "Darksteel Citadel" creature
+}
+
+# CR 205.1b: all its subtypes stay too, creature types among them.
+scenario "Llanowar Loamspeaker: Dryad Arbor becomes a Dryad Elemental and stays a Forest" {
+  battlefield A: "Dryad Arbor", "Llanowar Loamspeaker"
+  turn 1 A: activate "Llanowar Loamspeaker" targeting "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert pt "Dryad Arbor" 3 3
+  assert is "Dryad Arbor" elemental
+  assert is "Dryad Arbor" dryad
+  assert is "Dryad Arbor" Forest
+  assert is "Dryad Arbor" land
+}
+
+# Gideon's ruling: "He also retains any other card types or subtypes he may
+# have had."
+scenario "Gideon, Ally of Zendikar: made an artifact, he stays one as a creature" {
+  battlefield A: "Gideon, Ally of Zendikar", "Liquimetal Coating"
+  turn 1 A: activate "Liquimetal Coating" targeting "Gideon, Ally of Zendikar"
+  turn 1 A: wait
+  turn 1 A: activate "Gideon, Ally of Zendikar" ability 1
+  run_to turn 1 postcombat_main
+  assert pt "Gideon, Ally of Zendikar" 5 5
+  assert is "Gideon, Ally of Zendikar" planeswalker
+  assert is "Gideon, Ally of Zendikar" artifact
+  assert is "Gideon, Ally of Zendikar" creature
+}
+
+# No "still a planeswalker": he is only a creature.
+scenario "Sarkhan, the Dragonspeaker: made an artifact, he is only a creature" {
+  battlefield A: "Sarkhan, the Dragonspeaker", "Liquimetal Coating"
+  turn 1 A: activate "Liquimetal Coating" targeting "Sarkhan, the Dragonspeaker"
+  turn 1 A: wait
+  turn 1 A: activate "Sarkhan, the Dragonspeaker" ability 1
+  run_to turn 1 postcombat_main
+  assert pt "Sarkhan, the Dragonspeaker" 4 4
+  assert is "Sarkhan, the Dragonspeaker" creature
+  assert is not "Sarkhan, the Dragonspeaker" planeswalker
+  assert is not "Sarkhan, the Dragonspeaker" artifact
+}

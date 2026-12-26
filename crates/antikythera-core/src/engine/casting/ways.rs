@@ -372,7 +372,13 @@ impl GameState {
             req.generic += u32::from(b.rider.more);
         }
         // What a plain cast from the hand doesn't have, out of line.
-        if b.x > 0 || b.stack || b.mode.is_some() || b.other || !def.additional.mana.is_empty() {
+        if b.x > 0
+            || b.stack
+            || b.mode.is_some()
+            || b.other
+            || b.cast.kicked()
+            || !def.additional.mana.is_empty()
+        {
             self.add_chosen_costs(b, &mut req);
         }
         if def.self_cost.is_some()
@@ -504,8 +510,8 @@ impl GameState {
             req.colored[c as usize] += x;
         }
         // Nothing is chosen, spliced, targeted, or replicated before the
-        // cast.
-        if b.stack {
+        // cast, but a kicker may be weighed (`kicker_payable_as`).
+        if b.stack || b.cast.kicked() {
             self.add_optional_costs(b, req);
         }
         if let Some(mode) = b.mode {

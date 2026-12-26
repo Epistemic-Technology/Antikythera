@@ -4,6 +4,7 @@
 //! still legal as it resolves. The test of one object or player against
 //! one spec is `GameState::is_legal_target_for` (state.rs).
 
+use super::ways::CostBasis;
 use crate::card::TargetSpec;
 use crate::decision::Choice;
 use crate::ids::{ObjId, PlayerId};
@@ -42,17 +43,12 @@ impl GameState {
     /// A modal spell needs some mode to have its targets (CR 601.2b); any
     /// other, its targets (`spell_targets_available`).
     #[inline]
-    pub(super) fn way_targets_available(
-        &self,
-        p: PlayerId,
-        def: &crate::card::CardDef,
-        id: ObjId,
-    ) -> bool {
-        match def.modes() {
+    pub(super) fn way_targets_available(&self, b: &CostBasis) -> bool {
+        match b.def.modes() {
             Some(modes) => modes
                 .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(id))),
-            None => self.spell_targets_available(p, def, id),
+                .any(|m| self.targets_available(b.p, &m.targets, Some(b.id))),
+            None => self.spell_targets_available(b),
         }
     }
 
@@ -138,17 +134,14 @@ impl GameState {
         (min.min(max), max)
     }
 
-    /// Whether a nonmodal spell can be cast for its targets: those it has
+    /// Whether a nonmodal spell can be cast `b`'s way for its targets:
+    /// those it has
     /// unkicked, or, for a gift whose promise replaces its targets ("If
     /// the gift was promised, instead ... target ...", CR 702.174m), those
     /// it has with the gift promised (an opponent can always be promised
     /// it).
-    pub(in crate::engine) fn spell_targets_available(
-        &self,
-        p: PlayerId,
-        def: &crate::card::CardDef,
-        id: ObjId,
-    ) -> bool {
+    pub(in crate::engine) fn spell_targets_available(&self, b: &CostBasis) -> bool {
+        let (p, def, id) = (b.p, b.def, b.id);
         // A fused split spell: each half's "target" words are its own
         // (CR 115.3).
         if let Some((_, t)) = def.fused {
@@ -184,11 +177,13 @@ impl GameState {
                 && self.targets_available(p, def.kicked_cast_targets(), Some(id)))
             // "If this spell was kicked, instead counter target spell"
             // (Highly Illogical): kicking is chosen before targets (CR
-            // 601.2b-c), so the kicked targets alone make it castable.
+            // 601.2b-c), so the kicked targets alone make it castable, if
+            // the kicker can be paid on top of what this way costs (CR
+            // 118.9d: of a free spell, the kicker alone).
             || (def.kicker.is_some()
                 && def.kicked_drops.is_some()
                 && self.targets_available(p, def.kicked_cast_targets(), Some(id))
-                && self.kicker_payable(id))
+                && self.kicker_payable_as(b))
     }
 
     /// Whether every one of `specs` has a legal target for `p` (for an

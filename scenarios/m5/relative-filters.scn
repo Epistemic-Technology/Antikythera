@@ -374,10 +374,11 @@ scenario "The Apprentice's Folly can copy Sakashima copying a creature a token s
   illegal turn 3 A: trigger "The Apprentice's Folly" targeting oldest "Grizzly Bears"
   turn 3 A: trigger "The Apprentice's Folly" targeting "Sakashima the Impostor"
   run_to turn 4 upkeep
-  # The token copy drops Sakashima's own-name exception (KNOWN-ISSUES.md,
-  # "A copy of a copy drops the first copy's exceptions"), so it is a
-  # second Grizzly Bears token.
-  assert battlefield A contains 3 "Grizzly Bears"
+  # The token copy keeps Sakashima's name (CR 707.3), and isn't legendary.
+  assert battlefield A contains 2 "Sakashima the Impostor"
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert is newest A "Sakashima the Impostor" Reflection
+  assert is not newest A "Sakashima the Impostor" legendary
 }
 
 scenario "Ajani Unrelenting: damage to each creature except for tokens you control" {
