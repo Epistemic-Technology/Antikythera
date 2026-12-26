@@ -449,7 +449,6 @@ impl GameState {
     /// Invasion of Arcavios: a card of the library, the graveyard or the
     /// sideboard (CR 400.11a), put into the hand revealed.
     fn search_three_zones(&mut self, me: PlayerId) {
-        self.note_search(me, me);
         let mut cards = self.searchable(me, me);
         cards.extend(self.player(me).graveyard.iter().copied());
         cards.retain(|c| {
@@ -475,9 +474,20 @@ impl GameState {
                 }
             }
         }
-        if !options.is_empty() {
+        let mut library = true;
+        if options.is_empty() {
+            self.note_search(me, me);
+        } else {
             options.push(Choice::Done);
             let k = self.choose_mid(me, DecisionKind::ChooseCard, options);
+            // "If you search your library this way, shuffle.": searched if
+            // the card is from there, or if none was found at all (as for
+            // `Effect::Search`).
+            library = k >= cards.len() + side.len()
+                || cards.get(k).is_some_and(|c| self.is_in(*c, Zone::Library));
+            if library {
+                self.note_search(me, me);
+            }
             if let Some(c) = cards.get(k) {
                 self.reveal_into_hand(vec![*c]);
             } else if let Some(&i) = side.get(k - cards.len()) {
@@ -492,7 +502,9 @@ impl GameState {
                 self.reveal_in_hand(id);
             }
         }
-        self.shuffle_library(me);
+        if library {
+            self.shuffle_library(me);
+        }
     }
 
     // ----- shared steps -----------------------------------------------------

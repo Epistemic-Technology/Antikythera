@@ -1,0 +1,82 @@
+# "If you search your library this way, shuffle.": a card taken from another
+# zone is no search of the library (CR 701.23a). "Search your library and
+# graveyard" (Nissa's Encouragement) always is one.
+
+scenario "Invasion of Arcavios: the graveyard alone is not a search of the library" {
+  battlefield A: 5 "Island", "Hill Giant"
+  battlefield B: "Ob Nixilis, Unshackled"
+  hand A: "Invasion of Arcavios"
+  graveyard A: "Shock"
+  library A: 5 "Forest"
+  turn 1 A: cast "Invasion of Arcavios"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert life A 20
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Invasion of Arcavios: a card from the graveyard, the library stays in order" {
+  battlefield A: 5 "Island"
+  hand A: "Invasion of Arcavios"
+  graveyard A: "Shock"
+  library A: "Serra Angel", 40 "Forest"
+  turn 1 A: cast "Invasion of Arcavios"
+  turn 1 A: choose "Shock"
+  run_to turn 3 precombat_main
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Invasion of Arcavios: a card from the library is a search of it" {
+  battlefield A: 5 "Island", "Hill Giant"
+  battlefield B: "Ob Nixilis, Unshackled"
+  hand A: "Invasion of Arcavios"
+  graveyard A: "Opt"
+  library A: "Shock", 5 "Forest"
+  turn 1 A: cast "Invasion of Arcavios"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert life A 10
+}
+
+# "Search your library and graveyard for ..., then shuffle.": both zones,
+# wherever the cards are found.
+scenario "Nissa's Encouragement: the library is searched too" {
+  battlefield A: 6 "Forest", "Hill Giant"
+  battlefield B: "Ob Nixilis, Unshackled"
+  hand A: "Nissa's Encouragement"
+  graveyard A: "Forest", "Brambleweft Behemoth", "Nissa, Genesis Mage"
+  library A: 5 "Opt"
+  turn 1 A: cast "Nissa's Encouragement"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert life A 10
+}
+
+# "If an opponent searched their library this turn" (Archive Trap).
+scenario "Archive Trap: a card found in the graveyard is no search of the library" {
+  battlefield A: 5 "Island"
+  hand A: "Rhythmic Water Vortex"
+  graveyard A: "Mu Yanling"
+  library A: 20 "Island"
+  hand B: "Archive Trap"
+  turn 1 A: cast "Rhythmic Water Vortex"
+  turn 1 A: choose "Mu Yanling"
+  illegal turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert hand A contains "Mu Yanling"
+  assert library A count 20
+}
+
+scenario "Archive Trap: a card found in the library is a search of it" {
+  battlefield A: 5 "Island"
+  hand A: "Rhythmic Water Vortex"
+  library A: "Mu Yanling", 20 "Island"
+  hand B: "Archive Trap"
+  turn 1 A: cast "Rhythmic Water Vortex"
+  turn 1 A: choose "Mu Yanling"
+  turn 1 postcombat_main B: cast "Archive Trap" alternative targeting player A
+  run_to turn 1 end
+  assert library A count 7
+}
