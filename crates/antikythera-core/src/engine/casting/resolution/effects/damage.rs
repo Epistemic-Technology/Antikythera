@@ -56,7 +56,8 @@ impl GameState {
         }
     }
 
-    /// What an `Effect::DealDamage` to `to` deals damage to.
+    /// What an `Effect::DealDamage` or `Effect::DamageFrom` to `to` deals
+    /// damage to.
     fn damage_recipients(&mut self, ctx: &EffectCtx, to: Recipient) -> SmallVec<[Target; 2]> {
         // Damage "to defending player" is printed today as "to the
         // player or planeswalker that creature is attacking" (Raid
@@ -443,7 +444,7 @@ impl GameState {
             return;
         }
         let n = self.eval_num(amount, ctx);
-        let to_all = self.recipients(ctx, to);
+        let to_all = self.damage_recipients(ctx, to);
         for x in sources {
             for &y in &to_all {
                 self.deal_damage(x, y, n, false);
