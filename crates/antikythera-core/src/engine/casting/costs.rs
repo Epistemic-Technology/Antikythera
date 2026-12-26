@@ -31,6 +31,16 @@ pub(super) fn adjust_generic(req: &mut ManaRequirement, delta: i32) {
     }
 }
 
+/// Which statics `GameState::static_activation_cost` applies.
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum CostPass {
+    More,
+    /// "This effect can't reduce the mana in that cost to less than one
+    /// mana."
+    LessToOne,
+    Less,
+}
+
 impl GameState {
     /// CR 702.37c: a face-down spell costs {3}, less what "face-down
     /// spells you cast this turn cost {1} less" takes off for `p`.
@@ -1377,10 +1387,17 @@ impl GameState {
         }
         // CR 601.2f (by way of 602.2b): increases first, then reductions.
         if self.player_static_sources > 0 {
-            self.static_activation_cost(source, ab, p, true, &mut req);
+            self.static_activation_cost(source, ab, p, CostPass::More, &mut req);
             if !targets.is_empty() && self.target_taxed(ab) {
                 self.static_target_cost(p, source, ab, targets, true, &mut req);
             }
+        }
+        // CR 601.2f: the player applies reductions in any order. One that
+        // "can't reduce the mana in that cost to less than one mana"
+        // (Training Grounds) stops only its own reduction there, so it does
+        // most before the others.
+        if self.player_static_sources > 0 {
+            self.static_activation_cost(source, ab, p, CostPass::LessToOne, &mut req);
         }
         if ab.keyword == Some(ActivatedKeyword::PowerUp)
             && let Some(o) = self.objects.get(source)
@@ -1393,7 +1410,7 @@ impl GameState {
             self.reduce_activation(source, r, &mut req);
         }
         if self.player_static_sources > 0 {
-            self.static_activation_cost(source, ab, p, false, &mut req);
+            self.static_activation_cost(source, ab, p, CostPass::Less, &mut req);
         }
         if self.pool.life_for_mana && self.cost_change_sources > 0 {
             self.activation_pay_life(p, &mut req);
@@ -1487,8 +1504,8 @@ impl GameState {
     /// activate", "Activated abilities cost {2} more to activate unless
     /// they're mana abilities" (`PlayerStaticKind::ActivationCost`; CR
     /// 601.2f by way of 602.2b): the static abilities on the battlefield
-    /// that raise (`more_pass`) or reduce `ab`, an ability of `source`
-    /// activated by `p`.
+    /// that raise or reduce `ab`, an ability of `source` activated by `p`,
+    /// as `pass` says.
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_lines)] // one arm per kind of player static
@@ -1497,7 +1514,7 @@ impl GameState {
         source: ObjId,
         ab: &ActivatedAbility,
         p: PlayerId,
-        more_pass: bool,
+        pass: CostPass,
         req: &mut ManaRequirement,
     ) {
         use crate::card::{AbilitySources, PlayerStaticKind, RulePlayers};
@@ -1536,7 +1553,12 @@ impl GameState {
                     continue;
                 };
                 let you = holder.controller;
-                if *more != more_pass
+                let kind = match (*more, *min_one) {
+                    (true, _) => CostPass::More,
+                    (false, true) => CostPass::LessToOne,
+                    (false, false) => CostPass::Less,
+                };
+                if kind != pass
                     || !class.includes(ab)
                     || match activator {
                         Some(RulePlayers::You) => p != you,
