@@ -51,27 +51,15 @@ impl GameState {
                 None
             }
             Proposed::GainLife { player, amount } => {
-                self.change_life(player, i32::try_from(amount).unwrap_or(i32::MAX));
+                self.life_result(player, i32::try_from(amount).unwrap_or(i32::MAX), false);
                 None
             }
             Proposed::LoseLife {
                 player,
-                mut amount,
+                amount,
                 floor,
             } => {
-                // "damage that would reduce your life total to less than 1
-                // reduces it to 1 instead" (Worship, CR 614.1a: the damage
-                // is still dealt in full).
-                if floor
-                    && (self.player_static_sources > 0 || !self.player_rules.is_empty())
-                    && let Some(floor) = self.life_floor(player)
-                {
-                    let life = self.player(player).life;
-                    if life >= floor {
-                        amount = amount.min((life - floor).unsigned_abs());
-                    }
-                }
-                self.change_life(player, -i32::try_from(amount).unwrap_or(i32::MAX));
+                self.life_result(player, -i32::try_from(amount).unwrap_or(i32::MAX), floor);
                 None
             }
             Proposed::Draw { player } => self.draw_now(player),
@@ -4181,12 +4169,33 @@ impl GameState {
         });
     }
 
+    /// A life gain or loss that has passed through the pipeline: a result
+    /// of damage waits for the event's others (`settle_life`).
+    fn life_result(&mut self, player: PlayerId, delta: i32, floor: bool) {
+        let source = self.life_source;
+        if let Some(waiting) = &mut self.life_results {
+            waiting.push(crate::state::LifeResult {
+                player,
+                delta,
+                floor,
+                source,
+            });
+        } else {
+            self.change_life(player, delta);
+        }
+    }
+
     /// Change a life total directly (life loss, or a gain that has passed
     /// through the pipeline).
     pub(super) fn change_life(&mut self, p: PlayerId, delta: i32) {
-        if delta == 0 {
-            return;
+        if delta != 0 {
+            self.player_mut(p).life += delta;
+            self.life_changed(p, delta);
         }
+    }
+
+    /// What follows a player's life total changing by `delta`, which it has.
+    fn life_changed(&mut self, p: PlayerId, delta: i32) {
         if delta < 0 {
             self.log_event(TurnEvent::LifeLost, p, delta.unsigned_abs());
             if let Some(log) = &mut self.this_way {
@@ -4196,9 +4205,7 @@ impl GameState {
             // "If you've gained 3 or more life this turn" may now hold.
             self.log_event(TurnEvent::LifeGained, p, delta.unsigned_abs());
         }
-        let ps = self.player_mut(p);
-        ps.life += delta;
-        let life = ps.life;
+        let life = self.player(p).life;
         // A life total is a characteristic only through a CDA that reads it.
         if self.life_cda_sources > 0 {
             self.cbump();
@@ -4221,7 +4228,8 @@ impl GameState {
         }
         // Damage dealt by no instruction (a mana ability's, as a cost is
         // paid) is an event of its own.
-        if self.lifelink_batch.is_none() {
+        let alone = self.begin_simultaneous_damage();
+        if alone {
             self.new_damage();
         }
         // This is no longer ahead (`GameState::damage_ahead`).
@@ -4233,12 +4241,56 @@ impl GameState {
         {
             self.damage_ahead.remove(i);
         }
-        self.propose(Proposed::Damage {
-            source,
-            target,
-            amount,
-            combat,
-        });
+        self.freeze_for_damage();
+        let judging = !self.damage_frozen.is_empty();
+        let judged = std::mem::replace(&mut self.damage_judging, judging);
+        let open = std::mem::replace(&mut self.damage_open, true);
+        // CR 120.1a: an object that is no battle, creature or planeswalker
+        // is dealt no damage, so there is none to replace or prevent.
+        let dealt = match target {
+            Target::Player(_) => true,
+            Target::Object(id) => self.can_be_dealt_damage(id),
+        };
+        if dealt {
+            self.propose(Proposed::Damage {
+                source,
+                target,
+                amount,
+                combat,
+            });
+        }
+        self.damage_open = open;
+        self.damage_judging = judged;
+        self.end_simultaneous_damage(alone);
+    }
+
+    /// Keep every permanent as it is before the first of the damage dealt at
+    /// once (`GameState::damage_frozen`). With nothing that could replace or
+    /// prevent damage nothing changes until all of it is dealt.
+    fn freeze_for_damage(&mut self) {
+        let r = &self.damage_results;
+        if self.replacement_sources == 0 && self.replacements.is_empty()
+            || !self.damage_frozen.is_empty()
+            || !(r.dealt.is_empty() && r.losses.is_empty() && r.poison.is_empty())
+        {
+            return;
+        }
+        self.damage_frozen = self
+            .battlefield
+            .iter()
+            .filter_map(|id| Some((*id, self.characteristics(*id)?)))
+            .collect();
+    }
+
+    /// Whether damage can be dealt to the object `id` (CR 120.1a): a battle,
+    /// creature or planeswalker on the battlefield.
+    pub(super) fn can_be_dealt_damage(&self, id: ObjId) -> bool {
+        self.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+            && self
+                .characteristics(id)
+                .is_some_and(|c| c.is_creature() || c.is_planeswalker() || c.is_battle())
     }
 
     /// The total toxic N among a source's abilities (CR 702.164c).
@@ -4252,8 +4304,10 @@ impl GameState {
             .sum()
     }
 
-    /// The damage itself (CR 120.3). Lifelink applies to the damage dealt
-    /// (CR 702.15); deathtouch is remembered for the next SBA check.
+    /// The damage itself (CR 120.4b). Its results wait for the rest of the
+    /// damage dealt at once (`GameState::damage_results`), but that it is
+    /// marked on a creature. Lifelink applies to the damage dealt (CR
+    /// 702.15); deathtouch is remembered for the next SBA check.
     #[allow(clippy::too_many_lines)] // one branch per kind of recipient
     fn deal_damage_now(&mut self, source: ObjId, target: Target, amount: u32, combat: bool) {
         if amount == 0 {
@@ -4283,9 +4337,6 @@ impl GameState {
             .get(source)
             .map(|o| o.controller)
             .or_else(|| self.lki.get(&source).map(|l| l.object.controller));
-        if let Some(log) = &mut self.this_way {
-            log.damage = log.damage.saturating_add(amount);
-        }
         // "red sources you controlled dealt 4 or more noncombat damage this
         // turn" (Temple of Power), its controller's as it was dealt.
         let red_noncombat = (!combat
@@ -4311,10 +4362,11 @@ impl GameState {
                 {
                     return;
                 }
-                if let Some(log) = &mut self.this_way
-                    && !log.damaged_players.contains(&p)
-                {
-                    log.damaged_players.push(p);
+                if let Some(log) = &mut self.this_way {
+                    log.damage = log.damage.saturating_add(amount);
+                    if !log.damaged_players.contains(&p) {
+                        log.damaged_players.push(p);
+                    }
                 }
                 self.log_event(TurnEvent::Damaged, p, 1);
                 self.log_event(TurnEvent::DamageTaken, p, amount);
@@ -4421,17 +4473,22 @@ impl GameState {
                 }
                 if infect {
                     // CR 702.90b: damage to a player as poison counters.
-                    self.add_poison_by(p, amount, controller);
+                    self.poison_result(p, controller, amount);
                 } else {
                     // CR 120.3a: damage to a player causes that much life
-                    // loss, which a life floor caps (Worship).
-                    self.lose_life_to_damage(p, amount);
+                    // loss.
+                    let losses = &mut self.damage_results.losses;
+                    if let Some(l) = losses.iter_mut().find(|l| l.0 == p) {
+                        l.1 = l.1.saturating_add(amount);
+                    } else {
+                        losses.push((p, amount));
+                    }
                 }
                 // CR 702.164c: toxic adds poison counters with combat damage.
                 if combat && let Some(c) = src.as_ref() {
                     let toxic = self.toxic_total(c);
                     if toxic > 0 {
-                        self.add_poison_by(p, toxic, controller);
+                        self.poison_result(p, controller, toxic);
                     }
                 }
             }
@@ -4445,6 +4502,10 @@ impl GameState {
                 let Some(c) = self.characteristics(id) else {
                     return;
                 };
+                // CR 120.1a.
+                if !(c.is_creature() || c.is_planeswalker() || c.is_battle()) {
+                    return;
+                }
                 // CR 702.16d: damage from a source with the quality is
                 // prevented.
                 if let Some(sc) = src.as_ref()
@@ -4464,43 +4525,19 @@ impl GameState {
                 {
                     return;
                 }
-                // "if a creature or planeswalker an opponent controlled was
-                // dealt excess damage this turn" (Rith, Liberated
-                // Primeval; CR 120.4a), its controller's, kept only with
-                // such a card in the pool.
-                if self.pool.history(crate::card::CardPool::HISTORY_EXCESS)
-                    && (c.is_creature() || c.is_planeswalker())
-                    && amount > self.lethal_left(id, &c, deathtouch)
-                {
-                    let ctl = o.controller;
-                    self.log_event(TurnEvent::ExcessDamaged, ctl, 1);
-                }
-                // CR 120.4a: damage beyond lethal damage (beyond its
-                // loyalty for a planeswalker) is excess, for "the excess
-                // damage dealt this way".
-                if let Some(lethal) = self
-                    .this_way
-                    .is_some()
-                    .then(|| self.lethal_left(id, &c, deathtouch))
-                    && let Some(log) = &mut self.this_way
-                {
-                    log.excess = log.excess.saturating_add(amount.saturating_sub(lethal));
-                    if amount > lethal {
-                        let more = amount - lethal;
-                        if let Some(i) = log.excess_to.iter().position(|x| *x == id) {
-                            log.excess_each[i] = log.excess_each[i].saturating_add(more);
-                        } else {
-                            log.excess_to.push(id);
-                            log.excess_each.push(more);
-                        }
-                    }
+                if let Some(log) = &mut self.this_way {
+                    log.damage = log.damage.saturating_add(amount);
                     if !log.damaged.contains(&id) {
                         log.damaged.push(id);
                     }
                 }
-                // Read by "is dealt excess damage" triggers as the event
-                // is emitted.
-                self.damage_excess = amount.saturating_sub(self.lethal_left(id, &c, deathtouch));
+                // Before it is marked: what was enough is read as the first
+                // of the damage is dealt.
+                let i = self.damage_dealt_at(id, &c);
+                let d = &mut self.damage_results.dealt[i];
+                d.total = d.total.saturating_add(amount);
+                d.deathtouch |= deathtouch;
+                d.combat &= combat;
                 // "If it was dealt noncombat damage this turn".
                 if !combat && amount > 0 && !self.noncombat_damaged_this_turn.contains(&id) {
                     self.noncombat_damaged_this_turn.push(id);
@@ -4508,11 +4545,11 @@ impl GameState {
                 // CR 120.3c: damage to a planeswalker removes loyalty;
                 // CR 120.3e: damage to a creature is marked on it.
                 if c.is_planeswalker() {
-                    self.remove_counters(id, CounterKind::Loyalty, amount);
+                    self.removal_result(id, CounterKind::Loyalty, amount);
                 }
                 // CR 310.6: damage to a battle removes defense counters.
                 if c.is_battle() {
-                    self.remove_counters(id, CounterKind::Defense, amount);
+                    self.removal_result(id, CounterKind::Defense, amount);
                 }
                 if c.is_creature() {
                     if combat && !self.combat_damaged_creature_this_turn.contains(&source) {
@@ -4566,17 +4603,13 @@ impl GameState {
                 // with wither or infect is -1/-1 counters.
                 // CR 120.3d: the source's controller puts them.
                 if wither && c.is_creature() {
-                    if self.lifelink_batch.is_some() {
-                        // Dealt at the same time by several sources, they
-                        // are one event for the replacements that apply to
-                        // them (Vizier of Remedies' ruling).
-                        if let Some(e) = self.wither_batch.iter_mut().find(|e| e.0 == id) {
-                            e.2 = e.2.saturating_add(amount);
-                        } else {
-                            self.wither_batch.push((id, controller, amount));
-                        }
+                    // Dealt at the same time by several sources, they are
+                    // one event for the replacements that apply to them
+                    // (Vizier of Remedies' ruling).
+                    if let Some(e) = self.wither_batch.iter_mut().find(|e| e.0 == id) {
+                        e.2 = e.2.saturating_add(amount);
                     } else {
-                        self.wither_counters(id, controller, amount);
+                        self.wither_batch.push((id, controller, amount));
                     }
                 }
             }
@@ -4594,6 +4627,28 @@ impl GameState {
             } else {
                 self.lifelink_gain(source, c, amount);
             }
+        }
+    }
+
+    /// Poison counters damage gives `p` (CR 120.3b, 120.3g), one event for
+    /// all that `by` gives them at once.
+    fn poison_result(&mut self, p: PlayerId, by: Option<PlayerId>, n: u32) {
+        let poison = &mut self.damage_results.poison;
+        if let Some(e) = poison.iter_mut().find(|e| e.0 == p && e.1 == by) {
+            e.2 = e.2.saturating_add(n);
+        } else {
+            poison.push((p, by, n));
+        }
+    }
+
+    /// Loyalty or defense counters damage removes from `id` (CR 120.3c,
+    /// 120.3h), one removal for all the damage dealt at once.
+    fn removal_result(&mut self, id: ObjId, kind: CounterKind, n: u32) {
+        let removed = &mut self.damage_results.removed;
+        if let Some(e) = removed.iter_mut().find(|e| e.0 == id && e.1 == kind) {
+            e.2 = e.2.saturating_add(n);
+        } else {
+            removed.push((id, kind, n));
         }
     }
 
@@ -4629,9 +4684,28 @@ impl GameState {
         true
     }
 
-    /// The damage begun by `begin_simultaneous_damage` is done: the
-    /// creatures dealt wither or infect damage get their counters, and each
-    /// lifelink source's controller gains its total, one event a source.
+    /// The damage dealt so far has its results now, though what it is part
+    /// of goes on: the next instruction, or the next repetition, isn't
+    /// dealt at the same time.
+    pub(super) fn settle_damage(&mut self) {
+        let r = &self.damage_results;
+        let waiting = self.lifelink_batch.is_some()
+            && !(r.losses.is_empty()
+                && r.poison.is_empty()
+                && r.dealt.is_empty()
+                // All of it may have been prevented.
+                && self.damage_frozen.is_empty());
+        if waiting && !self.damage_open {
+            self.end_simultaneous_damage(true);
+            self.begin_simultaneous_damage();
+        }
+    }
+
+    /// The damage begun by `begin_simultaneous_damage` is done, and is
+    /// processed into its results (CR 120.4c), one event: life totals
+    /// change by what each player gains (once for each lifelink source) and
+    /// loses, players get poison counters, creatures dealt wither or infect
+    /// damage get theirs, and planeswalkers and battles lose counters.
     pub(super) fn end_simultaneous_damage(&mut self, began: bool) {
         if !began {
             return;
@@ -4652,40 +4726,173 @@ impl GameState {
                             if tr.trigger.watch_mask() & crate::card::WATCH_DAMAGE != 0)
             });
         }
-        for (id, by, n) in std::mem::take(&mut self.wither_batch) {
-            self.wither_counters(id, by, n);
+        self.damage_frozen.clear();
+        let results = std::mem::take(&mut self.damage_results);
+        let withered = std::mem::take(&mut self.wither_batch);
+        // CR 120.4b: what triggers on damage being dealt does so before its
+        // results.
+        self.note_excess(&results.dealt);
+        // Every gain and loss is replaced before any life total changes.
+        let outer = self.life_results.replace(Vec::new());
+        for (p, amount) in results.losses {
+            self.lose_life_to_damage(p, amount);
         }
         for (source, c, amount) in batch {
             self.lifelink_gain(source, c, amount);
         }
+        let life = std::mem::replace(&mut self.life_results, outer).unwrap_or_default();
+        self.settle_life(life);
+        for (id, kind, n) in results.removed {
+            self.remove_counters(id, kind, n);
+        }
+        for (p, by, n) in results.poison {
+            self.add_poison_by(p, n, by);
+        }
+        for (id, by, n) in withered {
+            self.wither_counters(id, by, n);
+        }
         self.follow_damage_riders();
     }
 
+    /// Life totals change by all the gains and losses in one damage event
+    /// (CR 120.4d).
+    fn settle_life(&mut self, mut life: Vec<crate::state::LifeResult>) {
+        let floors = self.player_static_sources > 0 || !self.player_rules.is_empty();
+        for p in self.players_in_game().collect::<SmallVec<[PlayerId; 4]>>() {
+            let before = i64::from(self.player(p).life);
+            let sum = |life: &[crate::state::LifeResult]| -> i64 {
+                life.iter()
+                    .filter(|l| l.player == p)
+                    .map(|l| i64::from(l.delta))
+                    .sum()
+            };
+            // "damage that would reduce your life total to less than 1
+            // reduces it to 1 instead" (Worship, CR 614.1a: the damage is
+            // still dealt in full): judged with the life gained in the same
+            // event (CR 120.4d).
+            if floors
+                && let Some(floor) = self.life_floor(p).map(i64::from)
+                && before >= floor
+            {
+                let mut short = floor - (before + sum(&life));
+                for l in life.iter_mut().filter(|l| l.floor && l.player == p) {
+                    let less = short.clamp(0, -i64::from(l.delta));
+                    l.delta += i32::try_from(less).unwrap_or(0);
+                    short -= less;
+                }
+            }
+            let after = before + sum(&life);
+            self.player_mut(p).life =
+                i32::try_from(after).unwrap_or(if after < 0 { i32::MIN } else { i32::MAX });
+        }
+        for l in life.into_iter().filter(|l| l.delta != 0) {
+            let was = std::mem::replace(&mut self.life_source, l.source);
+            self.life_changed(l.player, l.delta);
+            self.life_source = was;
+        }
+    }
+
+    /// The excess in the damage dealt at once to each permanent (CR
+    /// 120.10), by all its sources together: remembered, and what triggers
+    /// on it does.
+    fn note_excess(&mut self, dealt: &[crate::state::DamageDealt]) {
+        for d in dealt {
+            let excess = d.excess();
+            if excess == 0 {
+                continue;
+            }
+            // "if a creature or planeswalker an opponent controlled was
+            // dealt excess damage this turn" (Rith, Liberated Primeval),
+            // its controller's, kept only with such a card in the pool.
+            if self.pool.history(crate::card::CardPool::HISTORY_EXCESS)
+                && self
+                    .characteristics_or_lki(d.to)
+                    .is_some_and(|c| c.is_creature() || c.is_planeswalker())
+            {
+                self.log_event(TurnEvent::ExcessDamaged, d.controller, 1);
+            }
+            // "the excess damage dealt this way" (CR 120.4a).
+            if let Some(log) = &mut self.this_way {
+                log.excess = log.excess.saturating_add(excess);
+                if let Some(i) = log.excess_to.iter().position(|x| *x == d.to) {
+                    log.excess_each[i] = log.excess_each[i].saturating_add(excess);
+                } else {
+                    log.excess_to.push(d.to);
+                    log.excess_each.push(excess);
+                }
+            }
+            self.detect_triggers(&Event::ExcessDamage {
+                obj: d.to,
+                amount: excess,
+                combat: d.combat,
+            });
+        }
+    }
+
+    /// Where `GameState::damage_results` keeps the damage being dealt at
+    /// once to the permanent `id`, begun if this is the first of it.
+    fn damage_dealt_at(&mut self, id: ObjId, c: &crate::state::Characteristics) -> usize {
+        if let Some(i) = self.damage_results.dealt.iter().position(|d| d.to == id) {
+            return i;
+        }
+        let first = self.no_damage_yet(id, c);
+        self.damage_results.dealt.push(first);
+        self.damage_results.dealt.len() - 1
+    }
+
+    /// The permanent `id` with none of the damage dealt at once yet.
+    fn no_damage_yet(
+        &self,
+        id: ObjId,
+        c: &crate::state::Characteristics,
+    ) -> crate::state::DamageDealt {
+        let o = &self.objects[id];
+        crate::state::DamageDealt {
+            to: id,
+            controller: o.controller,
+            lethal: c
+                .is_creature()
+                .then(|| self.lethal_damage(id, c).saturating_sub(o.damage)),
+            counters: c
+                .is_planeswalker()
+                .then(|| o.counters(CounterKind::Loyalty))
+                .into_iter()
+                .chain(c.is_battle().then(|| o.counters(CounterKind::Defense)))
+                .min(),
+            total: 0,
+            deathtouch: false,
+            combat: true,
+        }
+    }
+
     /// The damage a permanent can be dealt before any more is excess (CR
-    /// 120.4a): lethal damage to a creature, given the damage marked on it
-    /// (1 from a source with deathtouch, CR 702.2c), its loyalty to a
-    /// planeswalker; with both types the lesser, so the excess is the
-    /// greatest.
+    /// 120.4a), by a source with `deathtouch` or not: lethal damage to a
+    /// creature, given the damage marked on it (1 from a source with
+    /// deathtouch, CR 702.2c), its loyalty to a planeswalker; with both
+    /// types the lesser, so the excess is the greatest. Damage from other
+    /// sources in the same event counts, marked or not.
     pub(super) fn lethal_left(
         &self,
         id: ObjId,
         c: &crate::state::Characteristics,
         deathtouch: bool,
     ) -> u32 {
-        let o = &self.objects[id];
-        let mut left = u32::MAX;
-        if c.is_creature() {
-            let t = self.lethal_damage(id, c);
-            let lethal = t.saturating_sub(o.damage);
-            left = left.min(if deathtouch { lethal.min(1) } else { lethal });
-        }
-        if c.is_planeswalker() {
-            left = left.min(o.counters(CounterKind::Loyalty));
-        }
-        if c.is_battle() {
-            left = left.min(o.counters(CounterKind::Defense));
-        }
-        left
+        let d = self
+            .damage_results
+            .dealt
+            .iter()
+            .find(|d| d.to == id)
+            .copied()
+            .unwrap_or_else(|| self.no_damage_yet(id, c));
+        let left = |n: u32| n.saturating_sub(d.total);
+        let lethal = d
+            .lethal
+            .map(|n| if deathtouch { left(n).min(1) } else { left(n) });
+        lethal
+            .into_iter()
+            .chain(d.counters.map(left))
+            .min()
+            .unwrap_or(u32::MAX)
     }
 
     /// Whether what `source` has done may show in a cached characteristic

@@ -5027,6 +5027,8 @@ impl GameState {
                     for e in &ab.effects {
                         self.apply_effect(&mut ctx, e);
                     }
+                    // The mana's own event, whatever is being paid for.
+                    self.settle_damage();
                     if self.spending.is_some() {
                         self.note_spent_source(perm, self.restricted_pool.len() - base);
                     }
@@ -5214,6 +5216,8 @@ impl GameState {
         for e in ab.effects.iter().filter(|e| !e.adds_mana()) {
             self.apply_effect(&mut ctx, e);
         }
+        // The mana's own event, whatever is being paid for.
+        self.settle_damage();
     }
 
     /// Pay the "exile cards from your graveyard" cost of mana ability `a`

@@ -2902,7 +2902,13 @@ impl GameState {
                 return self
                     .this_way
                     .as_ref()
-                    .map_or(0, |log| if *excess { log.excess } else { log.damage });
+                    .map_or(0, |log| if *excess { log.excess } else { log.damage })
+                    // Of damage whose results still wait.
+                    + if *excess {
+                        self.damage_results.dealt.iter().map(|d| d.excess()).sum()
+                    } else {
+                        0
+                    };
             }
             CountExpr::CounteredThisWay => {
                 return self.this_way.as_ref().map_or(0, |log| log.countered);
@@ -16258,8 +16264,15 @@ impl GameState {
         if !holding {
             self.held_enters = Some(Vec::new());
         }
-        // CR 120.3f: what one instruction deals at once by one source gains
-        // life once (lifelink).
+        // What an earlier instruction inside the same one dealt has had its
+        // results before this one, unless both deal damage and are one
+        // event (`apply_effects`).
+        if !deals_damage(effect) {
+            self.settle_damage();
+        }
+        // CR 120.4c: the results of all that one instruction deals at once
+        // are worked out together (one life gain for a lifelink source, CR
+        // 120.3f).
         let damage = self.begin_simultaneous_damage();
         let announced =
             deals_damage(effect) && self.damage_ahead.is_empty() && self.group_shield_up();

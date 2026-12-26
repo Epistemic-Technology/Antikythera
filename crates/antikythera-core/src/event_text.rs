@@ -388,6 +388,9 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
             if *combat { " combat" } else { "" },
             target(state, *t, viewer)
         ),
+        Event::ExcessDamage { obj: o, amount, .. } => {
+            format!("{} is dealt {amount} excess damage.", obj(state, *o))
+        }
         Event::LifeChange {
             player,
             delta,

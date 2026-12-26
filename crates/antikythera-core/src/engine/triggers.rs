@@ -72,7 +72,7 @@ impl GameState {
         };
         let watchers = self.watchers(event);
         let event_amount = match event {
-            Event::Damage { amount, .. } => *amount,
+            Event::Damage { amount, .. } | Event::ExcessDamage { amount, .. } => *amount,
             Event::CountersAdded { n, .. }
             | Event::CountersRemoved { n, .. }
             | Event::Milled { n, .. }
@@ -179,18 +179,6 @@ impl GameState {
                 let attackers = if let TriggerSpec::AttacksWithFilter { .. } = t.trigger {
                     let n = self.own_attackers(w.controller, &t.trigger, trigger_player);
                     Some(u32::try_from(n.len()).unwrap_or(0))
-                } else if let (
-                    TriggerSpec::DealtExcess { .. },
-                    Event::Damage {
-                        source,
-                        target: Target::Object(obj),
-                        amount,
-                        ..
-                    },
-                ) = (&t.trigger, event)
-                {
-                    // "X is that excess damage" (Fall of Cair Andros).
-                    Some(self.excess_damage(*source, *obj, *amount))
                 } else {
                     None
                 };
@@ -269,18 +257,7 @@ impl GameState {
                 };
                 // "one or more creatures you control deal combat damage to
                 // a player": once per player dealt damage together.
-                // "Whenever one or more loyalty counters are removed": by
-                // damage dealt at once, one removal (Chandra, Fire Artisan;
-                // CR 603.2c, 510.2, 120.3c).
-                let per_damage = once_per_damage(&t.trigger)
-                    || (self.lifelink_batch.is_some()
-                        && matches!(
-                            t.trigger,
-                            TriggerSpec::CountersRemoved {
-                                one_or_more: true,
-                                ..
-                            }
-                        ));
+                let per_damage = once_per_damage(&t.trigger);
                 let at_least = match (&t.trigger, event) {
                     (
                         TriggerSpec::DealtDamageAtLeast(_, n),
@@ -3033,34 +3010,26 @@ impl GameState {
             }
             (
                 TriggerSpec::OpponentsCreaturesExcessNoncombat,
-                Event::Damage {
-                    source,
-                    target: Target::Object(obj),
-                    amount,
-                    combat: false,
+                Event::ExcessDamage {
+                    obj, combat: false, ..
                 },
             ) => {
                 let o = self.objects.get(*obj)?;
-                if o.controller == w.controller || o.zone != crate::state::Zone::Battlefield {
-                    return None;
-                }
-                (self.excess_damage(*source, *obj, *amount) > 0)
-                    .then_some((Some(*obj), Some(o.controller)))
+                // "creatures": a planeswalker's or battle's isn't one's.
+                (o.controller != w.controller
+                    && o.zone == crate::state::Zone::Battlefield
+                    && self.characteristics(*obj)?.is_creature())
+                .then_some((Some(*obj), Some(o.controller)))
             }
             (
                 TriggerSpec::DealtExcess { filter, noncombat },
-                Event::Damage {
-                    source,
-                    target: Target::Object(obj),
-                    amount,
-                    combat,
-                },
+                Event::ExcessDamage { obj, combat, .. },
             ) => {
                 if *noncombat && *combat {
                     return None;
                 }
                 let p = filter_on_battlefield(filter, *obj)?;
-                (self.excess_damage(*source, *obj, *amount) > 0).then_some((Some(*obj), Some(p)))
+                Some((Some(*obj), Some(p)))
             }
             (
                 TriggerSpec::NoncombatDamageEqualToughness,
@@ -5694,52 +5663,6 @@ impl GameState {
     }
 
     // ----- resolution --------------------------------------------------------------
-
-    /// The excess damage (CR 120.4a) in `amount` damage `source` just dealt
-    /// creature `obj`: the damage is marked as the event is emitted, so the
-    /// excess is what went beyond lethal damage given the damage marked
-    /// before it (1 from a deathtouch source, CR 702.2c). For a
-    /// planeswalker, `GameState::damage_excess`; 0 for
-    /// anything else.
-    pub(super) fn excess_damage(&self, source: ObjId, obj: ObjId, amount: u32) -> u32 {
-        let Some(o) = self.objects.get(obj) else {
-            return 0;
-        };
-        let Some(c) = self.characteristics(obj) else {
-            return 0;
-        };
-        // A planeswalker: beyond its loyalty before the damage, or for one
-        // that is a creature too beyond the lesser of the two (CR 120.10),
-        // as the damage was dealt.
-        if c.is_planeswalker() {
-            return self.damage_excess;
-        }
-        if !c.is_creature() {
-            return 0;
-        }
-        let (deathtouch, wither) =
-            self.characteristics_or_lki(source)
-                .map_or((false, false), |s| {
-                    (
-                        s.has(crate::card::Keyword::Deathtouch),
-                        s.has(crate::card::Keyword::Wither)
-                            || s.has(crate::card::Keyword::Infect)
-                            // "All damage is dealt as though its source
-                            // had wither." (Everlasting Torment)
-                            || (self.player_static_sources > 0
-                                && self.rule_in_force(crate::card::RuleKind::AllDamageWither)),
-                    )
-                });
-        let prior = if wither {
-            o.damage
-        } else {
-            o.damage.saturating_sub(amount)
-        };
-        let t = self.lethal_damage(obj, &c);
-        let lethal = t.saturating_sub(prior);
-        let lethal = if deathtouch { lethal.min(1) } else { lethal };
-        amount.saturating_sub(lethal)
-    }
 
     /// CR 608.2 for an ability object (triggered or activated) on top of
     /// the stack: check its intervening "if" (CR 603.4) and targets, apply
