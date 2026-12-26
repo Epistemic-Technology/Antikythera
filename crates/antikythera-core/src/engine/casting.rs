@@ -15351,8 +15351,8 @@ impl GameState {
             Effect::CreateEmblem { emblem, who: None } => self.create_emblem_effect(ctx, *emblem),
             Effect::Counter { to, dest } => self.counter_effect(ctx, *to, *dest),
             Effect::ChangeTarget { what } => self.change_target_effect(ctx, *what),
-            Effect::ChangeTargetToThis { what, .. } => {
-                self.change_target_to_this_effect(ctx, *what);
+            Effect::ChangeTargetToThis { what, a } => {
+                self.change_target_to_this_effect(ctx, *what, *a);
             }
             Effect::ChangeTargetTo { what, to } => self.change_target_to_effect(ctx, *what, *to),
             Effect::NewTargets { what, how } => self.new_targets_effect(ctx, *what, *how),

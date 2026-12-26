@@ -73,10 +73,11 @@ impl GameState {
         &mut self,
         ctx: &EffectCtx,
         what: Recipient,
+        a: bool,
     ) {
         for t in self.recipients(ctx, what) {
             if let Target::Object(id) = t {
-                self.change_target_to(id, ctx.controller, Target::Object(ctx.source));
+                self.change_target_to(id, ctx.controller, Target::Object(ctx.source), !a);
             }
         }
     }
@@ -95,7 +96,7 @@ impl GameState {
         if let Some(new) = new {
             for t in self.recipients(ctx, what) {
                 if let Target::Object(id) = t {
-                    self.change_target_to(id, ctx.controller, Target::Object(new));
+                    self.change_target_to(id, ctx.controller, Target::Object(new), true);
                 }
             }
         }
@@ -518,7 +519,9 @@ impl GameState {
     /// CR 115.7a: `chooser` changes the single target of `obj` on the
     /// stack to another target legal for it (judged for its controller and
     /// source); with none, the target is unchanged. It becomes the target
-    /// anew (CR 115.7, "becomes the target" triggers).
+    /// anew (CR 115.7, "becomes the target" triggers). A spell with one
+    /// object as each of several targets has them all changed to the same
+    /// new one, legal for each (Torchling's ruling).
     #[cold]
     #[inline(never)]
     fn change_target(&mut self, obj: ObjId, chooser: PlayerId) {
@@ -538,10 +541,21 @@ impl GameState {
             return;
         };
         let current = o.targets[i];
+        let others: Vec<usize> = (i + 1..o.targets.len())
+            .filter(|j| !o.targets[*j].is_none())
+            .collect();
         let options: Vec<Choice> = self
             .legal_targets(controller, spec, Some(source))
             .into_iter()
             .filter(|t| *t != current && *t != Target::Object(obj))
+            .filter(|t| {
+                others.iter().all(|j| {
+                    crate::card::spec_for(&specs, *j).is_some_and(|spec| {
+                        self.legal_targets(controller, spec, Some(source))
+                            .contains(t)
+                    })
+                })
+            })
             .map(Choice::Target)
             .collect();
         if options.is_empty() {
@@ -560,7 +574,9 @@ impl GameState {
             )
         };
         if let Some(Choice::Target(t)) = options.get(k) {
-            self.objects[obj].targets[i] = *t;
+            for j in std::iter::once(i).chain(others) {
+                self.objects[obj].targets[j] = *t;
+            }
             self.cbump();
             self.emit_targeted_objects(obj);
         }
@@ -571,10 +587,12 @@ impl GameState {
     /// a legal target (judged for its controller and source) becomes
     /// `new`; `chooser` picks which when several could. A target already
     /// `new` is left alone (the ruling: nothing changes), and with no such
-    /// target nothing does.
+    /// target nothing does. With `all`, "change the target of" (Muck
+    /// Drubb, CR 115.7a): every target, of a spell that has one object as
+    /// each of several, or none if `new` couldn't be one of them.
     #[cold]
     #[inline(never)]
-    fn change_target_to(&mut self, obj: ObjId, chooser: PlayerId, new: Target) {
+    fn change_target_to(&mut self, obj: ObjId, chooser: PlayerId, new: Target, all: bool) {
         let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
             return;
         };
@@ -614,6 +632,17 @@ impl GameState {
                 })
             })
             .collect();
+        if all {
+            if slots.len() == o.targets.iter().filter(|t| !t.is_none()).count() && !slots.is_empty()
+            {
+                for i in slots {
+                    self.objects[obj].targets[i] = new;
+                }
+                self.cbump();
+                self.emit_targeted_objects(obj);
+            }
+            return;
+        }
         let i = match slots.as_slice() {
             [] => return,
             [i] => *i,

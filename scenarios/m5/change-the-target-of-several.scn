@@ -1,0 +1,43 @@
+# "Change the target of target spell that targets only a single creature" (CR
+# 115.7a): a spell with that creature as each of several targets has them all
+# changed; "change a target" (115.7b) changes one.
+
+scenario "Muck Drubb: a spell targeting one creature three times is changed wholly" {
+  # Ruling: "In that case, you change all of those targets to Muck Drubb."
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: 5 "Forest", "Hill Giant"
+  hand A: "Muck Drubb"
+  hand B: "Seeds of Strength"
+  battlefield B: 5 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Seeds of Strength" targeting "Hill Giant", "Hill Giant", "Hill Giant"
+  turn 2 A: cast "Muck Drubb" in response to "Seeds of Strength"
+  turn 2 A: trigger "Muck Drubb" targeting "Seeds of Strength"
+  run_to turn 2 postcombat_main
+  assert pt "Muck Drubb" 6 6
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Torchling: a spell targeting it three times gets one new target for all" {
+  battlefield A: "Torchling", "Mountain"
+  battlefield B: "Forest", "Plains", "Hill Giant"
+  hand B: "Seeds of Strength"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Seeds of Strength" targeting "Torchling", "Torchling", "Torchling"
+  turn 2 A: activate "Torchling" ability 3 targeting "Seeds of Strength"
+  run_to turn 2 postcombat_main
+  assert pt "Hill Giant" 6 6
+  assert pt "Torchling" 3 3
+}
+
+scenario "Spellskite: one of three targets is changed" {
+  battlefield A: "Spellskite", "Island"
+  battlefield B: "Forest", "Plains", "Hill Giant"
+  hand B: "Seeds of Strength"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Seeds of Strength" targeting "Hill Giant", "Hill Giant", "Hill Giant"
+  turn 2 A: activate "Spellskite" targeting "Seeds of Strength"
+  run_to turn 2 postcombat_main
+  assert pt "Hill Giant" 5 5
+  assert pt "Spellskite" 1 5
+}
