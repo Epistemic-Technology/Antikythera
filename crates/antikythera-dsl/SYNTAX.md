@@ -2371,7 +2371,7 @@ Whole events of one or more (CR 614.1a), once for each instruction:
 `replace opponent mills: plus 4` prints "If an opponent would mill one or
 more cards, they mill that many cards plus four instead." (The Water
 Crystal; `double`: "twice that many cards", Bruvac; `you mill`, `a player
-mills` too; the milling player orders several, doubling first).
+mills` too; the milling player orders several, CR 616.1).
 `replace you draw cards while hand 1 or less: plus one` prints "As long as
 you have one or fewer cards in hand, if you would draw one or more cards,
 you draw that many cards plus one instead." (Quantum Riddler: a draw

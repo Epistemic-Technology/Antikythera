@@ -1,0 +1,26 @@
+# CR 616.1, 701.17a: the milling player orders the replacement effects.
+
+# 616.1: the milling player chooses the order of the two replacements: 2 x 3 + 4 = 10, or 2 x (3 + 4) = 14.
+scenario "the milling player orders Bruvac and The Water Crystal: plus four first" {
+  battlefield A: "Bruvac the Grandiloquent", "The Water Crystal"
+  battlefield B: "Island"
+  hand B: "Dream Twist"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Dream Twist" targeting player B
+  turn 2 B: apply "The Water Crystal"
+  run_to turn 2 postcombat_main
+  # fourteen milled, and Dream Twist itself
+  assert graveyard B count 15
+}
+
+# Unasked, doubling first: 2 x 3 + 4.
+scenario "the milling player orders Bruvac and The Water Crystal: doubling first" {
+  battlefield A: "Bruvac the Grandiloquent", "The Water Crystal"
+  battlefield B: "Island"
+  hand B: "Dream Twist"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Dream Twist" targeting player B
+  turn 2 B: apply "Bruvac the Grandiloquent"
+  run_to turn 2 postcombat_main
+  assert graveyard B count 11
+}

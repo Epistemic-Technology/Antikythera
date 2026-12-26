@@ -5416,8 +5416,9 @@ impl GameState {
 
     /// How many cards `p` mills when an instruction would mill `n` (CR
     /// 701.13): "they mill that many cards plus four instead" (The Water
-    /// Crystal), "twice that many" (Bruvac). The milling player orders
-    /// them (CR 616.1): doubling first, the fewer.
+    /// Crystal), "twice that many" (Bruvac). The milling player chooses
+    /// which applies next (CR 616.1); the first option (the default) is
+    /// doubling, which mills the fewer.
     pub(super) fn mill_count(&mut self, p: PlayerId, n: u32) -> u32 {
         if self.replacement_sources == 0 || n == 0 {
             return n;
@@ -5425,9 +5426,24 @@ impl GameState {
         let mut found = self.event_replacements(
             |_, r, _, ctl| matches!(r.replaces, Replaces::Mill { whose } if who_ok(whose, ctl, p)),
         );
-        found.sort_by_key(|(_, _, _, r)| r.replacement != Replacement::Double);
+        let times = |r: Replacement| matches!(r, Replacement::Double | Replacement::Triple);
+        found.sort_by_key(|(_, _, _, r)| !times(r.replacement));
         let mut n = n;
-        for (_, _, by, r) in found {
+        while !found.is_empty() {
+            // Only multiplying and adding in turn differ by their order.
+            let mixed = found.iter().any(|f| times(f.3.replacement))
+                && found.iter().any(|f| !times(f.3.replacement));
+            let pick = if mixed {
+                let options = found
+                    .iter()
+                    .enumerate()
+                    .map(|(index, f)| Choice::Replacement { index, def: f.2 })
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseReplacement, options)
+            } else {
+                0
+            };
+            let (_, _, by, r) = found.remove(pick);
             n = many(r.replacement, n);
             self.emit(Event::Replaced { by });
         }
