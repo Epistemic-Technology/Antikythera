@@ -449,6 +449,7 @@ impl GameState {
         if let Some(tc) = own_target.filter(|tc| tc.0 > 0) {
             adjust_generic(&mut req, tc.0);
         }
+        let before = req.generic;
         if def.self_cost.is_some()
             || def.grave_more.is_some()
             || def.cond_cost.is_some()
@@ -532,6 +533,9 @@ impl GameState {
         if b.less > 0 {
             adjust_generic(&mut req, -i32::try_from(b.less).unwrap_or(i32::MAX));
         }
+        if b.x > 0 {
+            self.color_x(def, b.x, before, &mut req);
+        }
         // CR 601.2f: "each spell that would cost less than three mana to
         // cast costs three mana to cast", after every other change.
         let floor = if self.pool.cost_floors && !changers.is_empty() {
@@ -553,26 +557,40 @@ impl GameState {
         req
     }
 
-    /// `cost_of`'s parts before the cost changes: X's color, the optional
-    /// costs chosen, the mode's, and the additional costs' mana.
+    /// CR 107.3: "Spend only black mana on X." X is paid as that many
+    /// symbols of the color, but it is generic mana until the total cost is
+    /// determined (CR 601.2f; the rulings of the Familiars): what reductions
+    /// took off the generic part, `before` them, came off X first, as the
+    /// player would have it. `def` is the card with the ability.
+    #[inline(never)]
+    pub(in crate::engine) fn color_x(
+        &self,
+        def: &crate::card::CardDef,
+        x: u32,
+        before: u32,
+        req: &mut ManaRequirement,
+    ) {
+        let color = def
+            .ability_ids
+            .iter()
+            .find_map(|a| match self.pool.ability(*a) {
+                AbilityDef::XManaColor(c) => Some(*c),
+                _ => None,
+            });
+        if let Some(color) = color {
+            let left = x
+                .saturating_sub(before.saturating_sub(req.generic))
+                .min(req.generic);
+            req.generic -= left;
+            req.colored[color as usize] += left;
+        }
+    }
+
+    /// `cost_of`'s parts before the cost changes: the optional costs
+    /// chosen, the mode's, and the additional costs' mana.
     #[inline(never)]
     fn add_chosen_costs(&self, b: &CostBasis, req: &mut ManaRequirement) {
-        let (def, x) = (b.def, b.x);
-        // CR 107.3: "Spend only black mana on X." X is then paid as that
-        // many black symbols.
-        if x > 0
-            && req.generic >= x
-            && let Some(c) = def
-                .ability_ids
-                .iter()
-                .find_map(|a| match self.pool.ability(*a) {
-                    AbilityDef::XManaColor(c) => Some(*c),
-                    _ => None,
-                })
-        {
-            req.generic -= x;
-            req.colored[c as usize] += x;
-        }
+        let def = b.def;
         // Nothing is chosen, spliced, targeted, or replicated before the
         // cast, but a kicker may be weighed (`kicker_payable_as`).
         if b.stack || b.cast.kicked() {

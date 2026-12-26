@@ -868,11 +868,12 @@ impl GameState {
             };
             // "Whenever a creature with the chosen name deals combat damage
             // to a player this turn": what the creating ability chose.
+            let outer = self.watch_chosen;
             if dt.chosen != crate::state::Chosen::None {
                 self.watch_chosen = Some((source, dt.chosen));
             }
             let fired_on = self.fires(spec, event, &w);
-            self.watch_chosen = None;
+            self.watch_chosen = outer;
             let Some((trigger_obj, trigger_player)) = fired_on else {
                 continue;
             };
@@ -2390,11 +2391,14 @@ impl GameState {
             };
             // "Whenever a land an opponent controls with the same name as
             // the exiled card enters" (CR 607.2a).
+            // "another creature with the same name" as the source (Pirated
+            // Copy).
             let exiled;
-            let f = if f
-                .same
-                .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
-            {
+            let f = if f.same.is_some_and(|s| {
+                matches!(s.of, crate::card::SameOf::Exiled(_))
+                    || (s.of == crate::card::SameOf::Source
+                        && s.what == crate::card::SameWhat::Name)
+            }) {
                 exiled = self.with_same_of(f, Some(w.source));
                 &exiled
             } else {
@@ -3749,9 +3753,7 @@ impl GameState {
                 if !whose_ok(*whose, *player) {
                     return None;
                 }
-                if *from != crate::card::SpellFrom::Anywhere
-                    && !from.allows(self.objects.get(*spell).and_then(|o| o.cast.cast_from()))
-                {
+                if !self.from_ok(*from, *spell, *player) {
                     return None;
                 }
                 // "Whenever you cast a permanent spell using mana produced
@@ -4167,7 +4169,8 @@ impl GameState {
                 let o = self.objects.get(*spell)?;
                 let from = o.cast.cast_from();
                 let ok = if *nth == crate::card::SpellOrdinal::NotFromHand {
-                    from != Some(Zone::Hand)
+                    // An opponent's hand isn't yours (Silent-Blade Oni).
+                    from != Some(Zone::Hand) || o.owner != *player
                 } else {
                     from == Some(Zone::Graveyard) && o.owner == *player
                 };
@@ -5664,6 +5667,20 @@ impl GameState {
 
     // ----- resolution --------------------------------------------------------------
 
+    /// The source of the ability `id` on the stack and what it had chosen,
+    /// if it has become a copy of something else since the ability was put
+    /// there: the ability still refers to that choice (Mirror of the
+    /// Forebears activated in response to itself, its ruling).
+    #[cold]
+    pub(super) fn choice_before_copy(&self, id: ObjId) -> Option<(ObjId, crate::state::Chosen)> {
+        let sa = self.objects.get(id)?.ability?;
+        self.temp_copies
+            .iter()
+            .rev()
+            .find(|t| t.obj == sa.source && t.def == sa.def)
+            .map(|t| (sa.source, t.chosen))
+    }
+
     /// CR 608.2 for an ability object (triggered or activated) on top of
     /// the stack: check its intervening "if" (CR 603.4) and targets, apply
     /// its effects, and remove it (CR 608.2n).
@@ -5844,7 +5861,10 @@ impl GameState {
             .get(sa.source)
             .map(|o| o.def)
             .or_else(|| self.lki.get(&sa.source).map(|l| l.object.def))
-            .is_some_and(|d| self.pool.get(d).links_exile);
+            .is_some_and(|d| self.pool.get(d).links_exile)
+            // "has all activated abilities of ...": a borrowed pair of
+            // linked abilities is linked on the borrower.
+            || self.pool.ability_links_exile(sa.ability);
         let outer_linking = if links {
             self.linking.replace(sa.source)
         } else {

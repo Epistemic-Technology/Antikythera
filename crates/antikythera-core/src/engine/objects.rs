@@ -1506,6 +1506,7 @@ impl GameState {
                     def: back,
                     except,
                     sized,
+                    chosen: crate::state::Chosen::None,
                     copied,
                     next_turn_of: None,
                     linked: None,
@@ -1688,11 +1689,15 @@ impl GameState {
             self.spent_mana[i].0 = new;
         }
         // CR 609.7a: a permanent spell chosen as a source of damage is still
-        // the chosen source as the permanent it becomes.
+        // the chosen source as the permanent it becomes. CR 400.7b: so is a
+        // targeted one whose damage is prevented (Shieldmage Elder, Hallow).
         if old.zone == Zone::Stack && to == Zone::Battlefield {
             for r in &mut self.replacements {
                 if r.chosen == Some(id) {
                     r.chosen = Some(new);
+                }
+                if r.target == Some(Target::Object(id)) {
+                    r.target = Some(Target::Object(new));
                 }
             }
         }
@@ -3124,6 +3129,9 @@ impl GameState {
         let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(id));
         self.set_copy_def(id, def, x, sized);
+        // No choice was made for the abilities it copied, and one made for
+        // its own isn't used by them (CR 607.2d).
+        self.objects[id].chosen = crate::state::Chosen::None;
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
         }
@@ -3294,6 +3302,7 @@ impl GameState {
                     t.def
                 };
                 self.set_copy_def(t.obj, def, t.except, t.sized);
+                self.objects[t.obj].chosen = t.chosen;
             }
         }
         any
@@ -3675,14 +3684,28 @@ impl GameState {
             if first
                 && let Some(o) = self.objects.get(new)
                 && o.zone == Zone::Hand
-                && (self.pool.get(o.def).miracle.is_some()
-                    // A miracle cost a permanent gives cards in hand.
-                    || self.card_grants_live() && self.granted_miracle(new).is_some())
             {
                 let def = o.def;
-                self.objects[new].revealed = u8::MAX;
                 let ability = self.pool.builtin(crate::card::Builtin::Miracle);
-                self.queue_builtin(p, ability, new, def);
+                if self.pool.get(def).miracle.is_some() {
+                    self.objects[new].revealed = u8::MAX;
+                    self.queue_builtin(p, ability, new, def);
+                }
+                // One a permanent gives cards in hand: another ability, its
+                // cost fixed now.
+                if self.card_grants_live()
+                    && let Some(cost) = self.granted_miracle(new).cloned()
+                {
+                    self.objects[new].revealed = u8::MAX;
+                    self.exile_casts
+                        .get_or_insert_with(Box::default)
+                        .miracle_granted
+                        .push((new, cost, false));
+                    self.queue_builtin(p, ability, new, def);
+                    if let Some(t) = self.pending_triggers.last_mut() {
+                        t.ability.trigger_amount = 1;
+                    }
+                }
             }
             if first && self.reveals_first_draw(p, new) {
                 self.reveal_in_library(new);
@@ -4518,7 +4541,7 @@ impl GameState {
                         sc,
                         self.objects
                             .get(source)
-                            .is_none_or(|s| s.controller != o.controller),
+                            .is_none_or(|s| self.protection_opposes(&c, id, s.controller)),
                         &self.pool,
                         // Damage from a spell (CR 702.16: "from spells").
                         self.objects
@@ -4990,6 +5013,14 @@ impl GameState {
     }
 
     fn add_counters_now(&mut self, id: ObjId, kind: CounterKind, n: u32) {
+        // "This ability can't cause the total number of ... to be greater
+        // than four." (Clockwork Swarm).
+        let n = match (self.counter_cap, self.objects.get(id)) {
+            (Some((capped, k, cap)), Some(o)) if capped == id && k == kind => {
+                n.min(cap.saturating_sub(o.counters(kind)))
+            }
+            _ => n,
+        };
         if self
             .objects
             .get(id)

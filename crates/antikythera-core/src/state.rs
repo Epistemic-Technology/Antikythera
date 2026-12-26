@@ -496,6 +496,11 @@ pub struct ExileCasts {
     /// Gorger): still castable for their mana cost if the grant has gone
     /// before the madness trigger resolves (its ruling).
     pub madness_granted: Vec<ObjId>,
+    /// Cards revealed for a miracle ability something gave them (CR
+    /// 702.94a), and the spells they become: that ability's cost, fixed as
+    /// it triggered (CR 113.7a), and whether it is the one being cast for
+    /// (a card may have a miracle cost of its own too).
+    pub miracle_granted: Vec<(ObjId, crate::mana::ManaCost, bool)>,
     /// Cards exiled by impulse effects that a player may play.
     pub playable: Vec<PlayableExile>,
     /// "you may play a card exiled with Raphael" this turn (`ONE_OF`): the
@@ -1889,6 +1894,9 @@ pub struct TempCopy {
     pub except: Option<crate::card::CardRef>,
     /// Its `GameObject::sized` before the copy.
     pub sized: TokenSize,
+    /// Its `GameObject::chosen` before the copy, which has no choice made
+    /// for the abilities it copied (CR 607.2d).
+    pub chosen: Chosen,
     /// What the copy made it: a later copy effect isn't undone.
     pub copied: crate::card::CardRef,
     /// `None`: at the cleanup step; `Some(p)`: as `p`'s next turn begins.
@@ -3493,6 +3501,10 @@ pub struct GameState {
     /// with" it resolves (`CardDef::links_exile`): that permanent, so what
     /// the resolution exiles is linked to it (CR 607.2a).
     pub linking: Option<ObjId>,
+    /// While "This ability can't cause the total number of +1/+0 counters
+    /// on this creature to be greater than four." (Clockwork Swarm) puts
+    /// its counters: the permanent, the kind and the most it may have.
+    pub counter_cap: Option<(ObjId, crate::card::CounterKind, u32)>,
     /// The mana spent to cast each spell (CR 601.2h), keyed by the spell and then by the
     /// permanent it became ("if {B} was spent to cast it"). Kept until the
     /// turn ends, for intervening "if"s that resolve after the permanent
@@ -3559,8 +3571,9 @@ pub struct GameState {
     /// knows the choice and can reveal it (A Killer Among Us' ruling).
     pub secret_choosers: Vec<(ObjId, PlayerId)>,
     /// While a delayed trigger is matched against an event: its source and
-    /// what its creator chose (`DelayedTrigger::chosen`), read by
-    /// `with_source_chosen`.
+    /// what its creator chose (`DelayedTrigger::chosen`); while an ability
+    /// resolves whose source has become a copy of something else since, the
+    /// source and what it chose for that ability. Read by `source_choice`.
     pub watch_chosen: Option<(ObjId, Chosen)>,
     /// How many times each object became tapped or had counters put on it
     /// this turn ("if it's the first time that creature has become tapped
@@ -6742,6 +6755,21 @@ impl GameState {
             })
     }
 
+    /// What `source` chose, as it is or last existed; when it has no choice
+    /// of its own, `watch_chosen`'s.
+    pub(crate) fn source_choice(&self, source: ObjId) -> Chosen {
+        let own = self
+            .objects
+            .get(source)
+            .map(|o| o.chosen)
+            .or_else(|| self.lki.get(&source).map(|l| l.object.chosen))
+            .unwrap_or_default();
+        match self.watch_chosen {
+            Some((s, c)) if s == source && own == Chosen::None => c,
+            _ => own,
+        }
+    }
+
     /// `f` with the choice `src` made as it entered filled in ("the chosen
     /// number"); other filters as they are.
     fn with_source_chosen_filter<'f>(
@@ -9610,6 +9638,60 @@ impl GameState {
         })
     }
 
+    /// Whether what `by` controls is an opponent's for the protection of the
+    /// permanent `id`, with characteristics `c` ("protection from each of
+    /// your opponents", `Characteristics::protected_from`). Given by a
+    /// resolved spell or ability, the players are the opponents of its
+    /// controller, whoever controls the permanent now (Cliffside Rescuer's
+    /// ruling).
+    #[inline]
+    pub(crate) fn protection_opposes(&self, c: &Characteristics, id: ObjId, by: PlayerId) -> bool {
+        let now = self.objects[id].controller != by;
+        if c.has(Keyword::ProtectionFromFilter) && !self.effects.is_empty() {
+            self.given_protection_opposes(id, by).unwrap_or(now)
+        } else {
+            now
+        }
+    }
+
+    /// `protection_opposes` by the effects that gave `id` a protection from
+    /// what some players control; `None` without one.
+    #[cold]
+    fn given_protection_opposes(&self, id: ObjId, by: PlayerId) -> Option<bool> {
+        let gives = |m: &crate::card::Modification| {
+            matches!(m, crate::card::Modification::AddAbility(a)
+                if matches!(self.pool.ability(*a),
+                    crate::card::AbilityDef::Protection(f) if f.who.is_some()))
+        };
+        self.effects
+            .iter()
+            .filter(|e| {
+                matches!(&e.affected, Affected::Objects(ids) if ids.contains(&id))
+                    && e.parts.iter().any(gives)
+            })
+            .map(|e| e.controller != by)
+            .reduce(|a, b| a || b)
+    }
+
+    /// Whether the spell or card `id`, cast by `p`, is from where `from`
+    /// says: "your hand" isn't an opponent's (Silent-Blade Oni), which is
+    /// "anywhere other than your hand".
+    pub(crate) fn from_ok(&self, from: crate::card::SpellFrom, id: ObjId, p: PlayerId) -> bool {
+        use crate::card::SpellFrom;
+        if from == SpellFrom::Anywhere {
+            return true;
+        }
+        let o = self.objects.get(id);
+        let zone = o.and_then(|o| match o.zone {
+            Zone::Stack => o.cast.cast_from(),
+            z => Some(z),
+        });
+        if zone == Some(Zone::Hand) && o.is_some_and(|o| o.owner != p) {
+            return from != SpellFrom::Hand && (from == SpellFrom::NotHand || from.allows(zone));
+        }
+        from.allows(zone)
+    }
+
     /// `protected_attachment` for an Aura or Equipment with the
     /// characteristics `a` that `controller` controls or will control;
     /// `id` is the object, if it exists yet.
@@ -9625,7 +9707,7 @@ impl GameState {
         };
         t.protected_from(
             a,
-            controller != self.objects[target].controller,
+            self.protection_opposes(&t, target, controller),
             &self.pool,
             false,
             0,
@@ -10174,7 +10256,11 @@ impl GameState {
             return false;
         }
         // "Pay half your life, rounded up": 0 may always be paid.
-        if c.half_life && self.cost_life_banned() && self.player(p).life > 0 {
+        // Not with a life total that can't change (CR 119.8).
+        if c.half_life
+            && self.player(p).life > 0
+            && (self.cost_life_banned() || self.payable_life(p) <= 0)
+        {
             return false;
         }
         // CR 701.68b: with no creature to put counters on, a player can't
@@ -11753,11 +11839,13 @@ impl GameState {
                     .count()
                     >= 2
             }
-            // "from your hand": only the player whose hand it is casts it.
+            // "from your hand": cast by you, and the hand was yours.
             C::CastFrom(zone) => {
-                self.object_or_lki(source)
-                    .is_some_and(|o| o.cast.cast_from() == Some(*zone))
-                    && (*zone != Zone::Hand || self.cast_by(source) == Some(you))
+                self.object_or_lki(source).is_some_and(|o| {
+                    o.cast.cast_from() == Some(*zone)
+                            // Not an opponent's hand (Silent-Blade Oni).
+                            && (*zone != Zone::Hand || o.owner == you)
+                }) && (*zone != Zone::Hand || self.cast_by(source) == Some(you))
             }
             C::Happened { count, cmp, n } => self.turn_count_holds(count, *cmp, *n, you, source),
             C::CountAtLeast(c, n) => self.eval_count_of(c, source, you) >= *n,
@@ -11895,15 +11983,22 @@ impl GameState {
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
                 .is_some_and(|o| {
+                    // A card in a hand is in its owner's: cast from an
+                    // opponent's (Silent-Blade Oni), it isn't from yours.
                     (o.cast.cast_from() == Some(*zone) || o.cast.entered_from() == Some(*zone))
-                        && (*wording < 3 || o.owner == you)
+                        && (*wording < 3 && *zone != Zone::Hand || o.owner == you)
                 }),
             C::NotCastFrom(zone) => self
                 .objects
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                .and_then(|o| o.cast.cast_from())
-                .is_some_and(|z| z != *zone),
+                .is_some_and(|o| {
+                    o.cast.cast_from().is_some_and(|z| {
+                        // "from anywhere other than your hand": an
+                        // opponent's hand is.
+                        z != *zone || *zone == Zone::Hand && o.owner != you
+                    })
+                }),
             // The layer system and `condition_now` judge both parts their
             // own way.
             C::And(a, b) => {
@@ -12557,12 +12652,7 @@ impl GameState {
         if f.chosen
             && let Some(s) = source
         {
-            let chosen = self
-                .objects
-                .get(s)
-                .map(|o| o.chosen)
-                .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
-                .unwrap_or_default();
+            let chosen = self.source_choice(s);
             if chosen == crate::state::Chosen::None
                 && self
                     .objects
@@ -13800,12 +13890,7 @@ impl GameState {
                     let filter = if filter.chosen
                         && let Some(s) = source
                     {
-                        let chosen = self
-                            .objects
-                            .get(s)
-                            .map(|o| o.chosen)
-                            .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
-                            .unwrap_or_default();
+                        let chosen = self.source_choice(s);
                         // "of the creature type of your choice" (Selective
                         // Snare), not chosen yet: a target of any type.
                         filled_chosen = if chosen == crate::state::Chosen::None
@@ -14269,7 +14354,7 @@ impl GameState {
                                 .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
                             c.protected_from(
                                 &sc,
-                                caster != obj.controller,
+                                self.protection_opposes(&c, id, caster),
                                 &self.pool,
                                 spell,
                                 source.map_or(0, |s| self.stack_x_mana(s)),

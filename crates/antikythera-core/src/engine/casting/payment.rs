@@ -3166,7 +3166,10 @@ impl GameState {
         };
         let caster = self.objects[spell].controller;
         for (p, r) in riders {
-            if r.spells.matches(spell, caster, &c, Some(r.source), Some(p)) {
+            // "with mana value 6 or greater" (Gilanra): X as chosen.
+            if r.spells.matches(spell, caster, &c, Some(r.source), Some(p))
+                && self.status_ok(&r.spells, spell)
+            {
                 // "that spell can't be countered" (Boseiju, Who Shelters
                 // All): as the spell becomes cast, not a trigger that could
                 // be answered.

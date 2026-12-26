@@ -1,0 +1,37 @@
+# Krark, the Thumbless: "If you lose the flip, return that spell to its owner's
+# hand."
+
+# The triggering spell goes back from the stack.
+scenario "Krark: a lost flip returns the spell to hand and it does nothing" {
+  battlefield A: "Krark, the Thumbless", "Mountain"
+  hand A: "Shock"
+  seed 2
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 20
+  assert hand A contains "Shock"
+  assert graveyard A lacks "Shock"
+}
+
+# Its ruling: a spell that can't be countered can be returned to hand.
+scenario "Krark: Banefire for 5 can't be countered but is returned" {
+  battlefield A: "Krark, the Thumbless", 6 "Mountain"
+  hand A: "Banefire"
+  seed 2
+  turn 1 A: cast "Banefire" x 5 targeting player B
+  run_to turn 1 end
+  assert life B 20
+  assert hand A contains "Banefire"
+}
+
+# CR 702.34a: exiled instead of put anywhere else as it leaves the stack.
+scenario "Krark: a flashback spell returned by a lost flip is exiled" {
+  battlefield A: "Krark, the Thumbless", 5 "Mountain"
+  graveyard A: "Firebolt"
+  seed 2
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 20
+  assert hand A count 0
+  assert exile A contains "Firebolt"
+}

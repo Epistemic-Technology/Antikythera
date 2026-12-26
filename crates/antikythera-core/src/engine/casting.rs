@@ -369,6 +369,14 @@ impl GameState {
                 if self.castable(p, def, *id, sorcery_timing, &sources, &changers) {
                     options.push(Choice::Cast(*id));
                 }
+                // CR 118.9: or for an alternative cost a permanent gives a
+                // spell cast from exile (another Tlincalli Hunter).
+                if self.pool.alt_grants
+                    && !changers.is_empty()
+                    && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
+                {
+                    options.push(Choice::CastAlt(*id));
+                }
             }
         }
         // Impulse draw: exiled cards the player may play, paying their
@@ -2608,11 +2616,13 @@ impl GameState {
                 let def = self
                     .objects
                     .get(spell)
-                    .map(|o| o.def)
-                    .or_else(|| self.lki.get(&spell).map(|l| l.object.def));
+                    .or_else(|| self.lki.get(&spell).map(|l| &l.object))
+                    .filter(|o| !o.cast.copy())
+                    .map(|o| o.def);
                 let casts = &self.cast_this_turn;
                 // Its own cast: that spell's, else the latest of that card
-                // by you.
+                // by you. A copy wasn't cast (CR 707.10), so the original
+                // is another spell for it.
                 let own = casts.iter().rposition(|r| r.spell == spell).or_else(|| {
                     def.and_then(|d| casts.iter().rposition(|r| r.caster == you && r.def == d))
                 });
@@ -3529,9 +3539,17 @@ impl GameState {
                         || self.this_way.as_ref().and_then(|l| l.granter) != Some(*id)
                 })
                 // "a permanent other than that creature or this Equipment"
-                // (Saw): not what the source is attached to, or was as it
-                // last existed (CR 608.2h).
-                .filter(|id| !filter.not_attached || self.attached_or_was(ctx.source) != Some(*id))
+                // (Saw): not the creature the ability triggered on, though
+                // the Equipment has moved since; else not what the source
+                // is attached to, or was as it last existed (CR 608.2h).
+                .filter(|id| {
+                    !filter.not_attached
+                        || ctx
+                            .trigger_obj
+                            .filter(|t| *t != ctx.source)
+                            .or_else(|| self.attached_or_was(ctx.source))
+                            != Some(*id)
+                })
                 .filter(|id| {
                     (act != ChooseAct::Tap || !self.objects[*id].tapped)
                         && (act != ChooseAct::Sacrifice || self.can_be_sacrificed(*id))
@@ -7283,6 +7301,8 @@ impl GameState {
         // CR 702.88a: cast from the hand, however it was paid for (free,
         // Omniscience; an alternative cost).
         let rebound = (o.alt == AltCast::Hand || o.cast.cast_from() == Some(Zone::Hand))
+            // "from your hand": not an opponent's.
+            && o.owner == o.controller
             && (def.keywords.contains(Keyword::Rebound)
                 || o.marks & crate::state::OBJ_REBOUND != 0
                 // "Instant and sorcery spells you control have rebound."
@@ -10818,7 +10838,9 @@ impl GameState {
                 self.note_bend(caster, crate::card::KeywordAction::Waterbend);
             }
         }
-        if self.objects[spell].cast.cast_from() == Some(Zone::Hand) {
+        if self.objects[spell].cast.cast_from() == Some(Zone::Hand)
+            && self.objects[spell].owner == caster
+        {
             self.log_event(crate::card::TurnEvent::CastFromHand, caster, 1);
         } else {
             self.log_event(crate::card::TurnEvent::PlayedNotFromHand, caster, 1);
@@ -11153,7 +11175,12 @@ impl GameState {
         self.resolutions_this_turn += 1;
         let obj = self.objects[spell].clone();
         if obj.kind == ObjKind::Ability {
+            let outer = self.watch_chosen;
+            if !self.temp_copies.is_empty() {
+                self.watch_chosen = self.choice_before_copy(spell);
+            }
             self.resolve_ability(spell);
+            self.watch_chosen = outer;
             return;
         }
         let pool = std::sync::Arc::clone(&self.pool);
@@ -14672,11 +14699,14 @@ impl GameState {
             // "Enchanted creature and other creatures that share a creature
             // type with it" (CR 205.3m).
             Recipient::AttachedAndSharing(f) => {
-                let host = self.recipients(ctx, Recipient::Attached);
-                let Some(Target::Object(h)) = host.first().copied() else {
+                // The enchanted creature may have left: its types as it last
+                // existed still say which others share one (CR 608.2h).
+                let Some(h) = self.attached_or_was(ctx.source) else {
                     return out;
                 };
-                out.push(Target::Object(h));
+                if self.objects.contains_key(h) {
+                    out.push(Target::Object(h));
+                }
                 let Some(hc) = self.characteristics_or_lki(h) else {
                     return out;
                 };
@@ -14910,6 +14940,33 @@ impl GameState {
             self.emit(Event::Unattached { obj, from });
         }
         self.emit(Event::Attached { obj, to: host });
+    }
+
+    /// Attach the permanent `obj` to player `p`: an Aura that can enchant
+    /// them (CR 303.4, 701.3a), moving from another player. Anything else
+    /// stays where it is (CR 701.3b).
+    pub(crate) fn attach_to_player(&mut self, obj: ObjId, p: PlayerId) {
+        let o = &self.objects[obj];
+        let by = o.controller;
+        let can = match self.pool.get(o.def).enchant() {
+            Some(TargetSpec::Player) => true,
+            Some(TargetSpec::Opponent) => p != by,
+            _ => false,
+        };
+        if !can
+            || o.attached_player() == Some(p)
+            || !self
+                .characteristics(obj)
+                .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+            || self.player_shielded_from_aura(p, obj, by)
+        {
+            return;
+        }
+        self.objects[obj].targets = SmallVec::from_slice(&[Target::Player(p)]);
+        // CR 613.7e.
+        let t = self.tick();
+        self.set_effect_timestamp(obj, t);
+        self.cbump();
     }
 
     /// What a filter's "attached to" names as `ctx`'s effects resolve: the
@@ -15238,11 +15295,7 @@ impl GameState {
         if ctx.chosen != Chosen::None {
             return ctx.chosen;
         }
-        self.objects
-            .get(ctx.source)
-            .map(|o| o.chosen)
-            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.chosen))
-            .unwrap_or_default()
+        self.source_choice(ctx.source)
     }
 
     /// `chosen_filter` for `f` and each of its `or` alternatives ("cards

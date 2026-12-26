@@ -1052,6 +1052,7 @@ impl GameState {
             merged_leaving: false,
             prepared_spells: Vec::new(),
             temp_copies: Vec::new(),
+            counter_cap: None,
             except_pairs: Vec::new(),
             linking: None,
             spent_mana: Vec::new(),
@@ -6915,6 +6916,7 @@ impl GameState {
             }
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();
+                e.miracle_granted.clear();
                 if !e.playable.is_empty() {
                     // Those that end with this turn ended in its cleanup
                     // step (`end_turn_permissions`); the rest count it.

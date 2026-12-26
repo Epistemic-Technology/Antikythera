@@ -643,6 +643,17 @@ impl GameState {
         .and_then(GrantCost::fixed)
     }
 
+    /// The cost of the granted miracle ability the card or spell `id` is
+    /// being cast for (`ExileCasts::miracle_granted`).
+    pub(in crate::engine) fn miracle_granted(&self, id: ObjId) -> Option<&ManaCost> {
+        self.exile_casts
+            .as_ref()?
+            .miracle_granted
+            .iter()
+            .find(|m| m.0 == id && m.2)
+            .map(|m| &m.1)
+    }
+
     /// The way to cast from a graveyard by discarding a card a grant gives
     /// `card`: `AltCast::JumpStart` or `AltCast::Retrace` (jump-start
     /// first, with both); or by returning a creature, `AltCast::BeamMeUp`
@@ -939,6 +950,10 @@ impl GameState {
     #[cold]
     #[inline(never)]
     pub(in crate::engine) fn granted_way_cost(&self, b: &CostBasis) -> Option<&ManaCost> {
+        // Fixed as the miracle ability triggered: what gave it may have gone.
+        if b.alt == AltCast::Miracle {
+            return self.miracle_granted(b.id);
+        }
         if !self.card_grants_live() {
             return None;
         }
@@ -953,7 +968,6 @@ impl GameState {
                 self.granted_mayhem(b.id).and_then(GrantCost::fixed)
             }
             AltCast::Warp if def.warp.is_none() => self.granted_warp(b.id),
-            AltCast::Miracle if def.miracle.is_none() => self.granted_miracle(b.id),
             AltCast::Sneak if def.sneak.is_none() => self.granted_sneak(b.id),
             _ => None,
         }

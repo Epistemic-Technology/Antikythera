@@ -1,0 +1,32 @@
+# CR 400.7b: damage a permanent spell's source would deal stays prevented once the
+# spell has become a permanent.
+
+# Its ruling: "If the ability is activated targeting a spell that becomes a
+# permanent, it also prevents any damage from that permanent this turn."
+scenario "Shieldmage Elder: a creature spell stopped as a spell stays stopped as a permanent" {
+  # Ruling: "If the ability is activated targeting a spell that becomes a permanent, it also prevents any damage from that permanent this turn."
+  battlefield A: 2 "Shieldmage Elder"
+  battlefield B: "Mountain", "Hill Giant"
+  hand B: "Raging Goblin"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Raging Goblin"
+  turn 2 A: activate "Shieldmage Elder" ability 2 targeting "Raging Goblin"
+  turn 2 B: attack "Raging Goblin", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# Hallow: "Prevent all damage target spell would deal this turn. You gain life
+# equal to the damage prevented this way."
+scenario "Hallow: on a creature spell, the creature's damage is prevented" {
+  battlefield A: "Plains"
+  battlefield B: "Mountain"
+  hand A: "Hallow"
+  hand B: "Raging Goblin"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Raging Goblin"
+  turn 2 A: cast "Hallow" targeting "Raging Goblin"
+  turn 2 B: attack "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert life A 21
+}

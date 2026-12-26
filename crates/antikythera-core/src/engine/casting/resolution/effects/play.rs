@@ -623,6 +623,14 @@ impl GameState {
         };
         let alt = match kind {
             crate::card::ExileCast::Miracle => {
+                // The card's own miracle, or the one it was given.
+                if let Some(e) = &mut self.exile_casts {
+                    for m in &mut e.miracle_granted {
+                        if m.0 == card {
+                            m.2 = ctx.trigger_amount == 1;
+                        }
+                    }
+                }
                 self.offer_exile_cast(card, AltCast::Miracle);
                 return;
             }

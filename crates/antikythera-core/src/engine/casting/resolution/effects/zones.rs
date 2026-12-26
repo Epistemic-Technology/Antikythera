@@ -126,7 +126,13 @@ impl GameState {
                             .is_some_and(|l| l.searched_exile == Some(id)))
                     || (o.zone == Zone::Stack
                         && (id == ctx.source
-                            || matches!(what, crate::card::Recipient::Target(_)))
+                            || matches!(
+                                what,
+                                crate::card::Recipient::Target(_)
+                                    // "If you lose the flip, return that
+                                    // spell to its owner's hand." (Krark).
+                                    | crate::card::Recipient::TriggeringObject
+                            ))
                         && o.kind != ObjKind::Ability)
             });
             if in_zone {
@@ -861,6 +867,22 @@ impl GameState {
                 && self.objects[id].cast.copy()
             {
                 self.remove_from_game(id);
+                any = true;
+                continue;
+            }
+            // CR 406.7: a card already in exile ("whenever you sacrifice
+            // another creature, exile it" under Rest in Peace) doesn't
+            // change zones, but it has just been exiled, by this.
+            if id.is_none()
+                && what == Recipient::TriggeringObject
+                && let Target::Object(card) = t
+                && self.is_in(card, Zone::Exile)
+            {
+                self.linked_exiles.retain(|l| l.card != card);
+                if let Some(src) = self.linking {
+                    self.link_exile(src, card, false);
+                }
+                ctx.created = Some(card);
                 any = true;
                 continue;
             }
