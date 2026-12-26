@@ -256,9 +256,8 @@ impl GameState {
             }
             P::TakeTopCreatureCard => {
                 ctx.did = false;
-                let Some(p) = self.defending_player_of(ctx.source).or(ctx.trigger_player) else {
-                    return;
-                };
+                // CR 508.5: also once it has left combat.
+                let p = self.defending_player(ctx.trigger_obj, Some(ctx.source));
                 let top = self
                     .player(p)
                     .graveyard
