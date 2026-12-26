@@ -1,0 +1,56 @@
+# "Put a counter on this or remove one from it": "You can't choose to
+# remove a counter if there isn't one there." (Plague Boiler's ruling; CR
+# 608.2d: a choice can't be an impossible one).
+
+scenario "Plague Boiler: with no counter there is none to remove, and no question" {
+  # The one answer scripted is for the second activation.
+  battlefield A: "Plague Boiler", 6 "Overgrown Tomb"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Plague Boiler"
+  turn 1 A: wait
+  turn 1 A: activate "Plague Boiler"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Plague Boiler" plague 0
+}
+
+scenario "Plague Boiler: with a counter it may be removed" {
+  battlefield A: "Plague Boiler" with 1 plague, "Swamp", "Forest", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Plague Boiler"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Plague Boiler" plague 0
+}
+
+scenario "Jinxed Choker: with no counter there is none to remove, and no question" {
+  # The one answer scripted is for the second activation.
+  battlefield A: "Jinxed Choker", 6 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jinxed Choker"
+  turn 1 A: wait
+  turn 1 A: activate "Jinxed Choker"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Jinxed Choker" charge 0
+}
+
+scenario "Jinxed Choker: with two, one may be removed" {
+  battlefield A: "Jinxed Choker" with 2 charge, 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jinxed Choker"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Jinxed Choker" charge 1
+}
+
+scenario "Sigurd, Jarl of Ravensthorpe: a lore counter may be removed from the target" {
+  # One counter, one more for the turn, one removed.
+  battlefield A: "Sigurd, Jarl of Ravensthorpe", "Tale of Tinúviel" with 1 lore, "Mountain"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Sigurd, Jarl of Ravensthorpe"
+  turn 1 declare_attackers A: activate "Sigurd, Jarl of Ravensthorpe" targeting "Tale of Tinúviel"
+  turn 1 declare_attackers A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Tale of Tinúviel" lore 1
+}

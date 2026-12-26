@@ -4591,6 +4591,22 @@ impl GameState {
             Effect::Behold(b) => {
                 self.behold_candidates(ctx.controller, b, ctx.source).len() >= b.n as usize
             }
+            // "Put a plague counter on this artifact or remove a plague
+            // counter from it": "You can't choose to remove a counter if
+            // there isn't one there." (Plague Boiler's ruling; CR 608.2d).
+            // "Remove all" takes one, as does "up to".
+            Effect::RemoveCounters { kind, count, to } => {
+                let n = if *count == crate::card::Num::N(crate::card::REMOVE_ALL) {
+                    1
+                } else {
+                    self.eval_num(*count, ctx).max(1)
+                };
+                self.counters_there(ctx, *to, *kind, n)
+            }
+            Effect::RemoveCounterChosen { to, kind, .. } => {
+                self.counters_there(ctx, *to, kind.unwrap_or(CounterKind::Any), 1)
+            }
+            Effect::RemoveAllCounters { to } => self.counters_there(ctx, *to, CounterKind::Any, 1),
             // "or unlock a locked door of a Room you control".
             Effect::Door {
                 own: true,
@@ -4606,6 +4622,56 @@ impl GameState {
             }),
             _ => true,
         }
+    }
+
+    /// Whether one of `to` (a permanent, a suspended card, or the source
+    /// in exile, as `remove_counters_effect` finds them) has `n` counters
+    /// of `kind` to remove.
+    fn counters_there(
+        &self,
+        ctx: &EffectCtx,
+        to: crate::card::Recipient,
+        kind: CounterKind,
+        n: u32,
+    ) -> bool {
+        self.named_objects(ctx, to).is_none_or(|ids| {
+            ids.into_iter().any(|id| {
+                let o = &self.objects[id];
+                (o.zone == Zone::Battlefield
+                    || self.is_suspended(o)
+                    || o.zone == Zone::Exile && id == ctx.source)
+                    && o.counters(kind) >= n
+            })
+        })
+    }
+
+    /// The objects `r` names one by one, as `recipients` finds them, for a
+    /// question asked before the effect happens; `None` for a group, which
+    /// is found only as it is acted on.
+    fn named_objects(&self, ctx: &EffectCtx, r: Recipient) -> Option<SmallVec<[ObjId; 2]>> {
+        let target = |i: usize| match ctx.targets.get(i) {
+            Some(Target::Object(id)) if ctx.legal.get(i).copied().unwrap_or(false) => Some(*id),
+            _ => None,
+        };
+        let mut out: SmallVec<[ObjId; 2]> = match r {
+            Recipient::Source => self.current_object(ctx.source).into_iter().collect(),
+            Recipient::Target(i) => target(i).into_iter().collect(),
+            Recipient::Targets(first, n) => (usize::from(first)..)
+                .take(usize::from(n))
+                .filter_map(target)
+                .collect(),
+            Recipient::CreatedObject => ctx.created.into_iter().collect(),
+            Recipient::PutOntoBattlefieldThisWay => self
+                .this_way
+                .iter()
+                .flat_map(|log| &log.moved)
+                .filter(|m| m.is(crate::card::ThisWay::PutOntoBattlefield))
+                .map(|m| m.new)
+                .collect(),
+            _ => return None,
+        };
+        out.retain(|id| self.objects.contains_key(*id));
+        Some(out)
     }
 
     /// `p` discards `n` cards of their choice (CR 701.9), one at a time.
