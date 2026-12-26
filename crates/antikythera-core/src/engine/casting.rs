@@ -16202,6 +16202,11 @@ impl GameState {
         };
         if kind == 0 || kind != self.batch_kind {
             self.batch_from = self.next_timestamp;
+            // CR 611.3a: control given by a permanent that an earlier
+            // instruction removed has ended by now (Calming Verse, Annex).
+            if self.control_dirty {
+                self.sync_control();
+            }
         }
         self.batch_kind = kind;
         if !self.damage_run {
