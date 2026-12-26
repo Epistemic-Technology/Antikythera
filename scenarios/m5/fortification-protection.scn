@@ -2,8 +2,7 @@
 
 scenario "a Fortification comes off a land with protection from artifacts" {
   # 702.16d: "Such Equipment or Fortifications become unattached from that permanent as a
-  # state-based action". The Garrison stays attached and the Mountain stays indestructible:
-  # sba.rs (~453) asks only whether the host is a land, not protected_attachment.
+  # state-based action", but stay on the battlefield.
   battlefield A: "Mountain", "Darksteel Garrison" on "Mountain", 2 "Plains"
   hand A: "Razor Barrier"
   turn 1 A: cast "Razor Barrier" targeting "Mountain"
