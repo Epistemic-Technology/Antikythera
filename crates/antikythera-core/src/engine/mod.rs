@@ -5319,7 +5319,13 @@ impl GameState {
                 continue;
             };
             if p == active {
-                o.marks |= crate::state::OBJ_SKIP_UNTAP;
+                // Another player's by now: this was the untap step meant,
+                // and nothing is left over for its new controller's.
+                if o.controller == active {
+                    o.marks |= crate::state::OBJ_SKIP_UNTAP;
+                } else {
+                    o.marks &= !crate::state::OBJ_SKIP_UNTAP;
+                }
             } else {
                 if o.controller == active {
                     o.marks &= !crate::state::OBJ_SKIP_UNTAP;

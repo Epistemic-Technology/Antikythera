@@ -105,7 +105,10 @@ impl GameState {
                 }
                 crate::card::SkipWhat::CreatureUntap
                 | crate::card::SkipWhat::ControlledCreatureUntap => {
-                    ps.skip_creature_untap = ps.skip_creature_untap.saturating_add(1);
+                    // Two of them name the same next untap step, which
+                    // isn't skipped but happens with nothing untapping (CR
+                    // 502.3): no second one is owed.
+                    ps.skip_creature_untap = 1;
                 }
                 crate::card::SkipWhat::UntapStep => {
                     ps.skip_untap = ps.skip_untap.saturating_add(1);
