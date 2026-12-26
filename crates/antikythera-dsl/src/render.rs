@@ -4924,6 +4924,7 @@ impl<'a> Ctx<'a> {
     }
 }
 
+#[allow(clippy::too_many_lines)]
 fn target_noun(t: &Target) -> String {
     match t.base() {
         Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
@@ -4961,6 +4962,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::AttackingCreature
             | TargetSpec::BlockingCreature => "creature".to_string(),
             TargetSpec::PlayerOrPlaneswalker
+            | TargetSpec::PlayerPlaneswalkerOrSliver
             | TargetSpec::PlayerOrBattle
             | TargetSpec::OpponentOrBattle
             | TargetSpec::OtherBattleOrOpponent
@@ -4974,10 +4976,6 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::OpponentOrPlaneswalker
             | TargetSpec::OpponentOrTheirs => "player".to_string(),
             TargetSpec::PermanentOrPlayer => "permanent or player".to_string(),
-            TargetSpec::PlayerPlaneswalkerOrSliver => "player".to_string(),
-            TargetSpec::NonlandOfPirated
-            | TargetSpec::OtherPermanentOrOpponent
-            | TargetSpec::SpellNonlandOrGraveyard => "permanent".to_string(),
             TargetSpec::CreatureOrPlayer => "creature or player".to_string(),
             TargetSpec::Land => "land".to_string(),
             TargetSpec::ArtifactCreatureOrLand
@@ -4986,6 +4984,9 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::CreatureOrPlaneswalker
             | TargetSpec::Permanent
             | TargetSpec::OtherPermanent
+            | TargetSpec::NonlandOfPirated
+            | TargetSpec::OtherPermanentOrOpponent
+            | TargetSpec::SpellNonlandOrGraveyard
             | TargetSpec::ArtifactOrCreature
             | TargetSpec::UpTo(_)
             | TargetSpec::Random(_)

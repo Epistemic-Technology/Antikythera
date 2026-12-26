@@ -651,8 +651,7 @@ impl Fmt {
                 match first.strip_prefix("up to 1 ") {
                     // "for each player, ... up to 1 target creature that
                     // player controls": one per player.
-                    Some(_) if first.ends_with(" that player controls") => first,
-                    None if first.ends_with(" that player controls") => first,
+                    _ if first.ends_with(" that player controls") => first,
                     Some(rest) => format!("up to {n} {rest}"),
                     // `2 another target creature`: "two other target
                     // creatures" (Betrayal at the Vault).
