@@ -2388,7 +2388,10 @@ impl GameState {
             // A card foretold by a grant keeps its foretell cost (Dream
             // Devourer).
             AltCast::Foretell => {
-                def.foretell.is_some() || self.objects[card].alt == AltCast::Foretold
+                def.foretell.is_some()
+                    // A mana cost it lacks, reduced, is still none (CR
+                    // 118.6a).
+                    || self.objects[card].alt == AltCast::Foretold && !def.no_mana_cost
             }
             // "by paying an amount of {E} equal to its mana value" (CR
             // 107.14: no more energy than the player has).
