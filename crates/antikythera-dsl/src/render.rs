@@ -937,6 +937,18 @@ fn bare_spell(f: &Filter, card: &Card) -> String {
 
 #[allow(clippy::too_many_lines)] // one branch per wording
 fn a_spell(f: &Filter, card: &Card) -> String {
+    // "a spell that shares a color or mana value with the exiled card"
+    // (Thought Prison).
+    if matches!(f.same, Some(SameRef::ExiledColorOrValue(_))) {
+        let mut g = f.clone();
+        g.same = None;
+        let a = if g == Filter::default() {
+            "a spell".to_string()
+        } else {
+            a_spell(&g, card)
+        };
+        return format!("{a}{}", same_phrase(f, card, false));
+    }
     // "a spell that's one or more colors without {X} in its mana cost"
     // (Titans' Nest).
     if f.color_count == Some(antikythera_core::card::ColorCount::Colored) && f.or.is_none() {
@@ -1640,8 +1652,37 @@ fn top_play_text(
     card: &Card,
 ) -> (String, String) {
     use crate::ast::TopWording;
+    // "Once each turn, you may cast a spell from the top of your library if
+    // it shares a card type with a card exiled with this creature."
+    // (Cemetery Illuminator): the relation after the place.
+    let related = spells.filter(|f| {
+        once && matches!(
+            f.same,
+            Some(SameRef::ExiledName(_) | SameRef::ExiledType(_) | SameRef::ExiledColor(_))
+        )
+    });
+    let bare;
+    let spells = if let Some(f) = related {
+        bare = Filter {
+            same: None,
+            ..f.clone()
+        };
+        Some(&bare)
+    } else {
+        spells
+    };
+    let if_related = related.map_or_else(String::new, |f| {
+        let rel = Filter {
+            same: f.same,
+            ..Filter::default()
+        };
+        let rel = same_phrase(&rel, card, false);
+        format!(" if it{}", rel.strip_prefix(" that").unwrap_or(&rel))
+    });
     let spells = spells.map(|f| {
-        if once {
+        if once && *f == Filter::default() {
+            "a spell".to_string()
+        } else if once {
             a_spell(f, card)
         } else {
             top_spells(f, card)
@@ -1663,7 +1704,7 @@ fn top_play_text(
                 (false, Some(s)) => format!("cast {s}"),
                 (false, None) => String::new(),
             };
-            format!("{what} from the top of your library")
+            format!("{what} from the top of your library{if_related}")
         }
     };
     let body = if more.look {
@@ -3307,6 +3348,10 @@ impl<'a> Ctx<'a> {
                 self.source_mentioned = true;
                 "this card".to_string()
             }
+            Recipient::SourceCardInYourGraveyard => {
+                self.source_mentioned = true;
+                "this card from your graveyard".to_string()
+            }
             // "When enchanted creature is dealt damage, destroy it."
             Recipient::TriggeringObject if self.trigger_is_enchanted() => "it".to_string(),
             // "Whenever enchanted creature deals damage to a creature,
@@ -4133,7 +4178,7 @@ impl<'a> Ctx<'a> {
             .cloned()
             .unwrap_or_default();
         // "this creature and each creature it's blocking" (Gomazoa).
-        if f.same != Some(SameRef::NamedThis) {
+        if f.same != Some(SameRef::SameNameAsThis) {
             return format!("each {}", filter_phrase(&f, self.card, false));
         }
         f.same = None;
@@ -4911,6 +4956,8 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::AnyOpponentChooses
+            | TargetSpec::AnyTheirChoice
+            | TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent
             | TargetSpec::AnyNotTriggering => {
                 "permanent or player".to_string()
             }
@@ -5077,6 +5124,10 @@ pub fn target_phrase(s: TargetSpec) -> String {
             "any other target"
         }
         TargetSpec::AnyDamaged => "any target that was dealt damage this turn",
+        TargetSpec::AnyTheirChoice => "any target of their choice",
+        TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent => {
+            "target artifact, creature, planeswalker, or opponent"
+        }
         TargetSpec::AnyOpponentChooses => "any target of an opponent's choice",
         TargetSpec::AnyNotTriggering => "any target other than that permanent",
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
@@ -7335,7 +7386,12 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(SameRef::SameController) => " controlled by the same player".to_string(),
         Some(SameRef::SameOpponent) => " controlled by the same opponent".to_string(),
         Some(SameRef::WithSameController) => " with the same controller".to_string(),
-        Some(r @ (SameRef::ExiledName(a) | SameRef::ExiledType(a) | SameRef::ExiledColor(a))) => {
+        Some(
+            r @ (SameRef::ExiledName(a)
+            | SameRef::ExiledType(a)
+            | SameRef::ExiledColor(a)
+            | SameRef::ExiledColorOrValue(a)),
+        ) => {
             let card_ref = if a {
                 format!("a card exiled with {}", this_ref(card))
             } else {
@@ -7345,6 +7401,9 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             match r {
                 SameRef::ExiledName(_) => format!(" with the same name as {card_ref}"),
                 SameRef::ExiledType(_) => format!(" that {share} a card type with {card_ref}"),
+                SameRef::ExiledColorOrValue(_) => {
+                    format!(" that {share} a color or mana value with {card_ref}")
+                }
                 _ => format!(" that {share} a color with {card_ref}"),
             }
         }
@@ -11736,6 +11795,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             antikythera_core::card::PlayerCount::LifeLostThisTurn => {
                 return "the life that player lost this turn".to_string();
             }
+            antikythera_core::card::PlayerCount::LifePaidThisWay => (
+                "1 life they paid this way".to_string(),
+                "1 life they paid this way".to_string(),
+            ),
             antikythera_core::card::PlayerCount::Poison => (
                 "poison counter they have".to_string(),
                 "poison counters they have".to_string(),
@@ -21965,6 +22028,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let first = ctx.obj(Recipient::Target(*a));
             let second = ctx.obj(Recipient::Target(a + 1));
             Clause::imperative(format!("choose {first} and {second}"))
+        }
+        // "Choose up to one target artifact, up to one target creature, and
+        // up to one target land." (Teferi, Who Slows the Sunset).
+        Effect::ChooseTarget(Recipient::Targets(a, 3))
+            if ctx.targets.get(*a) != ctx.targets.get(a + 1)
+                && ctx.targets.get(a + 1) != ctx.targets.get(a + 2) =>
+        {
+            ctx.chose_targets = true;
+            let [x, y, z] = [*a, a + 1, a + 2].map(|i| ctx.obj(Recipient::Target(i)));
+            Clause::imperative(format!("choose {x}, {y}, and {z}"))
         }
         // "Choose target nonland permanent you control and up to two
         // target nonland permanents you don't control." (Capricious
@@ -34951,6 +35024,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         }
         Trigger::Next(inner) => trigger_text(inner, ctx, next)
             .sub_n("whenever you cast", "when you next cast", 1)
+            // "a creature spell of that type" (Long List of the Ents).
+            .sub_n(" of that type spell", " spell of that type", 1)
             .sub_n("whenever you attack", "when you next attack", 1)
             .sub_n("whenever you activate", "when you next activate", 1),
         // CR 603.2c.
@@ -35489,6 +35564,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             from: antikythera_core::card::SpellFrom::Exile,
             ..
         } => "whenever you play a card from exile".to_string(),
+        Trigger::PlaysNamesake => {
+            "whenever you play a card with the same name as one of the exiled cards".to_string()
+        }
         Trigger::PlaysLand {
             play_card: true, ..
         } => "whenever you play a card".to_string(),
@@ -37272,7 +37350,7 @@ fn trigger_subject(o: &TriggerObj, ctx: &mut Ctx) -> String {
             // enters": a legendary source by name (CR 201.5).
             // "this creature or a commander you control" (Ironsoul
             // Enforcer).
-            if f.status.commander.is_some() {
+            if f.status.commander.is_some() || f.alt_article {
                 return format!("{} or a {p}", this_ref(ctx.card));
             }
             format!("{} or another {p}", this_ref(ctx.card))
@@ -40779,7 +40857,13 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         } else {
             what
         };
-        return format!("Untap {what} during each other player's untap step.");
+        // (Teferi, Who Slows the Sunset's emblem prints "each opponent's".)
+        let whose = if card.kind == Kind::Emblem {
+            "each opponent's"
+        } else {
+            "each other player's"
+        };
+        return format!("Untap {what} during {whose} untap step.");
     }
     // "Creatures don't untap during their controllers' untap steps."
     // (Intruder Alarm): a group of anyone's permanents.
@@ -46041,16 +46125,6 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
             );
         }
     }
-    // "When this creature dies, you may gain 1 life for each creature card
-    // in your graveyard. If you do, exile this card from your graveyard."
-    // (Skyfisher Spider): `exile this card` paid for by an optional effect
-    // of a dies trigger names the graveyard it leaves.
-    if text.starts_with("When this creature dies, ")
-        && text.ends_with(". If you do, exile this card.")
-    {
-        text.truncate(text.len() - 1);
-        text.push_str(" from your graveyard.");
-    }
     // "Put a +1/+1 counter and a lifelink counter on that creature and a
     // +1/+1 counter and a lifelink counter on Arwen." (Arwen, Mortal
     // Queen): the same counters on the target and on a named character.
@@ -50340,6 +50414,26 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "During your turn, you may play cards you don't own with
             // stash counters on them from exile, and mana of any type can
             // be spent to cast those spells." (Tinybones, Bauble Burglar).
+            // "Once each turn, you may play a card from exile with a
+            // collection counter on it if it was exiled by an ability you
+            // controlled, and you may spend mana ..." (Evelyn, the
+            // Covetous).
+            if let Some(k) = more.counter
+                && more.by_you
+                && more.once
+                && *lands
+                && all
+            {
+                let spend = if more.any_color {
+                    ", and you may spend mana as though it were mana of any color to cast it"
+                } else {
+                    ""
+                };
+                return format!(
+                    "Once each turn, you may play a card from exile with {} counter on it if it was exiled by an ability you controlled{spend}.",
+                    with_article(k.name())
+                );
+            }
             if let Some(k) = more.counter {
                 let whose = if more.not_owned {
                     "cards you don't own"
@@ -51578,6 +51672,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::LandsUntargetableByOpponents => "lands on the battlefield and land cards in graveyards can't be the targets of spells or abilities your opponents control".to_string(),
                 K::OpponentsNoGraveyardLands => "your opponents can't play land cards from graveyards".to_string(),
+                K::DrawInOpponentsDrawSteps => "you draw a card during each opponent's draw step".to_string(),
+                K::CastersCantAttack => "each opponent who cast a spell this turn can't attack with creatures".to_string(),
+                K::AttackersCantCast => "each opponent who attacked with a creature this turn can't cast spells".to_string(),
                 K::OwnTurnTwoSpells => "you can cast spells only during your turn and you can cast no more than two spells each turn".to_string(),
                 K::ActivateAsHaste => "you may activate abilities of creatures you control as though those creatures had haste".to_string(),
                 K::Flagbearer => "while an opponent is choosing targets as part of casting a spell they control or activating an ability they control, that player must choose at least one Flagbearer on the battlefield if able".to_string(),

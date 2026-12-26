@@ -377,6 +377,7 @@ mod tests {
             seed: 3,
             logging: false,
             sideboards: Vec::new(),
+            starting_player: None,
         };
         let mut engine = Engine::new(pool.clone(), &config);
         let d = engine.current().decision().unwrap().clone();
@@ -429,6 +430,7 @@ mod tests {
             seed: 3,
             logging: false,
             sideboards: vec![side.clone(), Vec::new()],
+            starting_player: None,
         };
         let engine = Engine::new(pool.clone(), &config);
         assert_eq!(engine.state().player(PlayerId(0)).sideboard, side);

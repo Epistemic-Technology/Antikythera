@@ -1,0 +1,185 @@
+# "Spells and abilities your opponents control can't cause their controller to search their library." (Ashiok, Dream
+# Render), "Players can't search libraries." (Leonin Arbiter). A search of a graveyard or hand as well as the library
+# still searches those: "If a spell or ability's effect has other parts that don't depend on searching for or finding
+# cards, they will still work normally" (Leonin Arbiter's ruling).
+
+scenario "Gate to the Afterlife: with Ashiok a Gift in the library isn't found" {
+  battlefield A: "Gate to the Afterlife", 2 "Plains"
+  battlefield B: "Ashiok, Dream Render"
+  graveyard A: 6 "Grizzly Bears"
+  library A: "Forest", "God-Pharaoh's Gift", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gate to the Afterlife"
+  run_to turn 1 begin_combat
+  assert library A contains "God-Pharaoh's Gift"
+  assert battlefield A lacks "God-Pharaoh's Gift"
+  assert graveyard A contains "Gate to the Afterlife"
+}
+
+scenario "Gate to the Afterlife: with Ashiok a Gift in the hand is found" {
+  battlefield A: "Gate to the Afterlife", 2 "Plains"
+  battlefield B: "Ashiok, Dream Render"
+  graveyard A: 6 "Grizzly Bears"
+  hand A: "God-Pharaoh's Gift"
+  library A: "Forest", "God-Pharaoh's Gift", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gate to the Afterlife"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "God-Pharaoh's Gift"
+  assert hand A count 0
+  assert library A count 3
+}
+
+scenario "Gate to the Afterlife: Ashiok's own controller searches the library" {
+  battlefield A: "Gate to the Afterlife", 2 "Plains", "Ashiok, Dream Render"
+  graveyard A: 6 "Grizzly Bears"
+  library A: "Forest", "God-Pharaoh's Gift", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gate to the Afterlife"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "God-Pharaoh's Gift"
+}
+
+scenario "Nissa's Encouragement: under Ashiok only the graveyard is searched" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Nissa's Encouragement"
+  library A: "Forest", "Brambleweft Behemoth", "Island"
+  graveyard A: "Nissa, Genesis Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa's Encouragement"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Nissa, Genesis Mage"
+  assert library A count 3
+}
+
+scenario "Chandra's Flame Wave: under Ashiok only the graveyard is searched" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Chandra's Flame Wave"
+  library A: "Chandra, Flame's Fury", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chandra's Flame Wave" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 0
+  assert library A count 2
+}
+
+# "If you search your library this way, shuffle.": it can't be searched, so it isn't shuffled, and A still knows the card
+# left on top.
+scenario "Chandra's Flame Wave: a library that can't be searched isn't shuffled" {
+  battlefield A: 5 "Mountain", "Island"
+  battlefield B: "Leonin Arbiter"
+  hand A: "Chandra's Flame Wave", "Serum Visions"
+  library A: "Forest", "Swamp", "Plains", "Chandra, Flame's Fury"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serum Visions"
+  turn 1 A: scry "Plains"
+  turn 1 A: wait
+  turn 1 A: cast "Chandra's Flame Wave" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert known A "Swamp"
+}
+
+# "Search target opponent's library ... Then that player shuffles.": the library left alone is the searcher's.
+scenario "Bribery: under Leonin Arbiter the opponent's library is shuffled, not the caster's" {
+  battlefield A: 6 "Island"
+  battlefield B: "Leonin Arbiter"
+  hand A: "Bribery", "Serum Visions"
+  library A: "Forest", "Swamp", "Plains"
+  library B: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serum Visions"
+  turn 1 A: scry "Plains"
+  turn 1 A: wait
+  turn 1 A: cast "Bribery" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Bribery"
+  assert library B count 2
+  assert known A "Swamp"
+}
+
+scenario "Surgical Extraction: under Ashiok its caster's own library isn't searched" {
+  battlefield A: "Swamp"
+  battlefield B: "Ashiok, Dream Render"
+  graveyard A: "Opt"
+  hand A: "Surgical Extraction", "Opt"
+  library A: "Forest", "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Surgical Extraction" targeting "Opt"
+  run_to turn 1 begin_combat
+  assert exile A contains 2 "Opt"
+  assert library A contains 1 "Opt"
+}
+
+scenario "Signal the Clans: under Ashiok nothing is found" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Signal the Clans"
+  library A: "Hill Giant", "Grizzly Bears", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Signal the Clans"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert library A count 3
+}
+
+# "Search target player's library": aimed at oneself, it is one's own library that is searched. "If an effect says 'Search
+# your library ... then shuffle your library,' your opponents shuffle their libraries even though they can't search."
+scenario "Jester's Cap: aimed at yourself under Ashiok nothing is found, and the library is shuffled" {
+  battlefield A: "Jester's Cap", 2 "Mountain", "Island"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Serum Visions"
+  library A: "Forest", "Swamp", "Plains", "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Serum Visions"
+  turn 1 A: scry "Plains"
+  turn 1 A: wait
+  turn 1 A: check known A "Swamp"
+  turn 1 A: activate "Jester's Cap" targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Jester's Cap"
+  assert exile A count 0
+  assert library A count 4
+}
+
+scenario "Extract: aimed at yourself under Ashiok nothing is found" {
+  battlefield A: "Island"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Extract"
+  library A: "Forest", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Extract" targeting player A
+  run_to turn 1 begin_combat
+  assert exile A count 0
+  assert library A count 2
+}
+
+scenario "Sadistic Sacrament: aimed at yourself under Ashiok nothing is found" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Sadistic Sacrament"
+  library A: "Forest", "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sadistic Sacrament" targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Sadistic Sacrament"
+  assert exile A count 0
+  assert library A count 3
+}
+
+# Ashiok stops a player's own spell only from searching that player's own library.
+scenario "Extract: aimed at Ashiok's controller it still finds a card" {
+  battlefield A: "Island"
+  battlefield B: "Ashiok, Dream Render"
+  hand A: "Extract"
+  library B: "Forest", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Extract" targeting player B
+  run_to turn 1 begin_combat
+  assert exile B count 1
+  assert library B count 1
+}

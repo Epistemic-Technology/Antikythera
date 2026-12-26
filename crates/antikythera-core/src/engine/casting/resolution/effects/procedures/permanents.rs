@@ -702,11 +702,11 @@ impl GameState {
         x: Option<CardRef>,
     ) {
         let here = self.objects.contains_key(of);
-        let Some((def, was, sized)) = self
+        let Some((def, was, sized, front)) = self
             .objects
             .get(of)
             .or_else(|| self.lki.get(&of).map(|l| &l.object))
-            .map(|o| (o.def, o.except, o.sized))
+            .map(|o| (o.def, o.except, o.sized, self.front_if_transformed(o)))
         else {
             return;
         };
@@ -719,7 +719,7 @@ impl GameState {
                 } else if here {
                     self.create_token_copy(of, maker, x, false)
                 } else {
-                    self.create_token_copy_of(def, over, sized, maker, false)
+                    self.create_token_copy_of((def, front), over, sized, maker, false)
                 };
                 ctx.created = Some(new);
                 ctx.created_tokens.push(new);
