@@ -3853,6 +3853,15 @@ impl ObjFilter {
         self.needs_state_own() || self.or.as_ref().is_some_and(|a| a.needs_state_any())
     }
 
+    /// "This creature or another nontoken creature you control": whether
+    /// the source itself is one of the alternatives, whatever the other
+    /// side asks of an object.
+    pub fn or_this(&self) -> bool {
+        self.or
+            .as_deref()
+            .is_some_and(|g| g.relation == Relation::This && !g.needs_state())
+    }
+
     /// `needs_state` of this side alone, its alternative (`or`) aside.
     pub const fn needs_state_own(&self) -> bool {
         self.tapped.is_some()
@@ -11963,8 +11972,8 @@ pub enum ChooseAct {
     /// (Nulltread Gargantuan): a permanent, not targeted.
     PermanentToTop,
     /// Enlist (CR 702.154a): tap a nonattacking creature you control that
-    /// could pay a {T} cost (CR 302.6); the source gets +X/+0 until end of
-    /// turn, X that creature's power.
+    /// could pay a {T} cost (CR 302.6). It is then "the tapped creature"
+    /// (`EffectCtx::created`) for the "when you do" that follows.
     Enlist,
     /// "put a card an opponent owns from exile into that player's
     /// graveyard" (a processor, CR 400.3: to its owner's graveyard): cards
@@ -13752,7 +13761,8 @@ pub const PAY_X_AT_MOST_THAT_MUCH: u8 = u8::MAX - 1;
 /// this turn.
 pub const PAY_X_AT_MOST_LIFE_GAINED: u8 = u8::MAX - 2;
 impl Affects {
-    fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
+    /// The filter of objects it names, if any.
+    fn filter_mut(&mut self) -> Option<&mut ObjFilter> {
         match self {
             Affects::Objects(f)
             | Affects::Permanents(f)
@@ -13762,12 +13772,14 @@ impl Affects {
             | Affects::PlayersAnd(f)
             | Affects::OtherThanTarget(f, _)
             | Affects::Chosen(f)
-            | Affects::Except(f)
-                if f.chosen =>
-            {
-                *f = f.with_chosen(chosen, pool);
-            }
-            _ => {}
+            | Affects::Except(f) => Some(f),
+            _ => None,
+        }
+    }
+
+    fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
+        if let Some(f) = self.filter_mut().filter(|f| f.chosen) {
+            *f = f.with_chosen(chosen, pool);
         }
     }
 }
@@ -13786,6 +13798,16 @@ impl Replaces {
             Replaces::DamageToAndBy { what, .. } => what.fill_chosen(chosen, pool),
             _ => {}
         }
+    }
+
+    /// The damage event's filters of objects.
+    pub fn damage_filters_mut(&mut self) -> impl Iterator<Item = &mut ObjFilter> {
+        let (from, to) = match self {
+            Replaces::Damage { from, to, .. } => (from.as_mut(), Some(to)),
+            Replaces::DamageToAndBy { what, .. } => (None, Some(what)),
+            _ => (None, None),
+        };
+        from.into_iter().chain(to).filter_map(Affects::filter_mut)
     }
 }
 
@@ -16902,6 +16924,13 @@ pub enum AbilityDef {
     /// as it is declared, with the attacker as the source. Declaring it is
     /// choosing to pay; it is offered only while the cost can be paid.
     AttackCost(Vec<Effect>),
+    /// "You may exert this creature as it attacks. When you do, ..." (CR
+    /// 701.43), enlist (CR 702.154a): an optional cost to attack (CR
+    /// 508.1g), its "you may" asked of the attacker's controller as it is
+    /// declared, with the attacker as the source. The "when you do" that
+    /// may follow is an `Effect::Reflexive`, a linked triggered ability
+    /// that exists only if the cost was paid.
+    AttackOption(Vec<Effect>),
     /// An attack or block tax (CR 508.1d, 508.1g-h, 509.1d, 509.1f-g):
     /// "Creatures can't attack you unless their controller pays {2} for
     /// each creature they control that's attacking you", "Enchanted
@@ -17209,6 +17238,7 @@ impl AbilityDef {
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
             | AbilityDef::AttackCost(_)
+            | AbilityDef::AttackOption(_)
             | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
@@ -17263,6 +17293,7 @@ impl AbilityDef {
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
             | AbilityDef::AttackCost(_)
+            | AbilityDef::AttackOption(_)
             | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
@@ -19041,6 +19072,10 @@ pub struct CardPool {
     /// (`AbilityDef::AttackCost`): declaring attackers may then ask which
     /// permanents pay it (`GameState::may_need_mid_decision`).
     pub attack_costs: bool,
+    /// Whether some card has an optional cost to attack
+    /// (`AbilityDef::AttackOption`): declaring attackers may then ask
+    /// whether to pay it (`GameState::may_need_mid_decision`).
+    pub attack_options: bool,
     /// Whether some card has a mana ability activated by exiling it from
     /// the hand (Simian Spirit Guide): payment then looks in the hand for
     /// mana abilities (`GameState::ability_mana`).
@@ -19245,6 +19280,7 @@ impl CardPool {
             search_bans: false,
             draw_effects: false,
             attack_costs: false,
+            attack_options: false,
             hand_mana: false,
             may_replacements: false,
             enters_attacking: false,

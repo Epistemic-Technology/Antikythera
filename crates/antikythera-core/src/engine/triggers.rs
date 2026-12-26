@@ -2247,10 +2247,7 @@ impl GameState {
             // "Whenever this or another nontoken creature enters": the
             // source itself, whatever the other side asks of an object
             // (`status_ok` has no source to judge `this` by).
-            let this = obj == w.source
-                && f.or
-                    .as_deref()
-                    .is_some_and(|g| g.relation == crate::card::Relation::This && !g.needs_state());
+            let this = obj == w.source && f.or_this();
             (f.matches(obj, o.controller, &c, Some(w.source), Some(w.controller))
                 && (this || self.status_ok(f, obj))
                 // "Whenever a Vehicle crewed by this creature this turn
@@ -2336,6 +2333,9 @@ impl GameState {
                 let l = self.lki.get(old)?;
                 let ok = match what {
                     TriggerObj::This => *old == w.source,
+                    // "Whenever this or another nontoken creature you
+                    // control": of the source nothing more is asked.
+                    TriggerObj::Filter(f) if *old == w.source && f.or_this() => true,
                     TriggerObj::Filter(f) => {
                         // "Whenever a nontoken creature enchanted player
                         // controls dies" (Curse of Clinging Webs).
@@ -2444,7 +2444,9 @@ impl GameState {
                     &l.characteristics,
                     Some(w.source),
                     Some(w.controller),
-                ) && (!filter.needs_state() || self.lki_status_ok(filter, *old, l)))
+                ) && (!filter.needs_state()
+                    || (*old == w.source && filter.or_this())
+                    || self.lki_status_ok(filter, *old, l)))
                     .then_some((None, Some(l.object.controller)))
             }
             // "When the chosen creature leaves the battlefield".
@@ -2490,6 +2492,9 @@ impl GameState {
                 let l = self.lki.get(old)?;
                 let ok = match what {
                     TriggerObj::This => *old == w.source,
+                    // "Whenever this or another nontoken creature you
+                    // control": of the source nothing more is asked.
+                    TriggerObj::Filter(f) if *old == w.source && f.or_this() => true,
                     // "Whenever a modified creature you control leaves the
                     // battlefield": its state as it last existed (CR
                     // 603.10a).
@@ -4181,7 +4186,9 @@ impl GameState {
                     &l.characteristics,
                     Some(w.source),
                     Some(w.controller),
-                ) && (!filter.needs_state() || self.lki_status_ok(filter, *old, l)))
+                ) && (!filter.needs_state()
+                    || (*old == w.source && filter.or_this())
+                    || self.lki_status_ok(filter, *old, l)))
                     // "that player": the graveyard's owner (Patron of the
                     // Nezumi).
                     .then_some((Some(*old), Some(owner)))
@@ -4494,7 +4501,7 @@ impl GameState {
             let o = self.objects.get(obj)?;
             let c = self.characteristics(obj)?;
             (f.matches(obj, o.controller, &c, Some(w.source), Some(w.controller))
-                && self.status_ok(f, obj))
+                && ((obj == w.source && f.or_this()) || self.status_ok(f, obj)))
             .then_some(o.controller)
         };
         match (spec, event) {

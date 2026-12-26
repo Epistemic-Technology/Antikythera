@@ -1,0 +1,25 @@
+# "Prevent all combat damage that would be dealt this turn by creatures
+# target opponent controls." (CR 615.1): no other creature's.
+
+scenario "prevent from target opponent's creatures: a blocker of yours deals its damage" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Encircling Fissure"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Encircling Fissure" targeting player B
+  turn 2 A: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 0
+}
+
+scenario "prevent from target opponent's creatures: your attacker deals its damage" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  hand A: "Encircling Fissure"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Encircling Fissure" targeting player B
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

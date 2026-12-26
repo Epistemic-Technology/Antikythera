@@ -482,6 +482,30 @@ impl GameState {
         self.store_replacement(ctx, r, target, None);
     }
 
+    /// Fix what the damage event's filters leave to the resolution, as the
+    /// effect is created. `false` if one names a player there isn't.
+    fn fix_replaced(&self, replaces: &mut Replaces, ctx: &EffectCtx) -> bool {
+        // "Prevent all damage that sources of the color of your choice
+        // would deal this turn" (Prismatic Strands): the color chosen as
+        // the spell resolved (CR 608.2d), locked into the effect.
+        if ctx.chosen != crate::state::Chosen::None {
+            replaces.fill_chosen(ctx.chosen, &self.pool);
+        }
+        // "... by creatures target opponent controls" (Encircling
+        // Fissure): an illegal target's creatures aren't affected (CR
+        // 608.2b).
+        for f in replaces.damage_filters_mut() {
+            if f.that_player.is_some() {
+                let Some(player) = self.that_player_in(f, ctx) else {
+                    return false;
+                };
+                f.controlled_by = player;
+                f.that_player = None;
+            }
+        }
+        true
+    }
+
     /// Store `r` until end of turn, locked to `target`; `share` is a
     /// divided shield's part (CR 601.2d).
     pub(in crate::engine::casting) fn store_replacement(
@@ -548,9 +572,6 @@ impl GameState {
             .expect("a resolving spell or its last known information exists");
         let timestamp = self.tick();
         let duration = self.lasting_or(Duration::UntilEndOfTurn, ctx, ctx.source);
-        // "Prevent all damage that sources of the color of your choice
-        // would deal this turn" (Prismatic Strands): the color chosen as
-        // the spell resolved (CR 608.2d), locked into the effect.
         let mut ability = r.clone();
         // "{X}, {T}: If a source you control would deal noncombat damage
         // ... this turn, it deals that much damage plus X instead." (Taii
@@ -561,8 +582,8 @@ impl GameState {
                 to_that: false,
             };
         }
-        if ctx.chosen != crate::state::Chosen::None {
-            ability.replaces.fill_chosen(ctx.chosen, &self.pool);
+        if !self.fix_replaced(&mut ability.replaces, ctx) {
+            return;
         }
         // The quality asked of the chosen source is checked again as it
         // would deal damage (CR 609.7b): "that shares a color with the

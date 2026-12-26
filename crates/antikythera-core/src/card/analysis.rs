@@ -1961,6 +1961,7 @@ pool_caps! {
     search_bans,
     draw_effects,
     attack_costs,
+    attack_options,
     hand_mana,
     may_replacements,
     enters_attacking,
@@ -2043,6 +2044,10 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::AttackCost(_)));
+        let attack_options = def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::AttackOption(_)));
         let hand_mana = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Activated(ab) if ab.from_hand && ab.cost.exile_hand && ab.is_mana_ability())
         });
@@ -2146,6 +2151,7 @@ impl CardPool {
             search_bans,
             draw_effects,
             attack_costs,
+            attack_options,
             hand_mana,
             may_replacements,
             enters_attacking,

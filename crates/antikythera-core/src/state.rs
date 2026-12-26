@@ -2637,6 +2637,9 @@ pub struct GameState {
     /// (`AbilityDef::AttackCost`). Only such a card, or a copy of one,
     /// can have the cost, so combat looks for it only when this is set.
     pub attack_cost_cards: u32,
+    /// Likewise for an optional cost to attack
+    /// (`AbilityDef::AttackOption`): exert, enlist.
+    pub attack_option_cards: u32,
     /// Cards in the game, in any zone, with a mana ability activated from
     /// the hand (Simian Spirit Guide): payment looks at hands only then.
     pub hand_mana_cards: u32,
@@ -4099,7 +4102,25 @@ impl GameState {
             held.push(event);
             return;
         }
+        self.settle_entering_control(std::slice::from_ref(&event));
         self.emit_now(event);
+    }
+
+    /// A permanent's static ability applies from the moment it enters (CR
+    /// 611.3b), so an Aura that gives control of what it enchants has given
+    /// it before anything triggers on its entering (CR 603.6a; Hypnotic
+    /// Siren).
+    fn settle_entering_control(&mut self, events: &[Event]) {
+        if self.control_sources > 0
+            && events.iter().any(|e| {
+                matches!(e, Event::ZoneChange { new, to: Zone::Battlefield, .. }
+                if self.objects.get(*new).is_some_and(|o| {
+                    o.zone == Zone::Battlefield && self.flags_of(o).has_control_static()
+                }))
+            })
+        {
+            self.sync_control();
+        }
     }
 
     /// The held enters-the-battlefield events happen now
@@ -4112,6 +4133,7 @@ impl GameState {
             return;
         }
         let events = std::mem::take(held);
+        self.settle_entering_control(&events);
         if events.len() > 1 {
             self.entered_at_once = events
                 .iter()
@@ -6593,7 +6615,9 @@ impl GameState {
             || self.grave_order_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
-            || (self.attack_cost_cards > 0
+            // "You may exert this creature as it attacks" likewise (CR
+            // 508.1g).
+            || (self.attack_cost_cards + self.attack_option_cards > 0
                 && matches!(
                     self.flow,
                     Flow::DeclareAttackers { .. } | Flow::AttackTargets { .. }
