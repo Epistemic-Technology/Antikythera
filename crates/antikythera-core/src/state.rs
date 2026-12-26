@@ -3398,6 +3398,18 @@ pub struct GameState {
     /// controller controlled this turn (valiant's "for the first time
     /// each turn"), recorded only while `valiant_watchers` is nonzero.
     pub targeted_by_controller: Vec<ObjId>,
+    /// Objects that have become the target of a spell or ability this turn,
+    /// kept while a card in the game asks whether one is the first
+    /// (`CardPool::first_targets`).
+    pub targeted_this_turn: Vec<ObjId>,
+    /// The `CardPool::cast_snapshots` conditions that held as a permanent
+    /// spell without one of its own was cast, by the spell and then the
+    /// permanent it became.
+    pub cast_held: Vec<(ObjId, u16)>,
+    /// Delayed triggers about another object made once their source had
+    /// left: the source and the ability. Only these find the card it became
+    /// (CR 400.7j, 603.7c).
+    pub delayed_after_move: Vec<(ObjId, AbilityId)>,
     /// Triggered abilities waiting to be put on the stack (CR 603.3).
     pub pending_triggers: Vec<PendingTrigger>,
     /// Delayed triggered abilities waiting for their event (CR 603.7).

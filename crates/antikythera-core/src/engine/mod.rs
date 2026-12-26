@@ -1062,6 +1062,9 @@ impl GameState {
             watch_chosen: None,
             object_events: Vec::new(),
             targeted_by_controller: Vec::new(),
+            targeted_this_turn: Vec::new(),
+            cast_held: Vec::new(),
+            delayed_after_move: Vec::new(),
             pending_triggers: Vec::new(),
             delayed_triggers: Vec::new(),
             chosen_links: Vec::new(),
@@ -6689,6 +6692,14 @@ impl GameState {
             self.blockers_this_turn.clear();
             self.blocks_this_turn.clear();
             self.targeted_by_controller.clear();
+            self.targeted_this_turn.clear();
+            if !self.cast_held.is_empty() {
+                let objects = &self.objects;
+                self.cast_held.retain(|(id, _)| objects.contains_key(*id));
+            }
+            if self.delayed_triggers.is_empty() {
+                self.delayed_after_move.clear();
+            }
             self.dealt_damage_this_turn.clear();
             self.damaged_players_this_turn.clear();
             self.combat_damaged_players_this_turn.clear();

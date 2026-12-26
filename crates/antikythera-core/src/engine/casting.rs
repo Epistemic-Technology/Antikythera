@@ -8796,6 +8796,9 @@ impl GameState {
         }
         for target in targets {
             self.emit(Event::Targeted { target, by: obj });
+            if self.pool.first_targets && !self.targeted_this_turn.contains(&target) {
+                self.targeted_this_turn.push(target);
+            }
             // Valiant: the first time each turn its controller targets it
             // (the trigger above saw it unrecorded).
             if self.valiant_watchers > 0

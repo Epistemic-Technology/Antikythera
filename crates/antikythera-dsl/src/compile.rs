@@ -14757,7 +14757,7 @@ impl Compiler<'_> {
                 // "for the first time each turn" is "only once each turn".
                 limit: if matches!(
                     trigger,
-                    Trigger::TargetedFirstTime | Trigger::AttacksWithPower { first: true, .. }
+                    Trigger::AttacksWithPower { first: true, .. }
                 ) {
                     antikythera_core::card::TurnLimit::Triggers(1)
                 } else {

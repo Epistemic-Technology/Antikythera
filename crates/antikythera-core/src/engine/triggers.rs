@@ -3828,7 +3828,8 @@ impl GameState {
             }
             (TriggerSpec::TargetedFirstTime, Event::Targeted { target, by }) => {
                 let by_ctl = self.objects.get(*by)?.controller;
-                (*target == w.source).then_some((Some(*by), Some(by_ctl)))
+                (*target == w.source && !self.targeted_this_turn.contains(target))
+                    .then_some((Some(*by), Some(by_ctl)))
             }
             (
                 TriggerSpec::TargetedBy {

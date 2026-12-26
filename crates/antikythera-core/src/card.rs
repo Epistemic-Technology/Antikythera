@@ -14702,9 +14702,9 @@ pub enum TriggerSpec {
     TargetedByYourAbility,
     /// "Whenever this creature becomes the target of a spell or ability
     /// for the first time each turn" (Shimmering Glasskite): any
-    /// controller's; the spell or ability is the triggering object. The
-    /// compiler limits it to once each turn (`TurnLimit::Triggers(1)`),
-    /// which is the same thing.
+    /// controller's; the spell or ability is the triggering object. Judged
+    /// by what has targeted the permanent this turn, whether or not it had
+    /// the ability then (`GameState::targeted_this_turn`).
     TargetedFirstTime,
     /// Valiant (CR 207.2c): "Whenever this creature becomes the target
     /// of a spell or ability you control for the first time each turn":
@@ -19323,6 +19323,14 @@ pub struct CardPool {
     /// there ("Instant and sorcery spells you control have lifelink",
     /// "... split second"; `SpellGrant::keywords`).
     pub stack_grants: bool,
+    /// Whether some card triggers on a permanent becoming a target for the
+    /// first time each turn (`TriggerSpec::TargetedFirstTime`), its own or
+    /// given: what has been targeted this turn is then kept.
+    pub first_targets: bool,
+    /// The `cast_snapshot` conditions of the pool's permanent cards: a
+    /// spell of another card may enter as a copy of one, and has then been
+    /// cast as it was (CR 707.2, 400.7d).
+    pub cast_snapshots: Vec<u16>,
     /// Whether some card lets power-up abilities be activated an
     /// additional time (`AbilityDef::PowerUpAgain`).
     pub powerup_again: bool,
@@ -19477,6 +19485,8 @@ impl CardPool {
             granted_target_costs: false,
             life_for_mana: false,
             stack_grants: false,
+            first_targets: false,
+            cast_snapshots: Vec::new(),
             powerup_again: false,
             exhaust_again: false,
             entered_counts: false,
