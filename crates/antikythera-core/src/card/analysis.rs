@@ -25,8 +25,8 @@ use super::{
     AbilityDef, CardDef, CardDest, CardPool, CardSet, CastFreeFrom, ChooseAct, Condition,
     CountExpr, CounterKind, CounteredTo, DefFlags, Effect, EffectCond, GrantedWay, Keyword,
     KeywordSet, Layer, LibraryPlace, MOVE_ANY_NUMBER, Modification, PlayerStaticKind, PlayerTest,
-    Recipient, Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs, SpentKind,
-    SpentUse, StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
+    Recipient, Relation, Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs,
+    SpentKind, SpentUse, StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
 };
 
 /// What one effect is, by itself: not what the effects inside it are.
@@ -1956,6 +1956,7 @@ pool_caps! {
     enters_attacking,
     static_player_grants,
     coin_ignorers,
+    timestamps_matter,
     worlds,
     loss_shufflers,
     player_counter_mods,
@@ -2067,6 +2068,10 @@ impl CardPool {
             )
         });
         let worlds = def.supertypes.contains(Supertype::World);
+        let timestamps_matter = def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Static(sa)
+                if sa.affected.relation != Relation::This && sa.parts.iter().any(Modification::sets))
+        });
         let coin_ignorers = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
         });
@@ -2146,6 +2151,7 @@ impl CardPool {
             enters_attacking,
             static_player_grants: facts.grants_player_static,
             coin_ignorers,
+            timestamps_matter,
             worlds,
             loss_shufflers,
             player_counter_mods,

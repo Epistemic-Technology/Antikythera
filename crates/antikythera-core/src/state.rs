@@ -4407,6 +4407,9 @@ impl GameState {
             return;
         }
         let events = std::mem::take(held);
+        if events.len() > 1 && self.pool.timestamps_matter {
+            self.order_entered(&events);
+        }
         self.settle_entering_control(&events);
         if events.len() > 1 {
             self.entered_at_once = events
@@ -7127,7 +7130,9 @@ impl GameState {
                 // With a card that chooses as it enters ("As this land
                 // enters, choose a color", CR 614.12) in the game, so may
                 // anything that puts a permanent onto the battlefield.
-                let choosers = self.enters_choice_cards > 0;
+                // Nor is what enters at once, which may have static
+                // abilities whose order is asked (CR 613.7m).
+                let choosers = self.enters_choice_cards > 0 || self.pool.timestamps_matter;
                 match o.ability {
                     Some(a) => {
                         self.pool.ability_asks(a.ability)

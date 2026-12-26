@@ -4226,6 +4226,89 @@ impl Modification {
             Modification::CdaColors(_) | Modification::CdaPt { granted: false, .. }
         )
     }
+
+    /// Whether this sets or takes away something rather than adding to it,
+    /// so that what it does may depend on what applied before it.
+    pub const fn sets(&self) -> bool {
+        matches!(
+            self,
+            Modification::SetTypes(_)
+                | Modification::RemoveTypes(_)
+                | Modification::RemoveSubtype(_)
+                | Modification::RemoveSupertype(_)
+                | Modification::SetLandType(_)
+                | Modification::ChosenLandType
+                | Modification::NoLandTypes
+                | Modification::SetCreatureType(_)
+                | Modification::SetChosenCreatureType
+                | Modification::NoCreatureTypes
+                | Modification::SetColors(_)
+                | Modification::ChosenColor
+                | Modification::RemoveKeywords(_)
+                | Modification::RemoveAllAbilities
+                | Modification::RemoveAllButManaAbilities
+                | Modification::SetPt { .. }
+        )
+    }
+
+    /// Whether this and `other`, applied to one object, may leave it
+    /// different in the other timestamp order (CR 613.7).
+    pub fn order_matters(&self, other: &Modification) -> bool {
+        // Two of the same do the same, unless each does as its source chose.
+        let chosen = matches!(
+            self,
+            Modification::ChosenLandType
+                | Modification::SetChosenCreatureType
+                | Modification::ChosenColor
+        );
+        (chosen || self != other) && (self.overrides(other) || other.overrides(self))
+    }
+
+    /// Whether this undoes `other` if applied after it.
+    fn overrides(&self, other: &Modification) -> bool {
+        use Modification as M;
+        match self {
+            M::SetTypes(_) => {
+                matches!(other, M::SetTypes(_) | M::AddTypes(_) | M::RemoveTypes(_))
+            }
+            M::RemoveTypes(_) => matches!(other, M::SetTypes(_) | M::AddTypes(_)),
+            M::RemoveSubtype(s) => matches!(other, M::AddSubtype(t) if s == t),
+            M::RemoveSupertype(s) => matches!(other, M::AddSupertype(t) if s == t),
+            M::SetLandType(_) | M::ChosenLandType | M::NoLandTypes => matches!(
+                other,
+                M::SetLandType(_) | M::ChosenLandType | M::AddLandType(_)
+            ),
+            M::SetCreatureType(_) | M::SetChosenCreatureType | M::NoCreatureTypes => match other {
+                M::AddSubtype(s) => s.is_creature_type(),
+                _ => matches!(
+                    other,
+                    M::SetCreatureType(_)
+                        | M::SetChosenCreatureType
+                        | M::AddChosenType
+                        | M::AllCreatureTypes
+                ),
+            },
+            M::SetColors(_) | M::ChosenColor => matches!(
+                other,
+                M::SetColors(_) | M::ChosenColor | M::AddColors(_) | M::AddChosenColor
+            ),
+            M::RemoveKeywords(k) => matches!(other, M::AddKeywords(a) if a.intersects(*k)),
+            // Rules about the object aren't lost with its abilities (CR
+            // 613.11).
+            M::RemoveAllAbilities | M::RemoveAllButManaAbilities => match other {
+                M::AddKeywords(k) => !KeywordSet::STATEMENTS.contains_all(*k),
+                _ => {
+                    matches!(other.layer(), Layer::L6Ability)
+                        && !matches!(other, M::CantHaveKeywords(_) | M::RemoveKeywords(_))
+                        && !matches!(other, M::RemoveAllAbilities | M::RemoveAllButManaAbilities)
+                }
+            },
+            M::SetPt { .. } => {
+                matches!(other, M::SetPt { .. } | M::CdaPt { granted: true, .. })
+            }
+            _ => false,
+        }
+    }
 }
 
 /// What a variable amount counts, judged from the effect's controller.
@@ -19294,6 +19377,11 @@ pub struct CardPool {
     /// coins and ignore one." (Krark's Thumb): a coin flip may then ask
     /// which to ignore (`GameState::may_need_mid_decision`).
     pub coin_ignorers: bool,
+    /// Whether some card's static ability sets or takes away, for other
+    /// permanents, what another may change (`Modification::sets`, Magus of
+    /// the Moon): permanents that enter at once are then looked at for an
+    /// order to ask (CR 613.7m).
+    pub timestamps_matter: bool,
     /// Whether some card has the supertype world: the world rule (CR
     /// 704.5k) is looked at only then.
     pub worlds: bool,
@@ -19491,6 +19579,7 @@ impl CardPool {
             enters_attacking: false,
             static_player_grants: false,
             coin_ignorers: false,
+            timestamps_matter: false,
             worlds: false,
             loss_shufflers: false,
             player_counter_mods: false,

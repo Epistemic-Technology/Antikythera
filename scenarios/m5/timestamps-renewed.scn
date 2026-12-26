@@ -72,3 +72,36 @@ scenario "613.7f a manifested Magus of the Moon turned face up is newer than Har
   assert is "Watery Grave" mountain
   assert is not "Watery Grave" island
 }
+
+scenario "613.7m one player's Magus and Harbinger entering together: that player chooses Harbinger as the newer" {
+  battlefield A: 5 "Swamp", "Stomping Ground"
+  graveyard A: "Harbinger of the Seas", "Magus of the Moon"
+  hand A: "Living Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Death"
+  turn 1 A: choose "Magus of the Moon"
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" island
+}
+
+scenario "613.7m one player's Magus and Harbinger entering together: that player chooses Magus as the newer" {
+  battlefield A: 5 "Swamp", "Stomping Ground"
+  graveyard A: "Harbinger of the Seas", "Magus of the Moon"
+  hand A: "Living Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Death"
+  turn 1 A: choose "Harbinger of the Seas"
+  run_to turn 1 begin_combat
+  assert is "Stomping Ground" mountain
+}
+
+scenario "613.7m permanents whose order can't matter enter at once with nothing asked" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Magus of the Moon", "Hill Giant", "Glorious Anthem", "Grizzly Bears"
+  hand A: "Living Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Death"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
