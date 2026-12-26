@@ -1956,19 +1956,8 @@ impl GameState {
                 let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
                 self.graveyard_count(&players, f.as_deref(), you)
             }
-            CountExpr::SourcePower => {
-                return self
-                    .characteristics_or_lki(ctx.source)
-                    .map_or(0, |c| u32::try_from(c.power().max(0)).unwrap_or(0));
-            }
-            CountExpr::TargetStat { n, toughness } => {
-                return match ctx.targets.get(*n) {
-                    Some(Target::Object(id)) => self.characteristics_or_lki(*id).map_or(0, |c| {
-                        let v = if *toughness { c.toughness() } else { c.power() };
-                        u32::try_from(v.max(0)).unwrap_or(0)
-                    }),
-                    _ => 0,
-                };
+            CountExpr::SourcePower | CountExpr::TargetStat { .. } | CountExpr::SourceToughness => {
+                return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
             }
             CountExpr::TargetLoyalty(n) => {
                 use crate::card::CounterKind;
@@ -2553,11 +2542,6 @@ impl GameState {
                 };
                 return u32::try_from(n).unwrap_or(u32::MAX);
             }
-            CountExpr::SourceToughness => {
-                return self
-                    .characteristics_or_lki(ctx.source)
-                    .map_or(0, |c| u32::try_from(c.toughness().max(0)).unwrap_or(0));
-            }
             CountExpr::ColorsAmongPermanents => {
                 let mut seen = crate::mana::ColorSet::default();
                 for id in self.permanents_of(you) {
@@ -2737,10 +2721,10 @@ impl GameState {
                     .unwrap_or(0);
                 return u32::try_from(best.max(0)).unwrap_or(0);
             }
-            CountExpr::Sum(a, b) => {
-                return self
-                    .eval_count(a, ctx)
-                    .saturating_add(self.eval_count(b, ctx));
+            // CR 107.1b: a negative power or toughness counts as it is, and
+            // only the total can't be below 0 (Phthisis's ruling).
+            CountExpr::Sum(..) => {
+                return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
             }
             CountExpr::Happened(c) => return self.turn_count(c, you, ctx.source),
             // CR 608.2h: once the source has left the battlefield, the
@@ -2989,9 +2973,7 @@ impl GameState {
                 if self.count_undetermined(a, ctx) || self.count_undetermined(b, ctx) {
                     return 0;
                 }
-                return self
-                    .eval_count(a, ctx)
-                    .saturating_sub(self.eval_count(b, ctx));
+                return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
             }
             CountExpr::Const(n) => return *n,
             CountExpr::HighestLife => {
@@ -3113,6 +3095,29 @@ impl GameState {
     /// it has left its zone (CR 608.2h); a negative value counts as 0.
     fn stat_value(&self, id: ObjId, stat: crate::card::Stat) -> u32 {
         u32::try_from(self.signed_stat(id, stat).max(0)).unwrap_or(u32::MAX)
+    }
+
+    /// `eval_count` as a term of a sum or difference: one object's power or
+    /// toughness is negative where it is (CR 107.1b).
+    fn signed_count(&self, expr: &crate::card::CountExpr, ctx: &EffectCtx) -> i64 {
+        use crate::card::{CountExpr, Stat};
+        let of = |id: Option<ObjId>, stat| id.map_or(0, |id| self.signed_stat(id, stat));
+        match expr {
+            CountExpr::Sum(a, b) => self.signed_count(a, ctx) + self.signed_count(b, ctx),
+            CountExpr::Minus(a, b) => self.signed_count(a, ctx) - self.signed_count(b, ctx),
+            CountExpr::SourcePower => self.signed_stat(ctx.source, Stat::Power),
+            CountExpr::SourceToughness => self.signed_stat(ctx.source, Stat::Toughness),
+            CountExpr::TargetStat { n, toughness } => match ctx.targets.get(*n) {
+                Some(Target::Object(id)) if *toughness => self.signed_stat(*id, Stat::Toughness),
+                Some(Target::Object(id)) => self.signed_stat(*id, Stat::Power),
+                _ => 0,
+            },
+            CountExpr::TriggerStat(stat) => of(ctx.trigger_obj, *stat),
+            CountExpr::CreatedStat(stat) => of(ctx.created.or(ctx.trigger_obj), *stat),
+            CountExpr::CardStat(stat) => of(ctx.created, *stat),
+            CountExpr::AttachedStat(stat) => of(self.attached_or_was(ctx.source), *stat),
+            _ => i64::from(self.eval_count(expr, ctx)),
+        }
     }
 
     /// `stat_value`, a negative power or toughness as it is.
