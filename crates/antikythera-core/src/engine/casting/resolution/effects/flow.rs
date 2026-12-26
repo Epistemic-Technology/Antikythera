@@ -1284,6 +1284,14 @@ impl GameState {
                 | ChooseAct::ExileWithThisSpell
                 | ChooseAct::DiscardedToExile => {
                     ctx.created = Some(self.move_object(id, Zone::Exile, false));
+                    // "You may exile a creature card from your graveyard. If
+                    // you do, return target artifact or enchantment card
+                    // from your graveyard to your hand." (Master Skald) with
+                    // the target exiled: the card in exile isn't the card
+                    // targeted (its ruling, CR 400.7).
+                    for (t, l) in ctx.targets.iter().zip(ctx.legal.iter_mut()) {
+                        *l = *l && *t != Target::Object(id);
+                    }
                 }
                 ChooseAct::ExileToHand
                 | ChooseAct::ReturnFromGraveyard
@@ -1465,7 +1473,9 @@ impl GameState {
 
     /// Whether a delayed triggered ability about several objects is one
     /// ability about them all: it triggers at the beginning of a step, and
-    /// all it does is move them.
+    /// all it does is move them, or grant them keywords once it has ("return
+    /// those cards to the battlefield ... and those creatures gain haste
+    /// until end of turn", Legion's Initiative).
     fn about_a_group(&self, ability: AbilityId) -> bool {
         use crate::card::TriggerSpec;
         let AbilityDef::Triggered(t) = self.pool.ability(ability) else {
@@ -1484,6 +1494,7 @@ impl GameState {
                 Effect::Exile { what }
                 | Effect::Sacrifice { what }
                 | Effect::ReturnToHand { what }
+                | Effect::Grant { to: what, .. }
                 | Effect::ReturnToBattlefield {
                     what,
                     attached: None,

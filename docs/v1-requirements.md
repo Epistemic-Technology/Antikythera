@@ -23,11 +23,11 @@ Oracle-text gate.
       Historic and Timeless (`aky deck-check`)
 - [ ] Two-player games: a fuzz run over every covered card finishes with no
       panics and no unfinished games
-- [ ] Matches: best of three and best of five with sideboards, sideboarding
+- [x] Matches: best of three and best of five with sideboards, sideboarding
       between games as a decision, play/draw chosen by the loser of the
       previous game, drawn games, and a cap that ends a game that would not
       end
-- [ ] Loop shortcuts (CR 732): the engine detects a loop within a turn. A
+- [x] Loop shortcuts (CR 732): the engine detects a loop within a turn. A
       loop no player chose anything in is a draw. In an optional loop the
       player driving it names a number of repetitions, up to 1,000, and the
       engine carries them out; each opponent may accept or name a smaller
@@ -57,7 +57,8 @@ Oracle-text gate.
 
 - [ ] MCP: a model plays a complete match, including sideboarding
 - [x] Language models through OpenRouter in `aky-bench`
-- [ ] Python: the PettingZoo environment and batch simulation
+- [ ] Python: the PettingZoo environment and batch simulation (both work;
+      the CI job that tests them has not run yet)
 - [ ] TypeSafe's Jev as a player in `aky-bench`, through TypeSafe's own
       API, rated against the built-in agents with cost and latency per game
       recorded. How decisions are put to it is open (design.md §12,
@@ -70,9 +71,15 @@ Oracle-text gate.
 - [ ] Throughput no lower than 3,500 games per second per core on the
       mono-red mirror
 - [ ] Statement of what 1.0 keeps stable: the card language, the scenario
-      syntax, the MCP tools, the record format
+      syntax, the MCP tools, the record format (drafted in
+      [stability.md](stability.md); the owner has yet to approve it, and
+      loop shortcuts and matches over MCP will add decisions and tools to
+      it)
 - [ ] Licensing footing settled (design.md §12, question 13)
-- [ ] Install and usage documentation; release binaries
+- [ ] Install and usage documentation; release binaries (written:
+      [install.md](install.md) and `.github/workflows/release.yml`. The
+      workflow has never run, so no binary or wheel has been built by it.
+      Choices to confirm: [Releases](decisions/release.md#for-owner-review))
 
 ## 1.1: Pro Tour Nauctis
 

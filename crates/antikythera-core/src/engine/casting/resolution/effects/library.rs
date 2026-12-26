@@ -217,15 +217,18 @@ impl GameState {
                     continue;
                 }
             }
-            self.search_library(
-                ctx,
-                p,
-                filter,
-                *count,
-                *to,
-                *reveal,
-                (*graveyard, name.as_deref(), more.as_deref()),
-            );
+            for lp in libraries {
+                self.search_library_of(
+                    ctx,
+                    p,
+                    lp,
+                    filter,
+                    *count,
+                    *to,
+                    *reveal,
+                    (*graveyard, name.as_deref(), more.as_deref()),
+                );
+            }
         }
     }
 
@@ -407,9 +410,16 @@ impl GameState {
         place: LibraryPlace,
     ) {
         let ts = self.recipients(ctx, what);
-        let ts = self.owners_order(ts, what, place);
+        let mut each: SmallVec<[(Target, LibraryPlace); 2]> = SmallVec::new();
+        for (ts, place) in self.owners_places(ts, what, place) {
+            each.extend(
+                self.with_merged_siblings(&ctx.targets, ts)
+                    .into_iter()
+                    .map(|t| (t, place)),
+            );
+        }
         let mut any = false;
-        for t in self.with_merged_siblings(&ctx.targets, ts) {
+        for (t, place) in each {
             let Target::Object(id) = t else {
                 continue;
             };
@@ -462,6 +472,50 @@ impl GameState {
         if !any {
             ctx.nothing_done();
         }
+    }
+
+    /// `ts` in the order they are put into libraries, by where they go.
+    /// "For each attacking creature, its owner puts it on their choice of
+    /// the top or bottom of their library." (Aetherspouts): each player in
+    /// turn order chooses for all of theirs, and the order at each end (CR
+    /// 401.4), before anything moves (its rulings; CR 101.4).
+    fn owners_places(
+        &mut self,
+        ts: SmallVec<[Target; 2]>,
+        what: Recipient,
+        place: LibraryPlace,
+    ) -> SmallVec<[(SmallVec<[Target; 2]>, LibraryPlace); 1]> {
+        if place != LibraryPlace::TopOrBottom || ts.len() < 2 || !what.may_be_several() {
+            return smallvec::smallvec![(self.owners_order(ts, what, place), place)];
+        }
+        let mut out = SmallVec::new();
+        // A token isn't kept in a library (CR 111.7): nothing to choose.
+        let (tokens, cards): (SmallVec<[Target; 2]>, SmallVec<[Target; 2]>) =
+            ts.into_iter().partition(|t| {
+                matches!(t, Target::Object(id)
+                    if self.objects.get(*id).is_some_and(|o| o.kind == ObjKind::Token))
+            });
+        out.push((tokens, LibraryPlace::Top));
+        for p in self.in_turn_order() {
+            let mut top: SmallVec<[Target; 2]> = SmallVec::new();
+            let mut bottom: SmallVec<[Target; 2]> = SmallVec::new();
+            for t in &cards {
+                let Target::Object(id) = *t else { continue };
+                let Some(def) = self.objects.get(id).filter(|o| o.owner == p).map(|o| o.def) else {
+                    continue;
+                };
+                let up = self.choose_mid(
+                    p,
+                    DecisionKind::TopOrBottom { def },
+                    vec![Choice::Accept, Choice::Decline],
+                ) == 0;
+                if up { &mut top } else { &mut bottom }.push(*t);
+            }
+            for (ts, place) in [(top, LibraryPlace::Top), (bottom, LibraryPlace::Bottom)] {
+                out.push((self.owners_order(ts, what, place), place));
+            }
+        }
+        out
     }
 
     /// `ts` in the order they are put on the top or bottom of libraries.
@@ -1988,39 +2042,20 @@ impl GameState {
         }
     }
 
-    /// Search `p`'s library (CR 701.19) for `count` cards matching
-    /// `filter` and put them where `to` says, then shuffle. With `reveal`,
-    /// a card put into a hand is known to every player (CR 701.20) until
-    /// it moves.
-    #[allow(clippy::too_many_arguments)] // the search's parts
-    fn search_library(
-        &mut self,
-        ctx: &mut EffectCtx,
-        p: PlayerId,
-        filter: &crate::card::ObjFilter,
-        count: crate::card::Num,
-        to: SearchTo,
-        reveal: bool,
-        parts: (bool, Option<&str>, Option<&crate::card::SearchMore>),
-    ) {
-        // "Search target opponent's library" (Bribery): whose library;
-        // the searcher still chooses, and controls what they put onto the
-        // battlefield. With no such player left, nothing is searched.
-        // "For each player, search that player's library for a nonland
-        // card and exile it, then that player shuffles." (Jace, Architect
-        // of Thought): each library in turn.
-        for lp in self.search_libraries(ctx, p, parts.2) {
-            self.search_library_of(ctx, p, lp, filter, count, to, reveal, parts);
-        }
-    }
-
-    /// The libraries a search by `p` goes through.
+    /// The libraries a search by `p` goes through: their own, or those
+    /// `SearchMore::library` names.
     fn search_libraries(
         &mut self,
         ctx: &EffectCtx,
         p: PlayerId,
         more: Option<&crate::card::SearchMore>,
     ) -> SmallVec<[PlayerId; 2]> {
+        // "Search target opponent's library" (Bribery): whose library;
+        // the searcher still chooses, and controls what they put onto the
+        // battlefield. With no such player left, nothing is searched.
+        // "For each player, search that player's library for a nonland
+        // card and exile it, then that player shuffles." (Jace, Architect
+        // of Thought): each library in turn.
         match more.and_then(|m| m.library) {
             None => smallvec::smallvec![p],
             Some(r) => self
@@ -2039,7 +2074,10 @@ impl GameState {
         }
     }
 
-    /// `search_library` through `lp`'s library.
+    /// `p` searches `lp`'s library (CR 701.19) for `count` cards matching
+    /// `filter` and put them where `to` says, then shuffle. With `reveal`,
+    /// a card put into a hand is known to every player (CR 701.20) until
+    /// it moves.
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // one arm per destination
     fn search_library_of(
         &mut self,
@@ -2068,6 +2106,7 @@ impl GameState {
         }
         // "that player searches the top four cards of that library
         // instead" (Aven Mindcensor).
+        // The other zones are searched where the library can't be.
         let top_limit = self.search_cap(p, lp);
         // "an Aura card that could enchant that creature" (Sovereigns of
         // Lost Alara): the host, if it is still on the battlefield.
@@ -2218,9 +2257,9 @@ impl GameState {
         // "If you search your library this way, shuffle." (and/or
         // graveyard): searched if a card was found there, or if none was
         // found at all.
-        let from_library = !(graveyard || more.hand)
-            || more.all
-            || found.is_empty()
+        let whole = !(graveyard || more.hand) || more.all;
+        let from_library = whole
+            || (found.is_empty() && top_limit > 0)
             || found.iter().any(|id| {
                 self.objects
                     .get(*id)
@@ -2578,10 +2617,7 @@ impl GameState {
                 }
             }
         }
-        // A library that couldn't be searched is shuffled only if the
-        // shuffle isn't "if you search your library this way".
-        let if_searched = (graveyard || more.hand) && !more.all;
-        if from_library && !more.no_shuffle && !(top_limit == 0 && if_searched) {
+        if from_library && !more.no_shuffle {
             self.shuffle_library(lp);
         }
         // Put there after the shuffle, so where it is is known: to every

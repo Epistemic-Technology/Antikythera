@@ -13346,6 +13346,7 @@ impl P {
                 strict: false,
                 its_controller: false,
                 granted: false,
+                as_it_left: false,
             });
             filter = Some(f);
             (None, false)
@@ -18148,15 +18149,15 @@ impl P {
             self.subject = Some(subject);
             return self.subject_verb(subject, true);
         }
-        // `this and each other creature named this get +3/+3`: "This
-        // creature and each other creature with the same name as it get
+        // `this and each other creature with same name as this get +3/+3`:
+        // "This creature and each other creature with the same name as it get
         // +3/+3 until end of turn." (Cylian Sunsinger).
         if self.at_words(&["this", "and", "each", "other"]) {
             let save = (self.pos, self.groups.len());
             self.pos += 2;
             if let Ok(Recipient::Group(g)) = self.recipient()
                 && self.groups.get(usize::from(g)).is_some_and(|f| {
-                    f.same == Some(SameRef::NamedThis) && f.relation == Relation::Other
+                    f.same == Some(SameRef::SameNameAsThis) && f.relation == Relation::Other
                 })
             {
                 let subject = Recipient::SourceAnd(g);
@@ -18195,7 +18196,7 @@ impl P {
                 // name as it" (Cylian Sunsinger).
                 [Recipient::Source, Recipient::Group(g)]
                     if self.groups.get(usize::from(*g)).is_some_and(|f| {
-                        f.same == Some(SameRef::NamedThis) && f.relation == Relation::Other
+                        f.same == Some(SameRef::SameNameAsThis) && f.relation == Relation::Other
                     }) =>
                 {
                     Some(Recipient::SourceAnd(*g))
@@ -25623,6 +25624,12 @@ impl P {
                         who,
                         filter: Some(filter),
                         hand,
+                    });
+                }
+                // `exile this card from your graveyard` (Skyfisher Spider).
+                if self.eat_words(&["this", "card", "from", "your", "graveyard"]) {
+                    return Ok(Effect::Exile {
+                        what: vec![Recipient::SourceCardInYourGraveyard],
                     });
                 }
                 let what = self.recipients()?;
@@ -35127,6 +35134,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         strict,
                         its_controller,
                         granted: false,
+                        as_it_left: false,
                     });
                 }
                 // "with three or more level counters on it".

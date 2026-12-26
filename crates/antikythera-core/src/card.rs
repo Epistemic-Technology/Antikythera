@@ -2441,7 +2441,9 @@ pub enum CombatWith {
     BlockingOrBlockedBy,
     /// "creature that crewed it this turn" (CR 702.122): it was tapped to
     /// pay the source's crew cost this turn (`GameState::crewed`), judged
-    /// even once the source has left the battlefield.
+    /// even once the source has left the battlefield. Counted, the filter's
+    /// other qualities ("if an Assassin crewed it") are those the creature
+    /// had as it was tapped (`Crewing::was`).
     Crewed,
     /// "creature that saddled it this turn" (CR 702.171): the same for a
     /// saddle cost.
@@ -3026,6 +3028,7 @@ pub enum EqualChosen {
 /// `strict`), at least `n` (greater than `n` with `strict`, Ensnaring
 /// Bridge), or `n` exactly with `Cmp::Exactly`.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // each is one printed wording
 pub struct StatBound {
     pub stat: Stat,
     pub cmp: Cmp,
@@ -3044,6 +3047,12 @@ pub struct StatBound {
     /// not of the card that has the ability (`GameState::bound_def`).
     #[serde(default)]
     pub granted: bool,
+    /// In a target of a dies trigger ("soulshift X, where X is the number
+    /// of Spirits you control"): `n` is counted once, as the battlefield was
+    /// before the source left it (CR 603.10a), and carried as the trigger's
+    /// amount (`GameState::count_as_it_left`).
+    #[serde(default)]
+    pub as_it_left: bool,
 }
 
 impl StatBound {
@@ -7394,6 +7403,10 @@ pub enum Recipient {
     /// libraries" (Void Stalker) moves nothing of a source that has died
     /// since the ability was activated.
     SourcePermanent,
+    /// The source's card only while it is in its controller's graveyard
+    /// ("exile this card from your graveyard", Skyfisher Spider): not one
+    /// that died under another player's control (CR 109.5, 404.1).
+    SourceInYourGraveyard,
     /// "If an ability of an artifact, creature, or planeswalker is
     /// countered this way, that permanent ..." (Tishana's Tidebinder): the
     /// sources of the abilities this resolution countered

@@ -737,10 +737,11 @@ spell from their graveyard to the battlefield", Bloodbond March: every
 player's graveyard, under the cards' owners' control). After a reveal,
 `if it is with same name as card in your graveyard card, ...` prints "If
 it has the same name as a card in your graveyard, ..." (Candles of
-Leng). As a subject, `this and each other creature named this gets
-+3/+3` prints "This creature and each other creature with the same name
+Leng). As a subject, `this and each other creature with same name as this
+gets +3/+3` prints "This creature and each other creature with the same name
 as it get +3/+3 until end of turn." (Cylian Sunsinger: the source, then
-the others, any controller's); only with `gets`. `additional cost blight X` prints "As an additional cost to
+the others, any controller's, by the name the source has as it resolves
+or last had); only with `gets`. `additional cost blight X` prints "As an additional cost to
 cast this spell, blight X. X can't be greater than the greatest toughness
 among creatures you control." (Soul Immolation): X is announced as the
 spell is cast, at most that toughness, and X -1/-1 counters go on a
@@ -8826,7 +8827,7 @@ Forms that change only how Oracle words what an existing form does:
 | `if that target 1 was Liliana planeswalker, controller of that target 1 loses 3 life` | "If that permanent was a Liliana planeswalker, her controller loses 3 life." (Liliana's Defeat). |
 | `activated remove 3 charge counters from this: this becomes 6/6 Construct artifact creature with trample until end of turn` | "Remove three charge counters from this artifact: This artifact becomes ... until end of turn." (Chimeric Egg): a noncreature's animation with the duration last names it again after a cost naming it; a noncreature's ability restricted to `if this is creature` calls it "This creature gets ..." (Chronatog Totem). |
 | `delayed this: when this dies this turn, ...` | "When this creature dies this turn, ..." (Golden Guardian). |
-| `triggered when this dies: you may you gain ... life; if you do, exile this card` | "... If you do, exile this card from your graveyard." (Skyfisher Spider). |
+| `triggered when this dies: you may you gain ... life; if you do, exile this card from your graveyard` | "... If you do, exile this card from your graveyard." (Skyfisher Spider): only from the graveyard of the ability's controller, so not if it died under another player's control. |
 | `leaving exiles this granted` | "It gains \"If this permanent would leave the battlefield, exile it ...\"" (Llanowar Greenwidow: the source granting it itself). |
 | `triggered at beginning of your upkeep if this isnt token: ...` | "At the beginning of your upkeep, if this creature isn't a token, ..." (Progenitor Mimic's granted ability). |
 | `triggered at beginning of your end step if this is that entered this turn: this phases out` with `pronoun he` | "..., if Kaito entered this turn, he phases out." (Kaito Shizuki). |
@@ -9238,7 +9239,7 @@ player) pairs.
 | `spells each creature you cast have emerge` | "Each creature spell you cast has emerge. The emerge cost is equal to its mana cost." (Herigast, Erupting Nullkite, CR 702.119a): an alternative cost of the spell's own mana cost and a creature sacrificed (the source itself may be), reduced by that creature's mana value, generic mana only (`cast "Hill Giant" alternative sacrificing "Grizzly Bears"` in scenarios; `SpellGrant::emerge`). A card with an alternative cost of its own uses that one instead. |
 | `spells first you cast have cascade` | "The first spell you cast each turn has cascade." (Maelstrom Nexus): only cascade or ripple, the keywords judged after the spell was cast; a spell is first if its caster cast no other matching spell this turn, before or after the permanent entered (`CostChange::first`). |
 | `spell has split second if kicked`, `label "Delirium" spell has cascade as long as delirium` | "If this spell was kicked, it has split second." (Molten Disaster), "Delirium — This spell has cascade as long as there are four or more card types among cards in your graveyard." (Bloodbraid Marauder): split second or cascade the spell has if the condition holds as it becomes cast (CR 601.2i), kept while it is on the stack (`CardDef::keywords_if`, `GameState::spell_gains`). The wording follows the condition: `if kicked`, or `as long as <condition>`. |
-| `soulshift count where Spirit you control` | "Kodama of the Center Tree has soulshift X, where X is the number of Spirits you control." (CR 702.46): soulshift whose mana value bound is a count, judged as the trigger's target is chosen (the dead creature no longer counts). |
+| `soulshift count where Spirit you control` | "Kodama of the Center Tree has soulshift X, where X is the number of Spirits you control." (CR 702.46): soulshift whose mana value bound is a count, taken once as the creature dies, of the battlefield before it and whatever died with it left (CR 603.10a: the dead creature counts). |
 | `gravestorm` | Gravestorm (CR 702.69): "When you cast this spell, copy it for each permanent put into a graveyard this turn." Permanents put into any graveyard from the battlefield this turn, tokens included (`TurnEvent::ToGraveyard` of every player); the copies keep the spell's targets unless new ones are chosen. |
 | `fortify {3}`, `static enchanted land: has indestructible`, `triggered whenever enchanted land becomes tapped: ...` | On a Fortification (CR 301.6, 702.67): "Fortify {3}" (an activated ability, "{3}: Attach to target land you control. Activate only as a sorcery.", not an equip ability), and `enchanted land` prints "fortified land". A Fortification attaches only to a land, and one attached to anything else becomes unattached (CR 704.5n). |
 | `static you and creature you control: has protection from chosen card type`, `you have protection from chosen name` | "You and creatures you control have protection from the chosen card type." (Serra's Emissary, after `as this enters choose card type`), "You have protection from the chosen card name." (Runed Halo, after `as this enters choose card name`; CR 702.16b-e): `has protection from chosen card type` grants the permanents protection from that card type (layer 6), and the player (with `you and`, or alone) can't be the target of, enchanted by, or dealt damage by anything of the chosen card type or with the chosen name (unless the damage can't be prevented), judged by the source's characteristics or as it last existed. Nothing is protected while nothing is chosen. |

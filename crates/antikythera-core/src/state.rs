@@ -2022,6 +2022,12 @@ pub struct LastKnown {
     /// What was attached to it as it left the battlefield ("destroy all
     /// Equipment attached to that creature", CR 608.2h).
     pub attached: SmallVec<[ObjId; 2]>,
+    /// What it was attached to (`object.attached_to`) had left the
+    /// battlefield before it did, so it last existed there attached to
+    /// nothing (an Aura put into the graveyard for it, CR 704.5m).
+    pub host_left: bool,
+    /// The number of times it had mutated (`GameState::times_mutated`).
+    pub mutations: u8,
     /// The X chosen for it if it was a spell or ability on the stack (CR
     /// 107.3m, 202.3e; `GameState::x_of`).
     pub x: u32,
@@ -2057,12 +2063,12 @@ pub struct AfterDamage {
 }
 
 /// A turn in which this many spells and abilities resolve is a loop, and
-/// the game is a draw. CR 104.4b makes a loop of mandatory actions a
-/// draw; a loop a player could leave must be given a finite count instead
-/// (CR 732.2a), which the engine does not model, so a player who never
-/// stops draws too. No turn of ordinary play comes near this, and each
-/// repetition may add an until-end-of-turn effect, so the cap also bounds
-/// how long one turn can take.
+/// the game is a draw. The backstop behind `engine::loops`, which finds a
+/// loop of mandatory actions (CR 104.4b) long before if it repeats exactly,
+/// and has an optional one repeated as often as its player says (CR 732.2):
+/// those repetitions aren't counted here. No turn of ordinary play comes
+/// near this, and each repetition may add an until-end-of-turn effect, so
+/// the cap also bounds how long one turn can take.
 pub const MAX_RESOLUTIONS_PER_TURN: u32 = 1000;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -2198,6 +2204,20 @@ impl Designations {
     pub fn dungeon(&self, p: PlayerId) -> Option<DungeonMarker> {
         self.dungeon[p.index().min(3)]
     }
+}
+
+/// A creature tapped to pay a crew or saddle cost (`GameState::crewed`).
+#[derive(Clone, Debug)]
+pub struct Crewing {
+    /// The Vehicle or Mount.
+    pub vehicle: ObjId,
+    /// The creature, as the object it was then.
+    pub crew: ObjId,
+    /// The player who controlled the creature then.
+    pub controller: PlayerId,
+    /// The creature's characteristics as it was tapped: "if an Assassin
+    /// crewed it this turn" (Adrestia) asks what it was, not what it is.
+    pub was: std::sync::Arc<Characteristics>,
 }
 
 #[derive(Clone)]
@@ -2456,13 +2476,12 @@ pub struct GameState {
     /// Scavenger). A permanent that leaves is a new object, so entries
     /// are never wrong, only stale.
     pub exploited: Vec<(ObjId, ObjId)>,
-    /// (Vehicle or Mount, creature) for each creature tapped to pay a crew
-    /// or saddle cost this turn (CR 702.122, 702.171): "creature that
-    /// crewed it this turn", "creatures that saddled it this turn". The
-    /// pair names the creature as the object it was then; one that has
-    /// left the battlefield still counts ("for each creature that crewed
-    /// it this turn", Luxurious Locomotive).
-    pub crewed: Vec<(ObjId, ObjId)>,
+    /// Each creature tapped to pay a crew or saddle cost this turn (CR
+    /// 702.122, 702.171): "creature that crewed it this turn", "creatures
+    /// that saddled it this turn". One that has left the battlefield still
+    /// counts ("for each creature that crewed it this turn", Luxurious
+    /// Locomotive).
+    pub crewed: Vec<Crewing>,
     /// The first timestamp of this turn: a permanent whose timestamp is
     /// not older entered this turn (power-up, CR 702.193a), as a
     /// permanent's timestamp is the time it entered (CR 613.7e).
@@ -7856,12 +7875,15 @@ impl GameState {
         }
     }
 
-    /// "the number of times this creature has mutated" (CR 702.140d).
+    /// "the number of times this creature has mutated" (CR 702.140d), as
+    /// it is or as it last existed on the battlefield (CR 608.2h).
     pub fn times_mutated(&self, id: ObjId) -> u32 {
         self.merged
             .iter()
             .find(|m| m.perm == id)
-            .map_or(0, |m| u32::from(m.mutations))
+            .map(|m| m.mutations)
+            .or_else(|| self.lki.get(&id).map(|l| l.mutations))
+            .map_or(0, u32::from)
     }
 
     /// "Creatures you control are the chosen type in addition to their
@@ -11126,9 +11148,15 @@ impl GameState {
                         })
                 })
             }
+            // An Aura whose host left before it did was attached to nothing
+            // as it last existed (Historian's Wisdom's ruling).
             C::AttachedIs(filter) => self
                 .object_or_lki(source)
                 .and_then(|o| o.attached_to)
+                .filter(|_| {
+                    self.objects.contains_key(source)
+                        || !self.lki.get(&source).is_some_and(|l| l.host_left)
+                })
                 .is_some_and(|host| {
                     self.object_or_lki(host).is_some_and(|h| {
                         self.characteristics_or_lki(host).is_some_and(|c| {
@@ -12309,6 +12337,9 @@ impl GameState {
     /// it in `trigger_rel_ok`, not as a target is first listed.
     pub(crate) fn count_reads_trigger(&self, b: crate::card::StatBound, source: ObjId) -> bool {
         use crate::card::CountExpr;
+        if b.as_it_left {
+            return true;
+        }
         let crate::card::Num::Count(i) = b.n else {
             return false;
         };
@@ -12416,6 +12447,14 @@ impl GameState {
             .map(|(cmp, _)| (cmp, i16::try_from(colors).unwrap_or(i16::MAX)));
     }
 
+    /// Whether `crew` was tapped for a crew or saddle cost of `vehicle`
+    /// this turn.
+    fn has_crewed(&self, vehicle: ObjId, crew: ObjId) -> bool {
+        self.crewed
+            .iter()
+            .any(|w| w.vehicle == vehicle && w.crew == crew)
+    }
+
     /// Whether `id` is in combat with `source` as `with` asks (CR
     /// 509.1g); a source no longer on the battlefield as it last was there
     /// (`CombatState::gone`, CR 113.7a). Nothing is outside combat.
@@ -12433,10 +12472,10 @@ impl GameState {
             return true;
         };
         if matches!(with, CombatWith::Crewed | CombatWith::Saddled) {
-            return self.crewed.contains(&(source, id));
+            return self.has_crewed(source, id);
         }
         if with == CombatWith::CrewedBy {
-            return self.crewed.contains(&(id, source));
+            return self.has_crewed(id, source);
         }
         let Some(cb) = self.combat.as_ref() else {
             return false;
@@ -12851,6 +12890,7 @@ impl GameState {
             && let (Some(s), Target::Object(id)) = (source, t)
             && self.count_reads_trigger(b, s)
             && (trigger_obj.is_some()
+                || b.as_it_left
                 || self.count_reads_amount(b, s)
                 || self.count_is_this_way(b, s))
             && let Some(controller) = self
@@ -12860,8 +12900,9 @@ impl GameState {
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
             // What was done "this way" was counted as the reflexive ability
-            // triggered (`reflexive_effect`).
-            let v = b.threshold(if self.count_is_this_way(b, s) {
+            // triggered (`reflexive_effect`), as was what the battlefield
+            // held before the source left it (`count_as_it_left`).
+            let v = b.threshold(if b.as_it_left || self.count_is_this_way(b, s) {
                 trigger_amount
             } else {
                 self.eval_bound(b, s, controller, trigger_obj, trigger_amount)

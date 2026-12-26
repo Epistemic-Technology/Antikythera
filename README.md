@@ -215,21 +215,29 @@ been there to test another card.
 | Limited Edition Alpha | LEA | 1993-08 | 247 of 290 | 85.2% |
 <!-- end generated -->
 
-## Using the engine
+## Installing
 
-Rust 1.88 or later. From the repository root, build the tools and add them
-to your shell's path:
+[Installing Antikythera](docs/install.md) covers the release downloads
+(Linux, macOS and Windows), the Python wheels, and connecting an MCP
+client. There is no release yet, so for now build from source. From the
+repository root, with [rustup](https://rustup.rs) installed:
 
 ```
 cargo build --release --workspace
 export PATH="$PWD/target/release:$PATH"
 ```
 
+[What 1.0 keeps stable](docs/stability.md) says which interfaces you can
+build on.
+
+## Using the engine
+
 **Command line.** Simulate, play, and inspect:
 
 ```
 aky sim --deck1 mono-red --deck2 mono-green --games 1000
 aky sim --agent1 mcts --agent2 greedy --games 100
+aky sim --best-of 3 --games 100          # matches, with sideboarding
 aky sim --deck1 random:7 --deck2 random:8 # random two-color decks
 aky play --deck mono-red --opponent mono-green
 aky scenario # run the rules-test corpus

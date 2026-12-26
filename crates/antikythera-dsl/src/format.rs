@@ -695,6 +695,7 @@ impl Fmt {
                 }
             }),
             Recipient::SourceCard => "this card".to_string(),
+            Recipient::SourceCardInYourGraveyard => "this card from your graveyard".to_string(),
             // "return that spell to its owner's hand" (Krark, the Thumbless).
             Recipient::TriggeringObject if SPELL_TRIGGER.with(std::cell::Cell::get) => {
                 "that spell".to_string()
