@@ -378,7 +378,7 @@ collects_fields! {
 /// Hands a value back to a derived `Deserialize`.
 struct Read(V);
 
-impl<'de> IntoDeserializer<'de, Fault> for Read {
+impl IntoDeserializer<'_, Fault> for Read {
     type Deserializer = Read;
     fn into_deserializer(self) -> Read {
         self
@@ -782,7 +782,12 @@ impl Mapper<'_> {
         seen: &mut Option<Seen>,
     ) -> bool {
         match v {
-            V::Unit | V::Bool(_) | V::Int(_) | V::Text(_) | V::None => false,
+            V::Unit
+            | V::Bool(_)
+            | V::Int(_)
+            | V::Text(_)
+            | V::None
+            | V::Variant("Mana" | "ManaSymbol", _, _) => false,
             V::Uint(n) => {
                 let (Some(ix), Ok(i)) = (index, u16::try_from(*n)) else {
                     return false;
@@ -807,7 +812,6 @@ impl Mapper<'_> {
                     self.value(v, w, index_of(ty, "", f), seen) | c
                 })
             }
-            V::Variant("Mana" | "ManaSymbol", _, _) => false,
             V::Variant("Color", name, _) => {
                 let Some(c) = Color::ALL.into_iter().find(|c| format!("{c:?}") == **name) else {
                     return false;
@@ -1005,7 +1009,7 @@ impl Mapper<'_> {
             Index::Many => self.pool.many.len(),
         };
         let n = self.next(ix as usize);
-        let Some(n) = n.filter(|n| n + used <= usize::from(u16::MAX)) else {
+        let Some(n) = n.filter(|n| u16::try_from(n + used).is_ok()) else {
             return i;
         };
         let to = u16::MAX - u16::try_from(n).unwrap_or(0);

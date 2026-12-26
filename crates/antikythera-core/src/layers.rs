@@ -1774,6 +1774,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::SourceDamagedThisTurn(_)
         | StaticCondition::SourceDamagedOtherCreature
         | StaticCondition::TriggerIs(_)
+        | StaticCondition::HappilyEverAfter
         | StaticCondition::ExploitedThat => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
         StaticCondition::PairedWithSoulbond => state.paired_with_soulbond(source),
@@ -1947,7 +1948,6 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             matches!(state.pool.ability(*a), AbilityDef::Toxic(_))
                         }))
             }),
-        StaticCondition::HappilyEverAfter => false,
         StaticCondition::MostCommonColor(color) => {
             let mut n = [0u32; 5];
             for id in &state.battlefield {
