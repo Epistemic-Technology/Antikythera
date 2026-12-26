@@ -1,0 +1,10 @@
+card "Cemetery Illuminator" {
+  oracle_id 14fe4531-96cd-415b-aa4a-b41fd271d902
+  cost {1}{U}{U}
+  type Creature — Spirit
+  pt 2/3
+  keywords flying
+  triggered whenever this enters or attacks: exile 1 card from a graveyard chosen
+  may look top
+  play from top once spells that shares card type with card exiled with this
+}
