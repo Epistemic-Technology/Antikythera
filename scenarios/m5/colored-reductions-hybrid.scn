@@ -1,0 +1,140 @@
+# "If a spell has hybrid mana symbols in its mana cost, you choose which half
+# you will be paying before determining the total cost." (Morophon's,
+# Edgewalker's and Ragemonger's rulings; CR 601.2b, 601.2f): each colored mana
+# of a reduction takes off one symbol paid with that color.
+
+# {G/W}{G/W} as {G}{W} costs nothing.
+scenario "Morophon: hybrid symbols paid as different colors are both reduced" {
+  battlefield A: 7 "Wastes"
+  hand A: "Morophon, the Boundless", "Selesnya Guildmage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Morophon, the Boundless"
+  turn 1 A: choose Elf
+  turn 1 postcombat_main A: cast "Selesnya Guildmage"
+  run_to turn 1 end
+  assert pt "Selesnya Guildmage" 3 3
+}
+
+# {R/G}{R/G}{R/G} as {R}{G}{R} is reduced to {R}; with more Mountains to tap
+# no more than one is.
+scenario "Morophon: three hybrid symbols, one left to pay" {
+  battlefield A: 7 "Wastes", 3 "Mountain"
+  hand A: "Morophon, the Boundless", "Boggart Ram-Gang"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Morophon, the Boundless"
+  turn 1 A: choose Goblin
+  turn 1 postcombat_main A: cast "Boggart Ram-Gang"
+  run_to turn 1 end
+  assert battlefield A contains "Boggart Ram-Gang"
+  assert tapped_count "Mountain" 1
+}
+
+scenario "Morophon: three hybrid symbols aren't free" {
+  battlefield A: 7 "Wastes"
+  hand A: "Morophon, the Boundless", "Boggart Ram-Gang"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Morophon, the Boundless"
+  turn 1 A: choose Goblin
+  illegal turn 1 postcombat_main A: cast "Boggart Ram-Gang"
+  run_to turn 1 end
+  assert hand A contains "Boggart Ram-Gang"
+}
+
+# {2/W}{2/U}{2/B}{2/R}{2/G}, each paid with its color (CR 107.4e).
+scenario "Morophon: Reaper King's five symbols are all reduced" {
+  battlefield A: 7 "Wastes"
+  hand A: "Morophon, the Boundless", "Reaper King"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Morophon, the Boundless"
+  turn 1 A: choose Scarecrow
+  turn 1 postcombat_main A: cast "Reaper King"
+  run_to turn 1 end
+  assert battlefield A contains "Reaper King"
+}
+
+# {2}{W/P}, the Phyrexian symbol to be paid with {W} (CR 107.4f, 601.2b).
+scenario "Morophon: a Phyrexian symbol paid with its color is reduced" {
+  battlefield A: 9 "Wastes"
+  hand A: "Morophon, the Boundless", "Porcelain Legionnaire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Morophon, the Boundless"
+  turn 1 A: choose Soldier
+  turn 1 postcombat_main A: cast "Porcelain Legionnaire"
+  run_to turn 1 end
+  assert battlefield A contains "Porcelain Legionnaire"
+  assert life A 20
+}
+
+# {1}{W/B}{W/B} costs {1}.
+scenario "Edgewalker: {W/B}{W/B} paid as {W}{B} is reduced" {
+  battlefield A: "Edgewalker", "Wastes"
+  hand A: "Moonrise Cleric"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moonrise Cleric"
+  run_to turn 1 end
+  assert battlefield A contains "Moonrise Cleric"
+}
+
+# {R/W}{R/W}{R/W}: only one {R} comes off, and no {W}.
+scenario "Ragemonger: one of three {R/W} symbols is reduced" {
+  battlefield A: "Ragemonger", 2 "Plains"
+  hand A: "Boros Reckoner"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Boros Reckoner"
+  run_to turn 1 end
+  assert battlefield A contains "Boros Reckoner"
+}
+
+scenario "Ragemonger: two of three {R/W} symbols are left to pay" {
+  battlefield A: "Ragemonger", "Plains"
+  hand A: "Boros Reckoner"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Boros Reckoner"
+  run_to turn 1 end
+  assert hand A contains "Boros Reckoner"
+}
+
+# {3}{R/G}: {R} and {G} less, only one of which has a symbol to take off;
+# nothing comes off the generic mana.
+scenario "Bard Class: a hybrid symbol is reduced once, generic mana isn't" {
+  battlefield A: "Bard Class", "Mountain", "Forest", 3 "Wastes"
+  hand A: "Rosheen Meanderer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bard Class"
+  turn 1 postcombat_main A: cast "Rosheen Meanderer"
+  run_to turn 1 end
+  assert battlefield A contains "Rosheen Meanderer"
+}
+
+scenario "Bard Class: two Wastes don't pay {3}" {
+  battlefield A: "Bard Class", "Mountain", "Forest", 2 "Wastes"
+  hand A: "Rosheen Meanderer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bard Class"
+  illegal turn 1 postcombat_main A: cast "Rosheen Meanderer"
+  run_to turn 1 end
+  assert hand A contains "Rosheen Meanderer"
+}
+
+# "each spell that would cost less than three mana to cast costs three mana":
+# after the reduction (CR 601.2f).
+scenario "Edgewalker with Trinisphere: the reduced spell costs three mana" {
+  battlefield A: "Edgewalker", "Trinisphere", 3 "Wastes"
+  hand A: "Moonrise Cleric"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moonrise Cleric"
+  run_to turn 1 end
+  assert battlefield A contains "Moonrise Cleric"
+  assert tapped_count "Wastes" 3
+}
+
+# {W}{U}{B}{R}{G} less, generic mana for the colors the cost has none of: {R}
+# and {W} each take one of {R/W}{R/W}{R/W}.
+scenario "Aang, Master of Elements: two of three hybrid symbols are reduced" {
+  battlefield A: "Aang, Master of Elements", "Plains"
+  hand A: "Boros Reckoner"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Boros Reckoner"
+  run_to turn 2 end
+  assert battlefield A contains "Boros Reckoner"
+}

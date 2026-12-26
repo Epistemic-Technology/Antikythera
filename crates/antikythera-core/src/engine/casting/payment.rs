@@ -3606,7 +3606,7 @@ impl GameState {
             let first_def = self.objects[c].def;
             if cost.hand_to_top {
                 // "Put a card from your hand on top of your library".
-                self.move_object(c, Zone::Library, true);
+                self.put_in_library(c, crate::card::LibraryPlace::Top);
             } else {
                 // "Exile a blue card with mana value X from your hand"
                 // (the Shoals; CR 107.3): X is the card's mana value.
@@ -4435,8 +4435,15 @@ impl GameState {
         // Turn generic mana into the wanted colors, one at a time, while
         // the cost stays payable.
         let mut r = *req;
+        // A colored reduction waiting for a choice of halves is settled
+        // first, not to take off the mana added here.
+        if r.symbols_less() > 0
+            && let Some((_, settled, 0)) = resolve_payment(&sources, &pool, &r, life)
+        {
+            r = settled;
+        }
         let fits = |r: &ManaRequirement| resolve_payment(&sources, &pool, r, life).is_some();
-        if fits(&r) {
+        if r.symbols_less() == 0 && fits(&r) {
             let wants: SmallVec<[(usize, u32); 5]> = if want.converge {
                 (0..5).map(|i| (i, 1)).collect()
             } else {
