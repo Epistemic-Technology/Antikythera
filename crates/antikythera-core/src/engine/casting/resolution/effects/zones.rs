@@ -1282,9 +1282,21 @@ impl GameState {
         &mut self,
         ctx: &EffectCtx,
         what: Recipient,
+        granted: bool,
     ) {
         for t in self.recipients(ctx, what) {
             if let Some(id) = on_battlefield(self, t) {
+                // "It gains ...": an ability, lost with the others.
+                if granted {
+                    let ks = crate::card::KeywordSet::of([crate::card::Keyword::ExiledOnLeave]);
+                    self.effect_on(
+                        ctx,
+                        id,
+                        smallvec::smallvec![crate::card::Modification::AddKeywords(ks)],
+                        crate::state::Duration::Permanent,
+                    );
+                    continue;
+                }
                 self.objects[id].marks |= crate::state::OBJ_EXILE_ON_LEAVE;
             }
         }

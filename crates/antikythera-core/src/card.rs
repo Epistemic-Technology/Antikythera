@@ -558,6 +558,12 @@ pub enum Keyword {
     ChooseBackground,
     /// "Doctor's companion" (CR 702.124m): deck construction only.
     DoctorsCompanion,
+    /// "If this permanent would leave the battlefield, exile it instead of
+    /// putting it anywhere else.", gained (Llanowar Greenwidow): an ability
+    /// kept with the keywords, so that it is lost with the others (CR
+    /// 613.1f). The same said of a permanent outright is a mark on it
+    /// (`Effect::ExileOnLeave`).
+    ExiledOnLeave,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -988,7 +994,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 95] = [
+    pub const ALL: [Keyword; 96] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -1084,6 +1090,7 @@ impl Keyword {
         Keyword::Partner,
         Keyword::ChooseBackground,
         Keyword::DoctorsCompanion,
+        Keyword::ExiledOnLeave,
     ];
 
     /// The keyword as Oracle prints it.
@@ -1187,6 +1194,7 @@ impl Keyword {
             Keyword::Partner => "partner",
             Keyword::ChooseBackground => "choose a Background",
             Keyword::DoctorsCompanion => "doctor's companion",
+            Keyword::ExiledOnLeave => "is exiled if it would leave the battlefield",
             Keyword::AssignsAsUnblocked => "may assign combat damage as though it weren't blocked",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
@@ -9826,9 +9834,12 @@ pub enum Effect {
     /// "If it would leave the battlefield, exile it instead of putting it
     /// anywhere else" (unearth, CR 702.84a): each recipient on the
     /// battlefield is marked (`OBJ_EXILE_ON_LEAVE`) and exiled instead
-    /// whenever it would leave for another zone.
+    /// whenever it would leave for another zone. `granted`: "It gains \"If
+    /// this permanent would leave ...\"", an ability it can lose
+    /// (`Keyword::ExiledOnLeave`).
     ExileOnLeave {
         what: Recipient,
+        granted: bool,
     },
     /// "Each player loses 2 life unless they discard a card" (`unless`
     /// `None`) / "... unless they sacrifice a creature, artifact, or land

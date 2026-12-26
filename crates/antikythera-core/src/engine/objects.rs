@@ -947,6 +947,27 @@ impl GameState {
         }
     }
 
+    /// Whether the permanent `id` has gained "If this permanent would leave
+    /// the battlefield, exile it instead of putting it anywhere else." and
+    /// has it still (CR 613.1f), judged for permanents leaving at once as
+    /// it was before any left.
+    fn gained_exile_on_leave(&self, id: ObjId) -> bool {
+        self.effects.iter().any(|e| {
+            matches!(&e.affected, Affected::Objects(set) if set.contains(&id))
+                && e.parts.iter().any(|m| {
+                    matches!(m, crate::card::Modification::AddKeywords(ks)
+                        if ks.contains(Keyword::ExiledOnLeave))
+                })
+        }) && self
+            .lookback
+            .iter()
+            .flatten()
+            .find(|l| l.id == id)
+            .map(|l| l.characteristics)
+            .or_else(|| self.characteristics(id))
+            .is_some_and(|c| c.has(Keyword::ExiledOnLeave))
+    }
+
     /// The zone change itself (stage 2). A copy effect set on the object
     /// before it enters the battlefield (Clone, a token copy) carries over;
     /// leaving the battlefield, the object is its printed card again (CR
@@ -972,8 +993,8 @@ impl GameState {
                 || (self.objects[id].zone == Zone::Battlefield
                     && self.objects[id].counters(CounterKind::Finality) > 0)))
             || (self.objects[id].zone == Zone::Battlefield
-                && self.objects[id].exile_on_leave()
-                && to != Zone::Battlefield)
+                && to != Zone::Battlefield
+                && (self.objects[id].exile_on_leave() || self.gained_exile_on_leave(id)))
         {
             Zone::Exile
         } else {

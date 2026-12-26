@@ -8144,7 +8144,8 @@ pub enum Effect {
     /// instead of putting it anywhere else." (CR 702.84a's replacement).
     /// `leaving exiles target 1 granted`: "It gains \"If this creature
     /// would leave the battlefield, exile it instead of putting it
-    /// anywhere else.\"" (Geth, Thane of Contracts), wording only.
+    /// anywhere else.\"" (Geth, Thane of Contracts), an ability it can
+    /// lose.
     ExileOnLeave {
         what: Recipient,
         granted: bool,

@@ -16924,7 +16924,9 @@ impl GameState {
             Effect::AttackDemand { who, aim, span } => {
                 self.attack_demand_effect(ctx, *who, *aim, *span);
             }
-            Effect::ExileOnLeave { what } => self.exile_on_leave_effect(ctx, *what),
+            Effect::ExileOnLeave { what, granted } => {
+                self.exile_on_leave_effect(ctx, *what, *granted);
+            }
             Effect::PunishEach { life, unless } => self.punish_each(ctx, *life, unless.as_ref()),
             Effect::DrawCastOne { count } => self.draw_cast_one(ctx, *count),
             Effect::CastAmong { .. } => self.cast_among_effect(ctx, effect),
