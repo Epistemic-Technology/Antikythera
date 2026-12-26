@@ -1,0 +1,38 @@
+# The creature is tapped for enlist as attackers are declared (CR 702.154a,
+# 508.1g), before anyone can respond; X is its power as the linked ability
+# resolves, or as it last existed (CR 608.2h).
+
+scenario "enlist: the creature is tapped before anyone can respond" {
+  # CR 702.154a: "As this creature attacks, you may tap up to one untapped creature you control ... When you do, this creature gets +X/+0".
+  # Ruling: "The attacking player chooses whether to tap a creature for an enlist ability immediately after they tap the creatures that they have chosen to attack with."
+  battlefield A: "Keldon Flamesage", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Keldon Flamesage"
+  answer A: "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 16
+}
+
+scenario "enlist: X is the power as the ability resolves" {
+  battlefield A: "Barkweave Crusher", "Grizzly Bears"
+  battlefield B: "Forest"
+  hand B: "Giant Growth"
+  turn 1 A: attack "Barkweave Crusher"
+  answer A: "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "enlist: declined, nothing triggers" {
+  battlefield A: "Barkweave Crusher", "Grizzly Bears"
+  turn 1 A: attack "Barkweave Crusher"
+  turn 1 A: decline "Barkweave Crusher"
+  turn 1 declare_attackers A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Grizzly Bears"
+}

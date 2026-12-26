@@ -3,14 +3,14 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, AbilityId, CardRef, ChooseAct, CounterKind, Effect, EffectCond, Modification, Num,
-    ObjFilter, PickAct, Recipient, ThisWay, ThisWayCond,
+    AbilityDef, AbilityId, CardRef, ChooseAct, CounterKind, Effect, EffectCond, Num, ObjFilter,
+    PickAct, Recipient, ThisWay, ThisWayCond,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::{EffectCtx, Idle};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{DelayedTrigger, Duration, GameState, StackAbility, Target, Zone};
+use crate::state::{DelayedTrigger, GameState, StackAbility, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -1137,23 +1137,7 @@ impl GameState {
                         action: crate::card::KeywordAction::Enlists,
                         n: 1,
                     });
-                    let power = self.characteristics(id).map_or(0, |c| i32::from(c.power));
-                    if self
-                        .objects
-                        .get(ctx.source)
-                        .is_some_and(|o| o.zone == Zone::Battlefield)
-                    {
-                        let pump = Modification::ModifyPt {
-                            power,
-                            toughness: 0,
-                        };
-                        self.effect_on(
-                            ctx,
-                            ctx.source,
-                            smallvec::smallvec![pump],
-                            Duration::UntilEndOfTurn,
-                        );
-                    }
+                    ctx.created = Some(id);
                 }
                 ChooseAct::Untap => self.untap(id),
                 ChooseAct::RemoveCounter(k) => {

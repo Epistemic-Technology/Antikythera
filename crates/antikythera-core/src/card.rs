@@ -11937,8 +11937,8 @@ pub enum ChooseAct {
     /// (Nulltread Gargantuan): a permanent, not targeted.
     PermanentToTop,
     /// Enlist (CR 702.154a): tap a nonattacking creature you control that
-    /// could pay a {T} cost (CR 302.6); the source gets +X/+0 until end of
-    /// turn, X that creature's power.
+    /// could pay a {T} cost (CR 302.6). It is then "the tapped creature"
+    /// (`EffectCtx::created`) for the "when you do" that follows.
     Enlist,
     /// "put a card an opponent owns from exile into that player's
     /// graveyard" (a processor, CR 400.3: to its owner's graveyard): cards

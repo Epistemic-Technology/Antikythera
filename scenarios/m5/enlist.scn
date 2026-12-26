@@ -1,7 +1,7 @@
 # Enlist (CR 702.154): as the creature attacks, its controller may tap a
 # nonattacking creature they control that has haste or has been under
-# their control since the turn began; the attacker gets +X/+0 until end
-# of turn, X that creature's power. (Here an attack trigger.)
+# their control since the turn began; when they do, the attacker gets
+# +X/+0 until end of turn, X that creature's power.
 
 scenario "enlist: tap a creature, add its power" {
   battlefield A: "Barkweave Crusher", "Grizzly Bears", "Hill Giant"

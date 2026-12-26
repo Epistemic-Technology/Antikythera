@@ -16329,23 +16329,52 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 // to attack with and that either has haste or has been
                 // under your control continuously since this turn began.
                 // When you do, this creature gets +X/+0 until end of turn,
-                // where X is the tapped creature's power." Approximated as
-                // an attack trigger (the choice is made as it resolves).
-                Mechanic::Enlist => AbilityDef::Triggered(TriggeredAbility {
-                    free_targets: 0,
-                    limit: antikythera_core::card::TurnLimit::None,
-                    from_graveyard: false,
-                    from_exile: false,
-                    trigger: TriggerSpec::Attacks(CoreTriggerObj::This),
-                    condition: None,
-                    targets: Vec::new(),
-                    effects: vec![CoreEffect::YouMay(vec![CoreEffect::ChooseAct {
-                        act: antikythera_core::card::ChooseAct::Enlist,
-                        filter: antikythera_core::card::ObjFilter::creatures(),
-                        count: Num::N(1),
-                        up_to: false,
-                    }])],
-                }),
+                // where X is the tapped creature's power." An optional cost
+                // to attack (CR 508.1g) and a linked trigger, X read as it
+                // resolves.
+                Mechanic::Enlist => {
+                    let i = self.counts_len
+                        + self
+                            .delayed_counts
+                            .iter()
+                            .filter(|(i, _)| *i >= self.counts_len)
+                            .count();
+                    self.delayed_counts.push((
+                        i,
+                        antikythera_core::card::CountExpr::TriggerStat(
+                            antikythera_core::card::Stat::Power,
+                        ),
+                    ));
+                    let Ok(n) = u8::try_from(i) else {
+                        return self.err("too many counts");
+                    };
+                    let pump = self
+                        .pool
+                        .register_ability(AbilityDef::Triggered(TriggeredAbility {
+                            free_targets: 0,
+                            limit: antikythera_core::card::TurnLimit::None,
+                            from_graveyard: false,
+                            from_exile: false,
+                            trigger: TriggerSpec::Reflexive,
+                            condition: None,
+                            targets: Vec::new(),
+                            effects: vec![CoreEffect::PumpVar {
+                                power: 1,
+                                toughness: 0,
+                                times: Num::Count(n),
+                                to: CoreRecipient::Source,
+                            }],
+                        }));
+                    AbilityDef::AttackOption(vec![
+                        CoreEffect::YouMay(vec![CoreEffect::ChooseAct {
+                            act: antikythera_core::card::ChooseAct::Enlist,
+                            filter: antikythera_core::card::ObjFilter::creatures(),
+                            count: Num::N(1),
+                            up_to: false,
+                        }]),
+                        CoreEffect::Reflexive(pump),
+                    ])
+                }
                 // CR 702.115a: "Whenever this creature deals combat damage
                 // to a player, that player exiles the top card of their
                 // library."
