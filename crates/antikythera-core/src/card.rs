@@ -6147,6 +6147,10 @@ pub struct SearchMore {
     /// must find it (CR 701.23d).
     #[serde(default)]
     pub up_to: bool,
+    /// "for exactly two cards ... that have different names. If you do,
+    /// ..." (Burning-Rune Demon): that many cards are found, or none.
+    #[serde(default)]
+    pub exactly: bool,
 }
 
 /// `SearchMore::pick`: `by` (an opponent of the searcher's choice with
@@ -8393,6 +8397,12 @@ pub enum Effect {
     DiscardChosen {
         who: Recipient,
         filter: Option<ObjFilter>,
+        /// "You choose a nonland card from it. Search that player's
+        /// graveyard, hand, and library for all cards with the same name as
+        /// that card and exile them." (Shimian Specter): the card is only
+        /// chosen, and stays in the hand.
+        #[serde(default)]
+        choose_only: bool,
         /// "You may choose a nonland card from it": the controller may
         /// choose none.
         optional: bool,

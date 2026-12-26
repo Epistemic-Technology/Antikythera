@@ -570,7 +570,7 @@ impl GameState {
             return;
         };
         let controller = o.controller;
-        let specs = crate::state::targets_in(&self.pool, o).to_vec();
+        let specs = crate::state::new_target_specs(&self.pool, o);
         let mut changed = false;
         for i in 0..self.objects[spell].targets.len() {
             let Some(spec) = crate::card::spec_for(&specs, i) else {

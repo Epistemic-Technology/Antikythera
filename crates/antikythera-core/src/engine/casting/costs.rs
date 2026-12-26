@@ -694,6 +694,13 @@ impl GameState {
     fn make_phyrexian(req: &mut ManaRequirement, colors: crate::mana::ColorSet, all: bool) {
         for c in colors.iter() {
             let i = c as usize;
+            // "Those spells cost {U} less to cast if you paid life this
+            // way.": of a hybrid symbol too, if it is paid as {U} (CR
+            // 601.2b before 601.2f).
+            if !all && req.colored[i] == 0 {
+                req.life_off[i] = req.life_off[i].saturating_add(1);
+                continue;
+            }
             let n = if all {
                 req.colored[i]
             } else {

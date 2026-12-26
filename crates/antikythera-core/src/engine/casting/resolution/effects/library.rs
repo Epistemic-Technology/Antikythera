@@ -179,24 +179,19 @@ impl GameState {
                 })
                 .collect()
         };
-        // "search your graveyard, hand, and/or library".
-        let elsewhere = *graveyard || more.as_ref().is_some_and(|m| m.hand);
         for p in searchers {
-            let libraries = self.libraries_searched(ctx, p, more.as_deref());
             // "Players can't search libraries." (Mindlock Orb, Leonin
             // Arbiter), "Spells and abilities your opponents control can't
             // cause their controller to search their library." (Ashiok,
-            // Dream Render): "then shuffle" still shuffles the library
-            // that would have been searched; "you may search ..., then
-            // shuffle": the player can't choose to search, so nothing is
-            // shuffled either (their rulings). A search of a graveyard or
-            // hand too still searches those. (A search that prints no
-            // shuffle leaves it to the instruction that does.)
-            if !elsewhere
+            // Dream Render): the library is still shuffled, but "you may
+            // search ..., then shuffle" neither searches nor shuffles, as
+            // the player can't choose to (their rulings). A search of a
+            // graveyard, hand, and/or library still searches the rest.
+            let libraries = self.search_libraries(ctx, p, more.as_deref());
+            if !*graveyard
+                && more.as_ref().is_none_or(|m| !m.hand)
                 && !libraries.is_empty()
-                && libraries
-                    .iter()
-                    .all(|lp| self.library_search_banned(ctx, p, *lp))
+                && libraries.iter().all(|lp| self.search_cap(p, *lp) == 0)
             {
                 if *may {
                     ctx.did = false;
@@ -683,8 +678,6 @@ impl GameState {
                 .filter_map(|m| self.lki.get(&m.old).map(|l| l.object.controller))
                 .collect()
         });
-        let banned_for_all = (self.player_static_sources > 0 || !self.rules.is_empty())
-            && self.rule_in_force(crate::card::RuleKind::NoSearch);
         let mut shufflers: SmallVec<[PlayerId; 4]> = SmallVec::new();
         let mut found: Vec<(ObjId, PlayerId)> = Vec::new();
         // CR 701.23i: they choose in turn order.
@@ -695,10 +688,7 @@ impl GameState {
             }
             // A player who can't search still shuffles, unless searching
             // was up to them (`search_effect`).
-            if banned_for_all
-                || self.search_banned(p)
-                || (p == ctx.controller && self.self_search_banned(p))
-            {
+            if self.search_cap(p, p) == 0 {
                 if !*may {
                     shufflers.push(p);
                 }
@@ -775,13 +765,8 @@ impl GameState {
     ) {
         // Signal the Clans.
         let p = ctx.controller;
-        let top_limit = self.search_limit_in(p, p);
-        // A player who can't search still shuffles.
-        if top_limit == 0 {
-            self.shuffle_library(p);
-            return;
-        }
-        self.log_event(crate::card::TurnEvent::Searched, p, 1);
+        self.note_search(p, p);
+        let top_limit = self.search_cap(p, p);
         let mut found: Vec<ObjId> = Vec::new();
         while found.len() < usize::from(n) {
             let options: Vec<Choice> = self
@@ -811,7 +796,6 @@ impl GameState {
             self.reveal_in_library(id);
             found.push(id);
         }
-        self.emit(Event::Searched { player: p });
         let names: Vec<&str> = found
             .iter()
             .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
@@ -2070,7 +2054,7 @@ impl GameState {
 
     /// The libraries a search by `p` goes through: their own, or those
     /// `SearchMore::library` names.
-    fn libraries_searched(
+    fn search_libraries(
         &mut self,
         ctx: &EffectCtx,
         p: PlayerId,
@@ -2098,16 +2082,6 @@ impl GameState {
                 })
                 .collect(),
         }
-    }
-
-    /// Whether `p` can't search `library` for the resolving spell or
-    /// ability: nobody can, they can't, or its controller can't be made to
-    /// search their own (Ashiok, Dream Render).
-    fn library_search_banned(&self, ctx: &EffectCtx, p: PlayerId, library: PlayerId) -> bool {
-        (self.player_static_sources > 0 || !self.rules.is_empty())
-            && (self.rule_in_force(crate::card::RuleKind::NoSearch)
-                || self.search_banned(p)
-                || (p == ctx.controller && p == library && self.self_search_banned(p)))
     }
 
     /// `p` searches `lp`'s library (CR 701.19) for `count` cards matching
@@ -2143,8 +2117,7 @@ impl GameState {
         // "that player searches the top four cards of that library
         // instead" (Aven Mindcensor).
         // The other zones are searched where the library can't be.
-        let banned = self.library_search_banned(ctx, p, lp);
-        let top_limit = if banned { 0 } else { self.search_limit(p) };
+        let top_limit = self.search_cap(p, lp);
         // "an Aura card that could enchant that creature" (Sovereigns of
         // Lost Alara): the host, if it is still on the battlefield.
         let enchant_host: Option<Option<ObjId>> = match more.attach {
@@ -2240,10 +2213,41 @@ impl GameState {
                         options.push(Choice::Target(Target::Object(*id)));
                     }
                 }
+                // "exactly two cards ... that have different names": only a
+                // card that can be one of so many (one with another name for
+                // it), and the search doesn't stop short of them.
+                if more.exactly {
+                    let after = (*n as usize).saturating_sub(found.len() + 1);
+                    let ids: Vec<ObjId> = options
+                        .iter()
+                        .filter_map(|o| match o {
+                            Choice::Target(Target::Object(id)) => Some(*id),
+                            _ => None,
+                        })
+                        .collect();
+                    options.retain(|o| {
+                        let Choice::Target(Target::Object(first)) = o else {
+                            return false;
+                        };
+                        let mut with = vec![*first];
+                        for id in &ids {
+                            let same = |w: &ObjId| {
+                                let (a, b) = (self.objects[*w].def, self.objects[*id].def);
+                                self.pool.defs_share_name(a, b)
+                            };
+                            if with.len() <= after && !with.iter().any(same) {
+                                with.push(*id);
+                            }
+                        }
+                        with.len() > after
+                    });
+                }
                 if options.is_empty() {
                     break;
                 }
-                if quality || name.is_some() || *filter != bare {
+                if (quality || name.is_some() || *filter != bare)
+                    && !(more.exactly && !found.is_empty())
+                {
                     options.push(Choice::Decline);
                 }
                 let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
@@ -2265,20 +2269,18 @@ impl GameState {
         // found at all.
         let whole = !(graveyard || more.hand) || more.all;
         let from_library = whole
-            || (found.is_empty() && !banned)
+            || (found.is_empty() && top_limit > 0)
             || found.iter().any(|id| {
                 self.objects
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Library)
             });
-        // "If an opponent searched their library this turn" (CR 701.23).
-        if from_library && !banned {
-            self.log_event(crate::card::TurnEvent::Searched, p, 1);
-        }
         // "Whenever an opponent searches their library" (CR 701.19).
         // "Whenever an opponent searches their library": not another
         // player's library.
-        if from_library && !banned && lp == p {
+        if from_library && lp == p && top_limit > 0 {
+            // "If an opponent searched their library this turn" (CR 701.23).
+            self.log_event(crate::card::TurnEvent::Searched, p, 1);
             self.emit(Event::Searched { player: p });
             // "If you search your library this way, shuffle." / "When you
             // search your library this way, ..." (Prishe's Wanderings).

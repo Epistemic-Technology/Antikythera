@@ -102,11 +102,11 @@ touch the most played cards come first.
 - **Squee, Dubious Monarch's graveyard cast counts as an escape.** Effects
   that look for an escaped spell or permanent see Squee cast from the
   graveyard.
-- **A rewound cast from outside the game or the graveyard goes to the hand
-  with its use spent.** A spell cast from outside the game (The Holodeck) or
-  under a graveyard permission and rewound for want of a legal target goes to
-  the hand, and its once-a-turn use stays spent. It should return to where it
-  was with the use restored.
+- **A rewound cast keeps its use spent.** A spell cast under a once-a-turn
+  permission, or one to play one of several cards, and rewound for want of a
+  legal target or a payable cost goes back to where it was with the use still
+  spent. One cast from outside the game (The Holodeck) goes to the hand. Both
+  should be restored (CR 733.1).
 - **A one-shot cast permission is removed as the cast begins, before
   payment.** Tarrian's Journal // The Tomb of Aclazotz: the permission is used
   up when the cast starts rather than when it is completed.
@@ -860,15 +860,6 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
-- **A cast from exile or the top of a library that is undone puts the card in
-  its owner's hand.** `undo_cast` (`engine/mod.rs`) returns a card cast with
-  flashback to the graveyard and any other card that isn't a copy to the hand,
-  without reading the zone it was cast from (`CastInfo::cast_from`). A cast is
-  undone when no legal target, value of X or additional cost is left, or the
-  cost can't be paid, once the card is on the stack; the card should then go
-  back to where it was (CR 733.1). Section 2 has the same fault for other
-  zones: "A rewound cast from outside the game or the graveyard goes to the
-  hand with its use spent".
 - **"This creature or equipped creature" as a leaves or dies trigger's
   subject.** It still sees only the equipped creature, not the source (the
   attack, block and damage forms see both). No card known.

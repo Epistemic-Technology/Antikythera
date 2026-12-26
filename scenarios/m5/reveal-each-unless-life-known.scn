@@ -1,0 +1,18 @@
+# "Reveal the top three cards of your library. For each of those cards, put
+# that card into your hand unless any opponent pays 3 life." (Sword-Point
+# Diplomacy): every player saw them (CR 701.20a).
+
+scenario "Sword-Point Diplomacy: the cards kept were revealed" {
+  battlefield A: 3 "Swamp"
+  hand A: "Sword-Point Diplomacy"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm", 3 "Island"
+  turn 1 A: cast "Sword-Point Diplomacy"
+  turn 1 B: decline "Sword-Point Diplomacy"
+  turn 1 B: decline "Sword-Point Diplomacy"
+  turn 1 B: decline "Sword-Point Diplomacy"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert known B "Grizzly Bears"
+  assert known B "Hill Giant"
+  assert known B "Craw Wurm"
+}

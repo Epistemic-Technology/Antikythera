@@ -1291,6 +1291,18 @@ pub fn targets_in<'p>(pool: &'p CardPool, o: &GameObject) -> &'p [TargetSpec] {
     }
 }
 
+/// What the targets of `o`, on the stack, may be changed to, or a copy's
+/// chosen anew from: `targets_in`, but for "You can't choose an untapped
+/// creature as this spell's target as you cast it.", which is about the
+/// cast alone (Enthralling Hold's ruling).
+pub fn new_target_specs(pool: &CardPool, o: &GameObject) -> Vec<TargetSpec> {
+    let def = pool.get(o.def);
+    if o.ability.is_none() && def.cast_target_tapped {
+        return def.enchant().into_iter().collect();
+    }
+    targets_in(pool, o).to_vec()
+}
+
 /// `GameState::effects_of` for an object, from any handle on the pool.
 pub fn effects_in<'p>(pool: &'p CardPool, o: &GameObject) -> &'p [crate::card::Effect] {
     if let Some(a) = o.ability {
@@ -3432,6 +3444,9 @@ pub struct GameState {
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,
+    /// The spell whose cast began last, the card it was and the zone it was
+    /// in, for a cast undone (CR 733.1).
+    pub cast_origin: Option<(ObjId, ObjId, Zone)>,
     /// How many casts and activations have been undone (CR 726) this game.
     /// Nothing in the game reads it: the legality check (`engine/legality.rs`)
     /// compares it before and after an action.
@@ -6662,16 +6677,21 @@ impl GameState {
             })
     }
 
-    /// `search_limit` for `p`, who controls the searching spell or ability,
-    /// in `library`: none of their own under "Spells and abilities your
-    /// opponents control can't cause their controller to search their
-    /// library." (Ashiok, Dream Render).
-    pub fn search_limit_in(&self, p: PlayerId, library: PlayerId) -> usize {
-        if p == library && self.self_search_banned(p) {
-            0
-        } else {
-            self.search_limit(p)
+    /// How many cards from the top of `lib`'s library `searcher` may search
+    /// by the resolving spell or ability: `search_limit`, and none of their
+    /// own by one they control under `self_search_banned`. With 0 they
+    /// can't search it, and haven't (Leonin Arbiter's, Ashiok's rulings).
+    pub fn search_cap(&self, searcher: PlayerId, lib: PlayerId) -> usize {
+        if searcher == lib
+            && self
+                .this_way
+                .as_ref()
+                .is_some_and(|w| w.controller == Some(searcher))
+            && self.self_search_banned(searcher)
+        {
+            return 0;
         }
+        self.search_limit(searcher)
     }
 
     /// The number of lands `p` controls (Lavinia, Azorius Renegade).

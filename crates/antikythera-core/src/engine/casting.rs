@@ -8228,19 +8228,8 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
     pub(super) fn x_options(&self, spell: ObjId) -> Vec<Choice> {
         const MAX_X: u32 = MAX_X_TRIED;
-        if matches!(
-            self.objects[spell].alt,
-            AltCast::Free
-                | AltCast::Suspend
-                | AltCast::FreeExile
-                | AltCast::PayLife
-                | AltCast::PayEnergy
-                | AltCast::PayOne
-                | AltCast::DiscardCost
-                | AltCast::Airbend
-                | AltCast::Waterbend
-                | AltCast::Granted
-        ) && !self.x_in_additional_cost(spell)
+        if self.objects[spell].alt.x_is_zero()
+            && !self.x_in_additional_cost(spell)
             && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
         {
             return vec![Choice::X(0)];
@@ -8984,12 +8973,9 @@ impl GameState {
             // A search of the library like any other (CR 701.23): "If an
             // opponent searched their library this turn" sees it, and Aven
             // Mindcensor's "searches the top four cards" limits it.
-            let limit = self.search_limit_in(p, p);
-            if limit > 0 {
-                self.log_event(crate::card::TurnEvent::Searched, p, 1);
-            }
+            self.note_search(p, p);
             let lib = &self.player(p).library;
-            let skip = lib.len().saturating_sub(limit);
+            let skip = lib.len().saturating_sub(self.search_cap(p, p));
             for id in &lib[skip..] {
                 let o = &self.objects[*id];
                 if fits(self.pool.get(o.card)) {
@@ -12252,7 +12238,7 @@ impl GameState {
         else {
             return Vec::new();
         };
-        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let specs = crate::state::new_target_specs(&self.pool, o);
         let Some(current) = o.targets.iter().copied().find(|t| !t.is_none()) else {
             return Vec::new();
         };
@@ -12373,8 +12359,7 @@ impl GameState {
     }
 
     fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
-        let specs: Vec<TargetSpec> =
-            crate::state::targets_in(&self.pool, &self.objects[copy]).to_vec();
+        let specs = crate::state::new_target_specs(&self.pool, &self.objects[copy]);
         // CR 115.3: two like "target" words may name one object here too.
         let free_targets = self.free_targets_of(copy);
         let free = |i: usize| i < 16 && free_targets & (1 << i) != 0;
@@ -15762,8 +15747,8 @@ impl GameState {
     }
 
     /// `Effect::RevealEachUnlessLife` (Sword-Point Diplomacy). The cards
-    /// go by library order, not an order the controller chooses (its
-    /// ruling).
+    /// were revealed, so every player still knows those put into the hand
+    /// (CR 701.20a).
     #[cold]
     #[inline(never)]
     fn reveal_each_unless_life(&mut self, ctx: &mut EffectCtx, count: u8, life: u8) {
@@ -15783,8 +15768,7 @@ impl GameState {
             .copied()
             .collect();
         for &id in &top {
-            let d = self.objects[id].def;
-            self.emit(Event::Revealed { obj: id, def: d });
+            self.reveal_in_library(id);
         }
         let life_n = i32::from(life);
         let mut rest = Vec::new();
@@ -15829,7 +15813,12 @@ impl GameState {
                 .get(id)
                 .is_some_and(|o| o.zone == Zone::Library)
             {
-                self.move_object(id, Zone::Hand, false);
+                let new = self.move_object(id, Zone::Hand, false);
+                if let Some(o) = self.objects.get_mut(new)
+                    && o.zone == Zone::Hand
+                {
+                    o.revealed = u8::MAX;
+                }
             }
         }
         for id in rest {

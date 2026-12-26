@@ -417,11 +417,8 @@ impl GameState {
             let Target::Player(p) = t else {
                 continue;
             };
-            let top_limit = self.search_limit_in(ctx.controller, p);
-            // "If an opponent searched their library this turn".
-            if p == ctx.controller && top_limit > 0 {
-                self.log_event(crate::card::TurnEvent::Searched, p, 1);
-            }
+            self.note_search(ctx.controller, p);
+            let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
             let none: &[ObjId] = &[];
             let (graveyard, hand) = if library {
@@ -517,12 +514,8 @@ impl GameState {
             let top_limit = if *hand_graveyard || *hand {
                 0
             } else {
-                let limit = self.search_limit_in(ctx.controller, owner_ctl);
-                // "If an opponent searched their library this turn".
-                if owner_ctl == ctx.controller && limit > 0 {
-                    self.log_event(crate::card::TurnEvent::Searched, owner_ctl, 1);
-                }
-                limit
+                self.note_search(ctx.controller, owner_ctl);
+                self.search_cap(ctx.controller, owner_ctl)
             };
             let ps = self.player(owner_ctl);
             let graveyard: &[ObjId] = if *hand { &[] } else { &ps.graveyard };
@@ -582,11 +575,8 @@ impl GameState {
             let Target::Player(p) = t else {
                 continue;
             };
-            let top_limit = self.search_limit_in(ctx.controller, p);
-            // "If an opponent searched their library this turn".
-            if p == ctx.controller && top_limit > 0 {
-                self.log_event(crate::card::TurnEvent::Searched, p, 1);
-            }
+            self.note_search(ctx.controller, p);
+            let top_limit = self.search_cap(ctx.controller, p);
             let ps = self.player(p);
             let mut cards: Vec<ObjId> = ps
                 .hand

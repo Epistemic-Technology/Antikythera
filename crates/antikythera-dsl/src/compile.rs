@@ -9226,6 +9226,7 @@ impl Compiler<'_> {
                     who: r(*who),
                     filter,
                     optional: *may,
+                    choose_only: *words == crate::ast::HandWords::BySearch,
                     exile: exile.is_some(),
                     until: *until,
                     top: *top,
@@ -9404,6 +9405,7 @@ impl Compiler<'_> {
                             && matches!(count, Num::N(n) if *n > 2),
                         no_shuffle: m.wording == crate::ast::SearchWording::Unshuffled,
                         up_to: false,
+                        exactly: m.exactly,
                     })
                 });
                 let filter = self.filter(filter);

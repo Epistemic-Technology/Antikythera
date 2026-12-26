@@ -896,6 +896,7 @@ impl GameState {
                 .retain(|s| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
             self.offered.push(spell);
         }
+        self.cast_origin = Some((spell, card, from));
         // CR 401.5: the new top card stays hidden until the spell is cast.
         if from == Zone::Library {
             self.top_hidden = self.player(owner).library.last().copied();

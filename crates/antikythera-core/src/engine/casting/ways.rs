@@ -1154,6 +1154,21 @@ impl GameState {
         changers: &[ObjId],
     ) -> bool {
         let (p, def, id) = (b.p, b.def, b.id);
+        // "X can't be 0." (Mind Grind): no way to cast it that makes X 0,
+        // and the least it costs is for X of 1 (CR 601.2b).
+        let nonzero;
+        let b = if def.x_nonzero {
+            if b.alt.x_is_zero() {
+                return false;
+            }
+            nonzero = CostBasis {
+                x: b.x.max(1),
+                ..*b
+            };
+            &nonzero
+        } else {
+            b
+        };
         let all = self.basis_sources(b, sources);
         let srcs = all.as_ref().unwrap_or(sources);
         let ps = self.player(p);
