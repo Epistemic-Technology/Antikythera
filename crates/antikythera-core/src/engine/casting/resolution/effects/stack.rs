@@ -34,11 +34,14 @@ impl GameState {
                 self.counter_spell(id, dest, ctx.controller);
                 // "for each spell and ability countered this way"
                 // (Glen Elendra's Answer): it left the stack.
-                if self.objects.get(id).is_none_or(|o| o.zone != Zone::Stack)
-                    && let Some(log) = self.this_way.as_mut()
-                {
-                    log.countered += 1;
-                    log.countered_sources.extend(source);
+                let gone = self.objects.get(id).is_none_or(|o| o.zone != Zone::Stack);
+                if let Some(log) = self.this_way.as_mut() {
+                    if gone {
+                        log.countered += 1;
+                        log.countered_sources.extend(source);
+                    } else {
+                        log.uncountered.push(id);
+                    }
                 }
                 // "You may cast that card ... for as long as it
                 // remains exiled.": the exiled permanent card; any

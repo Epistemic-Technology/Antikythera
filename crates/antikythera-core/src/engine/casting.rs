@@ -11139,12 +11139,19 @@ impl GameState {
             Recipient::TriggeringObject | Recipient::SameObject => {
                 ctx.trigger_obj.into_iter().collect()
             }
+            // "You may copy the spell countered this way" (Psychic
+            // Rebuttal): not one the resolution failed to counter.
             other => self
                 .recipients(ctx, other)
                 .into_iter()
                 .filter_map(|t| match t {
                     Target::Object(id) => Some(id),
                     Target::Player(_) => None,
+                })
+                .filter(|id| {
+                    self.this_way
+                        .as_ref()
+                        .is_none_or(|log| !log.uncountered.contains(id))
                 })
                 .collect(),
         };

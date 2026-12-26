@@ -1,0 +1,17 @@
+# "You may copy the spell countered this way." (Psychic Rebuttal): not one
+# that can't be countered (CR 101.2).
+
+scenario "Psychic Rebuttal: a spell that can't be countered isn't copied" {
+  # Ruling: "If that spell can't be countered by spells or abilities, you won't get a copy."
+  battlefield A: 2 "Island"
+  battlefield B: 6 "Mountain"
+  graveyard A: 2 "Shock"
+  hand A: "Psychic Rebuttal"
+  hand B: "Banefire"
+  start turn 2 B
+  turn 2 B: cast "Banefire" x 5 targeting player A
+  turn 2 A: cast "Psychic Rebuttal" targeting "Banefire"
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert life B 20
+}
