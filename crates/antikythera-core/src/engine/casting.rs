@@ -1844,9 +1844,9 @@ impl GameState {
             }
             // "for each other Zombie that entered the battlefield under
             // your control this turn" (Geralf, the Fleshwright): the
-            // filtered entered count less the triggering permanent, only
-            // while it still matches the filter (it may have stopped being
-            // a Zombie).
+            // filtered entered count less the triggering permanent, if it
+            // was counted (another Zombie may have entered as something
+            // else and triggered as it is now).
             CountExpr::Less(1, inner)
                 if ctx.trigger_obj.is_some()
                     && matches!(&**inner, CountExpr::Happened(tc)
@@ -1857,17 +1857,8 @@ impl GameState {
                     return n;
                 };
                 let f = tc.filter.as_deref().expect("a filter");
-                // As `turn_count` judges each entered permanent: as it is
-                // now, or as it last existed.
-                let counted = self.entered_this_turn.iter().any(|&(controller, id)| {
-                    id == t
-                        && match self.objects.get(id) {
-                            Some(_) => self.characteristics(id),
-                            None => self.lki.get(&id).map(|l| l.characteristics),
-                        }
-                        .is_some_and(|ch| {
-                            f.matches(id, controller, &ch, Some(ctx.source), Some(you))
-                        })
+                let counted = self.entered_as.iter().any(|(controller, id, ch)| {
+                    *id == t && f.matches(*id, *controller, ch, Some(ctx.source), Some(you))
                 });
                 return if counted { n.saturating_sub(1) } else { n };
             }

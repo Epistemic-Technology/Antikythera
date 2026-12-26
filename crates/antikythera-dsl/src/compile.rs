@@ -4398,9 +4398,11 @@ impl Compiler<'_> {
                 .expect("a filter"),
             // `had` is wording.
             StaticCond::EnteredWith { filter, .. } => {
+                self.pool.entered_counts = true;
                 listed(TurnEvent::Entered, self.filter(filter), 1, false)
             }
             StaticCond::EnteredAtLeast { filter, n, .. } => {
+                self.pool.entered_counts = true;
                 listed(TurnEvent::Entered, self.filter(filter), *n, false)
             }
             StaticCond::AttackedBattleThisTurn => StaticCondition::SourceAttackedBattle,
@@ -4433,7 +4435,10 @@ impl Compiler<'_> {
             StaticCond::OpponentDid { what, filter, n } => {
                 use crate::ast::OppDid;
                 let kind = match what {
-                    OppDid::HadEnter => TurnEvent::Entered,
+                    OppDid::HadEnter => {
+                        self.pool.entered_counts = true;
+                        TurnEvent::Entered
+                    }
                     OppDid::Cast | OppDid::HasCast => TurnEvent::Cast,
                     OppDid::GainedLife => TurnEvent::LifeGained,
                     OppDid::LostLife => TurnEvent::LifeLost,
@@ -4577,6 +4582,7 @@ impl Compiler<'_> {
                             relation: antikythera_core::card::Relation::Any,
                             ..filter.clone()
                         };
+                        self.pool.entered_counts = true;
                         listed(TurnEvent::Entered, self.filter(&f), 2, false)
                     }
                     c => self.static_cond(c),
@@ -5494,6 +5500,7 @@ impl Compiler<'_> {
             // "Other" than the triggering permanent, which entered under
             // your control this turn too.
             A::EnteredCount { filter, other } => {
+                self.pool.entered_counts = true;
                 let n = C::Happened(TurnCount {
                     filter: Some(Box::new(self.filter(filter))),
                     ..TurnCount::of(TurnEvent::Entered, TurnWho::You)

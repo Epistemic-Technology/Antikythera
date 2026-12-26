@@ -725,6 +725,7 @@ impl GameState {
             mains_begun: 0,
             untap_locks: Vec::new(),
             entered_this_turn: Vec::new(),
+            entered_as: Vec::new(),
             damaged_by_this_turn: Vec::new(),
             damage_dealt_to_this_turn: Vec::new(),
             token_copy_host: None,
@@ -6523,6 +6524,7 @@ impl GameState {
             self.lore_put_this_turn.clear();
             self.object_events.clear();
             self.entered_this_turn.clear();
+            self.entered_as.clear();
             self.damaged_by_this_turn.clear();
             self.damage_dealt_to_this_turn.clear();
             self.damaged_by_player_this_turn.clear();

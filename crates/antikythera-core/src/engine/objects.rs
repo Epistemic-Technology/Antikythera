@@ -1878,6 +1878,15 @@ impl GameState {
         {
             self.untrigger_from_anywhere(id);
         }
+        if to == Zone::Battlefield
+            && self.pool.entered_counts
+            && let Some(c) = self.characteristics(new)
+        {
+            self.entered_as.push((controller, new, c));
+            // "This creature can't be blocked if you had another Wizard
+            // enter ..." reads the list.
+            self.cbump();
+        }
         self.emit(Event::ZoneChange {
             old: id,
             new,

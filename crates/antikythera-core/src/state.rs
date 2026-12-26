@@ -2252,6 +2252,12 @@ pub struct GameState {
     /// they entered under the control of ("another Knight entered the
     /// battlefield under your control this turn").
     pub entered_this_turn: Vec<(PlayerId, ObjId)>,
+    /// The same permanents with their characteristics as they entered, for
+    /// "if you had another Wizard enter the battlefield under your control
+    /// this turn" (Nimble Trapfinder's ruling: a type gained later doesn't
+    /// count, nor does it matter if it has lost one since). Kept only if
+    /// a card asks (`CardPool::entered_counts`).
+    pub entered_as: Vec<(PlayerId, ObjId, Characteristics)>,
     /// (source, creature) pairs: the source dealt damage to the creature
     /// this turn ("a creature dealt damage by this creature this turn"),
     /// each once.
@@ -3591,11 +3597,10 @@ impl GameState {
 
     /// A filtered turn count (`TurnCount::filter`) of `p`'s events, or with
     /// none every player's, from the turn's list of the objects involved:
-    /// attackers and entered permanents judged as they are or as they last
-    /// existed, dead creatures as they last existed (CR 700.4), and spells
-    /// as they were cast. The layer system judges attackers and entered
-    /// permanents with the characteristics it has so far instead
-    /// (`layers::listed`).
+    /// attackers judged as they are or as they last existed, permanents as
+    /// they entered, dead creatures as they last existed (CR 700.4), and
+    /// spells as they were cast. The layer system judges attackers with
+    /// the characteristics it has so far instead (`layers::attackers`).
     pub fn listed(
         &self,
         c: &crate::card::TurnCount,
@@ -3656,17 +3661,11 @@ impl GameState {
                 .count(),
             // `Relation::Other` in the filter excludes the source.
             TurnEvent::Entered => self
-                .entered_this_turn
+                .entered_as
                 .iter()
-                .filter(|&&(controller, id)| {
-                    let ch = match self.objects.get(id) {
-                        Some(_) => self.characteristics(id),
-                        None => self.lki.get(&id).map(|l| l.characteristics),
-                    };
-                    whose(controller)
-                        && ch.is_some_and(|ch| {
-                            f.matches(id, controller, &ch, Some(source), Some(you))
-                        })
+                .filter(|(controller, id, ch)| {
+                    whose(*controller)
+                        && f.matches(*id, *controller, ch, Some(source), Some(you))
                 })
                 .count(),
             TurnEvent::Died => self

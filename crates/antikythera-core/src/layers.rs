@@ -1456,17 +1456,14 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,
         StaticCondition::ManaValuesExiledWith(n) => state.mana_values_exiled_with(source) >= *n,
         StaticCondition::ExiledWithShareType => state.exiled_with_share_type(source),
-        // Permanents still on the battlefield are judged with the
+        // Attackers still on the battlefield are judged with the
         // characteristics worked out so far, the rest as they last existed.
         StaticCondition::Happened { count, cmp, n }
             if count.who == crate::card::TurnWho::You
-                && matches!(
-                    count.kind,
-                    crate::card::TurnEvent::Entered | crate::card::TurnEvent::Attacked
-                ) =>
+                && count.kind == crate::card::TurnEvent::Attacked =>
         {
             match &count.filter {
-                Some(f) => cmp.holds(listed(work, chars, count.kind, f, you, source), *n),
+                Some(f) => cmp.holds(attackers(work, chars, f, you), *n),
                 None => state.condition_history(cond, you, source),
             }
         }
@@ -2065,50 +2062,31 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
     }
 }
 
-/// `GameState::listed` for the layer system: your attackers, or the
-/// permanents that entered under your control, this turn matching the
-/// filter, judged with the characteristics worked out so far if they are
-/// still on the battlefield (asking `characteristics` here would compute
-/// them again), or as they last existed.
-fn listed(
+/// `GameState::listed` for the layer system: your attackers this turn
+/// matching the filter, judged with the characteristics worked out so far
+/// if they are still on the battlefield (asking `characteristics` here
+/// would compute them again), or as they last existed.
+fn attackers(
     work: &Work<'_>,
     chars: &[Characteristics],
-    kind: crate::card::TurnEvent,
     f: &crate::card::ObjFilter,
     you: crate::ids::PlayerId,
-    source: ObjId,
 ) -> u32 {
     let state = work.state;
-    let n = if kind == crate::card::TurnEvent::Attacked {
-        state
-            .attackers_this_turn
-            .iter()
-            .filter(|id| {
-                let (controller, c) = match work.index.get(id) {
-                    Some(wi) if work.on_battlefield(**id) => (work.controller_of(**id), chars[*wi]),
-                    _ => match state.lki.get(*id) {
-                        Some(l) => (l.object.controller, l.characteristics),
-                        None => return false,
-                    },
-                };
-                controller == you && f.matches(**id, controller, &c, None, Some(you))
-            })
-            .count()
-    } else {
-        state
-            .entered_this_turn
-            .iter()
-            .filter(|&&(controller, id)| {
-                let c = match work.get(id) {
-                    Some(c) => Some(*c),
-                    None if state.objects.get(id).is_some() => None,
-                    None => state.lki.get(&id).map(|l| l.characteristics),
-                };
-                controller == you
-                    && c.is_some_and(|c| f.matches(id, controller, &c, Some(source), Some(you)))
-            })
-            .count()
-    };
+    let n = state
+        .attackers_this_turn
+        .iter()
+        .filter(|id| {
+            let (controller, c) = match work.index.get(id) {
+                Some(wi) if work.on_battlefield(**id) => (work.controller_of(**id), chars[*wi]),
+                _ => match state.lki.get(*id) {
+                    Some(l) => (l.object.controller, l.characteristics),
+                    None => return false,
+                },
+            };
+            controller == you && f.matches(**id, controller, &c, None, Some(you))
+        })
+        .count();
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 

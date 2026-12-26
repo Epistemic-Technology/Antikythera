@@ -19046,6 +19046,11 @@ pub struct CardPool {
     /// (`GraveRider::outside`, `CastFreeFrom::Outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
     pub outside_play: bool,
+    /// Whether some card counts what entered this turn by a filter (a
+    /// `TurnCount` of `TurnEvent::Entered`): only then is each permanent
+    /// remembered as it entered (`GameState::entered_as`). Raised by the
+    /// card compiler as it lowers such a count.
+    pub entered_counts: bool,
     /// Whether some card lets a permanent spell of each permanent type be
     /// cast from a graveyard (`GraveRider::each_type`, Muldrotha): casting
     /// one of several types may then ask which it counts as.
@@ -19236,6 +19241,7 @@ impl CardPool {
             stack_grants: false,
             powerup_again: false,
             exhaust_again: false,
+            entered_counts: false,
             prowess: AbilityId(0),
             exalted: AbilityId(0),
             persist: AbilityId(0),
