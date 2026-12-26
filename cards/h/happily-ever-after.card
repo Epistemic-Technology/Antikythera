@@ -1,0 +1,7 @@
+card "Happily Ever After" {
+  oracle_id 7a4cc57b-9f85-446c-9ca0-98c72b9bb732
+  cost {2}{W}
+  type Enchantment
+  triggered when this enters: each player gains 5 life and draws 1 card
+  triggered at beginning of your upkeep if five colors six types and starting life: you win game
+}

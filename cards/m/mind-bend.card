@@ -1,0 +1,6 @@
+card "Mind Bend" {
+  oracle_id d8377869-f8f7-4b4b-93ad-3ad3c4826b1a
+  cost {U}
+  type Instant
+  spell: change text of target permanent: color word or land type
+}

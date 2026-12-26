@@ -332,7 +332,8 @@ impl GameState {
                     .filter(|id| {
                         let o = &self.objects[*id];
                         o.def != o.card
-                            && self.pool.get(o.card).bestow_face == Some(o.def)
+                            && self.pool.get(o.card).bestow_face
+                                == Some(self.pool.unchanged_text(o.def))
                             && o.attached_player().is_none()
                             && o.attached_to.is_none_or(|h| {
                                 self.objects
@@ -421,7 +422,7 @@ impl GameState {
                     // CR 702.103f: a bestowed Aura not attached (or
                     // attached illegally) becomes unattached and is an
                     // enchantment creature again, staying put.
-                    if self.pool.get(o.card).bestow_face == Some(o.def) {
+                    if self.pool.get(o.card).bestow_face == Some(self.pool.unchanged_text(o.def)) {
                         unbestow.push(id);
                         continue;
                     }

@@ -1,0 +1,7 @@
+card "Glamerdye" {
+  oracle_id 570a5e60-ed0f-4c14-8cc3-af819648030b
+  cost {1}{U}
+  type Instant
+  spell: change text of target spell or permanent: color word
+  retrace
+}
