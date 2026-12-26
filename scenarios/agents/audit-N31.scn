@@ -1,0 +1,2730 @@
+# Audit batch N31: Modern-legal cards with two rulings each.
+
+# ---- Fa'adiyah Seer
+
+scenario "N31 Fa'adiyah Seer: the nonland card is discarded, so madness casts it" {
+  # CR 702.35a: discarding the card lets its owner exile it and cast it for its madness cost.
+  battlefield A: "Fa'adiyah Seer", "Mountain"
+  library A: "Fiery Temper", "Plains"
+  turn 1 A: activate "Fa'adiyah Seer"
+  target A: player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard A contains "Fiery Temper"
+  assert hand A count 0
+}
+
+scenario "N31 Fa'adiyah Seer: a draw replaced by two draws discards nothing" {
+  # Ruling: "none of the rest of Fa'adiyah Seer's ability applies, even if the draw is replaced by another draw"; CR 614.11b.
+  battlefield A: "Fa'adiyah Seer", "Thought Reflection"
+  library A: "Shock", "Hill Giant", "Plains"
+  turn 1 A: activate "Fa'adiyah Seer"
+  run_to turn 1 end
+  assert hand A contains "Shock"
+  assert hand A contains "Hill Giant"
+  assert hand A count 2
+  assert graveyard A count 0
+  assert unknown B "Shock"
+}
+
+scenario "N31 Fa'adiyah Seer: an empty library leaves nothing to discard" {
+  battlefield A: "Fa'adiyah Seer", "Platinum Angel"
+  library A:
+  hand A: "Shock"
+  turn 1 A: activate "Fa'adiyah Seer"
+  run_to turn 1 end
+  assert hand A contains "Shock"
+  assert graveyard A count 0
+  assert not game_over
+}
+
+scenario "N31 Fa'adiyah Seer: a copy of the ability judges its own card" {
+  battlefield A: "Fa'adiyah Seer", "Rings of Brighthearth", 2 "Swamp"
+  library A: "Forest", "Shock", "Plains"
+  turn 1 A: activate "Fa'adiyah Seer"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+  assert hand A count 1
+  assert graveyard A contains "Shock"
+}
+# ---- Mulldrifter
+
+scenario "N31 Mulldrifter: evoke's cost is reduced like any other" {
+  # Ruling: start with the evoke cost, add increases, then apply reductions.
+  battlefield A: 4 "Island"
+  hand A: "Mulldrifter", "Urza's Incubator"
+  turn 1 A: cast "Urza's Incubator"
+  turn 1 A: choose Elemental
+  turn 1 A: wait
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 end
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+scenario "N31 Mulldrifter: evoke's cost is increased" {
+  battlefield A: "Sphere of Resistance", 3 "Island"
+  hand A: "Mulldrifter"
+  illegal turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 end
+  assert hand A contains "Mulldrifter"
+}
+
+scenario "N31 Mulldrifter: evoked with the increase paid" {
+  battlefield A: "Sphere of Resistance", 4 "Island"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 end
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+scenario "N31 Mulldrifter: an evoked spell keeps mana value 5" {
+  # Ruling: the mana value is determined only by its mana cost. Disdainful Stroke: "target spell with mana value 4 or greater".
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Mulldrifter"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 precombat_main B: cast "Disdainful Stroke" targeting "Mulldrifter"
+  run_to turn 1 end
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 0
+}
+
+scenario "N31 Mulldrifter: blinked before evoke's sacrifice resolves, it stays" {
+  # The sacrifice trigger finds a new object (CR 400.7).
+  battlefield A: 3 "Island", "Plains"
+  hand A: "Mulldrifter", "Cloudshift"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: cast "Cloudshift" targeting "Mulldrifter" in response to trigger "Mulldrifter"
+  run_to turn 1 end
+  assert battlefield A contains "Mulldrifter"
+  assert hand A count 4
+}
+# ---- Scavenged Blade
+
+scenario "N31 Scavenged Blade: the target gone, it stays unattached" {
+  # Ruling: "If the target creature becomes an illegal target, the Equipment remains on the battlefield unattached."
+  battlefield A: 2 "Mountain", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand A: "Scavenged Blade"
+  hand B: "Shock"
+  turn 1 A: cast "Scavenged Blade"
+  turn 1 A: trigger "Scavenged Blade" targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Scavenged Blade"
+  run_to turn 1 end
+  assert battlefield A contains "Scavenged Blade"
+  assert power "Hill Giant" 3
+}
+
+scenario "N31 Scavenged Blade: entering during combat it attaches" {
+  # Ruling: "if the Equipment enters at a time you couldn't cast a sorcery, you can still attach it"
+  battlefield A: "Vedalken Orrery", 2 "Mountain", "Grizzly Bears"
+  hand A: "Scavenged Blade"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Scavenged Blade"
+  run_to turn 1 end
+  assert life B 16
+  assert attached "Scavenged Blade" to "Grizzly Bears"
+}
+
+scenario "N31 Scavenged Blade: a creature the opponent has taken is no longer a legal target" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: 5 "Mountain"
+  hand A: "Scavenged Blade"
+  hand B: "Word of Seizing"
+  turn 1 A: cast "Scavenged Blade"
+  turn 1 precombat_main B: cast "Word of Seizing" targeting "Grizzly Bears" in response to trigger "Scavenged Blade"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert power "Grizzly Bears" 2
+}
+
+scenario "N31 Scavenged Blade: a red source can't target a creature with protection from red" {
+  battlefield A: 2 "Mountain", "Silver Knight", "Grizzly Bears"
+  hand A: "Scavenged Blade"
+  turn 1 A: cast "Scavenged Blade"
+  illegal turn 1 A: trigger "Scavenged Blade" targeting "Silver Knight"
+  run_to turn 1 end
+  assert attached "Scavenged Blade" to "Grizzly Bears"
+}
+
+scenario "N31 Scavenged Blade: triggered twice, it ends on the later target" {
+  battlefield A: 2 "Mountain", "Panharmonicon", "Hill Giant", "Grizzly Bears"
+  hand A: "Scavenged Blade"
+  turn 1 A: cast "Scavenged Blade"
+  turn 1 A: trigger "Scavenged Blade" targeting "Grizzly Bears"
+  turn 1 A: trigger "Scavenged Blade" targeting "Hill Giant"
+  run_to turn 1 end
+  assert attached "Scavenged Blade" to "Grizzly Bears"
+  assert power "Hill Giant" 3
+}
+# ---- Forked-Branch Garami
+
+scenario "N31 Forked-Branch Garami: both abilities for one Spirit" {
+  # Ruling: "both abilities can attempt to return just one Spirit (causing the second ability to be countered)"
+  battlefield A: "Forked-Branch Garami", "Vampire Aristocrat"
+  graveyard A: "Hana Kami", "Grizzly Bears"
+  turn 1 A: activate "Vampire Aristocrat" sacrificing "Forked-Branch Garami"
+  turn 1 A: trigger "Forked-Branch Garami" targeting "Hana Kami"
+  turn 1 A: trigger "Forked-Branch Garami" targeting "Hana Kami"
+  run_to turn 1 end
+  assert hand A contains "Hana Kami"
+  assert hand A count 1
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Forked-Branch Garami"
+}
+
+scenario "N31 Forked-Branch Garami: a Spirit that died with it can be returned" {
+  # The target is chosen as the trigger goes on the stack, both cards being in the graveyard (CR 603.3d).
+  battlefield A: "Forked-Branch Garami", "Hana Kami"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Wrath of God"
+  turn 2 A: trigger "Forked-Branch Garami" targeting "Hana Kami"
+  run_to turn 2 end
+  assert hand A contains "Hana Kami"
+}
+
+scenario "N31 Forked-Branch Garami: under another player's control it returns that player's Spirit" {
+  # CR 702.46a: "from your graveyard": the controller as it died.
+  battlefield A: "Vampire Aristocrat", 3 "Mountain"
+  battlefield B: "Forked-Branch Garami"
+  graveyard A: "Hana Kami"
+  graveyard B: "Hana Kami"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Forked-Branch Garami"
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Aristocrat" sacrificing "Forked-Branch Garami"
+  run_to turn 1 end
+  assert hand A contains "Hana Kami"
+  assert graveyard B contains "Hana Kami"
+  assert graveyard B contains "Forked-Branch Garami"
+}
+
+scenario "N31 Forked-Branch Garami: each return may be declined" {
+  battlefield A: "Forked-Branch Garami", "Vampire Aristocrat"
+  graveyard A: "Hana Kami"
+  turn 1 A: activate "Vampire Aristocrat" sacrificing "Forked-Branch Garami"
+  answer A: no
+  answer A: no
+  run_to turn 1 end
+  assert graveyard A contains "Hana Kami"
+}
+# ---- Survivors' Encampment
+
+scenario "N31 Survivors' Encampment: a creature that came this turn may be tapped" {
+  # Ruling: "you may tap any untapped creature you control, including one you haven't controlled continuously"
+  battlefield A: "Survivors' Encampment"
+  hand A: "Memnite", "Shock"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Survivors' Encampment"
+  turn 1 A: choose red
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert tapped "Memnite"
+  assert tapped "Survivors' Encampment"
+}
+
+scenario "N31 Survivors' Encampment: a tapped creature or an opponent's can't be tapped" {
+  battlefield A: "Survivors' Encampment", "Grizzly Bears" tapped
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Survivors' Encampment"
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 end
+  assert untapped B "Grizzly Bears"
+}
+
+scenario "N31 Survivors' Encampment: the opponent's Judge of Currents doesn't see it, yours does" {
+  # Tapping the creature for the cost makes it become tapped.
+  battlefield A: "Survivors' Encampment", "Judge of Currents"
+  battlefield B: "Judge of Currents"
+  turn 1 A: activate "Survivors' Encampment"
+  turn 1 A: choose blue
+  run_to turn 1 end
+  assert life A 21
+  assert life B 20
+}
+# ---- Soldier of the Pantheon
+
+scenario "N31 Soldier of the Pantheon: an opponent's hybrid spell is multicolored" {
+  # Ruling: "Most hybrid spells ... are multicolored, even if you cast them with one color of mana."
+  battlefield A: "Soldier of the Pantheon"
+  battlefield B: "Mountain"
+  hand B: "Boros Recruit"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Boros Recruit"
+  run_to turn 2 end
+  assert life A 21
+  assert life B 20
+}
+
+scenario "N31 Soldier of the Pantheon: your own multicolored spell and an opponent's mono-colored one gain nothing" {
+  battlefield A: "Soldier of the Pantheon", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Boros Recruit"
+  hand B: "Shock"
+  turn 1 A: cast "Boros Recruit"
+  turn 1 precombat_main B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 18
+}
+
+scenario "N31 Soldier of the Pantheon: damage from a multicolored source is prevented" {
+  battlefield A: "Soldier of the Pantheon", "Hill Giant"
+  battlefield B: "Plains", 2 "Mountain"
+  hand B: "Deafening Clarion"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Deafening Clarion"
+  run_to turn 2 end
+  assert battlefield A contains "Soldier of the Pantheon"
+  assert damage "Soldier of the Pantheon" 0
+  assert graveyard A contains "Hill Giant"
+  assert life A 21
+}
+
+scenario "N31 Soldier of the Pantheon: a multicolored creature can't block it" {
+  battlefield A: "Soldier of the Pantheon"
+  battlefield B: "Boros Recruit"
+  turn 1 A: attack "Soldier of the Pantheon"
+  illegal turn 1 B: block "Soldier of the Pantheon" with "Boros Recruit"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "N31 Soldier of the Pantheon: a multicolored Aura falls off" {
+  # Ruling: it "can't be enchanted ... by multicolored Auras"
+  battlefield A: "Soldier of the Pantheon", "Unflinching Courage" on "Soldier of the Pantheon"
+  run_to turn 1 end
+  assert graveyard A contains "Unflinching Courage"
+  assert pt "Soldier of the Pantheon" 2 1
+}
+# ---- Corrupted Roots
+
+scenario "N31 Corrupted Roots: tapped by an effect counts" {
+  # Ruling: it "doesn't care why the enchanted land becomes tapped".
+  battlefield B: "Forest"
+  battlefield A: "Icy Manipulator", "Swamp", "Corrupted Roots" on "Forest"
+  turn 1 A: activate "Icy Manipulator" targeting "Forest"
+  run_to turn 1 end
+  assert life B 18
+  assert life A 20
+}
+
+scenario "N31 Corrupted Roots: a tapped land doesn't become tapped" {
+  battlefield B: "Forest" tapped
+  battlefield A: "Icy Manipulator", "Swamp", "Corrupted Roots" on "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Icy Manipulator" targeting "Forest"
+  run_to turn 1 end
+  assert life B 20
+  assert tapped "Forest"
+}
+
+scenario "N31 Corrupted Roots: a Forest made an Island loses it" {
+  # Ruling: neither a Forest nor a Plains (Unstable Frontier): put into its owner's graveyard.
+  battlefield A: "Forest", "Unstable Frontier", "Corrupted Roots" on "Forest"
+  turn 1 A: activate "Unstable Frontier" targeting "Forest"
+  answer A: "Island"
+  run_to turn 1 end
+  assert graveyard A contains "Corrupted Roots"
+}
+
+scenario "N31 Corrupted Roots: a Forest made a Plains keeps it" {
+  battlefield A: "Forest", "Unstable Frontier", "Corrupted Roots" on "Forest"
+  turn 1 A: activate "Unstable Frontier" targeting "Forest"
+  answer A: "Plains"
+  run_to turn 1 end
+  assert attached "Corrupted Roots" to "Forest"
+  assert is "Forest" plains
+  assert life A 20
+}
+
+scenario "N31 Corrupted Roots: the land bounced in response, its last controller still loses 2" {
+  # CR 608.2h: last known information.
+  battlefield B: "Forest"
+  battlefield A: "Icy Manipulator", 3 "Island", "Corrupted Roots" on "Forest"
+  hand A: "Boomerang"
+  turn 1 A: activate "Icy Manipulator" targeting "Forest"
+  turn 1 A: cast "Boomerang" targeting "Forest" in response to trigger "Corrupted Roots"
+  run_to turn 1 end
+  assert hand B contains "Forest"
+  assert life B 18
+  assert life A 20
+}
+
+scenario "N31 Corrupted Roots: a nonbasic Forest under Blood Moon loses it" {
+  battlefield B: "Temple Garden"
+  battlefield A: 3 "Mountain", "Corrupted Roots" on "Temple Garden"
+  hand A: "Blood Moon"
+  turn 1 A: cast "Blood Moon"
+  run_to turn 1 end
+  assert graveyard A contains "Corrupted Roots"
+}
+# ---- Dread Statuary
+
+scenario "N31 Dread Statuary: becoming a creature isn't entering" {
+  battlefield A: "Dread Statuary", 4 "Forest", "Soul Warden"
+  turn 1 A: activate "Dread Statuary"
+  run_to turn 1 begin_combat
+  assert is "Dread Statuary" creature
+  assert is "Dread Statuary" land
+  assert is "Dread Statuary" artifact
+  assert life A 20
+}
+
+scenario "N31 Dread Statuary: played this turn and animated, it can't attack or be tapped for mana" {
+  # Ruling: it may be affected by "summoning sickness".
+  battlefield A: 4 "Forest"
+  hand A: "Dread Statuary", "Sol Ring"
+  turn 1 A: play "Dread Statuary"
+  turn 1 A: activate "Dread Statuary"
+  turn 1 A: wait
+  turn 1 A: check untapped "Dread Statuary"
+  turn 1 A: check cannot_cast "Sol Ring"
+  illegal turn 1 A: attack "Dread Statuary"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "N31 Dread Statuary: animated it is an artifact Naturalize can destroy" {
+  battlefield A: "Dread Statuary", 4 "Forest"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  turn 1 A: activate "Dread Statuary"
+  turn 1 begin_combat B: cast "Naturalize" targeting "Dread Statuary"
+  run_to turn 1 end
+  assert graveyard A contains "Dread Statuary"
+}
+# ---- Sporoloth Ancient
+
+scenario "N31 Sporoloth Ancient: a Thallid may remove two spore counters" {
+  battlefield A: "Sporoloth Ancient", "Thallid" with 2 spore
+  start turn 1 A precombat_main
+  turn 1 A: activate "Thallid"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Saproling"
+  assert counters "Thallid" spore 0
+}
+
+scenario "N31 Sporoloth Ancient: a Thallid may still remove three" {
+  # Ruling: "or by removing three spore counters (by using their own ability)".
+  battlefield A: "Sporoloth Ancient", "Thallid" with 5 spore
+  start turn 1 A precombat_main
+  turn 1 A: activate "Thallid" ability 1
+  turn 1 A: activate "Thallid" ability 2
+  run_to turn 1 end
+  assert battlefield A contains 2 "Saproling"
+  assert counters "Thallid" spore 0
+}
+
+scenario "N31 Sporoloth Ancient: counters on two creatures don't add up" {
+  battlefield A: "Sporoloth Ancient" with 1 spore, "Grizzly Bears" with 1 spore
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Sporoloth Ancient"
+  turn 1 A: check cannot_activate "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A lacks "Saproling"
+}
+
+scenario "N31 Sporoloth Ancient: creatures with the ability lose Muraganda Petroglyphs' bonus" {
+  # Ruling: all creatures you control gain the ability, "they would lose the bonus from Muraganda Petroglyphs".
+  battlefield A: "Sporoloth Ancient", "Grizzly Bears", "Muraganda Petroglyphs"
+  battlefield B: "Grizzly Bears", 4 "Swamp", "Swamp"
+  hand B: "Murder"
+  run_to turn 1 precombat_main
+  assert pt A "Grizzly Bears" 2 2
+  assert pt B "Grizzly Bears" 4 4
+  turn 1 begin_combat B: cast "Murder" targeting "Sporoloth Ancient"
+  run_to turn 1 end
+  assert pt A "Grizzly Bears" 4 4
+}
+
+scenario "N31 Sporoloth Ancient: Doubling Season doubles its counters and tokens" {
+  battlefield A: "Sporoloth Ancient", "Doubling Season"
+  turn 1 A: activate "Sporoloth Ancient"
+  run_to turn 1 end
+  assert counters "Sporoloth Ancient" spore 0
+  assert battlefield A contains 2 "Saproling"
+}
+# ---- Bureau Headmaster
+
+scenario "N31 Bureau Headmaster: Equipment spells cost {1} less" {
+  battlefield A: "Bureau Headmaster"
+  hand A: "Bonesplitter"
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 end
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "N31 Bureau Headmaster: not another artifact, nor an opponent's Equipment" {
+  battlefield A: "Bureau Headmaster"
+  hand A: "Sol Ring"
+  hand B: "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Sol Ring"
+  turn 2 B: check cannot_cast "Bonesplitter"
+  run_to turn 2 end
+  assert hand B contains "Bonesplitter"
+}
+
+scenario "N31 Bureau Headmaster: reconfigure isn't an equip ability" {
+  # Ruling: "reconfigure costs are not reduced".
+  battlefield A: "Bureau Headmaster", "Lizard Blades", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Lizard Blades"
+  run_to turn 1 end
+  assert is "Lizard Blades" creature
+}
+
+scenario "N31 Bureau Headmaster: a reconfigure card is an Equipment spell all the same" {
+  battlefield A: "Bureau Headmaster", "Mountain"
+  hand A: "Lizard Blades"
+  turn 1 A: cast "Lizard Blades"
+  run_to turn 1 end
+  assert battlefield A contains "Lizard Blades"
+}
+
+scenario "N31 Bureau Headmaster: equip legendary creature is an equip ability" {
+  # Ruling: "equip abilities with restrictions, like the 'equip legendary creature' ability of Brotherhood Regalia, are still equip abilities"
+  battlefield A: "Bureau Headmaster", "Brotherhood Regalia", "Isamaru, Hound of Konda"
+  turn 1 A: activate "Brotherhood Regalia" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert attached "Brotherhood Regalia" to "Isamaru, Hound of Konda"
+}
+
+scenario "N31 Bureau Headmaster: only generic mana is reduced" {
+  # Three of them leave {R} of Scavenged Blade's equip {2}{R}.
+  battlefield A: 3 "Bureau Headmaster", "Scavenged Blade", "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Scavenged Blade"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 2
+}
+
+scenario "N31 Bureau Headmaster: with {R} it can be paid" {
+  battlefield A: 2 "Bureau Headmaster", "Scavenged Blade", "Grizzly Bears", "Mountain"
+  turn 1 A: activate "Scavenged Blade" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert power "Grizzly Bears" 4
+}
+# ---- Legion Angel
+
+scenario "N31 Legion Angel: revealed, so the opponent knows it" {
+  battlefield A: 4 "Plains"
+  hand A: "Legion Angel"
+  sideboard A: "Legion Angel", "Serra Angel"
+  turn 1 A: cast "Legion Angel"
+  run_to turn 1 end
+  assert hand A count 1
+  assert known B "Legion Angel"
+}
+
+scenario "N31 Legion Angel: one in the library or graveyard isn't outside the game" {
+  battlefield A: 4 "Plains"
+  hand A: "Legion Angel"
+  graveyard A: "Legion Angel"
+  library A: "Legion Angel", "Plains"
+  sideboard A: "Serra Angel"
+  turn 1 A: cast "Legion Angel"
+  run_to turn 1 end
+  assert hand A count 0
+  assert graveyard A contains "Legion Angel"
+  assert library A contains "Legion Angel"
+}
+
+scenario "N31 Legion Angel: triggered twice, two cards" {
+  battlefield A: 4 "Plains", "Panharmonicon"
+  hand A: "Legion Angel"
+  sideboard A: 3 "Legion Angel"
+  turn 1 A: cast "Legion Angel"
+  run_to turn 1 end
+  assert hand A contains 2 "Legion Angel"
+}
+
+scenario "N31 Legion Angel: Sakashima copying it still finds a card named Legion Angel" {
+  # CR 201.4/201.5: "named Legion Angel" is a name to look for, not the permanent itself.
+  battlefield A: 4 "Island"
+  battlefield B: "Legion Angel"
+  hand A: "Sakashima the Impostor"
+  sideboard A: "Legion Angel", "Sakashima the Impostor"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Legion Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Sakashima the Impostor"
+  assert hand A contains "Legion Angel"
+  assert hand A count 1
+}
+# ---- Kolaghan Aspirant
+
+scenario "N31 Kolaghan Aspirant: killing its blocker leaves it blocked" {
+  # Ruling: "Kolaghan Aspirant will remain blocked. It won't be dealt combat damage in this case."
+  battlefield A: "Kolaghan Aspirant"
+  battlefield B: "Goblin Piker"
+  turn 1 A: attack "Kolaghan Aspirant"
+  turn 1 B: block "Kolaghan Aspirant" with "Goblin Piker"
+  run_to turn 1 end
+  assert graveyard B contains "Goblin Piker"
+  assert battlefield A contains "Kolaghan Aspirant"
+  assert life B 20
+}
+
+scenario "N31 Kolaghan Aspirant: gone in response, it still deals the damage" {
+  battlefield A: "Kolaghan Aspirant"
+  battlefield B: "Goblin Piker", "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Kolaghan Aspirant"
+  turn 1 B: block "Kolaghan Aspirant" with "Goblin Piker"
+  turn 1 declare_blockers B: cast "Shock" targeting "Kolaghan Aspirant" in response to trigger "Kolaghan Aspirant"
+  run_to turn 1 end
+  assert graveyard A contains "Kolaghan Aspirant"
+  assert graveyard B contains "Goblin Piker"
+}
+
+scenario "N31 Kolaghan Aspirant: a token put onto the battlefield blocking it triggers it" {
+  # CR 509.3d: "In addition, it will trigger if a creature is put onto the battlefield blocking that creature."
+  battlefield A: "Kolaghan Aspirant"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  turn 1 A: attack "Kolaghan Aspirant"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Kolaghan Aspirant"
+  run_through turn 1 declare_blockers
+  assert battlefield B lacks "Saproling"
+  run_to turn 1 end
+  assert life B 20
+  assert hand B count 1
+}
+# ---- Scale Blessing
+
+scenario "N31 Scale Blessing: a creature with protection from white can be bolstered" {
+  # Ruling: bolster doesn't target.
+  battlefield A: 4 "Plains", "Black Knight", "Hill Giant"
+  battlefield B: "Grizzly Bears" with 1 +1/+1
+  hand A: "Scale Blessing"
+  turn 1 A: cast "Scale Blessing"
+  run_to turn 1 end
+  assert counters "Black Knight" +1/+1 2
+  assert counters "Hill Giant" +1/+1 0
+  assert counters B "Grizzly Bears" +1/+1 1
+}
+
+scenario "N31 Scale Blessing: Hardened Scales adds one to each placement" {
+  battlefield A: 4 "Plains", "Hardened Scales", "Grizzly Bears", "Hill Giant" with 1 +1/+1, "Serra Angel"
+  hand A: "Scale Blessing"
+  turn 1 A: cast "Scale Blessing"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 4
+  assert counters "Hill Giant" +1/+1 3
+  assert counters "Serra Angel" +1/+1 0
+}
+
+scenario "N31 Scale Blessing: of two with the least toughness you choose" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Pearled Unicorn", "Silver Knight"
+  hand A: "Scale Blessing"
+  turn 1 A: cast "Scale Blessing"
+  turn 1 A: choose "Silver Knight"
+  run_to turn 1 end
+  assert counters "Silver Knight" +1/+1 2
+  assert counters "Grizzly Bears" +1/+1 0
+}
+# ---- Whisper, Blood Liturgist
+
+scenario "N31 Whisper: a sacrificed creature can't be the target" {
+  # Ruling: "Neither sacrificed creature can be the target of Whisper's ability." The graveyard is empty as targets are chosen.
+  battlefield A: "Whisper, Blood Liturgist", "Grizzly Bears", "Hill Giant"
+  turn 1 A: check cannot_activate "Whisper, Blood Liturgist"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "N31 Whisper: with one creature and Whisper, both go" {
+  # Ruling: "Whisper can be one of the creatures sacrificed to activate its ability."
+  battlefield A: "Whisper, Blood Liturgist", "Grizzly Bears", "Hill Giant"
+  graveyard A: "Serra Angel"
+  turn 1 A: activate "Whisper, Blood Liturgist" sacrificing "Whisper, Blood Liturgist" targeting "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Whisper, Blood Liturgist"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "N31 Whisper: the target exiled in response, nothing returns" {
+  battlefield A: "Whisper, Blood Liturgist", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Withered Wretch", "Swamp"
+  graveyard A: "Serra Angel"
+  turn 1 A: activate "Whisper, Blood Liturgist" sacrificing "Grizzly Bears" targeting "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 precombat_main B: activate "Withered Wretch" targeting "Serra Angel"
+  run_to turn 1 end
+  assert exile A contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "N31 Whisper: one creature can't pay for two" {
+  battlefield A: "Whisper, Blood Liturgist"
+  graveyard A: "Serra Angel"
+  turn 1 A: check cannot_activate "Whisper, Blood Liturgist"
+  run_to turn 1 end
+  assert battlefield A contains "Whisper, Blood Liturgist"
+}
+# ---- Toshiro Umezawa
+
+scenario "N31 Toshiro Umezawa: the Terror that killed the creature is cast again" {
+  # Ruling: "You can put Toshiro's ability on the stack targeting the Terror and then recast it when the ability resolves."
+  battlefield A: "Toshiro Umezawa", 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Terror"
+  turn 1 A: cast "Terror" targeting "Grizzly Bears"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Terror"
+  turn 1 A: cast "Terror" targeting "Hill Giant" in response to trigger "Toshiro Umezawa"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Terror"
+}
+
+scenario "N31 Toshiro Umezawa: the spell countered is exiled too" {
+  # "If that spell would be put into a graveyard, exile it instead." Countering puts it into the graveyard (CR 701.6a).
+  battlefield A: "Toshiro Umezawa", 2 "Mountain"
+  battlefield B: "Grizzly Bears", 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main B: cast "Counterspell" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "N31 Toshiro Umezawa: X is chosen and paid" {
+  # Ruling: the mana cost must be paid.
+  battlefield A: "Toshiro Umezawa", "Mountain", 4 "Swamp"
+  battlefield B: "Goblin Piker", "Hill Giant"
+  hand A: "Shock"
+  graveyard A: "Death Wind"
+  turn 1 A: cast "Shock" targeting "Goblin Piker"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Death Wind"
+  turn 1 A: cast "Death Wind" x 3 targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Death Wind"
+}
+
+scenario "N31 Toshiro Umezawa: your own creature dying does nothing; a sorcery is no target" {
+  battlefield A: "Toshiro Umezawa", "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Goblin Piker"
+  hand A: "Shock", "Shock"
+  graveyard A: "Lava Spike"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check stack count 0
+  turn 1 A: check graveyard A count 3
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Lava Spike"
+  assert exile A count 0
+}
+
+scenario "N31 Toshiro Umezawa: only the first instant remains a legal target after both die at once" {
+  # Two creatures die together: two triggers; one instant exiled by the first makes the second's target illegal.
+  battlefield A: "Toshiro Umezawa", 6 "Mountain"
+  battlefield B: "Goblin Piker", "Grizzly Bears"
+  hand A: "Pyroclasm"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Pyroclasm"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Lightning Bolt"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert exile A count 1
+}
+# ---- Splendid Agony
+
+scenario "N31 Splendid Agony: one target gone, its counter is lost" {
+  # Ruling: "the -1/-1 counter that would have been put on that creature is lost."
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Island"
+  hand A: "Splendid Agony"
+  hand B: "Unsummon"
+  turn 1 A: cast "Splendid Agony" targeting "Grizzly Bears", "Hill Giant" dividing 1, 1
+  turn 1 precombat_main B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Hill Giant" -1/-1 1
+  assert pt "Hill Giant" 2 2
+}
+
+scenario "N31 Splendid Agony: your Vorinclex doubles each share" {
+  battlefield A: 3 "Swamp", "Vorinclex, Monstrous Raider"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Splendid Agony"
+  turn 1 A: cast "Splendid Agony" targeting "Serra Angel", "Hill Giant" dividing 1, 1
+  run_to turn 1 begin_combat
+  assert counters "Serra Angel" -1/-1 2
+  assert counters "Hill Giant" -1/-1 2
+}
+
+scenario "N31 Splendid Agony: an opponent's Vorinclex halves each share apart" {
+  # "half that many ... rounded down", applied to each permanent's counters.
+  battlefield A: 3 "Swamp"
+  battlefield B: "Vorinclex, Monstrous Raider", "Hill Giant"
+  hand A: "Splendid Agony"
+  turn 1 A: cast "Splendid Agony" targeting "Vorinclex, Monstrous Raider", "Hill Giant" dividing 1, 1
+  run_to turn 1 begin_combat
+  assert counters "Vorinclex, Monstrous Raider" -1/-1 0
+  assert counters "Hill Giant" -1/-1 0
+}
+# ---- Sword of Feast and Famine
+
+scenario "N31 Sword of Feast and Famine: an empty hand still untaps your lands" {
+  # Ruling: "You'll untap all lands you control even if the player can't discard a card."
+  battlefield A: "Grizzly Bears", "Sword of Feast and Famine", 3 "Forest"
+  battlefield B: "Forest" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sword of Feast and Famine" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert untapped_count "Forest" 3
+  assert tapped B "Forest"
+}
+
+scenario "N31 Sword of Feast and Famine: the Sword's controller untaps when another player's creature wears it" {
+  # "you" is the controller of the Sword's ability; "that player" the damaged one.
+  battlefield A: "Grizzly Bears", "Sword of Feast and Famine" on "Grizzly Bears", 2 "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Shock", "Shock"
+  hand B: "Act of Treason", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 16
+  assert hand A count 1
+  assert hand B count 1
+  assert tapped_count "Mountain" 3
+}
+
+scenario "N31 Sword of Feast and Famine: a green Aura falls off" {
+  battlefield A: "Hill Giant", "Rancor" on "Hill Giant", "Sword of Feast and Famine", 2 "Plains"
+  turn 1 A: activate "Sword of Feast and Famine" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A lacks "Rancor"
+  assert hand A contains "Rancor"
+  assert pt "Hill Giant" 5 5
+}
+
+scenario "N31 Sword of Feast and Famine: damage to a planeswalker does nothing" {
+  battlefield A: "Grizzly Bears", "Sword of Feast and Famine" on "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  hand B: "Shock"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert hand B count 1
+}
+
+scenario "N31 Sword of Feast and Famine: double strike triggers twice, mana spent between" {
+  # Ruling: lands may be tapped for mana with the trigger on the stack; here before it, for Shock.
+  battlefield A: "Hearthfire Hobgoblin", "Sword of Feast and Famine" on "Hearthfire Hobgoblin", "Mountain"
+  hand A: "Shock", "Shock", "Shock"
+  hand B: "Plains", "Plains", "Plains"
+  turn 1 A: attack "Hearthfire Hobgoblin"
+  turn 1 declare_blockers A: cast "Shock" targeting player B
+  turn 1 first_strike_damage A: wait
+  turn 1 first_strike_damage A: cast "Shock" targeting player B
+  turn 1 combat_damage A: wait
+  turn 1 combat_damage A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 6
+  assert hand B count 1
+}
+# ---- Altar of the Lost
+
+scenario "N31 Altar of the Lost: any spell with flashback cast from the graveyard, by another permission" {
+  # Ruling: "You don't have to be using flashback to cast that spell". Kess lets Think Twice be cast for {1}{U}.
+  battlefield A: "Altar of the Lost", "Kess, Dissident Mage"
+  graveyard A: "Think Twice"
+  library A: "Forest", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of the Lost"
+  answer A: "blue"
+  answer A: "blue"
+  turn 1 A: cast "Think Twice" from graveyard permitted
+  run_to turn 1 end
+  assert hand A contains "Forest"
+  assert exile A contains "Think Twice"
+}
+
+scenario "N31 Altar of the Lost: not for a spell without flashback cast by Kess's permission" {
+  battlefield A: "Altar of the Lost", "Kess, Dissident Mage"
+  graveyard A: "Counsel of the Soratami", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of the Lost"
+  answer A: "red"
+  answer A: "blue"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+}
+
+scenario "N31 Altar of the Lost: enters tapped" {
+  battlefield A: 3 "Island"
+  hand A: "Altar of the Lost"
+  turn 1 A: cast "Altar of the Lost"
+  run_to turn 1 end
+  assert tapped "Altar of the Lost"
+}
+# ---- Dark Temper
+
+scenario "N31 Dark Temper: with a black permanent no damage is dealt at all" {
+  # Ruling: "it doesn't deal damage at all"; the Myr is indestructible.
+  battlefield A: 3 "Mountain", "Typhoid Rats"
+  battlefield B: "Darksteel Myr"
+  hand A: "Dark Temper"
+  turn 1 A: cast "Dark Temper" targeting "Darksteel Myr"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Darksteel Myr"
+  assert damage "Darksteel Myr" 0
+}
+
+scenario "N31 Dark Temper: checked as it resolves, the black permanent gone" {
+  # Ruling: "This checks the colors of permanents you control as it resolves."
+  battlefield A: 3 "Mountain", "Typhoid Rats"
+  battlefield B: "Serra Angel", "Mountain"
+  hand A: "Dark Temper"
+  hand B: "Shock"
+  turn 1 A: cast "Dark Temper" targeting "Serra Angel"
+  turn 1 precombat_main B: cast "Shock" targeting "Typhoid Rats"
+  run_to turn 1 begin_combat
+  assert damage "Serra Angel" 2
+}
+
+scenario "N31 Dark Temper: a black target or an opponent's black permanent isn't yours" {
+  battlefield A: 3 "Mountain", "Swamp"
+  battlefield B: "Gurmag Angler", "Typhoid Rats"
+  hand A: "Dark Temper"
+  turn 1 A: cast "Dark Temper" targeting "Gurmag Angler"
+  run_to turn 1 begin_combat
+  assert damage "Gurmag Angler" 2
+}
+
+scenario "N31 Dark Temper: a black noncreature permanent counts, and regeneration works" {
+  battlefield A: 3 "Mountain", "Phyrexian Arena"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  hand A: "Dark Temper"
+  turn 1 A: cast "Dark Temper" targeting "Drudge Skeletons"
+  turn 1 precombat_main B: activate "Drudge Skeletons" in response to "Dark Temper"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Drudge Skeletons"
+  assert tapped "Drudge Skeletons"
+}
+# ---- Paired Tactician
+
+scenario "N31 Paired Tactician: one counter for two other Warriors, attacking different things" {
+  # Rulings: just one counter; the other Warrior needn't attack the same player or planeswalker.
+  battlefield A: "Paired Tactician", "Goblin Piker", "Mardu Hordechief"
+  battlefield B: "Jace Beleren" with 9 loyalty
+  turn 1 A: attack "Paired Tactician" at player B
+  turn 1 A: attack "Goblin Piker" at "Jace Beleren"
+  turn 1 A: attack "Mardu Hordechief" at "Jace Beleren"
+  run_to turn 1 end
+  assert counters "Paired Tactician" +1/+1 1
+  assert life B 16
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "N31 Paired Tactician: two of them each get one" {
+  battlefield A: 2 "Paired Tactician"
+  turn 1 A: attack "Paired Tactician", "Paired Tactician"
+  run_to turn 1 end
+  assert life B 12
+  assert pt all "Paired Tactician" 4 3
+}
+
+scenario "N31 Paired Tactician: other Warriors attacking without it do nothing" {
+  battlefield A: "Paired Tactician", "Goblin Piker", "Mardu Hordechief"
+  turn 1 A: attack "Goblin Piker", "Mardu Hordechief"
+  run_to turn 1 end
+  assert counters "Paired Tactician" +1/+1 0
+}
+# ---- Kyoki
+
+scenario "N31 Kyoki: a Spirit creature spell, though countered; the card stays exiled face up after Kyoki dies" {
+  # Rulings: exiled face up; stays exiled even if Kyoki leaves.
+  battlefield A: "Kyoki, Sanity's Eclipse", "Forest"
+  battlefield B: 2 "Island", 3 "Swamp"
+  hand A: "Hana Kami"
+  hand B: "Counterspell", "Grizzly Bears", "Murder"
+  turn 1 A: cast "Hana Kami"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 precombat_main B: cast "Counterspell" targeting "Hana Kami"
+  turn 1 begin_combat B: cast "Murder" targeting "Kyoki, Sanity's Eclipse"
+  run_to turn 1 end
+  assert graveyard A contains "Hana Kami"
+  assert graveyard A contains "Kyoki, Sanity's Eclipse"
+  assert exile B contains "Grizzly Bears"
+  assert face_up "Grizzly Bears"
+}
+
+scenario "N31 Kyoki: an opponent's Arcane spell doesn't trigger it, nor does Kyoki's own casting" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Forest"
+  hand A: "Kyoki, Sanity's Eclipse"
+  hand B: "Kodama's Might", "Grizzly Bears"
+  turn 1 A: cast "Kyoki, Sanity's Eclipse"
+  turn 1 begin_combat B: cast "Kodama's Might" targeting "Kyoki, Sanity's Eclipse"
+  run_to turn 1 end
+  assert hand B count 1
+  assert exile B count 0
+}
+# ---- Jace's Erasure
+
+scenario "N31 Jace's Erasure: a card put into the hand isn't drawn" {
+  # Ruling: "without specifically using the word 'draw,' Jace's Erasure's ability won't trigger."
+  battlefield A: "Jace's Erasure", 2 "Island"
+  hand A: "Impulse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Impulse"
+  run_to turn 1 end
+  assert graveyard B count 0
+  assert graveyard A count 1
+  assert hand A count 1
+}
+
+scenario "N31 Jace's Erasure: you may mill yourself, or no one" {
+  battlefield A: "Jace's Erasure", 3 "Island"
+  hand A: "Divination"
+  library A: "Forest", "Hill Giant", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  target A: player A
+  target A: player B
+  answer A: yes
+  answer A: no
+  run_to turn 1 end
+  assert hand A count 2
+  assert graveyard A count 1
+  assert graveyard B count 1
+}
+
+scenario "N31 Jace's Erasure: the spell finishes before the triggers, drawn on the opponent's turn" {
+  # Ruling: "The spell or ability finishes resolving before you put Jace's Erasure's abilities on the stack."
+  battlefield A: "Jace's Erasure", "Merfolk Looter"
+  hand A: "Shock"
+  library A: "Forest", "Hill Giant", "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Merfolk Looter"
+  turn 2 precombat_main A: discard "Shock"
+  turn 2 A: trigger "Jace's Erasure" targeting player A
+  run_to turn 2 end
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Forest"
+}
+# ---- Olivia Voldaren
+
+scenario "N31 Olivia Voldaren: a creature it kills dies a Vampire" {
+  # Ruling: "that creature will become a Vampire before dying." Crossway Troublemakers: "Whenever a Vampire you control dies, you may pay 2 life. If you do, draw a card."
+  battlefield A: "Olivia Voldaren", "Crossway Troublemakers", "Llanowar Elves", 2 "Mountain"
+  library A: "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Olivia Voldaren" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert graveyard A contains "Llanowar Elves"
+  assert life A 18
+  assert hand A contains "Shock"
+  assert counters "Olivia Voldaren" +1/+1 1
+}
+
+scenario "N31 Olivia Voldaren: control of her lost in response, the last ability does nothing" {
+  # Ruling: "the ability will resolve with no effect."
+  battlefield A: "Olivia Voldaren", 5 "Swamp"
+  battlefield B: "Vampire Nighthawk", 5 "Mountain"
+  hand B: "Word of Seizing"
+  turn 1 A: activate "Olivia Voldaren" ability 2 targeting "Vampire Nighthawk"
+  turn 1 precombat_main B: cast "Word of Seizing" targeting "Olivia Voldaren"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Olivia Voldaren"
+  assert battlefield B contains "Vampire Nighthawk"
+}
+
+scenario "N31 Olivia Voldaren: the Vampire goes back when she is lost, and doesn't return with her" {
+  # CR 611.2b: the duration ends once and doesn't start again.
+  battlefield A: "Olivia Voldaren", 5 "Swamp"
+  battlefield B: "Vampire Nighthawk", 5 "Mountain"
+  hand B: "Word of Seizing"
+  turn 1 A: activate "Olivia Voldaren" ability 2 targeting "Vampire Nighthawk"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Vampire Nighthawk"
+  turn 1 begin_combat B: cast "Word of Seizing" targeting "Olivia Voldaren"
+  turn 1 end A: check battlefield B contains "Vampire Nighthawk"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Olivia Voldaren"
+  assert battlefield B contains "Vampire Nighthawk"
+}
+
+scenario "N31 Olivia Voldaren: made a Vampire, then taken; it stays a Vampire" {
+  battlefield A: "Olivia Voldaren", 4 "Swamp", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Olivia Voldaren" ability 1 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Olivia Voldaren" ability 2 targeting "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert is "Hill Giant" vampire
+  assert is "Hill Giant" giant
+}
+
+scenario "N31 Olivia Voldaren: the target gone, no counter" {
+  # CR 608.2b: with its only target illegal the ability doesn't resolve.
+  battlefield A: "Olivia Voldaren", 2 "Mountain"
+  battlefield B: "Hill Giant", "Island"
+  hand B: "Unsummon"
+  turn 1 A: activate "Olivia Voldaren" targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Olivia Voldaren" +1/+1 0
+}
+
+scenario "N31 Olivia Voldaren: she can't target herself" {
+  battlefield A: "Olivia Voldaren", 2 "Mountain"
+  turn 1 A: check cannot_activate "Olivia Voldaren"
+  run_to turn 1 end
+  assert damage "Olivia Voldaren" 0
+}
+# ---- Demonic Rising
+
+scenario "N31 Demonic Rising: a different single creature on resolution" {
+  # Ruling: "that creature doesn't have to be the same one both times."
+  battlefield A: "Demonic Rising", "Grizzly Bears", 2 "Forest"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Ambush Viper"
+  hand B: "Shock"
+  turn 1 end A: cast "Ambush Viper" in response to trigger "Demonic Rising"
+  turn 1 end B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Demonic Rising"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Ambush Viper"
+  assert battlefield A contains "Demon"
+}
+
+scenario "N31 Demonic Rising: two creatures on resolution, no Demon" {
+  battlefield A: "Demonic Rising", "Grizzly Bears", 2 "Forest"
+  hand A: "Ambush Viper"
+  turn 1 end A: cast "Ambush Viper" in response to trigger "Demonic Rising"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Ambush Viper"
+  assert battlefield A lacks "Demon"
+}
+
+scenario "N31 Demonic Rising: no trigger with two creatures though one dies in the end step" {
+  battlefield A: "Demonic Rising", "Grizzly Bears", "Hill Giant", "Mountain"
+  hand A: "Shock"
+  turn 1 end A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Demon"
+}
+# ---- Judge of Currents
+
+scenario "N31 Judge of Currents: already tapped, no trigger" {
+  # Ruling: "the creature has to actually change from untapped to tapped."
+  battlefield A: "Judge of Currents", "Coral Merfolk" tapped
+  battlefield B: "Icy Manipulator", "Island"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: activate "Icy Manipulator" targeting "Coral Merfolk"
+  run_to turn 1 end
+  assert life A 20
+}
+
+scenario "N31 Judge of Currents: tapped by an opponent's effect" {
+  battlefield A: "Judge of Currents", "Coral Merfolk"
+  battlefield B: "Icy Manipulator", "Island", "Coral Merfolk"
+  turn 1 precombat_main B: activate "Icy Manipulator" targeting A "Coral Merfolk"
+  run_to turn 1 end
+  assert life A 21
+}
+
+scenario "N31 Judge of Currents: entering tapped isn't becoming tapped" {
+  battlefield A: "Judge of Currents", 2 "Island"
+  battlefield B: "Kismet"
+  hand A: "Coral Merfolk"
+  turn 1 A: cast "Coral Merfolk"
+  run_to turn 1 end
+  assert tapped "Coral Merfolk"
+  assert life A 20
+}
+
+scenario "N31 Judge of Currents: Merfolk tapped for convoke each trigger it" {
+  battlefield A: "Judge of Currents", 2 "Coral Merfolk", "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Coral Merfolk"
+  hand A: "Stoke the Flames"
+  turn 1 A: cast "Stoke the Flames" targeting player B
+  turn 1 A: wait
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "N31 Judge of Currents: declining gains nothing" {
+  battlefield A: "Judge of Currents"
+  turn 1 A: attack "Judge of Currents"
+  turn 1 A: decline "Judge of Currents"
+  run_to turn 1 end
+  assert life A 20
+}
+# ---- Monk of the Open Hand
+
+scenario "N31 Monk of the Open Hand: itself the first spell, the next is the second" {
+  # Ruling.
+  battlefield A: "Plains", 2 "Mountain"
+  hand A: "Monk of the Open Hand", "Shock", "Shock"
+  turn 1 A: cast "Monk of the Open Hand"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert counters "Monk of the Open Hand" +1/+1 1
+}
+
+scenario "N31 Monk of the Open Hand: itself the second spell, no later one counts" {
+  # Ruling.
+  battlefield A: "Plains", 3 "Mountain"
+  hand A: "Shock", "Monk of the Open Hand", "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Monk of the Open Hand"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 14
+  assert counters "Monk of the Open Hand" +1/+1 0
+}
+
+scenario "N31 Monk of the Open Hand: an opponent's spells don't count, and each turn counts anew" {
+  battlefield A: "Monk of the Open Hand", 2 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Shock", "Shock", "Shock", "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Shock" targeting player A in response to "Shock"
+  turn 1 A: wait
+  turn 1 A: check counters "Monk of the Open Hand" +1/+1 0
+  turn 1 A: cast "Shock" targeting player B
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 end
+  assert counters "Monk of the Open Hand" +1/+1 2
+}
+# ---- Throne of Empires
+
+scenario "N31 Throne of Empires: an artifact destroyed in response, one Soldier" {
+  # Ruling: determined when the ability resolves.
+  battlefield A: "Throne of Empires", "Crown of Empires", "Scepter of Empires", "Plains"
+  battlefield B: 2 "Forest"
+  hand B: "Naturalize"
+  turn 1 A: activate "Throne of Empires"
+  turn 1 precombat_main B: cast "Naturalize" targeting "Crown of Empires"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "N31 Throne of Empires: the Scepter must be yours" {
+  battlefield A: "Throne of Empires", "Crown of Empires", "Plains"
+  battlefield B: "Scepter of Empires"
+  turn 1 A: activate "Throne of Empires"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "N31 Throne of Empires: a Scepter that stopped being an artifact doesn't count" {
+  # Ruling: "If any of the named cards stops being an artifact, it won't be considered". Kenrith's Transformation: it loses all other card types.
+  battlefield A: "Throne of Empires", "Crown of Empires", "Scepter of Empires", "Ensoul Artifact" on "Scepter of Empires", 3 "Forest"
+  hand A: "Kenrith's Transformation"
+  turn 1 A: cast "Kenrith's Transformation" targeting "Scepter of Empires"
+  turn 1 A: wait
+  turn 1 A: activate "Throne of Empires"
+  run_to turn 1 end
+  assert is not "Scepter of Empires" artifact
+  assert battlefield A contains 1 "Soldier"
+}
+
+scenario "N31 Throne of Empires: Doubling Season doubles the five" {
+  battlefield A: "Throne of Empires", "Crown of Empires", "Scepter of Empires", "Plains", "Doubling Season"
+  turn 1 A: activate "Throne of Empires"
+  run_to turn 1 end
+  assert battlefield A contains 10 "Soldier"
+}
+# ---- Sigiled Sword of Valeron
+
+scenario "N31 Sigiled Sword of Valeron: the token never attacked" {
+  # Ruling: it was never declared as an attacking creature. Hellrider: 1 damage for each creature that attacks.
+  battlefield A: "Grizzly Bears", "Sigiled Sword of Valeron" on "Grizzly Bears", "Hellrider"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert untapped "Knight"
+  assert battlefield A contains 1 "Knight"
+}
+
+scenario "N31 Sigiled Sword of Valeron: the token may attack a planeswalker" {
+  # Ruling: "It doesn't have to be attacking the same player or planeswalker that the equipped creature is attacking."
+  battlefield A: "Grizzly Bears", "Sigiled Sword of Valeron" on "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 A: choose "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "N31 Sigiled Sword of Valeron: on a creature attacking its controller, the token doesn't attack" {
+  # The Sword's controller makes the token (CR 603.3a); they aren't the attacking player, so it can't be attacking.
+  battlefield A: "Grizzly Bears", "Sigiled Sword of Valeron" on "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Knight"
+  assert life A 16
+  assert life B 20
+}
+
+scenario "N31 Sigiled Sword of Valeron: the creature killed in response, the token still comes attacking" {
+  battlefield A: "Grizzly Bears", "Sigiled Sword of Valeron" on "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Sigiled Sword of Valeron"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 18
+}
+# ---- Gryff Rider
+
+scenario "N31 Gryff Rider: power raised after attacks doesn't train" {
+  # Ruling: "Increasing a creature's power after attackers are declared won't cause a training ability to trigger."
+  battlefield A: "Gryff Rider", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: attack "Gryff Rider", "Grizzly Bears"
+  turn 1 declare_attackers A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 13
+  assert counters "Gryff Rider" +1/+1 0
+}
+
+scenario "N31 Gryff Rider: raised before attacks it does, once" {
+  battlefield A: "Gryff Rider", "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: attack "Gryff Rider", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+  assert counters "Gryff Rider" +1/+1 1
+}
+
+scenario "N31 Gryff Rider: the greater creature destroyed in response, it still trains" {
+  # Ruling: destroying the other attacking creature won't stop it.
+  battlefield A: "Gryff Rider", "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Gryff Rider", "Hill Giant"
+  turn 1 declare_attackers B: cast "Murder" targeting "Hill Giant" in response to trigger "Gryff Rider"
+  run_to turn 1 end
+  assert counters "Gryff Rider" +1/+1 1
+  assert life B 17
+}
+# ---- Legions to Ashes
+
+scenario "N31 Legions to Ashes: a nontoken target and its token copies; not the caster's nor another card" {
+  # Ruling: the target need not be a token. "all tokens that player controls with the same name".
+  battlefield A: "Plains", 2 "Swamp", 3 "Island", "Grizzly Bears"
+  battlefield B: 2 "Grizzly Bears", 3 "Island"
+  hand A: "Legions to Ashes", "Cackling Counterpart"
+  hand B: "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting A "Grizzly Bears"
+  turn 2 B: cast "Cackling Counterpart" targeting oldest B "Grizzly Bears"
+  turn 3 A: cast "Legions to Ashes" targeting oldest B "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert exile B contains 1 "Grizzly Bears"
+}
+
+scenario "N31 Legions to Ashes: the target gone, the tokens stay" {
+  # Ruling: it does "nothing, even if there are tokens with that name still on the battlefield."
+  battlefield A: "Plains", 2 "Swamp"
+  battlefield B: "Grizzly Bears", 4 "Island"
+  hand A: "Legions to Ashes"
+  hand B: "Cackling Counterpart", "Unsummon"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Cackling Counterpart" targeting "Grizzly Bears"
+  turn 3 A: cast "Legions to Ashes" targeting oldest B "Grizzly Bears"
+  turn 3 precombat_main B: cast "Unsummon" targeting oldest B "Grizzly Bears"
+  run_to turn 3 end
+  assert hand B contains "Grizzly Bears"
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+
+scenario "N31 Legions to Ashes: a land is no target" {
+  battlefield A: "Plains", 2 "Swamp"
+  battlefield B: "Forest", "Bonesplitter"
+  hand A: "Legions to Ashes"
+  illegal turn 1 A: cast "Legions to Ashes" targeting "Forest"
+  run_to turn 1 end
+  assert battlefield B contains "Forest"
+}
+# ---- Aether Snap
+
+scenario "N31 Aether Snap: a suspended card and a player keep their counters" {
+  # Ruling: "time counters on a suspended card or poison counters on a player, are unaffected".
+  battlefield A: 5 "Swamp", "Mountain", "Hill Giant" with 1 -1/-1
+  battlefield B: "Jace Beleren" with 5 loyalty, "Grizzly Bears" with 2 +1/+1
+  poison B: 2
+  energy A: 3
+  hand A: "Aether Snap", "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: cast "Aether Snap"
+  run_to turn 1 end
+  assert counters "Rift Bolt" time 1
+  assert poison B 2
+  assert energy A 3
+  assert graveyard B contains "Jace Beleren"
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "N31 Aether Snap: tokens are exiled, not put into a graveyard; a 0/0 left without counters dies" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Blood Artist", 3 "Soldier", "Noosegraf Mob" with 2 +1/+1
+  hand A: "Aether Snap"
+  turn 1 A: cast "Aether Snap"
+  target B: player A
+  run_to turn 1 end
+  assert battlefield B lacks "Soldier"
+  assert battlefield B lacks "Zombie"
+  assert graveyard B contains "Noosegraf Mob"
+  assert life A 19
+  assert life B 21
+}
+# ---- Skarrg Guildmage
+
+scenario "N31 Skarrg Guildmage: a land animated afterwards has no trample" {
+  # Ruling: only creatures you control when the first ability resolves.
+  battlefield A: "Skarrg Guildmage", 3 "Mountain", 3 "Forest"
+  hand A: "Memnite"
+  turn 1 A: activate "Skarrg Guildmage" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Skarrg Guildmage" ability 2 targeting any "Forest"
+  run_to turn 1 begin_combat
+  assert has "Skarrg Guildmage" trample
+  assert has not "Memnite" trample
+  assert pt any A "Forest" 4 4
+  assert has not any "Forest" trample
+}
+
+scenario "N31 Skarrg Guildmage: an animated land gains it, and keeps its name, types and mana" {
+  # Ruling: "doesn't affect the land's name or any other types, subtypes, or supertypes"; "The land will also keep any abilities it had."
+  battlefield A: "Skarrg Guildmage", 3 "Mountain", 2 "Forest", "Plains"
+  hand A: "Gods Willing"
+  turn 1 A: activate "Skarrg Guildmage" ability 2 targeting "Plains"
+  turn 1 A: wait
+  turn 1 A: activate "Skarrg Guildmage" ability 1
+  turn 1 begin_combat A: check has "Plains" trample
+  turn 1 begin_combat A: check is "Plains" basic
+  turn 1 begin_combat A: check is "Plains" elemental
+  turn 1 begin_combat A: check is "Plains" land
+  turn 1 begin_combat A: cast "Gods Willing" targeting "Plains"
+  answer A: "red"
+  run_to turn 2 upkeep
+  assert is not "Plains" creature
+  assert is "Plains" plains
+  assert graveyard A contains "Gods Willing"
+}
+
+scenario "N31 Skarrg Guildmage: Dryad Arbor keeps its creature type" {
+  # CR 205.1b: "still a land" keeps all its prior types and subtypes.
+  battlefield A: "Skarrg Guildmage", 3 "Mountain", 3 "Forest", "Dryad Arbor"
+  turn 1 A: activate "Skarrg Guildmage" ability 2 targeting "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert pt "Dryad Arbor" 4 4
+  assert is "Dryad Arbor" elemental
+  assert is "Dryad Arbor" dryad
+  assert is "Dryad Arbor" forest
+  assert is "Dryad Arbor" green
+}
+
+scenario "N31 Skarrg Guildmage: a land played this turn can't attack" {
+  battlefield A: "Skarrg Guildmage", 3 "Mountain"
+  hand A: "Forest"
+  battlefield B: "Grizzly Bears"
+  battlefield A: 2 "Mountain", "Taiga"
+  turn 1 A: play "Forest"
+  turn 1 A: activate "Skarrg Guildmage" ability 2 targeting "Forest"
+  illegal turn 1 A: attack "Forest"
+  run_to turn 1 end
+  assert life B 20
+}
+# ---- Vampire Aristocrat
+
+scenario "N31 Vampire Aristocrat: sacrificing itself" {
+  # Ruling: it can, "but it won't be around to get the bonus."
+  battlefield A: "Vampire Aristocrat", "Grizzly Bears"
+  turn 1 A: activate "Vampire Aristocrat" sacrificing "Vampire Aristocrat"
+  run_to turn 1 end
+  assert graveyard A contains "Vampire Aristocrat"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "N31 Vampire Aristocrat: a sacrificed blocker deals no combat damage, the attacker stays blocked" {
+  # Ruling; CR 509.1h.
+  battlefield A: "Vampire Aristocrat", "Grizzly Bears"
+  battlefield B: "Goblin Piker"
+  start turn 2 B
+  turn 2 B: attack "Goblin Piker"
+  turn 2 A: block "Goblin Piker" with "Grizzly Bears"
+  turn 2 declare_blockers A: activate "Vampire Aristocrat" sacrificing "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield B contains "Goblin Piker"
+  assert pt "Vampire Aristocrat" 4 4
+  run_to turn 3 upkeep
+  assert pt "Vampire Aristocrat" 2 2
+}
+
+scenario "N31 Vampire Aristocrat: a creature with lethal first-strike damage is gone before it can be sacrificed" {
+  # Ruling: "it'll be destroyed before you get a chance to sacrifice it."
+  battlefield A: "Vampire Aristocrat", "Grizzly Bears"
+  battlefield B: "Silver Knight"
+  start turn 2 B
+  turn 2 B: attack "Silver Knight"
+  turn 2 A: block "Silver Knight" with "Grizzly Bears"
+  illegal turn 2 first_strike_damage A: activate "Vampire Aristocrat" sacrificing "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+# ---- Dream Thief
+
+scenario "N31 Dream Thief: put onto the battlefield, a blue spell cast before counts" {
+  # Ruling (Zombify).
+  battlefield A: 2 "Island", 4 "Swamp"
+  hand A: "Opt", "Zombify"
+  graveyard A: "Dream Thief"
+  library A: "Forest", "Plains", "Shock"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Zombify" targeting "Dream Thief"
+  run_to turn 1 end
+  assert battlefield A contains "Dream Thief"
+  assert hand A count 2
+}
+
+scenario "N31 Dream Thief: no blue spell but Zombify, no card" {
+  battlefield A: 4 "Swamp"
+  hand A: "Zombify"
+  graveyard A: "Dream Thief"
+  turn 1 A: cast "Zombify" targeting "Dream Thief"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+scenario "N31 Dream Thief: a blue instant in response to the trigger counts" {
+  # Ruling: it isn't checked until the ability resolves.
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Dream Thief", "Unsummon"
+  turn 1 A: cast "Dream Thief"
+  turn 1 A: cast "Unsummon" targeting "Hill Giant" in response to trigger "Dream Thief"
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand B contains "Hill Giant"
+}
+
+scenario "N31 Dream Thief: an opponent's blue spell doesn't count" {
+  battlefield A: 3 "Island"
+  battlefield B: "Island", "Hill Giant"
+  hand A: "Dream Thief"
+  hand B: "Unsummon"
+  turn 1 A: cast "Dream Thief"
+  turn 1 precombat_main B: cast "Unsummon" targeting "Hill Giant" in response to trigger "Dream Thief"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+scenario "N31 Dream Thief: a countered blue spell was cast" {
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Dream Thief", "Unsummon"
+  hand B: "Counterspell"
+  turn 1 A: cast "Unsummon" targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Counterspell" targeting "Unsummon"
+  turn 1 A: wait
+  turn 1 A: cast "Dream Thief"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert hand A count 1
+}
+# ---- Phage the Untouchable
+
+scenario "N31 Phage: put from the hand by an ability, you lose" {
+  # Ruling: "Putting it onto the battlefield from your hand using a spell or ability will cause you to lose the game."
+  battlefield A: "Elvish Piper", "Forest"
+  hand A: "Phage the Untouchable"
+  turn 1 A: activate "Elvish Piper"
+  turn 1 A: choose "Phage the Untouchable"
+  run_to turn 1 end
+  assert winner B
+}
+
+scenario "N31 Phage: cast from the hand, then blinked, you lose" {
+  battlefield A: 7 "Swamp", "Plains"
+  hand A: "Phage the Untouchable", "Cloudshift"
+  turn 1 A: cast "Phage the Untouchable"
+  turn 1 A: wait
+  turn 1 A: check not game_over
+  turn 1 A: cast "Cloudshift" targeting "Phage the Untouchable"
+  run_to turn 1 end
+  assert winner B
+}
+
+scenario "N31 Phage: a Clone cast from the hand was cast from the hand" {
+  battlefield A: 4 "Island"
+  battlefield B: "Phage the Untouchable"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Phage the Untouchable"
+  run_to turn 1 end
+  assert not game_over
+  assert battlefield A contains "Phage the Untouchable"
+}
+
+scenario "N31 Phage: Torpor Orb stops the trigger" {
+  battlefield A: "Elvish Piper", "Forest", "Torpor Orb"
+  hand A: "Phage the Untouchable"
+  turn 1 A: activate "Elvish Piper"
+  turn 1 A: choose "Phage the Untouchable"
+  run_to turn 1 end
+  assert not game_over
+  assert battlefield A contains "Phage the Untouchable"
+}
+
+scenario "N31 Phage: the creature can't be regenerated" {
+  battlefield A: "Phage the Untouchable"
+  battlefield B: "Wall of Bone", 2 "Swamp"
+  turn 1 A: attack "Phage the Untouchable"
+  turn 1 B: block "Phage the Untouchable" with "Wall of Bone"
+  turn 1 declare_blockers B: activate "Wall of Bone"
+  turn 1 combat_damage B: activate "Wall of Bone"
+  run_to turn 1 end
+  assert graveyard B contains "Wall of Bone"
+}
+
+scenario "N31 Phage: she dies in the same combat, the creature is still destroyed" {
+  battlefield A: "Phage the Untouchable"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Phage the Untouchable"
+  turn 1 B: block "Phage the Untouchable" with "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard A contains "Phage the Untouchable"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "N31 Phage: an opponent under Platinum Angel doesn't lose" {
+  battlefield A: "Phage the Untouchable"
+  battlefield B: "Platinum Angel"
+  turn 1 A: attack "Phage the Untouchable"
+  run_to turn 2 upkeep
+  assert not game_over
+  assert life B 16
+}
+# ---- Harbor Serpent
+
+scenario "N31 Harbor Serpent: Islands of both players, nonbasic ones too" {
+  # Rulings: "regardless of who controls them"; the land type, not the name.
+  battlefield A: "Harbor Serpent", 2 "Island", "Watery Grave"
+  battlefield B: "Island", "Tropical Island", "Grizzly Bears"
+  turn 1 A: attack "Harbor Serpent"
+  illegal turn 1 B: block "Harbor Serpent" with "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 15
+}
+
+scenario "N31 Harbor Serpent: four Islands aren't enough" {
+  battlefield A: "Harbor Serpent", 4 "Island", "Forest"
+  illegal turn 1 A: attack "Harbor Serpent"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "N31 Harbor Serpent: the Islands destroyed once it attacks, it goes on attacking but can be blocked" {
+  # Ruling: "it will continue to attack even if the number of Islands on the battlefield falls below five."
+  battlefield A: "Harbor Serpent", 5 "Island"
+  battlefield B: 4 "Mountain", "Island", "Grizzly Bears"
+  hand B: "Boil"
+  turn 1 A: attack "Harbor Serpent"
+  turn 1 declare_attackers B: cast "Boil"
+  turn 1 B: block "Harbor Serpent" with "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A lacks "Island"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+# ---- Shining Shoal
+
+scenario "N31 Shining Shoal: the target gone as the damage would be dealt, it isn't redirected" {
+  # Ruling.
+  battlefield A: 4 "Plains", "Hill Giant"
+  battlefield B: 5 "Mountain", "Mogg Fanatic"
+  hand A: "Shining Shoal"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: cast "Shining Shoal" x 2 targeting "Mogg Fanatic" in response to "Lava Axe"
+  answer A: "Lava Axe"
+  turn 2 B: wait one
+  turn 2 B: activate "Mogg Fanatic" targeting "Hill Giant"
+  run_to turn 2 end
+  assert life A 15
+  assert damage "Hill Giant" 1
+}
+
+scenario "N31 Shining Shoal: another Shining Shoal has mana value 2 in the hand" {
+  # CR 202.3e: X is 0 off the stack, so {X}{W}{W} is 2.
+  battlefield B: 5 "Mountain"
+  hand A: 2 "Shining Shoal"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: cast "Shining Shoal" alternative discarding "Shining Shoal" targeting player B in response to "Lava Axe"
+  answer A: "Lava Axe"
+  run_to turn 2 end
+  assert life A 17
+  assert life B 18
+  assert exile A contains "Shining Shoal"
+}
+
+scenario "N31 Shining Shoal: the source still deals the damage, with deathtouch and lifelink" {
+  # CR 614.9: only the recipient changes.
+  battlefield A: 4 "Plains"
+  battlefield B: "Vampire Nighthawk", "Craw Wurm"
+  hand A: "Shining Shoal"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Vampire Nighthawk"
+  turn 2 declare_attackers A: cast "Shining Shoal" x 2 targeting "Craw Wurm"
+  answer A: "Vampire Nighthawk"
+  run_to turn 2 end
+  assert life A 20
+  assert graveyard B contains "Craw Wurm"
+  assert life B 22
+}
+
+scenario "N31 Shining Shoal: what is left of X goes to the source's next damage this turn, not another source's" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Hearthfire Hobgoblin", "Goblin Piker"
+  hand A: "Shining Shoal"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hearthfire Hobgoblin", "Goblin Piker"
+  turn 2 declare_attackers A: cast "Shining Shoal" x 3 targeting player B
+  answer A: "Hearthfire Hobgoblin"
+  run_to turn 2 end
+  # The Hobgoblin (2/2 double strike): 2 then 1 of 2 redirected; the Piker's 2 dealt.
+  assert life B 17
+  assert life A 17
+}
+# ---- Neheb, the Worthy
+
+scenario "N31 Neheb: affected by his own bonus once the hand is small; each player discards one" {
+  # Ruling: "Neheb is affected by its own power-modifying ability".
+  battlefield A: "Neheb, the Worthy", "Felhide Minotaur", "Grizzly Bears"
+  hand A: "Forest", "Shock"
+  hand B: "Island", "Opt", "Plains"
+  turn 1 precombat_main A: check pt "Neheb, the Worthy" 2 2
+  turn 1 A: attack "Neheb, the Worthy"
+  turn 1 first_strike_damage A: discard "Shock"
+  turn 1 first_strike_damage B: discard "Opt"
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Shock"
+  assert graveyard B contains "Opt"
+  assert hand B count 2
+  assert pt "Neheb, the Worthy" 4 2
+  assert pt "Felhide Minotaur" 4 3
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "N31 Neheb: another Minotaur strikes first, before the discard raises its power" {
+  battlefield A: "Neheb, the Worthy", "Felhide Minotaur", "Grizzly Bears"
+  battlefield B: "Felhide Minotaur"
+  hand A: "Forest", "Shock"
+  turn 1 A: attack "Neheb, the Worthy", "Felhide Minotaur", "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 14
+  assert has A "Felhide Minotaur" first_strike
+  assert has not B "Felhide Minotaur" first_strike
+  assert has not "Grizzly Bears" first_strike
+}
+
+scenario "N31 Neheb: he leaves, another Minotaur loses both" {
+  battlefield A: "Neheb, the Worthy", "Felhide Minotaur"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 precombat_main A: check pt "Felhide Minotaur" 4 3
+  turn 1 begin_combat B: cast "Shock" targeting "Neheb, the Worthy"
+  run_to turn 1 end
+  assert pt "Felhide Minotaur" 2 3
+  assert has not "Felhide Minotaur" first_strike
+}
+# ---- Last Kiss
+
+scenario "N31 Last Kiss: damage prevented, life gained" {
+  # Ruling: "You gain 2 life even if the damage is prevented."
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Last Kiss"
+  hand B: "Healing Salve"
+  turn 1 A: cast "Last Kiss" targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Healing Salve" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 22
+}
+
+scenario "N31 Last Kiss: the target gains protection from black, no life" {
+  # Ruling: "the spell doesn't resolve. You won't gain life."
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Last Kiss"
+  hand B: "Gods Willing"
+  turn 1 A: cast "Last Kiss" targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Gods Willing" targeting "Grizzly Bears"
+  answer B: "black"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert life A 20
+}
+# ---- Rooftop Storm
+
+scenario "N31 Rooftop Storm: additional costs are still paid" {
+  # Ruling: "You must still pay any mandatory additional costs".
+  battlefield A: "Rooftop Storm"
+  hand A: "Skaab Goliath"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  turn 1 A: cast "Skaab Goliath" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Skaab Goliath"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert graveyard A count 1
+}
+
+scenario "N31 Rooftop Storm: not castable when the additional cost can't be paid" {
+  battlefield A: "Rooftop Storm"
+  hand A: "Skaab Goliath"
+  graveyard A: "Grizzly Bears", "Shock"
+  turn 1 A: check cannot_cast "Skaab Goliath"
+  run_to turn 1 end
+  assert hand A contains "Skaab Goliath"
+}
+
+scenario "N31 Rooftop Storm: the mana value is unchanged" {
+  # Ruling. Disdainful Stroke: "mana value 4 or greater".
+  battlefield A: "Rooftop Storm"
+  battlefield B: 2 "Island"
+  hand A: "Gravedigger"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Gravedigger" alternative
+  turn 1 precombat_main B: cast "Disdainful Stroke" targeting "Gravedigger"
+  run_to turn 1 end
+  assert graveyard A contains "Gravedigger"
+}
+
+scenario "N31 Rooftop Storm: a changeling creature is a Zombie; a changeling instant isn't a creature spell" {
+  battlefield A: "Rooftop Storm", "Hill Giant"
+  hand A: "Woodland Changeling", "Nameless Inversion"
+  turn 1 A: check can_cast "Woodland Changeling"
+  turn 1 A: check cannot_cast "Nameless Inversion"
+  turn 1 A: cast "Woodland Changeling" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Woodland Changeling"
+}
+
+scenario "N31 Rooftop Storm: a cost increase is added to {0}" {
+  # CR 601.2f.
+  battlefield A: "Rooftop Storm", "Sphere of Resistance"
+  hand A: "Gravedigger"
+  turn 1 A: check cannot_cast "Gravedigger"
+  run_to turn 1 end
+  assert hand A contains "Gravedigger"
+}
+
+scenario "N31 Rooftop Storm: with one land the increase is paid" {
+  battlefield A: "Rooftop Storm", "Sphere of Resistance", "Forest"
+  hand A: "Gravedigger"
+  turn 1 A: cast "Gravedigger" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Gravedigger"
+  assert tapped "Forest"
+}
+
+scenario "N31 Rooftop Storm: an opponent's Zombies are not free" {
+  battlefield A: "Rooftop Storm"
+  hand B: "Gravedigger"
+  start turn 2 B
+  turn 2 B: check cannot_cast "Gravedigger"
+  run_to turn 2 end
+  assert hand B contains "Gravedigger"
+}
+# ---- Interactions the rules imply
+
+scenario "N31 Fa'adiyah Seer: Notion Thief takes the draw, the Seer's controller discards nothing" {
+  # Ruling: if the draw is replaced, none of the rest applies; CR 614.11b.
+  battlefield A: "Fa'adiyah Seer"
+  battlefield B: "Notion Thief"
+  hand A: "Shock"
+  library B: "Hill Giant", "Plains"
+  turn 1 A: activate "Fa'adiyah Seer"
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand B contains "Hill Giant"
+  assert graveyard A count 0
+  assert graveyard B count 0
+}
+
+scenario "N31 Mulldrifter: evoked under Torpor Orb it neither draws nor is sacrificed" {
+  # CR 702.74a: evoke's sacrifice is a triggered ability of the permanent entering.
+  battlefield A: 3 "Island", "Torpor Orb"
+  hand A: "Mulldrifter"
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 end
+  assert battlefield A contains "Mulldrifter"
+  assert hand A count 0
+}
+
+scenario "N31 Mulldrifter: a copy of an evoked spell is evoked too" {
+  # CR 707.10: a copy of a spell copies the alternative cost paid; CR 702.74a then sacrifices the token.
+  battlefield A: 4 "Island", "Forest"
+  hand A: "Mulldrifter", "Double Major"
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 A: cast "Double Major" targeting "Mulldrifter"
+  run_to turn 1 end
+  assert battlefield A lacks "Mulldrifter"
+  assert hand A count 4
+}
+
+scenario "N31 Scavenged Blade: as a creature it can't be attached" {
+  # CR 301.5c: an Equipment that's also a creature can't equip a creature.
+  battlefield A: 2 "Mountain", "March of the Machines", "Grizzly Bears"
+  hand A: "Scavenged Blade"
+  turn 1 A: cast "Scavenged Blade"
+  run_to turn 1 end
+  assert pt "Scavenged Blade" 2 2
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "N31 Forked-Branch Garami: a token copy has both abilities" {
+  battlefield A: "Forked-Branch Garami", 3 "Island", 3 "Swamp"
+  graveyard A: "Hana Kami", "Kami of Fire's Roar"
+  hand A: "Cackling Counterpart", "Murder"
+  turn 1 A: cast "Cackling Counterpart" targeting "Forked-Branch Garami"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting newest A "Forked-Branch Garami"
+  turn 1 A: trigger "Forked-Branch Garami" targeting "Hana Kami"
+  turn 1 A: trigger "Forked-Branch Garami" targeting "Kami of Fire's Roar"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Forked-Branch Garami"
+  assert hand A count 2
+}
+
+scenario "N31 Survivors' Encampment: animated, it can't tap itself for both parts of the cost" {
+  # {T} and "tap an untapped creature you control": one permanent can't be tapped twice for one cost (CR 601.2h, 118.3).
+  battlefield A: "Survivors' Encampment", "Skarrg Guildmage" tapped, 3 "Mountain", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skarrg Guildmage" ability 2 targeting "Survivors' Encampment"
+  turn 1 A: wait
+  turn 1 A: check is "Survivors' Encampment" creature
+  turn 1 A: check cannot_activate "Survivors' Encampment"
+  run_to turn 1 end
+  assert untapped "Survivors' Encampment"
+}
+
+scenario "N31 Soldier of the Pantheon: half of a split card is judged by itself" {
+  # CR 709.3b: only the half being cast has its characteristics on the stack: Burn is red.
+  battlefield A: "Soldier of the Pantheon"
+  battlefield B: 5 "Mountain"
+  hand B: "Turn // Burn"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Burn" targeting "Soldier of the Pantheon"
+  run_to turn 2 end
+  assert graveyard A contains "Soldier of the Pantheon"
+  assert life A 20
+}
+
+scenario "N31 Soldier of the Pantheon: a fused spell is multicolored" {
+  # CR 709.4d, 702.102b: a fused split spell has the characteristics of both halves.
+  battlefield A: "Soldier of the Pantheon", "Hill Giant"
+  battlefield B: 3 "Mountain", 3 "Island"
+  hand B: "Turn // Burn"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Turn // Burn" targeting "Hill Giant", "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+  assert life A 21
+}
+
+scenario "N31 Soldier of the Pantheon: a fused spell can't target it" {
+  battlefield A: "Soldier of the Pantheon", "Hill Giant"
+  battlefield B: 3 "Mountain", 3 "Island"
+  hand B: "Turn // Burn"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Turn // Burn" targeting "Hill Giant", "Soldier of the Pantheon"
+  run_to turn 2 end
+  assert battlefield A contains "Soldier of the Pantheon"
+}
+
+scenario "N31 Soldier of the Pantheon: a devoid spell is colorless" {
+  battlefield A: "Soldier of the Pantheon"
+  battlefield B: 2 "Mountain", "Swamp"
+  hand B: "Flayer Drone"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Flayer Drone"
+  run_to turn 2 end
+  assert battlefield B contains "Flayer Drone"
+  assert life A 20
+}
+
+scenario "N31 Corrupted Roots: Dryad Arbor becomes tapped by attacking" {
+  battlefield B: "Dryad Arbor"
+  battlefield A: "Corrupted Roots" on "Dryad Arbor"
+  start turn 2 B
+  turn 2 B: attack "Dryad Arbor"
+  run_to turn 2 end
+  assert life A 19
+  assert life B 18
+}
+
+scenario "N31 Dread Statuary: an Equipment comes off when it stops being a creature" {
+  # CR 704.5n.
+  battlefield A: "Dread Statuary", 5 "Forest", "Bonesplitter"
+  turn 1 A: activate "Dread Statuary"
+  turn 1 A: wait
+  turn 1 A: activate "Bonesplitter" targeting "Dread Statuary"
+  turn 1 A: attack "Dread Statuary"
+  run_to turn 1 end
+  assert life B 14
+  assert attached "Bonesplitter" to "Dread Statuary"
+  run_to turn 2 upkeep
+  assert is not "Dread Statuary" creature
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "N31 Dread Statuary: a Clone of it animated is just the land" {
+  # CR 707.2: the becoming-a-creature effect isn't copied.
+  battlefield A: "Dread Statuary", 4 "Forest", 4 "Island"
+  hand A: "Clone"
+  turn 1 A: activate "Dread Statuary"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Dread Statuary"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Dread Statuary"
+  assert is oldest A "Dread Statuary" creature
+  assert is not newest A "Dread Statuary" creature
+  assert is newest A "Dread Statuary" land
+}
+
+scenario "N31 Kolaghan Aspirant: deathtouch and lifelink apply to its damage" {
+  battlefield A: "Kolaghan Aspirant", "Basilisk Collar" on "Kolaghan Aspirant"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Kolaghan Aspirant"
+  turn 1 B: block "Kolaghan Aspirant" with "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains "Kolaghan Aspirant"
+  assert life A 21
+}
+
+scenario "N31 Kolaghan Aspirant: becoming blocked without a creature doesn't trigger it" {
+  # CR 509.3d, last sentence.
+  battlefield A: "Kolaghan Aspirant"
+  battlefield B: 3 "Plains", "Goblin Piker"
+  hand B: "Dazzling Beauty"
+  turn 1 A: attack "Kolaghan Aspirant"
+  turn 1 declare_blockers B: cast "Dazzling Beauty" targeting "Kolaghan Aspirant"
+  run_to turn 1 end
+  assert life B 20
+  assert battlefield B contains "Goblin Piker"
+}
+
+scenario "N31 Scale Blessing: under an opponent's Vorinclex no counter is put" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Hill Giant" with 1 +1/+1
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Scale Blessing"
+  turn 1 A: cast "Scale Blessing"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "N31 Whisper: Yasharn stops the sacrifice" {
+  battlefield A: "Whisper, Blood Liturgist", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Yasharn, Implacable Earth"
+  graveyard A: "Serra Angel"
+  turn 1 A: check cannot_activate "Whisper, Blood Liturgist"
+  run_to turn 1 end
+  assert graveyard A count 1
+}
+
+scenario "N31 Toshiro Umezawa: an instant split card, either half" {
+  # CR 709.3: one half is chosen as it is cast; both could be paid for here.
+  battlefield A: "Toshiro Umezawa", 2 "Mountain", "Island"
+  battlefield B: "Goblin Piker", "Hill Giant"
+  hand A: "Shock"
+  graveyard A: "Fire // Ice"
+  turn 1 A: cast "Shock" targeting "Goblin Piker"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Fire // Ice"
+  turn 1 A: cast "Fire // Ice" targeting "Hill Giant"
+  answer A: "Ice"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  assert exile A contains "Fire // Ice"
+  assert hand A count 1
+}
+
+scenario "N31 Toshiro Umezawa: kicker may be paid" {
+  # CR 601.2b: optional additional costs may be paid as the spell is cast.
+  battlefield A: "Toshiro Umezawa", 6 "Mountain"
+  battlefield B: "Goblin Piker"
+  hand A: "Shock"
+  graveyard A: "Burst Lightning"
+  turn 1 A: cast "Shock" targeting "Goblin Piker"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert exile A contains "Burst Lightning"
+}
+
+scenario "N31 Toshiro Umezawa: Grafdigger's Cage stops the cast" {
+  battlefield A: "Toshiro Umezawa", 2 "Mountain"
+  battlefield B: "Goblin Piker", "Grafdigger's Cage"
+  hand A: "Shock"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting "Goblin Piker"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 20
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "N31 Toshiro Umezawa: rebound needs a cast from the hand" {
+  # CR 702.88a; the spell is exiled for Toshiro's ability and isn't cast again.
+  battlefield A: "Toshiro Umezawa", "Mountain", "Plains"
+  battlefield B: "Goblin Piker"
+  hand A: "Shock"
+  graveyard A: "Emerge Unscathed"
+  turn 1 A: cast "Shock" targeting "Goblin Piker"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Emerge Unscathed"
+  turn 1 A: cast "Emerge Unscathed" targeting "Toshiro Umezawa"
+  run_to turn 3 end
+  assert exile A contains "Emerge Unscathed"
+}
+
+scenario "N31 Splendid Agony: a copy keeps the division" {
+  # CR 707.10: a copy copies the division; new targets don't change it.
+  battlefield A: 3 "Swamp", 2 "Island"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Splendid Agony", "Twincast"
+  turn 1 A: cast "Splendid Agony" targeting "Serra Angel", "Hill Giant" dividing 1, 1
+  turn 1 A: cast "Twincast" targeting "Splendid Agony"
+  run_to turn 1 end
+  assert counters "Serra Angel" -1/-1 2
+  assert counters "Hill Giant" -1/-1 2
+}
+
+scenario "N31 Dark Temper: your own black creature as the target is the black permanent" {
+  battlefield A: 3 "Mountain", "Gurmag Angler"
+  hand A: "Dark Temper"
+  turn 1 A: cast "Dark Temper" targeting "Gurmag Angler"
+  run_to turn 1 end
+  assert graveyard A contains "Gurmag Angler"
+}
+
+scenario "N31 Paired Tactician: the other Warrior killed in response, it still gets the counter" {
+  # The condition is part of the trigger event, not an intervening if.
+  battlefield A: "Paired Tactician", "Goblin Piker"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Paired Tactician", "Goblin Piker"
+  turn 1 declare_attackers B: cast "Shock" targeting "Goblin Piker" in response to trigger "Paired Tactician"
+  run_to turn 1 end
+  assert counters "Paired Tactician" +1/+1 1
+  assert life B 16
+}
+
+scenario "N31 Paired Tactician: a changeling is a Warrior" {
+  battlefield A: "Paired Tactician", "Woodland Changeling"
+  turn 1 A: attack "Paired Tactician", "Woodland Changeling"
+  run_to turn 1 end
+  assert counters "Paired Tactician" +1/+1 1
+}
+
+scenario "N31 Kyoki: a changeling instant is a Spirit spell" {
+  # CR 702.73a: changeling applies in all zones.
+  battlefield A: "Kyoki, Sanity's Eclipse", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Nameless Inversion"
+  hand B: "Shock"
+  turn 1 A: cast "Nameless Inversion" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Shock"
+}
+
+scenario "N31 Olivia Voldaren: damage prevented, the rest still happens" {
+  battlefield A: "Olivia Voldaren", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand B: "Healing Salve"
+  turn 1 A: activate "Olivia Voldaren" targeting "Grizzly Bears"
+  turn 1 precombat_main B: cast "Healing Salve" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert damage "Grizzly Bears" 0
+  assert is "Grizzly Bears" vampire
+  assert counters "Olivia Voldaren" +1/+1 1
+}
+
+scenario "N31 Olivia Voldaren: gone in response, she still deals the damage and makes a Vampire" {
+  battlefield A: "Olivia Voldaren", 2 "Mountain"
+  battlefield B: "Hill Giant", "Island"
+  hand B: "Unsummon"
+  turn 1 A: activate "Olivia Voldaren" targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Unsummon" targeting "Olivia Voldaren"
+  run_to turn 1 end
+  assert hand A contains "Olivia Voldaren"
+  assert damage "Hill Giant" 1
+  assert is "Hill Giant" vampire
+}
+
+scenario "N31 Demonic Rising: an animated land is the one creature" {
+  battlefield A: "Demonic Rising", "Dread Statuary", 4 "Swamp"
+  turn 1 A: activate "Dread Statuary"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Demon"
+}
+
+scenario "N31 Monk of the Open Hand: a copy of a spell isn't cast" {
+  battlefield A: "Monk of the Open Hand", 3 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Shock"
+  hand B: "Reverberate"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Reverberate" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: check counters "Monk of the Open Hand" +1/+1 0
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "N31 Sigiled Sword of Valeron: Doubling Season makes two attacking Knights" {
+  battlefield A: "Grizzly Bears", "Sigiled Sword of Valeron" on "Grizzly Bears", "Doubling Season"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Knight"
+  assert life B 12
+}
+
+scenario "N31 Legions to Ashes: the target changes controllers in response" {
+  # "target ... an opponent controls" is illegal once the caster controls it (CR 608.2b).
+  battlefield A: "Plains", 2 "Swamp", 5 "Mountain"
+  battlefield B: 3 "Soldier"
+  hand A: "Legions to Ashes", "Word of Seizing"
+  turn 1 A: cast "Legions to Ashes" targeting oldest B "Soldier"
+  turn 1 A: cast "Word of Seizing" targeting oldest B "Soldier" in response to "Legions to Ashes"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Soldier"
+  assert battlefield B contains 2 "Soldier"
+}
+
+scenario "N31 Legions to Ashes: a token target takes every Soldier token" {
+  battlefield A: "Plains", 2 "Swamp", "Soldier"
+  battlefield B: 3 "Soldier", "Saproling"
+  hand A: "Legions to Ashes"
+  turn 1 A: cast "Legions to Ashes" targeting oldest B "Soldier"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Soldier"
+  assert battlefield B lacks "Soldier"
+  assert battlefield B contains 1 "Saproling"
+}
+
+scenario "N31 Aether Snap: a Saga starts again" {
+  # Losing its lore counters doesn't sacrifice it (CR 714.4 wants at least the final chapter's number); chapter I triggers again.
+  battlefield A: 8 "Swamp", 1 "Plains", 2 "Plains"
+  hand A: "History of Benalia", "Aether Snap"
+  turn 1 A: cast "History of Benalia"
+  turn 1 A: wait
+  turn 1 A: cast "Aether Snap"
+  turn 1 A: wait
+  turn 1 A: check counters "History of Benalia" lore 0
+  turn 1 A: check battlefield A lacks "Knight"
+  run_to turn 3 begin_combat
+  assert counters "History of Benalia" lore 1
+  assert battlefield A contains 1 "Knight"
+}
+
+scenario "N31 Aether Snap: a leveled creature falls back" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Student of Warfare" with 7 level
+  hand A: "Aether Snap"
+  turn 1 precombat_main A: check pt "Student of Warfare" 4 4
+  turn 1 A: cast "Aether Snap"
+  run_to turn 1 end
+  assert pt "Student of Warfare" 1 1
+  assert has not "Student of Warfare" double_strike
+}
+
+scenario "N31 Phage: noncombat damage doesn't destroy" {
+  battlefield A: "Phage the Untouchable", "Forest"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Prey Upon"
+  turn 1 A: cast "Prey Upon" targeting "Phage the Untouchable", "Vorinclex, Monstrous Raider"
+  run_to turn 1 end
+  assert graveyard A contains "Phage the Untouchable"
+  assert damage "Vorinclex, Monstrous Raider" 4
+}
+
+scenario "N31 Shining Shoal: redirection isn't prevention" {
+  # CR 614.9, 615.12: "damage can't be prevented" doesn't stop a redirection.
+  battlefield A: 4 "Plains", "Leyline of Punishment"
+  battlefield B: 5 "Mountain"
+  hand A: "Shining Shoal"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: cast "Shining Shoal" x 2 targeting player B in response to "Lava Axe"
+  answer A: "Lava Axe"
+  run_to turn 2 end
+  assert life A 17
+  assert life B 18
+}
+
+scenario "N31 Shining Shoal: a copy keeps X" {
+  # CR 707.10.
+  battlefield A: 4 "Plains", 2 "Island"
+  battlefield B: 5 "Mountain"
+  hand A: "Shining Shoal", "Twincast"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: cast "Shining Shoal" x 2 targeting player B in response to "Lava Axe"
+  turn 2 A: cast "Twincast" targeting "Shining Shoal" in response to "Shining Shoal"
+  answer A: "Lava Axe"
+  answer A: "Lava Axe"
+  run_to turn 2 end
+  assert life A 19
+  assert life B 16
+}
+
+scenario "N31 Shining Shoal: before Furnace of Rath, 2 of the 5 are redirected, then all is doubled" {
+  # CR 616.1: the affected player orders the effects.
+  battlefield A: 4 "Plains"
+  battlefield B: 5 "Mountain", "Furnace of Rath"
+  hand A: "Shining Shoal"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: cast "Shining Shoal" x 2 targeting player B in response to "Lava Axe"
+  answer A: "Lava Axe"
+  turn 2 A: apply "Shining Shoal"
+  run_to turn 2 end
+  assert life A 14
+  assert life B 16
+}
+
+scenario "N31 Shining Shoal: after Furnace of Rath, 2 of the 10" {
+  # CR 614.5: the Furnace has had its opportunity to affect the redirected damage.
+  battlefield A: 4 "Plains"
+  battlefield B: 5 "Mountain", "Furnace of Rath"
+  hand A: "Shining Shoal"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: cast "Shining Shoal" x 2 targeting player B in response to "Lava Axe"
+  answer A: "Lava Axe"
+  turn 2 A: apply "Furnace of Rath"
+  run_to turn 2 end
+  assert life A 12
+  assert life B 18
+}
+
+scenario "N31 Rooftop Storm: only the creature of an Adventure card is free" {
+  # CR 715.3a: Profane Insight is an instant, not a Zombie creature spell.
+  battlefield A: "Rooftop Storm"
+  hand A: "Foulmire Knight"
+  turn 1 A: check cannot_cast "Profane Insight"
+  turn 1 A: cast "Foulmire Knight" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Foulmire Knight"
+}
+
+scenario "N31 Rooftop Storm: a Zombie with delve costs {0} and exiles nothing" {
+  battlefield A: "Rooftop Storm"
+  hand A: "Gurmag Angler"
+  graveyard A: "Shock", "Forest", "Opt"
+  turn 1 A: cast "Gurmag Angler" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Gurmag Angler"
+  assert graveyard A count 3
+}
+
+scenario "N31 Rooftop Storm: cascade's 'costs less' reads the mana value, and Maskwood Nexus makes any creature a Zombie" {
+  battlefield A: "Rooftop Storm", "Maskwood Nexus"
+  hand A: "Bloodbraid Elf"
+  library A: "Craw Wurm", "Shock", "Plains"
+  turn 1 A: cast "Bloodbraid Elf" alternative
+  target A: player B
+  run_to turn 1 end
+  assert battlefield A contains "Bloodbraid Elf"
+  assert life B 18
+  assert battlefield A lacks "Craw Wurm"
+}
+
+scenario "N31 Phage: a token copy of the spell wasn't cast" {
+  # CR 707.10: a copy of a spell isn't cast, so the token's controller didn't cast it from the hand.
+  battlefield A: 7 "Swamp", "Forest", "Island"
+  hand A: "Phage the Untouchable", "Double Major"
+  turn 1 A: cast "Phage the Untouchable"
+  turn 1 A: cast "Double Major" targeting "Phage the Untouchable"
+  run_to turn 1 end
+  assert winner B
+}
+
+scenario "N31 Phage: her combat damage redirected to her controller" {
+  # Redirected combat damage is still combat damage dealt by the same source (CR 614.9).
+  battlefield A: 6 "Plains"
+  battlefield B: "Phage the Untouchable"
+  hand A: "Shining Shoal"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Phage the Untouchable"
+  turn 2 declare_attackers A: cast "Shining Shoal" x 4 targeting player B
+  answer A: "Phage the Untouchable"
+  run_to turn 2 end
+  assert winner A
+}
+
+scenario "N31 Rooftop Storm: Trinisphere raises {0} to three" {
+  battlefield A: "Rooftop Storm", "Trinisphere", 2 "Swamp"
+  hand A: "Gravedigger"
+  turn 1 A: check cannot_cast "Gravedigger"
+  run_to turn 1 end
+  assert hand A contains "Gravedigger"
+}
+
+scenario "N31 Rooftop Storm: Trinisphere's three paid" {
+  battlefield A: "Rooftop Storm", "Trinisphere", 3 "Swamp"
+  hand A: "Gravedigger"
+  turn 1 A: cast "Gravedigger" alternative
+  run_to turn 1 end
+  assert tapped_count "Swamp" 3
+}
+
+scenario "N31 Sword of Feast and Famine: the creature dies dealing trample damage" {
+  battlefield A: "Colossal Dreadmaw", "Sword of Feast and Famine" on "Colossal Dreadmaw", 2 "Forest"
+  battlefield B: "Merfolk Looter", "Basilisk Collar" on "Merfolk Looter"
+  hand B: "Shock"
+  turn 1 A: activate "Sword of Feast and Famine" targeting "Colossal Dreadmaw"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Merfolk Looter"
+  turn 1 A: assign "Colossal Dreadmaw" to "Merfolk Looter" 1, player B 7
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Colossal Dreadmaw"
+  assert life B 14
+  assert hand B count 0
+  assert untapped_count "Forest" 2
+}
+
+scenario "N31 Corrupted Roots: the land's controller as the ability resolves" {
+  battlefield B: "Forest"
+  battlefield A: "Icy Manipulator", 6 "Mountain", "Corrupted Roots" on "Forest"
+  hand A: "Word of Seizing"
+  turn 1 A: activate "Icy Manipulator" targeting "Forest"
+  turn 1 A: cast "Word of Seizing" targeting "Forest" in response to trigger "Corrupted Roots"
+  run_to turn 1 end
+  assert life A 18
+  assert life B 20
+}
+
+scenario "N31 Soldier of the Pantheon: Painter's Servant makes a red spell multicolored" {
+  battlefield A: "Soldier of the Pantheon", 2 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Painter's Servant"
+  hand B: "Shock"
+  turn 1 A: cast "Painter's Servant"
+  answer A: "blue"
+  turn 1 begin_combat B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 19
+}
+
+scenario "N31 Dark Temper: under Painter's Servant's black every permanent is black" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Painter's Servant", "Dark Temper"
+  turn 1 A: cast "Painter's Servant"
+  answer A: "black"
+  turn 1 A: wait
+  turn 1 A: cast "Dark Temper" targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "N31 Shining Shoal: a planeswalker isn't protected" {
+  battlefield A: 4 "Plains", "Jace Beleren" with 8 loyalty
+  battlefield B: 5 "Mountain"
+  hand A: "Shining Shoal"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting "Jace Beleren"
+  turn 2 A: cast "Shining Shoal" x 2 targeting player B in response to "Lava Axe"
+  answer A: "Lava Axe"
+  run_to turn 2 end
+  assert counters "Jace Beleren" loyalty 3
+  assert life B 20
+}
+
+scenario "N31 Shining Shoal: 1 damage each to you and two creatures, X is 2" {
+  # The ruling's example: both creatures' damage redirected.
+  battlefield A: 4 "Plains", "Hill Giant", "Goblin Piker"
+  battlefield B: 2 "Mountain"
+  hand A: "Shining Shoal"
+  hand B: "Earthquake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Earthquake" x 1
+  turn 2 A: cast "Shining Shoal" x 2 targeting player B
+  turn 2 A: choose "Earthquake"
+  turn 2 A: choose "redirect 1 of the 1 damage to Hill Giant"
+  turn 2 A: choose "redirect 1 of the 1 damage to Goblin Piker"
+  run_to turn 2 begin_combat
+  assert life A 19
+  assert life B 17
+  assert damage "Hill Giant" 0
+  assert battlefield A contains "Goblin Piker"
+}
+
+scenario "N31 Aether Snap: Dark Depths loses its ice after the tokens are gone" {
+  # Its state trigger resolves after the spell, so Marit Lage stays.
+  battlefield A: 5 "Swamp", "Dark Depths" with 10 ice
+  hand A: "Aether Snap"
+  turn 1 A: cast "Aether Snap"
+  run_to turn 1 end
+  assert graveyard A contains "Dark Depths"
+  assert battlefield A contains "Marit Lage"
+}
+
+scenario "N31 Aether Snap: vanishing's last counter removed" {
+  # CR 702.63a: "When the last time counter is removed from this permanent, sacrifice it."
+  battlefield A: 5 "Swamp"
+  battlefield B: "Keldon Marauders" with 2 time
+  hand A: "Aether Snap"
+  turn 1 A: cast "Aether Snap"
+  target B: player A
+  run_to turn 1 end
+  assert graveyard B contains "Keldon Marauders"
+  assert life A 19
+}
+
+scenario "N31 Demonic Rising: two of them make one Demon" {
+  # The second ability resolves with two creatures there.
+  battlefield A: 2 "Demonic Rising", "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Demon"
+}
+
+scenario "N31 Fa'adiyah Seer: a miracle card is discarded before its trigger resolves" {
+  # CR 702.94a: the card must still be in the hand as the triggered ability resolves.
+  battlefield A: "Fa'adiyah Seer", "Mountain"
+  library A: "Thunderous Wrath", "Plains"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Fa'adiyah Seer"
+  run_to turn 2 end
+  assert graveyard A contains "Thunderous Wrath"
+  assert life B 20
+  assert untapped "Mountain"
+}
+
+scenario "N31 Olivia Voldaren: the target no longer a Vampire on resolution" {
+  battlefield A: "Olivia Voldaren", 5 "Swamp"
+  battlefield B: "Vampire Nighthawk", 3 "Island"
+  hand B: "Turn // Burn"
+  turn 1 A: activate "Olivia Voldaren" ability 2 targeting "Vampire Nighthawk"
+  turn 1 precombat_main B: cast "Turn" targeting "Vampire Nighthawk"
+  run_to turn 1 end
+  assert battlefield B contains "Vampire Nighthawk"
+}
+
+scenario "N31 Forked-Branch Garami: exiled instead of dying, no soulshift" {
+  # CR 614.6: with Rest in Peace it is never put into a graveyard.
+  battlefield A: "Forked-Branch Garami", "Vampire Aristocrat"
+  hand A: "Hana Kami"
+  battlefield B: "Rest in Peace"
+  graveyard A: "Hana Kami"
+  turn 1 A: activate "Vampire Aristocrat" sacrificing "Forked-Branch Garami"
+  run_to turn 1 end
+  assert exile A contains "Forked-Branch Garami"
+  assert graveyard A contains "Hana Kami"
+  assert hand A count 1
+}
+
+scenario "N31 Legion Angel: the opponent's Clone of it wishes from its controller's cards" {
+  battlefield A: "Legion Angel"
+  battlefield B: 4 "Island"
+  hand B: "Clone"
+  sideboard A: "Legion Angel"
+  sideboard B: "Legion Angel"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Legion Angel"
+  run_to turn 2 end
+  assert hand B contains "Legion Angel"
+  assert hand A count 0
+}
+
+scenario "N31 Dream Thief: Panharmonicon draws twice" {
+  battlefield A: 4 "Island", "Panharmonicon"
+  battlefield B: "Hill Giant"
+  hand A: "Dream Thief", "Unsummon"
+  turn 1 A: cast "Unsummon" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Dream Thief"
+  run_to turn 1 end
+  assert hand A count 2
+}
+
+scenario "N31 Scavenged Blade: blinked in response, the first trigger doesn't move the new Blade" {
+  # CR 400.7: the returned Blade is a new object, which the old ability doesn't refer to.
+  battlefield A: 2 "Mountain", 3 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Scavenged Blade", "Ghostly Flicker"
+  turn 1 A: cast "Scavenged Blade"
+  turn 1 A: trigger "Scavenged Blade" targeting "Grizzly Bears"
+  turn 1 A: cast "Ghostly Flicker" targeting "Scavenged Blade", oldest A "Island" in response to trigger "Scavenged Blade"
+  turn 1 A: trigger "Scavenged Blade" targeting "Hill Giant"
+  run_to turn 1 end
+  assert attached "Scavenged Blade" to "Hill Giant"
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "N31 Shining Shoal: the target blinked is another object, the damage isn't redirected" {
+  # Ruling: the targeted creature is no longer on the battlefield (CR 400.7).
+  battlefield A: 4 "Plains"
+  battlefield B: 5 "Mountain", "Plains", "Hill Giant"
+  hand A: "Shining Shoal"
+  hand B: "Lava Axe", "Cloudshift"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: cast "Shining Shoal" x 2 targeting "Hill Giant" in response to "Lava Axe"
+  answer A: "Lava Axe"
+  turn 2 B: wait one
+  turn 2 B: cast "Cloudshift" targeting "Hill Giant"
+  run_to turn 2 end
+  assert life A 15
+  assert damage "Hill Giant" 0
+}
+
+scenario "N31 Shining Shoal: the target illegal as it resolves, no shield" {
+  # CR 608.2b.
+  battlefield A: 4 "Plains"
+  battlefield B: 5 "Mountain", "Mogg Fanatic"
+  hand A: "Shining Shoal"
+  hand B: "Lava Axe"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 A: cast "Shining Shoal" x 2 targeting "Mogg Fanatic" in response to "Lava Axe"
+  turn 2 B: activate "Mogg Fanatic" targeting player A in response to "Shining Shoal"
+  run_to turn 2 end
+  assert life A 14
+}
+
+scenario "N31 Toshiro Umezawa: he dies together with the opponent's creature" {
+  # CR 603.10a: leaves-the-battlefield triggers look back; Toshiro sees creatures dying with him.
+  battlefield A: "Toshiro Umezawa", 3 "Mountain"
+  battlefield B: "Goblin Piker"
+  hand A: "Pyroclasm"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Pyroclasm"
+  turn 1 A: trigger "Toshiro Umezawa" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Toshiro Umezawa"
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "N31 Monk of the Open Hand: taken by the opponent, it counts their spells" {
+  battlefield A: "Monk of the Open Hand"
+  battlefield B: 6 "Mountain"
+  hand B: "Word of Seizing", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Word of Seizing" targeting "Monk of the Open Hand"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert counters "Monk of the Open Hand" +1/+1 1
+  assert battlefield B contains "Monk of the Open Hand"
+}
+
+scenario "N31 Sporoloth Ancient: gone in response, the token is still made" {
+  battlefield A: "Sporoloth Ancient", "Grizzly Bears" with 2 spore
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 precombat_main B: cast "Murder" targeting "Sporoloth Ancient"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Saproling"
+  assert graveyard A contains "Sporoloth Ancient"
+}
+
+scenario "N31 Dread Statuary: taken and animated, it is summoning sick for the thief unless given haste" {
+  # Word of Seizing gives it haste until end of turn, so its {T} ability can be used and it can attack.
+  battlefield A: "Dread Statuary"
+  battlefield B: 9 "Mountain"
+  hand B: "Word of Seizing"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Word of Seizing" targeting "Dread Statuary"
+  turn 2 B: wait
+  turn 2 B: activate "Dread Statuary"
+  turn 2 B: attack "Dread Statuary"
+  run_to turn 3 upkeep
+  assert life A 16
+  assert battlefield A contains "Dread Statuary"
+}
+
+scenario "N31 Splendid Agony: copied with a new target, the shares stay" {
+  battlefield A: 3 "Swamp", 2 "Island"
+  battlefield B: "Serra Angel", "Craw Wurm"
+  hand A: "Splendid Agony", "Twincast"
+  turn 1 A: cast "Splendid Agony" targeting "Serra Angel"
+  turn 1 A: cast "Twincast" targeting "Splendid Agony"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert counters "Serra Angel" -1/-1 2
+  assert counters "Craw Wurm" -1/-1 2
+}
