@@ -5346,11 +5346,13 @@ impl GameState {
                     .copied()
                     .filter(|id| self.objects[*id].owner == p && !spared.contains(id)),
             );
+            let together = self.begin_together(cards.len());
             for id in cards {
                 if self.objects.get(id).is_some_and(|o| o.owner == p) {
                     self.move_object(id, Zone::Library, true);
                 }
             }
+            self.end_together(together);
             self.shuffle_library(p);
             // CR 704.5b: the draw that brought it here is dealt with.
             self.player_mut(p).drew_from_empty_library = false;
