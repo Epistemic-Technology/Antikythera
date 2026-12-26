@@ -599,6 +599,15 @@ touch the most played cards come first.
   Porphyry Nodes and a single creature, Momentary Blink exiling and returning
   it should trigger "When there are no creatures on the battlefield" (its
   ruling), and doesn't.
+- **What a changed text and Yixlid Jailer don't reach.** A text change
+  rewrites the object's definition (`CardPool::with_text`): abilities a copy
+  effect's exceptions add ("except it has ...", CR 707.9a) keep their words,
+  and Swirl the Mists also changes cards in hands, graveyards and exile, so
+  that a spell's targets are offered by the words it will have. Yixlid Jailer
+  takes a graveyard card's own abilities; ones an effect granted it before
+  the Jailer entered (Snapcaster Mage's flashback) stay, where the later
+  timestamp should remove them (CR 613.7).
+  `scenarios/m5/text-changing.scn`, `scenarios/m5/h5-batch.scn`.
 
 ## 3. The engine chooses for the player
 

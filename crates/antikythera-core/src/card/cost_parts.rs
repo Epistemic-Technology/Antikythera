@@ -73,6 +73,8 @@ cost_parts! {
     SacrificeTwoLands: "sacrifice two lands and this" => "Sacrifice two lands and {this}";
     /// Urborg Panther.
     SacrificeNightstalkers: "sacrifice Feral Shadow Breathstealer and this" => "Sacrifice a creature named Feral Shadow, a creature named Breathstealer, and {this}";
+    /// Roar of Jukai's splice cost.
+    OpponentGainsFive: "opponent gains 5 life" => "An opponent gains 5 life";
     /// Tectonic Split.
     SacrificeHalfLands: "sacrifice half your lands" => "Sacrifice half the lands you control, rounded up";
 }

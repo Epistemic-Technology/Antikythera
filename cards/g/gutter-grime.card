@@ -1,0 +1,6 @@
+card "Gutter Grime" {
+  oracle_id 0b8adb9e-97a5-43d9-87d6-993f22edaf3b
+  cost {4}{G}
+  type Enchantment
+  triggered whenever nontoken creature you control dies: put 1 slime counter on this then create 1 "green Ooze creature with slime counters cda"
+}

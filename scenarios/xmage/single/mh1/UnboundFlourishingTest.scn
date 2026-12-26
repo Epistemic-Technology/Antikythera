@@ -1,0 +1,32 @@
+# Converted from XMage's cards/single/mh1/UnboundFlourishingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UnboundFlourishingTest.testCastWanShiTong" {
+  # from cards/single/mh1/UnboundFlourishingTest.java
+  hand A: "Wan Shi Tong, Librarian"
+  battlefield A: "Unbound Flourishing"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wan Shi Tong, Librarian" any_cost targeting auto
+  answer A: x 2
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Wan Shi Tong, Librarian"
+  assert pt any A "Wan Shi Tong, Librarian" 5 5
+}
+
+scenario "UnboundFlourishingTest.testDiscoverWanShiTong" {
+  # from cards/single/mh1/UnboundFlourishingTest.java
+  battlefield A: "Unbound Flourishing"
+  hand A: "Geological Appraiser"
+  battlefield A: 4 "Mountain"
+  library A: "Wan Shi Tong, Librarian", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Geological Appraiser" any_cost targeting auto
+  answer A: yes
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Geological Appraiser"
+  assert battlefield A contains 1 "Wan Shi Tong, Librarian"
+  assert pt any A "Wan Shi Tong, Librarian" 1 1
+}

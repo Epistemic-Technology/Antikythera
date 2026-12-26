@@ -41,3 +41,76 @@ scenario "YixlidJailerTest.emrakulWrathBaseCase" {
   assert graveyard A count 0
   assert battlefield A lacks "Emrakul, the Aeons Torn"
 }
+
+scenario "YixlidJailerTest.narcomoebaWithJailer" {
+  # from cards/single/fut/YixlidJailerTest.java
+  hand A: "Thought Scour"
+  battlefield A: "Island"
+  battlefield B: "Yixlid Jailer"
+  library A: "Narcomoeba", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thought Scour" any_cost targeting auto
+  target A: player A
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "Narcomoeba"
+  assert graveyard A contains 1 "Thought Scour"
+  assert graveyard A contains 1 "Narcomoeba"
+}
+
+scenario "YixlidJailerTest.emrakulWithJailer" {
+  # from cards/single/fut/YixlidJailerTest.java
+  hand A: "Thought Scour"
+  battlefield A: "Island"
+  battlefield B: "Yixlid Jailer"
+  library A: "Emrakul, the Aeons Torn", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thought Scour" any_cost targeting auto
+  target A: player A
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Emrakul, the Aeons Torn"
+}
+
+scenario "YixlidJailerTest.emrakulWrathWithJailer" {
+  # from cards/single/fut/YixlidJailerTest.java
+  battlefield A: "Emrakul, the Aeons Torn"
+  hand A: "Wrath of God"
+  battlefield A: 4 "Plains"
+  battlefield B: "Yixlid Jailer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Emrakul, the Aeons Torn"
+  assert battlefield A lacks "Emrakul, the Aeons Torn"
+}
+
+scenario "YixlidJailerTest.midnightReaperWithJailer" {
+  # from cards/single/fut/YixlidJailerTest.java
+  battlefield A: "Midnight Reaper"
+  battlefield B: "Yixlid Jailer"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting auto
+  target A: "Midnight Reaper"
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Midnight Reaper"
+  assert battlefield B contains 1 "Yixlid Jailer"
+  assert life A 19
+}
+
+scenario "YixlidJailerTest.midnightReaperWrathWithJailer" {
+  # from cards/single/fut/YixlidJailerTest.java
+  battlefield A: "Midnight Reaper"
+  battlefield B: "Yixlid Jailer"
+  hand A: "Wrath of God"
+  battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Midnight Reaper"
+  assert graveyard B contains 1 "Yixlid Jailer"
+  assert life A 19
+}

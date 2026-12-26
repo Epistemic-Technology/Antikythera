@@ -1765,6 +1765,9 @@ impl P {
             suffix(self)?;
             return Ok(ChoiceKind::Colors);
         }
+        if !of_choice && self.eat_words(&["color", "word"]) {
+            return Ok(ChoiceKind::ColorWord);
+        }
         if self.eat_word("color") {
             suffix(self)?;
             let except = if self.eat_word("except") {
@@ -4706,6 +4709,34 @@ impl P {
                 self.player_static(
                     antikythera_core::card::PlayerStaticKind::NoOpponentDiscardOrSacrifice,
                 )
+            }
+            // Enduring Angel.
+            "life" if self.at_words(&["life", "reduced", "to"]) => {
+                self.pos += 3;
+                self.number()?;
+                self.expect_words(&["instead", "transform", "this"])?;
+                self.player_static(antikythera_core::card::PlayerStaticKind::TransformInsteadOfZero)
+            }
+            // Yixlid Jailer.
+            "cards" if self.at_words(&["cards", "in", "graveyards", "lose", "abilities"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::GraveyardsBare)
+            }
+            // Swirl the Mists.
+            "instances"
+                if self.at_words(&[
+                    "instances",
+                    "of",
+                    "color",
+                    "words",
+                    "are",
+                    "the",
+                    "chosen",
+                    "word",
+                ]) =>
+            {
+                self.pos += 8;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ColorWordsChosen)
             }
             "opponents" if self.at_words(&["opponents", "can't", "make", "you", "sacrifice"]) => {
                 self.pos += 5;
@@ -8178,6 +8209,7 @@ impl P {
                     Trigger::CastsSpell { .. }
                         | Trigger::CastsFiltered { .. }
                         | Trigger::CastsNth { .. }
+                        | Trigger::CastOrActivateX
                 );
                 self.attackers_trigger = matches!(trigger, Trigger::AttacksWithFilter { .. });
                 // Also a cast trigger: the triggering object is a spell,
@@ -8195,6 +8227,7 @@ impl P {
                         | Trigger::CastsFiltered { .. }
                         | Trigger::CastThis { .. }
                         | Trigger::CastsNth { .. }
+                        | Trigger::CastOrActivateX
                 );
                 self.no_trigger_player = no_trigger_player(&trigger);
                 self.no_trigger_amount = no_trigger_amount(&trigger);
@@ -10722,6 +10755,9 @@ impl P {
         }
         if self.eat_words(&["this", "on", "battlefield"]) {
             return Ok(StaticCond::SourceOnBattlefield);
+        }
+        if self.eat_words(&["five", "colors", "six", "types", "and", "starting", "life"]) {
+            return Ok(StaticCond::HappilyEverAfter);
         }
         if self.eat_words(&["most", "common", "color"]) {
             let w = self.word()?;
@@ -17004,6 +17040,13 @@ impl P {
             self.pos += 3;
             let n = self.num()?;
             return Ok(Effect::ModesOf(ModeHead::UpToNum(n), self.modes_block()?));
+        }
+        // `choose one and this gets +1/+1 { ... }` (Glorfindel).
+        if self.at_words(&["choose", "one", "and", "this", "gets"])
+            && self.peek_at(6) == Some(&Tok::LBrace)
+        {
+            self.pos += 6;
+            return Ok(Effect::ModesOf(ModeHead::Boosted, self.modes_block()?));
         }
         // "choose one { mode: ... }": a modal triggered ability.
         if self.at_words(&["choose", "one"]) && self.peek_at(2) == Some(&Tok::LBrace) {
@@ -27521,6 +27564,7 @@ impl P {
             // object ("..., if there are two or more ki counters on this
             // creature, you may flip it.").
             "meld" => {
+                let attacking = self.eat_word("attacking");
                 self.expect_word("with")?;
                 let partner_type = if self.eat_word("artifact") {
                     Some(antikythera_core::card::CardType::Artifact)
@@ -27542,6 +27586,7 @@ impl P {
                     into,
                     pay,
                     partner_type,
+                    attacking,
                 })
             }
             "flip" if self.eat_word("it") => Ok(Effect::Flip {
@@ -28234,6 +28279,25 @@ impl P {
             }
             // "You may change any targets of target Arcane spell." (CR
             // 115.7c); "You may change the targets of ..." (CR 115.7a).
+            // `change text of target permanent: color word or land type`
+            // (Mind Bend).
+            "change" if self.eat_words(&["text", "of"]) => {
+                let to = self.recipient()?;
+                self.expect(&Tok::Colon)?;
+                let colors = self.eat_words(&["color", "word"]);
+                let lands = if colors {
+                    self.eat_words(&["or", "land", "type"])
+                } else {
+                    self.expect_words(&["land", "type"])?;
+                    true
+                };
+                Ok(Effect::ChangeText {
+                    to,
+                    colors,
+                    lands,
+                    until_eot: self.eat_words(&["this", "turn"]),
+                })
+            }
             "change" if self.at_words(&["any", "targets", "of"]) => {
                 self.pos += 3;
                 let what = self.recipient()?;
@@ -31192,6 +31256,13 @@ impl P {
         }
         if self.eat_words(&["its", "colors"]) {
             return Ok(CountExpr::ItsColors);
+        }
+        // `maker slime counters on "Gutter Grime"`.
+        if self.at_word("maker") && self.word_at(2).as_deref() == Some("counters") {
+            self.pos += 1;
+            let kind = self.counter_kind()?;
+            self.expect_words(&["on"])?;
+            return Ok(CountExpr::MakerCounters(kind, self.string()?));
         }
         if self.eat_words(&["its", "bushido"]) {
             return Ok(CountExpr::ItsBushido);
@@ -38341,6 +38412,13 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 kind: antikythera_core::card::ActivationKind::OfEquippedNonMana,
             });
         }
+        // Unbound Flourishing.
+        if self.eat_words(&[
+            "you", "cast", "instant", "or", "sorcery", "or", "activate", "an", "ability", "with",
+            "x", "cost",
+        ]) {
+            return Ok(Trigger::CastOrActivateX);
+        }
         if self.at_words(&["you", "activate"])
             || self.at_words(&["an", "opponent", "activates"])
             || self.at_words(&["a", "player", "activates"])
@@ -43874,6 +43952,7 @@ fn no_trigger_amount(t: &Trigger) -> bool {
         | Trigger::CastsFiltered { .. }
         | Trigger::CastThis { .. }
         | Trigger::CastsNth { .. }
+        | Trigger::CastOrActivateX
         | Trigger::GainsLifeFirst { .. }
         | Trigger::LosesLifeFirst { .. } => true,
         t => {
