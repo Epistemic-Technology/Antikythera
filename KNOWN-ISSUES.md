@@ -937,8 +937,6 @@ the feature they also need.
   cast.** Selective Snare's type should be chosen as the spell is cast; the
   card is not in. Backlog: "The type chosen as the spell is cast" in [Choices
   and randomness](docs/coverage-backlog.md#choices-and-randomness).
-- **`you control 3 tapped Pirate or Vehicle` applies `tapped` to the Pirates
-  only.** The Indomitable gates, but three untapped Vehicles allow the cast.
 - **`unless they sacrifice another creature` on an Aura allows the enchanted
   creature.** "Another" is read relative to the Aura: Unnatural Hunger
   gates, but its enchanted creature can be the one sacrificed.
