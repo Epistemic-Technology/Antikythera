@@ -4273,6 +4273,8 @@ impl GameState {
             return false;
         }
         self.lifelink_batch = Some(Vec::new());
+        self.damage_sacrificed.clear();
+        self.damage_batch_from = self.next_timestamp;
         true
     }
 
@@ -4284,6 +4286,21 @@ impl GameState {
             return;
         }
         let batch = self.lifelink_batch.take().unwrap_or_default();
+        // "If any of the sacrificed permanents would deal or be dealt damage
+        // at the same time as Dralnu ..., any abilities of the sacrificed
+        // permanents that would trigger on that damage don't trigger"
+        // (Dralnu, Lich Lord's ruling), whichever was dealt first here.
+        if !self.damage_sacrificed.is_empty() {
+            let gone = std::mem::take(&mut self.damage_sacrificed);
+            let (from, pool) = (self.damage_batch_from, std::sync::Arc::clone(&self.pool));
+            self.pending_triggers.retain(|t| {
+                t.timestamp < from
+                    || !gone.contains(&t.ability.source)
+                    || !matches!(pool.ability(t.ability.ability),
+                        crate::card::AbilityDef::Triggered(tr)
+                            if tr.trigger.watch_mask() & crate::card::WATCH_DAMAGE != 0)
+            });
+        }
         for (id, by, n) in std::mem::take(&mut self.wither_batch) {
             self.wither_counters(id, by, n);
         }

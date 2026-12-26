@@ -1026,6 +1026,8 @@ impl GameState {
             life_source: None,
             lifelink_batch: None,
             wither_batch: Vec::new(),
+            damage_sacrificed: Vec::new(),
+            damage_batch_from: 0,
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),

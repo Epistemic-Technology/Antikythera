@@ -3310,6 +3310,12 @@ pub struct GameState {
     /// with the first source's controller, put together when the damage is
     /// done.
     pub wither_batch: Vec<(ObjId, Option<PlayerId>, u32)>,
+    /// While `lifelink_batch` is open: the permanents sacrificed instead of
+    /// some of that damage (Dralnu, Lich Lord), whose abilities don't
+    /// trigger on the rest of it.
+    pub damage_sacrificed: Vec<ObjId>,
+    /// The timestamp before anything triggered on that damage.
+    pub damage_batch_from: Timestamp,
     /// While a modular triggered ability puts its +1/+1 counters (CR
     /// 702.43a): what "If a modular triggered ability would put ..."
     /// (Zabaz, the Glimmerwasp) replaces.

@@ -4508,6 +4508,15 @@ impl GameState {
             {
                 self.replacements[i].remaining = 0;
             }
+            // While damage is dealt at once: what these effects sacrifice
+            // (`GameState::damage_sacrificed`).
+            let there: Vec<ObjId> = if c.ability.replacement == Replacement::DamageInstead
+                && self.lifelink_batch.is_some()
+            {
+                self.battlefield.clone()
+            } else {
+                Vec::new()
+            };
             for effect in &c.ability.then {
                 // "... remove that many +1/+1 counters from it. When one or
                 // more counters are removed from this creature this way,
@@ -4536,6 +4545,9 @@ impl GameState {
             // of combat damage: what the effects changed is read afresh.
             if c.ability.replacement == Replacement::DamageInstead {
                 self.cbump();
+                let objects = &self.objects;
+                self.damage_sacrificed
+                    .extend(there.into_iter().filter(|id| !objects.contains_key(*id)));
             }
         }
         if let Some(k) = fixed_rider {
