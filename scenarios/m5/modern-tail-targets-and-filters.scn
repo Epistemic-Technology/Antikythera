@@ -1,0 +1,449 @@
+# Modern tail, group h3: targets, filters and combat (one-off cards).
+
+# ----- Admiral Beckett Brass -----
+
+scenario "Admiral Beckett Brass: other Pirates get +1/+1" {
+  battlefield A: "Admiral Beckett Brass", "Rigging Runner", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Rigging Runner" 2
+  assert toughness "Rigging Runner" 2
+  assert power "Admiral Beckett Brass" 3
+  assert toughness "Admiral Beckett Brass" 3
+  assert power "Grizzly Bears" 2
+  assert toughness "Grizzly Bears" 2
+}
+
+scenario "Admiral Beckett Brass: three Pirates hit, a nonland permanent is taken for good" {
+  battlefield A: "Admiral Beckett Brass", 2 "Rigging Runner"
+  battlefield B: "Serra Angel" tapped, "Forest"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  turn 1 A: attack "Admiral Beckett Brass", "Rigging Runner", "Rigging Runner"
+  turn 1 end A: trigger "Admiral Beckett Brass" targeting "Serra Angel"
+  turn 2 precombat_main B: cast "Murder" targeting "Admiral Beckett Brass"
+  run_to turn 3
+  assert graveyard A contains "Admiral Beckett Brass"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Admiral Beckett Brass: two Pirates and a Bear aren't enough" {
+  battlefield A: "Admiral Beckett Brass", "Rigging Runner", "Grizzly Bears"
+  battlefield B: "Serra Angel" tapped
+  turn 1 A: attack "Admiral Beckett Brass", "Rigging Runner", "Grizzly Bears"
+  run_to turn 2
+  assert battlefield B contains "Serra Angel"
+}
+
+# Its ruling: they needn't still be Pirates, or be there, and she needn't
+# have been there either.
+scenario "Admiral Beckett Brass: Pirates dead since, and she came later" {
+  battlefield A: 3 "Rigging Runner", 4 "Mountain", 4 "Island", 4 "Swamp"
+  battlefield B: "Serra Angel" tapped
+  hand A: "Admiral Beckett Brass", "Shock"
+  turn 1 A: attack "Rigging Runner", "Rigging Runner", "Rigging Runner"
+  turn 1 postcombat_main A: cast "Shock" targeting oldest "Rigging Runner"
+  turn 1 postcombat_main A: cast "Admiral Beckett Brass"
+  turn 1 end A: trigger "Admiral Beckett Brass" targeting "Serra Angel"
+  run_to turn 2
+  assert battlefield A contains "Serra Angel"
+}
+
+# ----- Cautery Sliver -----
+
+scenario "Cautery Sliver: any Sliver is sacrificed for 1 damage" {
+  battlefield A: "Cautery Sliver", "Muscle Sliver", "Mountain"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Muscle Sliver" ability 1 targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Muscle Sliver"
+  assert life B 19
+}
+
+scenario "Cautery Sliver: prevention for a Sliver creature" {
+  battlefield A: "Cautery Sliver", "Predatory Sliver", "Virulent Sliver", 2 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Virulent Sliver" ability 2 targeting "Cautery Sliver"
+  turn 1 postcombat_main B: cast "Shock" targeting "Cautery Sliver"
+  run_to turn 1 end
+  assert graveyard A contains "Virulent Sliver"
+  assert battlefield A contains "Cautery Sliver"
+  assert damage "Cautery Sliver" 1
+}
+
+scenario "Cautery Sliver: another creature can't be the prevention's target, a player can" {
+  battlefield A: "Cautery Sliver", "Grizzly Bears", "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  illegal turn 1 A: activate "Cautery Sliver" ability 2 targeting "Grizzly Bears"
+  turn 1 A: activate "Cautery Sliver" ability 2 targeting player A
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 19
+}
+
+# ----- Detection Tower -----
+
+scenario "Detection Tower: hexproof creatures and players become targets for you" {
+  battlefield A: "Detection Tower", 3 "Mountain", "Prodigal Sorcerer"
+  battlefield B: "Gladecover Scout"
+  hand A: "Shock"
+  illegal turn 1 upkeep A: cast "Shock" targeting "Gladecover Scout"
+  turn 1 A: activate "Detection Tower"
+  turn 1 postcombat_main A: cast "Shock" targeting "Gladecover Scout"
+  run_to turn 1 end
+  assert graveyard B contains "Gladecover Scout"
+}
+
+scenario "Detection Tower: an opponent with hexproof, and only this turn" {
+  battlefield A: "Detection Tower", 3 "Mountain"
+  battlefield B: "Leyline of Sanctity"
+  hand A: 2 "Lava Spike"
+  illegal turn 1 precombat_main A: cast "Lava Spike" targeting player B
+  turn 1 precombat_main A: activate "Detection Tower"
+  turn 1 postcombat_main A: cast "Lava Spike" targeting player B
+  illegal turn 3 precombat_main A: cast "Lava Spike" targeting player B
+  run_to turn 3 end
+  assert life B 17
+}
+
+scenario "Detection Tower: your own hexproof still works against them" {
+  battlefield A: "Detection Tower", "Mountain", "Gladecover Scout"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Detection Tower"
+  illegal turn 1 postcombat_main B: cast "Shock" targeting "Gladecover Scout"
+  run_to turn 1 end
+  assert battlefield A contains "Gladecover Scout"
+}
+
+# ----- Devastating Mastery -----
+
+scenario "Devastating Mastery: at its full cost nothing is returned" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Devastating Mastery"
+  turn 1 A: cast "Devastating Mastery"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Devastating Mastery: for {2}{W}{W} the opponent saves up to two" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant", "Serra Angel", "Grizzly Bears", "Forest"
+  hand A: "Devastating Mastery"
+  turn 1 A: cast "Devastating Mastery" alternative
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Serra Angel"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Devastating Mastery: up to two may be none" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Devastating Mastery"
+  turn 1 A: cast "Devastating Mastery" alternative
+  turn 1 B: choose done
+  run_to turn 1 end
+  assert graveyard B count 2
+}
+
+# ----- Dust of Moments -----
+
+scenario "Dust of Moments: two time counters off permanents and suspended cards" {
+  battlefield A: 3 "Plains", "Mountain", "Keldon Marauders" with 4 time
+  battlefield B: "Calciderm" with 2 time
+  hand A: "Dust of Moments", "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Dust of Moments" mode 1
+  turn 1 A: cast "Rift Bolt" targeting player B
+  run_to turn 1 end
+  assert counters "Keldon Marauders" time 1
+  assert graveyard B contains "Calciderm"
+  assert life B 17
+}
+
+scenario "Dust of Moments: two more on what has time counters, and on suspended cards" {
+  battlefield A: 3 "Plains", "Mountain", "Grizzly Bears"
+  battlefield B: "Calciderm" with 1 time
+  hand A: "Dust of Moments", "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Dust of Moments" mode 2
+  turn 7 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 5 end
+  assert counters "Grizzly Bears" time 0
+  assert exile A contains "Rift Bolt"
+  run_to turn 7 end
+  assert graveyard A contains "Rift Bolt"
+}
+
+# ----- Endless Detour -----
+
+scenario "Endless Detour: a permanent, its owner putting it on top" {
+  battlefield A: "Plains", "Forest", "Island"
+  battlefield B: "Serra Angel"
+  library B: "Forest"
+  hand A: "Endless Detour"
+  turn 1 A: cast "Endless Detour" targeting "Serra Angel"
+  turn 1 B: accept "Serra Angel"
+  run_to turn 2 precombat_main
+  assert hand B contains "Serra Angel"
+}
+
+scenario "Endless Detour: a card in a graveyard, on the bottom" {
+  battlefield A: "Plains", "Forest", "Island"
+  graveyard B: "Serra Angel"
+  library B: "Forest", "Island"
+  hand A: "Endless Detour"
+  turn 1 A: cast "Endless Detour" targeting "Serra Angel"
+  turn 1 B: decline "Serra Angel"
+  run_to turn 2 precombat_main
+  assert hand B contains "Forest"
+  assert library B contains "Serra Angel"
+}
+
+scenario "Endless Detour: a spell that can't be countered leaves the stack" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Plains", "Forest", "Island"
+  hand A: "Carnage Tyrant", "Grizzly Bears"
+  battlefield A: 3 "Forest"
+  hand B: "Endless Detour"
+  turn 1 A: cast "Carnage Tyrant"
+  turn 1 B: cast "Endless Detour" targeting "Carnage Tyrant" in response to "Carnage Tyrant"
+  run_to turn 1 end
+  assert battlefield A count 6
+  assert graveyard A count 0
+  assert hand A count 1
+}
+
+scenario "Endless Detour: not a land on the battlefield" {
+  battlefield A: "Plains", "Forest", "Island"
+  battlefield B: "Swamp", "Hill Giant"
+  hand A: "Endless Detour"
+  illegal turn 1 A: cast "Endless Detour" targeting "Swamp"
+  turn 1 A: cast "Endless Detour" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B count 1
+}
+
+# ----- Etched Slith -----
+
+scenario "Etched Slith: a counter on it, then one off another permanent" {
+  battlefield A: "Etched Slith"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Etched Slith" at player B
+  turn 1 A: trigger "Etched Slith" targeting "Jace Beleren"
+  answer A: "mode 1"
+  run_to turn 1 end
+  assert counters "Etched Slith" +1/+1 1
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "Etched Slith: a poison counter off an opponent, if you like" {
+  poison B: 2
+  battlefield A: "Etched Slith"
+  turn 1 A: attack "Etched Slith"
+  turn 1 A: trigger "Etched Slith" targeting player B
+  answer A: "mode 1"
+  turn 3 A: attack "Etched Slith"
+  turn 3 A: trigger "Etched Slith" targeting player B
+  turn 3 A: choose done
+  run_to turn 3 end
+  assert counters "Etched Slith" +1/+1 2
+  assert poison B 1
+}
+
+# ----- Triton Tactics -----
+
+scenario "Triton Tactics: untapped, tougher, and what they blocked is frozen" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Grizzly Bears" tapped, "Wall of Wood", "Island"
+  hand B: "Triton Tactics"
+  turn 1 declare_attackers B: cast "Triton Tactics" targeting B "Grizzly Bears", "Wall of Wood"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert toughness B "Grizzly Bears" 5
+  assert battlefield B contains "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert tapped "Hill Giant"
+  assert untapped A "Grizzly Bears"
+  run_to turn 5 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "Triton Tactics: both blockers count, one of them gone by the end of combat" {
+  battlefield A: "Hill Giant", "Craw Wurm", "Mountain"
+  battlefield B: "Grizzly Bears", "Wall of Wood", 2 "Island"
+  hand B: "Triton Tactics", "Unsummon"
+  turn 1 declare_attackers B: cast "Triton Tactics" targeting "Grizzly Bears", "Wall of Wood"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 B: block "Craw Wurm" with "Wall of Wood"
+  turn 1 declare_blockers B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert hand B contains "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert tapped "Craw Wurm"
+}
+
+# ----- Vaevictis Asmadi, the Dire -----
+
+scenario "Vaevictis: each player's permanent for the top card of their library" {
+  battlefield A: "Vaevictis Asmadi, the Dire", "Forest"
+  battlefield B: "Serra Angel"
+  library A: "Hill Giant"
+  library B: "Shock"
+  turn 1 A: attack "Vaevictis Asmadi, the Dire"
+  turn 1 A: trigger "Vaevictis Asmadi, the Dire" targeting "Forest", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+  assert library B contains "Shock"
+}
+
+# Its ruling: with no permanent to choose for a player, nothing happens.
+scenario "Vaevictis: a player with no permanents, the ability is removed" {
+  battlefield A: "Vaevictis Asmadi, the Dire", "Forest"
+  library A: "Hill Giant"
+  turn 1 A: attack "Vaevictis Asmadi, the Dire"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 2
+  assert library A contains "Hill Giant"
+}
+
+# Its ruling: a permanent not sacrificed brings nothing.
+scenario "Vaevictis: a target gone illegal, only the other player reveals" {
+  battlefield A: "Vaevictis Asmadi, the Dire", "Forest"
+  battlefield B: "Gladecover Scout", "Grizzly Bears", "Island"
+  library A: "Hill Giant"
+  library B: "Serra Angel"
+  hand B: "Unsummon"
+  turn 1 A: attack "Vaevictis Asmadi, the Dire"
+  turn 1 A: trigger "Vaevictis Asmadi, the Dire" targeting "Forest", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand B contains "Grizzly Bears"
+  assert library B contains "Serra Angel"
+}
+
+# ----- Balduvian Warlord -----
+
+# Its ruling: the attacker no one else blocked becomes unblocked.
+scenario "Balduvian Warlord: a blocker moves to another attacker" {
+  battlefield A: "Balduvian Warlord", "Hill Giant", "Craw Wurm"
+  battlefield B: "Wall of Wood"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wall of Wood"
+  turn 1 declare_blockers A: activate "Balduvian Warlord" targeting "Wall of Wood"
+  turn 1 declare_blockers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard B contains "Wall of Wood"
+}
+
+scenario "Balduvian Warlord: an attacker another creature blocked stays blocked" {
+  battlefield A: "Balduvian Warlord", "Hill Giant", "Craw Wurm"
+  battlefield B: "Wall of Wood", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wall of Wood"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Balduvian Warlord" targeting "Wall of Wood"
+  turn 1 declare_blockers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Balduvian Warlord: it may block the same attacker again" {
+  battlefield A: "Balduvian Warlord", "Hill Giant", "Craw Wurm"
+  battlefield B: "Wall of Wood"
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wall of Wood"
+  turn 1 declare_blockers A: activate "Balduvian Warlord" targeting "Wall of Wood"
+  turn 1 declare_blockers A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Balduvian Warlord: only in the declare blockers step" {
+  battlefield A: "Balduvian Warlord", "Hill Giant"
+  battlefield B: "Wall of Wood"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Wall of Wood"
+  illegal turn 1 end_combat A: activate "Balduvian Warlord" targeting "Wall of Wood"
+  run_to turn 1 postcombat_main
+  assert untapped "Balduvian Warlord"
+}
+
+# ----- Tatsunari, Toad Rider -----
+
+scenario "Tatsunari: an enchantment spell makes Keimi once" {
+  battlefield A: "Tatsunari, Toad Rider", 4 "Plains"
+  hand A: 2 "Glorious Anthem"
+  battlefield A: 2 "Plains"
+  turn 1 A: cast "Glorious Anthem"
+  turn 1 A: wait
+  turn 1 A: cast "Glorious Anthem"
+  run_to turn 1 end
+  # The second spell makes no other Keimi, whose own ability triggers.
+  assert battlefield A contains "Keimi"
+  assert battlefield A count 10
+  assert power "Keimi" 5
+  assert toughness "Keimi" 5
+  assert life A 21
+  assert life B 19
+}
+
+scenario "Tatsunari: it and a Frog are blocked only by flying or reach" {
+  battlefield A: "Tatsunari, Toad Rider", "Spore Frog", 2 "Forest"
+  battlefield B: "Hill Giant", "Serra Angel"
+  turn 1 A: activate "Tatsunari, Toad Rider" targeting "Spore Frog"
+  turn 1 A: attack "Tatsunari, Toad Rider", "Spore Frog"
+  illegal turn 1 B: block "Spore Frog" with "Hill Giant"
+  turn 1 B: block "Spore Frog" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Spore Frog"
+  assert life B 17
+}
+
+# ----- Nethroi, Apex of Death -----
+
+scenario "Nethroi: creature cards with total power 10 or less" {
+  battlefield A: "Grizzly Bears", 4 "Forest", 2 "Swamp", "Plains"
+  graveyard A: "Craw Wurm", "Hill Giant", "Serra Angel", "Wall of Wood"
+  hand A: "Nethroi, Apex of Death"
+  turn 1 A: cast "Nethroi, Apex of Death" mutated targeting "Grizzly Bears"
+  turn 1 A: trigger "Nethroi, Apex of Death" targeting "Craw Wurm", "Serra Angel", "Wall of Wood"
+  run_to turn 1 end
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Wall of Wood"
+  assert graveyard A contains "Hill Giant"
+}
+
+# Its ruling: with a power grown since, the whole selection is illegal.
+scenario "Nethroi: over 10 as it resolves, nothing returns" {
+  battlefield A: "Grizzly Bears", 4 "Forest", 2 "Swamp", "Plains"
+  battlefield B: "Mountain"
+  graveyard A: "Tarmogoyf", "Craw Wurm", "Hill Giant"
+  hand A: "Nethroi, Apex of Death"
+  hand B: "Shock"
+  turn 1 A: cast "Nethroi, Apex of Death" mutated targeting "Grizzly Bears"
+  turn 1 A: trigger "Nethroi, Apex of Death" targeting "Tarmogoyf", "Craw Wurm", "Hill Giant"
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard A contains "Hill Giant"
+}

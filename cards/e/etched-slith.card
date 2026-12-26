@@ -1,0 +1,8 @@
+card "Etched Slith" {
+  oracle_id f1bd0d32-7513-4d1d-94aa-d06101a940c0
+  cost {1}{B}
+  type Artifact Creature — Phyrexian Slith
+  pt 1/1
+  keywords menace
+  triggered whenever this deals combat damage to a player: put 1 +1/+1 counter on this; when you do, target other permanent or opponent procedure may lose a counter
+}

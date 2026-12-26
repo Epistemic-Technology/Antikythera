@@ -91,7 +91,7 @@ impl GameState {
                     if self
                         .blocks_this_turn
                         .iter()
-                        .any(|b| b.attacker == id && named.contains(&Target::Object(b.blocker)))
+                        .any(|b| b.attacker == id && ctx.trigger_obj == Some(b.blocker))
                     {
                         self.tap(id);
                         self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;

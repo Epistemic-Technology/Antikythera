@@ -1772,7 +1772,10 @@ impl CardPool {
         let grants_player_static = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| {
                 matches!(m, Modification::AddAbility(x)
-                    if matches!(self.ability(*x), AbilityDef::PlayerStatic { .. }))
+                    if matches!(
+                        self.ability(*x),
+                        AbilityDef::PlayerStatic { .. } | AbilityDef::CantAttackOwner
+                    ))
             }))
         });
         flags.set(
@@ -1785,6 +1788,8 @@ impl CardPool {
                             | AbilityDef::TriggerAgain { .. }
                             | AbilityDef::CastFree { .. }
                             | AbilityDef::CardGrant(_)
+                            // The attack bans are looked for with these.
+                            | AbilityDef::CantAttackOwner
                     )
                 }),
         );

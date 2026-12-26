@@ -1,0 +1,9 @@
+card "Alexios, Deimos of Kosmos" {
+  oracle_id 81c6c4f0-81ad-463c-a42b-60a73e6d70f3
+  cost {3}{R}
+  type Legendary Creature — Human Berserker
+  pt 4/4
+  keywords trample
+  attacks if able, cant be sacrificed or attack owner
+  triggered at beginning of each player's upkeep: that player procedure takes this untapped with a counter
+}

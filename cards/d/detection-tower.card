@@ -1,0 +1,6 @@
+card "Detection Tower" {
+  oracle_id 93695c16-c441-492d-af12-b57df9739846
+  type Land
+  mana {C}
+  activated {1}, {T}: procedure opponents lose hexproof to you
+}

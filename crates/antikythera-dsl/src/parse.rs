@@ -31685,7 +31685,7 @@ impl P {
         self.pos
             .checked_sub(1)
             .and_then(|i| self.toks.get(i))
-            .is_some_and(|t| matches!(t, Tok::Word(w) if w == "each"))
+            .is_some_and(|t| matches!(&t.tok, Tok::Word(w) if w == "each"))
     }
 
     /// Whether a variable target group starts here: `X target`, `1 to 2
