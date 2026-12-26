@@ -60,13 +60,17 @@ Opus-only wave; its lists, notes and scripts are in
    none, Legacy has a couple of thousand. Up to ten card agents at
    once, against the frozen binaries, each in its own draft directory.
 4. **Deep audits and bug agents (Opus).** An auditor takes 40 cards that
-   see play, checks Oracle text and rulings against the scenarios, writes
-   the missing scenarios and reports the faults; it builds nothing
-   (`deep-audit.md` and `deep-audit2.md` in
-   `~/.local/state/coverage-wave/wave-2026-12-25/`). Audits are the
-   cheapest way to find engine faults. Bug agents take the audits'
-   faults, `ENGINE BUG:` and `MEANING:` lines, and `KNOWN-ISSUES.md`
-   sections 1, 2 and 6, whenever there is a list worth one.
+   see play, checks Oracle text and rulings against the scenarios,
+   writes the missing scenarios and reports the faults; it builds
+   nothing (`deep-audit4.md` in
+   `~/.local/state/coverage-wave/wave-2026-12-25/` is the latest brief).
+   Audits are the cheapest way to find engine faults. Tell auditors to
+   test the interactions the rules imply (the source gone, doubled, the
+   cost increased, copied, two instances) and to assert only what the
+   Oracle text or a quoted ruling says. Audit the wave's own new cards
+   too, once they have landed. Bug agents take the audits' faults,
+   `ENGINE BUG:` and `MEANING:` lines, and `KNOWN-ISSUES.md` sections 1,
+   2 and 6, whenever there is a list worth one.
 5. If all of that is exhausted and budget remains, widen: Vintage,
    Commander-legal cards, scenarios for corpus cards that have none
    (`aky-cards coverage --scenarios`), a sweep-fault agent on a debug
@@ -78,7 +82,8 @@ Opus-only wave; its lists, notes and scripts are in
   for everything else. Tell each Opus agent its token limit.
 - **Every cargo command, full gate and full corpus run goes through the
   two-slot lock**, yours included: `xcargo <args>` and `xrun <command>`,
-  which also wait while free memory is under 9 GB. Copy them from
+  which also wait while free memory is under 9 GB. Copy them, and
+  `verify.sh`, from
   `~/.local/state/coverage-wave/wave-2026-12-25/` to this wave's state
   directory, change the directory they name, and give every agent the
   path. Six unguarded build agents ran the machine out of memory on
@@ -96,13 +101,17 @@ Opus-only wave; its lists, notes and scripts are in
   agents share.
 - CI tests the debug profile, so every build agent's finish checks
   include `xcargo test -p antikythera-scenario --test cache_equivalence`
-  (debug), beside the gate, the corpus, the tests and clippy.
+  (debug), beside the gate, the corpus, the tests (the simulator
+  crate's included) and clippy. `verify.sh` runs all but the debug test;
+  if it prints `ABORT`, the build failed and nothing after it ran.
 - Have each build agent merge `@BRANCH@` into its branch before its
-  final full test run, so the tree it tested is the one you merge. Then
-  merge it into `@BRANCH@` as it reports, one branch at a time: if
+  final full test run, so the tree it tested is the one you merge. If
   `@BRANCH@` hasn't moved since (`git merge-base --is-ancestor @BRANCH@
-  <branch>`), its checks stand and you merge without building; otherwise
-  build, gate and run the scenarios on the merged tree before it lands.
+  <branch>`), its checks stand and you merge without building. Otherwise
+  fold every branch that is ready into one integration branch, build,
+  gate and run the scenarios there once, and land them together: build
+  slots, not usage, limit the wave. Agents batch all their edits before
+  they build, for the same reason.
   Feature groups all append to `card/procedures.rs` and
   `effects/procedures.rs`: take both sides, then look for a form added
   twice or a parser branch that shadows another's. Resolve
@@ -112,8 +121,16 @@ Opus-only wave; its lists, notes and scripts are in
   move on.
 - With two build slots, card batches and auditors carry much of the
   spend: keep them running. Their faults become the next bug agent's
-  list. Code locations in an audit report come from reading alone and
-  several have been wrong: tell bug agents to verify them.
+  list. Code locations in an audit report come from reading alone, and
+  several have been wrong; so have some readings of a rule. Tell bug
+  agents to check both before changing the engine. An audit scenario
+  that contradicts a rule is corrected in its own commit, citing it.
+- Add no row to `wording.rs`, `printed.rs` or `render/phrases.rs`: they
+  hide faults from the gate. A `whole` or `procedure` line must do every
+  word it prints.
+- The scenario runner ignores `kicked`, `gift` and `sacrificing` on a
+  legal cast that doesn't offer them, so such a scenario must assert
+  something only the modifier could cause.
 - Hold back a card that fails the gate, a scenario or the format round
   trip rather than weakening the check.
 - Commit with `git commit -F <file>`, writing the message file as its
@@ -128,9 +145,10 @@ Opus-only wave; its lists, notes and scripts are in
 - Work only on `@BRANCH@` and the agents' own branches. Do not commit
   to main, merge into main, push, or change the main checkout, which
   may hold uncommitted work.
-- Fold the agents' notes into `KNOWN-ISSUES.md` (faults, by section and
-  rules area) and `docs/coverage-backlog.md` (missing features, the card
-  under its feature); a notes agent may do it. Nothing on a guess, and
+- Build agents edit `KNOWN-ISSUES.md` (faults, by section and rules area)
+  and `docs/coverage-backlog.md` (missing features, the card under its
+  feature) for their own work. Fold in what the other agents report; a
+  notes agent may do it, and recount both files after the last merge. Nothing on a guess, and
   no mention of the wave in either file.
 - Remove the agent worktrees whose work is merged, and their `target/`
   directories, as you go. Leave the wave worktree itself.

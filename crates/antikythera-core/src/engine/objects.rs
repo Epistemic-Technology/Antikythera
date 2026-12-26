@@ -161,6 +161,7 @@ impl GameState {
         self.cbump();
     }
 
+    #[allow(clippy::too_many_lines)] // one count after another
     pub(super) fn new_object(&mut self, def: CardRef, owner: PlayerId, zone: Zone) -> ObjId {
         let timestamp = self.tick();
         if zone == Zone::Graveyard && self.pool.get(def).graveyard_active() {
@@ -187,6 +188,7 @@ impl GameState {
         if self.pool.get(def).dredge > 0 || self.pool.get(def).land_dredge > 0 {
             self.dredge_cards += 1;
         }
+        self.grave_order_cards += u32::from(self.pool.get(def).grave_order.is_some());
         if self.pool.get(def).pick_cost {
             self.pick_cost_cards += 1;
         }
@@ -360,6 +362,36 @@ impl GameState {
                 self.order_merged_cards(mine[0], &mine[1..]);
             }
             cards = rest;
+        }
+    }
+
+    /// CR 404.3: cards put into one graveyard at the same time, in the
+    /// order their owner chooses. Asked only where a card there cares: one
+    /// among them counting creature cards above it (Nether Shadow), or one
+    /// just under them looking at the card directly above it (Krovikan
+    /// Horror). Settled as `order_bottomed` is.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn order_graved(&mut self) {
+        let mut cards = std::mem::take(&mut self.graved);
+        cards.retain(|c| self.is_in(*c, Zone::Graveyard));
+        while let Some(owner) = cards.first().map(|c| self.objects[*c].owner) {
+            let (mine, rest): (Vec<ObjId>, Vec<ObjId>) = cards
+                .into_iter()
+                .partition(|c| self.objects[*c].owner == owner);
+            cards = rest;
+            if mine.len() < 2 || self.interchangeable(&mine) {
+                continue;
+            }
+            let above = |c: &ObjId| self.pool.get(self.objects[*c].def).grave_order;
+            let grave = &self.player(owner).graveyard;
+            let under = grave
+                .iter()
+                .position(|c| mine.contains(c))
+                .and_then(|i| grave.get(i.checked_sub(1)?));
+            if mine.iter().any(|c| above(c).is_some()) || under.and_then(above) == Some(0) {
+                self.order_merged_cards(mine[0], &mine[1..]);
+            }
         }
     }
 
@@ -1689,6 +1721,9 @@ impl GameState {
             }
             z => self.player_mut(old.owner).zone_mut(z).push(new),
         }
+        if to == Zone::Graveyard && self.grave_order_cards > 0 && old.kind == ObjKind::Card {
+            self.graved.push(new);
+        }
         if old.kind == ObjKind::Token && to != Zone::Battlefield {
             self.stray_tokens.push(new);
             // It ceases to exist at the next check, also when it never was
@@ -2339,7 +2374,7 @@ impl GameState {
                 continue;
             }
             e.playable.push(crate::state::PlayableExile {
-                one_of: false,
+                one_of: None,
                 two: false,
                 card,
                 player,
@@ -4580,6 +4615,9 @@ impl GameState {
         }
         if !self.bottomed.is_empty() {
             self.order_bottomed();
+        }
+        if !self.graved.is_empty() {
+            self.order_graved();
         }
     }
 

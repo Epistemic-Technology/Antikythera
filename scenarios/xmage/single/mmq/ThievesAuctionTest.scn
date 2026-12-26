@@ -1,0 +1,116 @@
+# Converted from XMage's cards/single/mmq/ThievesAuctionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ThievesAuctionTest.test_ModalDoubleFaced_FrontFace" {
+  # Not asked here: the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
+  # from cards/single/mmq/ThievesAuctionTest.java
+  hand A: "Thieves' Auction"
+  battlefield A: 7 "Mountain"
+  battlefield B: "Tergrid, God of Fright"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thieves' Auction" any_cost targeting auto
+  answer A: "Tergrid, God of Fright"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  # XMage asks: answer B: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  run_through turn 1 end
+  assert exile B count 0
+  assert battlefield A contains 1 "Tergrid, God of Fright"
+  assert tapped all "Tergrid, God of Fright"
+  assert battlefield A contains 3 "Mountain"
+  assert battlefield B contains 4 "Mountain"
+}
+
+scenario "ThievesAuctionTest.test_ModalDoubleFaced_BackFace" {
+  # Not asked here: the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
+  # from cards/single/mmq/ThievesAuctionTest.java
+  hand A: "Thieves' Auction"
+  battlefield A: 7 "Mountain"
+  battlefield B: "Tergrid's Lantern"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thieves' Auction" any_cost targeting auto
+  answer A: "Tergrid, God of Fright"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  # XMage asks: answer B: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  run_through turn 1 end
+  assert exile B count 0
+  assert battlefield A lacks "Tergrid's Lantern"
+  assert battlefield A contains 1 "Tergrid, God of Fright"
+  assert tapped all "Tergrid, God of Fright"
+  assert battlefield A contains 3 "Mountain"
+  assert battlefield B contains 4 "Mountain"
+}
+
+scenario "ThievesAuctionTest.test_TransformingDoubleFaced_BackFace" {
+  # Not asked here: the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
+  # from cards/single/mmq/ThievesAuctionTest.java
+  hand A: "Thieves' Auction"
+  battlefield A: 7 "Mountain"
+  battlefield B: "Insectile Aberration"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thieves' Auction" any_cost targeting auto
+  answer A: "Delver of Secrets"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  # XMage asks: answer B: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  run_through turn 1 end
+  assert exile B count 0
+  assert battlefield A lacks "Insectile Aberration"
+  assert battlefield A contains 1 "Delver of Secrets"
+  assert tapped all "Delver of Secrets"
+  assert battlefield A contains 3 "Mountain"
+  assert battlefield B contains 4 "Mountain"
+}
+
+scenario "ThievesAuctionTest.test_Mutated_AllCardsCanBeChosen" {
+  # from cards/single/mmq/ThievesAuctionTest.java
+  hand A: "Thieves' Auction"
+  battlefield A: 7 "Mountain"
+  battlefield A: 2 "Island"
+  battlefield A: "Grizzly Bears"
+  hand A: "Sea-Dasher Octopus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sea-Dasher Octopus" mutated targeting any "Grizzly Bears"
+  answer A: no
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Thieves' Auction" any_cost targeting auto
+  answer A: "Sea-Dasher Octopus"
+  answer B: "Grizzly Bears"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  answer A: "Mountain"
+  answer B: "Island"
+  answer B: "Island"
+  answer B: "Mountain"
+  answer B: "Mountain"
+  run_through turn 1 end
+  assert exile A count 0
+  assert battlefield A contains 1 "Sea-Dasher Octopus"
+  assert tapped all "Sea-Dasher Octopus"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert tapped all "Grizzly Bears"
+  assert battlefield A contains 5 "Mountain"
+  assert battlefield B contains 2 "Mountain"
+  assert battlefield B contains 2 "Island"
+}
