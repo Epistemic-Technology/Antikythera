@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/ltr/SarumanOfManyColorsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SarumanOfManyColorsTest.wardTest" {
+  # from cards/single/ltr/SarumanOfManyColorsTest.java
+  battlefield B: "Saruman of Many Colors"
+  hand A: 3 "Lightning Bolt"
+  hand A: "Mountain"
+  battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Saruman of Many Colors"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Saruman of Many Colors"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  run_through turn 1 precombat_main
+  assert hand A lacks "Lightning Bolt"
+  assert graveyard A contains 3 "Lightning Bolt"
+  assert damage any B "Saruman of Many Colors" 3
+}

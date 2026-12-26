@@ -1,0 +1,24 @@
+# Converted from XMage's cards/single/mbs/KnowledgePoolTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KnowledgePoolTest.testKnowledgePool" {
+  # Not asked here: with no other card exiled with Knowledge Pool there is no spell to cast, so nothing is asked; passes without the no
+  # from cards/single/mbs/KnowledgePoolTest.java
+  battlefield A: "Mountain"
+  battlefield B: "Mountain"
+  battlefield A: "Knowledge Pool"
+  hand A: "Lightning Bolt"
+  hand B: "Shock"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  # XMage asks: answer A: no
+  turn 1 postcombat_main B: cast "Shock" any_cost targeting player A
+  answer B: yes
+  answer B: "Lightning Bolt"
+  target B: player A
+  run_through turn 1 end
+  assert life A 17
+  assert life B 20
+}

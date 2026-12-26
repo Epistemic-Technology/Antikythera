@@ -254,6 +254,33 @@ scenario "ModalDoubleFacedCardsTest.test_ETB_OnlyActualSideCardCanRaiseTriggers"
   run_through turn 1 end
 }
 
+scenario "ModalDoubleFacedCardsTest.test_Cascade_ValkiGodOfLies" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Bloodbraid Elf"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Forest"
+  library A: "Island", "Island", "Valki, God of Lies", "Swamp", "Swamp"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bloodbraid Elf" any_cost targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 1 "Valki, God of Lies"
+}
+
+scenario "ModalDoubleFacedCardsTest.test_SramsExpertise_ValkiGodOfLies" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Sram's Expertise"
+  hand A: "Valki, God of Lies"
+  battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sram's Expertise" any_cost targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 1 "Valki, God of Lies"
+  assert battlefield A contains 3 "Servo"
+}
+
 scenario "ModalDoubleFacedCardsTest.test_Copy_AsSpell" {
   # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
   hand A: "Akoum Warrior"
@@ -312,6 +339,25 @@ scenario "ModalDoubleFacedCardsTest.test_Copy_AsCloneFromPermanent" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check battlefield A contains 2 "Akoum Warrior"
   run_through turn 1 end
+}
+
+scenario "ModalDoubleFacedCardsTest.test_Copy_AsCloneFromCard_ValkiGodOfLies" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Valki, God of Lies"
+  battlefield A: 5 "Swamp"
+  hand B: "Birgi, God of Storytelling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Valki, God of Lies" any_cost targeting auto
+  answer A: "Birgi, God of Storytelling"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Valki, God of Lies" targeting auto
+  answer A: x 3
+  answer A: "Birgi, God of Storytelling"
+  run_through turn 1 end
+  assert battlefield A lacks "Valki, God of Lies"
+  assert battlefield A contains 1 "Birgi, God of Storytelling"
 }
 
 scenario "ModalDoubleFacedCardsTest.test_FindMovedPermanentByCard" {
