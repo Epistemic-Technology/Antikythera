@@ -11523,6 +11523,7 @@ impl GameState {
             // card's rulings), not a later combat's beginning.
             C::During(
                 t @ (crate::card::TurnTime::BeforeAttackers
+                | crate::card::TurnTime::YourTurnBeforeAttackers
                 | crate::card::TurnTime::BeforeCombatDamage
                 | crate::card::TurnTime::OpponentBeforeAttackers
                 | crate::card::TurnTime::OpponentBeforeCombat),
