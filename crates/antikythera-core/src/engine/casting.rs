@@ -231,7 +231,8 @@ impl GameState {
         if !self.licids.is_empty() {
             for (id, cost) in self.licids_payable(p) {
                 let ways = crate::card::SpendWays::of_cost(&cost);
-                if self.payable_for(p, &sources, &cost.requirements(0), Spend::Special(ways)) {
+                let req = self.special_cost(p, cost.requirements(0));
+                if self.payable_for(p, &sources, &req, Spend::Special(ways)) {
                     options.push(Choice::IgnoreSearchBan(id));
                 }
             }
@@ -702,7 +703,7 @@ impl GameState {
                 p,
                 &sources,
                 &ps.mana_pool,
-                &cost.requirements(0),
+                &self.special_cost(p, cost.requirements(0)),
                 ps.life,
                 None,
             )
@@ -5474,7 +5475,7 @@ impl GameState {
                     p,
                     &sources,
                     &ps.mana_pool,
-                    &cost.requirements(x),
+                    &self.special_cost(p, cost.requirements(x)),
                     ps.life,
                     None,
                 )
@@ -5489,7 +5490,8 @@ impl GameState {
     pub(super) fn suspend_card(&mut self, p: PlayerId, card: ObjId, x: u32) {
         let def = self.pool.get(self.objects[card].def);
         if let Some((n, cost)) = def.suspend.as_deref().cloned() {
-            self.pay(p, &cost.requirements(x));
+            let req = self.special_cost(p, cost.requirements(x));
+            self.pay(p, &req);
             let new = self.move_object(card, Zone::Exile, true);
             let o = &mut self.objects[new];
             o.alt = AltCast::Suspended;
@@ -5627,7 +5629,10 @@ impl GameState {
             crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
         );
         (0..=MAX_X)
-            .take_while(|&x| self.payable_for(p, &sources, &cost.mana.requirements(x), spend))
+            .take_while(|&x| {
+                let req = self.special_cost(p, cost.mana.requirements(x));
+                self.payable_for(p, &sources, &req, spend)
+            })
             .map(Choice::X)
             .collect()
     }

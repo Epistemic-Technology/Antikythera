@@ -246,6 +246,11 @@ touch the most played cards come first.
   is paid with mana or not at all, though its ruling covers any cost. A fix
   asks about the symbols where a resolving effect pays mana.
   `PhyrexianManaTest.testKrrikTriggeredAbility`.
+- **K'rrik's life pays for a special action only when the mana falls short.**
+  Turning a permanent face up, suspending, plotting and unlocking take 2 life
+  for a {B} (`special_cost`), but the player isn't asked: with the mana there,
+  it is spent (CR 601.2b's choice, asked for spells and activations by
+  `PhyrexianLife`).
 - **Soul Barrier's damage is always dealt; nobody is asked to pay.** In `this
   deals 2 damage to that player unless they pay {2}`, "they" is taken as the
   clause's subject, the enchantment (CR 118.12a). `unless that player pays

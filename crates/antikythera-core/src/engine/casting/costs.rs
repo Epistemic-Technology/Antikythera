@@ -253,7 +253,7 @@ impl GameState {
                 .sum();
             adjust_generic(&mut req, -i32::try_from(less).unwrap_or(i32::MAX));
         }
-        req
+        self.special_cost(p, req)
     }
 
     /// What turning the face-down permanent `id` face up costs: its morph
@@ -878,6 +878,18 @@ impl GameState {
                 }
             }
         }
+    }
+
+    /// The requirement `req` of a cost apart from a spell's or an ability's
+    /// (a special action's, CR 116.2: turning a permanent face up,
+    /// suspending, plotting, unlocking) or of a part of a spell's still to
+    /// be chosen, as `p` may pay it: "any cost you pay, including ... costs for special actions (such
+    /// as morph)" (K'rrik's ruling).
+    pub(crate) fn special_cost(&self, p: PlayerId, mut req: ManaRequirement) -> ManaRequirement {
+        if self.pool.life_for_mana && self.cost_change_sources > 0 {
+            self.activation_pay_life(p, &mut req);
+        }
+        req
     }
 
     /// The colored mana the cost changers in play take off `def`'s cost

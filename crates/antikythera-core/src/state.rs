@@ -5439,7 +5439,7 @@ impl GameState {
         let mut req = cost.requirements(0);
         let by = self.unlock_reduction(p);
         req.generic = req.generic.saturating_sub(by);
-        req
+        self.special_cost(p, req)
     }
 
     /// "You may play lands from your graveyard." applies to `p`.

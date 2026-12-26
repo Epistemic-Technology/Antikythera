@@ -447,7 +447,7 @@ impl GameState {
         self.payable_for(
             p,
             sources,
-            &cost.mana.requirements(0),
+            &self.special_cost(p, cost.mana.requirements(0)),
             Spend::Special(
                 crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
             ),
@@ -467,7 +467,8 @@ impl GameState {
         x: u32,
     ) {
         let sources = self.special_sources(p, &cost.mana, false);
-        self.pay_from(p, &cost.mana.requirements(x), &sources, None);
+        let req = self.special_cost(p, cost.mana.requirements(x));
+        self.pay_from(p, &req, &sources, None);
         // "When this creature is turned face up, exile up to X ...": the
         // X paid in the disguise cost, for that trigger (CR 107.3m), as
         // an enters trigger reads the spell's X.
@@ -946,7 +947,7 @@ impl GameState {
             return false;
         }
         if add_mana {
-            req.add(&c.mana.requirements(0));
+            req.add(&self.special_cost(p, c.mana.requirements(0)));
         }
         let ps = self.player(p);
         // "tap any number of untapped creatures you control": none is
@@ -2022,7 +2023,7 @@ impl GameState {
             return true;
         };
         let mut req = self.spell_requirements(spell, self.x_of(spell));
-        req.add(&s.requirements(0));
+        req.add(&self.special_cost(o.controller, s.requirements(0)));
         let sources = self.spell_sources(spell);
         let ps = self.player(o.controller);
         self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)

@@ -3492,7 +3492,8 @@ impl GameState {
                 {
                     // CR 116.2c: a Licid's effect ended the same way.
                     let sources = self.mana_sources(player);
-                    self.pay_from(player, &cost.requirements(0), &sources, None);
+                    let req = self.special_cost(player, cost.requirements(0));
+                    self.pay_from(player, &req, &sources, None);
                     self.end_licid(player, src);
                     self.bump();
                 }
@@ -3624,7 +3625,8 @@ impl GameState {
                 // its mana cost, with no hand's discount.
                 if self.objects[id].zone == Zone::Library {
                     if let Some(cost) = self.top_plot_cost(player, id) {
-                        self.pay(player, &cost.requirements(0));
+                        let req = self.special_cost(player, cost.requirements(0));
+                        self.pay(player, &req);
                         self.plot(id);
                     }
                 } else if let Some(cost) = def.plot.as_deref().cloned() {
@@ -4527,7 +4529,7 @@ impl GameState {
                     return false;
                 }
                 let mut req = base;
-                req.add(&cost.mana.requirements(0));
+                req.add(&self.special_cost(p, cost.mana.requirements(0)));
                 self.spell_payable(p, spell, &req)
                     && self.additional_payable(p, cost, spell)
                     && self.targets_available(p, def.unkicked_cast_targets(), Some(spell))

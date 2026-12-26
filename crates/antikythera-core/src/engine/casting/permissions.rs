@@ -1052,7 +1052,7 @@ impl GameState {
                 sources,
                 &ps.mana_pool,
                 // "Suspend X—{X}{G}{G}. X can't be 0." (`n` 0): X of 1.
-                &cost.requirements(u32::from(*n == 0)),
+                &self.special_cost(p, cost.requirements(u32::from(*n == 0))),
                 ps.life,
                 None,
             )
