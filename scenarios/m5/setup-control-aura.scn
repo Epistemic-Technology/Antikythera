@@ -1,0 +1,10 @@
+# A control Aura in a setup applies from the start (CR 613.1b).
+
+scenario "setup: a permanent stolen in the setup doesn't trigger in its owner's first upkeep" {
+  battlefield A: "Confiscate" on "Honden of Infinite Rage"
+  battlefield B: "Honden of Infinite Rage", "Honden of Cleansing Fire"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert life A 20
+  assert life B 22
+}

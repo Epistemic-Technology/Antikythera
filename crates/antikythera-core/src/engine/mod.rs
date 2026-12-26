@@ -432,6 +432,10 @@ impl Engine {
         // they did not enter this turn either (power-up, CR 702.193a).
         state.turn_started_at = state.next_timestamp;
         state.record_turn_start_hands();
+        // An Aura set up with "You control enchanted creature" has had its
+        // effect all along (CR 613.1b): settled before the first step's
+        // triggers are gathered.
+        state.sync_control();
         state.emit(Event::GameStart {
             starting_player: setup.active_player,
         });
