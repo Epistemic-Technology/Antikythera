@@ -8572,6 +8572,11 @@ impl GameState {
     /// group (CR 601.2d), as it is being cast; `None` if it divides
     /// nothing.
     pub(super) fn divided_total(&self, spell: ObjId) -> Option<u32> {
+        self.divided_total_of(spell, self.effects_of(spell), self.x_of(spell))
+    }
+
+    /// `divided_total` with `effects` as `spell`'s and X as `x`.
+    pub(super) fn divided_total_of(&self, spell: ObjId, effects: &[Effect], x: u32) -> Option<u32> {
         // "you may sacrifice an artifact. If you do, this creature deals 4
         // damage divided as you choose among any number of targets"
         // (Kuldotha Flamefiend): the division is announced with the
@@ -8632,10 +8637,10 @@ impl GameState {
             trigger_obj: o.ability.and_then(|a| a.trigger_obj),
             trigger_player: o.ability.and_then(|a| a.trigger_player),
             trigger_amount: o.ability.map_or(0, |a| a.trigger_amount),
-            x: self.x_of(spell),
+            x,
             ..EffectCtx::new(o.ability.map_or(spell, |a| a.source), o.controller)
         };
-        let amount = find(self, &ctx, self.effects_of(spell))?;
+        let amount = find(self, &ctx, effects)?;
         Some(self.eval_num(amount, &ctx))
     }
 
