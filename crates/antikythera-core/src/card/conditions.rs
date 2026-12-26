@@ -490,6 +490,12 @@ pub enum StaticCondition {
     /// most common" (Sulam Djinn): each permanent counts once for each of
     /// its colors, and a color of none is never the most common.
     MostCommonColor(crate::mana::Color),
+    /// "there are five colors among permanents you control, there are six
+    /// or more card types among permanents you control and/or cards in your
+    /// graveyard, and your life total is greater than or equal to your
+    /// starting life total" (Happily Ever After). An intervening "if"
+    /// only: the layers never ask it.
+    HappilyEverAfter,
     /// "When a player other than this creature's owner controls it"
     /// (Bronze Bombshell, a state trigger, CR 603.8): the source's
     /// controller isn't its owner.

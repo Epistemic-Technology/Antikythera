@@ -318,6 +318,7 @@ impl Effect {
             | Effect::ExileChosen { .. }
             | Effect::PlayerChooses { .. }
             | Effect::ChooseFor(..)
+            | Effect::ChangeText { .. }
             | Effect::Balance(..)
             | Effect::PermanentPilesSacrifice { .. }
             | Effect::SacrificeAllBut { .. }

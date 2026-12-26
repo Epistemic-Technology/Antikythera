@@ -5125,6 +5125,12 @@ impl GameState {
                     return None;
                 };
                 let ok = match kind {
+                    // "copy that spell or ability": the ability itself, a
+                    // mana ability being on no stack to be copied from.
+                    crate::card::ActivationKind::XCost => {
+                        return (ab.cost.mana.has_x() && !ab.is_mana_ability())
+                            .then_some((Some(*obj), Some(activator)));
+                    }
                     crate::card::ActivationKind::Exhaust => {
                         ab.keyword == Some(crate::card::ActivatedKeyword::Exhaust)
                     }

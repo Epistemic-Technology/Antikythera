@@ -1259,6 +1259,7 @@ impl GameState {
         } else {
             (old.card, None)
         };
+        let def = self.text_moved(def, old.zone, to);
         // CR 601.2b: the Phyrexian symbols its caster paid with life, for
         // compleated (CR 702.150a); forgotten as the spell leaves the
         // stack.
@@ -1483,6 +1484,9 @@ impl GameState {
         }
         // CR 400.7a: an effect that changed the permanent spell's color
         // applies to the permanent too.
+        if to == Zone::Battlefield && old.zone == Zone::Stack && !self.text_changes.is_empty() {
+            self.text_follows(id, new);
+        }
         if to == Zone::Battlefield && old.zone == Zone::Stack && !self.spell_colors.is_empty() {
             let mut i = 0;
             while i < self.spell_colors.len() {
@@ -2700,6 +2704,8 @@ impl GameState {
             self.room_count += d(flags.has_room());
             self.saga_count += d(flags.has_saga());
             self.player_static_sources += d(flags.has_player_static());
+            // One of them may change text or graveyards: `sync_text` looks.
+            self.text_active |= flags.has_player_static();
             self.top_play_sources += d(flags.has_top_play());
             self.top_static_sources += d(flags.has_top_static());
             self.zone_type_sources += d(flags.has_zone_types());
@@ -2826,10 +2832,16 @@ impl GameState {
     ) -> ObjId {
         let (def, was, sized, front) = {
             let o = &self.objects[of];
-            (o.def, o.except, o.sized, self.front_if_transformed(o))
+            (
+                self.pool.unchanged_text(o.def),
+                o.except,
+                o.sized,
+                self.front_if_transformed(o),
+            )
         };
         let x = self.except_over(except, was);
         let new = self.create_token_copy_of((def, front), x, sized, controller, tapped);
+        self.copy_maker(of, new);
         // CR 730.2a: a merged permanent's abilities from under its top
         // card are copiable values.
         if !self.merged.is_empty() {
@@ -3170,6 +3182,7 @@ impl GameState {
             self.inherit_merged(of, id);
         }
         self.renew_abilities(id);
+        self.copy_maker(of, id);
         self.emit(Event::BecameCopy { obj: id, of: def });
     }
 
@@ -4184,10 +4197,57 @@ impl GameState {
         });
     }
 
+    /// "If your life total would be reduced to 0 or less, instead transform
+    /// this creature and your life total becomes 3. Then if this creature
+    /// didn't transform this way, you lose the game." (Enduring Angel; CR
+    /// 614.1a): whether that replaced `p`'s loss of life. The rest of the
+    /// same event (combat damage from several creatures) is part of what
+    /// was replaced.
+    #[cold]
+    fn kept_at_three(&mut self, p: PlayerId, delta: i32) -> bool {
+        if self.kept_at_three == Some((p, self.batch_from)) {
+            return true;
+        }
+        let life = self.player(p).life;
+        if life <= 0 || life + delta > 0 {
+            return false;
+        }
+        let kind = crate::card::PlayerStaticKind::TransformInsteadOfZero;
+        let Some(src) = self
+            .player_statics_of()
+            .find(|(who, k, _)| *who == p && *k == kind)
+            .map(|(_, _, src)| src)
+        else {
+            return false;
+        };
+        let transformed = self.transform_now(src);
+        self.kept_at_three = Some((p, self.batch_from));
+        // CR 119.5: the life total becomes 3 by gaining or losing the
+        // difference.
+        match life {
+            ..=2 => {
+                self.gain_life(p, (3 - life).unsigned_abs());
+            }
+            3 => {}
+            _ => {
+                self.kept_at_three = None;
+                self.change_life(p, 3 - life);
+                self.kept_at_three = Some((p, self.batch_from));
+            }
+        }
+        if !transformed {
+            self.lose_by_effect(p);
+        }
+        true
+    }
+
     /// Change a life total directly (life loss, or a gain that has passed
     /// through the pipeline).
     pub(super) fn change_life(&mut self, p: PlayerId, delta: i32) {
         if delta == 0 {
+            return;
+        }
+        if delta < 0 && self.player_static_sources > 0 && self.kept_at_three(p, delta) {
             return;
         }
         if delta < 0 {
