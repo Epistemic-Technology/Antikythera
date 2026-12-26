@@ -1,0 +1,57 @@
+# Offering (CR 702.48a) is an additional cost: it goes with an alternative
+# cost or a free cast (CR 118.9d), whose total cost it reduces, and gives
+# instant timing whichever way the spell is cast.
+
+scenario "702.48a offering is an additional cost: with Omniscience the Goblin still buys instant speed" {
+  # CR 118.9d: additional costs may be paid with an alternative cost; "you may cast this spell any time you could cast an instant".
+  battlefield A: "Goblin Piker", "Omniscience"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: check can_cast "Patron of the Akki"
+  run_to turn 2 begin_combat
+}
+
+scenario "702.48a with Omniscience on the opponent's turn, the Goblin is sacrificed" {
+  battlefield A: "Goblin Piker", "Omniscience"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Akki" free alternative sacrificing "Goblin Piker"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+  assert graveyard A contains "Goblin Piker"
+}
+
+scenario "702.48a with Omniscience but no Goblin, no instant timing" {
+  battlefield A: "Grizzly Bears", "Omniscience"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: check cannot_cast "Patron of the Akki"
+  run_to turn 2 begin_combat
+}
+
+scenario "702.48a, 118.9d with Omniscience a tax is reduced by the Goblin's mana cost" {
+  battlefield A: "Goblin Piker", "Omniscience", "Sphere of Resistance"
+  hand A: "Patron of the Akki"
+  turn 1 A: cast "Patron of the Akki" free alternative sacrificing "Goblin Piker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+}
+
+scenario "702.48c, 118.9d Fist of Suns: the Goblin's mana cost comes off {W}{U}{B}{R}{G}" {
+  # Goblin Piker costs {1}{R}: {R} comes off, and {1} has no generic mana to take.
+  battlefield A: "Goblin Piker", "Fist of Suns", "Plains", "Island", "Swamp", "Forest"
+  hand A: "Patron of the Akki"
+  start turn 2 B
+  turn 2 A: cast "Patron of the Akki" alternative sacrificing "Goblin Piker"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+  assert graveyard A contains "Goblin Piker"
+}
+
+scenario "118.9 Fist of Suns without the offering" {
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Patron of the Akki"
+  turn 1 A: cast "Patron of the Akki" alternative
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Patron of the Akki"
+}

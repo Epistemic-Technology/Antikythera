@@ -27,6 +27,10 @@ pub(super) struct CastWay {
     pub flashback: bool,
     /// An adventurer's or omen's spell (CR 715.3).
     pub adventure: bool,
+    /// The creature chosen to be tapped for harmonize (CR 702.180b).
+    pub tap: Option<ObjId>,
+    /// Cast with a permanent sacrificed for its offering (CR 702.48a).
+    pub offered: bool,
 }
 
 impl CastWay {
@@ -38,6 +42,8 @@ impl CastWay {
             evoked: false,
             flashback: false,
             adventure: false,
+            tap: None,
+            offered: false,
         }
     }
 
@@ -80,15 +86,37 @@ impl GameState {
             // CR 702.138a: for its mana cost and other cards exiled.
             Choice::CastEscaped(card) => CastWay::new(card, Self::given_escape(def_of(card))),
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
+            // CR 702.48a: the offering is an additional cost.
+            Choice::CastOffered { card, how } => CastWay {
+                offered: true,
+                ..CastWay::new(card, how)
+            },
             Choice::CastFreePrototyped(card) => {
                 CastWay::new(card, AltCast::Free).face(def_of(card).prototype_face)
             }
             // CR 702.180a: from the graveyard, exiled as it leaves the
             // stack (as with flashback).
-            Choice::CastHarmonize { card, .. } => CastWay {
-                flashback: true,
-                ..CastWay::new(card, AltCast::Harmonize)
-            },
+            Choice::CastHarmonize {
+                card,
+                tap,
+                face,
+                given,
+            } => {
+                let alt = if given {
+                    AltCast::GrantedHarmonize
+                } else {
+                    AltCast::Harmonize
+                };
+                let main = def_of(card);
+                CastWay {
+                    flashback: true,
+                    adventure: face.is_some()
+                        && matches!(main.layout, Layout::Adventure | Layout::Omen),
+                    tap,
+                    ..CastWay::new(card, alt)
+                }
+                .face(face.and_then(|i| main.faces.get(usize::from(i)).copied()))
+            }
             // CR 702.103b: on the stack it is the Aura, enchant creature,
             // from the start.
             Choice::CastBestow(card) => {
@@ -187,7 +215,7 @@ impl GameState {
                         );
                     }
                     if self.grave_way_given(card, main) {
-                        return Some(self.whole_way_of(player, card).face(f));
+                        return Some(self.whole_way_as(player, card, f).face(f));
                     }
                 }
                 // CR 715.3, 720.3: the Adventure or Omen of a card in the
@@ -205,6 +233,23 @@ impl GameState {
                             ..CastWay::new(card, AltCast::None)
                         }
                         .face(Some(f)),
+                    );
+                }
+                // CR 715.3, 720.3, 712.11b: the Adventure, Omen or back face
+                // by a way given to the card (retrace, escape).
+                if self.objects[card].zone == Zone::Graveyard
+                    && matches!(
+                        main.layout,
+                        Layout::Adventure | Layout::Omen | Layout::ModalDfc
+                    )
+                    && self.grave_way_given(card, main)
+                {
+                    return Some(
+                        CastWay {
+                            adventure: main.layout != Layout::ModalDfc,
+                            ..self.whole_way_as(player, card, f)
+                        }
+                        .face(f),
                     );
                 }
                 // From the top of the library, by the permission that
@@ -303,8 +348,14 @@ impl GameState {
 
     /// `cast_way_of` leaving aftermath aside: the way of the other half
     /// too.
-    #[allow(clippy::too_many_lines)] // one arm per way
     pub(super) fn whole_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
+        self.whole_way_as(player, id, None)
+    }
+
+    /// `whole_way_of` the card cast as its face `face`, which has costs of
+    /// its own.
+    #[allow(clippy::too_many_lines)] // one arm per way
+    fn whole_way_as(&self, player: PlayerId, id: ObjId, face: Option<CardRef>) -> CastWay {
         let o = &self.objects[id];
         // "If you cast a spell this way, pay life equal to its mana value
         // rather than pay its mana cost." (CR 118.9): only when no
@@ -354,7 +405,7 @@ impl GameState {
         {
             // With an additional cost of the card's own, the discard is a
             // rider (`cast_choice`).
-            if self.retraced_beside(id, gdef) {
+            if self.retraced_beside(id, face.map_or(gdef, |f| self.pool.get(f))) {
                 return CastWay::new(id, AltCast::None);
             }
             return CastWay {
@@ -514,12 +565,10 @@ impl GameState {
             | Choice::CastHarmonize { .. }
             | Choice::CastDisturb(_) => false,
             Choice::Cast(_) => self.grave_way_open(way.card, def),
-            // A split half goes by the way the whole card has there, an
+            // A face goes by the way the whole card has there, an
             // aftermath card's other half never does.
             Choice::CastFace { .. } => {
-                def.layout != Layout::Split
-                    || self.aftermath_index(way.card).is_some()
-                    || self.grave_way_open(way.card, def)
+                self.aftermath_index(way.card).is_some() || self.grave_way_open(way.card, def)
             }
             _ => true,
         }
@@ -541,9 +590,10 @@ impl GameState {
                 {
                     self.grave_permission_as(player, way.card, way.face)
                         .cloned()
-                } else if matches!(choice, Choice::Cast(_))
+                } else if matches!(choice, Choice::Cast(_) | Choice::CastFace { .. })
                     && !self.granted_graveyard_cast.contains(&way.card)
-                    && self.retraced_beside(way.card, card_def)
+                    && self
+                        .retraced_beside(way.card, way.face.map_or(card_def, |f| self.pool.get(f)))
                 {
                     self.discard_way_rider(way.card)
                 } else {
@@ -560,6 +610,7 @@ impl GameState {
             | Choice::CastWebSlinging(_)
             | Choice::CastOverload(_)
             | Choice::CastFaceDown(_)
+            | Choice::CastOffered { .. }
             | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
             Choice::CastAlt(_)
                 if way.alt == AltCast::Granted
@@ -582,8 +633,7 @@ impl GameState {
     }
 
     /// Cast `choice`'s card the way it names: what the choice uses up (a
-    /// once-each-turn permission, the creature tapped for harmonize), then
-    /// `begin_way`.
+    /// once-each-turn permission), then `begin_way`.
     #[allow(clippy::too_many_lines)] // one arm per permission used up
     pub(super) fn cast_choice(&mut self, player: PlayerId, choice: &Choice) {
         let Some(way) = self.way_of(player, choice) else {
@@ -616,6 +666,10 @@ impl GameState {
             // mana costs." (CR 118.9); a once-each-turn permission is used.
             Choice::CastFree(card)
             | Choice::CastFreePrototyped(card)
+            | Choice::CastOffered {
+                card,
+                how: AltCast::Free,
+            }
             | Choice::CastFaceFree { card, .. } => {
                 if let Some(super::casting::FreeUse::Once(src, a)) =
                     self.free_cast_permission(player, card, way.face)
@@ -679,16 +733,6 @@ impl GameState {
             _ => {}
         }
         self.use_granted_alt(player, &way);
-        // CR 702.180b: the creature to tap is chosen now, and its power
-        // comes off the cost.
-        let tapped = match *choice {
-            Choice::CastHarmonize { tap: Some(c), .. } => Some((
-                c,
-                self.characteristics(c)
-                    .map_or(0, |ch| u32::try_from(ch.power.max(0)).unwrap_or(0)),
-            )),
-            _ => None,
-        };
         // CR 601.3: the rider of the permission it is cast by (its added
         // cost, a finality counter), kept for payment and resolution.
         let rider = self.choice_rider(player, choice, &way);
@@ -745,9 +789,6 @@ impl GameState {
         }
         if let Some(r) = rider {
             self.cast_beside(spell, r);
-        }
-        if let Some((c, power)) = tapped {
-            self.harmonized.push((spell, c, power));
         }
     }
 
@@ -817,7 +858,22 @@ impl GameState {
             && self.exile_casts.as_ref().is_some_and(|e| e.riders)
             && self.linked_permission(player, card).finality;
         let owner = self.objects[card].owner;
+        // CR 702.180b: the creature to tap is chosen now, and its power
+        // comes off the cost, of the kicker too (CR 601.2f).
+        let tapped = way.tap.map(|c| {
+            let power = self.characteristics(c).map_or(0, |ch| ch.power.max(0));
+            (c, u32::try_from(power).unwrap_or(0))
+        });
         let spell = self.move_object(card, Zone::Stack, true);
+        if let Some((c, power)) = tapped {
+            self.harmonized.push((spell, c, power));
+        }
+        if way.offered {
+            let objects = &self.objects;
+            self.offered
+                .retain(|s| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
+            self.offered.push(spell);
+        }
         // CR 401.5: the new top card stays hidden until the spell is cast.
         if from == Zone::Library {
             self.top_hidden = self.player(owner).library.last().copied();

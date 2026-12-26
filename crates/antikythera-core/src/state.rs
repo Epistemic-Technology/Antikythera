@@ -1347,11 +1347,13 @@ impl Characteristics {
 
     /// Has every creature type: "~ is every creature type", or changeling
     /// (CR 702.73a) unless a later effect set its creature types (CR
-    /// 613.7), which leaves it the keyword.
+    /// 613.7), which leaves it the keyword; not while it is neither a
+    /// creature nor kindred (CR 205.1a, 205.3d; One with the Stars).
     pub fn every_creature_type(&self) -> bool {
-        self.subtypes
-            .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
-            || (self.has(Keyword::Changeling) && !self.supertypes.creature_types_set())
+        use crate::card::Subtype;
+        (self.subtypes.contains(&Subtype::ALL_CREATURE_TYPES)
+            || self.has(Keyword::Changeling) && !self.supertypes.creature_types_set())
+            && self.types.can_have(Subtype::ALL_CREATURE_TYPES)
     }
 
     /// Shares a creature type with `other` (CR 205.3m); a changeling has
@@ -1371,8 +1373,10 @@ impl Characteristics {
     }
 
     /// Has this subtype; a changeling has every creature type (CR 702.73a).
+    /// One whose card type an earlier effect of layer 4 removed is listed
+    /// until the layer is done, but it doesn't have it (CR 205.3d).
     pub fn has_subtype(&self, s: crate::card::Subtype) -> bool {
-        self.subtypes.contains(&s)
+        (self.subtypes.contains(&s) && self.types.can_have(s))
             // Planar Nexus (CR 205.3i).
             || (s.is_nonbasic_land_type()
                 && self
@@ -2688,6 +2692,9 @@ pub struct GameState {
     /// attacking, and what the creature returned for the cost was
     /// attacking.
     pub ninjutsu: Vec<(ObjId, Target)>,
+    /// Spells being cast with a permanent sacrificed for their offering
+    /// (CR 702.48a), which `additional_of` then asks for.
+    pub offered: Vec<ObjId>,
     /// Spells being cast for their harmonize cost (CR 702.180a), the
     /// creature chosen to tap, and its power then: the generic mana the
     /// cost is reduced by.
@@ -2868,8 +2875,8 @@ pub struct GameState {
     /// turn" (CR 701.21). Empty, unallocated, on most turns.
     pub sacrificed_this_turn: Vec<(ObjId, PlayerId, Characteristics)>,
     /// The players who dealt combat damage to a player this turn with a
-    /// creature of each prowl card's creature types (CR 702.76a), kept
-    /// only with a prowl card in the pool.
+    /// source of each creature type (`Subtype::ALL_CREATURE_TYPES`: every
+    /// one; CR 702.76a), kept only with a prowl card in the pool.
     pub prowl_damage: Vec<(PlayerId, crate::card::Subtype)>,
     /// What happened as permanents entered, for their later abilities:
     /// what each devoured (CR 702.82c), whether tribute was paid (CR
@@ -7531,6 +7538,7 @@ impl GameState {
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastEscaped(_)
+                | Choice::CastOffered { .. }
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
@@ -8283,6 +8291,10 @@ impl GameState {
                         Modification::SetChosenCreatureType => match src.chosen {
                             Chosen::Subtype(t) => {
                                 c.subtypes.retain(|x| !x.is_creature_type());
+                                // A changeling's too: changeling, a
+                                // characteristic-defining ability, applies
+                                // first (CR 604.3, 613.3).
+                                c.supertypes = c.supertypes.set_creature_types_set();
                                 t
                             }
                             _ => continue,
@@ -11278,10 +11290,21 @@ impl GameState {
                     .get(&source)
                     .is_some_and(|l| l.object.alt == AltCast::Prowl),
             },
-            C::ProwlDamage(types) => self
-                .prowl_damage
-                .iter()
-                .any(|(p, t)| *p == you && types.contains(t)),
+            C::ProwlDamage => {
+                self.prowl_damage.iter().any(|(p, _)| *p == you)
+                    && self.characteristics(source).is_some_and(|c| {
+                        let every = crate::card::Subtype::ALL_CREATURE_TYPES;
+                        self.prowl_damage.iter().any(|(p, t)| {
+                            *p == you
+                                && if *t == every {
+                                    c.every_creature_type()
+                                        || c.subtypes.iter().any(|s| s.is_creature_type())
+                                } else {
+                                    c.has_subtype(*t)
+                                }
+                        })
+                    })
+            }
             C::SneakPaidThisTurn(_) => {
                 self.objects
                     .get(source)

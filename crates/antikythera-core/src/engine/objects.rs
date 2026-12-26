@@ -4439,15 +4439,20 @@ impl GameState {
                 {
                     self.log_event(TurnEvent::AssassinDamage, ctl, 1);
                 }
-                // CR 702.76a: combat damage by a creature of a prowl type.
+                // CR 702.76a: combat damage by a source with creature types.
                 if combat
-                    && !self.pool.prowl_types().is_empty()
+                    && self.pool.has_prowl()
                     && let (Some(c), Some(ctl)) = (src.as_ref(), controller)
-                    && c.is_creature()
                 {
-                    for i in 0..self.pool.prowl_types().len() {
-                        let t = self.pool.prowl_types()[i];
-                        if c.has_subtype(t) && !self.prowl_damage.contains(&(ctl, t)) {
+                    let every = crate::card::Subtype::ALL_CREATURE_TYPES;
+                    let types: SmallVec<[_; 4]> = if c.every_creature_type() {
+                        smallvec::smallvec![every]
+                    } else {
+                        let of = c.subtypes.iter().filter(|t| t.is_creature_type());
+                        of.copied().collect()
+                    };
+                    for t in types {
+                        if !self.prowl_damage.contains(&(ctl, t)) {
                             self.prowl_damage.push((ctl, t));
                         }
                     }

@@ -1007,12 +1007,11 @@ impl GameState {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
-            let def = self.pool.get(o.def);
-            if o.zone == Zone::Graveyard && o.owner == p && def.harmonize.is_none() {
+            if o.zone == Zone::Graveyard && o.owner == p {
                 self.harmonize_options(
                     p,
-                    def,
                     *id,
+                    true,
                     sorcery_timing,
                     &sources,
                     &changers,
@@ -1091,8 +1090,8 @@ impl GameState {
                 if def.harmonize.is_some() {
                     self.harmonize_options(
                         p,
-                        def,
                         *id,
+                        false,
                         sorcery_timing,
                         &sources,
                         &changers,
@@ -9481,6 +9480,8 @@ impl GameState {
         if ab.keyword == Some(ActivatedKeyword::Ninjutsu)
             && let Some(s) = sacrifice
         {
+            // CR 702.49a-b: and reveal the card.
+            self.reveal_in_hand(sa.source);
             // An earlier activation that never resolved (countered) left
             // its entry behind.
             self.ninjutsu.retain(|(c, _)| *c != sa.source);
@@ -10344,6 +10345,13 @@ impl GameState {
         // 701.59a): the cards exiled as the cost is paid.
         if self.objects[spell].alt == AltCast::Bestow && def.bestow_evidence > 0 {
             self.collect_evidence(caster, u32::from(def.bestow_evidence), spell);
+        }
+        // CR 702.48a: the permanent chosen for its offering.
+        if let Some(c) = &def.offering
+            && self.offered.contains(&spell)
+        {
+            let pick = sacrifice.take();
+            self.pay_other_costs(caster, c, spell, pick, None);
         }
         // CR 702.33a: a kicker cost other than mana, its permanent chosen
         // after targets (`additional_of`).
@@ -12435,6 +12443,10 @@ impl GameState {
             o.targets.clone_from(&orig.targets);
         }
         self.retarget_copy(copy, retarget);
+        // CR 702.50a, 707.2: a copy of the copy epic made has no epic either.
+        if self.epic_made.contains(&of) {
+            self.epic_made.push(copy);
+        }
         // CR 702.190b: what the creature returned for the sneak cost was
         // attacking, for the copy too.
         if orig.alt == AltCast::Sneak

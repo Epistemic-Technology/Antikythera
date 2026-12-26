@@ -53,6 +53,11 @@ pub fn compile_all(cards: &[Card]) -> Result<CardPool, CompileError> {
     }
     // The dungeon cards (CR 309), after the tokens their rooms make.
     antikythera_core::dungeons::add_dungeons(&mut pool);
+    // CR 205.3e: a player may choose any creature type there is, on a card
+    // of the pool or not.
+    crate::subtypes::all().for_each(|s| {
+        pool.subtype(s);
+    });
     Ok(pool)
 }
 
@@ -1456,15 +1461,8 @@ impl Compiler<'_> {
                     if card.alt_cost.is_some() {
                         return self.err("prowl and an alternative cost of the card's own");
                     }
-                    let types: Vec<antikythera_core::card::Subtype> =
-                        card.subtypes.iter().map(|s| self.subtype(s)).collect();
-                    if types.is_empty() {
-                        return self.err("prowl on a card without creature types");
-                    }
-                    self.pool.note_prowl(&types);
-                    let cond = self
-                        .pool
-                        .intern_condition(StaticCondition::ProwlDamage(types));
+                    self.pool.note_prowl();
+                    let cond = self.pool.intern_condition(StaticCondition::ProwlDamage);
                     b = b.prowl(c.clone(), cond);
                 }
                 Ability::Mechanic(Mechanic::Miracle(c)) => {
@@ -1482,9 +1480,6 @@ impl Compiler<'_> {
                     b = b.emerge_from(c.clone(), from);
                 }
                 Ability::Mechanic(Mechanic::Offering(f)) => {
-                    if card.alt_cost.is_some() {
-                        return self.err("offering and an alternative cost of the card's own");
-                    }
                     b = b.offering(self.filter(f).who(Who::You));
                 }
                 Ability::Mechanic(Mechanic::Blitz(c)) => {
