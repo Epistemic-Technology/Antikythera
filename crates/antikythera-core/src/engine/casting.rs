@@ -7236,6 +7236,13 @@ impl GameState {
     /// Whether the way `spell` was cast exiles it instead of putting it
     /// into a graveyard as it leaves the stack.
     fn cast_to_be_exiled(&self, spell: ObjId) -> bool {
+        self.exiled_off_stack(spell) || self.exiled_for_graveyard(spell)
+    }
+
+    /// Whether `spell` is exiled instead of being put anywhere else as it
+    /// leaves the stack: no other replacement of a move to a graveyard has
+    /// anything to replace.
+    fn exiled_off_stack(&self, spell: ObjId) -> bool {
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
         self.flashback_exiles(spell, o)
@@ -7243,7 +7250,17 @@ impl GameState {
             // whatever let it be.
             || (o.cast.cast_from() == Some(Zone::Graveyard)
                 && self.pool.get(o.def).keywords.contains(Keyword::Aftermath))
-            || o.alt == AltCast::FreeExile
+    }
+
+    /// Whether what let `spell` be cast says "if that spell would be put
+    /// into your graveyard, exile it instead": one replacement of that
+    /// move, beside any other (CR 616.1; Nexus of Fate cast for Torrential
+    /// Gearhulk).
+    pub(crate) fn exiled_for_graveyard(&self, spell: ObjId) -> bool {
+        let Some(o) = self.objects.get(spell) else {
+            return false;
+        };
+        o.alt == AltCast::FreeExile
             || self.exile_casts.as_ref().is_some_and(|e| {
                 e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
             })
@@ -7374,16 +7391,19 @@ impl GameState {
         self.move_object(id, Zone::Exile, true)
     }
 
-    /// CR 702.34a: a spell cast with flashback is exiled instead of going
-    /// anywhere else as it leaves the stack.
+    /// `spell` leaves the stack for its owner's graveyard, or where the way
+    /// it was cast puts it instead (CR 702.34a: with flashback, exile).
     pub(super) fn leave_stack(&mut self, spell: ObjId) {
         // CR 704.5e: a copy of a spell ceases to exist off the stack.
         if self.objects[spell].cast.copy() {
             self.remove_from_game(spell);
             return;
         }
-        let zone = if self.cast_to_be_exiled(spell) {
+        let zone = if self.exiled_off_stack(spell) {
             Zone::Exile
+        } else if self.exiled_for_graveyard(spell) {
+            self.leave_resolved(spell, OwnWay::Cast.bit());
+            return;
         } else if self.exile_casts.as_ref().is_some_and(|e| {
             e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.bottom)
         }) {

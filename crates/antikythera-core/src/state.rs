@@ -7055,6 +7055,13 @@ impl GameState {
                             crate::card::AbilityDef::Activated(ab) if ab.cost.picks_many())
                     }))
             || (self.own_graveyard_replacers > 0 && replacers >= 1)
+            // "If that spell would be put into your graveyard, exile it
+            // instead" and another replacement of the same move, the card's
+            // own included, as the spell resolves or is countered.
+            || ((self.own_graveyard_replacers > 0 || replacers >= 1)
+                && !self.stack.is_empty()
+                && !self.stack_stays(action)
+                && self.stack.iter().any(|s| self.exiled_for_graveyard(*s)))
             // "If you would draw a card, instead look at the top three
             // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
             // "you may prevent X of that damage" (Battletide Alchemist):

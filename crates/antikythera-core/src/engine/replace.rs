@@ -478,7 +478,7 @@ impl GameState {
         self.propose_with(ev, &mut applied)
     }
 
-    /// The resolving `spell` leaves the stack for its owner's graveyard,
+    /// The resolving or countered `spell` leaves the stack for its owner's graveyard,
     /// which `ways` (`OwnWay` bits) and any other effect that sends it
     /// elsewhere (Magus of the Will, Rest in Peace) may replace: its
     /// controller chooses which applies (CR 616.1). The object it became,

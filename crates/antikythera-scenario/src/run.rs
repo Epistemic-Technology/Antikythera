@@ -2971,15 +2971,15 @@ impl Runner {
             let Action::Apply(source) = &self.actions[i].action else {
                 unreachable!()
             };
-            let found = d
-                .options
-                .iter()
-                .position(|c| match c {
+            // "rebound": one of a spell's own ways to leave the stack. The
+            // labels first: they tell those ways from a replacement ability
+            // of the spell's own, which has only its name (Nexus of Fate).
+            let found = d.labels.iter().position(|l| l == source).or_else(|| {
+                d.options.iter().position(|c| match c {
                     Choice::Replacement { def, .. } => self.state().pool.get(*def).name == *source,
                     _ => false,
                 })
-                // "rebound": one of a spell's own ways to leave the stack.
-                .or_else(|| d.labels.iter().position(|l| l == source));
+            });
             if let Some(idx) = found {
                 self.fired[i] = true;
                 return idx_u32(idx);
