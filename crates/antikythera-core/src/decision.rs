@@ -548,12 +548,19 @@ impl Choice {
                 format!("turn {card} face up")
             }
             Choice::Unlock { obj, door } => {
-                let half = state
-                    .objects
-                    .get(*obj)
-                    .and_then(|o| state.pool.get(o.def).doors.as_deref())
-                    .map_or("?", |d| state.pool.get(d.half(*door)).name.as_str());
-                format!("unlock {half}")
+                let doors = state.objects.get(*obj).and_then(|o| {
+                    let d = state.pool.get(o.def).doors.as_deref()?;
+                    Some((d, d.unlocked(o.def)[usize::from(*door)]))
+                });
+                let half = doors.map_or("?", |(d, _)| state.pool.get(d.half(*door)).name.as_str());
+                // "Lock or unlock a door": an open one is offered to be
+                // locked.
+                let verb = if doors.is_some_and(|(_, open)| open) {
+                    "lock"
+                } else {
+                    "unlock"
+                };
+                format!("{verb} {half}")
             }
             Choice::IgnoreSearchBan(id) => {
                 let card = state
@@ -598,7 +605,16 @@ impl Choice {
             Choice::Mode(i) => format!("mode {}", i + 1),
             Choice::Accept => "yes".into(),
             Choice::Decline => "no".into(),
-            Choice::CopyOf { def, .. } => format!("copy {}", state.pool.get(*def).name),
+            // By its own name, which a copy may have kept ("except his name
+            // is Chameleon, Master of Disguise").
+            Choice::CopyOf { obj, def } => {
+                let name = if state.objects.get(*obj).is_some() {
+                    state.name_of(*obj)
+                } else {
+                    state.pool.get(*def).name.as_str()
+                };
+                format!("copy {name}")
+            }
             Choice::NoCopy => "copy nothing".into(),
         }
     }

@@ -8,7 +8,7 @@ use super::{EffectCtx, grants};
 use crate::card::{AbilityDef, ActivatedAbility, ActivatedKeyword, Cost, TargetSpec};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
-use crate::state::{AltCast, GameState, Target, Zone};
+use crate::state::{AltCast, Characteristics, GameState, Target, Zone};
 use smallvec::SmallVec;
 
 /// {3}: what a face-down spell costs (CR 702.37c).
@@ -148,7 +148,7 @@ impl GameState {
     /// returned), as it is when the total cost is fixed (CR 601.2a, 601.2f).
     #[cold]
     #[inline(never)]
-    fn once_cast(&self, id: ObjId, p: PlayerId) -> (Box<GameState>, ObjId) {
+    pub(super) fn once_cast(&self, id: ObjId, p: PlayerId) -> (Box<GameState>, ObjId) {
         let mut st = Box::new(self.clone());
         let from = st.objects[id].zone;
         let spell = st.move_object(id, Zone::Stack, true);
@@ -156,6 +156,54 @@ impl GameState {
         st.objects[spell].cast.set_cast_from(from);
         st.cbump();
         (st, spell)
+    }
+
+    /// `chars`, those of the spell `id` that `p` casts as `def`, with the
+    /// power and toughness its characteristic-defining ability gives it
+    /// (CR 604.3), if it has one and the cost change `cc` looks at them
+    /// ("Creature spells you cast with power 4 or greater cost {2} less",
+    /// Goreclaw).
+    #[inline]
+    fn spell_cda_chars(
+        &self,
+        cc: &crate::card::CostChange,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        chars: &Characteristics,
+    ) -> Option<Characteristics> {
+        if !def.has_cda() || !cc.spells.reads_pt() {
+            return None;
+        }
+        let (power, toughness) = self.spell_cda_pt(p, def, id)?;
+        Some(Characteristics {
+            power,
+            toughness,
+            ..*chars
+        })
+    }
+
+    /// The power and toughness of `spell_cda_chars`, counted with the card
+    /// on the stack (CR 601.2a, f): Maro isn't in the hand it counts, and
+    /// "you" is the caster.
+    #[cold]
+    #[inline(never)]
+    fn spell_cda_pt(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> Option<(i16, i16)> {
+        let c = if self.objects.get(id)?.zone == Zone::Stack {
+            self.characteristics(id)?
+        } else {
+            let (mut st, spell) = self.once_cast(id, p);
+            // Cast as one of its faces, it is that face.
+            st.objects[spell].def = def.printed.as_ref()?.def;
+            st.cbump();
+            st.characteristics(spell)?
+        };
+        Some((c.power, c.toughness))
     }
 
     /// What plotting for `cost` costs `p` (CR 702.170a): less generic mana
@@ -944,6 +992,8 @@ impl GameState {
         } else {
             chars
         };
+        let defined = self.spell_cda_chars(cc, p, def, id, chars);
+        let chars = defined.as_ref().unwrap_or(chars);
         let o = &self.objects[src];
         // "Spells of the chosen type cost {1} more to cast." (Arachne,
         // Psionic Weaver): the source's choice (CR 607.2a).
@@ -1038,11 +1088,11 @@ impl GameState {
         // "The first kicked spell you cast each turn costs {1} less"
         // (Vine Gecko; CR 702.33d, 601.2f): a spell on the stack with its
         // kicker (or multikicker) paid, the kicker chosen before the total
-        // cost is (CR 601.2b); never a card not yet cast.
+        // cost is (CR 601.2b); a card not yet cast only while its kicker is
+        // being weighed (`kicker_payable_as`).
         let kicked_ok = !cc.spells.status.kicked
             || self.objects.get(id).is_some_and(|s| {
-                s.zone == Zone::Stack
-                    && (kicking || s.cast.kicked())
+                (kicking || s.zone == Zone::Stack && s.cast.kicked())
                     && (def.kicker.is_some()
                         || def.kicker_cost.is_some()
                         || def.multikicker.is_some())
@@ -1416,10 +1466,9 @@ impl GameState {
             // A copy exception's abilities too ("except it has 'This
             // Equipment's equip abilities cost {2} less to activate.'",
             // Firion, Wild Rose Warrior).
-            let none = crate::card::AbilitySet::new();
-            let except = holder
-                .except
-                .map_or(&none, |x| &self.pool.get(x).except_ability_ids);
+            let except = self
+                .excepts(holder.except)
+                .flat_map(|x| &self.pool.get(x).except_ability_ids);
             for a in self.printed_in_force(*id).iter().chain(except) {
                 // "You may pay {0} rather than pay the equip cost of the
                 // first equip ability you activate each turn."

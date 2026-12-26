@@ -687,15 +687,16 @@ impl GameState {
         else {
             return;
         };
+        let over = self.except_over(x, was);
         // CR 614.1a: token-creation replacement effects apply.
-        for (d, k) in self.copies_to_create(maker, def, x.or(was), 1) {
+        for (d, k) in self.copies_to_create(maker, def, over, 1) {
             for _ in 0..k {
                 let new = if d != def {
                     self.create_token(d, maker)
                 } else if here {
                     self.create_token_copy(of, maker, x, false)
                 } else {
-                    self.create_token_copy_of(def, x.or(was), sized, maker, false)
+                    self.create_token_copy_of(def, over, sized, maker, false)
                 };
                 ctx.created = Some(new);
                 ctx.created_tokens.push(new);

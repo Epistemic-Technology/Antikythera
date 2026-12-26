@@ -3618,25 +3618,6 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
     match part {
         Modification::AddTypes(t) => c.types = c.types.union(*t),
         Modification::RemoveSubtype(s) => c.subtypes.retain(|x| x != s),
-        Modification::BecomeTypes(t) => {
-            use crate::card::{CardType, TypeSet};
-            // CR 205.1b: an object that "becomes an artifact creature"
-            // retains all its prior card types.
-            if t.contains(CardType::Artifact) && t.contains(CardType::Creature) {
-                c.types = c.types.union(*t);
-                return;
-            }
-            let land = c.types.contains(CardType::Land);
-            c.types = *t;
-            if land {
-                c.types = c.types.union(TypeSet::of([CardType::Land]));
-            }
-            // CR 205.1a, 205.3d: an object that stops being a creature
-            // (or kindred) loses its creature types ("It's an enchantment":
-            // the Enduring cycle), an Equipment made only a creature its
-            // artifact type.
-            c.retain_typed_subtypes();
-        }
         // CR 205.1a, 205.3d: an object losing a card type loses the
         // subtypes that go with it ("is a colorless land ... and loses all
         // other card types": a creature loses its creature types, a land

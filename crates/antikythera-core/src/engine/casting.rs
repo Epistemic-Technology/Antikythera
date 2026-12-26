@@ -1148,13 +1148,7 @@ impl GameState {
                 }) {
                     continue;
                 }
-                let targets_ok = match def.modes() {
-                    Some(modes) => modes
-                        .iter()
-                        .any(|m| self.targets_available(p, &m.targets, Some(*id))),
-                    None => self.spell_targets_available(p, def, *id),
-                };
-                if targets_ok {
+                if self.way_targets_available(&b) {
                     options.push(Choice::Cast(*id));
                 }
             }
@@ -11691,11 +11685,12 @@ impl GameState {
             return None;
         }
         let copy = self.new_object(orig.def, controller, Zone::Stack);
+        let except = self.except_over(except, orig.except);
         self.stack.push(copy);
         {
             let o = &mut self.objects[copy];
             o.card = orig.card;
-            o.except = except.or(orig.except);
+            o.except = except;
             o.controller = controller;
             o.cast = orig.cast.copied();
             // "the gift was also promised to the same opponent for the
@@ -12546,19 +12541,18 @@ impl GameState {
                 self.copy_counters.push((obj, k, n));
             }
         }
-        // The copying card's own exceptions (Phantasmal Image) replace
-        // those of what it copies.
+        // The copying card's own exceptions (Phantasmal Image) come on top
+        // of those of what it copies (CR 707.3).
         // A prototyped permanent's are its prototype face's (CR 718.3b:
         // "its power and toughness are equal to this creature's power and
         // toughness", Hulking Metamorph).
         let own = self.objects[obj].def;
-        let except = if own != card && self.pool.get(own).copy_except.is_some() {
+        let exceptions = if own != card && self.pool.get(own).copy_except.is_some() {
             Some(own)
-        } else if self.pool.get(card).copy_except.is_some() {
-            Some(card)
         } else {
-            except
+            Some(card).filter(|c| self.pool.get(*c).copy_except.is_some())
         };
+        let except = self.except_over(exceptions, except);
         // "... until end of turn" (Cursed Mirror): what it goes back to,
         // taken up once it is on the battlefield (`move_object_now`).
         if let Some(k) = way.counter_if_yours
