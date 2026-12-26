@@ -1,0 +1,31 @@
+# Gaining control of a permanent one already controls makes a new effect,
+# with its own timestamp and no duration (CR 611.2a, 613.7).
+
+scenario "Bazaar Trader: targeting yourself keeps a creature taken with Act of Treason" {
+  # Ruling: "targeting yourself and that creature with Bazaar Trader's ability would then cause you to gain control of the creature indefinitely."
+  battlefield A: "Bazaar Trader", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Bazaar Trader" targeting player A, "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "Homeward Path: an owner who has it back only until end of turn keeps it" {
+  # The Path's effect is newer than Control Magic's, so it decides once Act of Treason ends.
+  battlefield A: "Homeward Path", 3 "Mountain", "Hill Giant"
+  battlefield B: "Control Magic" on "Hill Giant"
+  hand A: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Homeward Path" ability 2
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+  assert battlefield B contains "Control Magic"
+}

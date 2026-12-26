@@ -88,20 +88,7 @@ impl GameState {
         let mut given = false;
         for id in &ids {
             let p = players[rand::Rng::random_range(&mut self.rng, 0..players.len())];
-            if self.objects[*id].controller == p {
-                continue;
-            }
-            let timestamp = self.tick();
-            self.effects.push(ContinuousEffect {
-                source: Some(ctx.source),
-                controller: p,
-                timestamp,
-                duration: Duration::Permanent,
-                affected: Affected::Objects(smallvec::smallvec![*id]),
-                parts: smallvec::smallvec![Modification::Control],
-            });
-            self.control_effects += 1;
-            given = true;
+            given |= self.control_for_good(ctx, *id, p);
         }
         if given {
             self.cbump();
@@ -151,16 +138,7 @@ impl GameState {
         // happened.
         ctx.did = true;
         for (id, to) in [(x, cy), (y, cx)] {
-            let timestamp = self.tick();
-            self.effects.push(ContinuousEffect {
-                source: Some(ctx.source),
-                controller: to,
-                timestamp,
-                duration: Duration::Permanent,
-                affected: Affected::Objects(smallvec::smallvec![id]),
-                parts: smallvec::smallvec![Modification::Control],
-            });
-            self.control_effects += 1;
+            self.control_for_good(ctx, id, to);
         }
         self.cbump();
         self.sync_control();
@@ -257,22 +235,12 @@ impl GameState {
             } else {
                 first
             };
-            if self.objects[id].controller == p {
-                continue;
+            if self.objects[id].controller != p {
+                gained.push(id);
             }
-            gained.push(id);
-            let timestamp = self.tick();
-            self.effects.push(ContinuousEffect {
-                source: Some(ctx.source),
-                controller: p,
-                timestamp,
-                duration: Duration::Permanent,
-                affected: Affected::Objects(smallvec::smallvec![id]),
-                parts: smallvec::smallvec![Modification::Control],
-            });
-            self.control_effects += 1;
-            given = true;
+            given |= self.control_for_good(ctx, id, p);
         }
+        let changed = !gained.is_empty();
         if given {
             self.cbump();
             self.sync_control();
@@ -284,6 +252,41 @@ impl GameState {
             log.group = gained;
         }
         // "If they do, you draw a card.": whether it changed hands.
-        ctx.did = given;
+        ctx.did = changed;
+    }
+
+    /// `p` gains control of `id` with no duration (`sync_control` after).
+    /// Also when `p` controls it already: the new effect outlasts the one
+    /// that gave them control until end of turn (Bazaar Trader's ruling, CR
+    /// 613.7). Only with no control effect at all in the game is there
+    /// nothing to outlast; then it returns `false` and makes none.
+    fn control_for_good(&mut self, ctx: &EffectCtx, id: ObjId, p: PlayerId) -> bool {
+        if self.objects[id].controller == p
+            && self.control_sources == 0
+            && self.control_effects == 0
+        {
+            return false;
+        }
+        // An older one like it never decides again: dropped, so that a
+        // repeated "each player gains control of all permanents they own"
+        // doesn't pile them up.
+        let before = self.effects.len();
+        self.effects.retain(|e| {
+            !(e.duration == Duration::Permanent
+                && matches!(e.parts[..], [Modification::Control])
+                && matches!(&e.affected, Affected::Objects(set) if set[..] == [id]))
+        });
+        let dropped = u32::try_from(before - self.effects.len()).unwrap_or(0);
+        self.control_effects = self.control_effects.saturating_sub(dropped) + 1;
+        let timestamp = self.tick();
+        self.effects.push(ContinuousEffect {
+            source: Some(ctx.source),
+            controller: p,
+            timestamp,
+            duration: Duration::Permanent,
+            affected: Affected::Objects(smallvec::smallvec![id]),
+            parts: smallvec::smallvec![Modification::Control],
+        });
+        true
     }
 }
