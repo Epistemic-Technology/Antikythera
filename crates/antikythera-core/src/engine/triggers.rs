@@ -4980,7 +4980,14 @@ impl GameState {
             (TriggerSpec::TapsForMana { what, whose }, Event::TappedForMana { obj }) => {
                 let p = match what {
                     TriggerObj::This => (*obj == w.source).then_some(w.controller)?,
-                    TriggerObj::Filter(f) => matches_now(f, *obj)?,
+                    // One sacrificed for the same ability was tapped for
+                    // mana too (CR 106.12).
+                    TriggerObj::Filter(f) => {
+                        let (ctl, c) = self.tapped_permanent(*obj)?;
+                        (f.matches(*obj, ctl, &c, Some(w.source), Some(w.controller))
+                            && self.tapped_status_ok(f, *obj))
+                        .then_some(ctl)?
+                    }
                 };
                 let ok = match whose {
                     Who::You => p == w.controller,
