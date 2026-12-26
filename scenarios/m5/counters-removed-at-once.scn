@@ -1,0 +1,75 @@
+# "Whenever one or more [kind] counters are removed from / put on": once for
+# the counters that damage dealt at the same time removes or puts, however many
+# sources dealt it (CR 603.2c, 510.2, 120.3c-d).
+
+# Ruling: "If multiple creatures deal combat damage to Chandra at the same time,
+# those counters are all removed at once, and her first ability triggers only
+# once."
+scenario "Chandra, Fire Artisan: two attackers, one trigger for 4" {
+  battlefield A: "Chandra, Fire Artisan"
+  battlefield B: 2 "Grizzly Bears", "Jace Beleren"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears" at "Chandra, Fire Artisan"
+  turn 2 B: attack "Grizzly Bears" at "Chandra, Fire Artisan"
+  turn 2 combat_damage A: trigger "Chandra, Fire Artisan" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Chandra, Fire Artisan"
+  assert life B 16
+  assert counters "Jace Beleren" loyalty 3
+}
+
+# Only the counters she had are removed.
+scenario "Chandra, Fire Artisan: 6 damage at once removes her 4 counters" {
+  battlefield A: "Chandra, Fire Artisan"
+  battlefield B: 2 "Hill Giant", "Jace Beleren"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant" at "Chandra, Fire Artisan"
+  turn 2 B: attack "Hill Giant" at "Chandra, Fire Artisan"
+  turn 2 combat_damage A: trigger "Chandra, Fire Artisan" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert counters "Jace Beleren" loyalty 3
+}
+
+# "Each Dragon you control deals damage equal to its power to target player or
+# planeswalker.": not combat damage, but dealt at once.
+scenario "Chandra, Fire Artisan: damage from two Dragons at once" {
+  battlefield A: "Chandra, Fire Artisan" with 9 loyalty
+  battlefield B: "Sarkhan the Mad", 2 "Dragon Whelp"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Sarkhan the Mad" ability 3 targeting "Chandra, Fire Artisan"
+  turn 2 A: trigger "Chandra, Fire Artisan" targeting player B
+  run_to turn 2 begin_combat
+  assert counters "Chandra, Fire Artisan" loyalty 5
+  assert counters "Sarkhan the Mad" loyalty 3
+  assert life B 16
+}
+
+scenario "Chandra, Fire Artisan: two spells, two triggers" {
+  battlefield A: "Chandra, Fire Artisan" with 9 loyalty
+  battlefield B: 2 "Mountain", "Jace Beleren"
+  hand B: 2 "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Chandra, Fire Artisan"
+  turn 2 A: trigger "Chandra, Fire Artisan" targeting player B
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Chandra, Fire Artisan"
+  turn 2 A: trigger "Chandra, Fire Artisan" targeting "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert counters "Chandra, Fire Artisan" loyalty 5
+  assert life B 18
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# CR 702.90c: two infect creatures' damage to one creature is one placement.
+scenario "Wickersmith's Tools: -1/-1 counters from two infect creatures at once" {
+  battlefield A: "Wickersmith's Tools", 2 "Blight Mamba"
+  battlefield B: "Craw Wurm"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Blight Mamba"
+  turn 2 A: block "Craw Wurm" with "Blight Mamba"
+  run_to turn 2 postcombat_main
+  assert counters "Craw Wurm" -1/-1 2
+  assert counters "Wickersmith's Tools" charge 1
+}
