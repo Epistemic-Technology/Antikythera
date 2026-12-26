@@ -3569,6 +3569,17 @@ impl ObjFilter {
         f
     }
 
+    /// Whether it says only whose something is: as a protection's quality,
+    /// "each of your opponents", the players and not the kind of object.
+    pub fn names_players(&self) -> bool {
+        self.who.is_some()
+            && *self
+                == ObjFilter {
+                    who: self.who,
+                    ..ObjFilter::default()
+                }
+    }
+
     /// The filter with "the chosen color/type" filled in: that color or
     /// that subtype; with nothing chosen, a filter nothing matches.
     #[must_use]

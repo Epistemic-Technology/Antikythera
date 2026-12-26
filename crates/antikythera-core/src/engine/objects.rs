@@ -4541,7 +4541,9 @@ impl GameState {
                         sc,
                         self.objects
                             .get(source)
-                            .is_none_or(|s| self.protection_opposes(&c, id, s.controller)),
+                            .map_or(crate::state::ProtectionOpposes::all(true), |s| {
+                                self.protection_opposes(&c, id, s.controller)
+                            }),
                         &self.pool,
                         // Damage from a spell (CR 702.16: "from spells").
                         self.objects

@@ -1391,14 +1391,13 @@ impl Characteristics {
     }
 
     /// Whether this object has protection from something with `source`'s
-    /// colors (CR 702.16b–e). `opposing`: the source's controller is an
-    /// opponent of this object's ("protection from creatures your opponents
-    /// control").
+    /// colors (CR 702.16b–e). `opposing`: whether the source's controller is
+    /// an opponent ("protection from creatures your opponents control").
     #[inline]
     pub fn protected_from(
         &self,
         source: &Characteristics,
-        opposing: bool,
+        opposing: ProtectionOpposes,
         pool: &crate::card::CardPool,
         spell: bool,
         source_x: u32,
@@ -1416,7 +1415,7 @@ impl Characteristics {
                     && self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
                         crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
-                            && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
+                            && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing.judge(f))
                             // "protection from mana value 3 or greater"
                             // (Mistmeadow Skulk): the source's printed
                             // mana value, with X as chosen for a spell on
@@ -1873,6 +1872,38 @@ pub struct CastSeen {
 /// Marks a `GameObject::except` that is a place in
 /// `GameState::except_pairs`, not a definition.
 const EXCEPT_PAIR: u32 = 1 << 31;
+
+/// Whether a source's controller is an opponent, for an object's protection
+/// abilities that name opponents.
+#[derive(Copy, Clone, Debug)]
+pub struct ProtectionOpposes {
+    /// "from creatures your opponents control", a quality of the source: an
+    /// opponent of the object's controller now (Crypsis's ruling).
+    pub now: bool,
+    /// "from each of your opponents", the players themselves: given by a
+    /// resolved spell or ability, they are fixed as it resolves (Cliffside
+    /// Rescuer's ruling).
+    pub players: bool,
+}
+
+impl ProtectionOpposes {
+    /// The same for either wording.
+    pub fn all(opposes: bool) -> Self {
+        ProtectionOpposes {
+            now: opposes,
+            players: opposes,
+        }
+    }
+
+    /// The one for the protection from `f`.
+    fn judge(self, f: &crate::card::ObjFilter) -> bool {
+        if f.names_players() {
+            self.players
+        } else {
+            self.now
+        }
+    }
+}
 
 /// A copy effect that ends (`GameState::temp_copies`).
 /// A resolved "<permanents> target player controls don't untap during
@@ -9638,30 +9669,34 @@ impl GameState {
         })
     }
 
-    /// Whether what `by` controls is an opponent's for the protection of the
-    /// permanent `id`, with characteristics `c` ("protection from each of
-    /// your opponents", `Characteristics::protected_from`). Given by a
-    /// resolved spell or ability, the players are the opponents of its
-    /// controller, whoever controls the permanent now (Cliffside Rescuer's
-    /// ruling).
+    /// Whose opponent `by` is for the protection of the permanent `id`, with
+    /// characteristics `c` (`Characteristics::protected_from`).
     #[inline]
-    pub(crate) fn protection_opposes(&self, c: &Characteristics, id: ObjId, by: PlayerId) -> bool {
-        let now = self.objects[id].controller != by;
-        if c.has(Keyword::ProtectionFromFilter) && !self.effects.is_empty() {
-            self.given_protection_opposes(id, by).unwrap_or(now)
-        } else {
-            now
+    pub(crate) fn protection_opposes(
+        &self,
+        c: &Characteristics,
+        id: ObjId,
+        by: PlayerId,
+    ) -> ProtectionOpposes {
+        let mut o = ProtectionOpposes::all(self.objects[id].controller != by);
+        if c.has(Keyword::ProtectionFromFilter)
+            && !self.effects.is_empty()
+            && let Some(given) = self.given_protection_opposes(id, by)
+        {
+            o.players = given;
         }
+        o
     }
 
-    /// `protection_opposes` by the effects that gave `id` a protection from
-    /// what some players control; `None` without one.
+    /// Whether `by` is one of the players the resolved spells and abilities
+    /// that gave `id` "protection from each of your opponents" named: the
+    /// opponents of their controllers. `None` if none did.
     #[cold]
     fn given_protection_opposes(&self, id: ObjId, by: PlayerId) -> Option<bool> {
         let gives = |m: &crate::card::Modification| {
             matches!(m, crate::card::Modification::AddAbility(a)
                 if matches!(self.pool.ability(*a),
-                    crate::card::AbilityDef::Protection(f) if f.who.is_some()))
+                    crate::card::AbilityDef::Protection(f) if f.names_players()))
         };
         self.effects
             .iter()
@@ -9966,7 +10001,13 @@ impl GameState {
             spec,
             TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
         ) || last.object.controller == p)
-            && !was.protected_from(&a, last.object.controller != p, &self.pool, false, 0)
+            && !was.protected_from(
+                &a,
+                ProtectionOpposes::all(last.object.controller != p),
+                &self.pool,
+                false,
+                0,
+            )
     }
 
     /// Whether `o` is a suspended card (CR 702.62b): in exile, with
