@@ -161,9 +161,12 @@ impl GameState {
             let Target::Player(p) = t else {
                 continue;
             };
-            // "If you do" (Fire Prophecy): a card was put back.
+            // "If you do" (Fire Prophecy): a card was put back. "If your
+            // hand is empty, you don't shuffle your library." (See
+            // Beyond's ruling).
             if self.player(p).hand.is_empty() {
                 ctx.nothing_done();
+                continue;
             }
             for _ in 0..self.eval_num(count, ctx) {
                 let options: Vec<Choice> = self
