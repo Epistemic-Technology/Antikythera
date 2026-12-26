@@ -1995,6 +1995,28 @@ pub struct Convoking {
     pub tapped: SmallVec<[ObjId; 4]>,
 }
 
+/// An Aura or Equipment (or other permanent) attached to a permanent, as it
+/// was when that permanent left the battlefield (`LastKnown::attached`):
+/// since then it may have left too, or stopped being what it was (a
+/// bestowed Aura is a creature again, CR 702.103f).
+#[derive(Clone, Debug)]
+pub struct AttachedWas {
+    pub id: ObjId,
+    pub controller: PlayerId,
+    pub characteristics: Characteristics,
+}
+
+impl AttachedWas {
+    pub fn is_aura(&self) -> bool {
+        self.characteristics.has_subtype(crate::card::Subtype::AURA)
+    }
+
+    pub fn is_equipment(&self) -> bool {
+        self.characteristics
+            .has_subtype(crate::card::Subtype::EQUIPMENT)
+    }
+}
+
 /// Last-known information about an object that left its zone (CR 113.7a).
 #[derive(Clone, Debug)]
 pub struct LastKnown {
@@ -2008,8 +2030,9 @@ pub struct LastKnown {
     pub attacking: bool,
     pub blocking: bool,
     /// What was attached to it as it left the battlefield ("destroy all
-    /// Equipment attached to that creature", CR 608.2h).
-    pub attached: SmallVec<[ObjId; 2]>,
+    /// Equipment attached to that creature", CR 608.2h), what left at the
+    /// same time included (CR 603.10a).
+    pub attached: Vec<AttachedWas>,
     /// The X chosen for it if it was a spell or ability on the stack (CR
     /// 107.3m, 202.3e; `GameState::x_of`).
     pub x: u32,
@@ -10349,21 +10372,7 @@ impl GameState {
         }
         // "if an Aura you controlled was attached to it" (Dawn Evangel).
         if *cond == crate::card::StaticCondition::TriggerHadYourAura {
-            return trigger_obj.is_some_and(|t| {
-                let aura = crate::card::Subtype::AURA;
-                self.battlefield.iter().any(|id| {
-                    let o = &self.objects[*id];
-                    o.attached_to == Some(t)
-                        && o.controller == you
-                        && self
-                            .characteristics(*id)
-                            .is_some_and(|c| c.has_subtype(aura))
-                }) || self.lki.values().any(|l| {
-                    l.object.attached_to == Some(t)
-                        && l.object.controller == you
-                        && l.characteristics.has_subtype(aura)
-                })
-            });
+            return trigger_obj.is_some_and(|t| self.auras_on(t, you) > 0);
         }
         // "if it's attached to a creature you control" (the triggering
         // Equipment).
@@ -10837,10 +10846,10 @@ impl GameState {
                         .get(source)
                         .is_none_or(|o| o.zone != Zone::Battlefield)
                 {
-                    return l.attached.iter().any(|id| {
-                        self.characteristics_or_lki(*id)
-                            .is_some_and(|c| c.has_subtype(want))
-                    });
+                    return l
+                        .attached
+                        .iter()
+                        .any(|a| a.characteristics.has_subtype(want));
                 }
                 self.battlefield.iter().any(|id| {
                     self.objects[*id].attached_to == Some(source)
@@ -11690,13 +11699,7 @@ impl GameState {
             return self.lki.get(&id).is_some_and(|l| {
                 l.object.counters.iter().any(|(_, n)| *n > 0)
                     || l.attached.iter().any(|a| {
-                        self.object_or_lki(*a).is_some_and(|att| {
-                            self.characteristics_or_lki(*a).is_some_and(|c| {
-                                c.has_subtype(crate::card::Subtype::EQUIPMENT)
-                                    || (att.controller == l.object.controller
-                                        && c.has_subtype(crate::card::Subtype::AURA))
-                            })
-                        })
+                        a.is_equipment() || (a.controller == l.object.controller && a.is_aura())
                     })
             });
         };
@@ -11809,10 +11812,9 @@ impl GameState {
         // "Whenever an equipped creature you control dies" (Stone Haven
         // Outfitter): what was attached to it as it left (CR 603.10a).
         let had = |s: crate::card::Subtype| {
-            last.attached.iter().any(|a| {
-                self.characteristics_or_lki(*a)
-                    .is_some_and(|c| c.has_subtype(s))
-            })
+            last.attached
+                .iter()
+                .any(|a| a.characteristics.has_subtype(s))
         };
         if (quals.equipped && !had(crate::card::Subtype::EQUIPMENT))
             || quals
@@ -11865,16 +11867,10 @@ impl GameState {
             }
         }
         if quals.modified && !obj.counters.iter().any(|(_, n)| *n > 0) {
-            let has = |a: ObjId, s: crate::card::Subtype| {
-                self.characteristics(a).is_some_and(|c| c.has_subtype(s))
-            };
-            let attached = self.battlefield.iter().any(|a| {
-                let att = &self.objects[*a];
-                att.attached_to == Some(old)
-                    && (has(*a, crate::card::Subtype::EQUIPMENT)
-                        || (att.controller == obj.controller
-                            && has(*a, crate::card::Subtype::AURA)))
-            });
+            let attached = last
+                .attached
+                .iter()
+                .any(|a| a.is_equipment() || (a.controller == obj.controller && a.is_aura()));
             if !attached {
                 return false;
             }
@@ -12742,14 +12738,76 @@ impl GameState {
     /// Whether an Aura or an Equipment was attached to a permanent as it
     /// left the battlefield (CR 603.10a; its last known information).
     pub fn was_enchanted_or_equipped(&self, id: ObjId) -> bool {
-        self.lki.get(&id).is_some_and(|l| {
-            l.attached.iter().any(|a| {
-                self.characteristics_or_lki(*a).is_some_and(|c| {
-                    c.has_subtype(crate::card::Subtype::AURA)
-                        || c.has_subtype(crate::card::Subtype::EQUIPMENT)
+        self.lki
+            .get(&id)
+            .is_some_and(|l| l.attached.iter().any(|a| a.is_aura() || a.is_equipment()))
+    }
+
+    /// How many Auras `you` control are attached to the permanent `id`, or
+    /// were as it left the battlefield ("each Aura you controlled that was
+    /// attached to it", CR 603.10a, 608.2h).
+    pub(crate) fn auras_on(&self, id: ObjId, you: PlayerId) -> usize {
+        if let Some(l) = self.lki.get(&id)
+            && l.object.zone == Zone::Battlefield
+            && !self.objects.contains_key(id)
+        {
+            return l
+                .attached
+                .iter()
+                .filter(|a| a.controller == you && a.is_aura())
+                .count();
+        }
+        self.battlefield
+            .iter()
+            .filter(|a| {
+                let o = &self.objects[**a];
+                o.attached_to == Some(id)
+                    && o.controller == you
+                    && self
+                        .characteristics(**a)
+                        .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+            })
+            .count()
+    }
+
+    /// What is attached to the permanent `id`, about to leave the
+    /// battlefield (`LastKnown::attached`): of several permanents leaving
+    /// at once, those that have been moved already too, each as it was
+    /// before any left (CR 603.10a).
+    pub(crate) fn attached_as_it_leaves(&self, id: ObjId) -> Vec<AttachedWas> {
+        let before = |x: ObjId| self.lookback.iter().flatten().find(|l| l.id == x);
+        let mut out: Vec<AttachedWas> = self
+            .battlefield
+            .iter()
+            .filter(|x| self.objects[**x].attached_to == Some(id))
+            .filter_map(|x| {
+                Some(AttachedWas {
+                    id: *x,
+                    controller: self.objects[*x].controller,
+                    characteristics: before(*x)
+                        .map(|l| l.characteristics)
+                        .or_else(|| self.characteristics(*x))?,
                 })
             })
-        })
+            .collect();
+        out.extend(
+            self.lookback
+                .iter()
+                .flatten()
+                .filter(|l| {
+                    !self.objects.contains_key(l.id)
+                        && self
+                            .lki
+                            .get(&l.id)
+                            .is_some_and(|k| k.object.attached_to == Some(id))
+                })
+                .map(|l| AttachedWas {
+                    id: l.id,
+                    controller: l.controller,
+                    characteristics: l.characteristics,
+                }),
+        );
+        out
     }
 
     pub fn characteristics_or_lki(&self, id: ObjId) -> Option<Characteristics> {

@@ -148,7 +148,7 @@ impl GameState {
                 let things: Vec<ObjId> = self
                     .lki
                     .get(&was)
-                    .map(|l| l.attached.to_vec())
+                    .map(|l| l.attached.iter().map(|a| a.id).collect::<Vec<_>>())
                     .unwrap_or_default()
                     .into_iter()
                     .filter(|a| self.is_in(*a, Zone::Battlefield) && self.is_aura_or_equipment(*a))
@@ -318,7 +318,7 @@ impl GameState {
                 } else {
                     self.lki
                         .get(&host)
-                        .map(|l| l.attached.to_vec())
+                        .map(|l| l.attached.iter().map(|a| a.id).collect::<Vec<_>>())
                         .unwrap_or_default()
                 };
                 for e in things {

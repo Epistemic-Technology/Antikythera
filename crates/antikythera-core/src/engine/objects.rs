@@ -1002,6 +1002,12 @@ impl GameState {
             .map(|l| l.characteristics)
             .or_else(|| self.characteristics(id))
             .expect("moving an object that exists");
+        // Read before anything changes, like its characteristics.
+        let attached = if self.objects[id].zone == Zone::Battlefield {
+            self.attached_as_it_leaves(id)
+        } else {
+            Vec::new()
+        };
         // A spell cast this turn, as it last existed on the stack (CR
         // 608.2h): a type Leyline of Transformation gave it or took away
         // while it was there. Only then can it differ from the cast.
@@ -1128,15 +1134,6 @@ impl GameState {
                 (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
             }
             _ => (false, false),
-        };
-        let attached: SmallVec<[ObjId; 2]> = if old.zone == Zone::Battlefield {
-            self.battlefield
-                .iter()
-                .copied()
-                .filter(|x| self.objects[*x].attached_to == Some(id))
-                .collect()
-        } else {
-            SmallVec::new()
         };
         let stacked = old.zone == Zone::Stack;
         self.lki.insert(
@@ -5378,6 +5375,7 @@ impl GameState {
                 (c.attackers.iter().any(|a| a.id == id), c.is_blocking(id))
             });
             let object = self.objects[id].clone();
+            let attached = self.attached_as_it_leaves(id);
             self.lki.insert(
                 id,
                 LastKnown {
@@ -5386,7 +5384,7 @@ impl GameState {
                     moved_to: None,
                     attacking,
                     blocking,
-                    attached: attached.clone(),
+                    attached,
                     x: 0,
                     spliced: None,
                     division: None,
