@@ -53,6 +53,11 @@ pub fn compile_all(cards: &[Card]) -> Result<CardPool, CompileError> {
     }
     // The dungeon cards (CR 309), after the tokens their rooms make.
     antikythera_core::dungeons::add_dungeons(&mut pool);
+    // CR 205.3e: a player may choose any creature type there is, on a card
+    // of the pool or not.
+    crate::subtypes::all().for_each(|s| {
+        pool.subtype(s);
+    });
     Ok(pool)
 }
 

@@ -1655,18 +1655,25 @@ const SUBTYPE_INLINE: usize = 6;
 static BASIC_LAND_TYPES: [Subtype; 5] =
     [Subtype(0), Subtype(1), Subtype(2), Subtype(3), Subtype(4)];
 
+/// Set in `SubtypeSet::more`: the last of `items` names an interned list.
+const SUBTYPE_SPILLED: u8 = 1 << 7;
+
+/// Interned lists of the subtypes beyond a `SubtypeSet`'s first five, as
+/// `AbilitySpill` holds abilities: leaked, few being ever met.
+static SUBTYPE_SPILL: std::sync::Mutex<Vec<&'static [Subtype]>> = std::sync::Mutex::new(Vec::new());
+
 /// An object's subtypes, or a filter's: up to six in the order given, and
 /// with those full any of the five basic land types besides, one bit each
 /// in what would be padding ("Lands you control are every basic land type
 /// in addition to their other types", Leyline of the Guildpact, makes
-/// Urza's Tower a land of seven subtypes). So a basic land type always
-/// fits, and six other subtypes do. A seventh other one is dropped (with a
-/// debug assertion): ask `has_room` where an effect could add it.
+/// Urza's Tower a land of seven subtypes). With seven or more others
+/// (Mistform Sliver activated over and over; CR 205.3 sets no limit) the
+/// last place names an interned list of those after the fifth.
 #[derive(Copy, Clone, Default, Eq, PartialEq, Hash)]
 pub struct SubtypeSet {
     len: u8,
     /// Bit `i`: `Subtype(i)`, a basic land type, that `items` had no room
-    /// for. Zero while `items` has room.
+    /// for; and `SUBTYPE_SPILLED`. Zero while `items` has room.
     more: u8,
     items: [Subtype; SUBTYPE_INLINE],
 }
@@ -1687,7 +1694,7 @@ impl SubtypeSet {
 
     pub fn push(&mut self, item: Subtype) {
         let i = usize::from(self.len);
-        if i < SUBTYPE_INLINE {
+        if i < SUBTYPE_INLINE && self.more & SUBTYPE_SPILLED == 0 {
             self.items[i] = item;
             self.len += 1;
         } else {
@@ -1702,32 +1709,62 @@ impl SubtypeSet {
     fn push_full(&mut self, item: Subtype) {
         if item.basic_color().is_some() {
             self.more |= 1 << item.0;
-        } else if let Some(i) = self.items.iter().position(|s| s.basic_color().is_some()) {
+        } else if let Some(i) = self.inline().iter().position(|s| s.basic_color().is_some()) {
             self.more |= 1 << self.items[i].0;
             self.items.copy_within(i + 1.., i);
             self.items[SUBTYPE_INLINE - 1] = item;
         } else {
-            debug_assert!(false, "SubtypeSet: a seventh subtype not a basic land type");
+            let last = SUBTYPE_INLINE - 1;
+            let mut list = self.spilled().to_vec();
+            if list.is_empty() {
+                list.push(self.items[last]);
+            }
+            list.push(item);
+            let mut lists = SUBTYPE_SPILL
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let at = lists.iter().position(|l| *l == list).unwrap_or(lists.len());
+            let Ok(name) = u16::try_from(at) else {
+                return;
+            };
+            if at == lists.len() {
+                lists.push(Box::leak(list.into_boxed_slice()));
+            }
+            self.items[last] = Subtype(name);
+            self.len = u8::try_from(last).unwrap_or(0);
+            self.more |= SUBTYPE_SPILLED;
         }
     }
 
-    /// Whether `push(item)` would keep it.
-    pub fn has_room(&self, item: Subtype) -> bool {
-        usize::from(self.len) < SUBTYPE_INLINE
-            || item.basic_color().is_some()
-            || self.items.iter().any(|s| s.basic_color().is_some())
+    /// The subtypes after the fifth, when there are more than six.
+    #[inline]
+    fn spilled(&self) -> &'static [Subtype] {
+        if self.more & SUBTYPE_SPILLED == 0 {
+            return &[];
+        }
+        self.spill_list()
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn spill_list(&self) -> &'static [Subtype] {
+        let lists = SUBTYPE_SPILL
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        lists[usize::from(self.items[SUBTYPE_INLINE - 1].0)]
     }
 
     #[inline]
     pub fn iter(&self) -> SubtypeIter<'_> {
         SubtypeIter {
             items: self.inline().iter(),
-            more: self.more,
+            spill: self.spilled(),
+            more: self.more & !SUBTYPE_SPILLED,
         }
     }
 
     pub fn len(&self) -> usize {
-        usize::from(self.len) + self.more.count_ones() as usize
+        self.iter().len()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -1737,7 +1774,8 @@ impl SubtypeSet {
     #[inline]
     pub fn contains(&self, item: &Subtype) -> bool {
         self.inline().contains(item)
-            || (self.more != 0 && item.0 < 5 && self.more & (1 << item.0) != 0)
+            || (self.more != 0
+                && (item.0 < 5 && self.more & (1 << item.0) != 0 || self.spilled().contains(item)))
     }
 
     pub fn clear(&mut self) {
@@ -1753,6 +1791,7 @@ impl SubtypeSet {
 #[derive(Clone)]
 pub struct SubtypeIter<'a> {
     items: std::slice::Iter<'a, Subtype>,
+    spill: &'static [Subtype],
     more: u8,
 }
 
@@ -1764,6 +1803,10 @@ impl<'a> Iterator for SubtypeIter<'a> {
         if let Some(s) = self.items.next() {
             return Some(s);
         }
+        if let Some((s, rest)) = self.spill.split_first() {
+            self.spill = rest;
+            return Some(s);
+        }
         if self.more == 0 {
             return None;
         }
@@ -1773,7 +1816,7 @@ impl<'a> Iterator for SubtypeIter<'a> {
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let n = self.items.len() + self.more.count_ones() as usize;
+        let n = self.items.len() + self.spill.len() + self.more.count_ones() as usize;
         (n, Some(n))
     }
 }
@@ -1814,17 +1857,7 @@ impl Serialize for SubtypeSet {
 impl<'de> Deserialize<'de> for SubtypeSet {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let items: Vec<Subtype> = Vec::deserialize(deserializer)?;
-        let mut v = Self::new();
-        for i in &items {
-            if !v.has_room(*i) {
-                return Err(serde::de::Error::custom(format!(
-                    "{} subtypes are more than a set holds",
-                    items.len()
-                )));
-            }
-            v.push(*i);
-        }
-        Ok(v)
+        Ok(Self::from_slice(&items))
     }
 }
 
@@ -22579,7 +22612,6 @@ mod tests {
             all(&[&others[..], &basics[..]].concat()),
             all(&[&basics[..], &others[..]].concat()),
         ] {
-            assert!(!set.has_room(Subtype(106)));
             let mut few = set;
             few.retain(|s| !s.is_land_type());
             assert_eq!(few.iter().copied().collect::<Vec<_>>(), others);
@@ -22590,8 +22622,23 @@ mod tests {
                 SubtypeSet::from_slice(&few.iter().copied().collect::<Vec<_>>())
             );
             assert_eq!(few.len(), 5);
-            assert!(few.has_room(Subtype(106)));
         }
+    }
+
+    /// Seven or more subtypes that aren't basic land types: none is lost.
+    #[test]
+    fn subtype_sets_hold_more_than_six() {
+        let many: Vec<Subtype> = (100..109).map(Subtype).collect();
+        let mut set = SubtypeSet::from_slice(&many);
+        assert_eq!(set.iter().copied().collect::<Vec<_>>(), many);
+        assert_eq!(set, SubtypeSet::from_slice(&many));
+        assert_ne!(set, SubtypeSet::from_slice(&many[..8]));
+        set.push(Subtype::basic(Color::Red));
+        assert_eq!(set.len(), 10);
+        assert!(set.contains(&many[8]) && set.contains(&Subtype::basic(Color::Red)));
+        assert!(!set.contains(&Subtype(109)));
+        set.retain(|s| s.0 % 2 == 0);
+        assert!(set.contains(&many[8]) && !set.contains(&many[7]));
     }
 
     /// The names a player may choose come in name order, definitions that

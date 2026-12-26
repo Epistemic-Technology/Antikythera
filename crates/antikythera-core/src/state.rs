@@ -1319,11 +1319,13 @@ impl Characteristics {
 
     /// Has every creature type: "~ is every creature type", or changeling
     /// (CR 702.73a) unless a later effect set its creature types (CR
-    /// 613.7), which leaves it the keyword.
+    /// 613.7), which leaves it the keyword; not while it is neither a
+    /// creature nor kindred (CR 205.1a, 205.3d; One with the Stars).
     pub fn every_creature_type(&self) -> bool {
-        self.subtypes
-            .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
-            || (self.has(Keyword::Changeling) && !self.supertypes.creature_types_set())
+        use crate::card::Subtype;
+        (self.subtypes.contains(&Subtype::ALL_CREATURE_TYPES)
+            || self.has(Keyword::Changeling) && !self.supertypes.creature_types_set())
+            && self.types.can_have(Subtype::ALL_CREATURE_TYPES)
     }
 
     /// Shares a creature type with `other` (CR 205.3m); a changeling has
@@ -1343,8 +1345,10 @@ impl Characteristics {
     }
 
     /// Has this subtype; a changeling has every creature type (CR 702.73a).
+    /// One whose card type an earlier effect of layer 4 removed is listed
+    /// until the layer is done, but it doesn't have it (CR 205.3d).
     pub fn has_subtype(&self, s: crate::card::Subtype) -> bool {
-        self.subtypes.contains(&s)
+        (self.subtypes.contains(&s) && self.types.can_have(s))
             // Planar Nexus (CR 205.3i).
             || (s.is_nonbasic_land_type()
                 && self
@@ -7972,6 +7976,10 @@ impl GameState {
                         Modification::SetChosenCreatureType => match src.chosen {
                             Chosen::Subtype(t) => {
                                 c.subtypes.retain(|x| !x.is_creature_type());
+                                // A changeling's too: changeling, a
+                                // characteristic-defining ability, applies
+                                // first (CR 604.3, 613.3).
+                                c.supertypes = c.supertypes.set_creature_types_set();
                                 t
                             }
                             _ => continue,
