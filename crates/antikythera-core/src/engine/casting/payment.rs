@@ -3599,7 +3599,7 @@ impl GameState {
             let first_def = self.objects[c].def;
             if cost.hand_to_top {
                 // "Put a card from your hand on top of your library".
-                self.move_object(c, Zone::Library, true);
+                self.put_in_library(c, crate::card::LibraryPlace::Top);
             } else {
                 // "Exile a blue card with mana value X from your hand"
                 // (the Shoals; CR 107.3): X is the card's mana value.

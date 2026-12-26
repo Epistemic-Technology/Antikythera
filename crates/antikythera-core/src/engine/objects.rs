@@ -3196,7 +3196,7 @@ impl GameState {
         let Some(o) = self.objects.get(id) else {
             return;
         };
-        let (owner, def) = (o.owner, o.def);
+        let (owner, def, from) = (o.owner, o.def, o.zone);
         // CR 704.5e, 707.10a: a copy of a spell ceases to exist off the
         // stack; it is no card for the library.
         // One cast with flashback is exiled instead (CR 702.34a), with no
@@ -3247,6 +3247,10 @@ impl GameState {
         if place == LibraryPlace::Shuffle {
             self.shuffle_library(owner);
             return;
+        }
+        // Its owner put it there from their hand (Brainstorm) and knows it.
+        if from == Zone::Hand {
+            self.objects[new].revealed |= 1 << owner.index().min(7);
         }
         // CR 401.7: "Nth from the top" of a library with fewer than N-1
         // other cards is the bottom.

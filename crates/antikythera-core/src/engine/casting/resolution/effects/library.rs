@@ -1655,6 +1655,15 @@ impl GameState {
                 self.move_object(id, Zone::Library, false);
             }
         }
+        // The player who looked at them knows what they put back on top
+        // (CR 401.2: until the library is shuffled or the card moves).
+        if *back_on_top {
+            for id in &taken {
+                if let Some(o) = self.objects.get_mut(*id) {
+                    o.revealed |= 1 << p.index().min(7);
+                }
+            }
+        }
         // Which one stayed on top, only `p` knows where the others went
         // unseen (`scry_order_top`).
         if *back_on_top && some_left && !shown && !*rest_graveyard && !*rest_exile {
