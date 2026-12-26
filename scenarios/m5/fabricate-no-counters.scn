@@ -1,0 +1,21 @@
+# Fabricate where the counters cannot be put.
+
+# CR 702.123a. Ruling: "If you can't put +1/+1 counters on the creature for any
+# reason as fabricate resolves ... you just create Servo tokens."
+scenario "Cultivator of Blades: under Solemnity there are only Servos" {
+  battlefield A: 5 "Forest", "Solemnity"
+  hand A: "Cultivator of Blades"
+  turn 1 A: cast "Cultivator of Blades"
+  run_to turn 1 begin_combat
+  assert pt "Cultivator of Blades" 1 1
+  assert battlefield A contains 2 "Servo"
+}
+
+scenario "Glint-Sleeve Artisan: under Solemnity there is only a Servo" {
+  battlefield A: 3 "Plains", "Solemnity"
+  hand A: "Glint-Sleeve Artisan"
+  turn 1 A: cast "Glint-Sleeve Artisan"
+  run_to turn 1 begin_combat
+  assert pt "Glint-Sleeve Artisan" 2 2
+  assert battlefield A contains 1 "Servo"
+}
