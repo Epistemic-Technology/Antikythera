@@ -5866,8 +5866,7 @@ impl GameState {
             return (kw, storms);
         }
         for src in self.cost_changers() {
-            let o = &self.objects[src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && self.cost_change_applies(cc, p, def, id, src)
@@ -6011,8 +6010,7 @@ impl GameState {
         mut f: impl FnMut(&crate::card::SpellGrant),
     ) {
         for src in self.cost_changers() {
-            let o = &self.objects[src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && self.cost_change_applies(cc, p, def, id, src)
@@ -8112,8 +8110,7 @@ impl GameState {
                 .iter()
                 .any(|t| t.spells.mana_value.is_some())
                 || self.cost_changers().iter().any(|src| {
-                    let d = self.pool.get(self.objects[*src].def);
-                    d.ability_ids.iter().any(|a| {
+                    self.own_abilities(*src).iter().any(|a| {
                         matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
                             if cc.spells.mana_value.is_some() || cc.spells.status.bound.is_some())
                     })

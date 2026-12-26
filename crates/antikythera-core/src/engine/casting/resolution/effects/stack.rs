@@ -293,8 +293,7 @@ impl GameState {
         };
         let (p, def) = (o.controller, self.pool.get(o.def));
         self.cost_changers().into_iter().any(|src| {
-            let s = &self.objects[src];
-            self.pool.get(s.def).ability_ids.iter().any(|a| {
+            self.own_abilities(src).iter().any(|a| {
                 matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
                     if cc.grant.as_ref().is_some_and(|g| g.uncounterable)
                         && self.cost_change_applies(cc, p, def, id, src))

@@ -19,7 +19,7 @@
 
 use smallvec::SmallVec;
 
-use crate::card::{DefFlags, KeywordAction, Modification};
+use crate::card::{AbilitySet, DefFlags, KeywordAction, Modification};
 use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
 use crate::ids::ObjId;
@@ -129,6 +129,7 @@ impl GameState {
         m.top = top;
         m.mutations = m.mutations.saturating_add(1);
         let n = u32::from(m.mutations);
+        self.join_abilities(i);
         self.objects[perm].marks |= OBJ_MERGED;
         self.count_permanent(perm, true);
         self.cbump();
@@ -155,6 +156,16 @@ impl GameState {
         let m = &mut self.merged[i];
         m.defs = defs;
         m.flags = flags;
+    }
+
+    /// Entry `i`'s abilities, from its definitions.
+    fn join_abilities(&mut self, i: usize) {
+        let m = &self.merged[i];
+        let all: AbilitySet = std::iter::once(&m.top)
+            .chain(&m.defs)
+            .flat_map(|d| self.pool.get(*d).ability_ids.iter().copied())
+            .collect();
+        self.merged[i].abilities = all;
     }
 
     /// CR 702.140f: an effect that modifies the mutating creature spell
@@ -234,6 +245,7 @@ impl GameState {
             {
                 self.merged[i].top = top;
             }
+            self.join_abilities(i);
         }
         self.count_permanent(id, true);
     }
@@ -248,6 +260,7 @@ impl GameState {
             perm: id,
             cards: SmallVec::new(),
             defs: SmallVec::new(),
+            abilities: AbilitySet::default(),
             top,
             mutations: 0,
             flags: DefFlags::default(),
@@ -372,6 +385,7 @@ impl GameState {
         m.defs = defs;
         m.flags = flags;
         m.top = top;
+        self.join_abilities(i);
         if self
             .objects
             .get(to)

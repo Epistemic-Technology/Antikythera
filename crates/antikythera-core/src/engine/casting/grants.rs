@@ -1906,7 +1906,7 @@ impl GameState {
         used_ok: bool,
     ) -> Option<(ObjId, AbilityId, &Cost, bool)> {
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && let Some(c) = g.alt.as_deref().or_else(|| g.emerge.then(emerge_cost))
