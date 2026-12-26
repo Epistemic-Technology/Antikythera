@@ -13735,7 +13735,8 @@ pub const PAY_X_AT_MOST_THAT_MUCH: u8 = u8::MAX - 1;
 /// this turn.
 pub const PAY_X_AT_MOST_LIFE_GAINED: u8 = u8::MAX - 2;
 impl Affects {
-    fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
+    /// The filter of objects it names, if any.
+    fn filter_mut(&mut self) -> Option<&mut ObjFilter> {
         match self {
             Affects::Objects(f)
             | Affects::Permanents(f)
@@ -13745,12 +13746,14 @@ impl Affects {
             | Affects::PlayersAnd(f)
             | Affects::OtherThanTarget(f, _)
             | Affects::Chosen(f)
-            | Affects::Except(f)
-                if f.chosen =>
-            {
-                *f = f.with_chosen(chosen, pool);
-            }
-            _ => {}
+            | Affects::Except(f) => Some(f),
+            _ => None,
+        }
+    }
+
+    fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
+        if let Some(f) = self.filter_mut().filter(|f| f.chosen) {
+            *f = f.with_chosen(chosen, pool);
         }
     }
 }
@@ -13769,6 +13772,16 @@ impl Replaces {
             Replaces::DamageToAndBy { what, .. } => what.fill_chosen(chosen, pool),
             _ => {}
         }
+    }
+
+    /// The damage event's filters of objects.
+    pub fn damage_filters_mut(&mut self) -> impl Iterator<Item = &mut ObjFilter> {
+        let (from, to) = match self {
+            Replaces::Damage { from, to, .. } => (from.as_mut(), Some(to)),
+            Replaces::DamageToAndBy { what, .. } => (None, Some(what)),
+            _ => (None, None),
+        };
+        from.into_iter().chain(to).filter_map(Affects::filter_mut)
     }
 }
 

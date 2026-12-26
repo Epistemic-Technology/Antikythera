@@ -564,6 +564,18 @@ impl GameState {
         if ctx.chosen != crate::state::Chosen::None {
             ability.replaces.fill_chosen(ctx.chosen, &self.pool);
         }
+        // "... by creatures target opponent controls" (Encircling
+        // Fissure): the player is fixed as the effect is created; an
+        // illegal target's creatures aren't affected (CR 608.2b).
+        for f in ability.replaces.damage_filters_mut() {
+            if f.that_player.is_some() {
+                let Some(player) = self.that_player_in(f, ctx) else {
+                    return;
+                };
+                f.controlled_by = player;
+                f.that_player = None;
+            }
+        }
         // The quality asked of the chosen source is checked again as it
         // would deal damage (CR 609.7b): "that shares a color with the
         // exiled card" (Mourner's Shield) as the source was chosen by it.
