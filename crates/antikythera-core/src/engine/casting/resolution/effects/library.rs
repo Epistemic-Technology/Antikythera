@@ -27,10 +27,12 @@ impl GameState {
                 ctx.created = None;
                 if let Some(&bottom) = self.player(p).library.first() {
                     let new = self.move_object(bottom, Zone::Graveyard, false);
+                    // Exiled instead (Rest in Peace), it is found there (CR
+                    // 400.7j).
                     if self
                         .objects
                         .get(new)
-                        .is_some_and(|o| o.zone == Zone::Graveyard)
+                        .is_some_and(|o| matches!(o.zone, Zone::Graveyard | Zone::Exile))
                     {
                         ctx.created = Some(new);
                     }
