@@ -430,18 +430,18 @@ fn exact(s: &GameState, d: &Decision) -> u64 {
     s.desig.hash(&mut h);
     let mut board = 0u64;
     for id in &s.battlefield {
-        let o = &s.objects[*id];
+        let obj = &s.objects[*id];
         let mut one = IdHasher::default();
         hash_object(&mut one, s, *id);
-        (o.damage, o.marks, o.chosen).hash(&mut one);
+        (obj.damage, obj.marks, obj.chosen).hash(&mut one);
         let mut counters = 0u64;
-        for c in &o.counters {
-            let mut k = IdHasher::default();
-            c.hash(&mut k);
-            counters = counters.wrapping_add(k.finish());
+        for c in &obj.counters {
+            let mut inner = IdHasher::default();
+            c.hash(&mut inner);
+            counters = counters.wrapping_add(inner.finish());
         }
         counters.hash(&mut one);
-        if let Some(to) = o.attached_to {
+        if let Some(to) = obj.attached_to {
             hash_object(&mut one, s, to);
         }
         board = board.wrapping_add(one.finish());
@@ -739,11 +739,11 @@ impl Engine {
         d: &Decision,
         steps: &[Noted],
     ) -> Option<(u64, Vec<Repeated>, usize)> {
-        let n = steps.len();
+        let total = steps.len();
         let kind = std::mem::discriminant(&d.kind);
         let mut now = None;
-        for len in 1..=(n / 2).min(MAX_CYCLE) {
-            let (one, two) = (&steps[n - 2 * len..n - len], &steps[n - len..]);
+        for len in 1..=(total / 2).min(MAX_CYCLE) {
+            let (one, two) = (&steps[total - 2 * len..total - len], &steps[total - len..]);
             if !two[0].chosen || two[0].player != d.player || two[0].kind != kind {
                 continue;
             }
@@ -769,14 +769,14 @@ impl Engine {
             {
                 continue;
             }
-            let (Some(a), Some(b)) = (&one[0].position, &two[0].position) else {
+            let (Some(pos_a), Some(pos_b)) = (&one[0].position, &two[0].position) else {
                 continue;
             };
             let now = now.get_or_insert_with(|| Position::of(s));
-            if a.sustained(b, d.player)
-                && b.sustained(now, d.player)
-                && a.predictable(b)
-                && b.predictable(now)
+            if pos_a.sustained(pos_b, d.player)
+                && pos_b.sustained(now, d.player)
+                && pos_a.predictable(pos_b)
+                && pos_b.predictable(now)
                 && cycle[0].find(d, s).is_some()
             {
                 let signature = two.iter().fold(len as u64, |sum, x| {
@@ -784,7 +784,7 @@ impl Engine {
                     (x.player, x.shape).hash(&mut h);
                     sum.wrapping_add(h.finish())
                 });
-                return Some((signature, cycle, n - len));
+                return Some((signature, cycle, total - len));
             }
         }
         None

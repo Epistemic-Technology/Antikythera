@@ -1099,7 +1099,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
             let times = u32::try_from(line.count()?).unwrap_or(u32::MAX);
             let at = if line.peek_ident("at") {
                 line.pos += 1;
-                usize::try_from(line.count()?).unwrap_or(1).max(1)
+                line.count()?.max(1)
             } else {
                 1
             };

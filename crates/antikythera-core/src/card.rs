@@ -3028,6 +3028,7 @@ pub enum EqualChosen {
 /// `strict`), at least `n` (greater than `n` with `strict`, Ensnaring
 /// Bridge), or `n` exactly with `Cmp::Exactly`.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // each is one printed wording
 pub struct StatBound {
     pub stat: Stat,
     pub cmp: Cmp,

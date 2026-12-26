@@ -1986,17 +1986,17 @@ impl GameState {
     /// was before `w`'s source, and what died with it, left (CR 603.10a;
     /// Kodama of the Center Tree's ruling: "X is always at least 1").
     fn count_as_it_left(&self, b: crate::card::StatBound, w: &Watcher) -> u32 {
-        let crate::card::Num::Count(i) = b.n else {
+        let crate::card::Num::Count(ix) = b.n else {
             return self.eval_num_of(b.n, w.source, w.controller);
         };
-        let Some(crate::card::CountExpr::Permanents(f)) = self
+        let Some(crate::card::CountExpr::Permanents(filter)) = self
             .bound_def(b, w.source)
-            .and_then(|d| self.pool.get(d).counts.get(usize::from(i)))
+            .and_then(|d| self.pool.get(d).counts.get(usize::from(ix)))
         else {
             return self.eval_num_of(b.n, w.source, w.controller);
         };
         let is = |id, controller, c: &Characteristics| {
-            f.matches(id, controller, c, Some(w.source), Some(w.controller))
+            filter.matches(id, controller, c, Some(w.source), Some(w.controller))
         };
         let n = if let Some(lb) = &self.lookback {
             lb.iter()
