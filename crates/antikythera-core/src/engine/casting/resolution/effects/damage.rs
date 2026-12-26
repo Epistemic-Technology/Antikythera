@@ -2,11 +2,11 @@
 //! permanent to another (fight, bite), divided among targets or shared evenly.
 
 use super::on_battlefield;
-use crate::card::{Num, Recipient};
+use crate::card::{Effect, Num, Recipient};
 use crate::engine::casting::EffectCtx;
 use crate::event::Event;
 use crate::ids::ObjId;
-use crate::state::{GameState, Target, Zone};
+use crate::state::{DamageAssignment, GameState, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -81,6 +81,57 @@ impl GameState {
         let n = self.eval_num(amount, ctx);
         self.set_acting(was);
         n
+    }
+
+    /// Lists the damage the instructions `run` deal at once
+    /// (`GameState::damage_ahead`), for a shield whose player chooses which
+    /// of it is prevented or redirected (CR 615.7). Damage to a recipient
+    /// picked at random or as it is dealt isn't known yet, and is left out.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine::casting) fn announce_damage(&mut self, ctx: &EffectCtx, run: &[Effect]) {
+        // Asking who is damaged isn't the instruction itself: "them" stays
+        // what it was.
+        let group = self.this_way.as_ref().map(|l| l.group.clone());
+        let mut ahead: Vec<(Target, u32)> = Vec::new();
+        for e in run {
+            match e {
+                Effect::DealDamage {
+                    to:
+                        Recipient::BatchOne { .. }
+                        | Recipient::RandomTarget(..)
+                        | Recipient::RandomOf(_),
+                    ..
+                } => {}
+                Effect::DealDamage { amount, to } => {
+                    for t in self.damage_recipients(ctx, *to) {
+                        let n = self.damage_amount(ctx, *amount, t);
+                        ahead.push((t, n));
+                    }
+                }
+                Effect::DealDamageDivided { to, .. } => ahead.extend(Self::divided(ctx, *to)),
+                Effect::DealDamageEvenly { amount, to } => {
+                    let ts = self.recipients(ctx, *to);
+                    let n = u32::try_from(ts.len()).unwrap_or(u32::MAX);
+                    if let Some(each) = self.eval_num(*amount, ctx).checked_div(n) {
+                        ahead.extend(ts.into_iter().map(|t| (t, each)));
+                    }
+                }
+                _ => {}
+            }
+        }
+        if let (Some(log), Some(group)) = (&mut self.this_way, group) {
+            log.group = group;
+        }
+        self.damage_ahead = ahead
+            .into_iter()
+            .filter(|(_, n)| *n > 0)
+            .map(|(target, amount)| DamageAssignment {
+                source: ctx.source,
+                target,
+                amount,
+            })
+            .collect();
     }
 
     /// "The player or planeswalker it's attacking" for the attacker `id`:

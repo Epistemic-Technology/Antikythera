@@ -3341,6 +3341,11 @@ pub struct GameState {
     /// Damage instructions in a row are being applied
     /// (`Engine::apply_effects`): the next one doesn't move `damage_from`.
     pub damage_run: bool,
+    /// While damage is dealt at once and a shield for a limited amount
+    /// covers several recipients (`Engine::group_shield_up`): the damage
+    /// still to be dealt, before anything applies to it. The shield's
+    /// player chooses which damage it takes (CR 615.7), knowing the rest.
+    pub damage_ahead: Vec<DamageAssignment>,
     /// The excess (CR 120.4a: beyond lethal damage, or beyond its loyalty
     /// for a planeswalker) of the damage to a permanent whose
     /// `Event::Damage` is being emitted, judged before the damage was
@@ -6796,6 +6801,9 @@ impl GameState {
             // Two replacement effects that could apply to one event
             // (CR 616.1).
             || (replacers >= 2 && self.replacements_may_meet())
+            // Which damage a limited shield over several recipients takes
+            // is asked as damage is dealt to them at once (CR 615.7).
+            || self.group_shield_up()
             // A shield counter is one too (CR 122.1c), counted in neither.
             || (self.shield_counters && replacers >= 1 && self.shield_may_meet())
             || (self.legendary_count >= 2 && self.legends_may_meet())

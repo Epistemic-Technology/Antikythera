@@ -1032,6 +1032,7 @@ impl GameState {
             damage_from: 0,
             damage_totals: Vec::new(),
             damage_run: false,
+            damage_ahead: Vec::new(),
             damage_excess: 0,
             batch_kind: 0,
             held_enters: None,

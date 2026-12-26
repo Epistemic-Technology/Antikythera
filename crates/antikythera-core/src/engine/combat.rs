@@ -2204,6 +2204,9 @@ impl GameState {
         self.new_damage();
         // One life gain a lifelink source (CR 120.3f, 510.2).
         let damage = self.begin_simultaneous_damage();
+        if self.group_shield_up() {
+            self.damage_ahead.clone_from(&assigned);
+        }
         for DamageAssignment {
             source,
             target,
@@ -2212,6 +2215,7 @@ impl GameState {
         {
             self.deal_damage(source, target, amount, true);
         }
+        self.damage_ahead.clear();
         self.end_simultaneous_damage(damage);
         self.give_priority(self.active_player);
     }

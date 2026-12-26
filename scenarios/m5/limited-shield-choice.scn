@@ -1,0 +1,110 @@
+# A shield for a limited amount of damage over several recipients: when more
+# would be dealt to them at once than it can take, the player chooses which of
+# it is prevented or redirected (CR 615.7). Asked for each recipient in turn,
+# most first; what is left goes to the later ones.
+
+scenario "Harm's Way: the player chooses to redirect their own 2 damage" {
+  battlefield A: "Plains", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand A: "Harm's Way"
+  hand B: "Earthquake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Earthquake" x 2
+  turn 2 A: cast "Harm's Way" targeting player B
+  turn 2 A: choose "Earthquake"
+  turn 2 A: choose "redirect 0 of the 2 damage to Hill Giant"
+  run_to turn 2 begin_combat
+  assert life B 16
+  assert life A 20
+  assert damage "Hill Giant" 2
+}
+
+scenario "Harm's Way: 1 damage redirected from each of two recipients" {
+  # Ruling: "you can choose to redirect 1 damage that would be dealt by the
+  # chosen source to each of two different recipients."
+  battlefield A: "Plains", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand A: "Harm's Way"
+  hand B: "Earthquake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Earthquake" x 2
+  turn 2 A: cast "Harm's Way" targeting player B
+  turn 2 A: choose "Earthquake"
+  turn 2 A: choose "redirect 1 of the 2 damage to Hill Giant"
+  run_to turn 2 begin_combat
+  assert life B 16
+  assert life A 19
+  assert damage "Hill Giant" 1
+}
+
+scenario "Harm's Way: all of it redirected from the creature" {
+  battlefield A: "Plains", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand A: "Harm's Way"
+  hand B: "Earthquake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Earthquake" x 2
+  turn 2 A: cast "Harm's Way" targeting player B
+  turn 2 A: choose "Earthquake"
+  turn 2 A: choose "redirect 2 of the 2 damage to Hill Giant"
+  run_to turn 2 begin_combat
+  assert life B 16
+  assert life A 18
+  assert damage "Hill Giant" 0
+}
+
+scenario "Shining Shoal: you or your creature, as you choose" {
+  battlefield A: 4 "Plains", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand A: "Shining Shoal"
+  hand B: "Earthquake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Earthquake" x 2
+  turn 2 A: cast "Shining Shoal" x 2 targeting player B
+  turn 2 A: choose "Earthquake"
+  turn 2 A: choose "redirect 0 of the 2 damage to Hill Giant"
+  run_to turn 2 begin_combat
+  assert life B 16
+  assert life A 20
+  assert damage "Hill Giant" 2
+}
+
+scenario "Refraction Trap: 2 of the damage to you and 1 of the creature's" {
+  # Ruling: "if the chosen source is Earthquake, you might choose to prevent
+  # the next 2 damage it would deal to you and the next 1 damage it would deal
+  # to a creature you control."
+  battlefield A: 4 "Plains", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand A: "Refraction Trap"
+  hand B: "Earthquake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Earthquake" x 2
+  turn 2 A: cast "Refraction Trap" targeting player B
+  turn 2 A: choose "Earthquake"
+  turn 2 A: choose "prevent 1 of the 2 damage to Hill Giant"
+  run_to turn 2 begin_combat
+  assert life B 15
+  assert life A 20
+  assert damage "Hill Giant" 1
+}
+
+scenario "Divine Deflection: which combat damage is prevented" {
+  # Ruling: "Divine Deflection can prevent damage from multiple sources
+  # dealing damage simultaneously (such as during combat). If the chosen value
+  # for X won't prevent all the damage, you choose which sources to prevent
+  # damage from."
+  battlefield A: 4 "Plains", "Trained Armodon"
+  battlefield B: "Hill Giant", "Gnarled Mass"
+  hand A: "Divine Deflection"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 B: attack "Gnarled Mass"
+  turn 2 A: block "Gnarled Mass" with "Trained Armodon"
+  turn 2 declare_blockers A: cast "Divine Deflection" x 3 targeting player B
+  turn 2 A: choose "prevent 0 of the 3 damage to you"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert damage "Trained Armodon" 0
+  assert graveyard B contains "Gnarled Mass"
+  assert life B 17
+}
