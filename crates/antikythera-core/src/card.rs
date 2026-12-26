@@ -1256,8 +1256,9 @@ impl fmt::Debug for KeywordSet {
 /// A name (CR 201.2), interned in the pool (`CardPool::name_id`): every
 /// definition's name and every name an effect gives an object ("...
 /// named Legitimate Businessperson", CR 201.1) share one id space, so two
-/// objects have the same name exactly when their ids are equal. Kept to
-/// two bytes so `Characteristics` stays small.
+/// objects have the same name when their ids are equal, or when one is a
+/// split card with the other's name (`CardPool::shares_name`, which
+/// compares both). Kept to two bytes so `Characteristics` stays small.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct NameId(pub std::num::NonZeroU16);
 
@@ -2151,6 +2152,11 @@ pub struct ObjFilter {
     /// name a copy exception keeps, or one an effect gave it.
     /// `NameId::NONE` is no object's name.
     pub named: Option<(NameId, bool)>,
+    /// The other names that count as `named`'s (CR 201.2a: a split card has
+    /// both its halves' names, `CardPool::name_kin`); empty for any name no
+    /// split card has.
+    #[serde(default)]
+    pub named_kin: Vec<NameId>,
     /// "attached to it" (CR 301.5, 303.4): the object must be attached to
     /// this. Judged where the source and targets are known (a count, a
     /// group of an effect); elsewhere it doesn't restrict.
@@ -2912,7 +2918,8 @@ pub struct StatusQuals {
     #[serde(default)]
     pub has_mutate: bool,
     /// "If it has unearth" (CR 702.84; Meticulous Excavation): the card
-    /// has an unearth ability (`CardDef::unearth`). Judged on the card.
+    /// has an unearth ability (`CardDef::unearth`), which a permanent may
+    /// have lost.
     #[serde(default)]
     pub has_unearth: bool,
     /// "if it has the same name as a spell that was cast this turn"
@@ -3533,7 +3540,7 @@ impl ObjFilter {
             crate::state::Chosen::CardType(t) => f.types = f.types.with(t),
             // "spell with the chosen name".
             crate::state::Chosen::Card(_) => {
-                f.named = chosen.card_ref().map(|d| (pool.def_name(d), true));
+                f.set_named(chosen.card_ref().map(|d| (pool.def_name(d), true)), pool);
             }
             // "with mana value of the chosen quality" (odd or even).
             // "without mana value of the chosen quality" (Ashling's
@@ -3577,6 +3584,13 @@ impl ObjFilter {
         f
     }
 
+    /// Fill in "named ~": the name and those that are the same name as it
+    /// (`CardPool::name_kin`).
+    pub fn set_named(&mut self, named: Option<(NameId, bool)>, pool: &CardPool) {
+        self.named = named;
+        self.named_kin = named.map_or_else(Vec::new, |(n, _)| pool.name_kin(n).to_vec());
+    }
+
     /// The filter with its `same` relation filled in from the object it
     /// relates to: that object's name (`None` for an object with no
     /// name, CR 708.2: nothing has the same name as it), colors (sharing
@@ -3589,6 +3603,7 @@ impl ObjFilter {
         colors: ColorSet,
         power: Option<i16>,
         types: TypeSet,
+        pool: &CardPool,
     ) -> Self {
         let mut f = self.clone();
         let Some(same) = f.same.take() else {
@@ -3596,8 +3611,8 @@ impl ObjFilter {
         };
         match same.what {
             // No name: a definition no object has.
-            SameWhat::Name => f.named = Some((name.unwrap_or(NameId::NONE), true)),
-            SameWhat::NotName => f.named = name.map(|n| (n, false)),
+            SameWhat::Name => f.set_named(Some((name.unwrap_or(NameId::NONE), true)), pool),
+            SameWhat::NotName => f.set_named(name.map(|n| (n, false)), pool),
             SameWhat::Color => f.colors = Some(colors),
             SameWhat::LesserPower => {
                 f.power = Some((Cmp::AtMost, power.map_or(i16::MIN, |p| p.saturating_sub(1))));
@@ -3711,7 +3726,7 @@ impl ObjFilter {
         // Its name as it is now (CR 201.2): a name an effect gave it
         // replaces its card's (CR 201.1).
         if let Some((name, named)) = self.named
-            && (c.name == name) != named
+            && (c.name == name || self.named_kin.contains(&c.name)) != named
         {
             return false;
         }
@@ -7907,6 +7922,17 @@ pub enum Effect {
         who: Recipient,
         filter: ObjFilter,
         count: Num,
+    },
+    /// "Target player sacrifices an artifact and a land of their choice":
+    /// each player chooses permanents matching either filter, as many of
+    /// each as its count, all sacrificed at once. One that matches both
+    /// fills only one of the places, so where it leaves the other place to
+    /// a permanent that can fill it, that one goes too (rulings on
+    /// Structural Collapse and To the Slaughter).
+    SacrificeBoth {
+        who: Recipient,
+        first: (Num, ObjFilter),
+        second: (Num, ObjFilter),
     },
     /// "Choose an order for artifacts, creatures, and lands. Each player
     /// sacrifices one permanent of their choice of the first type,
@@ -18787,6 +18813,12 @@ impl CardDef {
                 .is_some_and(|c| *c == Cost::default())
     }
 
+    /// Whether it has exactly one name, which a player may choose: a split
+    /// card has two, and one of them is chosen (CR 201.4b, 709.4a).
+    pub fn has_one_name(&self) -> bool {
+        !self.name.is_empty() && !self.name.contains(" // ")
+    }
+
     /// Whether the card has flashback (CR 702.34a): not retrace, nor a
     /// plain "You may cast this card from your graveyard" permission
     /// (Gravecrawler), which `flashback` also holds the cost of; a
@@ -19058,6 +19090,10 @@ pub struct CardPool {
     /// effects.
     names: Vec<String>,
     name_index: HashMap<String, NameId>,
+    /// For the name of a split card ("Turn // Burn") and for each of its
+    /// halves' names, the other names an object with it shares a name with
+    /// (CR 709.4a, 201.2a; `name_kin`).
+    name_kin: std::collections::BTreeMap<u16, Vec<NameId>>,
     abilities: Vec<AbilityDef>,
     /// Filters behind `TargetSpec::Filtered`.
     filters: Vec<ObjFilter>,
@@ -19316,6 +19352,7 @@ impl CardPool {
             subtype_ids: HashMap::new(),
             names: Vec::new(),
             name_index: HashMap::new(),
+            name_kin: std::collections::BTreeMap::new(),
             abilities: Vec::new(),
             filters: Vec::new(),
             up_to: Vec::new(),
@@ -20671,7 +20708,59 @@ impl CardPool {
             .expect("too many names");
         let id = NameId(std::num::NonZeroU16::new(n).expect("from 1"));
         self.name_index.insert(name.to_string(), id);
+        // "Turn // Burn", the name of a split card's definition, stands for
+        // its two names (only a split card's has the form: a double-faced
+        // or adventurer card's is its front face's).
+        if name.contains(" // ") {
+            for half in name.split(" // ") {
+                let half = self.name_id(half);
+                // Two split cards with a name in common share it too.
+                let others: Vec<NameId> = self
+                    .name_kin(half)
+                    .iter()
+                    .copied()
+                    .filter(|o| *o != id)
+                    .collect();
+                for o in others {
+                    self.add_name_kin(o, id);
+                    self.add_name_kin(id, o);
+                }
+                self.add_name_kin(half, id);
+                self.add_name_kin(id, half);
+            }
+        }
         id
+    }
+
+    fn add_name_kin(&mut self, of: NameId, other: NameId) {
+        let kin = self.name_kin.entry(of.0.get()).or_default();
+        if !kin.contains(&other) {
+            kin.push(other);
+        }
+    }
+
+    /// The names other than `n` an object with a name of `n` shares a name
+    /// with: a split card's halves' for the card's, and the card's for a
+    /// half's. Empty for nearly every name.
+    pub fn name_kin(&self, n: NameId) -> &[NameId] {
+        self.name_kin.get(&n.0.get()).map_or(&[], Vec::as_slice)
+    }
+
+    /// Whether objects with the names `a` and `b` have the same name: one
+    /// name in common (CR 201.2a). A split card, and a fused split spell,
+    /// has both its halves' names (CR 709.4a, 709.4d); a spell that is one
+    /// half only that half's. An object with no name shares none.
+    pub fn shares_name(&self, a: NameId, b: NameId) -> bool {
+        a != NameId::NONE
+            && (a == b && !self.name_text(a).is_empty() || self.name_kin(a).contains(&b))
+    }
+
+    /// `shares_name` for the names of two definitions: the one test of "with
+    /// the chosen name" and "with the same name as" where the names are
+    /// cards'. The definition of a spell or card is the face it has (CR
+    /// 712.8, 715.3b), so an Adventure has the Adventure's name.
+    pub fn defs_share_name(&self, a: CardRef, b: CardRef) -> bool {
+        self.shares_name(self.def_name(a), self.def_name(b))
     }
 
     /// The text of an interned name; `NameId::NONE` is empty.
@@ -20816,7 +20905,7 @@ impl CardPool {
             let mut cards: Vec<(&str, NameableCard)> = self
                 .iter()
                 .filter(|(r, d)| {
-                    !d.token && !d.emblem && !d.name.is_empty() && !self.is_face_down(*r)
+                    !d.token && !d.emblem && d.has_one_name() && !self.is_face_down(*r)
                 })
                 .map(|(def, d)| {
                     let card = NameableCard {

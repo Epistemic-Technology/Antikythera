@@ -1,0 +1,252 @@
+# A split card has two names, and so does a fused split spell; a spell that
+# is one half has only that half's name (CR 709.4a, 709.4d, 201.2a). A
+# player chooses one of the names, never both (CR 201.4b).
+
+# Ruling: "that half (and both halves, if the split card has fuse) can't be
+# cast. The other half is unaffected."
+scenario "Nevermore: a fused spell has both names" {
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Island", 3 "Mountain", "Hill Giant"
+  hand A: "Nevermore"
+  hand B: "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nevermore"
+  turn 1 A: choose "Burn"
+  illegal turn 2 B: cast "Turn // Burn" targeting "Hill Giant", player A
+  turn 2 B: check can_cast "Turn"
+  turn 2 B: check cannot_cast "Burn"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Nevermore: with another name chosen the fused spell is cast" {
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Island", 3 "Mountain", "Hill Giant"
+  hand A: "Nevermore"
+  hand B: "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nevermore"
+  turn 1 A: choose "Shock"
+  turn 2 B: cast "Turn // Burn" targeting "Hill Giant", player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Meddling Mage: the left half's name stops the fused spell too" {
+  battlefield A: "Plains", "Island"
+  battlefield B: 3 "Island", 3 "Mountain", "Hill Giant"
+  hand A: "Meddling Mage"
+  hand B: "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meddling Mage"
+  turn 1 A: choose "Turn"
+  illegal turn 2 B: cast "Turn // Burn" targeting "Hill Giant", player A
+  turn 2 B: check cannot_cast "Turn"
+  turn 2 B: check can_cast "Burn"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Nevermore: the whole card's name can't be chosen" {
+  battlefield A: 3 "Plains"
+  hand A: "Nevermore"
+  hand B: "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nevermore"
+  illegal turn 1 A: choose "Turn // Burn"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nevermore"
+}
+
+# Ruling: "the cost reduction will apply to the total cost of the spell. This
+# is true even if the half with the chosen name requires only colored mana to
+# cast." {3}{U}{R} less {2}.
+scenario "Council of the Absolute: the reduction applies to the fused total" {
+  battlefield A: "Omniscience", 3 "Volcanic Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Council of the Absolute", "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Council of the Absolute" free
+  turn 1 A: choose "Turn"
+  turn 1 A: wait
+  turn 1 A: cast "Turn // Burn" targeting "Craw Wurm", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert tapped_count "Volcanic Island" 3
+}
+
+# {3}{U}{R} and {2} more is seven mana.
+scenario "Curse of Silence: the fused spell costs {2} more" {
+  battlefield A: "Plains"
+  battlefield B: 6 "Volcanic Island", "Hill Giant"
+  hand A: "Curse of Silence"
+  hand B: "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Silence" targeting player B
+  turn 1 A: choose "Burn"
+  illegal turn 2 B: cast "Turn // Burn" targeting "Hill Giant", player A
+  turn 2 B: check can_cast "Turn"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Anointed Peacekeeper: the fused spell costs {2} more" {
+  battlefield A: 3 "Plains"
+  battlefield B: 7 "Volcanic Island", "Hill Giant"
+  hand A: "Anointed Peacekeeper"
+  hand B: "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Anointed Peacekeeper"
+  turn 1 A: choose "Turn"
+  turn 2 B: cast "Turn // Burn" targeting "Hill Giant", player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert tapped_count "Volcanic Island" 7
+}
+
+# CR 709.4: in the zones searched a split card has both names.
+scenario "Slaughter Games: a half's name finds the split card" {
+  battlefield A: 2 "Swamp", 2 "Mountain"
+  hand A: "Slaughter Games"
+  hand B: "Turn // Burn", "Shock"
+  library B: "Turn // Burn", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Slaughter Games" targeting player B
+  turn 1 A: choose "Burn"
+  turn 1 A: choose "Turn // Burn"
+  turn 1 A: choose "Turn // Burn"
+  run_to turn 1 postcombat_main
+  assert exile B contains 2 "Turn // Burn"
+  assert hand B contains "Shock"
+}
+
+# The spell is Fire alone, and each Fire // Ice card has that name (CR
+# 201.2a).
+scenario "Counterbore: cards with the countered half's name" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Counterbore"
+  hand B: "Fire // Ice", "Shock"
+  library B: "Fire // Ice", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fire" targeting player A dividing 2
+  turn 2 A: cast "Counterbore" targeting "Fire" in response to "Fire"
+  run_to turn 2 postcombat_main
+  assert exile B contains 2 "Fire // Ice"
+  assert hand B contains "Shock"
+}
+
+# Ruling (Ashiok's Erasure): with a split card exiled, "your opponents can't
+# cast a spell with the same name as either half of that card."
+scenario "Ashiok's Erasure: neither half of an exiled split card" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: 8 "Mountain"
+  hand A: "Ashiok's Erasure"
+  hand B: 2 "Dead // Gone", "Shock"
+  start turn 2 B
+  turn 2 B: cast "Dead" targeting "Hill Giant"
+  turn 2 A: cast "Ashiok's Erasure" in response to "Dead"
+  turn 2 A: trigger "Ashiok's Erasure" targeting "Dead"
+  turn 2 postcombat_main B: check cannot_cast "Dead"
+  turn 2 postcombat_main B: check cannot_cast "Gone"
+  turn 2 postcombat_main B: check can_cast "Shock"
+  run_to turn 2 end
+  assert exile B contains "Dead // Gone"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Exclusion Ritual: neither half of an exiled Room, for any player" {
+  battlefield A: 6 "Plains", 3 "Swamp"
+  battlefield B: 4 "Swamp"
+  hand A: "Exclusion Ritual", "Derelict Attic // Widow's Walk"
+  hand B: 2 "Derelict Attic // Widow's Walk", "Hypnotic Specter"
+  library A: 5 "Forest"
+  library B: 5 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Derelict Attic"
+  turn 3 A: check can_cast "Widow's Walk"
+  turn 3 A: cast "Exclusion Ritual"
+  turn 3 A: trigger "Exclusion Ritual" targeting "Derelict Attic"
+  turn 3 postcombat_main A: check cannot_cast "Derelict Attic"
+  turn 4 B: check cannot_cast "Derelict Attic"
+  turn 4 B: check cannot_cast "Widow's Walk"
+  turn 4 B: check can_cast "Hypnotic Specter"
+  run_to turn 4 postcombat_main
+  assert exile B contains "Derelict Attic // Widow's Walk"
+}
+
+scenario "Ixalan's Binding: neither half of an exiled Room, for opponents only" {
+  battlefield A: 4 "Plains", 3 "Swamp"
+  battlefield B: 4 "Swamp"
+  hand A: "Ixalan's Binding", "Derelict Attic // Widow's Walk"
+  hand B: 2 "Derelict Attic // Widow's Walk", "Hypnotic Specter"
+  library A: 5 "Forest"
+  library B: 5 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Derelict Attic"
+  turn 3 A: cast "Ixalan's Binding"
+  turn 3 A: trigger "Ixalan's Binding" targeting "Derelict Attic"
+  turn 3 postcombat_main A: check can_cast "Derelict Attic"
+  turn 4 B: check cannot_cast "Derelict Attic"
+  turn 4 B: check cannot_cast "Widow's Walk"
+  turn 4 B: check can_cast "Hypnotic Specter"
+  run_to turn 4 postcombat_main
+  assert exile B contains "Derelict Attic // Widow's Walk"
+}
+
+# An adventurer card on the battlefield has only its own name (CR 715.4), a
+# modal double-faced permanent only its face's (CR 712.8c).
+scenario "Pithing Needle: an adventure's name names no permanent" {
+  battlefield A: "Swamp"
+  hand A: "Pithing Needle"
+  battlefield B: "Monster Manual", 2 "Forest"
+  hand B: "Craw Wurm"
+  library B: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Zoological Study"
+  turn 2 B: activate "Monster Manual"
+  turn 2 B: choose "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "Pithing Needle: the adventurer card's own name" {
+  battlefield A: "Swamp"
+  hand A: "Pithing Needle"
+  battlefield B: "Monster Manual", 2 "Forest"
+  hand B: "Craw Wurm"
+  library B: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Monster Manual"
+  illegal turn 2 B: activate "Monster Manual"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Craw Wurm"
+}
+
+scenario "Pithing Needle: the back face's name stops the Hammer, the front's doesn't" {
+  battlefield A: "Swamp"
+  hand A: "Pithing Needle"
+  battlefield B: "Toralf's Hammer", "Grizzly Bears", 2 "Mountain"
+  library B: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Toralf, God of Fury"
+  turn 2 B: activate "Toralf's Hammer" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Pithing Needle: the back face's own name" {
+  battlefield A: "Swamp"
+  hand A: "Pithing Needle"
+  battlefield B: "Toralf's Hammer", "Grizzly Bears", 2 "Mountain"
+  library B: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Toralf's Hammer"
+  illegal turn 2 B: activate "Toralf's Hammer" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert tapped_count "Mountain" 0
+}

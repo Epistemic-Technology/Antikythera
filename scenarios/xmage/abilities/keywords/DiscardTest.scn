@@ -67,7 +67,6 @@ scenario "DiscardTest.testLilianasCaress" {
 }
 
 scenario "DiscardTest.testCabalTherapyAfterMathCard" {
-  skip "known issue: A split card's halves aren't compared as names by 'same name' effects (ran: B's Hand contains 'Driven // Despair' but should not)"
   # from cards/abilities/keywords/DiscardTest.java
   hand A: "Cabal Therapy"
   battlefield A: 10 "Swamp"

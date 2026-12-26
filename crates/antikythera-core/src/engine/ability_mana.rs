@@ -40,6 +40,9 @@ const COLORLESS: Kinds = 1 << 5;
 pub(super) struct Run {
     kinds: Kinds,
     n: u32,
+    /// Made by a snow source (CR 107.4h). Told apart only while a cost with
+    /// `{S}` is planned (`ability_plan_tapping`).
+    snow: bool,
 }
 /// The mana one activation adds, in runs: an ability may add any amount
 /// ("add {G} for each Elf you control", three times as much under Virtue
@@ -103,10 +106,15 @@ fn some_mana(k: Kinds) -> Mana {
 
 /// Add `n` mana of `kinds` to `out`.
 fn add_run(out: &mut Outs, kinds: Kinds, n: u32) {
+    add_run_from(out, kinds, n, false);
+}
+
+/// `add_run`, of a snow source's mana with `snow`.
+fn add_run_from(out: &mut Outs, kinds: Kinds, n: u32, snow: bool) {
     match out.last_mut() {
         _ if n == 0 => {}
-        Some(r) if r.kinds == kinds => r.n = r.n.saturating_add(n),
-        _ => out.push(Run { kinds, n }),
+        Some(r) if r.kinds == kinds && r.snow == snow => r.n = r.n.saturating_add(n),
+        _ => out.push(Run { kinds, n, snow }),
     }
 }
 
@@ -418,7 +426,8 @@ impl GameState {
             let mut made = m.clone();
             made.out = smallvec::smallvec![Run {
                 kinds: bit,
-                n: devotion
+                n: devotion,
+                snow: false,
             }];
             made.tie = Tie::Free;
             out.push(made);
@@ -448,7 +457,11 @@ impl GameState {
                 .iter()
                 .filter(|(s, _)| s == id)
                 .fold(0, |k, (_, m)| k | kinds_of(*m));
-            let own = Run { kinds: own, n: 1 };
+            let own = Run {
+                kinds: own,
+                n: 1,
+                snow: false,
+            };
             let Some((extra, tie)) = self.boost_outs(p, *id, &[own]) else {
                 continue;
             };
@@ -903,8 +916,9 @@ impl GameState {
             if own.iter().any(|r| r.kinds.count_ones() != 1) {
                 return None;
             }
+            let snow = self.is_snow(tapped);
             for r in own {
-                add_run(&mut out, r.kinds, r.n.saturating_mul(times - 1));
+                add_run_from(&mut out, r.kinds, r.n.saturating_mul(times - 1), snow);
             }
         }
         for b in triggers {
@@ -919,6 +933,9 @@ impl GameState {
                 }
             }
             let effects = self.pool.ability(b.ability).effects();
+            // CR 106.3: the mana's source is the ability's (Glittering
+            // Frost, a snow Aura), not the permanent tapped.
+            let snow = self.is_snow(b.source);
             // "One mana of any type that land produced": of a permanent
             // making one kind, that kind; of one making mana each of one
             // known kind (Rakdos Carnarium's {B}{R}), any of those kinds.
@@ -933,7 +950,7 @@ impl GameState {
                     }
                     tie = Tie::Same;
                 }
-                add_run(&mut out, all, 1);
+                add_run_from(&mut out, all, 1, snow);
                 continue;
             }
             let (made, made_tie, rest) = self.mana_made(p, b.source, effects)?;
@@ -941,7 +958,7 @@ impl GameState {
                 return None;
             }
             for r in made {
-                add_run(&mut out, r.kinds, r.n);
+                add_run_from(&mut out, r.kinds, r.n, snow);
             }
         }
         if tie == Tie::Same && out.iter().any(|r| r.kinds != own[0].kinds) {
@@ -1421,6 +1438,8 @@ impl GameState {
         // {U}{B}, or {B}{B}", the filter lands) is matched to mana of
         // either color; the other kinds of symbol aren't planned.
         let plain_or_hybrid = req.two_hybrid == [0; 5]
+            && req.two_hybrid_life == [0; 5]
+            && req.any_phyrexian == 0
             && req.phyrexian == [0; 5]
             && req.hybrid_phyrexian == [0; 10]
             && req.snow == 0;
@@ -1468,7 +1487,8 @@ impl GameState {
         if cost.tap && amount(&out) >= 2 && self.mana_trigger_sources > 0 && self.mana_damped(id) {
             out = smallvec::smallvec![Run {
                 kinds: COLORLESS,
-                n: 1
+                n: 1,
+                snow: false,
             }];
             tie = Tie::Free;
         }
@@ -1478,7 +1498,11 @@ impl GameState {
             && let Some((kinds, one)) = self.mana_shift(id)
         {
             let n = if one { 1 } else { amount(&out) };
-            out = smallvec::smallvec![Run { kinds, n }];
+            out = smallvec::smallvec![Run {
+                kinds,
+                n,
+                snow: false
+            }];
             tie = if kinds.is_power_of_two() || n < 2 {
                 Tie::Free
             } else {
@@ -1767,11 +1791,6 @@ impl GameState {
         barred: Barred<'_>,
         gone: &[ObjId],
     ) -> Option<AbilityPlan> {
-        // `{S}` (CR 107.4h) is paid only by tapping snow sources, in the
-        // plain plan (`snow_payment`).
-        if req.snow > 0 {
-            return None;
-        }
         let mut abilities = self.ability_mana(p, barred);
         if !gone.is_empty() {
             abilities.retain(|a| !((a.tap || a.sac) && gone.contains(&a.id)));
@@ -1783,6 +1802,26 @@ impl GameState {
         if !gone.is_empty() {
             base.retain(|(id, _)| !gone.contains(id));
         }
+        // `{S}` (CR 107.4h): which of the mana snow sources make.
+        let mut snow: SmallVec<[ObjId; 8]> = SmallVec::new();
+        if req.snow > 0 {
+            for (id, _) in &base {
+                if !snow.contains(id) && self.is_snow(*id) {
+                    snow.push(*id);
+                }
+            }
+        }
+        for a in &mut abilities {
+            let own = req.snow > 0 && self.is_snow(a.id);
+            let from = a.own;
+            for (i, r) in a.out.iter_mut().enumerate() {
+                r.snow = if i < from {
+                    own
+                } else {
+                    r.snow && req.snow > 0
+                };
+            }
+        }
         // Restricted mana in the pool isn't offered here: an ability's own
         // cost might be paid with it, which its restriction may not allow
         // (CR 106.6).
@@ -1792,9 +1831,9 @@ impl GameState {
                 .copied()
                 .filter(|(id, _)| super::casting::pool_unit_index(*id).is_none())
                 .collect();
-            return plan_with_abilities(&plain, &base, pool, req, life, &abilities);
+            return plan_with_abilities(&plain, &base, &snow, pool, req, life, &abilities);
         }
-        plan_with_abilities(sources, &base, pool, req, life, &abilities)
+        plan_with_abilities(sources, &base, &snow, pool, req, life, &abilities)
     }
 }
 
@@ -1808,6 +1847,8 @@ struct Unit {
     /// activation's output, unless outputs may pay the costs of later
     /// activations).
     cost_kinds: Kinds,
+    /// A snow source's mana (CR 107.4h).
+    snow: bool,
     from: From,
 }
 
@@ -1825,6 +1866,8 @@ enum From {
 #[derive(Copy, Clone, Debug)]
 struct Sym {
     need: Option<Kinds>,
+    /// `{S}`: only a snow source's mana.
+    snow: bool,
     act: Option<usize>,
 }
 
@@ -1832,6 +1875,7 @@ struct Plain {
     id: ObjId,
     kinds: Kinds,
     cost_kinds: Kinds,
+    snow: bool,
     first: Mana,
 }
 
@@ -1847,6 +1891,7 @@ struct Kind<'a> {
 fn plan_with_abilities(
     sources: &[(ObjId, Mana)],
     base: &[(ObjId, Mana)],
+    snow: &[ObjId],
     pool: &ManaPool,
     req: &ManaRequirement,
     life: i32,
@@ -1860,6 +1905,7 @@ fn plan_with_abilities(
                 id: *id,
                 kinds: kinds_of(*m),
                 cost_kinds: 0,
+                snow: snow.contains(id),
                 first: *m,
             }),
         }
@@ -1897,6 +1943,7 @@ fn plan_with_abilities(
     let need = req.colored.iter().sum::<u32>()
         + req.colorless
         + req.generic
+        + req.snow
         + req.hybrid.iter().map(|n| u32::from(*n)).sum::<u32>()
         + req.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
     let need = need.saturating_sub(req.symbols_less());
@@ -2074,7 +2121,7 @@ fn sacrificed_last(acts: &SmallVec<[&AbilityMana; 4]>) -> bool {
 
 /// `out`, each mana of `kinds`.
 fn all_of(out: &[Run], kinds: Kinds) -> Outs {
-    out.iter().map(|r| Run { kinds, n: r.n }).collect()
+    out.iter().map(|r| Run { kinds, ..*r }).collect()
 }
 
 /// Try the choices of color for the activations that tie their mana
@@ -2144,6 +2191,7 @@ fn match_payment(
                         .map(|c| Run {
                             kinds: 1 << (*c as u8),
                             n: 1,
+                            snow: a.out.iter().all(|r| r.snow),
                         })
                         .collect(),
                 );
@@ -2210,6 +2258,7 @@ fn matching(
             for _ in 0..r.colored[c as usize] {
                 syms.push(Sym {
                     need: Some(1 << (c as u8)),
+                    snow: false,
                     act,
                 });
             }
@@ -2217,6 +2266,7 @@ fn matching(
         for _ in 0..r.colorless {
             syms.push(Sym {
                 need: Some(COLORLESS),
+                snow: false,
                 act,
             });
         }
@@ -2224,6 +2274,7 @@ fn matching(
             for _ in 0..r.hybrid[i] {
                 syms.push(Sym {
                     need: Some((1 << (*a as u8)) | (1 << (*b as u8))),
+                    snow: false,
                     act,
                 });
             }
@@ -2233,10 +2284,18 @@ fn matching(
         push(&a.cost, Some(i), &mut syms);
     }
     push(req, None, &mut syms);
+    for _ in 0..req.snow {
+        syms.push(Sym {
+            need: None,
+            snow: true,
+            act: None,
+        });
+    }
     for (i, a) in acts.iter().enumerate() {
         for _ in 0..a.cost.generic {
             syms.push(Sym {
                 need: None,
+                snow: false,
                 act: Some(i),
             });
         }
@@ -2244,6 +2303,7 @@ fn matching(
     for _ in 0..req.generic {
         syms.push(Sym {
             need: None,
+            snow: false,
             act: None,
         });
     }
@@ -2257,6 +2317,7 @@ fn matching(
                 units.push(Unit {
                     kinds: run.kinds,
                     cost_kinds: if feed { run.kinds } else { 0 },
+                    snow: run.snow,
                     from: From::Out(ai, k),
                 });
             }
@@ -2268,6 +2329,7 @@ fn matching(
             units.push(Unit {
                 kinds: k,
                 cost_kinds: k,
+                snow: false,
                 from: From::Pool,
             });
         }
@@ -2276,6 +2338,7 @@ fn matching(
         units.push(Unit {
             kinds: COLORLESS,
             cost_kinds: COLORLESS,
+            snow: false,
             from: From::Pool,
         });
     }
@@ -2290,6 +2353,7 @@ fn matching(
                 u.kinds
             },
             cost_kinds: u.cost_kinds,
+            snow: u.snow,
             from: From::Plain(i),
         });
     }
@@ -2300,6 +2364,9 @@ fn matching(
         if let (Some(act), From::Out(ai, _)) = (s.act, u.from)
             && ai >= act
         {
+            return false;
+        }
+        if s.snow && !u.snow {
             return false;
         }
         let k = if s.act.is_some() {
@@ -2425,10 +2492,13 @@ fn matching(
     }
     // Plain sources in their canonical order.
     taps.sort_by_key(|(id, _)| plain.iter().position(|p| p.id == *id));
+    // `{S}` is generic mana to the pool, which the snow sources' mana is in.
+    let mut req = *req;
+    req.generic += std::mem::take(&mut req.snow);
     Some(AbilityPlan {
         taps,
         acts: plan_acts,
-        req: *req,
+        req,
         life,
     })
 }

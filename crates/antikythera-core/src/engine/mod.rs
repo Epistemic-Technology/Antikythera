@@ -2322,7 +2322,7 @@ impl GameState {
                     if let TargetSpec::Many(i) = spec
                         && self.pool.many(i).different_names
                     {
-                        let names: Vec<&str> = self.objects[spell]
+                        let names: Vec<crate::card::CardRef> = self.objects[spell]
                             .targets
                             .iter()
                             .skip(next_target)
@@ -2330,12 +2330,12 @@ impl GameState {
                                 Target::Object(id) => self.objects.get(*id),
                                 Target::Player(_) => None,
                             })
-                            .map(|o| self.pool.get(o.def).name.as_str())
+                            .map(|o| o.def)
                             .collect();
                         options.retain(|c| match c {
                             Choice::Target(Target::Object(id)) => {
                                 self.objects.get(*id).is_none_or(|o| {
-                                    !names.contains(&self.pool.get(o.def).name.as_str())
+                                    !names.iter().any(|n| self.pool.defs_share_name(*n, o.def))
                                 })
                             }
                             _ => true,
@@ -3503,7 +3503,8 @@ impl GameState {
                     .find(|(l, _)| *l == src)
                 {
                     // CR 116.2c: a Licid's effect ended the same way.
-                    self.pay(player, &cost.requirements(0));
+                    let req = self.special_cost(player, cost.requirements(0));
+                    self.pay(player, &req);
                     self.end_licid(player, src);
                     self.bump();
                 }
@@ -3635,7 +3636,8 @@ impl GameState {
                 // its mana cost, with no hand's discount.
                 if self.objects[id].zone == Zone::Library {
                     if let Some(cost) = self.top_plot_cost(player, id) {
-                        self.pay(player, &cost.requirements(0));
+                        let req = self.special_cost(player, cost.requirements(0));
+                        self.pay(player, &req);
                         self.plot(id);
                     }
                 } else if let Some(cost) = def.plot.as_deref().cloned() {
@@ -4538,7 +4540,7 @@ impl GameState {
                     return false;
                 }
                 let mut req = base;
-                req.add(&cost.mana.requirements(0));
+                req.add(&self.special_cost(p, cost.mana.requirements(0)));
                 self.spell_payable(p, spell, &req)
                     && self.additional_payable(p, cost, spell)
                     && self.targets_available(p, def.unkicked_cast_targets(), Some(spell))

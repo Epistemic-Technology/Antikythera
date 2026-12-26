@@ -99,7 +99,7 @@ impl GameState {
                 let mut chosen = Vec::new();
                 while let Some(id) = self.pick_or_stop(me, &cands, Choice::Done) {
                     let name = self.name_id_of(id);
-                    cands.retain(|c| self.name_id_of(*c) != name);
+                    cands.retain(|c| *c != id && !self.pool.shares_name(self.name_id_of(*c), name));
                     chosen.push(id);
                 }
                 ctx.created_tokens.clear();
@@ -248,7 +248,7 @@ impl GameState {
                     && self
                         .battlefield
                         .iter()
-                        .any(|o| *o != id && self.name_id_of(*o) == name)
+                        .any(|o| *o != id && self.pool.shares_name(self.name_id_of(*o), name))
                 {
                     self.destroy(id);
                 }

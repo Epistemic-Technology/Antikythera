@@ -42,7 +42,6 @@ scenario "RoomCardTest.testCopyOnStack" {
 }
 
 scenario "RoomCardTest.testNameMatchOnStack" {
-  skip "known issue: A split card's halves aren't compared as names by 'same name' effects (ran: activating 'Mindreaver' is not legal for A at turn 1 precombat_main; legal options: [cast 'Mindreaver'; pass])"
   # from cards/cost/splitcards/RoomCardTest.java
   hand A: "Bottomless Pool // Locker Room"
   hand A: "Twiddle"

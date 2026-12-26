@@ -3639,7 +3639,7 @@ impl GameState {
         let name = self.cast_seen(at).chars.name;
         (0..at).any(|i| {
             let s = self.cast_seen(i);
-            s.caster == p && s.chars.name == name
+            s.caster == p && self.pool.shares_name(s.chars.name, name)
         })
     }
 
@@ -3749,6 +3749,7 @@ impl GameState {
                 crate::mana::ColorSet::default(),
                 None,
                 crate::card::TypeSet::EMPTY,
+                &self.pool,
             );
             &named
         } else {
@@ -5501,7 +5502,7 @@ impl GameState {
         let mut req = cost.requirements(0);
         let by = self.unlock_reduction(p);
         req.generic = req.generic.saturating_sub(by);
-        req
+        self.special_cost(p, req)
     }
 
     /// "You may play lands from your graveyard." applies to `p`.
@@ -5984,12 +5985,12 @@ impl GameState {
     /// With `p` the caster: a resolved "until your next turn" ban
     /// (`GameState::name_rules`) too.
     pub fn name_cant_be_cast(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
-        let name = &self.pool.get(def).name;
+        let name = self.pool.def_name(def);
         (self.player_static_sources > 0
             && (self.name_bans().any(|(ban, d, ctl)| {
                 (ban == crate::card::NameBan::Cast
                     || (ban == crate::card::NameBan::CastOpponents && ctl != p))
-                    && self.pool.get(d).name == *name
+                    && self.pool.defs_share_name(d, def)
             }) || self.player_statics_of().any(|(who, kind, src)| {
                 // "Your opponents can't cast spells with the same name as
                 // the exiled card." (CR 607.2a): a card exiled face down
@@ -5998,16 +5999,16 @@ impl GameState {
                     if self.rule_players_include(players, who, src, p))
                     && self.exiled_with(src).any(|c| {
                         let o = &self.objects[c];
-                        !o.exiled_face_down() && self.pool.get(o.def).name == *name
+                        !o.exiled_face_down() && self.pool.defs_share_name(o.def, def)
                     })
             })))
             || self.name_rules.iter().any(|r| {
                 (!r.opponents || r.until != p)
                     && r.only.is_none_or(|o| o == p)
                     && if r.named == crate::card::NameId::NONE {
-                        self.pool.get(r.name).name == *name
+                        self.pool.defs_share_name(r.name, def)
                     } else {
-                        self.pool.name_text(r.named) == name.as_str()
+                        self.pool.shares_name(r.named, name)
                     }
             })
     }
@@ -6015,9 +6016,8 @@ impl GameState {
     /// Whether a land with `def`'s name can't be played: "lands with the
     /// chosen name can't be played" (Conjurer's Ban, `NameRule::lands`).
     pub fn name_cant_be_played(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
-        let name = &self.pool.get(def).name;
         self.name_rules.iter().any(|r| {
-            r.lands && (!r.opponents || r.until != p) && self.pool.get(r.name).name == *name
+            r.lands && (!r.opponents || r.until != p) && self.pool.defs_share_name(r.name, def)
         })
     }
 
@@ -6355,13 +6355,13 @@ impl GameState {
             let Some(o) = self.objects.get(source) else {
                 return false;
             };
-            let name = &self.pool.get(o.def).name;
+            // A Room with both doors unlocked has both names (CR 709.5).
             self.name_bans().any(|(ban, d, _)| {
                 (match ban {
                     crate::card::NameBan::ActivateNonMana => !mana,
                     crate::card::NameBan::Activate => true,
                     crate::card::NameBan::Cast | crate::card::NameBan::CastOpponents => false,
-                }) && self.pool.get(d).name == *name
+                }) && self.pool.defs_share_name(d, o.def)
             })
         }
     }
@@ -8236,7 +8236,7 @@ impl GameState {
             if self.player(o.controller).graveyard.iter().any(|&x| {
                 x != id
                     && self.characteristics(x).is_some_and(|cx| {
-                        cx.name == c.name
+                        self.pool.shares_name(cx.name, c.name)
                             && alt.matches(x, o.controller, &cx, None, Some(o.controller))
                     })
             }) {
@@ -8247,25 +8247,12 @@ impl GameState {
         // control" (Central Elevator): a Room has its unlocked doors'
         // names, a Room card elsewhere both halves' (CR 201.2c: one name
         // in common is the same name).
-        let rooms = self.room_count > 0;
-        let names = if rooms {
-            self.room_names(id)
-        } else {
-            smallvec::SmallVec::new()
-        };
         !self.battlefield.iter().any(|&x| {
             x != id
                 && self.objects[x].controller == o.controller
                 && self.characteristics(x).is_some_and(|cx| {
-                    let same = if rooms
-                        && (self.pool.get(cx.def).doors.is_some()
-                            || self.pool.get(c.def).doors.is_some())
-                    {
-                        self.room_names(x).iter().any(|n| names.contains(n))
-                    } else {
-                        cx.name == c.name
-                    };
-                    same && g.matches(x, o.controller, &cx, None, Some(o.controller))
+                    self.pool.shares_name(cx.name, c.name)
+                        && g.matches(x, o.controller, &cx, None, Some(o.controller))
                         && self.status_ok(&g, x)
                 })
         })
@@ -8290,7 +8277,7 @@ impl GameState {
             return self.player(o.controller).graveyard.iter().any(|&x| {
                 x != id
                     && self.characteristics(x).is_some_and(|cx| {
-                        cx.name == c.name
+                        self.pool.shares_name(cx.name, c.name)
                             && g.matches(x, o.controller, &cx, None, Some(o.controller))
                     })
             });
@@ -8302,7 +8289,7 @@ impl GameState {
             x != id
                 && (anyone || self.objects[x].controller == o.controller)
                 && self.characteristics(x).is_some_and(|cx| {
-                    cx.name == c.name
+                    self.pool.shares_name(cx.name, c.name)
                         && !self.pool.is_face_down(cx.def)
                         && g.matches(x, o.controller, &cx, None, Some(o.controller))
                         && self.status_ok(&g, x)
@@ -8602,6 +8589,24 @@ impl GameState {
             }
             q.has_level_up = false;
         }
+        // "If it has unearth", "each creature you control with modular": an
+        // ability a permanent has only while it hasn't lost its abilities
+        // (CR 113.10, 613.1f); a card elsewhere has those printed on it.
+        // Cycling is judged below, level up above.
+        if (q.has_warp
+            || q.has_flashback
+            || q.has_kicker
+            || q.has_modular
+            || q.has_mutate
+            || q.has_unearth
+            || q.has_disturb
+            || q.has_awaken
+            || q.has_foretell
+            || q.has_embalm)
+            && self.printed_abilities_lost(id)
+        {
+            return false;
+        }
         if (q.x_in_cost
             || q.cost_symbol.is_some()
             || q.adventure
@@ -8634,8 +8639,8 @@ impl GameState {
             let Some(name) = self.characteristics(id).map(|c| c.name) else {
                 return false;
             };
-            if name == crate::card::NameId::NONE
-                || !(0..self.cast_this_turn.len()).any(|i| self.cast_seen(i).chars.name == name)
+            if !(0..self.cast_this_turn.len())
+                .any(|i| self.pool.shares_name(self.cast_seen(i).chars.name, name))
             {
                 return false;
             }
@@ -11554,7 +11559,7 @@ impl GameState {
                 let mut out: Option<crate::card::ObjFilter> = None;
                 for n in names.into_iter().rev() {
                     let mut g = base.clone();
-                    g.named = Some((n, true));
+                    g.set_named(Some((n, true)), &self.pool);
                     if let Some(next) = out.take() {
                         g.or = Some(Box::new(next));
                     }
@@ -11682,7 +11687,13 @@ impl GameState {
             .filter(|s| !matches!(s.of, crate::card::SameOf::Target(_)))
             .and_then(|s| creature_share_negate(s.what))
             .map(|neg| Box::new(crate::card::CreatureShare::of(c.as_ref(), neg)));
-        let mut g = f.with_same(name, c.map(|c| c.colors).unwrap_or_default(), power, types);
+        let mut g = f.with_same(
+            name,
+            c.map(|c| c.colors).unwrap_or_default(),
+            power,
+            types,
+            &self.pool,
+        );
         if share.is_some() {
             g.creature_share = share;
         }
@@ -11763,7 +11774,7 @@ impl GameState {
             .filter(|s| !matches!(s.of, crate::card::SameOf::Target(_)))
             .and_then(|s| creature_share_negate(s.what))
             .map(|neg| Box::new(crate::card::CreatureShare::of(cs.iter(), neg)));
-        let mut g = f.with_same(None, colors, None, types);
+        let mut g = f.with_same(None, colors, None, types, &self.pool);
         if share.is_some() {
             g.creature_share = share;
         }
@@ -12588,7 +12599,9 @@ impl GameState {
                         .map(|c| c.def)
                         .filter(|d| !self.pool.is_face_down(*d))
                 };
-                named(id).is_some_and(|d| Some(d) == named(trig))
+                named(id)
+                    .zip(named(trig))
+                    .is_some_and(|(a, b)| self.pool.defs_share_name(a, b))
             }
             _ => true,
         }

@@ -615,7 +615,7 @@ uncovered	cards/abilities/keywords/DiscardTest.java	DiscardTest.testRestInPeaceA
 pass	cards/abilities/keywords/DiscardTest.java	DiscardTest.AmnesiaTest	
 pass	cards/abilities/keywords/DiscardTest.java	DiscardTest.testBazaarOfBaghdad	
 pass	cards/abilities/keywords/DiscardTest.java	DiscardTest.testLilianasCaress	
-known-issue	cards/abilities/keywords/DiscardTest.java	DiscardTest.testCabalTherapyAfterMathCard	A split card's halves aren't compared as names by "same name" effects (ran: B's Hand contains "Driven // Despair" but should not)
+pass	cards/abilities/keywords/DiscardTest.java	DiscardTest.testCabalTherapyAfterMathCard	
 uncovered	cards/abilities/keywords/DiscardTest.java	DiscardTest.GruesomeDiscoveryTest	uncovered card: Aluren
 internals	cards/abilities/keywords/DisguiseTest.java	DisguiseTest.test_NormalPlay_ClientData_CostRulesVisible	internals: raw Java; activateAbility source: 0 match(es) for "{R/W}{R/W}: Turn"
 pass	cards/abilities/keywords/DisguiseTest.java	DisguiseTest.testCostReduction	
@@ -1589,7 +1589,7 @@ pass	cards/abilities/oneshot/exile/FiendHunterTest.java	FiendHunterTest.testExil
 untranslated	cards/abilities/oneshot/exile/OblivionSowerTest.java	OblivionSowerTest.testPlayLandsFromExile	assertExileCount form
 pass	cards/abilities/oneshot/exile/RoonOfTheHiddenRealmTest.java	RoonOfTheHiddenRealmTest.testReturnToBattlefieldForOwner	
 pass	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testSearchAndExileSplitCards	
-known-issue	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testSearchAndExileSplitSpell	A split card's halves aren't compared as names by "same name" effects (ran: B's Graveyard contains "Ready // Willing" but should not)
+pass	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testSearchAndExileSplitSpell	
 pass	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testFailSearchAndExileMDFCSpell	
 untranslated	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testSearchAndExileSplitSpellNonstrict	unknown name: fused Ready // Willing
 internals	cards/abilities/oneshot/library/PutToLibraryTest.java	PutToLibraryTest.testPutSecondFromTop	internals: raw Java
@@ -2734,7 +2734,7 @@ untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testFlickerCan
 untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testEerie	activateAbility source: 0 match(es) for "{4}{U}: Unlock the right half."
 pass	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testCopyOnStack	
 untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testCopyOnBattlefield	activateAbility source: 0 match(es) for "{U}: Unlock the left half."
-known-issue	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testNameMatchOnStack	A split card's halves aren't compared as names by "same name" effects (ran: activating "Mindreaver" is not legal for A at turn 1 precombat_main; legal options: [cast "Mindreaver"; pass])
+pass	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testNameMatchOnStack	
 untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testNameMatchOnFieldFromLocked	activateAbility source: 0 match(es) for "{4}{U}: Unlock the right half."; expression: EmptyNames.FULLY_LOCKED_ROOM.getTestCommand()
 untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testNameMatchOnFieldFromHalf	activateAbility source: 0 match(es) for "{4}{U}: Unlock the right half."; expression: EmptyNames.FULLY_LOCKED_ROOM.getTestCommand()
 untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testNameMatchOnFieldFromUnlocked	activateAbility source: 0 match(es) for "{4}{U}: Unlock the right half."; expression: EmptyNames.FULLY_LOCKED_ROOM.getTestCommand()

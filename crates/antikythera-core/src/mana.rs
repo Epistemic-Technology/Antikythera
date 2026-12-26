@@ -452,6 +452,12 @@ pub struct ManaRequirement {
     pub phyrexian: [u8; 5],
     /// `{a/b/P}` symbols, indexed like `HYBRID_PAIRS` (CR 107.4f).
     pub hybrid_phyrexian: [u8; 10],
+    /// `{2/c}` symbols that may be paid with 2 life as the `{c}` they can be
+    /// paid as (K'rrik, Son of Yawgmoth), indexed by color.
+    pub two_hybrid_life: [u8; 5],
+    /// Phyrexian symbols that mana of any color pays (`spend_as_any`): one
+    /// mana of any type or 2 life.
+    pub any_phyrexian: u8,
     /// How many of the Phyrexian symbols are paid with 2 life each, once
     /// the caster has announced it (CR 601.2b); `None`: any number, mana
     /// preferred.
@@ -498,8 +504,9 @@ impl ManaRequirement {
     /// CR 609.4b: "mana of any type can be spent to cast that spell"
     /// (`colorless`: also its {C}), "you may spend mana as though it were
     /// mana of any color": each colored and hybrid symbol is paid with any
-    /// one mana, as generic mana is. Phyrexian symbols keep their life
-    /// payment and snow symbols their source (snow isn't a type).
+    /// one mana, as generic mana is. Phyrexian symbols, and those K'rrik lets
+    /// a player pay with life, keep their life payment and snow symbols their
+    /// source (snow isn't a type).
     pub fn spend_as_any(&mut self, colorless: bool) {
         // What waits for the halves to be chosen comes off first (CR
         // 601.2f before 609.4b), as much as can; Phyrexian symbols, still
@@ -508,6 +515,8 @@ impl ManaRequirement {
             let mana = ManaRequirement {
                 phyrexian: [0; 5],
                 hybrid_phyrexian: [0; 10],
+                two_hybrid_life: [0; 5],
+                any_phyrexian: 0,
                 life_symbols: None,
                 floor: 0,
                 ..*self
@@ -520,7 +529,6 @@ impl ManaRequirement {
             self.two_hybrid = [0; 5];
             self.less_colored = [0; 5];
             self.less_any = [0; 5];
-            self.less_two = 0;
         }
         let hybrid: u32 = self.hybrid.iter().map(|n| u32::from(*n)).sum::<u32>()
             + self.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
@@ -528,6 +536,12 @@ impl ManaRequirement {
         self.colored = [0; 5];
         self.hybrid = [0; 10];
         self.two_hybrid = [0; 5];
+        let life = u8::try_from(self.phyrexian_count()).unwrap_or(u8::MAX);
+        self.phyrexian = [0; 5];
+        self.hybrid_phyrexian = [0; 10];
+        self.two_hybrid_life = [0; 5];
+        self.any_phyrexian = life;
+        self.less_two = 0;
         if colorless {
             self.generic += self.colorless;
             self.colorless = 0;
@@ -565,7 +579,9 @@ impl ManaRequirement {
         if left == 0 {
             return 0;
         }
-        let mut symbols = u32::from(self.two_hybrid[c]) + u32::from(self.phyrexian[c]);
+        let mut symbols = u32::from(self.two_hybrid[c])
+            + u32::from(self.two_hybrid_life[c])
+            + u32::from(self.phyrexian[c]);
         for (i, (a, b)) in HYBRID_PAIRS.iter().enumerate() {
             if *a as usize == c || *b as usize == c {
                 symbols += u32::from(self.hybrid[i]) + u32::from(self.hybrid_phyrexian[i]);
@@ -600,8 +616,10 @@ impl ManaRequirement {
             + self
                 .two_hybrid
                 .iter()
+                .chain(&self.two_hybrid_life)
                 .map(|n| 2 * u32::from(*n))
                 .sum::<u32>()
+            + u32::from(self.any_phyrexian)
             + self.phyrexian.iter().map(|n| u32::from(*n)).sum::<u32>()
             + self
                 .hybrid_phyrexian
@@ -617,7 +635,11 @@ impl ManaRequirement {
     pub fn at_least(&mut self, floor: u32) {
         let open =
             self.life_symbols.is_none() && self.phyrexian_count() > u32::from(self.life_as_mana);
-        if open || self.two_hybrid != [0; 5] || self.symbols_less() > 0 {
+        if open
+            || self.two_hybrid != [0; 5]
+            || self.two_hybrid_life != [0; 5]
+            || self.symbols_less() > 0
+        {
             self.floor = u8::try_from(floor).unwrap_or(u8::MAX);
             return;
         }
@@ -639,6 +661,8 @@ impl ManaRequirement {
         self.phyrexian
             .iter()
             .chain(&self.hybrid_phyrexian)
+            .chain(&self.two_hybrid_life)
+            .chain(std::iter::once(&self.any_phyrexian))
             .map(|n| u32::from(*n))
             .sum()
     }
@@ -649,6 +673,8 @@ impl ManaRequirement {
             && self.two_hybrid == [0; 5]
             && self.phyrexian == [0; 5]
             && self.hybrid_phyrexian == [0; 10]
+            && self.two_hybrid_life == [0; 5]
+            && self.any_phyrexian == 0
             && self.snow == 0
     }
 
@@ -705,8 +731,9 @@ impl ManaRequirement {
     pub fn reduce_generic(&mut self, n: u32) {
         let left = n.saturating_sub(self.generic);
         self.generic = self.generic.saturating_sub(n);
-        if left > 0 && self.two_hybrid != [0; 5] {
-            let most = 2 * self.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
+        let twos = self.two_hybrid.iter().chain(&self.two_hybrid_life);
+        let most = 2 * twos.map(|n| u32::from(*n)).sum::<u32>();
+        if left > 0 && most > 0 {
             let less = (u32::from(self.less_two) + left).min(most);
             self.less_two = u8::try_from(less).unwrap_or(u8::MAX);
         }
@@ -735,13 +762,18 @@ impl ManaRequirement {
         for (a, b) in self.hybrid_phyrexian.iter_mut().zip(other.hybrid_phyrexian) {
             *a += b;
         }
+        for (a, b) in self.two_hybrid_life.iter_mut().zip(other.two_hybrid_life) {
+            *a += b;
+        }
+        self.any_phyrexian += other.any_phyrexian;
+        self.life_as_mana = self.life_as_mana.saturating_add(other.life_as_mana);
     }
 
     /// The plain requirements this one can be paid as, each with the life
     /// it costs, in the canonical order of preference: each hybrid symbol
     /// as its first color before its second, `{2/c}` as the color before
     /// two generic, `{c/P}` as the color before 2 life, `{a/b/P}` as
-    /// either color before 2 life (the engine pays mana when it can; CR
+    /// either color before 2 life, less life before more (the engine pays mana when it can; CR
     /// 107.4e–f leave the choice to the player). With `life_symbols`
     /// announced, only those paying exactly that many Phyrexian symbols
     /// with life. Colored mana that a reduction takes off once the halves
@@ -754,6 +786,8 @@ impl ManaRequirement {
         base.two_hybrid = [0; 5];
         base.phyrexian = [0; 5];
         base.hybrid_phyrexian = [0; 10];
+        base.two_hybrid_life = [0; 5];
+        base.any_phyrexian = 0;
         base.life_symbols = None;
         base.floor = 0;
         base.less_colored = [0; 5];
@@ -796,12 +830,27 @@ impl ManaRequirement {
                 );
             }
         }
+        for (i, n) in self.two_hybrid_life.iter().enumerate() {
+            for _ in 0..*n {
+                branch(
+                    &mut out,
+                    &[
+                        &|r, _| r.colored[i] += 1,
+                        &|r, _| r.generic += 2,
+                        &|_, l| *l += 2,
+                    ],
+                );
+            }
+        }
         // A generic reduction comes off the symbols just paid so.
         if self.less_two > 0 {
             for (r, _) in &mut out {
                 let twos = r.generic - base.generic;
                 r.generic -= twos.min(u32::from(self.less_two));
             }
+        }
+        for _ in 0..self.any_phyrexian {
+            branch(&mut out, &[&|r, _| r.generic += 1, &|_, l| *l += 2]);
         }
         for (i, n) in self.phyrexian.iter().enumerate() {
             for _ in 0..*n {
@@ -820,6 +869,10 @@ impl ManaRequirement {
                     ],
                 );
             }
+        }
+        // Mana before life, whatever the order of the symbols.
+        if self.phyrexian_count() > 0 {
+            out.sort_by_key(|(_, l)| *l);
         }
         if let Some(k) = self.life_symbols {
             out.retain(|(_, l)| *l == 2 * u32::from(k));

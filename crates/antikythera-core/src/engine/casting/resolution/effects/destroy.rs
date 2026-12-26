@@ -218,6 +218,87 @@ impl GameState {
         self.end_together(together);
     }
 
+    /// `Effect::SacrificeBoth`.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine::casting) fn sacrifice_both_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        who: Recipient,
+        first: &(Num, ObjFilter),
+        second: &(Num, ObjFilter),
+    ) {
+        let (fa, fb) = (
+            self.chosen_filter(&first.1, ctx).into_owned(),
+            self.chosen_filter(&second.1, ctx).into_owned(),
+        );
+        let players = self.recipients(ctx, who);
+        self.begin_asking();
+        ctx.couldnt = 0;
+        // CR 101.4, 608.2d: as `sacrifice_chosen_effect`.
+        let mut picks: SmallVec<[ObjId; 4]> = SmallVec::new();
+        for t in players {
+            let Target::Player(p) = t else {
+                continue;
+            };
+            self.set_acting(Some(p));
+            let (most_a, most_b) = (self.eval_num(first.0, ctx), self.eval_num(second.0, ctx));
+            self.set_acting(None);
+            let fits = |st: &GameState, f: &ObjFilter, id: ObjId| {
+                st.characteristics(id)
+                    .is_some_and(|c| f.matches(id, p, &c, Some(ctx.source), Some(p)))
+                    && st.status_ok(f, id)
+            };
+            // Each permanent that may go, and which places it can fill.
+            let mut cands: Vec<(ObjId, bool, bool)> = Vec::new();
+            if !self.sacrifice_barred(p) {
+                for id in self.permanents_of(p) {
+                    let (x, y) = (fits(self, &fa, id), fits(self, &fb, id));
+                    if (x || y) && self.can_be_sacrificed(id) {
+                        cands.push((id, x, y));
+                    }
+                }
+            }
+            // A pick is allowed while every permanent chosen has a place of
+            // its own. The sets of permanents that do are the independent
+            // sets of a matroid, so any such choice can be added to until
+            // as many places are filled as can be.
+            let (mut only_a, mut only_b, mut done) = (0u32, 0u32, 0u32);
+            while done < most_a.saturating_add(most_b) {
+                let open: Vec<(ObjId, bool, bool)> = cands
+                    .iter()
+                    .copied()
+                    .filter(|(_, x, y)| {
+                        only_a + u32::from(!y) <= most_a && only_b + u32::from(!x) <= most_b
+                    })
+                    .collect();
+                if open.is_empty() {
+                    break;
+                }
+                let options = open.iter().map(|c| Choice::Sacrifice(c.0)).collect();
+                let (id, x, y) = open[self.choose_mid(p, DecisionKind::Edict, options)];
+                cands.retain(|c| c.0 != id);
+                picks.push(id);
+                only_a += u32::from(!y);
+                only_b += u32::from(!x);
+                done += 1;
+            }
+            let short = done < most_a.saturating_add(most_b);
+            if short {
+                ctx.couldnt += 1;
+                ctx.did = false;
+            }
+            self.note_asked(p, short);
+        }
+        let together = self.begin_together(picks.len());
+        for id in picks {
+            if on_battlefield(self, Target::Object(id)).is_some() {
+                self.sacrifice(id);
+            }
+        }
+        self.end_together(together);
+    }
+
     /// `Effect::Sacrifice`.
     pub(in crate::engine::casting) fn sacrifice_effect(
         &mut self,
