@@ -11355,7 +11355,7 @@ pub enum Effect {
     /// "that player chooses draw step, main phase, or combat phase. The
     /// player skips each instance of the chosen step or phase this turn."
     /// (Fatespinner, CR 500.11): each recipient player chooses as it
-    /// resolves (`PlayerState::fate_skip`).
+    /// resolves (`GameState::step_skips`).
     ChooseSkipThisTurn {
         who: Recipient,
     },
