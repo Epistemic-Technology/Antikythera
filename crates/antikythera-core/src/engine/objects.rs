@@ -1964,9 +1964,11 @@ impl GameState {
         if to == Zone::Battlefield && self.objects[new].counters.iter().any(|(_, n)| *n > 0) {
             let entered: SmallVec<[(CounterKind, u32); 2]> =
                 self.objects[new].counters.iter().copied().collect();
-            let by = self
-                .effect_controller
-                .unwrap_or(self.objects[new].controller);
+            // CR 122.6a: its controller puts them, whoever's effect had it
+            // enter.
+            let on = self.objects[new].controller;
+            let by = on;
+            let creature = self.characteristics(new).is_some_and(|c| c.is_creature());
             for (kind, n) in entered {
                 if n > 0 {
                     // Tribute's are put by the player who paid it (CR
@@ -2000,8 +2002,18 @@ impl GameState {
                     }
                     if kind == CounterKind::PlusOnePlusOne {
                         self.log_event(TurnEvent::PlusCountersBy, by, 1);
-                        let on = self.objects[new].controller;
                         self.log_event(TurnEvent::PlusCountersOn, on, 1);
+                        // "each +1/+1 counter you've put on creatures under
+                        // your control this turn" (Iridescent Hornbeetle's
+                        // ruling): without what tribute's payer put.
+                        let own = n - other.map_or(0, |(_, t)| t);
+                        if by == on && creature {
+                            self.log_event(TurnEvent::PlusCountersOnOwnCreatures, by, own);
+                        }
+                    }
+                    self.note_counters_put(new, by, kind);
+                    if let Some((p, _)) = other {
+                        self.note_counters_put(new, p, kind);
                     }
                     // Asked once per player each turn (the cache was bumped
                     // as it entered).
@@ -4681,15 +4693,7 @@ impl GameState {
                 self.log_event(TurnEvent::PlusCountersOnOwnCreatures, by, n);
             }
         }
-        // "you've put one or more +1/+1 counters on this creature this
-        // turn": who put which kind on what (the bump below refreshes the
-        // statics that read it).
-        if self.pool.history(crate::card::CardPool::HISTORY_COUNTERS) {
-            let e = (id, by, kind == CounterKind::PlusOnePlusOne);
-            if !self.counters_put_this_turn.contains(&e) {
-                self.counters_put_this_turn.push(e);
-            }
-        }
+        self.note_counters_put(id, by, kind);
         self.cbump();
         // "if you put a counter on a creature this turn": asked once per
         // player each turn, after the bump (the counters may change what
@@ -4718,6 +4722,20 @@ impl GameState {
         });
         if kind == CounterKind::Lore {
             self.note_final_chapter(id, before, n);
+        }
+    }
+
+    /// "you've put one or more +1/+1 counters on this creature this turn":
+    /// who put which kind on what, also as it entered (CR 122.6). A static
+    /// ability may read it.
+    fn note_counters_put(&mut self, id: ObjId, by: PlayerId, kind: CounterKind) {
+        if !self.pool.history(crate::card::CardPool::HISTORY_COUNTERS) {
+            return;
+        }
+        let e = (id, by, kind == CounterKind::PlusOnePlusOne);
+        if !self.counters_put_this_turn.contains(&e) {
+            self.counters_put_this_turn.push(e);
+            self.cbump();
         }
     }
 

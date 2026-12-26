@@ -1,0 +1,483 @@
+# CR 400.7: a permanent that left the battlefield and came back in response to
+# its own ability is a new object. The ability can't find it, whatever it
+# would have done to "this". Each kind of effect has a control in which the
+# permanent stays.
+
+scenario "monstrosity, Ill-Tempered Cyclops: blinked in response, nothing happens to the new object" {
+  # CR 701.37a.
+  battlefield A: "Ill-Tempered Cyclops", 6 "Mountain", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ill-Tempered Cyclops"
+  turn 1 A: cast "Cloudshift" targeting "Ill-Tempered Cyclops"
+  run_to turn 1 postcombat_main
+  assert counters "Ill-Tempered Cyclops" +1/+1 0
+}
+
+scenario "monstrosity, Ill-Tempered Cyclops: left alone, it works" {
+  battlefield A: "Ill-Tempered Cyclops", 6 "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ill-Tempered Cyclops"
+  run_to turn 1 postcombat_main
+  assert counters "Ill-Tempered Cyclops" +1/+1 3
+}
+
+scenario "adapt, Aeromunculus: blinked in response, nothing happens to the new object" {
+  # CR 701.46a.
+  battlefield A: "Aeromunculus", 3 "Forest", "Island", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aeromunculus"
+  turn 1 A: cast "Cloudshift" targeting "Aeromunculus"
+  run_to turn 1 postcombat_main
+  assert counters "Aeromunculus" +1/+1 0
+}
+
+scenario "adapt, Aeromunculus: left alone, it works" {
+  battlefield A: "Aeromunculus", 3 "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aeromunculus"
+  run_to turn 1 postcombat_main
+  assert counters "Aeromunculus" +1/+1 1
+}
+
+scenario "becoming a copy, Mirage Mirror: blinked in response, nothing happens to the new object" {
+  battlefield A: "Mirage Mirror", "Hill Giant", "Island", 4 "Island"
+  hand A: "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Hill Giant"
+  turn 1 A: cast "Ghostly Flicker" targeting "Mirage Mirror", any "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mirage Mirror"
+}
+
+scenario "becoming a copy, Mirage Mirror: left alone, it works" {
+  battlefield A: "Mirage Mirror", "Hill Giant", "Island", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+}
+
+scenario "equip, Magebane Armor: blinked in response, nothing happens to the new object" {
+  # CR 702.6a: "attach this permanent".
+  battlefield A: "Magebane Armor", "Hill Giant", "Island", 4 "Island"
+  hand A: "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magebane Armor" targeting "Hill Giant"
+  turn 1 A: cast "Ghostly Flicker" targeting "Magebane Armor", any "Island"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "equip, Magebane Armor: left alone, it works" {
+  battlefield A: "Magebane Armor", "Hill Giant", "Island", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magebane Armor" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Magebane Armor" to "Hill Giant"
+}
+
+scenario "fortify, Darksteel Garrison: blinked in response, nothing happens to the new object" {
+  # CR 702.67a.
+  battlefield A: "Darksteel Garrison", "Forest", 3 "Wastes", 4 "Island"
+  hand A: "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Darksteel Garrison" targeting "Forest"
+  turn 1 A: cast "Ghostly Flicker" targeting "Darksteel Garrison", any "Island"
+  run_to turn 1 postcombat_main
+  assert has not "Forest" indestructible
+}
+
+scenario "fortify, Darksteel Garrison: left alone, it works" {
+  battlefield A: "Darksteel Garrison", "Forest", 3 "Wastes", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Darksteel Garrison" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert has "Forest" indestructible
+}
+
+scenario "reconfigure, Lizard Blades: blinked in response, nothing happens to the new object" {
+  # CR 702.151a: still a creature, attached to nothing.
+  battlefield A: "Lizard Blades", "Grizzly Bears", 2 "Mountain", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: cast "Cloudshift" targeting "Lizard Blades"
+  run_to turn 1 postcombat_main
+  assert is "Lizard Blades" creature
+  assert has not "Grizzly Bears" double_strike
+}
+
+scenario "reconfigure, Lizard Blades: left alone, it works" {
+  battlefield A: "Lizard Blades", "Grizzly Bears", 2 "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Lizard Blades" to "Grizzly Bears"
+}
+
+scenario "attach this to it, Cloak and Dagger: blinked in response, nothing happens to the new object" {
+  battlefield A: "Cloak and Dagger", "Swamp", 4 "Island"
+  hand A: "Changeling Outcast", "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Outcast"
+  turn 1 A: cast "Ghostly Flicker" targeting "Cloak and Dagger", any "Island" in response to trigger "Cloak and Dagger"
+  run_to turn 1 postcombat_main
+  assert has not "Changeling Outcast" shroud
+}
+
+scenario "attach this to it, Cloak and Dagger: left alone, it works" {
+  battlefield A: "Cloak and Dagger", "Swamp", 4 "Island"
+  hand A: "Changeling Outcast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Changeling Outcast"
+  run_to turn 1 postcombat_main
+  assert has "Changeling Outcast" shroud
+}
+
+scenario "level up, Knight of Cliffhaven: blinked in response, nothing happens to the new object" {
+  # CR 702.87a.
+  battlefield A: "Knight of Cliffhaven", 3 "Mountain", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Knight of Cliffhaven"
+  turn 1 A: cast "Cloudshift" targeting "Knight of Cliffhaven"
+  run_to turn 1 postcombat_main
+  assert counters "Knight of Cliffhaven" level 0
+}
+
+scenario "level up, Knight of Cliffhaven: left alone, it works" {
+  battlefield A: "Knight of Cliffhaven", 3 "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Knight of Cliffhaven"
+  run_to turn 1 postcombat_main
+  assert counters "Knight of Cliffhaven" level 1
+}
+
+scenario "outlast, Salt Road Patrol: blinked in response, nothing happens to the new object" {
+  # CR 702.107a: the new one is untapped too.
+  battlefield A: "Salt Road Patrol", 2 "Plains", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Salt Road Patrol"
+  turn 1 A: cast "Cloudshift" targeting "Salt Road Patrol"
+  run_to turn 1 postcombat_main
+  assert counters "Salt Road Patrol" +1/+1 0
+  assert untapped "Salt Road Patrol"
+}
+
+scenario "outlast, Salt Road Patrol: left alone, it works" {
+  battlefield A: "Salt Road Patrol", 2 "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Salt Road Patrol"
+  run_to turn 1 postcombat_main
+  assert counters "Salt Road Patrol" +1/+1 1
+}
+
+scenario "a counter on this, Souldrinker: blinked in response, nothing happens to the new object" {
+  battlefield A: "Souldrinker", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Souldrinker"
+  turn 1 A: cast "Cloudshift" targeting "Souldrinker"
+  run_to turn 1 postcombat_main
+  assert counters "Souldrinker" +1/+1 0
+  assert life A 17
+}
+
+scenario "a counter on this, Souldrinker: left alone, it works" {
+  battlefield A: "Souldrinker", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Souldrinker"
+  run_to turn 1 postcombat_main
+  assert counters "Souldrinker" +1/+1 1
+}
+
+scenario "this gains a keyword, Morphling: blinked in response, nothing happens to the new object" {
+  battlefield A: "Morphling", "Island", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Morphling" ability 2
+  turn 1 A: cast "Cloudshift" targeting "Morphling"
+  run_to turn 1 postcombat_main
+  assert has not "Morphling" flying
+}
+
+scenario "this gains a keyword, Morphling: left alone, it works" {
+  battlefield A: "Morphling", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Morphling" ability 2
+  run_to turn 1 postcombat_main
+  assert has "Morphling" flying
+}
+
+scenario "this gets +1/+0, Shivan Dragon: blinked in response, nothing happens to the new object" {
+  battlefield A: "Shivan Dragon", "Mountain", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shivan Dragon"
+  turn 1 A: cast "Cloudshift" targeting "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert pt "Shivan Dragon" 5 5
+}
+
+scenario "this gets +1/+0, Shivan Dragon: left alone, it works" {
+  battlefield A: "Shivan Dragon", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert pt "Shivan Dragon" 6 5
+}
+
+scenario "untap this, Morphling: blinked in response, nothing happens to the new object" {
+  battlefield A: "Morphling" tapped, "Azorius Guildmage", 4 "Island", 2 "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Morphling" ability 1
+  turn 1 A: cast "Cloudshift" targeting "Morphling"
+  turn 1 A: wait one
+  turn 1 A: activate "Azorius Guildmage" ability 1 targeting "Morphling"
+  run_to turn 1 postcombat_main
+  # The new Morphling was tapped by the Guildmage before the old one's ability resolved.
+  assert tapped "Morphling"
+}
+
+scenario "untap this, Morphling: left alone, it works" {
+  battlefield A: "Morphling" tapped, "Azorius Guildmage", 4 "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Morphling" ability 1
+  run_to turn 1 postcombat_main
+  assert untapped "Morphling"
+}
+
+scenario "becoming a creature, Mutavault: blinked in response, nothing happens to the new object" {
+  battlefield A: "Mutavault", "Wastes", 4 "Island"
+  hand A: "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault" ability 2
+  turn 1 A: cast "Ghostly Flicker" targeting "Mutavault", any "Island"
+  run_to turn 1 postcombat_main
+  assert is not "Mutavault" creature
+}
+
+scenario "becoming a creature, Mutavault: left alone, it works" {
+  battlefield A: "Mutavault", "Wastes", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault" ability 2
+  run_to turn 1 postcombat_main
+  assert is "Mutavault" creature
+}
+
+scenario "base power and toughness, Figure of Destiny: blinked in response, nothing happens to the new object" {
+  battlefield A: "Figure of Destiny", "Plains", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Figure of Destiny" ability 1
+  turn 1 A: cast "Cloudshift" targeting "Figure of Destiny"
+  run_to turn 1 postcombat_main
+  assert pt "Figure of Destiny" 1 1
+}
+
+scenario "base power and toughness, Figure of Destiny: left alone, it works" {
+  battlefield A: "Figure of Destiny", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Figure of Destiny" ability 1
+  run_to turn 1 postcombat_main
+  assert pt "Figure of Destiny" 2 2
+}
+
+scenario "crew, Smuggler's Copter: blinked in response, nothing happens to the new object" {
+  # CR 702.122a.
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 4 "Island"
+  hand A: "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: cast "Ghostly Flicker" targeting "Smuggler's Copter", any "Island"
+  run_to turn 1 postcombat_main
+  assert is not "Smuggler's Copter" creature
+  assert tapped "Grizzly Bears"
+}
+
+scenario "crew, Smuggler's Copter: left alone, it works" {
+  battlefield A: "Smuggler's Copter", "Grizzly Bears", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert is "Smuggler's Copter" creature
+}
+
+scenario "transform this, Kessig Prowler: blinked in response, nothing happens to the new object" {
+  # CR 701.27f is about the same permanent: the new one was never told to transform.
+  battlefield A: "Kessig Prowler", 5 "Forest", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kessig Prowler"
+  turn 1 A: cast "Cloudshift" targeting "Kessig Prowler"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kessig Prowler"
+  assert battlefield A lacks "Sinuous Predator"
+}
+
+scenario "transform this, Kessig Prowler: left alone, it works" {
+  battlefield A: "Kessig Prowler", 5 "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kessig Prowler"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sinuous Predator"
+}
+
+scenario "regenerate this, Drudge Skeletons: blinked in response, nothing happens to the new object" {
+  # CR 701.19a: the shield would be on the old object.
+  battlefield A: "Drudge Skeletons", "Swamp", "Mountain", "Plains"
+  hand A: "Shock", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: cast "Cloudshift" targeting "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Drudge Skeletons"
+}
+
+scenario "regenerate this, Drudge Skeletons: left alone, it works" {
+  battlefield A: "Drudge Skeletons", "Swamp", "Mountain", "Plains"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Drudge Skeletons"
+}
+
+scenario "exile this, Aetherling: blinked in response, nothing happens to the new object" {
+  # Its ruling.
+  battlefield A: "Aetherling", "Island", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aetherling" ability 1
+  turn 1 A: cast "Cloudshift" targeting "Aetherling"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Aetherling"
+}
+
+scenario "exile this, Aetherling: left alone, it works" {
+  battlefield A: "Aetherling", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aetherling" ability 1
+  run_to turn 1 postcombat_main
+  assert exile A contains "Aetherling"
+}
+
+scenario "each other creature with flying, Sprite Noble: blinked in response, the new one is another creature" {
+  # CR 400.7: it isn't the source of the ability, so "other" covers it.
+  battlefield A: "Sprite Noble", "Serra Angel", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sprite Noble"
+  turn 1 A: cast "Cloudshift" targeting "Sprite Noble"
+  run_to turn 1 postcombat_main
+  assert pt "Sprite Noble" 3 2
+  assert pt "Serra Angel" 5 5
+}
+
+scenario "each other creature with flying, Sprite Noble: left alone, not itself" {
+  battlefield A: "Sprite Noble", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sprite Noble"
+  run_to turn 1 postcombat_main
+  assert pt "Sprite Noble" 2 2
+  assert pt "Serra Angel" 5 5
+}
+
+scenario "Steel Hellkite: blinked in response, it still destroys for the damage the old one dealt" {
+  # CR 608.2h: "by this creature" is the source as it last existed.
+  battlefield A: "Steel Hellkite", 2 "Mountain", "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Steel Hellkite"
+  turn 1 postcombat_main A: activate "Steel Hellkite" ability 2 x 2
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Steel Hellkite"
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "cumulative upkeep, Phyrexian Soulgorger: blinked in response, nothing happens to the new object" {
+  # CR 702.24a.
+  battlefield A: "Phyrexian Soulgorger", "Hill Giant", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 3 upkeep A: cast "Cloudshift" targeting "Phyrexian Soulgorger"
+  run_to turn 3 precombat_main
+  assert counters "Phyrexian Soulgorger" age 0
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "cumulative upkeep, Phyrexian Soulgorger: left alone, it works" {
+  battlefield A: "Phyrexian Soulgorger", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 3 upkeep A: choose "Hill Giant"
+  run_to turn 3 precombat_main
+  assert counters "Phyrexian Soulgorger" age 1
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "echo, Pouncing Jaguar: blinked in response, the new one owes its own echo" {
+  # CR 702.30a: the old trigger doesn't settle the new Jaguar's echo.
+  battlefield A: "Forest", "Plains"
+  hand A: "Pouncing Jaguar", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pouncing Jaguar"
+  turn 3 upkeep A: cast "Cloudshift" targeting "Pouncing Jaguar"
+  turn 5 upkeep A: decline "Pouncing Jaguar"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Pouncing Jaguar"
+  run_to turn 5 precombat_main
+  assert graveyard A contains "Pouncing Jaguar"
+}
+
+scenario "echo, Pouncing Jaguar: paid once, it is never owed again" {
+  battlefield A: "Forest"
+  hand A: "Pouncing Jaguar"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pouncing Jaguar"
+  run_to turn 5 precombat_main
+  assert battlefield A contains "Pouncing Jaguar"
+  assert untapped "Forest"
+}
+
+scenario "soulbond, Wingcrafter: blinked in response to its trigger, only the new trigger pairs" {
+  battlefield A: "Hill Giant", "Island", "Plains"
+  hand A: "Cloudshift", "Wingcrafter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  turn 1 A: cast "Cloudshift" targeting "Wingcrafter" in response to trigger "Wingcrafter"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert has not "Hill Giant" flying
+}
+
+scenario "soulbond, Wingcrafter: the other creature blinked in response, only the new trigger pairs" {
+  # CR 702.95a: "that creature" is the one that entered.
+  battlefield A: "Wingcrafter", 2 "Forest", "Plains"
+  hand A: "Cloudshift", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears" in response to trigger "Wingcrafter"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "soulbond, Wingcrafter: left alone, it pairs" {
+  battlefield A: "Hill Giant", "Island"
+  hand A: "Wingcrafter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wingcrafter"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" flying
+}

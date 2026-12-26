@@ -27,10 +27,7 @@ impl GameState {
             return;
         };
         let objs: SmallVec<[ObjId; 2]> = if what == Recipient::Source {
-            self.current_object(ctx.source)
-                .filter(|s| self.objects[*s].zone == Zone::Battlefield)
-                .into_iter()
-                .collect()
+            self.source_permanent(ctx).into_iter().collect()
         } else {
             self.recipients(ctx, what)
                 .into_iter()
@@ -116,8 +113,7 @@ impl GameState {
 
     /// `Effect::Adapt`.
     pub(in crate::engine::casting) fn adapt_effect(&mut self, ctx: &EffectCtx, n: u32) {
-        if let Some(id) = self.current_object(ctx.source)
-            && self.objects[id].zone == Zone::Battlefield
+        if let Some(id) = self.source_permanent(ctx)
             && self.objects[id].counters(CounterKind::PlusOnePlusOne) == 0
         {
             self.add_counters(id, CounterKind::PlusOnePlusOne, n);
@@ -333,8 +329,7 @@ impl GameState {
         // CR 701.37a: only a permanent that isn't monstrous; one
         // that has left the battlefield does nothing.
         let n = self.eval_num(n, ctx);
-        if let Some(id) = self.current_object(ctx.source)
-            && self.objects[id].zone == Zone::Battlefield
+        if let Some(id) = self.source_permanent(ctx)
             && !self.objects[id].monstrous()
         {
             self.add_counters(id, CounterKind::PlusOnePlusOne, n);
@@ -611,7 +606,7 @@ impl GameState {
 
     /// `Effect::ClearEcho`.
     pub(in crate::engine::casting) fn clear_echo_effect(&mut self, ctx: &mut EffectCtx) {
-        if let Some(id) = self.current_object(ctx.source)
+        if let Some(id) = self.source_permanent(ctx)
             && let Some(o) = self.objects.get_mut(id)
         {
             o.marks &= !crate::state::OBJ_ECHO_OWED;

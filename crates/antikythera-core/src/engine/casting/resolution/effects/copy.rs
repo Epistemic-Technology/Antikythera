@@ -24,11 +24,7 @@ impl GameState {
         // The exceptions are the source card's (`except` block).
         let x = if except { self.except_card(ctx) } else { None };
         let copiers: SmallVec<[ObjId; 4]> = match who {
-            None => self
-                .current_object(ctx.source)
-                .filter(|s| self.objects[*s].zone == Zone::Battlefield)
-                .into_iter()
-                .collect(),
+            None => self.source_permanent(ctx).into_iter().collect(),
             Some(w) => self
                 .recipients(ctx, w)
                 .into_iter()
@@ -195,7 +191,7 @@ impl GameState {
         // CR 707.12: the copy is made in exile and cast from there;
         // not cast, it ceases to exist.
         let Some(card) = self
-            .current_object(ctx.source)
+            .source_now(ctx)
             .filter(|c| self.objects[*c].zone == Zone::Exile)
         else {
             return;
