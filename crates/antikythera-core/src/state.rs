@@ -9842,7 +9842,11 @@ impl GameState {
             return false;
         }
         // "Pay half your life, rounded up": 0 may always be paid.
-        if c.half_life && self.cost_life_banned() && self.player(p).life > 0 {
+        // Not with a life total that can't change (CR 119.8).
+        if c.half_life
+            && self.player(p).life > 0
+            && (self.cost_life_banned() || self.payable_life(p) <= 0)
+        {
             return false;
         }
         // CR 701.68b: with no creature to put counters on, a player can't
