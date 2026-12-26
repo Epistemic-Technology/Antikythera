@@ -1,0 +1,31 @@
+# Converted from XMage's cards/single/khm/KingNarfisBetrayalTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KingNarfisBetrayalTest.test_SimplePlay" {
+  # from cards/single/khm/KingNarfisBetrayalTest.java
+  hand A: "King Narfi's Betrayal"
+  battlefield A: 2 "Island"
+  battlefield A: "Swamp"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "King Narfi's Betrayal" any_cost targeting auto
+  answer A: yes
+  target A: "Grizzly Bears"
+  answer A: yes
+  target A: "Elite Vanguard"
+  turn 1 postcombat_main A: check exile A contains 1 "Grizzly Bears"
+  turn 1 postcombat_main B: check exile B contains 1 "Elite Vanguard"
+  turn 5 precombat_main A: wait
+  turn 5 precombat_main A: cast "Grizzly Bears" from graveyard any_cost targeting auto
+  turn 5 precombat_main A: wait
+  turn 5 precombat_main B: wait
+  turn 5 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
+  run_through turn 5 postcombat_main
+  assert graveyard A count 5
+  assert graveyard B count 4
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A contains 1 "Elite Vanguard"
+}

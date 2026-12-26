@@ -174,7 +174,7 @@ impl GameState {
                 }
                 self.shuffle_library(me);
             }
-            P::ThievesAuction => self.thieves_auction(),
+            P::ThievesAuction => self.thieves_auction(me),
             P::SearchThreeZones => self.search_three_zones(me),
             P::MayReturnCreatureCard => {
                 // All choose in turn order, then the cards enter at once
@@ -256,9 +256,8 @@ impl GameState {
             }
             P::TakeTopCreatureCard => {
                 ctx.did = false;
-                let Some(p) = self.defending_player_of(ctx.source).or(ctx.trigger_player) else {
-                    return;
-                };
+                // CR 508.5: also once it has left combat.
+                let p = self.defending_player(ctx.trigger_obj, Some(ctx.source));
                 let top = self
                     .player(p)
                     .graveyard
@@ -293,12 +292,17 @@ impl GameState {
                     >= 2;
                 let most = if mastery { 2 } else { 1 };
                 let cast = self.cast_some_free(me, &seen, most, instant_or_sorcery);
-                let rest: Vec<ObjId> = self
-                    .still_in(&seen, Zone::Library)
-                    .into_iter()
-                    .filter(|c| !cast.contains(c))
-                    .collect();
-                self.move_all(rest, Zone::Graveyard);
+                let rest = self.still_in(&seen, Zone::Library);
+                if cast.is_empty() {
+                    self.move_all(rest, Zone::Graveyard);
+                } else {
+                    // "Then that player puts the rest into their
+                    // graveyard": once the spells are cast (CR 608.2c), a
+                    // card that couldn't be after all with them.
+                    self.exile_casts
+                        .get_or_insert_with(Box::default)
+                        .then_graveyard = rest;
+                }
             }
             P::TwoFromTheirSeven => {}
             P::ExileOneFromEach => {
@@ -320,7 +324,7 @@ impl GameState {
                         spend: SpendAs::AnyColor,
                         ..CastRider::default()
                     };
-                    self.may_cast_until_end_of_turn(ctx, c, false, rider);
+                    self.may_cast_until_end_of_turn(ctx, c, None, rider);
                 }
             }
             P::PoolSpell => {
@@ -383,8 +387,9 @@ impl GameState {
                         .collect()
                 });
                 cards.retain(|c| self.is_in(*c, Zone::Graveyard) || self.is_in(*c, Zone::Exile));
+                let group = cards.first().copied();
                 for c in cards {
-                    self.may_cast_until_end_of_turn(ctx, c, true, CastRider::default());
+                    self.may_cast_until_end_of_turn(ctx, c, group, CastRider::default());
                 }
             }
             P::BaseSpellsYouOwn => {
@@ -416,8 +421,9 @@ impl GameState {
     }
 
     /// Thieves' Auction: each chosen card enters before the next choice
-    /// (its rulings), an Aura attached to something already there.
-    fn thieves_auction(&mut self) {
+    /// (its rulings), an Aura attached to something already there. One that
+    /// can't enter now can't be picked, but may be later.
+    fn thieves_auction(&mut self, me: PlayerId) {
         let all: Vec<ObjId> = self
             .battlefield
             .iter()
@@ -425,30 +431,61 @@ impl GameState {
             .filter(|id| self.objects[*id].kind != ObjKind::Token)
             .collect();
         self.move_all(all, Zone::Exile);
-        let mut left: Vec<ObjId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
+        let exiled: Vec<ObjId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
             log.moved
                 .iter()
                 .filter(|m| m.is(ThisWay::Exiled) && m.from == Zone::Battlefield)
                 .map(|m| m.new)
                 .collect()
         });
-        left = self.still_in(&left, Zone::Exile);
-        let order = self.in_turn_order();
-        while !left.is_empty() {
+        // CR 730.3c: every card of a merged permanent.
+        let mut left: Vec<ObjId> = Vec::new();
+        for c in exiled {
+            for x in std::iter::once(c).chain(self.merged_siblings(&[], c)) {
+                if !left.contains(&x)
+                    && self.is_in(x, Zone::Exile)
+                    && self.objects[x].kind != ObjKind::Token
+                {
+                    left.push(x);
+                }
+            }
+        }
+        // "Starting with you", also on another player's turn.
+        let mut order = self.in_turn_order();
+        if let Some(i) = order.iter().position(|p| *p == me) {
+            order.rotate_left(i);
+        }
+        loop {
+            let mut any = false;
             for p in &order {
-                let Some(c) = self.pick_from(*p, &left) else {
-                    return;
+                let fit: Vec<ObjId> = left
+                    .iter()
+                    .copied()
+                    .filter(|c| self.could_enter(*c, *p))
+                    .collect();
+                let Some(c) = self.pick_from(*p, &fit) else {
+                    continue;
                 };
+                any = true;
                 left.retain(|x| *x != c);
                 self.enter_all(vec![(c, *p)], true);
             }
+            if !any {
+                return;
+            }
         }
+    }
+
+    /// Whether the card `c` could be put onto the battlefield by `p`: a
+    /// permanent card (CR 304.4, 307.4), an Aura only with something to
+    /// enchant (CR 303.4g).
+    fn could_enter(&self, c: ObjId, p: PlayerId) -> bool {
+        !instant_or_sorcery(self.pool.get(self.objects[c].def).types) && self.aura_has_host(c, p)
     }
 
     /// Invasion of Arcavios: a card of the library, the graveyard or the
     /// sideboard (CR 400.11a), put into the hand revealed.
     fn search_three_zones(&mut self, me: PlayerId) {
-        self.note_search(me, me);
         let mut cards = self.searchable(me, me);
         cards.extend(self.player(me).graveyard.iter().copied());
         cards.retain(|c| {
@@ -474,9 +511,20 @@ impl GameState {
                 }
             }
         }
-        if !options.is_empty() {
+        let mut library = true;
+        if options.is_empty() {
+            self.note_search(me, me);
+        } else {
             options.push(Choice::Done);
             let k = self.choose_mid(me, DecisionKind::ChooseCard, options);
+            // "If you search your library this way, shuffle.": searched if
+            // the card is from there, or if none was found at all (as for
+            // `Effect::Search`).
+            library = k >= cards.len() + side.len()
+                || cards.get(k).is_some_and(|c| self.is_in(*c, Zone::Library));
+            if library {
+                self.note_search(me, me);
+            }
             if let Some(c) = cards.get(k) {
                 self.reveal_into_hand(vec![*c]);
             } else if let Some(&i) = side.get(k - cards.len()) {
@@ -491,7 +539,9 @@ impl GameState {
                 self.reveal_in_hand(id);
             }
         }
-        self.shuffle_library(me);
+        if library {
+            self.shuffle_library(me);
+        }
     }
 
     // ----- shared steps -----------------------------------------------------
@@ -582,12 +632,12 @@ impl GameState {
     }
 
     /// The controller may cast `card`, in exile or a graveyard, until end
-    /// of turn; with `one_of`, one of those so permitted by this source.
+    /// of turn; with `one_of`, one of the cards of that group.
     fn may_cast_until_end_of_turn(
         &mut self,
         ctx: &EffectCtx,
         card: ObjId,
-        one_of: bool,
+        one_of: Option<ObjId>,
         rider: CastRider,
     ) {
         let own_ends = if self.active_player == ctx.controller {
