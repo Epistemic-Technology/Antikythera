@@ -3,6 +3,7 @@
 //! choice and runs until the next one or the end of the game.
 
 mod ability_mana;
+mod attacks;
 mod cache_check;
 mod cast_way;
 mod casting;
@@ -18,7 +19,7 @@ mod sba;
 mod seats;
 mod triggers;
 
-use combat::{block_assignments, block_choices, subsets};
+use combat::{BlockRoom, block_assignments, block_choices};
 pub use loops::MAX_REPETITIONS;
 
 use std::sync::Arc;
@@ -2838,77 +2839,19 @@ impl GameState {
                     incremental,
                 } => {
                     let player = self.active_player;
-                    let eligible: Vec<ObjId> = self
+                    let mut eligible: Vec<ObjId> = self
                         .eligible_attackers(player)
                         .filter(|id| !chosen.contains(id))
                         .collect();
-                    // CR 508.1d: creatures that attack each combat if able,
-                    // and those a resolved effect requires to attack
-                    // (`attack_demands`); not one that would have to pay to
-                    // attack (Propaganda), though its controller may.
-                    let must: Vec<ObjId> = eligible
-                        .iter()
-                        .copied()
-                        .filter(|id| {
-                            let any = self
-                                .characteristics(*id)
-                                .is_some_and(|c| c.has(Keyword::MustAttack));
-                            let demand = self.attack_demand(*id);
-                            (any && self.attacks_free(*id, None))
-                                || demand.is_some_and(|aim| self.attacks_free(*id, aim))
-                        })
-                        .collect();
-                    // "If a creature you control attacks, this creature also
-                    // attacks if able." (Ekundu Cyclops).
-                    let must = if incremental && must.is_empty() {
-                        self.linked_attackers(&chosen, &eligible)
-                    } else {
-                        must
-                    };
+                    // CR 508.1c-d: what each may attack, and the
+                    // requirements to attack it obeys.
+                    let all: Vec<ObjId> = chosen.iter().chain(&eligible).copied().collect();
+                    let room = self.attack_room(&all);
+                    eligible.retain(|id| room.can_attack(*id));
                     if incremental {
-                        // "No more than one creature can attack each
-                        // combat." (Silent Arbiter).
-                        let full = chosen.len() >= self.attacker_cap();
-                        let mut options: Vec<Choice> = if full {
-                            Vec::new()
-                        } else if must.is_empty() {
-                            eligible
-                                .into_iter()
-                                // "can only attack alone": not with others.
-                                .filter(|id| {
-                                    chosen.is_empty()
-                                        || !(self.attacks_only_alone(*id)
-                                            || chosen.iter().any(|c| self.attacks_only_alone(*c)))
-                                })
-                                .filter(|id| {
-                                    self.attack_rule_sources == 0 || {
-                                        let mut with = chosen.clone();
-                                        with.push(*id);
-                                        self.attack_set_affordable(&with)
-                                    }
-                                })
-                                .map(Choice::AddAttacker)
-                                .collect()
-                        } else {
-                            must.iter().copied().map(Choice::AddAttacker).collect()
-                        };
-                        // CR 506.5: a lone creature that can't attack
-                        // alone isn't a declaration to stop at while
-                        // another could join it.
-                        // "must attack you ... with at least one creature"
-                        // (Trove of Temptation): not with none while one
-                        // could.
-                        if full
-                            || (must.is_empty()
-                                && (options.is_empty()
-                                    || !(self.attacks_alone_illegally(&chosen)
-                                        || (chosen.is_empty()
-                                            && self.at_least_one_attacker()
-                                            && options.iter().any(|c| {
-                                                matches!(c, Choice::AddAttacker(id)
-                                                    if self.attacks_free(*id, None))
-                                            })))))
-                        {
+                        let (mut options, done) =
+                            self.next_attacker_options(&room, &chosen, eligible);
+                        if done {
                             options.push(Choice::Done);
                         }
                         return StepResult::Decision(Decision {
@@ -2925,57 +2868,11 @@ impl GameState {
                         };
                         continue;
                     }
-                    // "No more than one creature can attack each combat."
-                    // (Silent Arbiter): one of those that must attack does
-                    // (CR 508.1d: as many requirements as possible).
-                    let cap = self.attacker_cap();
-                    let one = must.len() > cap;
-                    let mut options: Vec<Choice> = subsets(&eligible)
+                    let options = self
+                        .attack_declarations(&room, &eligible)
                         .into_iter()
-                        .filter(|set| {
-                            if one {
-                                set.len() == cap && set.iter().all(|a| must.contains(a))
-                            } else {
-                                must.iter().all(|m| set.contains(m))
-                            }
-                        })
-                        .filter(|set| {
-                            self.set_legal(set, false)
-                                && !self.attacks_alone_illegally(set)
-                                && !self.combat.as_ref().is_some_and(|c| c.attack_refused(set))
-                        })
-                        .filter(|set| self.attack_set_affordable(set))
-                        .filter(|set| {
-                            self.linked_attackers(set, &eligible).is_empty()
-                                && !self.linked_attacker_displaced(set, &eligible)
-                        })
                         .map(Choice::Attackers)
                         .collect();
-                    // The creatures that must attack can't all (no legal
-                    // declaration has them): any legal one.
-                    if options.is_empty() {
-                        options = subsets(&eligible)
-                            .into_iter()
-                            .filter(|set| {
-                                self.set_legal(set, false)
-                                    && !self.attacks_alone_illegally(set)
-                                    && !self.combat.as_ref().is_some_and(|c| c.attack_refused(set))
-                            })
-                            .filter(|set| self.attack_set_affordable(set))
-                            .map(Choice::Attackers)
-                            .collect();
-                    }
-                    // "must attack you ... with at least one creature"
-                    // (Trove of Temptation): no empty declaration while
-                    // another is possible.
-                    if self.at_least_one_attacker()
-                        && options.iter().any(|c| {
-                            matches!(c, Choice::Attackers(s) if !s.is_empty()
-                                    && s.iter().all(|id| self.attacks_free(*id, None)))
-                        })
-                    {
-                        options.retain(|c| !matches!(c, Choice::Attackers(s) if s.is_empty()));
-                    }
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::DeclareAttackers,
@@ -3014,99 +2911,18 @@ impl GameState {
                         continue;
                     };
                     let player = self.active_player;
-                    let defender = self.opponent(player);
-                    let mut options = vec![Choice::AttackTarget(Target::Player(defender))];
-                    // CR 701.15b: a goaded creature attacks a player other
-                    // than those who goaded it if able; it can always
-                    // attack the defending player unless that player goaded
-                    // it, so then only that player.
-                    let goaders = self.goaders(attacker);
-                    if goaders.is_empty() || goaders.contains(&defender) {
-                        options.extend(
-                            self.planeswalkers_of(defender)
-                                .map(|pw| Choice::AttackTarget(Target::Object(pw))),
-                        );
-                    }
-                    options.extend(
-                        self.attackable_battles(defender)
-                            .map(|b| Choice::AttackTarget(Target::Object(b))),
-                    );
-                    // "Creatures with flying can't attack you" (CR 508.1c).
-                    // (A goaded creature left nothing to attack keeps
-                    // the player, the requirement it can't escape.)
-                    if (self.player_static_sources > 0 || !self.attack_bans.is_empty()
-                        || !self.attack_bans_until.is_empty())
-                        && options.iter().any(|c| {
-                            matches!(c, Choice::AttackTarget(t) if !self.attack_banned(attacker, *t))
-                        })
-                    {
-                        options.retain(|c| match c {
-                            Choice::AttackTarget(t) => !self.attack_banned(attacker, *t),
-                            _ => true,
-                        });
-                    }
-                    // "must attack you or a planeswalker you control with at
-                    // least one creature" (Trove of Temptation): the last
-                    // attacker to choose, none of the others attacking the
-                    // player or a planeswalker, doesn't attack a battle.
-                    if remaining.len() == 1
-                        && self.at_least_one_attacker()
-                        && !chosen.iter().any(|(_, t)| match t {
-                            Target::Player(_) => true,
-                            Target::Object(o) => self
-                                .characteristics(*o)
-                                .is_some_and(|c| c.is_planeswalker()),
-                        })
-                    {
-                        options.retain(|c| match c {
-                            Choice::AttackTarget(Target::Object(o)) => self
-                                .characteristics(*o)
-                                .is_some_and(|c| c.is_planeswalker()),
-                            _ => true,
-                        });
-                    }
-                    // "attacks you if able", "attack Gideon Jura if able"
-                    // (CR 508.1d): only that, while it can be attacked.
-                    if let Some(Some(aim)) = self.attack_demand(attacker)
-                        && options.contains(&Choice::AttackTarget(aim))
-                        && self.attacks_free(attacker, Some(aim))
-                    {
-                        options.retain(|c| *c == Choice::AttackTarget(aim));
-                    }
-                    // "No more than two creatures can attack you each combat."
-                    // (Crawlspace).
-                    if chosen
-                        .iter()
-                        .filter(|(_, t)| *t == Target::Player(defender))
-                        .count()
-                        >= self.attack_player_limit(defender)
-                    {
-                        options.retain(|c| *c != Choice::AttackTarget(Target::Player(defender)));
-                        if options.is_empty() {
-                            let remaining = remaining[1..].to_vec();
-                            self.flow = Flow::AttackTargets { chosen, remaining };
-                            continue;
-                        }
-                    }
-                    // "No more than one creature can attack this
-                    // planeswalker each combat." (Tomik, Orzhov Lawmage):
-                    // one already chosen to attack it leaves it out.
-                    if self.player_static_sources > 0 && !chosen.is_empty() {
-                        options.retain(|c| match c {
-                            Choice::AttackTarget(t @ Target::Object(pw)) => {
-                                !(chosen.iter().any(|(_, at)| at == t)
-                                    && self.one_attacker_limit(*pw))
-                            }
-                            _ => true,
-                        });
-                        // Small creatures under Reverence can attack only
-                        // the planeswalker, and another already does: this
-                        // one can't attack (CR 508.1c).
-                        if options.is_empty() {
-                            let remaining = remaining[1..].to_vec();
-                            self.flow = Flow::AttackTargets { chosen, remaining };
-                            continue;
-                        }
+                    // CR 508.1b-d: what it may attack, the most requirements
+                    // obeyed.
+                    let mut options: Vec<Choice> = self
+                        .attack_target_options(&chosen, &remaining)
+                        .into_iter()
+                        .map(Choice::AttackTarget)
+                        .collect();
+                    // No place is left for it (CR 508.1c).
+                    if options.is_empty() {
+                        let remaining = remaining[1..].to_vec();
+                        self.flow = Flow::AttackTargets { chosen, remaining };
+                        continue;
                     }
                     // CR 508.1d, 508.1h: only targets whose taxes can be
                     // paid, the attackers still to choose attacking what
@@ -3164,11 +2980,9 @@ impl GameState {
                         .collect();
                     if incremental {
                         let mut options = Vec::new();
-                        // CR 509.1c, greedily: while some block obeys another
-                        // requirement, only such blocks are offered and the
-                        // declaration can't stop. (Exact for lures and
-                        // creatures that block if able; "must be blocked"
-                        // shared among blockers is left to the player.)
+                        // CR 509.1c: while more requirements could be obeyed,
+                        // only blocks that obey another are offered and the
+                        // declaration can't stop.
                         let mut improving = Vec::new();
                         let obeyed = (!reqs.is_empty()).then(|| reqs.obeyed(&chosen));
                         for (b, attackers_for_b) in blockers.iter().zip(&can_block) {
@@ -3189,9 +3003,25 @@ impl GameState {
                                 }
                             }
                         }
+                        // Of those, only the ones that leave it possible to
+                        // obey as many as can be.
+                        let short = !reqs.is_empty()
+                            && self.keep_most_required(
+                                &reqs,
+                                &chosen,
+                                &BlockRoom {
+                                    attackers: &attackers,
+                                    blockers: &blockers,
+                                    can_block: &can_block,
+                                    caps: &caps,
+                                },
+                                &mut options,
+                                &mut improving,
+                            );
                         if !improving.is_empty() {
                             options = improving;
-                        } else if self.block_set_legal(&chosen)
+                        } else if !short
+                            && self.block_set_legal(&chosen)
                             && !self
                                 .combat
                                 .as_ref()
@@ -3268,7 +3098,7 @@ impl GameState {
                     };
                     let player = self.damage_assigner(attacker);
                     let options: Vec<Choice> = self
-                        .damage_divisions(attacker, &assigned)
+                        .damage_divisions(attacker, &assigned, &queue[1..])
                         .into_iter()
                         .map(Choice::Division)
                         .collect();
@@ -4303,7 +4133,7 @@ impl GameState {
     /// by the static ability of a permanent attached to it ("enchanted
     /// creature is goaded"), and those an effect says it doesn't attack if
     /// able without goading it.
-    fn goaders(&self, creature: ObjId) -> smallvec::SmallVec<[PlayerId; 2]> {
+    pub(super) fn goaders(&self, creature: ObjId) -> smallvec::SmallVec<[PlayerId; 2]> {
         let mut out: smallvec::SmallVec<[PlayerId; 2]> = self
             .goads
             .iter()

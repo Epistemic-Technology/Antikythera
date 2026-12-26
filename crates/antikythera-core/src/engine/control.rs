@@ -314,7 +314,9 @@ impl GameState {
                 self.objects
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Battlefield)
-                    && !self.is_creature_on_battlefield(*id)
+                    && (!self.is_creature_on_battlefield(*id)
+                        // "or becomes a battle".
+                        || self.characteristics(*id).is_some_and(|c| c.is_battle()))
             })
             .collect();
         // One that is a creature now may still block (Spark Rupture).

@@ -67,3 +67,91 @@ scenario "banding: creatures with banding and one without band together" {
   assert battlefield A contains "Kjeldoran Warrior"
   assert graveyard B contains "Hill Giant"
 }
+
+# CR 702.22h-j.
+scenario "702.22i an effect blocks one member, the whole band is blocked" {
+  # "If one member of a band would become blocked due to an effect, the entire band becomes blocked."
+  battlefield A: "Benalish Hero", "Hill Giant"
+  battlefield B: 3 "Plains"
+  hand B: "Dazzling Beauty"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_blockers B: cast "Dazzling Beauty" targeting "Benalish Hero"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "702.22i a Saproling put in blocking one member blocks the band" {
+  # Flash Foliage: the Saproling blocks the Hero; CR 702.22h: the Giant becomes blocked by it too.
+  battlefield A: "Benalish Hero", "Hill Giant"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Benalish Hero"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "702.22i Curtain of Light on one member blocks the band" {
+  battlefield A: "Benalish Hero", "Hill Giant"
+  battlefield B: 2 "Plains"
+  hand B: "Curtain of Light"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_blockers B: cast "Curtain of Light" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "702.22i without a band only the target becomes blocked" {
+  battlefield A: "Benalish Hero", "Hill Giant"
+  battlefield B: 2 "Plains"
+  hand B: "Curtain of Light"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_blockers B: cast "Curtain of Light" targeting "Benalish Hero"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "702.22j the damage goes among the blockers only, none to the player" {
+  # "divide that creature's combat damage as they choose among any creatures blocking it"
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Benalish Hero"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Benalish Hero"
+  illegal turn 1 B: assign "Colossal Dreadmaw" to "Benalish Hero" 1, player B 5
+  run_to turn 1 postcombat_main
+}
+
+scenario "702.22j all of a trampler's damage goes to the blockers" {
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Benalish Hero", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Benalish Hero"
+  turn 1 B: block "Colossal Dreadmaw" with "Hill Giant"
+  turn 1 B: assign "Colossal Dreadmaw" to "Benalish Hero" 6
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Benalish Hero"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "702.22j Rhox blocked by banding: the defending player may still have it deal its damage as though unblocked" {
+  # Ruling: "If blocked by a creature with banding, the defending player decides whether or not the damage is assigned 'as though it weren't blocked'."
+  battlefield A: "Rhox"
+  battlefield B: "Benalish Hero"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rhox"
+  turn 1 B: block "Rhox" with "Benalish Hero"
+  turn 1 B: assign "Rhox" to player B 5
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield B contains "Benalish Hero"
+}
