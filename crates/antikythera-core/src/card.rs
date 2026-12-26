@@ -2441,7 +2441,9 @@ pub enum CombatWith {
     BlockingOrBlockedBy,
     /// "creature that crewed it this turn" (CR 702.122): it was tapped to
     /// pay the source's crew cost this turn (`GameState::crewed`), judged
-    /// even once the source has left the battlefield.
+    /// even once the source has left the battlefield. Counted, the filter's
+    /// other qualities ("if an Assassin crewed it") are those the creature
+    /// had as it was tapped (`Crewing::was`).
     Crewed,
     /// "creature that saddled it this turn" (CR 702.171): the same for a
     /// saddle cost.

@@ -14851,18 +14851,28 @@ impl Compiler<'_> {
                         };
                         Some(antikythera_core::card::Condition::AlsoOnBattlefield(only))
                     }
-                    // Wording: the ability works only from the graveyard.
                     Some(
-                        crate::ast::TrigCond::InGraveyard
+                        c @ (crate::ast::TrigCond::InGraveyard
                         | crate::ast::TrigCond::InGraveyardIf
-                        | crate::ast::TrigCond::InGraveyardIfCreature,
+                        | crate::ast::TrigCond::InGraveyardIfCreature),
                     ) => {
                         if !*from_graveyard {
                             return self.err(
                                 "`while in graveyard` and `if in graveyard` need `triggered from graveyard`",
                             );
                         }
-                        None
+                        if matches!(c, crate::ast::TrigCond::InGraveyard) {
+                            // Wording: the ability works only from the
+                            // graveyard.
+                            None
+                        } else {
+                            // "if this card is in your graveyard": an
+                            // intervening "if", checked again as the ability
+                            // resolves (CR 603.4).
+                            Some(antikythera_core::card::Condition::Static(
+                                self.pool.intern_condition(StaticCondition::SourceInGraveyard),
+                            ))
+                        }
                     }
                     // Wording: the ability works only from exile.
                     Some(crate::ast::TrigCond::InExile) => {

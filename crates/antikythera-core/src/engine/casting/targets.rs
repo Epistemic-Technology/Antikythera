@@ -108,8 +108,18 @@ impl GameState {
     /// gets at least one (CR 601.2d). None is a legal choice where the
     /// group allows it (CR 115.6; Vivien, Arkbow Ranger's ruling).
     pub(in crate::engine) fn many_bounds(&self, spell: ObjId, i: u16) -> (usize, usize) {
+        self.many_bounds_of(spell, i, self.effects_of(spell), self.x_of(spell))
+    }
+
+    /// `many_bounds` with `effects` as `spell`'s and X as `x`.
+    pub(super) fn many_bounds_of(
+        &self,
+        spell: ObjId,
+        i: u16,
+        effects: &[crate::card::Effect],
+        x: u32,
+    ) -> (usize, usize) {
         let m = self.pool.many(i);
-        let x = self.x_of(spell);
         // "up to that many target creatures": a triggered ability's event
         // amount (the life gained).
         // "up to X target creatures ..., where X is ...": the card's count,
@@ -128,7 +138,7 @@ impl GameState {
         };
         let min = eval(m.min) as usize;
         let mut max = m.max.map_or(usize::MAX, |n| eval(n) as usize);
-        if let Some(total) = self.divided_total(spell) {
+        if let Some(total) = self.divided_total_of(spell, effects, x) {
             max = max.min(total as usize);
         }
         (min.min(max), max)
