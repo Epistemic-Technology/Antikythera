@@ -700,7 +700,7 @@ impl GameState {
             None
         };
         if let Some(n) = escape.filter(|n| *n > 0) {
-            let others = self.graveyard_cards(p).into_iter();
+            let others = self.graveyard_no_tokens(p).into_iter();
             parts.push((n as usize, others.filter(|c| *c != id).collect()));
         }
         let alt_cost = def.alt_cost.as_deref().filter(|_| alt == AltCast::AltCost);
@@ -749,7 +749,7 @@ impl GameState {
 
     /// The cards in `p`'s graveyard: not a token there until state-based
     /// actions are next checked, sacrificed for mana (CR 108.2b, 704.5d).
-    pub(in crate::engine) fn graveyard_cards(&self, p: PlayerId) -> Vec<ObjId> {
+    pub(in crate::engine) fn graveyard_no_tokens(&self, p: PlayerId) -> Vec<ObjId> {
         let cards = self.player(p).graveyard.iter().copied();
         cards
             .filter(|c| self.objects[*c].kind == ObjKind::Card)
@@ -793,7 +793,7 @@ impl GameState {
         let mut parts = self.grave_parts(p, spell, def, AltCast::None, self.x_of(spell));
         parts.retain(|(_, cards)| !cards.is_empty());
         if parts.is_empty() || Self::grave_kept(&parts, &[]).is_none() {
-            let cands = self.graveyard_cards(p);
+            let cands = self.graveyard_no_tokens(p);
             for id in self.choose_cost_picks(p, cands, n, None, false) {
                 self.move_object(id, Zone::Exile, true);
             }
@@ -803,7 +803,7 @@ impl GameState {
             for (_, cards) in &mut parts {
                 cards.retain(|c| self.player(p).graveyard.contains(c));
             }
-            let all = self.graveyard_cards(p);
+            let all = self.graveyard_no_tokens(p);
             let cands = Self::grave_spared(&parts, &all);
             // With no more than are needed, nothing is asked.
             let kept = parts.iter().map(|(n, _)| n).sum::<usize>();

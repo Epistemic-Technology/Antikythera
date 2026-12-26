@@ -5596,7 +5596,7 @@ impl GameState {
             let o = &self.objects[spell];
             let def = self.pool.get(o.def);
             let parts = self.grave_parts(p, spell, def, o.alt, self.x_of(spell));
-            let mut cands: Vec<ObjId> = self.graveyard_cards(p);
+            let mut cands: Vec<ObjId> = self.graveyard_no_tokens(p);
             if !parts.is_empty() {
                 cands = Self::grave_spared(&parts, &cands);
             }
