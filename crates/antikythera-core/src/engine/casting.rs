@@ -11060,9 +11060,18 @@ impl GameState {
     /// Ends the resolution `hold_resolution` left open, if there is one:
     /// the spell or ability leaves the stack.
     pub(super) fn finish_held_resolution(&mut self) -> bool {
-        let Some((id, exile)) = self.exile_casts.as_mut().and_then(|e| e.unfinished.take()) else {
+        let Some(e) = self.exile_casts.as_mut() else {
             return false;
         };
+        let Some((id, exile)) = e.unfinished.take() else {
+            return false;
+        };
+        if let Some((source, controller, effects)) = e.then_return.take() {
+            let outer = self.begin_this_way(id);
+            let mut ctx = EffectCtx::new(source, controller);
+            self.apply_effects(&mut ctx, &effects, &[]);
+            self.end_this_way(outer);
+        }
         let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Stack) else {
             return true;
         };
@@ -17729,6 +17738,27 @@ impl GameState {
                 if !holding {
                     self.held_enters = None;
                 }
+            }
+            // "You may cast any number of spells from your hand without
+            // paying their mana costs. Exile this Saga, then return it":
+            // "once you're done casting spells" (The Great Synthesis).
+            if matches!(effect, Effect::CastFree { .. })
+                && let rest @ [
+                    Effect::Exile {
+                        what: Recipient::Source,
+                    },
+                    Effect::ReturnToBattlefield {
+                        what: Recipient::Source,
+                        ..
+                    },
+                ] = &effects[i + 1..]
+                && !ctx.source_left
+                && let Some(e) = self.exile_casts.as_mut()
+                && !e.pending.is_empty()
+                && e.unfinished.is_none()
+            {
+                e.then_return = Some((ctx.source, ctx.controller, rest.to_vec()));
+                break;
             }
         }
         if let Some(began) = run {

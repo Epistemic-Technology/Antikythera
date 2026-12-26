@@ -428,6 +428,10 @@ pub struct ExileCasts {
     /// Whether the resolving spell's own text exiles it after the pending
     /// casts.
     pub then_exile: bool,
+    /// The unfinished ability exiles its source and returns it once the
+    /// pending casts are done: the source, the controller and the
+    /// instructions (The Great Synthesis).
+    pub then_return: Option<(ObjId, PlayerId, Vec<crate::card::Effect>)>,
     /// Library cards put into their owner's graveyard once nothing is
     /// pending ("You may cast ... from among them. Then that player puts
     /// the rest into their graveyard.", Talent of the Telepath).
