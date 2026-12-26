@@ -3334,6 +3334,7 @@ fn per_count(
         | CountExpr::DefendingGraveyard(_)
         | CountExpr::AttachedStat(_)
         | CountExpr::MovedStat { .. }
+        | CountExpr::GroupPower
         | CountExpr::MovedSymbols { .. }
         | CountExpr::RevealedSymbols(_)
         | CountExpr::RevealedSameManaValue

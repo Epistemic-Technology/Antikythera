@@ -28,8 +28,8 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 104 |
-| 3. The engine chooses for the player | 19 |
+| 2. Wrong in a specific interaction | 105 |
+| 3. The engine chooses for the player | 21 |
 | 4. Multiplayer only | 17 |
 | 5. Unconfirmed | 3 |
 | 6. Card-language traps | 159 |
@@ -544,6 +544,12 @@ touch the most played cards come first.
 
 ### Players and life
 
+- **Dawnglow Infusion gains life twice when both colors were spent.** "You
+  gain X life if {G} was spent to cast this spell and X life if {W} was
+  spent": with both, it gains X + X life as one event, and an ability that
+  triggers whenever its controller gains life triggers once (its ruling). The
+  card has two instructions (`you gain X life if spent {G} and ...`), so
+  Ajani's Pridemate gets two counters. The total is right.
 - **Damage in two instructions in a row is one event.** Damage instructions next to each other in a resolution are taken
   as one ("deals 2 damage to any target and 1 damage to another target",
   `apply_effects`), so two sentences that each deal damage ("~ deals 2
@@ -747,6 +753,13 @@ hand first.
 
 ### Replacement and prevention
 
+- **A limited shield over one recipient takes damage in the engine's order.**
+  When several sources deal damage to it at once, its player chooses which
+  the shield prevents (CR 615.7): "Prevent the next 3 damage that would be
+  dealt to any target this turn" with two attackers unblocked. Only shields
+  over several recipients ask (Harm's Way, Divine Deflection; `shield_takes`),
+  and those only about combat damage and plain damage instructions
+  (`announce_damage`), not a fight or "each creature deals damage ...".
 - **A finality counter's exile is not offered as a replacement choice.** It is
   applied when the zone change is performed, so another effect that moves a
   dying permanent elsewhere always wins; CR 616.1 gives the affected player

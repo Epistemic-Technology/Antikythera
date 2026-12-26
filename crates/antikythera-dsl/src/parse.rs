@@ -29436,6 +29436,11 @@ impl P {
         if self.eat_words(&["total", "power", "those", "creatures"]) {
             return Ok(crate::ast::CountExpr::BatchPower);
         }
+        // `their total power`: of the creatures the instruction before was
+        // about.
+        if self.eat_words(&["their", "total", "power"]) {
+            return Ok(crate::ast::CountExpr::GroupPower);
+        }
         // `total power sacrificed this way`: "their total power".
         if self.at_words(&["total", "power"])
             && self.word_at(3).as_deref() == Some("this")

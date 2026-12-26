@@ -1,0 +1,64 @@
+# The Chain Veil (CR 606.3): "For each planeswalker you control, you may
+# activate one of its loyalty abilities once this turn as though none of its
+# loyalty abilities have been activated this turn." It changes the rules of
+# the game, so it isn't about the planeswalkers there as it resolves.
+
+scenario "The Chain Veil: a planeswalker that comes later is covered" {
+  # Ruling: "it affects not only planeswalkers you control when it resolves,
+  # but also planeswalkers that come under your control later in the turn."
+  battlefield A: "The Chain Veil", 7 "Island"
+  hand A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Chain Veil"
+  turn 1 A: wait
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Jace Beleren"
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 7
+}
+
+scenario "The Chain Veil twice: three activations of a planeswalker that comes later" {
+  # Ruling: "if you activate The Chain Veil's last ability, untap it, then
+  # activate it again, you can activate a loyalty ability of a planeswalker
+  # you control three times that turn."
+  battlefield A: "The Chain Veil", "Voltaic Key", 12 "Island"
+  hand A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Chain Veil"
+  turn 1 A: wait
+  turn 1 A: activate "Voltaic Key" targeting "The Chain Veil"
+  turn 1 A: wait
+  turn 1 A: activate "The Chain Veil"
+  turn 1 A: wait
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Jace Beleren"
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 9
+}
+
+scenario "The Chain Veil: a planeswalker already activated may be again, once" {
+  battlefield A: "The Chain Veil", "Jace Beleren", 4 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Jace Beleren"
+  turn 1 A: activate "The Chain Veil"
+  turn 1 A: wait
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Jace Beleren"
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 7
+}

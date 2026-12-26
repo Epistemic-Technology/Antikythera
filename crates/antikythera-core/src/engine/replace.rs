@@ -2774,6 +2774,102 @@ impl GameState {
         })
     }
 
+    /// Whether `r` prevents or redirects a limited amount of damage to
+    /// several recipients together: "the next 3 damage that would be dealt
+    /// to you and/or permanents you control".
+    fn shields_group(r: &ReplacementAbility) -> bool {
+        matches!(
+            r.replaces,
+            Replaces::Damage {
+                to: Affects::YouAnd(_) | Affects::OpponentsAnd(_) | Affects::PlayersAnd(_),
+                ..
+            }
+        ) && match r.replacement {
+            Replacement::PreventNext(_) => true,
+            Replacement::Redirect { next: Some(n), .. } => n != crate::card::REDIRECT_NEXT_TIME,
+            _ => false,
+        }
+    }
+
+    /// Whether such a shield is up (`shields_group`).
+    #[inline]
+    pub(crate) fn group_shield_up(&self) -> bool {
+        !self.replacements.is_empty()
+            && self
+                .replacements
+                .iter()
+                .any(|e| e.remaining > 0 && Self::shields_group(&e.ability))
+    }
+
+    /// How much of the `amount` damage to `target` the `i`th stored shield
+    /// takes: all it can, unless it covers several recipients and can't take
+    /// all that is dealt to them at the same time. Then the player dealt it,
+    /// or the permanent's controller, chooses how much of this it takes (CR
+    /// 615.7; Harm's Way's and Divine Deflection's rulings), no less than
+    /// leaves the rest of the shield something to take.
+    fn shield_takes(
+        &mut self,
+        c: &Candidate,
+        i: usize,
+        target: Target,
+        amount: u32,
+        combat: bool,
+    ) -> u32 {
+        let e = &self.replacements[i];
+        let left = e.remaining;
+        let most = amount.min(left);
+        if self.damage_ahead.is_empty() || !Self::shields_group(&c.ability) {
+            return most;
+        }
+        let lock = Lock {
+            target: e.target,
+            chosen: e.chosen,
+        };
+        let redirects = matches!(c.ability.replacement, Replacement::Redirect { .. });
+        let ahead = self
+            .damage_ahead
+            .iter()
+            .filter(|d| {
+                let ev = Proposed::Damage {
+                    source: d.source,
+                    target: d.target,
+                    amount: d.amount,
+                    combat,
+                };
+                self.applies(&c.ability, &ev, c.source, c.controller, lock)
+                    && (redirects || !self.damage_unpreventable(combat, d.source))
+            })
+            .fold(0u32, |n, d| n.saturating_add(d.amount));
+        let least = left.saturating_sub(ahead).min(most);
+        if least == most {
+            return most;
+        }
+        let (player, to) = match target {
+            Target::Player(p) => (p, "you".to_owned()),
+            Target::Object(id) => (
+                self.objects.get(id).map_or(c.controller, |o| o.controller),
+                self.name_of(id).to_owned(),
+            ),
+        };
+        let verb = if redirects { "redirect" } else { "prevent" };
+        let (options, labels) = (least..=most)
+            .rev()
+            .map(|n| {
+                (
+                    Choice::X(n),
+                    format!("{verb} {n} of the {amount} damage to {to}"),
+                )
+            })
+            .unzip();
+        let k = self.choose_mid_labeled(
+            player,
+            DecisionKind::ChooseOption { def: c.def },
+            options,
+            labels,
+        );
+        most - u32::try_from(k).unwrap_or(0).min(most - least)
+    }
+
     /// Apply one effect to the event (CR 614.6, 615.6), then its additional
     /// effects (CR 615.5).
     #[allow(clippy::too_many_lines)] // one arm per (replacement, event) pair
@@ -2930,7 +3026,7 @@ impl GameState {
             ) => {
                 let prevented = match (c.key, c.ability.replacement) {
                     (Key::Stored(i), _) if !unpreventable => {
-                        let p = amount.min(self.replacements[i].remaining);
+                        let p = self.shield_takes(c, i, target, amount, combat);
                         self.replacements[i].remaining -= p;
                         p
                     }
@@ -3056,7 +3152,11 @@ impl GameState {
                                 amount
                             }
                             (Some(_), Key::Stored(i)) => {
-                                let m = amount.min(self.replacements[i].remaining);
+                                let m =
+                                    self.shield_takes(c, i, target, amount, combat);
+                                if m == 0 {
+                                    return Outcome::Event(ev);
+                                }
                                 self.replacements[i].remaining -= m;
                                 m
                             }
@@ -4861,6 +4961,7 @@ impl GameState {
         // of the damage being dealt at once (CR 615.13) is kept aside.
         let batch = std::mem::take(&mut self.shield_batch);
         let counters = std::mem::take(&mut self.shield_counter_batch);
+        let ahead = std::mem::take(&mut self.damage_ahead);
         // While damage is dealt at once: what these effects sacrifice
         // (`GameState::damage_sacrificed`).
         let there: Vec<ObjId> = if instead && self.lifelink_batch.is_some() {
@@ -4891,6 +4992,7 @@ impl GameState {
         }
         self.shield_batch = batch;
         self.shield_counter_batch = counters;
+        self.damage_ahead = ahead;
         // "instead put that many +1/+1 counters on Szadek" in the middle
         // of combat damage: what the effects changed is read afresh.
         if instead {

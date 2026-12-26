@@ -2642,6 +2642,16 @@ impl GameState {
                 }
                 .map_or(0, |id| self.stat_value(id, *stat));
             }
+            CountExpr::GroupPower => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    let total: i64 = log
+                        .group
+                        .iter()
+                        .map(|id| self.signed_stat(*id, crate::card::Stat::Power))
+                        .sum();
+                    u32::try_from(total.max(0)).unwrap_or(u32::MAX)
+                });
+            }
             // CR 608.2h: the moved object as it last existed.
             CountExpr::MovedStat {
                 verb,
@@ -12858,7 +12868,7 @@ impl GameState {
 
     /// The still-legal targets of a divided effect's group with what each
     /// was assigned (CR 601.2d).
-    fn divided(ctx: &EffectCtx, to: Recipient) -> SmallVec<[(Target, u32); 4]> {
+    pub(super) fn divided(ctx: &EffectCtx, to: Recipient) -> SmallVec<[(Target, u32); 4]> {
         let first = match to {
             Recipient::Targets(a, _) => usize::from(a),
             Recipient::Target(i) => i,
@@ -15637,7 +15647,15 @@ impl GameState {
         // CR 120.3f: what one instruction deals at once by one source gains
         // life once (lifelink).
         let damage = self.begin_simultaneous_damage();
+        let announced =
+            deals_damage(effect) && self.damage_ahead.is_empty() && self.group_shield_up();
+        if announced {
+            self.announce_damage(ctx, std::slice::from_ref(effect));
+        }
         self.apply_effect_now(ctx, effect);
+        if announced {
+            self.damage_ahead.clear();
+        }
         self.end_simultaneous_damage(damage);
         if !self.bottomed.is_empty() {
             self.order_bottomed();
@@ -17713,6 +17731,7 @@ impl GameState {
             {
                 self.end_simultaneous_damage(began);
                 self.damage_run = false;
+                self.damage_ahead.clear();
             }
             if deals_damage(effect)
                 && run.is_none()
@@ -17722,6 +17741,14 @@ impl GameState {
                 run = Some(self.begin_simultaneous_damage());
                 self.new_damage();
                 self.damage_run = true;
+                // A later mode's targets are its own: each of its
+                // instructions lists its damage by itself.
+                if self.group_shield_up() && splits.iter().all(|(e, _)| i < *e) {
+                    let end = (i + 1..effects.len())
+                        .find(|k| next_mode(*k) || !deals_damage(&effects[*k]))
+                        .unwrap_or(effects.len());
+                    self.announce_damage(ctx, &effects[i..end]);
+                }
             }
             // A spree mode's third part sees the targets from its own
             // start (CR 702.172a).
@@ -17808,6 +17835,7 @@ impl GameState {
         if let Some(began) = run {
             self.end_simultaneous_damage(began);
             self.damage_run = false;
+            self.damage_ahead.clear();
         }
     }
 

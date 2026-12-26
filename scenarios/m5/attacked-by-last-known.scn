@@ -1,0 +1,111 @@
+# "... deals 1 damage to the player or planeswalker that creature is
+# attacking": what it was attacking if it has left the battlefield (CR
+# 608.2h), nothing if it is still there but out of combat, and nothing for a
+# battle, which is neither.
+
+scenario "Raid Bombardment: the attacker of a planeswalker leaves before it resolves" {
+  battlefield A: "Raid Bombardment", "Grizzly Bears"
+  battlefield B: "Island", "Jace Beleren"
+  hand B: "Unsummon"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "Hellrider: the attacker of a planeswalker gone" {
+  battlefield A: "Hellrider", "Grizzly Bears"
+  battlefield B: "Island", "Jace Beleren"
+  hand B: "Unsummon"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 3 declare_attackers B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "Raid Bombardment: attacking a battle does nothing" {
+  # Ruling: "won't do anything when a creature you control with power 2 or less attacks a battle."
+  battlefield A: "Raid Bombardment", "Grizzly Bears", "Invasion of Ulgrotha" with 5 defense
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears" at "Invasion of Ulgrotha"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert counters "Invasion of Ulgrotha" defense 3
+}
+
+scenario "Scorch Spitter: gone itself, it damages the planeswalker it attacked" {
+  battlefield A: "Scorch Spitter"
+  battlefield B: "Island", "Jace Beleren"
+  hand B: "Unsummon"
+  start turn 3 A
+  turn 3 A: attack "Scorch Spitter" at "Jace Beleren"
+  turn 3 declare_attackers B: cast "Unsummon" targeting "Scorch Spitter"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "Fathom Fleet Swordjack: gone itself, it damages the player it attacked" {
+  # Ruling: "If Fathom Fleet Swordjack leaves the battlefield after its
+  # triggered ability triggers but before it resolves, the ability will resolve
+  # as normal."
+  battlefield A: "Fathom Fleet Swordjack", 2 "Ornithopter"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  start turn 3 A
+  turn 3 A: attack "Fathom Fleet Swordjack"
+  turn 3 declare_attackers B: cast "Unsummon" targeting "Fathom Fleet Swordjack"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "Fathom Fleet Swordjack: removed from combat, no damage" {
+  # Ruling: "if it remains on the battlefield but leaves combat before its
+  # triggered ability resolves, no player or planeswalker is dealt damage."
+  battlefield A: "Fathom Fleet Swordjack", 2 "Ornithopter", "Reconnaissance"
+  start turn 3 A
+  turn 3 A: attack "Fathom Fleet Swordjack"
+  turn 3 declare_attackers A: activate "Reconnaissance" targeting "Fathom Fleet Swordjack"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "Myr Battlesphere: gone itself, it damages the planeswalker it attacked" {
+  # Ruling: "it will still deal X damage to the appropriate player or
+  # planeswalker."
+  battlefield A: "Myr Battlesphere", 2 "Myr Enforcer"
+  battlefield B: 2 "Island", "Jace Beleren"
+  hand B: "Boomerang"
+  start turn 3 A
+  turn 3 A: attack "Myr Battlesphere" at "Jace Beleren"
+  turn 3 declare_attackers B: cast "Boomerang" targeting "Myr Battlesphere"
+  turn 3 A: choose "Myr Enforcer"
+  turn 3 A: choose "Myr Enforcer"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "Raid Bombardment: the planeswalker itself gone, no damage" {
+  battlefield A: "Raid Bombardment", "Grizzly Bears"
+  battlefield B: 2 "Island", "Jace Beleren"
+  hand B: "Boomerang"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 3 declare_attackers B: cast "Boomerang" targeting "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert hand B contains "Jace Beleren"
+  assert life B 20
+}
+
+scenario "Cavalcade of Calamity: attacking a battle does nothing" {
+  battlefield A: "Cavalcade of Calamity", "Memnite", "Invasion of Ulgrotha" with 5 defense
+  start turn 3 A
+  turn 3 A: attack "Memnite" at "Invasion of Ulgrotha"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert counters "Invasion of Ulgrotha" defense 4
+}

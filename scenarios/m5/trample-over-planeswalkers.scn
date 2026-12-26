@@ -40,3 +40,53 @@ scenario "plain trample attacking a planeswalker deals nothing to its controller
   assert graveyard B contains "Jace Beleren"
   assert life B 20
 }
+
+scenario "Thrasta: other damage assigned to the planeswalker is taken into account" {
+  # Ruling: "if Thrasta and a 2/2 Bear Cub are attacking a planeswalker with seven loyalty counters ... Thrasta can assign 5 damage to the defending planeswalker and 2 damage to the defending player."
+  battlefield A: "Thrasta, Tempest's Roar", "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 7 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: check counters "Jace Beleren" loyalty 7
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace Beleren" 5, player B 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 18
+}
+
+scenario "Thrasta: what a trampler assigns to the planeswalker counts, whichever attacks first" {
+  battlefield A: "Thrasta, Tempest's Roar", "Colossal Dreadmaw"
+  battlefield B: "Jace Beleren" with 8 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 A: attack "Colossal Dreadmaw" at "Jace Beleren"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace Beleren" 2, player B 5
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 15
+}
+
+scenario "Thrasta: less than the rest of the loyalty isn't enough" {
+  battlefield A: "Thrasta, Tempest's Roar", "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 7 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  illegal turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace Beleren" 4, player B 3
+  run_to turn 1 postcombat_main
+}
+
+scenario "Thrasta: blocked by the planeswalker it attacks, the greater of toughness and loyalty is lethal" {
+  # Ruling: "Thrasta's controller must assign at least as much damage to that creature planeswalker equal to its toughness or the number of loyalty counters it has, whichever is greater."
+  battlefield A: "Thrasta, Tempest's Roar", "March of the Machines", "Liquimetal Coating"
+  battlefield B: "Jace, the Mind Sculptor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Jace, the Mind Sculptor"
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace, the Mind Sculptor"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Jace, the Mind Sculptor"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace, the Mind Sculptor" 4, player B 3
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace, the Mind Sculptor"
+  assert life B 17
+}

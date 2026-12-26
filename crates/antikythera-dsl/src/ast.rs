@@ -741,6 +741,11 @@ pub enum CountExpr {
     /// in a `whenever one or more ... die` trigger (The Skullspore Nexus):
     /// the batch's amount, counted by power.
     BatchPower,
+    /// `their total power` after an instruction on a group ("Destroy all
+    /// creatures target opponent controls. ~ deals damage to that player
+    /// equal to their total power.", Angrath, Minotaur Pirate): every
+    /// creature the instruction was about, whatever became of it.
+    GroupPower,
     /// `total mana value those targets`: "the total mana value of those
     /// cards" (Command the Dreadhorde), every target still in its zone.
     TargetsManaValue,

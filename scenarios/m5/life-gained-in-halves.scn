@@ -1,0 +1,14 @@
+# A card that gains life by two halves of one sentence gains it once (Dawnglow
+# Infusion's ruling: "An ability that triggers whenever you gain life will
+# trigger just once.").
+
+scenario "Dawnglow Infusion with both colors spent is one life gain" {
+  skip "known issue: Dawnglow Infusion gains life twice when both colors were spent"
+  battlefield A: 2 "Forest", 2 "Plains", "Ajani's Pridemate"
+  hand A: "Dawnglow Infusion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dawnglow Infusion" x 3
+  run_to turn 1 end
+  assert life A 26
+  assert counters "Ajani's Pridemate" +1/+1 1
+}

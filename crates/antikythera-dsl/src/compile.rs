@@ -5133,6 +5133,7 @@ impl Compiler<'_> {
             A::SourcePower => C::SourcePower,
             // Read only as `sized` (`Num::ThatMuch`, the batch's power).
             A::BatchPower => C::TriggerStat(antikythera_core::card::Stat::Power),
+            A::GroupPower => C::GroupPower,
             A::TargetsManaValue => C::TargetsManaValue,
             A::TargetStat { n, toughness, .. } if self.tmap.delayed_about == Some(*n) => {
                 C::TriggerStat(if *toughness {
@@ -16418,9 +16419,18 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                             },
                             CoreEffect::Grant {
                                 keywords: KeywordSet::NONE
-                                    .with(antikythera_core::card::Keyword::Haste)
                                     .with(antikythera_core::card::Keyword::MustAttack),
                                 to: CoreRecipient::CreatedTokens,
+                            },
+                            // "The tokens gain haste.", with no duration
+                            // (CR 611.2a).
+                            CoreEffect::Lasting {
+                                lasting: antikythera_core::card::Lasting::Forever,
+                                effects: vec![CoreEffect::Grant {
+                                    keywords: KeywordSet::NONE
+                                        .with(antikythera_core::card::Keyword::Haste),
+                                    to: CoreRecipient::CreatedTokens,
+                                }],
                             },
                             CoreEffect::Delayed {
                                 ability: sacrifice,
@@ -17992,9 +18002,9 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 ..Default::default()
             },
             targets: Vec::new(),
-            effects: vec![Sentence {
-                effects: vec![
-                    E::ReturnToBattlefield {
+            effects: vec![
+                Sentence {
+                    effects: vec![E::ReturnToBattlefield {
                         what: Recipient::Source,
                         counters: None,
                         tapped: false,
@@ -18014,46 +18024,70 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                         first: false,
                         enters_attacking: false,
                         no_zone: false,
-                    },
-                    E::Grant {
+                    }],
+                    label: None,
+                    para: false,
+                    eot_first: false,
+                    lasting: None,
+                    then_first: false,
+                    per_opponent: false,
+                    per_player: false,
+                    joins: Vec::new(),
+                },
+                Sentence {
+                    // CR 702.84a: "It gains haste.", with no duration (CR
+                    // 611.2a).
+                    effects: vec![E::Grant {
                         keywords: vec![antikythera_core::card::Keyword::Haste],
                         to: Recipient::Source,
                         each: false,
                         no_also: false,
                         each_combat: false,
-                    },
-                    // CR 702.84a: "If it would leave the battlefield,
-                    // exile it instead of putting it anywhere else."
-                    E::ExileOnLeave {
-                        what: Recipient::Source,
-                        granted: false,
-                    },
-                    E::Delayed {
-                        about: Recipient::Source,
-                        trigger: Trigger::BeginningOfStep {
-                            step: antikythera_core::turn::Step::End,
-                            whose: Who::Any,
+                    }],
+                    label: None,
+                    para: false,
+                    eot_first: false,
+                    lasting: Some(antikythera_core::card::Lasting::Forever),
+                    then_first: false,
+                    per_opponent: false,
+                    per_player: false,
+                    joins: Vec::new(),
+                },
+                Sentence {
+                    effects: vec![
+                        // CR 702.84a: "If it would leave the battlefield,
+                        // exile it instead of putting it anywhere else."
+                        E::ExileOnLeave {
+                            what: Recipient::Source,
+                            granted: false,
                         },
-                        effects: one(E::Exile {
-                            what: vec![Recipient::SameObject],
-                        }),
-                        trigger_first: false,
-                        this_turn: false,
-                        it: false,
-                        dies_word: crate::ast::DiesWord::That,
-                        closed: false,
-                        own_targets: None,
-                    },
-                ],
-                label: None,
-                para: false,
-                eot_first: false,
-                lasting: None,
-                then_first: false,
-                per_opponent: false,
-                per_player: false,
-                joins: vec![Join::And, Join::And],
-            }],
+                        E::Delayed {
+                            about: Recipient::Source,
+                            trigger: Trigger::BeginningOfStep {
+                                step: antikythera_core::turn::Step::End,
+                                whose: Who::Any,
+                            },
+                            effects: one(E::Exile {
+                                what: vec![Recipient::SameObject],
+                            }),
+                            trigger_first: false,
+                            this_turn: false,
+                            it: false,
+                            dies_word: crate::ast::DiesWord::That,
+                            closed: false,
+                            own_targets: None,
+                        },
+                    ],
+                    label: None,
+                    para: false,
+                    eot_first: false,
+                    lasting: None,
+                    then_first: false,
+                    per_opponent: false,
+                    per_player: false,
+                    joins: vec![Join::And],
+                },
+            ],
             equip: false,
             cycling: false,
         },

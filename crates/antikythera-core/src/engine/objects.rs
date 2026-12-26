@@ -4085,6 +4085,15 @@ impl GameState {
         if self.lifelink_batch.is_none() {
             self.new_damage();
         }
+        // This is no longer ahead (`GameState::damage_ahead`).
+        if !self.damage_ahead.is_empty()
+            && let Some(i) = self
+                .damage_ahead
+                .iter()
+                .position(|d| d.source == source && d.target == target)
+        {
+            self.damage_ahead.remove(i);
+        }
         self.propose(Proposed::Damage {
             source,
             target,

@@ -2869,10 +2869,11 @@ pub struct GameState {
     /// planeswalkers matching the filter twice this turn rather than only
     /// once (`Effect::LoyaltyTwice`, CR 606.3).
     pub loyalty_twice: Vec<(PlayerId, crate::card::ObjFilter)>,
-    /// Planeswalkers that may activate one more loyalty ability this turn
-    /// "as though none of its loyalty abilities have been activated this
-    /// turn" (`Effect::LoyaltyAgain`, The Chain Veil), once per entry.
-    pub loyalty_again: Vec<ObjId>,
+    /// Players who may activate one more loyalty ability of each
+    /// planeswalker they control this turn "as though none of its loyalty
+    /// abilities have been activated this turn" (`Effect::LoyaltyAgain`,
+    /// The Chain Veil), once per entry.
+    pub loyalty_again: Vec<PlayerId>,
     /// Planeswalkers whose own loyalty abilities may be activated twice
     /// this turn rather than only once (Kaito, Dancing Shadow), each once.
     pub loyalty_twice_walkers: Vec<ObjId>,
@@ -3345,6 +3346,11 @@ pub struct GameState {
     /// Damage instructions in a row are being applied
     /// (`Engine::apply_effects`): the next one doesn't move `damage_from`.
     pub damage_run: bool,
+    /// While damage is dealt at once and a shield for a limited amount
+    /// covers several recipients (`Engine::group_shield_up`): the damage
+    /// still to be dealt, before anything applies to it. The shield's
+    /// player chooses which damage it takes (CR 615.7), knowing the rest.
+    pub damage_ahead: Vec<DamageAssignment>,
     /// The excess (CR 120.4a: beyond lethal damage, or beyond its loyalty
     /// for a planeswalker) of the damage to a permanent whose
     /// `Event::Damage` is being emitted, judged before the damage was
@@ -3575,6 +3581,9 @@ impl GameState {
     /// such a spell became, matching (`TurnCount::other` of spells cast):
     /// a spell as its cast was recorded, a permanent by its card's printed
     /// values with the types `you`'s spells are given (`add_zone_types_for`).
+    /// A spell still being cast isn't among the spells cast yet (CR 601.2i),
+    /// so there is nothing of its own to leave out while its costs are
+    /// worked out (Thrasta, Tempest's Roar).
     fn own_cast(
         &self,
         you: PlayerId,
@@ -3591,7 +3600,8 @@ impl GameState {
             .is_some_and(|o| {
                 o.cast.cast_from().is_some()
                     && o.controller == you
-                    && (o.zone == Zone::Stack || o.timestamp >= self.turn_started_at)
+                    && o.zone == Zone::Battlefield
+                    && o.timestamp >= self.turn_started_at
                     && {
                         let mut c = self.printed(o.def);
                         self.add_zone_types_for(you, &mut c);
@@ -6820,6 +6830,9 @@ impl GameState {
             // Two replacement effects that could apply to one event
             // (CR 616.1).
             || (replacers >= 2 && self.replacements_may_meet())
+            // Which damage a limited shield over several recipients takes
+            // is asked as damage is dealt to them at once (CR 615.7).
+            || self.group_shield_up()
             // A shield counter is one too (CR 122.1c), counted in neither.
             || (self.shield_counters && replacers >= 1 && self.shield_may_meet())
             || (self.legendary_count >= 2 && self.legends_may_meet())

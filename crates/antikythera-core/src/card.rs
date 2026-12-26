@@ -4448,6 +4448,12 @@ pub enum CountExpr {
         #[serde(default)]
         there: bool,
     },
+    /// The total power of the objects the most recent group recipient
+    /// denoted ("Destroy all creatures target opponent controls. ~ deals
+    /// damage to that player equal to their total power."): those still on
+    /// the battlefield as they are now, the others as they last existed (CR
+    /// 608.2h). Negative power subtracts; the total is never below 0.
+    GroupPower,
     /// Cards in the hand of the `n`th target player ("the number of cards
     /// in that player's hand").
     TargetHand(usize),
@@ -5249,6 +5255,7 @@ impl CountExpr {
             | CountExpr::DefendingGraveyard(_)
             | CountExpr::AttachedStat(_)
             | CountExpr::MovedStat { .. }
+            | CountExpr::GroupPower
             | CountExpr::MovedSymbols { .. }
             | CountExpr::RevealedSymbols(_)
             | CountExpr::RevealedSameManaValue
@@ -11239,8 +11246,8 @@ pub enum Effect {
     /// "For each planeswalker you control, you may activate one of its
     /// loyalty abilities once this turn as though none of its loyalty
     /// abilities have been activated this turn." (The Chain Veil; CR
-    /// 606.3): each planeswalker the controller controls as it resolves
-    /// may activate one more loyalty ability this turn
+    /// 606.3): each planeswalker the controller controls, now or later in
+    /// the turn, may activate one more loyalty ability this turn
     /// (`GameState::loyalty_again`).
     LoyaltyAgain,
     /// "gains all creature types until end of turn" (`all`), "loses all

@@ -1933,9 +1933,15 @@ impl GameState {
         }
         // Tramplers divide after the others, whose damage to a blocker they
         // share counts toward lethal damage (CR 702.19b).
+        // Those with trample over planeswalkers come last: what a trampler
+        // assigns to the planeswalker counts for them (CR 702.19c).
         queue.sort_by_cached_key(|id| {
-            self.characteristics(*id).is_some_and(|c| {
-                c.has(Keyword::Trample) || c.has(Keyword::TrampleOverPlaneswalkers)
+            self.characteristics(*id).map_or(0u8, |c| {
+                if c.has(Keyword::TrampleOverPlaneswalkers) {
+                    2
+                } else {
+                    u8::from(c.has(Keyword::Trample))
+                }
             })
         });
         // Blockers (CR 510.1d): all to the one creature it blocks; a
@@ -2101,10 +2107,24 @@ impl GameState {
             .map(|b| self.lethal_beside(attacker, *b, assigned))
             .collect();
         // The planeswalker needs damage equal to its loyalty before any
-        // goes on to its controller.
+        // goes on to its controller, what others assign to it in the same
+        // step counted (CR 702.19c).
         if let Some((pw, _)) = over {
-            recipients.push(Target::Object(pw));
-            lethal.push(self.objects[pw].counters(crate::card::CounterKind::Loyalty));
+            let others = assigned
+                .iter()
+                .filter(|d| d.target == Target::Object(pw))
+                .fold(0u32, |n, d| n.saturating_add(d.amount));
+            let loyalty = self.objects[pw]
+                .counters(crate::card::CounterKind::Loyalty)
+                .saturating_sub(others);
+            // One that blocks the creature attacking it needs the greater of
+            // that and lethal damage (Thrasta, Tempest's Roar's ruling).
+            if let Some(i) = blockers.iter().position(|b| *b == pw) {
+                lethal[i] = lethal[i].max(loyalty);
+            } else {
+                recipients.push(Target::Object(pw));
+                lethal.push(loyalty);
+            }
         }
         let through = match over {
             Some((_, p)) => Some(Target::Player(p)),
@@ -2184,6 +2204,9 @@ impl GameState {
         self.new_damage();
         // One life gain a lifelink source (CR 120.3f, 510.2).
         let damage = self.begin_simultaneous_damage();
+        if self.group_shield_up() {
+            self.damage_ahead.clone_from(&assigned);
+        }
         for DamageAssignment {
             source,
             target,
@@ -2192,6 +2215,7 @@ impl GameState {
         {
             self.deal_damage(source, target, amount, true);
         }
+        self.damage_ahead.clear();
         self.end_simultaneous_damage(damage);
         self.give_priority(self.active_player);
     }
