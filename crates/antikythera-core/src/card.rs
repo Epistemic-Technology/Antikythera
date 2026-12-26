@@ -3066,8 +3066,8 @@ pub struct StatBound {
 impl StatBound {
     /// The threshold `cmp` compares with when the count is `v`: one less
     /// for "less than", one more for "greater than".
-    pub fn threshold(self, v: u32) -> i64 {
-        let v = i64::from(v);
+    pub fn threshold(self, v: impl Into<i64>) -> i64 {
+        let v = v.into();
         match (self.strict, self.cmp) {
             (false, _) => v,
             (true, Cmp::AtLeast) => v + 1,

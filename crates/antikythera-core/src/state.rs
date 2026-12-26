@@ -12466,8 +12466,7 @@ impl GameState {
         else {
             return true;
         };
-        let bound =
-            i64::from(self.eval_bound(b, source, controller, None, 0)) - i64::from(b.strict);
+        let bound = self.eval_bound(b, source, controller, None, 0) - i64::from(b.strict);
         let have = match b.stat {
             crate::card::Stat::ManaValue => Some(i64::from(self.spell_mana_value(id))),
             crate::card::Stat::Power => self.characteristics(id).map(|c| i64::from(c.power)),
@@ -12599,7 +12598,7 @@ impl GameState {
     /// A characteristic compared with a count (`StatusQuals::bound`),
     /// filled in with the count's value `v`: the power, toughness, or mana
     /// value threshold. "Less than 0" matches no mana value.
-    pub fn fill_bound(g: &mut crate::card::ObjFilter, v: u32) {
+    pub fn fill_bound(g: &mut crate::card::ObjFilter, v: impl Into<i64>) {
         use crate::card::{Cmp, Stat};
         let Some(b) = g.status.bound.take() else {
             return;
@@ -13149,7 +13148,7 @@ impl GameState {
             // triggered (`reflexive_effect`), as was what the battlefield
             // held before the source left it (`count_as_it_left`).
             let v = b.threshold(if b.as_it_left || self.count_is_this_way(b, s) {
-                trigger_amount
+                i64::from(trigger_amount)
             } else {
                 self.eval_bound(b, s, controller, trigger_obj, trigger_amount)
             });

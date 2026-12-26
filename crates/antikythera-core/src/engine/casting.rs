@@ -1291,7 +1291,7 @@ impl GameState {
         controller: PlayerId,
         trigger_obj: Option<ObjId>,
         trigger_amount: u32,
-    ) -> u32 {
+    ) -> i64 {
         let ctx = EffectCtx {
             trigger_obj,
             trigger_amount,
@@ -1302,7 +1302,43 @@ impl GameState {
             },
             ..EffectCtx::new(source, controller)
         };
-        self.eval_num(b.n, &ctx)
+        self.eval_threshold(b.n, &ctx)
+    }
+
+    /// `n` to compare something with ("power less than or equal to the
+    /// sacrificed creature's power"): one object's power or toughness below
+    /// zero counts as it is (CR 107.1b).
+    pub(super) fn eval_threshold(&self, n: crate::card::Num, ctx: &EffectCtx) -> i64 {
+        use crate::card::CountExpr;
+        let expr = match n {
+            crate::card::Num::Count(i) => ctx
+                .counts
+                .or_else(|| {
+                    self.objects
+                        .get(ctx.source)
+                        .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                        .map(|o| o.def)
+                })
+                .and_then(|d| self.pool.get(d).counts.get(usize::from(i))),
+            _ => None,
+        };
+        match expr {
+            Some(
+                e @ (CountExpr::SourcePower
+                | CountExpr::SourceToughness
+                | CountExpr::TargetStat { .. }
+                | CountExpr::TriggerStat(_)
+                | CountExpr::CreatedStat(_)
+                | CountExpr::CardStat(_)
+                | CountExpr::AttachedStat(_)
+                | CountExpr::MovedStat {
+                    greatest: false,
+                    total: false,
+                    ..
+                }),
+            ) => self.signed_count(e, ctx),
+            _ => i64::from(self.eval_num(n, ctx)),
+        }
     }
 
     /// A count for `source`'s controller outside any resolution (a
@@ -2753,38 +2789,8 @@ impl GameState {
                         .unwrap_or(0)
                 });
             }
-            // "that card's power" after "discard a card at random": as it
-            // exists in the graveyard (Cragganwick Cremator's ruling).
-            CountExpr::MovedStat {
-                verb,
-                stat,
-                there: true,
-                ..
-            } => {
-                return self.this_way.as_ref().map_or(0, |log| {
-                    log.moved
-                        .iter()
-                        .find(|m| m.is(*verb))
-                        .map_or(0, |m| self.stat_value(m.new, *stat))
-                });
-            }
-            CountExpr::MovedStat { verb, stat, .. } => {
-                return self.this_way.as_ref().map_or(0, |log| {
-                    log.moved.iter().find(|m| m.is(*verb)).map_or(0, |m| {
-                        // Station's "the tapped creature's power" (the only
-                        // tapped stat): Tapestry Warden's creatures station
-                        // using their toughness (CR 702.184a).
-                        let stat = if *verb == crate::card::ThisWay::Tapped
-                            && *stat == crate::card::Stat::Power
-                            && self.stations_with_toughness(m.old)
-                        {
-                            crate::card::Stat::Toughness
-                        } else {
-                            *stat
-                        };
-                        self.stat_value(m.old, stat)
-                    })
-                });
+            CountExpr::MovedStat { .. } => {
+                return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
             }
             CountExpr::TargetHand(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => self.player(*p).hand.len(),
@@ -3298,6 +3304,36 @@ impl GameState {
             CountExpr::CreatedStat(stat) => of(ctx.created.or(ctx.trigger_obj), *stat),
             CountExpr::CardStat(stat) => of(ctx.created, *stat),
             CountExpr::AttachedStat(stat) => of(self.attached_or_was(ctx.source), *stat),
+            CountExpr::MovedStat {
+                verb,
+                stat,
+                greatest: false,
+                total: false,
+                there,
+            } => self
+                .this_way
+                .as_ref()
+                .and_then(|log| log.moved.iter().find(|m| m.is(*verb)))
+                .map_or(0, |m| {
+                    // "that card's power" after "discard a card at random":
+                    // as it exists in the graveyard (Cragganwick Cremator's
+                    // ruling).
+                    if *there {
+                        return self.signed_stat(m.new, *stat);
+                    }
+                    // Station's "the tapped creature's power" (the only
+                    // tapped stat): Tapestry Warden's creatures station
+                    // using their toughness (CR 702.184a).
+                    let stat = if *verb == crate::card::ThisWay::Tapped
+                        && *stat == Stat::Power
+                        && self.stations_with_toughness(m.old)
+                    {
+                        Stat::Toughness
+                    } else {
+                        *stat
+                    };
+                    self.signed_stat(m.old, stat)
+                }),
             _ => i64::from(self.eval_count(expr, ctx)),
         }
     }
@@ -3432,7 +3468,7 @@ impl GameState {
         let bounded;
         let filter = if let Some(b) = filter.status.bound {
             let mut g = filter.clone();
-            let v = self.eval_num(b.n, ctx);
+            let v = self.eval_threshold(b.n, ctx);
             GameState::fill_bound(&mut g, v);
             bounded = g;
             &bounded
@@ -15321,7 +15357,7 @@ impl GameState {
         // "each creature with power less than or equal to the number of
         // ...": the count as the effect happens.
         if let Some(b) = g.status.bound {
-            let v = self.eval_num(b.n, ctx);
+            let v = self.eval_threshold(b.n, ctx);
             GameState::fill_bound(&mut g, v);
         }
         // "Destroy each artifact with mana value X or less": X of the
@@ -18083,7 +18119,7 @@ impl GameState {
             // "if its toughness is less than or equal to the number of
             // cards in your graveyard": the count as the effect happens.
             if let Some(b) = g.status.bound {
-                let v = self.eval_num(b.n, ctx);
+                let v = self.eval_threshold(b.n, ctx);
                 GameState::fill_bound(&mut g, v);
             }
             filled = g;

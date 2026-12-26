@@ -1328,7 +1328,7 @@ impl GameState {
         let filter = match filter {
             Some(f) if f.status.bound.is_some() => {
                 let mut g = f.clone();
-                let v = self.eval_num(g.status.bound.expect("a bound").n, ctx);
+                let v = self.eval_threshold(g.status.bound.expect("a bound").n, ctx);
                 GameState::fill_bound(&mut g, v);
                 bound_filled = g;
                 Some(&bound_filled)
