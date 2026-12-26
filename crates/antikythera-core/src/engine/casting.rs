@@ -1890,7 +1890,8 @@ impl GameState {
             // Animosity): the triggering creature, else the source.
             CountExpr::SharesTypeWithIt(f) => {
                 let it = ctx.trigger_obj.unwrap_or(ctx.source);
-                let Some(me) = self.characteristics(it) else {
+                // As it last existed if it has left (CR 608.2h).
+                let Some(me) = self.characteristics_or_lki(it) else {
                     return 0;
                 };
                 let f = &*self.chosen_filter(f, ctx);
