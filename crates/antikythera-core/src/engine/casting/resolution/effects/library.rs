@@ -55,6 +55,7 @@ impl GameState {
                 // library, as many as there are are milled, and that isn't
                 // doing it (CR 603.12, 701.17b; Wick's Patrol's ruling).
                 if n == 0 || self.player(p).library.len() < n as usize {
+                    ctx.mill_short |= ctx.did;
                     ctx.did = false;
                 }
                 // "Mill a card. You may play that card this turn.":
@@ -2056,8 +2057,6 @@ impl GameState {
         (graveyard, name, more): (bool, Option<&str>, Option<&crate::card::SearchMore>),
     ) {
         let to = &to;
-        // "If an opponent searched their library this turn" (CR 701.23).
-        self.log_event(crate::card::TurnEvent::Searched, p, 1);
         // Judged per card against the triggering object (`search_rel_ok`);
         // `chosen_filter` drops it.
         let rel = filter.same;
@@ -2200,6 +2199,10 @@ impl GameState {
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Library)
             });
+        // "If an opponent searched their library this turn" (CR 701.23).
+        if from_library {
+            self.log_event(crate::card::TurnEvent::Searched, p, 1);
+        }
         // "Whenever an opponent searches their library" (CR 701.19).
         // "Whenever an opponent searches their library": not another
         // player's library.

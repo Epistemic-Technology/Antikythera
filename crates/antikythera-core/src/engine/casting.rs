@@ -511,12 +511,23 @@ impl GameState {
                         continue;
                     }
                 }
+                // A graveyard card with a way of its own from there: `Cast`
+                // is that way (flashback), the permission's cast a choice
+                // beside it (CR 601.2b).
+                let cast = if o.zone == Zone::Graveyard
+                    && !self.grave_way_open(pe.card, def)
+                    && !self.granted_graveyard_cast.contains(&pe.card)
+                {
+                    Choice::CastPermitted(pe.card)
+                } else {
+                    Choice::Cast(pe.card)
+                };
                 if self.castable(p, def, pe.card, sorcery_timing, &sources, &changers)
                     && !pe.adventure
                     && pe.allows_face(None)
-                    && !options.contains(&Choice::Cast(pe.card))
+                    && !options.contains(&cast)
                 {
-                    options.push(Choice::Cast(pe.card));
+                    options.push(cast);
                 }
                 // CR 118.9: for an alternative cost a permanent gives it
                 // ("Once each turn, you may pay {0} rather than pay the
@@ -2608,7 +2619,9 @@ impl GameState {
                 });
             }
             CountExpr::TriggerStat(stat) => {
-                return ctx.trigger_obj.map_or(0, |id| self.stat_value(id, *stat));
+                return ctx.trigger_obj.map_or(0, |id| {
+                    self.stat_value(self.before_exile(id).unwrap_or(id), *stat)
+                });
             }
             CountExpr::AttachedStat(stat) => {
                 // "If Bind the Monster is no longer on the battlefield ...
@@ -11792,7 +11805,7 @@ impl GameState {
             if self.objects[new].zone == Zone::Exile {
                 let e = self.exile_casts.get_or_insert_with(Box::default);
                 e.playable.push(crate::state::PlayableExile {
-                    one_of: false,
+                    one_of: None,
                     two: false,
                     card: new,
                     player: controller,
@@ -15210,6 +15223,9 @@ impl GameState {
         if !self.bottomed.is_empty() {
             self.order_bottomed();
         }
+        if !self.graved.is_empty() {
+            self.order_graved();
+        }
         if !self.held_keep {
             self.release_enters();
         }
@@ -17373,6 +17389,27 @@ impl GameState {
                 .iter()
                 .any(|m| m.new == id)
         })
+    }
+
+    /// The permanent that became the exiled object `id`, or that became it
+    /// and has gone on since (a token, CR 111.7): "whenever a creature is
+    /// exiled from the battlefield, ... its power" is as it last existed
+    /// there (CR 603.10a, 608.2h).
+    fn before_exile(&self, id: ObjId) -> Option<ObjId> {
+        let exiled = match self.objects.get(id) {
+            Some(o) => o.zone == Zone::Exile,
+            None => self
+                .lki
+                .get(&id)
+                .is_none_or(|l| l.object.zone == Zone::Exile),
+        };
+        if !exiled {
+            return None;
+        }
+        self.lki
+            .iter()
+            .find(|(_, l)| l.moved_to == Some(id) && l.object.zone == Zone::Battlefield)
+            .map(|(old, _)| *old)
     }
 
     /// What `Effect::Sacrifice` of `what` sacrifices, for `ctx.controller`.

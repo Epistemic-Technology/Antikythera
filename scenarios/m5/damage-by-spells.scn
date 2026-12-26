@@ -1,0 +1,44 @@
+# "Damage that would be dealt by instant and sorcery spells": not by a card
+# that is no spell, a cycled one in the graveyard (CR 112.1).
+
+scenario "Energy Storm: a sorcery card's cycling trigger isn't a spell" {
+  battlefield A: "Energy Storm", "Plains"
+  battlefield B: 6 "Mountain", "Savannah Lions"
+  hand B: "Slice and Dice"
+  turn 1 B: activate "Slice and Dice"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Slice and Dice"
+  assert graveyard B contains "Savannah Lions"
+}
+
+scenario "Energy Storm: a sorcery spell's damage is prevented" {
+  battlefield A: "Energy Storm", "Savannah Lions", "Plains"
+  battlefield B: 6 "Mountain"
+  hand B: "Slice and Dice"
+  turn 2 B: cast "Slice and Dice"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+}
+
+# "If a red instant or sorcery spell you control would deal damage, it deals
+# double that damage instead."
+scenario "Fire Servant: a cycled sorcery card deals its own damage" {
+  battlefield A: "Fire Servant", 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Slice and Dice", "Shock"
+  turn 1 A: activate "Slice and Dice"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 16
+}
+
+# "If a spell would deal damage to a permanent or player, prevent 1 damage".
+scenario "Plated Pegasus: a cycled sorcery card isn't a spell" {
+  battlefield A: "Plated Pegasus"
+  battlefield B: 6 "Mountain", "Savannah Lions"
+  hand B: "Slice and Dice"
+  turn 2 B: activate "Slice and Dice"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Savannah Lions"
+}

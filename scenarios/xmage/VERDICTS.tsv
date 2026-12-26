@@ -183,3 +183,7 @@ CantDrawTest.testCardsNotDrawnFromLibraryEffect	rules	Sylvan Library's text and 
 ExileAndReturnUnderYourControlTest.testVillainousWealthExilesSylvanLibrary	rules	Sylvan Library's text and rulings: for each card its controller chooses to pay 4 life or put it back (CR 608.2d); the test scripts no choice and asserts that XMage pays twice, where ours puts both back
 SacrificeLandTest.testMultiple	prompt	"sacrifice an untapped Island instead" is an instruction, not a choice (Soldevi Excavations): only which land is asked, and the test passes without the yes
 IndominusRexAlphaTests.testIndominusRexAlphaMadness	prompt	the order of the two triggers is asked, but by their sources; the test names one by XMage's rule text, and passes without it
+ThievesAuctionTest.test_ModalDoubleFaced_FrontFace	prompt	the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
+ThievesAuctionTest.test_ModalDoubleFaced_BackFace	prompt	the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
+ThievesAuctionTest.test_TransformingDoubleFaced_BackFace	prompt	the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
+KnowledgePoolTest.testKnowledgePool	prompt	with no other card exiled with Knowledge Pool there is no spell to cast, so nothing is asked; passes without the no

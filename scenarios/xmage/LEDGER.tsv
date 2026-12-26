@@ -1379,7 +1379,7 @@ pass	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Single_Delay
 untranslated	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Single_DeepSeaKraken	unsupported: assertCounterOnExiledCardCount
 untranslated	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Single_AncestralVisionCantBeCastDirectly	unknown name: Ancestral
 pass	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_CostManipulation	
-uncovered	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_ThatNotCastFromHand	uncovered card: Knowledge Pool
+pass	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_ThatNotCastFromHand	
 pass	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Delay_SimpleSpell	
 pass	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Delay_SplitSingle	
 untranslated	cards/abilities/keywords/SuspendTest.java	SuspendTest.test_Delay_SplitFused	unknown name: fused Wear // Tear; unknown name: Cast fused Wear // Tear
@@ -2581,15 +2581,15 @@ pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFaced
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Single_HostageTaker_CastFromExile	
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_ETB_OnlySideCardsCanAddAbilitiesToGame	
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_ETB_OnlyActualSideCardCanRaiseTriggers	
-uncovered	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Cascade_ValkiGodOfLies	uncovered card: Valki, God of Lies
+pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Cascade_ValkiGodOfLies	
 uncovered	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Cascade_CosimaGodOfTheVoyage	uncovered card: Cosima, God of the Voyage; uncovered card: The Omenkeel
-uncovered	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_SramsExpertise_ValkiGodOfLies	uncovered card: Valki, God of Lies
+pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_SramsExpertise_ValkiGodOfLies	
 uncovered	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_SramsExpertise_CosimaGodOfTheVoyage	uncovered card: Cosima, God of the Voyage; uncovered card: The Omenkeel
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Copy_AsSpell	
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Copy_AsSpell_Backside	
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Copy_AsCloneFromPermanent	
 untranslated	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Copy_AsCloneFromCard_ZamWesell	unknown name: Zam Wesell
-uncovered	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Copy_AsCloneFromCard_ValkiGodOfLies	uncovered card: Valki, God of Lies; activateAbility source: 0 match(es) for "{X}:"
+pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Copy_AsCloneFromCard_ValkiGodOfLies	
 internals	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Copy_TokenFromPermanent_MainSide	uncovered card: Replication Technique; internals: raw Java
 internals	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Copy_TokenFromPermanent_SecondSide	uncovered card: Replication Technique; internals: raw Java
 internals	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Copy_TokenFromCard_MustIgnoreSecondSide	internals: raw Java; unsupported: checkType; unsupported: checkSubType
@@ -3516,7 +3516,7 @@ internals	cards/restriction/CantAttackTest.java	CantAttackTest.testAttackHarborS
 internals	cards/restriction/CantAttackTest.java	CantAttackTest.testBlazingArchon	internals: raw Java; unsupported: catch
 pass	cards/restriction/CantAttackTest.java	CantAttackTest.testCowedByWisdom	
 internals	cards/restriction/CantAttackTest.java	CantAttackTest.testOrzhovAdvokist	internals: raw Java; unsupported: catch
-internals	cards/restriction/CantAttackTest.java	CantAttackTest.testMedomaiShouldNotAttackOnExtraTurns	uncovered card: Cauldron Dance; internals: raw Java; unsupported: catch
+internals	cards/restriction/CantAttackTest.java	CantAttackTest.testMedomaiShouldNotAttackOnExtraTurns	internals: raw Java; unsupported: catch
 internals	cards/restriction/CantAttackTest.java	CantAttackTest.basicMedomaiTestForExtraTurn	internals: raw Java; unsupported: catch
 pass	cards/restriction/CantAttackTest.java	CantAttackTest.sphereOfSafetyPaidCostAllowsAttack	without prompts the engine doesn't show
 pass	cards/restriction/CantAttackTest.java	CantAttackTest.sphereOfSafetyCostNotPaid_NoAttackAllowed	
@@ -4082,7 +4082,7 @@ pass	cards/single/chk/OathkeeperTakenosDaishoTest.java	OathkeeperTakenosDaishoTe
 pass	cards/single/chk/OathkeeperTakenosDaishoTest.java	OathkeeperTakenosDaishoTest.testExileEquipped	
 pass	cards/single/chk/TatsumasaTheDragonsFangTest.java	TatsumasaTheDragonsFangTest.testTatsumasa	
 uncovered	cards/single/chk/UbaMaskTest.java	UbaMaskTest.test_NormalCard	uncovered card: Uba Mask
-uncovered	cards/single/chk/UbaMaskTest.java	UbaMaskTest.test_MDF	uncovered card: Uba Mask; uncovered card: Valki, God of Lies
+uncovered	cards/single/chk/UbaMaskTest.java	UbaMaskTest.test_MDF	uncovered card: Uba Mask
 uncovered	cards/single/clb/AbolethSpawnTest.java	AbolethSpawnTest.testTriggerCopies	uncovered card: Aboleth Spawn
 uncovered	cards/single/clb/AbolethSpawnTest.java	AbolethSpawnTest.testTriggerController	uncovered card: Aboleth Spawn
 multiplayer	cards/single/clb/AstarionsThirstTest.java	AstarionsThirstTest.canAddCounters	multiplayer
@@ -4862,7 +4862,7 @@ pass	cards/single/khm/GravenLoreTest.java	GravenLoreTest.test_scry2
 pass	cards/single/khm/KarfellHarbingerTest.java	KarfellHarbingerTest.testForetellMana	
 pass	cards/single/khm/KarfellHarbingerTest.java	KarfellHarbingerTest.testSpellMana	
 untranslated	cards/single/khm/KarfellHarbingerTest.java	KarfellHarbingerTest.testOtherMana	unknown name: Flying
-uncovered	cards/single/khm/KingNarfisBetrayalTest.java	KingNarfisBetrayalTest.test_SimplePlay	uncovered card: King Narfi's Betrayal
+pass	cards/single/khm/KingNarfisBetrayalTest.java	KingNarfisBetrayalTest.test_SimplePlay	
 pass	cards/single/khm/MaskwoodNexusTest.java	MaskwoodNexusTest.magdaSearch	without prompts the engine doesn't show
 uncovered	cards/single/khm/MaskwoodNexusTest.java	MaskwoodNexusTest.maskwoodAndJadeOrbCounterTest	uncovered card: Jade Orb of Dragonkind
 pass	cards/single/khm/MoritteOfTheFrostTest.java	MoritteOfTheFrostTest.test_MustBeAnyTypeInHand	
@@ -4877,8 +4877,8 @@ pass	cards/single/khm/TergridsLanternTest.java	TergridsLanternTest.testSacCreatu
 pass	cards/single/khm/TergridsLanternTest.java	TergridsLanternTest.testDiscard	
 untranslated	cards/single/khm/TyvarKellTest.java	TyvarKellTest.test_Emblem_Normal	unsupported: addCounters
 untranslated	cards/single/khm/TyvarKellTest.java	TyvarKellTest.test_Emblem_Blink	unsupported: addCounters
-uncovered	cards/single/khm/ValkiGodOfLiesTest.java	ValkiGodOfLiesTest.testBecomeCopyOfExiledCreatureCard	uncovered card: Valki, God of Lies; activateAbility source: 0 match(es) for "{X}: Choose a creature card"
-uncovered	cards/single/khm/ValkiGodOfLiesTest.java	ValkiGodOfLiesTest.ephmerateTest	uncovered card: Valki, God of Lies; uncovered card: Tibalt, Cosmic Impostor; activateAbility source: 0 match(es) for "+2: Exile the top card of each player's library."
+pass	cards/single/khm/ValkiGodOfLiesTest.java	ValkiGodOfLiesTest.testBecomeCopyOfExiledCreatureCard	
+untranslated	cards/single/khm/ValkiGodOfLiesTest.java	ValkiGodOfLiesTest.ephmerateTest	activateAbility source: 0 match(es) for "+2: Exile the top card of each player's library."
 internals	cards/single/khm/ValorOfTheWorthyTest.java	ValorOfTheWorthyTest.test_DieTarget	internals: card built in Java; activateAbility source: 0 match(es) for "target destroy"; unsupported: checkStackObject; unsupported: assertTokenCount
 internals	cards/single/khm/ValorOfTheWorthyTest.java	ValorOfTheWorthyTest.test_DieItself	internals: card built in Java; activateAbility source: 0 match(es) for "target destroy"; unsupported: checkStackObject; unsupported: assertTokenCount
 pass	cards/single/khm/VorinclexMonstrousRaiderTest.java	VorinclexMonstrousRaiderTest.testIDoubleCountersOnMyStuff	
@@ -5063,11 +5063,11 @@ internals	cards/single/ltr/GoldberryRiverDaughterTest.java	GoldberryRiverDaughte
 uncovered	cards/single/ltr/LongListOfTheEntsTest.java	LongListOfTheEntsTest.test_SimplePlay	uncovered card: Long List of the Ents
 pass	cards/single/ltr/RadagastTheBrownTest.java	RadagastTheBrownTest.libraryTest	
 pass	cards/single/ltr/RadagastTheBrownTest.java	RadagastTheBrownTest.whenItsAToken	
-uncovered	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.wardTest	uncovered card: Saruman of Many Colors
-uncovered	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.secondSpellTest	uncovered card: Saruman of Many Colors; unsupported: checkStackObject
-uncovered	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.manaValueTest	uncovered card: Saruman of Many Colors; unsupported: checkStackObject
-uncovered	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.counterSpellTest	uncovered card: Saruman of Many Colors; unsupported: checkStackObject
-uncovered	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.noMillTest	uncovered card: Saruman of Many Colors; unsupported: checkStackObject
+pass	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.wardTest	
+untranslated	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.secondSpellTest	unsupported: checkStackObject
+untranslated	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.manaValueTest	unsupported: checkStackObject
+untranslated	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.counterSpellTest	unsupported: checkStackObject
+untranslated	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.noMillTest	unsupported: checkStackObject
 pass	cards/single/ltr/SavvyTraderTest.java	SavvyTraderTest.test_Play_Baneslayer	
 pass	cards/single/ltr/SavvyTraderTest.java	SavvyTraderTest.test_Play_Swamp	
 pass	cards/single/ltr/ScrollOfIsildurTest.java	ScrollOfIsildurTest.test_SimplePlay	
@@ -5287,7 +5287,7 @@ internals	cards/single/mbc/EkthiContaminatorPriestTest.java	EkthiContaminatorPri
 pass	cards/single/mbs/GalvanothTest.java	GalvanothTest.test_Divination_Cast	
 pass	cards/single/mbs/GalvanothTest.java	GalvanothTest.test_Divination_No_Cast	
 pass	cards/single/mbs/GalvanothTest.java	GalvanothTest.test_Creature_NotCastable	
-uncovered	cards/single/mbs/KnowledgePoolTest.java	KnowledgePoolTest.testKnowledgePool	uncovered card: Knowledge Pool
+pass	cards/single/mbs/KnowledgePoolTest.java	KnowledgePoolTest.testKnowledgePool	without prompts the engine doesn't show
 uncovered	cards/single/mdd/HelaMistressOfDarknessTest.java	HelaMistressOfDarknessTest.test_OnlyOnceEachTurn	uncovered card: Hela, Mistress of Darkness
 uncovered	cards/single/mdd/HelaMistressOfDarknessTest.java	HelaMistressOfDarknessTest.test_DeclinedTrigger_CanCreateLaterThisTurn	uncovered card: Hela, Mistress of Darkness
 uncovered	cards/single/mdd/HelaMistressOfDarknessTest.java	HelaMistressOfDarknessTest.test_OnceEachTurn_NextTurnAgain	uncovered card: Hela, Mistress of Darkness
@@ -5613,10 +5613,10 @@ untranslated	cards/single/mmq/StoryCircleTest.java	StoryCircleTest.test_TriggerD
 untranslated	cards/single/mmq/StoryCircleTest.java	StoryCircleTest.test_TriggerNotChosenColorDamageOnYou_NoPrevent	unknown name: stack ability (When
 untranslated	cards/single/mmq/StoryCircleTest.java	StoryCircleTest.test_ActivationDamageOnYou_Prevent	unknown name: stack ability ({R}
 untranslated	cards/single/mmq/StoryCircleTest.java	StoryCircleTest.test_ActivationNotChosenColorDamageOnYou_NoPrevent	unknown name: stack ability ({R}
-uncovered	cards/single/mmq/ThievesAuctionTest.java	ThievesAuctionTest.test_ModalDoubleFaced_FrontFace	uncovered card: Thieves' Auction
-uncovered	cards/single/mmq/ThievesAuctionTest.java	ThievesAuctionTest.test_ModalDoubleFaced_BackFace	uncovered card: Thieves' Auction
-uncovered	cards/single/mmq/ThievesAuctionTest.java	ThievesAuctionTest.test_TransformingDoubleFaced_BackFace	uncovered card: Thieves' Auction
-uncovered	cards/single/mmq/ThievesAuctionTest.java	ThievesAuctionTest.test_Mutated_AllCardsCanBeChosen	uncovered card: Thieves' Auction
+pass	cards/single/mmq/ThievesAuctionTest.java	ThievesAuctionTest.test_ModalDoubleFaced_FrontFace	without prompts the engine doesn't show
+pass	cards/single/mmq/ThievesAuctionTest.java	ThievesAuctionTest.test_ModalDoubleFaced_BackFace	without prompts the engine doesn't show
+pass	cards/single/mmq/ThievesAuctionTest.java	ThievesAuctionTest.test_TransformingDoubleFaced_BackFace	without prompts the engine doesn't show
+pass	cards/single/mmq/ThievesAuctionTest.java	ThievesAuctionTest.test_Mutated_AllCardsCanBeChosen	
 pass	cards/single/mom/AyaraWidowOfTheRealmTest.java	AyaraWidowOfTheRealmTest.testBackside	
 pass	cards/single/mom/EssenceOfOrthodoxyTest.java	EssenceOfOrthodoxyTest.test_ArgentEtchings_TransformedIncubatorsMustNotTrigger	
 pass	cards/single/mom/EssenceOfOrthodoxyTest.java	EssenceOfOrthodoxyTest.test_Incubate_FrontFaceMustNotTrigger	
@@ -7044,8 +7044,8 @@ pass	cards/triggers/ObstinateBalothTest.java	ObstinateBalothTest.TestWithSmallpo
 pass	cards/triggers/OneOrMoreCardsGoToGraveyardTest.java	OneOrMoreCardsGoToGraveyardTest.TestCrawlingSensation	
 pass	cards/triggers/PollutedBondsTest.java	PollutedBondsTest.PollutedBondsSimple	
 pass	cards/triggers/PollutedBondsTest.java	PollutedBondsTest.PollutedBondsOwnLand	
-uncovered	cards/triggers/PossibilityStormTest.java	PossibilityStormTest.TestWithZoeticCavern	uncovered card: Possibility Storm
-uncovered	cards/triggers/PossibilityStormTest.java	PossibilityStormTest.TestWithCrypticCommand	uncovered card: Possibility Storm; unknown name: Whenever a player casts
+pass	cards/triggers/PossibilityStormTest.java	PossibilityStormTest.TestWithZoeticCavern	
+untranslated	cards/triggers/PossibilityStormTest.java	PossibilityStormTest.TestWithCrypticCommand	unknown name: Whenever a player casts
 internals	cards/triggers/RadCounterTriggerTest.java	RadCounterTriggerTest.test_Fallout_3_Multiple_Turns	uncovered card: Nuclear Fallout; uncovered card: Yawgmoth's Bargain; internals: raw Java
 uncovered	cards/triggers/RanarTheEverWatchfulTest.java	RanarTheEverWatchfulTest.testRanarWithCurseOfTheSwine	uncovered card: Ranar the Ever-Watchful
 uncovered	cards/triggers/RanarTheEverWatchfulTest.java	RanarTheEverWatchfulTest.testRanarExiledCardsFromHand	uncovered card: Ranar the Ever-Watchful; uncovered card: Psychic Theft

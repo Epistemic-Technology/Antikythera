@@ -1437,6 +1437,7 @@ pub(super) struct DefFacts {
     pub graveyard_statics: bool,
     pub other_casts: bool,
     pub pick_cost: bool,
+    pub grave_order: Option<u32>,
     pub targeted_life: bool,
 }
 
@@ -1460,6 +1461,7 @@ impl DefFacts {
             graveyard_statics: def.graveyard_statics,
             other_casts: def.other_casts,
             pick_cost: def.pick_cost,
+            grave_order: def.grave_order,
             targeted_life: def.targeted_life,
         }
     }
@@ -1482,6 +1484,7 @@ impl DefFacts {
         def.graveyard_statics = self.graveyard_statics;
         def.other_casts = self.other_casts;
         def.pick_cost = self.pick_cost;
+        def.grave_order = self.grave_order;
         def.targeted_life = self.targeted_life;
     }
 }
@@ -1801,6 +1804,16 @@ impl CardPool {
                 .is_some_and(|k| self.conditions[usize::from(k)].asks_graveyard()),
             _ => false,
         });
+        let grave_order = def.abilities.iter().find_map(|a| match a {
+            AbilityDef::Triggered(t) => match t.condition {
+                Some(Condition::Static(i)) => match self.condition(i) {
+                    StaticCondition::CreatureCardsAbove(n) => Some(*n),
+                    _ => None,
+                },
+                _ => None,
+            },
+            _ => None,
+        });
         let other_casts = def.evoke.is_some()
             || def.alt_cost.is_some()
             || def.dash.is_some()
@@ -1883,6 +1896,7 @@ impl CardPool {
             graveyard_statics,
             other_casts,
             pick_cost,
+            grave_order,
             targeted_life,
         }
     }

@@ -1,0 +1,54 @@
+# Locke, Treasure Hunter: "Until end of turn, you may cast a spell from among
+# those cards." One spell for each time the ability resolves, and none used up
+# by a cast by another permission (its ruling; CR 601.2b, 601.3).
+
+scenario "Locke: two attacks in a turn, a spell from each" {
+  battlefield A: "Locke, Treasure Hunter", 7 "Mountain"
+  hand A: "Relentless Assault"
+  library A: "Shock", "Lava Spike", "Opt"
+  library B: "Forest", "Forest", "Opt"
+  turn 1 A: attack "Locke, Treasure Hunter"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Locke, Treasure Hunter"
+  turn 1 postcombat_main combat 2 A: cast "Shock" from graveyard targeting player B
+  turn 1 postcombat_main combat 2 A: cast "Lava Spike" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "Locke: flashback doesn't use up the permission" {
+  battlefield A: "Locke, Treasure Hunter", 6 "Mountain"
+  library A: "Firebolt", "Opt"
+  library B: "Lava Spike", "Opt"
+  turn 1 A: attack "Locke, Treasure Hunter"
+  turn 1 postcombat_main A: cast "Firebolt" from graveyard targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Lava Spike" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 13
+  assert exile A contains "Firebolt"
+}
+
+# The permission itself casts it for its mana cost, and it isn't exiled.
+scenario "Locke: a card with flashback cast by the permission" {
+  battlefield A: "Locke, Treasure Hunter", 6 "Mountain"
+  library A: "Firebolt", "Opt"
+  library B: "Forest", "Opt"
+  turn 1 A: attack "Locke, Treasure Hunter"
+  turn 1 postcombat_main A: cast "Firebolt" from graveyard permitted targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert graveyard A contains "Firebolt"
+}
+
+scenario "Locke: a cast by the permission uses it up" {
+  battlefield A: "Locke, Treasure Hunter", 6 "Mountain"
+  library A: "Lava Spike", "Opt"
+  library B: "Firebolt", "Opt"
+  turn 1 A: attack "Locke, Treasure Hunter"
+  turn 1 postcombat_main A: cast "Firebolt" from graveyard targeting player B
+  turn 1 postcombat_main A: wait
+  illegal turn 1 postcombat_main A: cast "Lava Spike" from graveyard targeting player B
+  run_to turn 1 end
+  assert life B 16
+}

@@ -489,6 +489,12 @@ touch the most played cards come first.
 - **"From among them" also takes cards the resolution milled.** `CastAmong`
   offers both the exiled and the milled cards when one resolution does both
   (Jace's Mindseeker).
+- **Cards put into a graveyard together are arranged only where a card
+  counts what is above it.** CR 404.3 lets the owner choose their order. It is
+  asked with Nether Shadow, Death Spark or Krovikan Horror among them or just
+  under them; "the top creature card of ... graveyard" (Bone Dancer, Corpse
+  Dance, Shallow Grave, Necratog, Zombie Scavengers) sees them in the order
+  they were moved.
 - **Salt Vampire's look at the hand is logged as a reveal.** Every "look at
   target player's hand" is modelled as `reveal_hand`, so the fix is a look
   that only the looking player learns from, for all of them.

@@ -1,0 +1,25 @@
+# "Its controller sacrifices it at the beginning of the next end step.":
+# whoever controls it then (CR 701.21a).
+
+scenario "Cauldron Dance: the creature from hand, taken by the opponent, is sacrificed by them" {
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  battlefield B: "Infernal Denizen"
+  graveyard A: "Serra Angel"
+  hand A: "Cauldron Dance", "Hill Giant"
+  turn 1 begin_combat A: cast "Cauldron Dance" targeting "Serra Angel"
+  turn 1 postcombat_main B: activate "Infernal Denizen" targeting "Hill Giant"
+  turn 1 postcombat_main A: check battlefield A contains "Serra Angel"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Celestial Sword: the creature taken by an opponent is sacrificed by them" {
+  battlefield A: "Celestial Sword", 3 "Plains", "Hill Giant"
+  battlefield B: "Infernal Denizen"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Celestial Sword" targeting "Hill Giant"
+  turn 1 postcombat_main B: activate "Infernal Denizen" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Hill Giant"
+}
