@@ -103,10 +103,6 @@ touch the most played cards come first.
   Equipment, isn't offered. Only the face being cast is judged (CR 712.11c),
   as a permission for exiled cards does (`PlayableExile::faces`).
   `CastFromGraveyardOnceTest`.
-- **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0} rather
-  than pay the equip cost" leaves Demonmail Hauberk's sacrifice to be paid (CR
-  118.9). `BruenorBattlehammerTest`. `FirstEquipFree` only zeroes the mana
-  part of the equip cost; the other cost parts are still built and paid.
 - **A cast limit judging the spell about to be cast ignores a Leyline's
   types.** `spell_cant_be_cast`, `printed_matches` read the printed card.
   Reachable with Leyline of Transformation and "can't cast more than one

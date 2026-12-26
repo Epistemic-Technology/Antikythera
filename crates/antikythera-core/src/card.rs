@@ -3305,8 +3305,6 @@ pub enum SameOf {
 pub enum SameWhat {
     /// Has the same name.
     Name,
-    /// Doesn't have the same name ("not named ~").
-    NotName,
     /// Shares a color ("that shares a color with it").
     Color,
     /// Has lesser power ("target attacking creature with lesser power",
@@ -3612,7 +3610,6 @@ impl ObjFilter {
         match same.what {
             // No name: a definition no object has.
             SameWhat::Name => f.set_named(Some((name.unwrap_or(NameId::NONE), true)), pool),
-            SameWhat::NotName => f.set_named(name.map(|n| (n, false)), pool),
             SameWhat::Color => f.colors = Some(colors),
             SameWhat::LesserPower => {
                 f.power = Some((Cmp::AtMost, power.map_or(i16::MIN, |p| p.saturating_sub(1))));
@@ -17564,6 +17561,12 @@ pub struct CardDef {
     /// `subtype_ids`, in every zone.
     #[serde(default)]
     pub every_nonbasic_land_type: bool,
+    /// "~ is every creature type (even if this card isn't on the
+    /// battlefield)." (Mistform Ultimus; CR 604.3): likewise
+    /// `Subtype::ALL_CREATURE_TYPES`. A type, not a keyword: it stays
+    /// where its abilities are lost.
+    #[serde(default)]
+    pub every_creature_type: bool,
     /// Filled in by `CardPool::add`: `subtypes` interned.
     #[serde(skip)]
     pub subtype_ids: SubtypeSet,
@@ -20452,6 +20455,9 @@ impl CardPool {
         if def.every_nonbasic_land_type {
             def.subtype_ids.push(Subtype::ALL_NONBASIC_LAND_TYPES);
         }
+        if def.every_creature_type {
+            def.subtype_ids.push(Subtype::ALL_CREATURE_TYPES);
+        }
         def.ability_ids = def
             .abilities
             .clone()
@@ -21117,6 +21123,7 @@ impl Builder {
             marks: Marks::NONE,
             copy_except: None,
             every_nonbasic_land_type: false,
+            every_creature_type: false,
             subtype_ids: SubtypeSet::new(),
             ability_ids: AbilitySet::new(),
             except_subtype_ids: SubtypeSet::new(),
@@ -22098,6 +22105,14 @@ impl Builder {
     #[must_use]
     pub fn every_nonbasic_land_type(mut self) -> Self {
         self.0.every_nonbasic_land_type = true;
+        self
+    }
+
+    /// "~ is every creature type (even if this card isn't on the
+    /// battlefield)." (Mistform Ultimus).
+    #[must_use]
+    pub fn every_creature_type(mut self) -> Self {
+        self.0.every_creature_type = true;
         self
     }
 

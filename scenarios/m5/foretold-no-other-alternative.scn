@@ -1,0 +1,22 @@
+# CR 118.9a, 702.143a: a foretold card is cast from exile for its foretell
+# cost, itself an alternative cost, so no other one (Fist of Suns) applies.
+
+scenario "Iron Verdict: a foretold card can't be cast from exile for Fist of Suns' cost" {
+  battlefield A: "Fist of Suns", 2 "Plains", "Island", "Swamp", "Mountain", "Forest", "Plains"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Iron Verdict"
+  turn 1 A: foretell "Iron Verdict"
+  illegal turn 3 A: cast "Iron Verdict" from exile alternative targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Iron Verdict: from the hand, Fist of Suns' cost may be paid" {
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Iron Verdict"
+  turn 1 A: cast "Iron Verdict" alternative targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert tapped "Island"
+}

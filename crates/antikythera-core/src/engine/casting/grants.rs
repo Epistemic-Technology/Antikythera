@@ -1593,6 +1593,15 @@ impl GameState {
         sources: &Sources,
         options: &mut Vec<Choice>,
     ) {
+        // "You may pay {0} rather than pay cycling costs": a cost that gives
+        // up a permanent or card is a choice beside it; one that doesn't is
+        // never better.
+        if let Some(free) = self.free_activation(id, ab, p) {
+            self.hand_ability_options(p, id, a, &free, sorcery_timing, sources, options);
+            if ab.cost.sacrifice.is_none() && ab.cost.discard == 0 {
+                return;
+            }
+        }
         if !(ab.from_hand
             // Its timing, restrictions, and "only once each turn"
             // (forecast, CR 702.57b).

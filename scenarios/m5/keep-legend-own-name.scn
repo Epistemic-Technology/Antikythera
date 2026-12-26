@@ -1,0 +1,16 @@
+# CR 704.5j, 707.9b: Sakashima the Impostor as a copy keeps his own name, and
+# the legend rule compares it.
+
+scenario "Two Sakashimas copying Grizzly Bears: the newest is kept" {
+  battlefield A: 8 "Island", "Grizzly Bears"
+  hand A: 2 "Sakashima the Impostor"
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Sakashima the Impostor"
+  turn 1 A: copy "Grizzly Bears"
+  turn 1 A: keep newest "Sakashima the Impostor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sakashima the Impostor"
+  assert battlefield A contains "Sakashima the Impostor"
+}

@@ -2161,12 +2161,13 @@ impl GameState {
                             .map(Choice::Sacrifice)
                             .collect();
                             if options.is_empty() {
-                                if spare.is_some() {
-                                    // Paid neither way (CR 733.1).
-                                    self.undo_cast(spell, false);
-                                    continue;
-                                }
-                                unreachable!("cast offered without a permanent to sacrifice");
+                                // The cost can't be paid, though the cast was
+                                // offered (a total cost that grew with the
+                                // card on the stack, or an offer that missed
+                                // something): the cast is illegal and is
+                                // reversed (CR 733.1), as in `finish_cast`.
+                                self.undo_cast(spell, false);
+                                continue;
                             }
                             return StepResult::Decision(Decision {
                                 player: caster,
@@ -2189,7 +2190,9 @@ impl GameState {
                                 })
                                 .collect();
                             if options.is_empty() {
-                                unreachable!("cast offered without a card to discard");
+                                // CR 733.1, as for a permanent above.
+                                self.undo_cast(spell, false);
+                                continue;
                             }
                             return StepResult::Decision(Decision {
                                 player: caster,
@@ -2250,10 +2253,7 @@ impl GameState {
                     // CR 115.3: one "target" word names different objects
                     // ("two target lands"); a spliced card's targets are
                     // its own words (CR 702.47a).
-                    let seg_of = |i| {
-                        self.splice_segment(spell, i)
-                            .max(self.mode_segment(spell, i))
-                    };
+                    let seg_of = |i| self.target_part(spell, i);
                     let seg = seg_of(next_target);
                     // Separate "target" words of a spell may name the same
                     // object (`CardDef::free_targets`).
@@ -2876,7 +2876,9 @@ impl GameState {
                             }
                         })
                         .filter(|set| {
-                            self.set_legal(set, false) && !self.attacks_alone_illegally(set)
+                            self.set_legal(set, false)
+                                && !self.attacks_alone_illegally(set)
+                                && !self.combat.as_ref().is_some_and(|c| c.attack_refused(set))
                         })
                         .filter(|set| self.attack_set_affordable(set))
                         .filter(|set| {
@@ -2891,7 +2893,9 @@ impl GameState {
                         options = subsets(&eligible)
                             .into_iter()
                             .filter(|set| {
-                                self.set_legal(set, false) && !self.attacks_alone_illegally(set)
+                                self.set_legal(set, false)
+                                    && !self.attacks_alone_illegally(set)
+                                    && !self.combat.as_ref().is_some_and(|c| c.attack_refused(set))
                             })
                             .filter(|set| self.attack_set_affordable(set))
                             .map(Choice::Attackers)
@@ -3123,7 +3127,12 @@ impl GameState {
                         }
                         if !improving.is_empty() {
                             options = improving;
-                        } else if self.block_set_legal(&chosen) {
+                        } else if self.block_set_legal(&chosen)
+                            && !self
+                                .combat
+                                .as_ref()
+                                .is_some_and(|c| c.blocks_refused(&chosen))
+                        {
                             options.push(Choice::Done);
                         }
                         if options.is_empty() {
@@ -3162,6 +3171,7 @@ impl GameState {
                         block_assignments(&blockers, &can_block, &caps)
                             .into_iter()
                             .filter(|s| self.block_set_legal(s))
+                            .filter(|s| !self.combat.as_ref().is_some_and(|c| c.blocks_refused(s)))
                             .collect();
                     if !reqs.is_empty() {
                         // CR 509.1c: only declarations obeying the most
@@ -4594,7 +4604,12 @@ impl GameState {
     }
 
     /// Where the part of `spell`'s targets that target `index` belongs to
-    /// begins: the spell's own (0), or a spliced card's (CR 702.47a).
+    /// begins: a chosen mode's, or a spliced card's.
+    pub(in crate::engine) fn target_part(&self, spell: ObjId, index: usize) -> usize {
+        self.splice_segment(spell, index)
+            .max(self.mode_segment(spell, index))
+    }
+
     /// Where the part of a combined mode ("choose two") holding target
     /// `index` begins: each mode's "target" words are its own (CR 115.3).
     fn mode_segment(&self, spell: ObjId, index: usize) -> usize {
@@ -4614,6 +4629,8 @@ impl GameState {
             .unwrap_or(0)
     }
 
+    /// Where the part of `spell`'s targets that target `index` belongs to
+    /// begins: the spell's own (0), or a spliced card's (CR 702.47a).
     fn splice_segment(&self, spell: ObjId, index: usize) -> usize {
         if self.splices.is_empty() {
             return 0;

@@ -3765,7 +3765,7 @@ multiplayer	cards/single/afc/ShareTheSpoilsTest.java	ShareTheSpoilsTest.ensureCa
 multiplayer	cards/single/afc/ShareTheSpoilsTest.java	ShareTheSpoilsTest.checkDifferentCardPools	multiplayer
 multiplayer	cards/single/afc/ShareTheSpoilsTest.java	ShareTheSpoilsTest.checkExileFromCorrectDeck	multiplayer
 pass	cards/single/afr/BruenorBattlehammerTest.java	BruenorBattlehammerTest.testModifyOnce	without prompts the engine doesn't show
-known-issue	cards/single/afr/BruenorBattlehammerTest.java	BruenorBattlehammerTest.testHauberk	Bruenor Battlehammer's free equip waives only the mana (ran: power/toughness of "Silvercoat Lion" is [], expected 8/4)
+pass	cards/single/afr/BruenorBattlehammerTest.java	BruenorBattlehammerTest.testHauberk	without prompts the engine doesn't show
 internals	cards/single/afr/Plus2MaceTest.java	Plus2MaceTest.test_NameProcessingByRegExp	internals: raw Java; expression: GameLog.replaceNameByColoredName(card, card.getSpellAbility().toString(), null)
 pass	cards/single/afr/PortableHoleTest.java	PortableHoleTest.opponentsPermanentisExiled	
 pass	cards/single/afr/PortableHoleTest.java	PortableHoleTest.opponentsPermanentisReturned	

@@ -820,11 +820,30 @@ pub struct CombatState {
     /// The total power of the creatures declared as attackers this
     /// combat, as they were declared (pack tactics).
     pub attacked_power: i32,
+    /// Declarations another player made (Odric, Master Tactician; Master
+    /// Warcraft) whose costs the creatures' controller wouldn't pay: they
+    /// aren't proposed again.
+    pub refused_blocks: Vec<Vec<(ObjId, ObjId)>>,
+    pub refused_attacks: Vec<Vec<ObjId>>,
 }
 
 impl CombatState {
     pub fn attacker(&self, id: ObjId) -> Option<&Attacker> {
         self.attackers.iter().find(|a| a.id == id)
+    }
+
+    /// Whether these blocks were proposed and refused (`refused_blocks`).
+    pub fn blocks_refused(&self, set: &[(ObjId, ObjId)]) -> bool {
+        self.refused_blocks
+            .iter()
+            .any(|r| r.len() == set.len() && r.iter().all(|x| set.contains(x)))
+    }
+
+    /// `blocks_refused` for attackers.
+    pub fn attack_refused(&self, set: &[ObjId]) -> bool {
+        self.refused_attacks
+            .iter()
+            .any(|r| r.len() == set.len() && r.iter().all(|x| set.contains(x)))
     }
 
     /// The other creatures in `id`'s attacking band (CR 702.22).
@@ -3794,30 +3813,6 @@ impl GameState {
     ) -> u32 {
         use crate::card::TurnEvent;
         let whose = |controller: PlayerId| p.is_none_or(|p| controller == p);
-        // "if a creature not named Ebondeath, Dracolich died this turn"
-        // (CR 201.4b): the source's name filled in.
-        let named;
-        let f = if let Some(crate::card::Same {
-            of: crate::card::SameOf::Source,
-            what: crate::card::SameWhat::Name | crate::card::SameWhat::NotName,
-        }) = f.same
-        {
-            let def = self
-                .objects
-                .get(source)
-                .map(|o| o.def)
-                .or_else(|| self.lki.get(&source).map(|l| l.object.def));
-            named = f.with_same(
-                def.map(|d| self.pool.def_name(d)),
-                crate::mana::ColorSet::default(),
-                None,
-                crate::card::TypeSet::EMPTY,
-                &self.pool,
-            );
-            &named
-        } else {
-            f
-        };
         let n = match c.kind {
             TurnEvent::Attacked | TurnEvent::CombatAttacked => self
                 .attackers_this_turn

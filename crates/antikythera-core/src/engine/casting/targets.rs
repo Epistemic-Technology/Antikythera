@@ -287,6 +287,14 @@ impl GameState {
         source: Option<ObjId>,
         trigger_player: Option<PlayerId>,
     ) -> bool {
+        let seg = |j| {
+            starts
+                .iter()
+                .copied()
+                .filter(|&b| b <= j)
+                .max()
+                .unwrap_or(0)
+        };
         // "that player": some choice of the targets it relates to leaves
         // one for it.
         specs
@@ -311,7 +319,7 @@ impl GameState {
                             .any(|t| self.that_player_ok(*s, t, trigger_player, &[]))
                 }
                 Some(crate::card::ThatPlayer::ControllerOf(n)) => {
-                    let Some(first) = specs.get(usize::from(n)) else {
+                    let Some(first) = specs.get(seg(i) + usize::from(n)) else {
                         return true;
                     };
                     self.legal_targets(p, *first, source)
@@ -320,14 +328,6 @@ impl GameState {
                 }
             })
             && (!specs.iter().any(|s| self.relates_to_targets(*s)) || {
-                let seg = |j| {
-                    starts
-                        .iter()
-                        .copied()
-                        .filter(|&b| b <= j)
-                        .max()
-                        .unwrap_or(0)
-                };
                 let options: Vec<_> = specs
                     .iter()
                     .map(|s| self.legal_targets(p, *s, source))
@@ -420,7 +420,7 @@ impl GameState {
                         chosen[i] == t
                             && (another
                                 || (specs[i] == spec && !(free_target(i) && free_target(n))))
-                    }) && self.that_player_ok(spec, t, trigger_player, chosen));
+                    }) && self.that_player_ok(spec, t, trigger_player, &chosen[seg(n)..]));
                 if !fits {
                     return false;
                 }
@@ -431,8 +431,8 @@ impl GameState {
             })
     }
 
-    /// Whether spec `i`, relating to target `n` chosen as `t0`, has a legal
-    /// target controlled by `t0`'s controller other than `t0` (CR 115.3).
+    /// Whether spec `i`, relating to target `n` (of its own part, as its
+    /// filter counts them) chosen as `t0`, has a legal target controlled by `t0`'s controller other than `t0` (CR 115.3).
     pub(in crate::engine) fn related_target_exists(
         &self,
         p: PlayerId,
@@ -510,10 +510,12 @@ impl GameState {
     ) {
         let o = &self.objects[spell];
         let index = o.targets.len();
+        // A filter counts the targets of its own mode or spliced card.
+        let own = &o.targets[seg(index).min(index)..];
         let trigger_player = o.ability.and_then(|a| a.trigger_player);
         if self.relates_to_targets(spec) || self.that_player_of(spec).is_some() {
             options.retain(|c| match c {
-                Choice::Target(t) => self.that_player_ok(spec, *t, trigger_player, &o.targets),
+                Choice::Target(t) => self.that_player_ok(spec, *t, trigger_player, own),
                 _ => true,
             });
         }
@@ -562,22 +564,23 @@ impl GameState {
                 _ => true,
             });
         }
-        let related: SmallVec<[usize; 2]> = (index + 1..specs.len())
-            .filter(|i| {
-                matches!(
-                    self.that_player_of(specs[*i]),
-                    Some(crate::card::ThatPlayer::ControllerOf(n)) if usize::from(n) == index
-                )
+        let related: SmallVec<[(usize, u8); 2]> = (index + 1..specs.len())
+            .filter_map(|i| match self.that_player_of(specs[i]) {
+                Some(crate::card::ThatPlayer::ControllerOf(n))
+                    if seg(i) + usize::from(n) == index =>
+                {
+                    Some((i, n))
+                }
+                _ => None,
             })
             .collect();
         if related.is_empty() {
             return;
         }
-        let n = u8::try_from(index).unwrap_or(u8::MAX);
         options.retain(|c| match c {
-            Choice::Target(t) => related.iter().all(|i| {
+            Choice::Target(t) => related.iter().all(|(i, n)| {
                 matches!(specs[*i], TargetSpec::UpTo(_))
-                    || self.related_target_exists(o.controller, specs, *i, *t, n, source)
+                    || self.related_target_exists(o.controller, specs, *i, *t, *n, source)
             }),
             _ => true,
         });
@@ -877,6 +880,8 @@ impl GameState {
 
     /// Per chosen target, whether it is still legal for its spec (CR
     /// 608.2b); a variable group's spec covers the rest of the list.
+    /// `part` gives where the part of a target begins (`target_part`): a
+    /// filter that relates to other targets counts those of its own part.
     #[allow(clippy::too_many_arguments)] // the triggering event's parts
     pub(in crate::engine) fn targets_legal(
         &self,
@@ -887,16 +892,22 @@ impl GameState {
         trigger_player: Option<PlayerId>,
         trigger_obj: Option<ObjId>,
         trigger_amount: u32,
+        part: &dyn Fn(usize) -> usize,
     ) -> Vec<bool> {
         targets
             .iter()
             .enumerate()
             .map_while(|(i, t)| {
                 crate::card::spec_for(specs, i).map(|spec| {
+                    let lo = part(i).min(i);
+                    let hi = (i..targets.len())
+                        .find(|j| part(*j) > i)
+                        .unwrap_or(targets.len());
+                    let own = &targets[lo..hi];
                     !t.is_none()
                         && self.is_legal_target_for(controller, spec, *t, source)
-                        && self.that_player_ok(spec, *t, trigger_player, targets)
-                        && self.still_shares(i, specs, targets)
+                        && self.that_player_ok(spec, *t, trigger_player, own)
+                        && self.still_shares(i - lo, &specs[lo.min(specs.len())..], own)
                         && self.trigger_rel_ok(spec, *t, trigger_obj, source, trigger_amount)
                 })
             })

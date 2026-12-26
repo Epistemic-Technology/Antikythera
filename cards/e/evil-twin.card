@@ -5,6 +5,6 @@ card "Evil Twin" {
   pt 0/0
   enters as copy of creature
   except {
-    activated {U}{B}, {T}: destroy target creature named this
+    activated {U}{B}, {T}: destroy target creature with same name as this
   }
 }

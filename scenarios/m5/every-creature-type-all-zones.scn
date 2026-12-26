@@ -1,0 +1,47 @@
+# "Mistform Ultimus is every creature type (even if this card isn't on the
+# battlefield)." A characteristic-defining ability: it works in every zone
+# (CR 604.3).
+
+scenario "Mistform Ultimus: every creature type in the library" {
+  battlefield A: 3 "Mountain"
+  hand A: "Goblin Matron"
+  library A: "Hill Giant", "Mistform Ultimus", 3 "Plains"
+  turn 1 A: cast "Goblin Matron"
+  turn 1 A: choose "Mistform Ultimus"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mistform Ultimus"
+}
+
+scenario "Mistform Ultimus: in the graveyard, a Goblin card for Boggart Birth Rite" {
+  battlefield A: "Swamp"
+  graveyard A: "Mistform Ultimus", "Raging Goblin", "Hill Giant"
+  hand A: "Boggart Birth Rite"
+  turn 1 A: cast "Boggart Birth Rite" targeting "Mistform Ultimus"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mistform Ultimus"
+}
+
+scenario "Mistform Ultimus: as a spell, a Goblin spell for Goblin Warchief" {
+  battlefield A: 3 "Island", "Goblin Warchief"
+  hand A: "Mistform Ultimus"
+  turn 1 A: cast "Mistform Ultimus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mistform Ultimus"
+}
+
+scenario "Mistform Ultimus: as it is cast, an Elf spell for Lys Alana Huntmaster" {
+  battlefield A: 4 "Island", "Lys Alana Huntmaster"
+  hand A: "Mistform Ultimus"
+  turn 1 A: cast "Mistform Ultimus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elf Warrior"
+}
+
+scenario "Mistform Ultimus: in the hand, a Goblin card for Goblin Lackey" {
+  battlefield A: "Goblin Lackey"
+  hand A: "Mistform Ultimus"
+  turn 1 A: attack "Goblin Lackey"
+  turn 1 combat_damage A: choose "Mistform Ultimus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mistform Ultimus"
+}

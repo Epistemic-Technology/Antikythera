@@ -2717,6 +2717,10 @@ pub enum SameRef {
     NamedThis,
     /// `not named this`: "not named ~".
     NotNamedThis,
+    /// `with same name as this`: "with the same name as this creature"
+    /// (Evil Twin): the name the object has now, which `NamedThis` isn't
+    /// (CR 201.5).
+    SameNameAsThis,
     /// `with same name as target 1`: "with the same name as that creature".
     SameNameAs(usize),
     /// `that shares color with target 1`: "that shares a color with it".
@@ -4044,6 +4048,10 @@ pub enum Ability {
     /// `this is every nonbasic land type`: "This land is every nonbasic
     /// land type." (Planar Nexus; `CardDef::every_nonbasic_land_type`).
     EveryNonbasicLandType,
+    /// `this is every creature type`: "~ is every creature type (even if
+    /// this card isn't on the battlefield)." (Mistform Ultimus;
+    /// `CardDef::every_creature_type`).
+    EveryCreatureType,
     /// `cast target tapped creature` (`... permanent`): "You can't choose
     /// an untapped creature as this spell's target as you cast it."
     /// (Enthralling Hold, Dream Leash; CR 601.2c): the Aura spell's target

@@ -596,10 +596,19 @@ impl GameState {
                         // Relations between targets ("another target ...").
                         let mut trial = self.objects[spell].targets.clone();
                         trial[i] = *t;
-                        self.targets_legal(controller, &specs, &trial, Some(spell), None, None, 0)
-                            .get(i)
-                            .copied()
-                            .unwrap_or(true)
+                        self.targets_legal(
+                            controller,
+                            &specs,
+                            &trial,
+                            Some(spell),
+                            None,
+                            None,
+                            0,
+                            &|i| self.target_part(spell, i),
+                        )
+                        .get(i)
+                        .copied()
+                        .unwrap_or(true)
                     })
                     .collect();
             if options.is_empty() {

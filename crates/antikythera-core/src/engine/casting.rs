@@ -7463,6 +7463,33 @@ impl GameState {
                 if ab.cost.x_exiled_mv && self.exiled_with(id).next().is_none() {
                     continue;
                 }
+                // "You may pay {0} rather than pay the equip cost": as for
+                // cycling (`hand_ability_options`).
+                if let Some(free) = self.free_activation(id, ab, p) {
+                    let mut req = self.activation_mana(id, &free, p);
+                    if self.target_reduces(&free) {
+                        req = self.cheapest_target_mana(p, id, &free, req);
+                    }
+                    if self.payable(p, source_sources, &pool, &req, life, Some(id))
+                        && self.free_targets_available(
+                            p,
+                            &free.targets,
+                            free.free_targets,
+                            Some(id),
+                            None,
+                        )
+                    {
+                        options.push(Choice::Activate {
+                            source: id,
+                            ability: *a,
+                            sacrifice: None,
+                            discard: None,
+                        });
+                    }
+                    if ab.cost.sacrifice.is_none() && ab.cost.discard == 0 {
+                        continue;
+                    }
+                }
                 // CR 302.6: a creature's {T} needs it to have been controlled
                 // since the turn began.
                 if ab.cost.tap && (o.tapped || sick) {
@@ -9089,9 +9116,23 @@ impl GameState {
                 if def.mode_cost.is_some()
                     && o.kind == ObjKind::Card
                     && let Some(c) = self.mode_cost_for(spell, u8::try_from(*i).unwrap_or(0))
-                    && !self.mode_cost_payable(spell, c)
                 {
-                    return false;
+                    if !self.mode_cost_payable(spell, c) {
+                        return false;
+                    }
+                    // "Escalate—Tap an untapped creature you control.": not
+                    // one the mana needs (CR 601.2h).
+                    if c.taps_chosen() {
+                        let req = self.open_requirements_as(
+                            spell,
+                            o.cast.other_cost(),
+                            u8::try_from(*i).unwrap_or(0),
+                        );
+                        let sources = self.spell_sources(spell);
+                        if !self.cost_option_payable(o.controller, c, spell, &sources, req, false) {
+                            return false;
+                        }
+                    }
                 }
                 if m.split.is_none() || o.kind == ObjKind::Ability {
                     return true;
@@ -9127,6 +9168,13 @@ impl GameState {
         let AbilityDef::Activated(ab) = pool.ability(sa.ability) else {
             unreachable!("checked by finish_ability_targets");
         };
+        // Activated for {0} rather than its cost.
+        let free = if sacrifice.is_none() && discard.is_none() {
+            self.free_activation(sa.source, ab, controller)
+        } else {
+            None
+        };
+        let ab = free.as_ref().unwrap_or(ab);
         // CR 602.2b, 601.2b: how its Phyrexian symbols are paid is
         // announced before the costs are paid; the player chooses when
         // more than one way can be paid.
@@ -9861,16 +9909,23 @@ impl GameState {
         // the mana is paid, so they don't also tap for it (CR 601.2h).
         let mut sacrifice = sacrifice;
         let mut tapped_paid: SmallVec<[ObjId; 4]> = SmallVec::new();
-        if let (true, Some(SacCost::Filter(f))) = (
-            self.additional_of(spell).taps_chosen(),
-            &self.additional_of(spell).sacrifice,
-        ) {
+        // "{W} and tap four untapped creatures you control with flying
+        // rather than pay this spell's mana cost" (Sephara) likewise.
+        let alt_taps = def
+            .alt_cost
+            .as_deref()
+            .filter(|a| self.objects[spell].alt == AltCast::AltCost && a.cost.taps_chosen())
+            .map(crate::card::AltCost::whole_cost);
+        let tapping = alt_taps
+            .as_ref()
+            .unwrap_or_else(|| self.additional_of(spell));
+        if let (true, Some(SacCost::Filter(f))) = (tapping.taps_chosen(), &tapping.sacrifice) {
             // "tap any number of untapped creatures you control": X of
             // them (CR 601.2b), none for 0.
-            let n = if self.additional_of(spell).sacrifice_any > 0 {
+            let n = if tapping.sacrifice_any > 0 {
                 x as usize
             } else {
-                self.additional_of(spell).chosen_count()
+                tapping.chosen_count()
             };
             let sources = self.spell_sources(spell);
             let f = f.clone();
@@ -10353,7 +10408,10 @@ impl GameState {
                 let mut chosen: Vec<ObjId> = sacrifice.into_iter().collect();
                 // "sacrifice three black creatures": the caster's choice
                 // of each.
-                if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice {
+                // Those to tap were tapped before the mana was paid.
+                if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice
+                    && !alt.cost.taps_chosen()
+                {
                     let cands = s.sacrifice_candidates(caster, f, spell);
                     chosen = s
                         .choose_cost_picks(
@@ -10367,6 +10425,9 @@ impl GameState {
                 }
                 let mut one = alt.cost.clone();
                 one.mana = crate::mana::ManaCost::default();
+                if one.taps_chosen() {
+                    one.sacrifice = None;
+                }
                 if chosen.is_empty() {
                     // "You may pay 4 life rather than pay this spell's
                     // mana cost": nothing chosen.
@@ -11009,6 +11070,7 @@ impl GameState {
                 None,
                 None,
                 0,
+                &|i| self.target_part(spell, i),
             );
             // A spell whose optional targets were all declined has none.
             if all_illegal(&legal, &obj.targets) {
@@ -15041,22 +15103,6 @@ impl GameState {
             });
         }
         if let Some(same) = g.same {
-            // "named Food Fight" in an ability Food Fight grants names the
-            // granting card, not the permanent that has the ability.
-            if let (crate::card::SameOf::Source, Some(d)) = (same.of, ctx.counts)
-                && matches!(
-                    same.what,
-                    crate::card::SameWhat::Name | crate::card::SameWhat::NotName
-                )
-            {
-                return std::borrow::Cow::Owned(g.with_same(
-                    Some(self.pool.def_name(d)),
-                    crate::mana::ColorSet::default(),
-                    None,
-                    crate::card::TypeSet::default(),
-                    &self.pool,
-                ));
-            }
             // "that shares a color with a legendary creature you control"
             // (Ringsight): every such creature, as it is now.
             if let crate::card::SameOf::YouControl(legendary) = same.of {

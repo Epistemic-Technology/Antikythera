@@ -629,7 +629,16 @@ impl GameState {
         // A change of one target among several is judged with the others
         // (Spellskite's and Mizzium Meddler's rulings).
         let before = (!all && o.targets.len() > 1).then(|| {
-            self.targets_legal(controller, &specs, &o.targets, Some(source), None, None, 0)
+            self.targets_legal(
+                controller,
+                &specs,
+                &o.targets,
+                Some(source),
+                None,
+                None,
+                0,
+                &|i| self.target_part(obj, i),
+            )
         });
         let slots: Vec<usize> = (0..o.targets.len())
             .filter(|i| !o.targets[*i].is_none())
@@ -701,7 +710,10 @@ impl GameState {
     ) -> bool {
         let mut trial = self.objects[obj].targets.clone();
         trial[i] = t;
-        let after = self.targets_legal(whose.0, specs, &trial, Some(whose.1), None, None, 0);
+        let after =
+            self.targets_legal(whose.0, specs, &trial, Some(whose.1), None, None, 0, &|i| {
+                self.target_part(obj, i)
+            });
         after.get(i).copied().unwrap_or(true)
             && before
                 .iter()
@@ -764,6 +776,7 @@ impl GameState {
                     None,
                     None,
                     0,
+                    &|i| self.target_part(obj, i),
                 )
             });
             let mut options = vec![Choice::Target(current)];

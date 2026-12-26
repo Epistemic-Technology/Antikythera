@@ -10854,6 +10854,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
     match r {
         SameRef::NamedThis => "named this".to_string(),
         SameRef::NotNamedThis => "not named this".to_string(),
+        SameRef::SameNameAsThis => "with same name as this".to_string(),
         SameRef::SameNameAs(n) => format!("with same name as target {}", n + 1),
         SameRef::SharesColorWith(n) => format!("that shares color with target {}", n + 1),
         SameRef::SharesTypeWith(n) => format!("that shares card type with target {}", n + 1),
@@ -17037,6 +17038,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
         }
         Ability::EveryNonbasicLandType => {
             let _ = writeln!(out, "{indent}this is every nonbasic land type");
+        }
+        Ability::EveryCreatureType => {
+            let _ = writeln!(out, "{indent}this is every creature type");
         }
         Ability::Uncopyable => {
             let _ = writeln!(out, "{indent}this spell can't be copied");

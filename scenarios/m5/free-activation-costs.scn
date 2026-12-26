@@ -1,0 +1,109 @@
+# CR 118.9d, 601.2f, 602.2b: "you may pay {0} rather than pay cycling costs"
+# (New Perspectives) and "... rather than pay the equip cost" (Bruenor
+# Battlehammer) replace the whole cost, increases are added to the {0}, and
+# X is 0 (Gavi, Nest Warden's ruling).
+
+scenario "New Perspectives: {0} replaces a cycling cost paid in life" {
+  battlefield A: "New Perspectives"
+  hand A: "Street Wraith", 6 "Grizzly Bears"
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Street Wraith"
+  assert life A 20
+}
+
+scenario "New Perspectives: with six cards in hand the life is paid" {
+  battlefield A: "New Perspectives"
+  hand A: "Street Wraith", 5 "Grizzly Bears"
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Street Wraith"
+  assert life A 18
+}
+
+scenario "New Perspectives: {0} replaces a cycling cost paid by sacrificing a land" {
+  battlefield A: "New Perspectives", "Forest"
+  hand A: "Edge of Autumn", 6 "Grizzly Bears"
+  turn 1 A: activate "Edge of Autumn"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Edge of Autumn"
+  assert battlefield A contains "Forest"
+}
+
+scenario "New Perspectives: the land may be sacrificed all the same" {
+  battlefield A: "New Perspectives", "Forest"
+  hand A: "Edge of Autumn", 6 "Grizzly Bears"
+  turn 1 A: activate "Edge of Autumn" sacrificing "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Edge of Autumn"
+  assert graveyard A contains "Forest"
+}
+
+scenario "New Perspectives: a cost increase is added to the {0}" {
+  battlefield A: "New Perspectives"
+  battlefield B: "Suppression Field"
+  hand A: "Imaginary Threats", 6 "Grizzly Bears"
+  illegal turn 1 A: activate "Imaginary Threats"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Imaginary Threats"
+}
+
+scenario "New Perspectives: only the increase is paid" {
+  battlefield A: "New Perspectives", 2 "Forest"
+  battlefield B: "Suppression Field"
+  hand A: "Imaginary Threats", 6 "Grizzly Bears"
+  turn 1 A: activate "Imaginary Threats"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Imaginary Threats"
+  assert tapped_count "Forest" 2
+}
+
+scenario "New Perspectives: no X is chosen when {0} is paid" {
+  battlefield A: "New Perspectives"
+  hand A: "Shark Typhoon", 6 "Grizzly Bears"
+  illegal turn 1 A: activate "Shark Typhoon" x 20
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Shark"
+}
+
+scenario "New Perspectives: the printed cost still gives an X" {
+  battlefield A: "New Perspectives", 4 "Island"
+  hand A: "Shark Typhoon", 6 "Grizzly Bears"
+  turn 1 A: activate "Shark Typhoon" x 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shark"
+  assert tapped_count "Island" 4
+}
+
+scenario "Bruenor Battlehammer: a cost increase is added to the free equip's {0}" {
+  battlefield A: "Bruenor Battlehammer", "Bonesplitter"
+  battlefield B: "Suppression Field"
+  illegal turn 1 A: activate "Bonesplitter" targeting "Bruenor Battlehammer"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Bruenor Battlehammer: only the increase is paid" {
+  battlefield A: "Bruenor Battlehammer", "Bonesplitter", 2 "Plains"
+  battlefield B: "Suppression Field"
+  turn 1 A: activate "Bonesplitter" targeting "Bruenor Battlehammer"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Bruenor Battlehammer"
+}
+
+scenario "Bruenor Battlehammer: the first equip needs no sacrifice" {
+  battlefield A: "Bruenor Battlehammer", "Grizzly Bears", "Demonmail Hauberk"
+  turn 1 A: activate "Demonmail Hauberk" targeting "Bruenor Battlehammer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert attached "Demonmail Hauberk" to "Bruenor Battlehammer"
+}
+
+scenario "Bruenor Battlehammer: the second equip needs its sacrifice" {
+  battlefield A: "Bruenor Battlehammer", "Grizzly Bears", "Bonesplitter", "Demonmail Hauberk"
+  turn 1 A: activate "Bonesplitter" targeting "Bruenor Battlehammer"
+  turn 1 A: wait
+  turn 1 A: activate "Demonmail Hauberk" sacrificing "Grizzly Bears" targeting "Bruenor Battlehammer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert attached "Demonmail Hauberk" to "Bruenor Battlehammer"
+}

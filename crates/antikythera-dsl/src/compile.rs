@@ -1168,6 +1168,9 @@ impl Compiler<'_> {
                 Ability::EveryNonbasicLandType => {
                     b = b.every_nonbasic_land_type();
                 }
+                Ability::EveryCreatureType => {
+                    b = b.every_creature_type();
+                }
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
@@ -2732,6 +2735,7 @@ impl Compiler<'_> {
                     | Ability::Uncounterable
                     | Ability::Uncopyable
                     | Ability::EveryNonbasicLandType
+                    | Ability::EveryCreatureType
                     | Ability::CastTargetTapped { .. }
                     | Ability::XMaxPlayers
                     | Ability::AsTransforms(_)
@@ -3306,19 +3310,17 @@ impl Compiler<'_> {
                 ) => Relation::Any,
                 _ => f.relation,
             },
-            same: f.same.map(|r| {
+            // `named this` is a name (`named` below), not a relation.
+            same: f.same.and_then(|r| {
                 let tmap = self.tmap;
                 let target = |n: usize| {
                     SameOf::Target(u8::try_from(target_index(tmap, n)).unwrap_or(u8::MAX))
                 };
-                match r {
-                    SameRef::NamedThis => Same {
+                Some(match r {
+                    SameRef::NamedThis | SameRef::NotNamedThis => return None,
+                    SameRef::SameNameAsThis => Same {
                         of: SameOf::Source,
                         what: SameWhat::Name,
-                    },
-                    SameRef::NotNamedThis => Same {
-                        of: SameOf::Source,
-                        what: SameWhat::NotName,
                     },
                     SameRef::SameNameAs(n) => Same {
                         of: target(n),
@@ -3461,24 +3463,32 @@ impl Compiler<'_> {
                             },
                         }
                     }
-                }
+                })
             }),
             // `named "Keimi"`: the name, interned (CR 201.2); one no
             // object has matches nothing.
             // A card compiled later (the three Workers name each other)
             // gets its slot now, so a name never defined is an error.
             named_kin: Vec::new(),
-            named: f.named_card.as_ref().map(|n| {
-                if self.pool.lookup(n).is_none()
-                    && self
-                        .lookup
-                        .get(n)
-                        .is_some_and(|c| c.kind == Kind::Card && c.name == *n && c.faces.is_empty())
-                {
-                    self.pool.reserve(n);
-                }
-                (self.pool.name_id(n), true)
-            }),
+            // "a card named Growth-Chamber Guardian" on Growth-Chamber
+            // Guardian is that name, not text that refers to the object
+            // it's on (CR 201.5): a permanent with another name that has
+            // the ability (Sakashima the Impostor as a copy) looks for the
+            // same name.
+            named: if let Some(r @ (SameRef::NamedThis | SameRef::NotNamedThis)) = f.same {
+                Some((self.pool.name_id(&self.card.name), r == SameRef::NamedThis))
+            } else {
+                f.named_card.as_ref().map(|n| {
+                    if self.pool.lookup(n).is_none()
+                        && self.lookup.get(n).is_some_and(|c| {
+                            c.kind == Kind::Card && c.name == *n && c.faces.is_empty()
+                        })
+                    {
+                        self.pool.reserve(n);
+                    }
+                    (self.pool.name_id(n), true)
+                })
+            },
             enchanted: f.enchanted,
             chosen_linked: f.chosen_linked,
             chooser: f.chooser,
@@ -14304,6 +14314,9 @@ impl Compiler<'_> {
             }
             Ability::EveryNonbasicLandType => {
                 return self.err("\"every nonbasic land type\" is a property of the card");
+            }
+            Ability::EveryCreatureType => {
+                return self.err("\"every creature type\" is a property of the card");
             }
             Ability::CastTargetTapped { .. } => {
                 return self.err("a cast-time target rule is a property of the spell");

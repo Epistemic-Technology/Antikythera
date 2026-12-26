@@ -7219,6 +7219,9 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         None => String::new(),
         Some(SameRef::NamedThis) => format!(" named {}", card.name),
         Some(SameRef::NotNamedThis) => format!(" not named {}", card.name),
+        Some(SameRef::SameNameAsThis) => {
+            format!(" with the same name as this {}", self_noun(card))
+        }
         // "Exile target nonland permanent an opponent controls and all
         // tokens that player controls with the same name as that
         // permanent." (Legions to Ashes): "it" would be the player.
@@ -9891,17 +9894,7 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
             // Dack's Duplicate.
             has.push("dethrone".to_string());
         } else {
-            let mut text = ability_text(about, a, &());
-            // "except it has \"{U}{B}, {T}: Destroy target creature with
-            // the same name as this creature.\"" (Evil Twin): the copy
-            // has the copied name (CR 707.2), so `named this` in its
-            // granted ability is the name it has now, not the card's.
-            if !x.own_name && std::ptr::eq(about, card) {
-                text = text.sub(
-                    &format!(" named {}", card.name),
-                    &format!(" with the same name as this {}", self_noun(card)),
-                );
-            }
+            let text = ability_text(about, a, &());
             has.push(format!("\"{text}\""));
         }
     }
@@ -49984,6 +49977,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::EveryNonbasicLandType => format!(
             "This {} is every nonbasic land type. (Nonbasic land types include Cave, Desert, Gate, Lair, Locus, Mine, Power-Plant, Sphere, Tower, and Urza's.)",
             self_noun(card)
+        ),
+        Ability::EveryCreatureType => format!(
+            "{} is every creature type (even if this card isn't on the battlefield).",
+            card.name
         ),
         Ability::CastTargetTapped { creature } => format!(
             "You can't choose an untapped {} as this spell's target as you cast it.",

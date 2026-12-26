@@ -26,14 +26,14 @@ scenario "BruenorBattlehammerTest.testModifyOnce" {
 }
 
 scenario "BruenorBattlehammerTest.testHauberk" {
-  skip "known issue: Bruenor Battlehammer's free equip waives only the mana (ran: power/toughness of 'Silvercoat Lion' is [], expected 8/4)"
+  # Not asked here: {0} instead of the cost is always taken
   # from cards/single/afr/BruenorBattlehammerTest.java
   battlefield A: "Silvercoat Lion"
   battlefield A: "Bruenor Battlehammer"
   battlefield A: "Demonmail Hauberk"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  answer A: yes
+  # XMage asks: answer A: yes
   turn 1 precombat_main A: activate "Demonmail Hauberk" targeting any "Silvercoat Lion"
   run_through turn 1 end
   run_through turn 1 end
