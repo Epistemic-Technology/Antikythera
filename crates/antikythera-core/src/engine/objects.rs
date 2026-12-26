@@ -3069,6 +3069,9 @@ impl GameState {
             _ => false,
         })
     }
+        // CR 613.7f: it receives a new timestamp as it turns face up.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
 
     /// CR 406.3, 702.75a: a permanent that lets its controller look at
     /// the face-down cards exiled with it has a new controller, who may
@@ -3221,6 +3224,9 @@ impl GameState {
     }
 
     /// "until the next end step": the copy effects ending as an end step
+        // CR 613.7f: it receives a new timestamp as it turns face down.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
     /// begins.
     #[cold]
     #[inline(never)]

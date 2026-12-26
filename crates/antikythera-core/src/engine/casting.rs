@@ -6614,6 +6614,9 @@ impl GameState {
         let flags = self.flags_of(&self.objects[id]);
         self.count_sources(flags, legendary, false);
         self.objects[id].def = other;
+        // CR 613.7g: it receives a new timestamp as it transforms.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
         let flags = self.flags_of(&self.objects[id]);
         self.count_sources(flags, self.pool.get(other).is_legendary(), true);
         // Before the event: what watches it reads characteristics, and the

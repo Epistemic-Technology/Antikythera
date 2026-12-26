@@ -30,3 +30,45 @@ scenario "613.7a a Rune put on after Humility gives the flying after it" {
   run_to turn 1 begin_combat
   assert has "Hill Giant" flying
 }
+
+# CR 613.7g: Poppet Factory has a new timestamp as it transforms, later
+# than Levitation's, though the card was there first.
+scenario "613.7g Poppet Stitcher transforming is newer than an earlier Levitation" {
+  battlefield A: "Poppet Stitcher", "Levitation", 3 "Saproling"
+  start turn 1 A
+  turn 1 upkeep A: accept "Poppet Stitcher"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Poppet Factory"
+  assert pt all "Saproling" 3 3
+  assert has not oldest A "Saproling" flying
+}
+
+# Both set power and toughness: the Factory, transformed, is the newer.
+scenario "613.7g Poppet Stitcher transforming is newer than an earlier March of the World Ooze" {
+  battlefield A: "Poppet Stitcher", "March of the World Ooze", 3 "Saproling"
+  start turn 1 A
+  turn 1 upkeep A: accept "Poppet Stitcher"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Poppet Factory"
+  assert pt all "Saproling" 3 3
+}
+
+# CR 613.7f: Magus of the Moon, manifested before Harbinger of the Seas
+# came, has a later timestamp once turned face up.
+scenario "613.7f a manifested Magus of the Moon turned face up is newer than Harbinger of the Seas" {
+  battlefield A: 2 "Plains", 5 "Mountain", 3 "Island"
+  battlefield B: "Watery Grave"
+  hand A: "Soul Summons", "Harbinger of the Seas"
+  library A: "Magus of the Moon", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Harbinger of the Seas"
+  turn 1 A: wait
+  turn 1 A: check is "Watery Grave" island
+  turn 1 begin_combat A: unmorph "Magus of the Moon"
+  run_to turn 1 end
+  assert battlefield A contains "Magus of the Moon"
+  assert is "Watery Grave" mountain
+  assert is not "Watery Grave" island
+}

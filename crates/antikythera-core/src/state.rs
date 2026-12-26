@@ -2559,8 +2559,10 @@ pub struct GameState {
     /// An Aura, Equipment or Fortification on the battlefield and the
     /// timestamp it got when it last became attached (CR 613.7e): its
     /// effects apply by that one. Likewise a Room and the time a half with
-    /// static abilities was unlocked (`unlock`). Its own timestamp stays the time it
-    /// entered ("entered this turn"). Kept off `GameObject`.
+    /// static abilities was unlocked (`unlock`), and a permanent that turned
+    /// face up or face down or transformed and the time it did (CR 613.7f-g).
+    /// Its own timestamp stays the time it entered ("entered this turn").
+    /// Kept off `GameObject`.
     pub attached_at: Vec<(ObjId, Timestamp)>,
     /// An ability on the stack and the second object of the event that
     /// triggered it (`PendingTrigger::trigger_other`); kept off
@@ -12882,7 +12884,8 @@ impl GameState {
     }
 
     /// The timestamp the effects of `id`'s static abilities have (CR
-    /// 613.7e): the time it entered, or the time it last became attached.
+    /// 613.7d-g): the time it entered, or the time it last became attached,
+    /// turned face up or face down, or transformed.
     #[inline]
     pub fn effect_timestamp(&self, id: ObjId) -> Timestamp {
         let own = self.objects[id].timestamp;
