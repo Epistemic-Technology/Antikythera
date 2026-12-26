@@ -2228,7 +2228,7 @@ impl GameState {
                 f.is_none_or(|f| {
                     let o = &self.objects[**id];
                     let c = self.zone_characteristics(**id, o);
-                    f.matches(**id, o.owner, &c, source, Some(you))
+                    f.matches(**id, o.owner, &c, source, Some(you)) && self.status_ok(f, **id)
                 })
             })
             .count()
@@ -2253,8 +2253,9 @@ impl GameState {
             .map(|id| {
                 let o = &self.objects[*id];
                 let c = self.zone_characteristics(*id, o);
-                if f.is_some_and(|f| !f.matches(*id, o.owner, &c, source, Some(you)))
-                    || o.marks & crate::state::OBJ_FACE_DOWN_EXILE != 0
+                if f.is_some_and(|f| {
+                    !f.matches(*id, o.owner, &c, source, Some(you)) || !self.status_ok(f, *id)
+                }) || o.marks & crate::state::OBJ_FACE_DOWN_EXILE != 0
                 {
                     0
                 } else {
@@ -2270,7 +2271,7 @@ impl GameState {
         f.is_none_or(|f| {
             let o = &self.objects[id];
             let c = self.zone_characteristics(id, o);
-            f.matches(id, o.owner, &c, None, Some(you))
+            f.matches(id, o.owner, &c, None, Some(you)) && self.status_ok(f, id)
         })
     }
 

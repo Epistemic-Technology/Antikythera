@@ -1,0 +1,29 @@
+# "... the number of cards with flashback you own in exile" (Seize the
+# Storm's Elemental): only those.
+
+scenario "Seize the Storm's Elemental counts only the exiled cards with flashback" {
+  # The Storm in the graveyard is 1; Shock, Divination and the Bears in exile have no flashback. The engine makes it 4/4.
+  battlefield A: 5 "Mountain"
+  hand A: "Seize the Storm"
+  exile A: "Shock", "Divination", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seize the Storm"
+  run_to turn 1 postcombat_main
+  assert pt "Elemental" 1 1
+}
+
+scenario "Seize the Storm's Elemental after the graveyard is exiled" {
+  # Ruling: "The power and toughness of the Elemental token will change as the number of instant and sorcery cards in your graveyard and the number of cards with flashback you own in exile change." Only Seize the Storm itself has flashback. The engine leaves it 3/3.
+  battlefield A: 6 "Mountain"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Divination"
+  hand A: "Seize the Storm", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seize the Storm"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 end B: activate "Tormod's Crypt" targeting player A
+  run_to turn 2 upkeep
+  assert exile A count 3
+  assert pt "Elemental" 1 1
+}
