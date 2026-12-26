@@ -578,6 +578,42 @@ pub fn entering_loses_rules_text(state: &GameState, obj: ObjId, controller: Play
     ENTERING_LOST.with(std::cell::Cell::get)
 }
 
+thread_local! {
+    /// The entering object a pass is asked about by
+    /// `entering_loses_granted`, and its answer.
+    static LOSS_OF: std::cell::Cell<Option<Loss>> = const { std::cell::Cell::new(None) };
+}
+
+/// What `LOSS_OF` asks a pass.
+#[derive(Clone, Copy)]
+struct Loss {
+    id: ObjId,
+    /// Of the abilities an effect of this timestamp gives it, lost only to
+    /// a later effect (CR 613.7).
+    granted: Timestamp,
+    lost: bool,
+}
+
+/// Whether `obj`, entering under `controller`, would lose an ability that
+/// a static ability with timestamp `granted` gives it (Rhythm of the Wild's
+/// riot) to a later effect: "Creatures lose all abilities." (CR 613.7,
+/// 614.12). Of its printed ones, `SupertypeSet::printed_lost` tells.
+pub(crate) fn entering_loses_granted(
+    state: &GameState,
+    obj: ObjId,
+    controller: PlayerId,
+    granted: Timestamp,
+) -> bool {
+    let ask = Loss {
+        id: obj,
+        granted,
+        lost: false,
+    };
+    LOSS_OF.with(|f| f.set(Some(ask)));
+    let _ = compute_entering(state, obj, controller);
+    LOSS_OF.with(|f| f.replace(None)).is_some_and(|l| l.lost)
+}
+
 /// CR 614.12: the characteristics `obj` would have on the battlefield under
 /// `controller`, given the continuous effects now in play (its own static
 /// abilities included), to decide which of its "enters" replacement effects
@@ -873,6 +909,21 @@ fn pass(
     }
     if through == Layer::L7dSwitchPt {
         restore_rules(&mut work, &live);
+    }
+
+    if let Some(ask) = LOSS_OF.with(std::cell::Cell::get) {
+        let lost = live.iter().any(|l| {
+            l.started
+                && l.timestamp > ask.granted
+                && l.affected.as_ref().is_some_and(|a| a.contains(&ask.id))
+                && l.parts.iter().any(|p| {
+                    matches!(
+                        p,
+                        Modification::RemoveAllAbilities | Modification::RemoveAllButManaAbilities
+                    )
+                })
+        });
+        LOSS_OF.with(|f| f.set(Some(Loss { lost, ..ask })));
     }
 
     let again = work.needs_settled.get() && work.settled.is_none();
@@ -3184,7 +3235,7 @@ fn per_count(
                 return 0;
             };
             let me = work.chars[si];
-            if state.pool.is_face_down(me.def) {
+            if me.name == crate::card::NameId::NONE {
                 return 0;
             }
             let f = same_filled(work, f, source);
@@ -3194,7 +3245,6 @@ fn per_count(
                     let c = work.chars[work.index[*id]];
                     **id != s
                         && state.pool.shares_name(c.name, me.name)
-                        && !state.pool.is_face_down(c.def)
                 })
                 .count()
         }
@@ -3616,16 +3666,14 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         // CR 205.1a, 205.3d: an object losing a card type loses the
         // subtypes that go with it ("is a colorless land ... and loses all
         // other card types": a creature loses its creature types, a land
-        // made an artifact its land types).
-        Modification::SetTypes(t) => {
-            c.types = *t;
-            c.retain_typed_subtypes();
-        }
-        // "Purphoros isn't a creature": CR 205.3d as for `SetTypes`.
+        // made an artifact its land types) "for the entire time the
+        // object's card type is removed": a later effect that gives the
+        // type back gives them back, so they go once the layer is done.
+        Modification::SetTypes(t) => c.types = *t,
+        // "Purphoros isn't a creature": the same.
         Modification::RemoveTypes(t) => {
             use crate::card::TypeSet;
             c.types = TypeSet::of(c.types.iter().filter(|x| !t.contains(*x)));
-            c.retain_typed_subtypes();
         }
         Modification::AddSupertype(s) => c.supertypes = c.supertypes.with(*s),
         Modification::RemoveSupertype(s) => c.supertypes = c.supertypes.without(*s),
@@ -3644,11 +3692,8 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             c.subtypes.retain(|s| !s.is_land_type());
             c.subtypes.push(Subtype::basic(*color));
         }
-        // A permanent keeps at most six subtypes besides basic land types:
-        // a seventh given by an effect is dropped (Mistform Sliver
-        // activated over and over).
         Modification::AddSubtype(s) => {
-            if !c.subtypes.contains(s) && c.subtypes.has_room(*s) {
+            if !c.subtypes.contains(s) {
                 c.subtypes.push(*s);
             }
         }

@@ -77,3 +77,57 @@ scenario "514.2 Ancient Adamantoise without abilities heals at cleanup" {
   assert pt "Ancient Adamantoise" 0 4
   assert damage "Ancient Adamantoise" 0
 }
+
+scenario "514.2 Ancient Adamantoise under Deep Freeze: its damage is removed, the ability is lost" {
+  battlefield A: "Ancient Adamantoise", "Deep Freeze" on "Ancient Adamantoise"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Ancient Adamantoise"
+  run_to turn 1 end
+  assert damage "Ancient Adamantoise" 3
+  run_to turn 2 upkeep
+  assert damage "Ancient Adamantoise" 0
+}
+
+scenario "514.2 a creature mutated onto Ancient Adamantoise keeps its damage" {
+  # CR 702.140e. The Bolt's damage is dealt to the creature instead of the player.
+  battlefield A: 3 "Forest", "Ancient Adamantoise"
+  battlefield B: "Mountain"
+  hand A: "Gemrazer"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Ancient Adamantoise"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 upkeep
+  assert damage "Gemrazer" 3
+}
+
+scenario "514.2 a creature mutated onto Ancient Adamantoise and put under Deep Freeze: its damage is removed" {
+  # The ability of the card underneath is lost with the others.
+  battlefield A: 3 "Forest", 3 "Island", "Ancient Adamantoise"
+  battlefield B: "Mountain"
+  hand A: "Gemrazer", "Deep Freeze"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Ancient Adamantoise"
+  turn 1 A: wait
+  turn 1 A: cast "Deep Freeze" targeting "Gemrazer"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Gemrazer"
+  run_to turn 1 end
+  assert damage "Gemrazer" 3
+  run_to turn 2 upkeep
+  assert damage "Gemrazer" 0
+}
+
+scenario "702.131b a merged permanent under Humility has no ascend from the card underneath" {
+  battlefield A: "Snubhorn Sentry", 4 "Swamp", 4 "Plains"
+  hand A: "Cavern Whisperer", "Humility", "Plains"
+  turn 1 A: cast "Cavern Whisperer" mutated targeting "Snubhorn Sentry"
+  turn 1 A: wait
+  turn 1 A: cast "Humility"
+  turn 1 A: wait
+  turn 1 A: play "Plains"
+  run_to turn 1 postcombat_main
+  assert blessing A no
+}

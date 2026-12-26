@@ -1,0 +1,1392 @@
+# CR 727 Restarting the Game (Karn Liberated), 728 Rad Counters, 729 Subgames (Shahrazad: not in the pool).
+
+# 727.1a: "The starting player in the new game is the player who controlled the spell or ability that restarted the game."
+scenario "R86 727.1a B's Karn: B takes the first turn of the new game and skips its draw, A draws on turn 2" {
+  battlefield B: "Karn Liberated" with 14 loyalty
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Karn Liberated" ability 3
+  game 2 turn 1 B: check hand B count 7
+  game 2 turn 1 B: play "Swamp"
+  game 2 turn 2 A: check hand A count 8
+  game 2 turn 2 A: play "Island"
+  game 2 run_to turn 2 postcombat_main
+  assert turn 2
+  assert battlefield B contains "Swamp"
+  assert battlefield A contains "Island"
+}
+
+# 727.1a, 727.2 and the ability's "under your control": the player who took Karn restarts the game, with what its owner exiled with it.
+scenario "R86 727.1a a stolen Karn: the thief starts, and gets the card Karn's owner exiled with it" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Hill Giant", 5 "Mountain"
+  hand B: "Zealous Conscripts"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "Karn Liberated"
+  turn 2 B: wait
+  turn 2 B: activate "Karn Liberated" ability 3
+  game 2 turn 1 B: attack "Hill Giant"
+  game 2 run_to turn 1 postcombat_main
+  assert turn 1
+  assert life A 17
+  assert life B 20
+  assert battlefield B contains "Hill Giant"
+  # Ownership doesn't change (727.2): Karn is in A's deck again, 10 Islands and Karn.
+  assert library A count 4
+  # B: 10 Swamps, 5 Mountains, Zealous Conscripts.
+  assert library B count 9
+}
+
+# 727.1a: Mindslaver's controller makes the decisions (723.5); the ability is still controlled by the controlled player.
+scenario "R86 727.1a, 723.5 under Mindslaver the controlled player's Karn makes that player the starting player" {
+  battlefield A: "Mindslaver", 4 "Island"
+  battlefield B: "Karn Liberated" with 14 loyalty
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: activate "Karn Liberated" ability 3
+  # 727.1: a new game; nobody is controlled in it.
+  game 2 turn 1 B: play "Swamp"
+  game 2 run_to turn 2 precombat_main
+  assert battlefield B contains "Swamp"
+  assert battlefield B count 1
+  assert hand A count 8
+}
+
+# 727.2: "All Magic cards involved in the game that was restarted when it ended, including phased-out permanents ..."
+scenario "R86 727.2 a phased-out permanent goes into its owner's deck" {
+  battlefield A: "Karn Liberated" with 14 loyalty, 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Reality Ripple"
+  library A: 10 "Island"
+  library B: 7 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield B count 0
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert hand B count 7
+  assert library B count 1
+  assert battlefield B count 0
+  # 10 + 2 Islands, Reality Ripple and Karn.
+  assert library A count 7
+}
+
+# 727.2, and the ruling "No actions taken in the game that was restarted apply to the new game".
+scenario "R86 727.2 Teferi's Protection in response: Karn and the lands phase out, the ability still restarts, no protection carries over" {
+  battlefield A: "Karn Liberated" with 20 loyalty, 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Teferi's Protection"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  life A 4
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 3 A: activate "Karn Liberated" ability 3
+  turn 3 A: cast "Teferi's Protection" in response to trigger "Karn Liberated"
+  game 2 run_to turn 1 precombat_main
+  assert life A 20
+  assert battlefield A count 1
+  assert battlefield A contains "Hill Giant"
+  # Ten Islands, three Plains, Karn and Teferi's Protection (exiled by itself, not by Karn).
+  assert library A count 8
+  assert exile A count 0
+}
+
+# 727.2: ownership, not control, decides whose deck a card is in.
+scenario "R86 727.2 a creature controlled by the other player goes to its owner's deck" {
+  battlefield A: "Karn Liberated" with 14 loyalty, 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Threads of Disloyalty"
+  library A: 7 "Island"
+  library B: 7 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Threads of Disloyalty" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Grizzly Bears"
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert library B count 1
+  assert library A count 5
+  assert battlefield A count 0
+}
+
+# 727.2, 712.4 a melded permanent is two cards.
+scenario "R86 727.2 a melded permanent: both cards are in the new deck" {
+  battlefield A: "Karn Liberated" with 14 loyalty, "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  library A: 7 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 3 A: check battlefield A contains "Brisela, Voice of Nightmares"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert hand A count 7
+  assert library A count 3
+  assert battlefield A count 0
+}
+
+# 712.21: a melded permanent that leaves puts two cards into the zone; both were exiled with Karn.
+scenario "R86 727.5 a melded permanent exiled with Karn: both cards enter, unmelded" {
+  battlefield A: "Karn Liberated" with 17 loyalty, "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Brisela, Voice of Nightmares"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains "Bruna, the Fading Light"
+  assert battlefield A contains "Gisela, the Broken Blade"
+  assert battlefield A count 2
+  assert library A count 4
+}
+
+# 730.3: a merged permanent that leaves the battlefield puts each of its cards into the zone.
+scenario "R86 727.5 a mutated creature exiled with Karn: both cards enter" {
+  battlefield A: "Karn Liberated" with 17 loyalty, "Grizzly Bears", 3 "Forest"
+  hand A: "Gemrazer"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Gemrazer"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains "Gemrazer"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A count 2
+}
+
+scenario "R86 727.2 a mutated creature on the battlefield: both cards go into the deck" {
+  battlefield A: "Karn Liberated" with 14 loyalty, "Grizzly Bears", 3 "Forest"
+  hand A: "Gemrazer"
+  library A: 7 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  # Seven Islands, three Forests, Karn, Gemrazer and Grizzly Bears: 13.
+  assert library A count 6
+  assert battlefield A count 0
+}
+
+# 712.8a, 727.4: a transformed card enters the new game with its front face up.
+scenario "R86 727.4 a transformed double-faced card exiled with Karn enters front face up" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Insectile Aberration"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Insectile Aberration"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains "Delver of Secrets"
+  assert battlefield A lacks "Insectile Aberration"
+}
+
+# 708.9, 727.5: a face-down permanent exiled is turned face up; it is the card that enters.
+scenario "R86 727.5 a face-down creature exiled with Karn enters face up" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: 3 "Plains"
+  hand B: "Exalted Angel"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Exalted Angel" face_down
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "face-down creature"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains "Exalted Angel"
+  assert pt "Exalted Angel" 4 5
+}
+
+# 702.103: a bestowed Aura's card is a creature card, "non-Aura permanent card".
+scenario "R86 727.5 a bestowed Nimbus Naiad exiled with Karn is a non-Aura permanent card" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Grizzly Bears", 5 "Island"
+  hand B: "Nimbus Naiad"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 3 A: check attached "Nimbus Naiad" to "Grizzly Bears"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Nimbus Naiad"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains "Nimbus Naiad"
+  assert pt "Nimbus Naiad" 2 2
+  assert is "Nimbus Naiad" creature
+}
+
+# 111.7: a token exiled ceases to exist, so nothing of it is left in exile.
+scenario "R86 727.5 a token exiled with Karn doesn't come back" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Soldier"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Soldier"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A count 0
+  assert exile B count 0
+}
+
+# The ability can be countered; Karn has paid, and nothing restarts.
+scenario "R86 727.1 the restarting ability countered: the game goes on" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Hill Giant", "Island"
+  hand B: "Stifle"
+  poison A: 2
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 3 A: activate "Karn Liberated" ability 3
+  turn 3 B: cast "Stifle" targeting auto
+  run_to turn 3 postcombat_main
+  assert turn 3
+  assert poison A 2
+  assert counters "Karn Liberated" loyalty 3
+  assert exile B contains "Hill Giant"
+}
+
+# 727.1: the game with the original ability still on its stack has ended; the copy's restart is the only one.
+scenario "R86 727.1 the restarting ability copied: the copy restarts the game, the original is gone with the old game" {
+  battlefield A: "Karn Liberated" with 20 loyalty, "Lithoform Engine", 2 "Island"
+  battlefield B: "Hill Giant"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 3 A: activate "Karn Liberated" ability 3
+  turn 3 A: activate "Lithoform Engine" ability 1 targeting auto
+  game 2 turn 1 A: attack "Hill Giant"
+  game 2 run_to turn 2 precombat_main
+  assert turn 2
+  assert life B 17
+  assert battlefield A count 1
+  assert stack count 0
+}
+
+# 727.3: "any player with fewer than seven cards in their library will lose the game when state-based actions are checked during the upkeep step of the first turn"
+scenario "R86 727.3 a player with six cards loses in the first upkeep, though not on the draw" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  library A: 10 "Island"
+  library B: 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  run_to end
+  assert winner A
+  assert turn 1
+  assert step upkeep
+}
+
+scenario "R86 727.3 the starting player with too few cards loses too" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  library A: 5 "Island"
+  library B: 7 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  run_to end
+  assert winner B
+  assert turn 1
+}
+
+# 704.3, 104.4a: both lose at the same time.
+scenario "R86 727.3 both players with too few cards: the game is a draw" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  library A: 5 "Island"
+  library B: 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  run_to end
+  assert draw
+}
+
+# Exactly seven is enough; B then loses only by drawing on turn 2.
+scenario "R86 727.3 seven cards are enough until the turn 2 draw" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  library A: 10 "Island"
+  library B: 7 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 end A: check hand B count 7
+  run_to end
+  assert winner A
+  assert turn 2
+}
+
+# 727.5: "These cards are not in their owner's deck as the new game begins."
+scenario "R86 727.5, 727.3 the exempted card isn't in the deck: six cards are left and its owner loses" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Hill Giant"
+  library A: 10 "Island"
+  library B: 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 3 A: activate "Karn Liberated" ability 3
+  run_to end
+  assert winner A
+  assert turn 1
+}
+
+# 727.3 with 727.4: the kept cards are on the battlefield before the upkeep's state-based actions.
+scenario "R86 727.3, 727.4 a kept Platinum Angel keeps its controller in the game" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Platinum Angel"
+  library A: 4 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Platinum Angel"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 end
+  assert not game_over
+  assert turn 1
+  assert hand A count 5
+}
+
+# 727.4: the opening draws come before the kept cards enter, so Laboratory Maniac is too late for them.
+scenario "R86 727.3, 727.4 a kept Laboratory Maniac doesn't replace the opening draws" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Laboratory Maniac"
+  library A: 4 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Laboratory Maniac"
+  turn 3 A: activate "Karn Liberated" ability 3
+  run_to end
+  assert winner B
+  assert turn 1
+}
+
+# Ruling: "Any permanents put onto the battlefield with Karn's ability that entered the battlefield tapped will untap during their controller's first untap step."
+scenario "R86 727.4 a land that enters tapped is untapped in the first untap step" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Boros Guildgate"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Boros Guildgate"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains "Boros Guildgate"
+  assert untapped "Boros Guildgate"
+}
+
+# 727.4 with a choice as the permanent enters (614.12a).
+scenario "R86 727.4 a kept Temple Garden: 2 life may be paid as it enters" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Temple Garden"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Temple Garden"
+  turn 3 A: activate "Karn Liberated" ability 3
+  answer A: yes
+  game 2 run_to turn 1 upkeep
+  assert life A 18
+  assert life B 20
+  assert untapped "Temple Garden"
+}
+
+scenario "R86 727.4 a kept Temple Garden, not paid for, untaps anyway" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Temple Garden"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Temple Garden"
+  turn 3 A: activate "Karn Liberated" ability 3
+  answer A: no
+  game 2 run_to turn 1 upkeep
+  assert life A 20
+  assert untapped "Temple Garden"
+}
+
+scenario "R86 727.4 a kept Meddling Mage: the new controller names a card" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Meddling Mage", "Ornithopter"
+  library A: 10 "Island"
+  library B: 9 "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Meddling Mage"
+  turn 3 A: activate "Karn Liberated" ability 3
+  answer A: "Ornithopter"
+  game 2 turn 2 B: check cannot_cast "Ornithopter"
+  game 2 run_to turn 2 end
+  assert turn 2
+}
+
+# "No player has priority, and any triggered abilities that trigger as a result will go on the stack the next time a player receives priority, usually during the first turn's upkeep step."
+scenario "R86 727.4 enters triggers wait for the first upkeep" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Elvish Visionary"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Elvish Visionary"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 upkeep A: check stack count 1
+  game 2 turn 1 upkeep A: check stack top "Elvish Visionary"
+  game 2 turn 1 upkeep A: check hand A count 7
+  game 2 run_to turn 1 precombat_main
+  assert hand A count 8
+  assert hand B count 7
+}
+
+# 603.6a: cards that enter at the same time see each other.
+scenario "R86 727.4 a kept Soul Warden sees the creature that enters with it" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Soul Warden", "Hill Giant"
+  library A: 12 "Island"
+  library B: 12 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Soul Warden"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 upkeep A: check life A 20
+  game 2 run_to turn 1 precombat_main
+  assert life A 21
+  assert life B 20
+}
+
+# 614.12: Containment Priest entering at the same time doesn't replace the others' entering.
+scenario "R86 727.4 a kept Containment Priest doesn't stop the creature entering with it" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Containment Priest", "Hill Giant"
+  library A: 12 "Island"
+  library B: 12 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Containment Priest"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains "Containment Priest"
+  assert battlefield A contains "Hill Giant"
+}
+
+# The kept permanent is there before the first upkeep begins, so its upkeep trigger happens.
+scenario "R86 727.4 a kept Phyrexian Arena triggers in the first upkeep" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Phyrexian Arena"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Phyrexian Arena"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert hand A count 8
+  assert life A 19
+}
+
+# Ruling: "their activated abilities with {T} in the cost can be activated."
+scenario "R86 727.4 a kept creature's {T} ability can be activated on the first turn" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Prodigal Sorcerer"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Prodigal Sorcerer"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 upkeep A: activate "Prodigal Sorcerer" targeting player B
+  game 2 run_to turn 1 precombat_main
+  assert life B 19
+}
+
+scenario "R86 727.4 a kept planeswalker enters with its loyalty and may be used on the first turn" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Jace Beleren" with 9 loyalty
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Jace Beleren"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 A: check counters "Jace Beleren" loyalty 3
+  game 2 turn 1 A: activate "Jace Beleren" ability 2 targeting player A
+  game 2 run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 2
+  assert hand A count 8
+}
+
+scenario "R86 727.4 a kept Triskelion enters with its three counters" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Triskelion"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Triskelion"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert pt "Triskelion" 4 4
+}
+
+# X is 0 (107.3m): state-based actions put it into its owner's graveyard in the first upkeep.
+scenario "R86 727.4 a kept Walking Ballista has no counters and dies in the first upkeep" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Walking Ballista" with 2 +1/+1
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Walking Ballista"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A count 0
+  assert graveyard B contains "Walking Ballista"
+}
+
+# 704.5j: checked in the first upkeep.
+scenario "R86 727.4 two kept legendary permanents of one name: the legend rule leaves one" {
+  battlefield A: "Karn Liberated" with 20 loyalty, "Isamaru, Hound of Konda"
+  battlefield B: "Isamaru, Hound of Konda"
+  library A: 12 "Island"
+  library B: 12 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting A "Isamaru, Hound of Konda"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Isamaru, Hound of Konda"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  # Unscripted, the older is kept: A's, exiled first. The other goes to its owner's graveyard.
+  assert graveyard B contains "Isamaru, Hound of Konda"
+  assert graveyard A count 0
+}
+
+# 714.3a-b: a lore counter as it enters, another in the first main phase.
+scenario "R86 727.4 a kept Saga: chapter I in the upkeep, chapter II in the first main phase" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "History of Benalia"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "History of Benalia"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 upkeep A: wait
+  game 2 turn 1 upkeep A: check battlefield A contains 1 "Knight"
+  game 2 run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Knight"
+  assert counters "History of Benalia" lore 2
+}
+
+# 603.3d: Oblivion Ring's enters trigger takes a target in the first upkeep; "another" kept permanent.
+scenario "R86 727.4 a kept Oblivion Ring exiles the only other nonland permanent" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Oblivion Ring", "Hill Giant"
+  library A: 12 "Island"
+  library B: 12 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Oblivion Ring"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains "Oblivion Ring"
+  assert battlefield A count 1
+  assert exile B contains "Hill Giant"
+}
+
+# 310.8, 310.11a: the protector is an opponent of the Siege's controller, here its owner.
+scenario "R86 727.4 a kept Siege: its owner protects it, its controller may attack it" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Invasion of Gobakhan", "Hill Giant"
+  library A: 12 "Island"
+  library B: 12 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Invasion of Gobakhan"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 upkeep A: check counters "Invasion of Gobakhan" defense 3
+  game 2 turn 1 A: attack "Hill Giant" at "Invasion of Gobakhan"
+  game 2 run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Lightshield Array"
+}
+
+# 607.2a: a card that left exile in the meantime isn't "exiled with Karn" any more.
+scenario "R86 727.5 a card that left exile before the restart isn't kept" {
+  battlefield A: "Karn Liberated" with 17 loyalty, "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Pull from Eternity"
+  library A: 10 "Island"
+  library B: 7 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Pull from Eternity" targeting "Hill Giant"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A count 0
+  assert exile B count 0
+  assert library B count 1
+}
+
+# Ruling: "Karn's second and third abilities are linked"; another Karn's exile is its own.
+scenario "R86 727.5 what another Karn exiled goes back into its owner's deck" {
+  battlefield A: "Karn Liberated" with 17 loyalty, "Serra Angel"
+  battlefield B: "Karn Liberated" with 6 loyalty, "Hill Giant"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 2 B: activate "Karn Liberated" ability 2 targeting "Serra Angel"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A count 1
+  assert battlefield A contains "Hill Giant"
+  assert exile A count 0
+  # Ten Islands, Karn and Serra Angel.
+  assert library A count 5
+}
+
+# 400.7: a Karn that left and came back is a new object, with nothing exiled with it yet.
+scenario "R86 727.5 a blinked Karn keeps only what it exiled since" {
+  battlefield A: "Karn Liberated" with 9 loyalty, 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Flickerwisp"
+  hand B: "Serra Angel"
+  library A: 12 "Island"
+  library B: 12 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Flickerwisp"
+  turn 1 A: trigger "Flickerwisp" targeting "Karn Liberated"
+  turn 3 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 3 B: choose "Serra Angel"
+  turn 5 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 7 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A lacks "Hill Giant"
+}
+
+# Ruling (Stigma Lasher): "the effect that states you can't gain life doesn't carry over to the new game."
+scenario "R86 727.1 Stigma Lasher's effect doesn't carry over" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Stigma Lasher", "Soul Warden", "Hill Giant"
+  library A: 14 "Island"
+  library B: 14 "Swamp"
+  start turn 2 B
+  turn 2 B: attack "Stigma Lasher"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Soul Warden"
+  turn 5 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 7 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert life A 21
+}
+
+# 727.1: the turns are counted again from the first.
+scenario "R86 727.1 Serra Avenger can't be cast in the new game's first turn" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: 2 "Plains"
+  hand A: "Serra Avenger"
+  library A: "Island", "Island", "Island", "Island", "Island"
+  library B: 12 "Swamp"
+  start turn 9 A precombat_main
+  turn 9 A: activate "Karn Liberated" ability 2 targeting oldest "Plains"
+  turn 11 A: activate "Karn Liberated" ability 2 targeting "Plains"
+  turn 13 A: activate "Karn Liberated" ability 3
+  # A's deck is Karn, Serra Avenger and five Islands: all in hand.
+  game 2 turn 1 A: check hand A contains "Serra Avenger"
+  game 2 illegal turn 1 A: cast "Serra Avenger"
+  game 2 run_to turn 1 end
+  assert battlefield A count 2
+}
+
+# "if a creature died this turn" looks at this turn of this game.
+scenario "R86 727.1 a creature that died earlier in the old game's turn doesn't count for morbid" {
+  battlefield A: "Karn Liberated" with 20 loyalty, "Mountain", "Grizzly Bears"
+  battlefield B: "Reaper from the Abyss", "Hill Giant"
+  hand A: "Shock"
+  library A: 14 "Island"
+  library B: 14 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Reaper from the Abyss"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 5 A: cast "Shock" targeting "Grizzly Bears"
+  turn 5 A: wait
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 2 upkeep
+  assert battlefield A contains "Reaper from the Abyss"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R86 727.1 a land played earlier in the old game's turn doesn't use up the new turn's land play" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  hand A: "Island"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 A: play "Island"
+  game 2 run_to turn 1 end
+  assert battlefield A count 1
+  assert hand A count 6
+}
+
+# Ruling: "Players won't have any counters or emblems they had in the original game."
+scenario "R86 727.1, 728.1 energy, rad and poison counters are gone" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  rad A: 2
+  rad B: 3
+  energy A: 4
+  poison B: 9
+  library A: 10 "Hill Giant"
+  library B: 10 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 2 postcombat_main
+  assert rad A 0
+  assert rad B 0
+  assert energy A 0
+  assert poison B 0
+  assert life B 20
+  assert graveyard A count 0
+  assert graveyard B count 0
+}
+
+# Designations belong to the old game (725.1, 731.1).
+scenario "R86 727.1 it is neither day nor night in the new game" {
+  battlefield A: "Karn Liberated" with 14 loyalty, "Mountain", "Plains", "Plains"
+  hand A: "Sunrise Cavalier"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sunrise Cavalier"
+  turn 1 A: wait
+  turn 1 A: check daynight day
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 2 precombat_main
+  assert daynight neither
+}
+
+# Ruling: "Players may take actions based on cards in their opening hands, such as those of Leylines." (103.6a)
+scenario "R86 727.1, 103.6a a Leyline in the new opening hand may begin on the battlefield" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  hand A: "Leyline of Sanctity"
+  library A: 5 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  answer A: yes
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains "Leyline of Sanctity"
+  assert hand A count 6
+}
+
+scenario "R86 727.1, 103.6a B, who doesn't start, may decline a Leyline" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  library A: 10 "Island"
+  library B: "Leyline of Sanctity", 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  answer B: no
+  game 2 run_to turn 1 upkeep
+  assert hand B contains "Leyline of Sanctity"
+  assert hand B count 7
+}
+
+# Gemstone Caverns: "you're not the starting player" is judged in the new game: A started the old one and starts this one.
+scenario "R86 727.1a Gemstone Caverns: for the player who isn't the new game's starting player" {
+  battlefield B: "Karn Liberated" with 14 loyalty
+  library A: "Gemstone Caverns", 6 "Island"
+  library B: 10 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Karn Liberated" ability 3
+  answer A: yes
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains "Gemstone Caverns"
+  assert counters "Gemstone Caverns" luck 1
+  assert exile A count 1
+  assert hand A count 5
+}
+
+scenario "R86 727.1a Gemstone Caverns: not for the player who restarted the game" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  library A: "Gemstone Caverns", 5 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A count 0
+  assert hand A contains "Gemstone Caverns"
+}
+
+# 103.6b: revealed from the opening hand, it does its work in the first upkeep.
+scenario "R86 727.1, 103.6b Chancellor of the Dross revealed from the new opening hand" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  library A: 10 "Island"
+  library B: "Chancellor of the Dross", 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 3
+  answer B: yes
+  game 2 run_to turn 1 precombat_main
+  assert life A 17
+  assert life B 23
+  assert hand B count 7
+}
+
+# Ruling: "After the pregame procedure is complete but before the new game's first turn, Karn's ability finishes resolving": the Leyline is there first.
+scenario "R86 727.4 a Leyline that began on the battlefield sees the kept creature enter" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Hill Giant"
+  library A: "Island", "Leyline of Vitality", "Island", "Island", "Island", "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 3 A: activate "Karn Liberated" ability 3
+  answer A: yes
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains "Leyline of Vitality"
+  assert pt "Hill Giant" 3 4
+  assert life A 21
+}
+
+# 727.2: "are involved in the new game, even if those cards were not originally involved in the restarted game."
+scenario "R86 727.2 a card brought in from outside the game is in the new deck; the rest of the sideboard isn't" {
+  battlefield A: "Karn Liberated" with 14 loyalty, 2 "Mountain"
+  hand A: "Burning Wish"
+  sideboard A: "Divination", "Lava Axe"
+  library A: 7 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burning Wish"
+  turn 1 A: choose "Divination"
+  turn 1 A: wait
+  turn 1 A: check hand A contains "Divination"
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  # Seven Islands, two Mountains, Karn, Burning Wish and Divination.
+  assert hand A count 7
+  assert library A count 5
+}
+
+# Ruling: "Players can't move cards between their deck and sideboard before the new game."
+scenario "R86 727.2 the sideboard is as it was left: in the new game Burning Wish finds the other card" {
+  battlefield A: "Karn Liberated" with 20 loyalty, 2 "Mountain"
+  hand A: "Burning Wish"
+  sideboard A: "Divination", "Lava Axe"
+  library A: 4 "Island"
+  library B: 14 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burning Wish"
+  turn 1 A: choose "Divination"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting oldest "Mountain"
+  turn 5 A: activate "Karn Liberated" ability 2 targeting "Mountain"
+  turn 7 A: activate "Karn Liberated" ability 3
+  # The deck is Karn, Burning Wish, Divination and four Islands: all in hand.
+  game 2 turn 1 A: cast "Burning Wish"
+  game 2 run_to turn 1 begin_combat
+  assert hand A contains "Lava Axe"
+  assert hand A contains 1 "Divination"
+  assert exile A contains "Burning Wish"
+}
+
+# 727.1 again: the new game is a game like any other and can be restarted; the first Karn's owner is B, its controller A.
+scenario "R86 727.1, 727.1a a game restarted twice" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Karn Liberated"
+  hand B: "Hill Giant"
+  library A: 10 "Island"
+  library B: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting B "Karn Liberated"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 turn 1 A: activate "Karn Liberated" ability 1 targeting player B
+  game 2 turn 3 A: activate "Karn Liberated" ability 1 targeting player B
+  game 2 turn 5 A: activate "Karn Liberated" ability 3
+  game 3 turn 1 A: attack "Hill Giant", "Hill Giant"
+  game 3 run_to turn 1 postcombat_main
+  assert turn 1
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A count 2
+  assert life B 14
+  assert life A 20
+  # B's ten Hill Giants less the two kept, and B's Karn: 9 cards.
+  assert library B count 2
+}
+
+# 712.8a: the front face of a modal double-faced card decides: Silundi Vision is an instant, Kazandu Mammoth a creature.
+scenario "R86 727.5 a land back face exiled with Karn enters as its creature front face" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Kazandu Valley"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Kazandu Valley"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A contains "Kazandu Mammoth"
+  assert is "Kazandu Mammoth" creature
+}
+
+scenario "R86 727.5 Silundi Isle exiled with Karn is an instant card: it doesn't enter" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Silundi Isle"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Silundi Isle"
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert battlefield A count 0
+}
+
+# 707.2: what was copied is forgotten; the card is a Clone, and enters copying another kept creature only if it was there before.
+scenario "R86 727.5 a Clone of a creature exiled with Karn is a Clone card: with nothing to copy it dies" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Hill Giant", 4 "Island"
+  hand B: "Clone"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Hill Giant"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting newest "Hill Giant"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A count 0
+  assert graveyard B contains "Clone"
+}
+
+# The kept Nightkin Ambusher's trigger goes on the stack in the first upkeep; the rad ability then triggers in the same turn's main phase.
+scenario "R86 727.4, 728.1 a kept Nightkin Ambusher: rad counters from the first upkeep work in the new game" {
+  battlefield A: "Karn Liberated" with 17 loyalty, "Nightkin Ambusher"
+  library A: 10 "Hill Giant"
+  library B: 10 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Nightkin Ambusher"
+  turn 3 A: activate "Karn Liberated" ability 3
+  target A: player A
+  game 2 run_to turn 1 begin_combat
+  assert life A 16
+  assert rad A 0
+  # Ten Hill Giants and Karn: seven in hand, four milled, and Karn is no land either.
+  assert library A count 0
+}
+
+# 113.7a: the ability exists apart from its source; the cards exiled with that Karn are still linked to it.
+scenario "R86 727.5 Karn destroyed in response: the restart and the kept card are the same" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Hill Giant", 3 "Swamp"
+  hand B: "Hero's Downfall"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 3 A: activate "Karn Liberated" ability 3
+  turn 3 B: cast "Hero's Downfall" targeting "Karn Liberated"
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A count 1
+  assert library A count 4
+}
+
+scenario "R86 727.5 Karn returned to hand in response: the same" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Hill Giant", 2 "Island"
+  hand B: "Into the Roil"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 3 A: activate "Karn Liberated" ability 3
+  turn 3 B: cast "Into the Roil" targeting "Karn Liberated"
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A count 1
+  assert library A count 4
+}
+
+# 727.1: a delayed trigger of the old game never happens, and the card it would have returned is in the deck (727.2).
+scenario "R86 727.1, 727.2 a card Flickerwisp exiled doesn't return in the new game's first end step" {
+  battlefield A: "Karn Liberated" with 14 loyalty, 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Flickerwisp"
+  library A: 10 "Island"
+  library B: 8 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flickerwisp"
+  turn 1 A: trigger "Flickerwisp" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Hill Giant"
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 2 upkeep
+  assert battlefield B count 0
+  assert exile B count 0
+  assert library B count 2
+}
+
+scenario "R86 727.2 a suspended card goes back into the deck" {
+  battlefield A: "Karn Liberated" with 14 loyalty, "Mountain"
+  hand A: "Rift Bolt"
+  library A: 7 "Island"
+  library B: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: check exile A contains "Rift Bolt"
+  turn 1 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 3 upkeep
+  assert exile A count 0
+  assert life B 20
+  # Seven Islands, Mountain, Karn, Rift Bolt.
+  assert library A count 3
+}
+
+# The kept permanents are on the battlefield together when enters abilities look (603.6a, 603.10).
+scenario "R86 727.4 a kept Torpor Orb silences the creature entering with it" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Torpor Orb", "Elvish Visionary"
+  library A: 12 "Island"
+  library B: 12 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Elvish Visionary"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Torpor Orb"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A count 2
+  assert hand A count 7
+}
+
+scenario "R86 727.4 a kept Panharmonicon doubles the trigger of the creature entering with it" {
+  battlefield A: "Karn Liberated" with 20 loyalty
+  battlefield B: "Panharmonicon", "Elvish Visionary"
+  library A: 12 "Island"
+  library B: 12 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Elvish Visionary"
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Panharmonicon"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert battlefield A count 2
+  assert hand A count 9
+}
+
+# 728 Rad Counters
+
+# 728.1: "This ability has no source and is controlled by the active player."
+scenario "R86 728.1 the active player controls the rad ability: another player's Strionic Resonator can't copy it" {
+  rad A: 1
+  battlefield B: "Strionic Resonator", 2 "Island"
+  library A: "Forest", "Shock", "Shock", "Shock", "Shock"
+  illegal turn 1 precombat_main B: activate "Strionic Resonator" targeting auto
+  run_to turn 1 end
+  assert graveyard A count 1
+  assert rad A 1
+}
+
+# No permanent's ability was countered, so nothing more happens to any permanent.
+scenario "R86 728.1 Trickbind counters the rad ability" {
+  rad A: 2
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: 2 "Island"
+  hand B: "Trickbind"
+  library A: "Shock", "Shock", "Shock", "Shock", "Shock"
+  turn 1 precombat_main B: cast "Trickbind" targeting auto
+  turn 1 begin_combat A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life A 20
+  assert life B 19
+  assert rad A 2
+}
+
+scenario "R86 728.1 Tishana's Tidebinder counters the rad ability; it triggers again next turn" {
+  rad A: 2
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: 3 "Island"
+  hand B: "Tishana's Tidebinder"
+  library A: "Forest", "Shock", "Shock", "Shock", "Shock"
+  turn 1 precombat_main B: cast "Tishana's Tidebinder"
+  turn 1 begin_combat A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 2 upkeep
+  assert life A 20
+  assert life B 19
+  assert rad A 2
+  # Turn 3: Forest drawn (turn 1's draw was skipped), then two Shocks milled.
+  run_to turn 3 end
+  assert life A 18
+  assert rad A 0
+}
+
+# Ruling: "The cards are milled all at once, which means abilities that trigger 'whenever one or more ...' will trigger exactly once".
+scenario "R86 728.1 milled at once: Sidisi makes one Zombie for three creature cards" {
+  rad A: 3
+  battlefield A: "Sidisi, Brood Tyrant"
+  library A: "Hill Giant", "Grizzly Bears", "Craw Wurm", "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Zombie"
+  assert life A 17
+  assert rad A 0
+}
+
+scenario "R86 728.1 Syr Konrad counts each creature card milled by the rad ability" {
+  rad A: 4
+  battlefield B: "Syr Konrad, the Grim"
+  library A: "Hill Giant", "Shock", "Craw Wurm", "Forest", "Forest"
+  run_to turn 1 end
+  # Three nonland cards: 3 life; two creature cards: 2 damage.
+  assert life A 15
+  assert rad A 1
+}
+
+scenario "R86 728.1 a Narcomoeba milled by the rad ability enters, and still costs a life and a counter" {
+  rad A: 2
+  library A: "Narcomoeba", "Forest", "Forest"
+  turn 1 precombat_main A: accept "Narcomoeba"
+  run_to turn 1 end
+  assert battlefield A contains "Narcomoeba"
+  assert life A 19
+  assert rad A 1
+}
+
+scenario "R86 728.1 lands milled by the rad ability are put onto the battlefield by Hedge Shredder" {
+  rad A: 3
+  battlefield A: "Hedge Shredder"
+  library A: "Forest", "Shock", "Island", "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Island"
+  assert tapped "Island"
+  assert life A 19
+  assert rad A 2
+}
+
+# 712.8a: in the graveyard a modal double-faced card has its front face's characteristics only.
+scenario "R86 728.1 a modal double-faced card with a land back is a nonland card" {
+  rad A: 1
+  library A: "Kazandu Mammoth", "Forest"
+  run_to turn 1 end
+  assert life A 19
+  assert rad A 0
+}
+
+# 701.17c with a replacement of the opponent's: the cards are exiled with void counters, but were milled.
+scenario "R86 728.1 Dauthi Voidwalker exiles the milled cards; they count" {
+  rad A: 2
+  battlefield B: "Dauthi Voidwalker"
+  library A: "Shock", "Hill Giant", "Forest"
+  run_to turn 1 end
+  assert exile A count 2
+  assert graveyard A count 0
+  assert life A 18
+  assert rad A 0
+}
+
+scenario "R86 728.1 Grolnok exiles the milled permanent cards afterwards; they count" {
+  rad A: 3
+  battlefield A: "Grolnok, the Omnivore"
+  library A: "Shock", "Hill Giant", "Forest", "Forest"
+  run_to turn 1 end
+  assert exile A count 2
+  assert graveyard A contains "Shock"
+  assert life A 18
+  assert rad A 1
+}
+
+scenario "R86 728.1 a spell milled by the rad ability may be cast with Raul, Trouble Shooter" {
+  rad A: 1
+  battlefield A: "Raul, Trouble Shooter", "Mountain"
+  library A: "Shock", "Forest"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Shock" from graveyard targeting player B
+  run_to turn 1 end
+  assert life A 19
+  assert life B 18
+}
+
+# An empty library: nothing milled, no life lost, no counter removed.
+scenario "R86 728.1 with an empty library the rad counters stay" {
+  rad A: 3
+  library A:
+  run_to turn 1 end
+  assert life A 20
+  assert rad A 3
+  assert not game_over
+}
+
+# The life is lost, not dealt as damage: Exquisite Blood sees it, and gains as much.
+scenario "R86 728.1 Exquisite Blood gains as much as the rad ability made its opponent lose" {
+  rad A: 3
+  battlefield B: "Exquisite Blood"
+  library A: "Shock", "Hill Giant", "Shock", "Forest"
+  run_to turn 1 end
+  assert life A 17
+  assert life B 23
+}
+
+# Bloodletter of Aclazotz: "during your turn"; the ability works on the player's own turn.
+scenario "R86 728.1 an opponent's Bloodletter of Aclazotz doesn't double the loss in the player's own turn" {
+  rad A: 2
+  battlefield B: "Bloodletter of Aclazotz"
+  library A: "Shock", "Hill Giant", "Shock", "Forest"
+  run_to turn 1 end
+  assert life A 18
+}
+
+scenario "R86 728.1 Gonti's Machinations: life lost to rad counters for the first time each turn" {
+  rad A: 2
+  battlefield A: "Gonti's Machinations"
+  library A: "Shock", "Hill Giant", "Shock", "Forest"
+  run_to turn 1 end
+  assert energy A 1
+  assert rad A 0
+}
+
+scenario "R86 728.1 at 0 life with Platinum Angel the counters still come off" {
+  rad A: 3
+  life A 2
+  battlefield A: "Platinum Angel"
+  library A: "Shock", "Hill Giant", "Shock", "Forest"
+  run_to turn 1 end
+  assert not game_over
+  assert life A -1
+  assert rad A 0
+}
+
+# 500.11: a skipped precombat main phase has no beginning.
+scenario "R86 728.1 with the main phases skipped the rad ability doesn't trigger" {
+  rad B: 2
+  battlefield A: "Fatespinner"
+  library B: "Forest", "Shock", "Shock", "Shock", "Shock"
+  start turn 2 B upkeep
+  turn 2 upkeep B: choose "main phase"
+  run_to turn 3 upkeep
+  assert rad B 2
+  assert life B 20
+  assert graveyard B count 0
+}
+
+# "each player's precombat main phase": once a turn, in extra turns too; the postcombat main phase doesn't count.
+scenario "R86 728.1 the counters left work again in an extra turn" {
+  rad A: 2
+  battlefield A: 5 "Island"
+  hand A: "Time Warp"
+  library A: "Forest", "Shock", "Forest", "Shock", "Shock", "Shock"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Time Warp" targeting player A
+  run_to turn 1 end
+  # Forest and Shock milled.
+  assert life A 19
+  assert rad A 1
+  run_to turn 2 end
+  # Forest drawn, one Shock milled in A's extra turn.
+  assert turn 2
+  assert life A 18
+  assert rad A 0
+  assert graveyard A count 4
+}
+
+scenario "R86 728.1 both players have rad counters: each in their own main phase" {
+  rad A: 1
+  rad B: 2
+  library A: "Shock", "Forest", "Forest"
+  library B: "Forest", "Shock", "Shock", "Forest"
+  run_to turn 1 end
+  assert life A 19
+  assert life B 20
+  assert rad B 2
+  run_to turn 2 end
+  assert life A 19
+  assert life B 18
+  assert rad A 0
+  assert rad B 0
+}
+
+# Ruling: "Any effects ... that interact with counters a player gets ... can interact with rad counters."
+scenario "R86 728.1 Solemnity: the player gets no rad counters, those already there work" {
+  rad B: 1
+  battlefield A: "Solemnity", 2 "Island", 2 "Swamp"
+  hand A: "Nightkin Ambusher"
+  library B: "Forest", "Shock", "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nightkin Ambusher"
+  turn 1 A: trigger "Nightkin Ambusher" targeting player B
+  run_to turn 1 end
+  assert rad B 1
+  run_to turn 2 end
+  assert rad B 0
+  assert life B 19
+}
+
+scenario "R86 728.1 Vorinclex doubles the rad counters its controller gives" {
+  battlefield A: "Vorinclex, Monstrous Raider", 2 "Island", 2 "Swamp"
+  hand A: "Nightkin Ambusher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nightkin Ambusher"
+  turn 1 A: trigger "Nightkin Ambusher" targeting player B
+  run_to turn 1 end
+  assert rad B 8
+}
+
+scenario "R86 728.1 an opponent's Vorinclex halves them" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Nightkin Ambusher"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nightkin Ambusher"
+  turn 1 A: trigger "Nightkin Ambusher" targeting player B
+  run_to turn 1 end
+  assert rad B 2
+}
+
+scenario "R86 728.1 Powerful Broker gives a player another rad counter and another poison counter" {
+  rad B: 2
+  poison B: 1
+  battlefield A: "Powerful Broker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Powerful Broker" targeting player B
+  run_to turn 1 end
+  assert rad B 3
+  assert poison B 2
+  assert energy B 0
+}
+
+# Counters got while the ability is on the stack count (608.2h); those got after it wait a turn. A land played in response isn't possible.
+scenario "R86 728.1 rad counters got later in the same main phase wait for the next turn" {
+  rad A: 1
+  battlefield A: "Tato Farmer"
+  hand A: "Forest"
+  library A: "Shock", "Forest", "Shock", "Shock", "Shock"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 2 upkeep
+  assert life A 19
+  assert rad A 2
+  assert graveyard A count 1
+}
+
+# Feral Ghoul: "a number of rad counters equal to its power", as it last existed on the battlefield; a negative power is 0 (107.1b).
+scenario "R86 728.1 a Feral Ghoul that died with 0 power gives no counters" {
+  battlefield A: "Feral Ghoul", "Swamp"
+  hand A: "Disfigure"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disfigure" targeting "Feral Ghoul"
+  run_to turn 1 end
+  assert graveyard A contains "Feral Ghoul"
+  assert rad B 0
+  assert rad A 0
+}
+
+# Ruling (Tato Farmer): a card put into the graveyard without the word "mill" isn't a legal target.
+scenario "R86 728.1 Tato Farmer: a land surveiled into the graveyard wasn't milled" {
+  battlefield A: "Tato Farmer", "Island"
+  hand A: "Consider"
+  library A: "Forest", "Shock", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consider"
+  turn 1 A: surveil "Forest"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Forest"
+  illegal turn 1 A: activate "Tato Farmer" targeting "Forest"
+  run_to turn 1 end
+  assert graveyard A contains "Forest"
+}

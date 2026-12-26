@@ -1,0 +1,25 @@
+# "Pay half your life, rounded up" as an activation cost.
+
+# CR 119.8: a player whose life total can't change can't pay life, except 0.
+scenario "Lurking Evil: with Platinum Emperion it can't be activated" {
+  battlefield A: "Lurking Evil", "Platinum Emperion"
+  illegal turn 1 A: activate "Lurking Evil"
+  run_to turn 1 postcombat_main
+}
+
+# The same cost beside mana.
+scenario "Murderous Betrayal: with Platinum Emperion it can't be activated" {
+  battlefield A: "Murderous Betrayal", "Platinum Emperion", 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  illegal turn 1 A: activate "Murderous Betrayal" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+# Without the Emperion it can.
+scenario "Lurking Evil: half of 20 life is paid" {
+  battlefield A: "Lurking Evil"
+  turn 1 A: activate "Lurking Evil"
+  run_to turn 1 postcombat_main
+  assert life A 10
+  assert pt "Lurking Evil" 4 4
+}

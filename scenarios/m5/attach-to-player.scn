@@ -1,0 +1,19 @@
+# Ardenn, Intrepid Archaeologist: "attach any number of Auras and Equipment you
+# control to target permanent or player."
+
+# Its ruling: it "can't cause an Aura or Equipment to be attached to something it
+# couldn't be attached to": a player takes the Curse, not the Equipment (CR
+# 303.4, 701.3b).
+scenario "Ardenn: a Curse moves from player to player" {
+  battlefield A: "Ardenn, Intrepid Archaeologist" with 2 +1/+1, 5 "Swamp", "Bonesplitter" on "Ardenn, Intrepid Archaeologist"
+  battlefield B: "Grizzly Bears"
+  hand A: "Curse of Death's Hold"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Death's Hold" targeting player A
+  turn 1 A: trigger "Ardenn, Intrepid Archaeologist" targeting player B
+  turn 1 begin_combat A: choose "Curse of Death's Hold"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 1 1
+  assert pt "Ardenn, Intrepid Archaeologist" 6 4
+  assert attached "Bonesplitter" to "Ardenn, Intrepid Archaeologist"
+}

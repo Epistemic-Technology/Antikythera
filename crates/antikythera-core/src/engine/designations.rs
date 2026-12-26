@@ -273,7 +273,7 @@ impl GameState {
             .iter()
             .flat_map(|id| {
                 let o = &self.objects[*id];
-                let (p, m) = (o.controller, self.pool.get(o.def).marks);
+                let (p, m) = (o.controller, self.marks_of(o));
                 // Whether it has lost them is asked last, of a permanent
                 // that would give something.
                 let ascend = m.has(Marks::ASCEND)
