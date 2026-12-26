@@ -17978,7 +17978,8 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             effects: one(E::CumulativeUpkeepCost(Box::new(cost.clone()))),
         },
         // CR 702.46a: "return target Spirit card with mana value X or
-        // less", X counted as the target is chosen.
+        // less", X counted as the creature leaves the battlefield (CR
+        // 603.10a).
         Mechanic::SoulshiftX(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -17996,6 +17997,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                             strict: false,
                             its_controller: false,
                             granted: false,
+                            as_it_left: true,
                         }),
                         ..Default::default()
                     },

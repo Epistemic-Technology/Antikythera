@@ -3044,6 +3044,12 @@ pub struct StatBound {
     /// not of the card that has the ability (`GameState::bound_def`).
     #[serde(default)]
     pub granted: bool,
+    /// In a target of a dies trigger ("soulshift X, where X is the number
+    /// of Spirits you control"): `n` is counted once, as the battlefield was
+    /// before the source left it (CR 603.10a), and carried as the trigger's
+    /// amount (`GameState::count_as_it_left`).
+    #[serde(default)]
+    pub as_it_left: bool,
 }
 
 impl StatBound {

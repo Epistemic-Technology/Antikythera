@@ -1,0 +1,22 @@
+scenario "Kodama of the Center Tree: five Spirits, it returns itself" {
+  battlefield A: "Kodama of the Center Tree", 4 "Child of Thorns"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Kodama of the Center Tree"
+  turn 2 A: trigger "Kodama of the Center Tree" targeting "Kodama of the Center Tree"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Kodama of the Center Tree"
+}
+
+scenario "Kodama of the Center Tree: dying together with the other Spirits, all count" {
+  battlefield A: "Kodama of the Center Tree", 2 "Child of Thorns"
+  battlefield B: 4 "Plains"
+  graveyard A: "Benevolent Ancestor"
+  hand B: "Day of Judgment"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Day of Judgment"
+  turn 2 A: trigger "Kodama of the Center Tree" targeting "Benevolent Ancestor"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Benevolent Ancestor"
+}

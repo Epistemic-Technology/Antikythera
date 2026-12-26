@@ -12292,6 +12292,9 @@ impl GameState {
     /// it in `trigger_rel_ok`, not as a target is first listed.
     pub(crate) fn count_reads_trigger(&self, b: crate::card::StatBound, source: ObjId) -> bool {
         use crate::card::CountExpr;
+        if b.as_it_left {
+            return true;
+        }
         let crate::card::Num::Count(i) = b.n else {
             return false;
         };
@@ -12834,6 +12837,7 @@ impl GameState {
             && let (Some(s), Target::Object(id)) = (source, t)
             && self.count_reads_trigger(b, s)
             && (trigger_obj.is_some()
+                || b.as_it_left
                 || self.count_reads_amount(b, s)
                 || self.count_is_this_way(b, s))
             && let Some(controller) = self
@@ -12843,8 +12847,9 @@ impl GameState {
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
             // What was done "this way" was counted as the reflexive ability
-            // triggered (`reflexive_effect`).
-            let v = b.threshold(if self.count_is_this_way(b, s) {
+            // triggered (`reflexive_effect`), as was what the battlefield
+            // held before the source left it (`count_as_it_left`).
+            let v = b.threshold(if b.as_it_left || self.count_is_this_way(b, s) {
                 trigger_amount
             } else {
                 self.eval_bound(b, s, controller, trigger_obj, trigger_amount)

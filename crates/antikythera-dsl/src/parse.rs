@@ -13346,6 +13346,7 @@ impl P {
                 strict: false,
                 its_controller: false,
                 granted: false,
+                as_it_left: false,
             });
             filter = Some(f);
             (None, false)
@@ -35127,6 +35128,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         strict,
                         its_controller,
                         granted: false,
+                        as_it_left: false,
                     });
                 }
                 // "with three or more level counters on it".
