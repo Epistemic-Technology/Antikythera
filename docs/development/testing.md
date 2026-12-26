@@ -137,7 +137,7 @@ The tests are in [`record.rs`](../../crates/antikythera-core/src/record.rs): `ca
 | [`antikythera-dsl/tests/nested_effects.rs`](../../crates/antikythera-dsl/tests/nested_effects.rs) | Every effect held inside another effect or an ability is reached by `Effect::visit`: checked on a made-up value of every variant and on every compiled ability |
 | [`antikythera-dsl/tests/static_analysis.rs`](../../crates/antikythera-dsl/tests/static_analysis.rs) | The facts worked out about cards ahead of a game ([static analysis](../architecture/static-analysis.md)): the stored flags of every ability, definition and the pool can be worked out again from the finished pool, and references to a granter, a batch or changing state are flagged wherever they sit in an ability |
 | `antikythera-mcp`, `antikythera-review`, `antikythera-sim`, `antikythera-formats` | Those crates |
-| `pytest crates/antikythera-py/python/tests` | The Python bindings, once built. CI doesn't run it |
+| `pytest crates/antikythera-py/python/tests` | The Python bindings, once built. CI runs it |
 
 ## Fuzzing
 
@@ -218,4 +218,6 @@ cargo run -p antikythera-cards -- ingest --locked
 AKY_REQUIRE_SNAPSHOT=1 cargo test --workspace
 ```
 
-[`data.yml`](../../.github/workflows/data.yml) checks each week that the card data can still be downloaded and matches Scryfall's totals. Fuzzing and benchmarks aren't in CI.
+A second job builds the Python bindings with the `iter` profile and runs their tests.
+
+[`data.yml`](../../.github/workflows/data.yml) checks each week that the card data can still be downloaded and matches Scryfall's totals. [`release.yml`](../../.github/workflows/release.yml) runs on version tags ([Releases](../decisions/release.md)). Fuzzing and benchmarks aren't in CI.
