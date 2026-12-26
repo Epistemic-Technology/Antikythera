@@ -3,12 +3,15 @@
 
 scenario "Powerstone: pays for foretelling Sarulf's Packmate, not for casting it" {
   battlefield A: 2 "Powerstone", 2 "Forest"
-  hand A: "Sarulf's Packmate"
+  hand A: "Sarulf's Packmate", "Augury Raven"
   start turn 1 A precombat_main
   illegal turn 1 A: cast "Sarulf's Packmate"
+  # {2} each: the Forests pay for one of them only.
   turn 1 A: foretell "Sarulf's Packmate"
+  turn 1 A: foretell "Augury Raven"
   run_to turn 1 postcombat_main
   assert exile A contains "Sarulf's Packmate"
+  assert exile A contains "Augury Raven"
 }
 
 scenario "The Mightstone and Weakstone: pays for foretelling" {
