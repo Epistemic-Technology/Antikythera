@@ -167,13 +167,9 @@ fn act_unit(id: ObjId) -> Option<(ObjId, usize)> {
 }
 
 /// What paying `req` as a cost of no spell or ability is, for restricted
-/// mana: a cost with {C} if it has one.
-fn cost_spend<'a>(req: &ManaRequirement) -> Spend<'a> {
-    Spend::Special(crate::card::SpendWays(if req.colorless > 0 {
-        crate::card::SpendWays::COST_C
-    } else {
-        0
-    }))
+/// mana: a cost with {C} or {X} if it has one.
+const fn cost_spend<'a>(req: &ManaRequirement) -> Spend<'a> {
+    Spend::Special(crate::card::SpendWays::of_requirement(req))
 }
 
 /// What mana is being spent on, for restricted mana (CR 106.6).
@@ -181,14 +177,23 @@ fn cost_spend<'a>(req: &ManaRequirement) -> Spend<'a> {
 pub(super) enum Spend<'a> {
     /// Casting a spell with these characteristics: the card (or the spell
     /// on the stack) `.1`, for where it is cast from and how
-    /// (`GameState::spell_ways`).
-    Spell(&'a crate::state::Characteristics, ObjId),
+    /// (`GameState::spell_ways`), for a cost with the symbols `.2`
+    /// (`SpendWays::of_requirement`).
+    Spell(
+        &'a crate::state::Characteristics,
+        ObjId,
+        crate::card::SpendWays,
+    ),
     /// The same spell, as it would be with its kicker paid: weighing
     /// whether the kicker can be (`GameState::kicker_payable`).
-    Kicking(&'a crate::state::Characteristics, ObjId),
+    Kicking(
+        &'a crate::state::Characteristics,
+        ObjId,
+        crate::card::SpendWays,
+    ),
     /// Activating an ability of a source with these characteristics
     /// (`None`: not known), of the kind `.1` (`SpendWays::of_ability`;
-    /// empty when not known).
+    /// empty when not known), with the cost's symbols.
     Ability(
         Option<&'a crate::state::Characteristics>,
         crate::card::SpendWays,
@@ -198,6 +203,23 @@ pub(super) enum Spend<'a> {
     /// A special action: unlocking a door (`SpendWays::UNLOCK`) or turning
     /// a permanent face up (`FACE_UP`), with the cost's symbols.
     Special(crate::card::SpendWays),
+}
+
+impl Spend<'_> {
+    /// The same, paying `req`: "costs that contain {X}" is asked of the
+    /// whole cost being paid.
+    fn paying(self, req: &ManaRequirement) -> Self {
+        use crate::card::SpendWays;
+        let has = SpendWays::of_requirement(req);
+        let with = |w: SpendWays| SpendWays(w.0 & !(SpendWays::COST_C | SpendWays::COST_X) | has.0);
+        match self {
+            Spend::Spell(c, id, _) => Spend::Spell(c, id, has),
+            Spend::Kicking(c, id, _) => Spend::Kicking(c, id, has),
+            Spend::Ability(c, w) => Spend::Ability(c, with(w)),
+            Spend::Special(w) => Spend::Special(with(w)),
+            Spend::Foretell => Spend::Foretell,
+        }
+    }
 }
 
 fn payment_plan_from(
@@ -448,10 +470,15 @@ impl GameState {
             p,
             sources,
             &cost.mana.requirements(0),
-            Spend::Special(
-                crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
-            ),
+            Spend::Special(self.face_up_ways(id, cost)),
         ) && self.additional_payable(p, cost, id)
+    }
+
+    /// What paying `cost` to turn `id` face up is, for restricted mana:
+    /// `FACE_UP`.
+    #[allow(clippy::unused_self)]
+    pub(super) fn face_up_ways(&self, _id: ObjId, _cost: &Cost) -> crate::card::SpendWays {
+        crate::card::SpendWays(crate::card::SpendWays::FACE_UP)
     }
 
     /// Turn the face-down permanent `id` face up (CR 702.37e), paying its
@@ -466,8 +493,9 @@ impl GameState {
         pick: Option<ObjId>,
         x: u32,
     ) {
-        let sources = self.special_sources(p, &cost.mana, false);
-        self.pay_from(p, &cost.mana.requirements(x), &sources, None);
+        let req = cost.mana.requirements(x);
+        let sources = self.special_sources(p, self.face_up_ways(id, cost), &req);
+        self.pay_from(p, &req, &sources, None);
         // "When this creature is turned face up, exile up to X ...": the
         // X paid in the disguise cost, for that trigger (CR 107.3m), as
         // an enters trigger reads the spell's X.
@@ -761,13 +789,26 @@ impl GameState {
         out
     }
 
+    /// The {X} and {C} in what casting `spell` costs, with the additional
+    /// costs chosen (CR 601.2f; `SpendWays::of_requirement`).
+    #[cold]
+    #[inline(never)]
+    fn spell_cost_ways(&self, spell: ObjId) -> crate::card::SpendWays {
+        let cast = self.objects[spell].cast;
+        self.basis_cost_ways(&self.spell_basis(spell, 0, cast.other_cost(), cast.mode()))
+    }
+
     /// The sources that may pay for the spell `spell` being cast.
     pub(in crate::engine) fn spell_sources(&self, spell: ObjId) -> Sources {
         let o = &self.objects[spell];
         let mut s = self.mana_sources(o.controller);
         if self.restricted_mana_possible()
             && let Some(c) = self.characteristics(spell)
-            && let Some(all) = self.with_restricted(o.controller, &s, Spend::Spell(&c, spell))
+            && let Some(all) = self.with_restricted(
+                o.controller,
+                &s,
+                Spend::Spell(&c, spell, self.spell_cost_ways(spell)),
+            )
         {
             s = all;
         }
@@ -1312,7 +1353,8 @@ impl GameState {
                     }
                     if emerge && let Some(SacCost::Filter(f)) = &g.sacrifice {
                         let printed = self.printed(o.def);
-                        let spend = Spend::Spell(&printed, spell);
+                        let spend =
+                            Spend::Spell(&printed, spell, crate::card::SpendWays::default());
                         return !self
                             .emerge_options(o.controller, f, spell, &req, &sources, spend)
                             .is_empty();
@@ -1532,7 +1574,12 @@ impl GameState {
         };
         let mut sources = self.mana_sources(p);
         sources.extend(helpers);
-        self.payable_for(p, &sources, req, Spend::Kicking(&c, spell))
+        self.payable_for(
+            p,
+            &sources,
+            req,
+            Spend::Kicking(&c, spell, crate::card::SpendWays::default()),
+        )
     }
 
     /// Whether `spell` (being cast) has a buyback cost its caster could pay
@@ -1817,7 +1864,14 @@ impl GameState {
         let sources = self.spell_sources(spell);
         let req = self.spell_requirements(spell, self.x_of(spell));
         let printed = self.printed(self.objects[spell].def);
-        self.emerge_options(p, f, spell, &req, &sources, Spend::Spell(&printed, spell))
+        self.emerge_options(
+            p,
+            f,
+            spell,
+            &req,
+            &sources,
+            Spend::Spell(&printed, spell, crate::card::SpendWays::default()),
+        )
     }
 
     /// The creatures an emerge cost `req` (before its reduction) could be
@@ -1834,6 +1888,7 @@ impl GameState {
         sources: &[(ObjId, Mana)],
         spend: Spend,
     ) -> Vec<ObjId> {
+        let spend = spend.paying(req);
         self.sacrifice_candidates(p, f, spell)
             .into_iter()
             .filter(|c| {
@@ -2601,7 +2656,7 @@ impl GameState {
         let ways = r.ways;
         let kicking = matches!(spend, Spend::Kicking(..));
         match spend {
-            Spend::Spell(sc, id) | Spend::Kicking(sc, id) => {
+            Spend::Spell(sc, id, symbols) | Spend::Kicking(sc, id, symbols) => {
                 if ways.0 == 0 && r.x_spells.is_none() {
                     return self.restriction_allows_spell(r, sc, id, kicking)
                         || (r.disturb && self.pays_disturb(sc, id));
@@ -2622,11 +2677,14 @@ impl GameState {
                     self.restriction_allows_spell(r, sc, id, kicking) && how.0 & quals == quals
                 };
                 spell_ok
-                    || (how.has(SpendWays::COST_X)
-                        && r.x_spells.as_ref().is_some_and(|f| {
-                            f.matches_characteristics(sc) && self.spell_mana_value_ok(f, id)
-                        }))
-                    || how.0 & ways.0 & SpendWays::COSTS != 0
+                    // "spells with {X} in their mana costs": the mana cost
+                    // alone.
+                    || r.x_spells.as_ref().is_some_and(|f| {
+                        self.pool.get(sc.def).mana_cost.has_x()
+                            && f.matches_characteristics(sc)
+                            && self.spell_mana_value_ok(f, id)
+                    })
+                    || (how.0 | symbols.0) & ways.0 & SpendWays::COSTS != 0
             }
             Spend::Ability(src, how) => {
                 r.allows_abilities(src, how)
@@ -2825,8 +2883,7 @@ impl GameState {
     }
 
     /// How the spell `id` is cast, or would be from where it is now, for a
-    /// restriction (`SpendWays`): where from, face down or with flashback,
-    /// and its mana cost's {X} and {C}.
+    /// restriction (`SpendWays`): where from, face down or with flashback.
     #[cold]
     #[inline(never)]
     fn spell_ways(&self, id: ObjId) -> crate::card::SpendWays {
@@ -2835,7 +2892,7 @@ impl GameState {
             return SpendWays::default();
         };
         let def = self.pool.get(o.def);
-        let mut w = SpendWays::of_cost(&def.mana_cost);
+        let mut w = SpendWays::default();
         // Freerunning is the alternative cost with its condition (CR
         // 702.173a).
         if def
@@ -3066,7 +3123,10 @@ impl GameState {
         spend: Spend,
     ) -> bool {
         let ps = self.player(p);
-        match self.with_restricted(p, sources, spend) {
+        if !self.restricted_mana_possible() {
+            return self.payable(p, sources, &ps.mana_pool, req, ps.life, None);
+        }
+        match self.with_restricted(p, sources, spend.paying(req)) {
             Some(all) => self.payable(p, &all, &ps.mana_pool, req, ps.life, None),
             None => self.payable(p, sources, &ps.mana_pool, req, ps.life, None),
         }
@@ -3089,7 +3149,12 @@ impl GameState {
         };
         let mut sources = self.mana_sources(p);
         sources.extend(helpers);
-        self.payable_for(p, &sources, req, Spend::Spell(&c, card))
+        self.payable_for(
+            p,
+            &sources,
+            req,
+            Spend::Spell(&c, card, crate::card::SpendWays::default()),
+        )
     }
 
     /// What convoke, improvise, and delve let `p` use to pay for `spell`
@@ -3140,8 +3205,8 @@ impl GameState {
         }
         let c = self.characteristics(source);
         let ways = self.ability_ways(source, ab);
-        self.with_restricted(p, &sources, Spend::Ability(c.as_ref(), ways))
-            .unwrap_or(sources)
+        let spend = Spend::Ability(c.as_ref(), ways).paying(&self.activation_mana(source, ab, p));
+        self.with_restricted(p, &sources, spend).unwrap_or(sources)
     }
 
     /// `sources` with `source`'s own mana after the other permanents', so
@@ -3169,27 +3234,17 @@ impl GameState {
         out
     }
 
-    /// The sources `p` may tap to unlock a door (`unlock`) or turn a
-    /// permanent face up, paying `cost`: restricted mana that allows it
-    /// first (CR 106.6).
+    /// The sources `p` may tap to unlock a door or turn a permanent face up
+    /// (`kind`), paying `req`: restricted mana that allows it first (CR
+    /// 106.6).
     pub(in crate::engine) fn special_sources(
         &self,
         p: PlayerId,
-        cost: &crate::mana::ManaCost,
-        unlock: bool,
+        kind: crate::card::SpendWays,
+        req: &ManaRequirement,
     ) -> Sources {
-        use crate::card::SpendWays;
         let sources = self.mana_sources(p);
-        if !self.restricted_mana_possible() {
-            return sources;
-        }
-        let kind = if unlock {
-            SpendWays::UNLOCK
-        } else {
-            SpendWays::FACE_UP
-        };
-        let ways = SpendWays::of_cost(cost).with(kind);
-        self.with_restricted(p, &sources, Spend::Special(ways))
+        self.with_restricted(p, &sources, Spend::Special(kind).paying(req))
             .unwrap_or(sources)
     }
 

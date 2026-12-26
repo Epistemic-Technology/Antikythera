@@ -5905,6 +5905,17 @@ impl Compiler<'_> {
         creature && apart && self.card.types.contains(&CardType::Creature)
     }
 
+    /// Whether an amount of mana standing for the {X} of a cost is written
+    /// without one: "{1} for each ...", "mana equal to ...", not "{X},
+    /// where X is ...".
+    fn written_without_x(&self, x: Num) -> bool {
+        matches!(x, Num::Count(i) if self
+            .card
+            .counts
+            .get(usize::from(i))
+            .is_some_and(|c| c.style != crate::ast::CountStyle::Where))
+    }
+
     /// Whether a target spec is a permanent "another target ..." after it
     /// is compared with, and isn't itself an "another".
     fn names_permanent(&self, s: TargetSpec) -> bool {
@@ -8353,6 +8364,7 @@ impl Compiler<'_> {
                     to: r(*to),
                     mana: mana.clone(),
                     x: *x,
+                    counted: self.written_without_x(*x),
                     dest: *dest,
                     discard: *discard,
                 });
@@ -10578,6 +10590,7 @@ impl Compiler<'_> {
                 let e = CoreEffect::UnlessPays {
                     payer,
                     each,
+                    counted: self.written_without_x(*x),
                     mana: mana.clone(),
                     life: *life,
                     discard: *discard,

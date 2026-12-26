@@ -357,7 +357,11 @@ impl ManaCost {
 
     /// Requirements with `X` fixed: per-color counts, colorless count, generic.
     pub fn requirements(&self, x: u32) -> ManaRequirement {
-        let mut req = ManaRequirement::default();
+        let mut req = ManaRequirement {
+            has_x: self.has_x(),
+            has_c: self.has_colorless_symbol(),
+            ..ManaRequirement::default()
+        };
         for s in &self.symbols {
             match s {
                 ManaSymbol::Colored(c) => req.colored[*c as usize] += 1,
@@ -464,6 +468,11 @@ pub struct ManaRequirement {
     /// Symbols that an effect lets a player pay with life only as the cost
     /// is paid (K'rrik, Son of Yawgmoth): for `floor` they are mana.
     pub life_as_mana: u8,
+    /// Whether some part of the cost was printed with {X}, whatever X is
+    /// ("costs that contain {X}": the mana cost or alternative cost and
+    /// every additional cost), and the same of {C}.
+    pub has_x: bool,
+    pub has_c: bool,
 }
 
 /// Most expansions a requirement offers; beyond it the rest are dropped
@@ -629,6 +638,8 @@ impl ManaRequirement {
         self.colorless += other.colorless;
         self.generic += other.generic;
         self.snow += other.snow;
+        self.has_x |= other.has_x;
+        self.has_c |= other.has_c;
         for (a, b) in self.hybrid.iter_mut().zip(other.hybrid) {
             *a += b;
         }

@@ -7775,6 +7775,11 @@ pub enum Effect {
         to: Recipient,
         mana: ManaCost,
         x: Num,
+        /// The {X} in `mana` stands for an amount written without one ("{1}
+        /// for each card in your hand", "mana equal to ..."): no cost that
+        /// contains {X}.
+        #[serde(default)]
+        counted: bool,
         dest: CounteredTo,
         /// "unless its controller discards a card" (Reality Smasher): the
         /// payment is that many cards of the controller's choice instead
@@ -9327,6 +9332,9 @@ pub enum Effect {
         /// player pays": one payment stops it.
         #[serde(default)]
         each: bool,
+        /// As `CounterUnlessPays`'s.
+        #[serde(default)]
+        counted: bool,
         effects: Vec<Effect>,
     },
     /// "For each Spirit, return it to its owner's hand unless that player
@@ -16127,11 +16135,12 @@ impl SpendWays {
     pub const UNLOCK: u32 = 1 << 3;
     /// "turn a permanent face up" (CR 116.2b).
     pub const FACE_UP: u32 = 1 << 4;
-    /// "pay a cost that contains {C}": any spell or ability whose mana
-    /// cost has {C}.
+    /// "pay a cost that contains {C}": any cost with {C} in it, as
+    /// `COST_X`.
     pub const COST_C: u32 = 1 << 5;
-    /// "on costs that contain {X}": any spell or ability whose mana cost
-    /// has {X}.
+    /// "on costs that contain {X}": any cost with an {X} in it, whatever X
+    /// is: a spell's total cost with its additional or alternative costs,
+    /// an ability's, one an effect asks for.
     pub const COST_X: u32 = 1 << 6;
     /// The spell is cast from exile ("cast spells from exile").
     pub const FROM_EXILE: u32 = 1 << 7;
@@ -16191,10 +16200,10 @@ impl SpendWays {
         SpendWays(self.0 | bit)
     }
 
-    /// What paying for `ab` is: its kind, and the symbols of its mana
-    /// cost.
+    /// What activating `ab` is: its kind. The symbols of what it costs are
+    /// the requirement's (`of_requirement`).
     pub fn of_ability(ab: &ActivatedAbility) -> SpendWays {
-        let mut w = Self::of_cost(&ab.cost.mana);
+        let mut w = SpendWays::default();
         if ab.keyword == Some(ActivatedKeyword::PowerUp) {
             w.0 |= Self::POWER_UP;
         }
@@ -16207,13 +16216,14 @@ impl SpendWays {
         w
     }
 
-    /// `COST_C` and `COST_X` as `cost` has those symbols.
-    pub fn of_cost(cost: &crate::mana::ManaCost) -> SpendWays {
+    /// `COST_C` and `COST_X` as the cost `req` was worked out from has
+    /// those symbols.
+    pub const fn of_requirement(req: &crate::mana::ManaRequirement) -> SpendWays {
         let mut w = 0;
-        if cost.has_x() {
+        if req.has_x {
             w |= Self::COST_X;
         }
-        if cost.has_colorless_symbol() {
+        if req.has_c {
             w |= Self::COST_C;
         }
         SpendWays(w)
@@ -19708,6 +19718,7 @@ impl CardPool {
                 to: Recipient::TriggeringObject,
                 mana: ManaCost::parse("{2}").expect("a mana cost"),
                 x: Num::N(0),
+                counted: false,
                 dest: CounteredTo::Graveyard,
                 discard: 0,
             }],

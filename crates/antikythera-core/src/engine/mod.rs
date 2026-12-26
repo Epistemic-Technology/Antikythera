@@ -1532,7 +1532,7 @@ impl GameState {
                         // X in the cost (CR 107.3): no other choice joins it.
                         (
                             DecisionKind::ChooseX { spell: obj },
-                            self.face_up_x_options(player, &cost),
+                            self.face_up_x_options(player, obj, &cost),
                         )
                     } else if cost.discard > 0 {
                         (
@@ -1577,11 +1577,19 @@ impl GameState {
                     let mut options = self.linked_cost_options(spell);
                     // "If this spell was kicked, instead ... target ...":
                     // without targets for the spell unkicked, it must be
-                    // kicked (CR 601.2c).
+                    // kicked (CR 601.2c). So must one that only mana for
+                    // the kicked spell's cost pays for (`payable_kicked`).
                     let def = self.pool.get(obj.def);
-                    if def.kicked_drops.is_some()
-                        && options.contains(&Choice::Accept)
-                        && !self.targets_available(player, def.unkicked_cast_targets(), Some(spell))
+                    if options.contains(&Choice::Accept)
+                        && (def.kicked_drops.is_some()
+                            && !self.targets_available(
+                                player,
+                                def.unkicked_cast_targets(),
+                                Some(spell),
+                            )
+                            || self.restricted_mana_possible()
+                                && !def.mana_cost.has_x()
+                                && !self.unpaid_optional_payable(spell))
                     {
                         options.retain(|c| *c == Choice::Accept);
                     }
@@ -3469,8 +3477,9 @@ impl GameState {
                     .map(|d| d.half(door));
                 if let Some(half) = half {
                     let cost = self.pool.get(half).mana_cost.clone();
-                    let sources = self.special_sources(player, &cost, true);
                     let req = self.unlock_cost(player, &cost);
+                    let kind = crate::card::SpendWays(crate::card::SpendWays::UNLOCK);
+                    let sources = self.special_sources(player, kind, &req);
                     self.pay_from(player, &req, &sources, None);
                     self.unlock(obj, door);
                 }
@@ -3485,8 +3494,7 @@ impl GameState {
                     .find(|(s, _)| *s == src)
                 {
                     let cost = crate::mana::ManaCost::generic(pay);
-                    let sources = self.mana_sources(player);
-                    self.pay_from(player, &cost.requirements(0), &sources, None);
+                    self.pay(player, &cost.requirements(0));
                     self.search_ban_ignored.push((player, src));
                     self.bump();
                 } else if let Some((_, cost)) = self
@@ -3495,8 +3503,7 @@ impl GameState {
                     .find(|(l, _)| *l == src)
                 {
                     // CR 116.2c: a Licid's effect ended the same way.
-                    let sources = self.mana_sources(player);
-                    self.pay_from(player, &cost.requirements(0), &sources, None);
+                    self.pay(player, &cost.requirements(0));
                     self.end_licid(player, src);
                     self.bump();
                 }

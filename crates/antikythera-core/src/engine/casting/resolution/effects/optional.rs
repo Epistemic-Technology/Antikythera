@@ -826,13 +826,14 @@ impl GameState {
             discard_random,
             both,
             each,
+            counted,
             effects,
         } = effect
         else {
             unreachable!("not `Effect::UnlessPays`")
         };
         if *each {
-            self.each_unless_pays(ctx, *payer, mana, *life, *discard, effects);
+            self.each_unless_pays(ctx, *payer, mana, *counted, *life, *discard, effects);
             return;
         }
         let def = self
@@ -858,7 +859,8 @@ impl GameState {
                 .collect()
         };
         // "unless any player pays {X}": X of the spell (CR 107.3).
-        let req = mana.requirements(ctx.x);
+        let mut req = mana.requirements(ctx.x);
+        req.has_x &= !*counted;
         let life_n = i32::try_from(*life).unwrap_or(i32::MAX);
         // "pays {1} or 1 life": either, the payer's choice.
         let either = !*both && *life > 0 && *mana != crate::mana::ManaCost::default();
@@ -987,12 +989,14 @@ impl GameState {
         ctx: &mut EffectCtx,
         payer: Recipient,
         mana: &ManaCost,
+        counted: bool,
         life: u32,
         discard: u32,
         effects: &[Effect],
     ) {
         let def = self.source_def(ctx);
-        let req = mana.requirements(ctx.x);
+        let mut req = mana.requirements(ctx.x);
+        req.has_x &= !counted;
         let life_n = i32::try_from(life).unwrap_or(i32::MAX);
         let players = self.players_among(ctx, payer);
         self.begin_asking();

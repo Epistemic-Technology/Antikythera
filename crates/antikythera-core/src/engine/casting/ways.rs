@@ -653,6 +653,30 @@ impl GameState {
         self.alt_base_cost(b)
     }
 
+    /// The {X} and {C} among the symbols of what casting `b`'s way costs:
+    /// the mana cost or alternative cost and every additional cost chosen
+    /// ("costs that contain {X}"; CR 601.2f). An increase or a reduction
+    /// changes neither.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn basis_cost_ways(&self, b: &CostBasis) -> crate::card::SpendWays {
+        let mut req = self.base_cost(b);
+        self.add_chosen_costs(b, &mut req);
+        crate::card::SpendWays::of_requirement(&req)
+    }
+
+    /// Whether `b`'s spell, which can't be paid for as it is, can be with
+    /// its kicker: mana that only the kicked spell's cost may be paid with
+    /// ("costs that contain {X}" for "Kicker {X}", "only to cast kicked
+    /// spells"). It must then be kicked (CR 601.2b, 601.2h).
+    #[cold]
+    #[inline(never)]
+    fn payable_kicked(&self, b: &CostBasis) -> bool {
+        b.def.kicker.is_some()
+            && self.targets_available(b.p, b.def.kicked_cast_targets(), Some(b.id))
+            && self.kicker_payable_as(b)
+    }
+
     /// How much less generic mana `p`'s dash costs are by the permanents
     /// they control ("Dash costs you pay cost {2} less", Warbringer).
     fn dash_less(&self, p: PlayerId) -> i32 {
@@ -771,6 +795,7 @@ impl GameState {
             // CR 118.9, 701.67a: "waterbending {X} rather than paying its
             // mana cost, where X is its mana value" (X is 0).
             (_, false) if alt == AltCast::Waterbend => ManaRequirement {
+                has_x: true,
                 generic: def.mana_cost.mana_value(),
                 ..ManaRequirement::default()
             },
@@ -853,7 +878,7 @@ impl GameState {
             // Transformation: the type the spell has.
             (true, Some(mut c)) => {
                 self.add_zone_types_for(p, &mut c);
-                self.with_restricted(p, sources, Spend::Spell(&c, b.id))
+                self.with_restricted(p, sources, Spend::Spell(&c, b.id, self.basis_cost_ways(b)))
             }
         };
         if !helped && restricted.is_none() {
@@ -950,7 +975,14 @@ impl GameState {
         {
             let pays = |req: &ManaRequirement, c: &Cost| {
                 !self
-                    .emerge_options(p, &f, id, req, srcs, Spend::Spell(printed, id))
+                    .emerge_options(
+                        p,
+                        &f,
+                        id,
+                        req,
+                        srcs,
+                        Spend::Spell(printed, id, crate::card::SpendWays::default()),
+                    )
                     .is_empty()
                     && self.additional_payable(p, c, id)
             };
@@ -977,7 +1009,8 @@ impl GameState {
                 return false;
             }
         } else if !(self.payable(p, srcs, &ps.mana_pool, &req, ps.life, Some(id))
-            || self.restricted_mana_possible() && self.some_x_payable(b, sources, changers))
+            || self.restricted_mana_possible()
+                && (self.some_x_payable(b, sources, changers) || self.payable_kicked(b)))
             || !self.additional_payable(p, &def.additional, id)
             || !self.chosen_cost_leaves_mana(p, &def.additional, id, srcs, &req, None)
         {
