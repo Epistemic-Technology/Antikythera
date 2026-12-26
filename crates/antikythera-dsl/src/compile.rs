@@ -5785,6 +5785,11 @@ impl Compiler<'_> {
             delayed_about: None,
             delayed_controller: None,
             ups: 0,
+            nonland: ts
+                .iter()
+                .enumerate()
+                .filter(|(i, t)| *i < 32 && !target_is_land(t))
+                .fold(0, |bits, (i, _)| bits | 1u32 << i),
         };
         // "Any number of target enchanted creatures you control and up to
         // one other target creature you control each deal damage ...":
@@ -8534,7 +8539,7 @@ impl Compiler<'_> {
                 supertype: None,
                 name: None,
                 size: None,
-                set_types: false,
+                set_types: true,
             }),
             // Layer 6 alone: an animation that only removes abilities.
             Effect::LoseAllAbilities { to, indefinite } => out.push(CoreEffect::Animate {
@@ -9433,14 +9438,18 @@ impl Compiler<'_> {
                     && supertype.is_none()
                     // `only`: Arlinn, the Moon's Fury, likewise.
                     && !*bare;
+                // CR 205.1b: "becomes a 3/3 creature. It's still a land",
+                // "that's still a planeswalker", and "becomes an artifact
+                // creature" keep every card type it has; otherwise the new
+                // ones replace them, Land too (CR 205.1a; Oko, Thief of
+                // Crowns's ruling: "loses any other card types it has").
+                let keeps_types = types.contains(&antikythera_core::card::CardType::Creature)
+                    && (types.contains(&antikythera_core::card::CardType::Artifact)
+                        || still_planeswalker
+                        || self.still_a_land(*to));
                 out.push(CoreEffect::Animate {
                     to: r(*to),
-                    types: TypeSet::of(
-                        types.iter().copied().chain(
-                            still_planeswalker
-                                .then_some(antikythera_core::card::CardType::Planeswalker),
-                        ),
-                    ),
+                    types: TypeSet::of(types.iter().copied()),
                     subtypes,
                     pt: *pt,
                     colors: (!colors.is_empty() && !*types_only)
@@ -9453,13 +9462,8 @@ impl Compiler<'_> {
                     name,
                     size: None,
                     // `and loses other card types`: "it loses all other
-                    // card types" (Vraska, the Silencer), a land's
-                    // too (CR 205.1a). So does becoming what isn't a
-                    // creature ("become Treasure artifacts", Kitesail
-                    // Larcenist's ruling).
-                    set_types: !*in_addition
-                        && (*is_word && !*bare
-                            || !types.contains(&antikythera_core::card::CardType::Creature)),
+                    // card types" (Vraska, the Silencer).
+                    set_types: !*in_addition && (*is_word && !*bare || !keeps_types),
                 });
                 // `in addition types` (Bloodbat Summoner): the colors set,
                 // for the same duration (CR 205.1b adds only the types).
@@ -13718,12 +13722,13 @@ impl Compiler<'_> {
             Mod::NoCreatureTypes => Modification::NoCreatureTypes,
             Mod::NoLandTypes => Modification::NoLandTypes,
             // CR 205.1b: "is an artifact creature" keeps the object's
-            // other card types.
+            // other card types; `set type only` replaces them all the same
+            // ("and it loses all other ... card types").
             Mod::SetTypes(t)
                 if t.contains(&antikythera_core::card::CardType::Artifact)
                     && t.contains(&antikythera_core::card::CardType::Creature) =>
             {
-                Modification::BecomeTypes(TypeSet::of(t.iter().copied()))
+                Modification::AddTypes(TypeSet::of(t.iter().copied()))
             }
             Mod::SetTypes(t) | Mod::SetTypesOnly(t) => {
                 Modification::SetTypes(TypeSet::of(t.iter().copied()))
@@ -13939,6 +13944,25 @@ impl Compiler<'_> {
             reduction: None,
             text: render::ability_text(self.card, a, self.lookup),
         })
+    }
+
+    /// Whether what `to` names is a land by its own words, so that "becomes
+    /// a 3/3 creature" is printed with "It's still a land" (as `render`
+    /// does; CR 205.1b): the source if its card is one, a target or group
+    /// that says so, and what an effect found or an Aura enchants (every
+    /// such card animates lands).
+    fn still_a_land(&self, to: Recipient) -> bool {
+        match to {
+            Recipient::Source | Recipient::SourceNamed | Recipient::SourceIt => self
+                .card
+                .types
+                .contains(&antikythera_core::card::CardType::Land),
+            Recipient::Target(i) | Recipient::ThatTarget(i) | Recipient::Targets(i, _) => {
+                i >= 32 || self.tmap.nonland >> i & 1 == 0
+            }
+            Recipient::Group(i) => self.card.groups.get(usize::from(i)).is_none_or(names_land),
+            _ => true,
+        }
     }
 
     /// An ability granted by an effect ("That permanent gains haste,
@@ -18778,6 +18802,30 @@ struct TargetMap {
     /// controller: its controller ...`): inside it, "its controller" is the
     /// player it was made about.
     delayed_controller: Option<usize>,
+    /// Bit `i`: the `i`th target as written isn't said to be a land
+    /// (`Compiler::still_a_land`).
+    nonland: u32,
+}
+
+/// Whether a target's own words make it a land: "target land you control",
+/// "target Forest".
+fn target_is_land(t: &Target) -> bool {
+    match t.base() {
+        Target::Spec(s) => *s == TargetSpec::Land,
+        Target::Filter(f) => names_land(f),
+        _ => false,
+    }
+}
+
+/// "target land", "each land you control", "target Forest".
+fn names_land(f: &Filter) -> bool {
+    f.types == [antikythera_core::card::CardType::Land]
+        || f.subtypes.iter().any(|s| {
+            matches!(
+                s.as_str(),
+                "Plains" | "Island" | "Swamp" | "Mountain" | "Forest"
+            )
+        })
 }
 
 /// "N or more events of this kind this turn" (`StaticCondition::Happened`).

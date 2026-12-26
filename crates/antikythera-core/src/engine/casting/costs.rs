@@ -148,7 +148,7 @@ impl GameState {
     /// returned), as it is when the total cost is fixed (CR 601.2a, 601.2f).
     #[cold]
     #[inline(never)]
-    fn once_cast(&self, id: ObjId, p: PlayerId) -> (Box<GameState>, ObjId) {
+    pub(super) fn once_cast(&self, id: ObjId, p: PlayerId) -> (Box<GameState>, ObjId) {
         let mut st = Box::new(self.clone());
         let from = st.objects[id].zone;
         let spell = st.move_object(id, Zone::Stack, true);

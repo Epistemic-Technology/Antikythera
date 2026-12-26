@@ -2764,7 +2764,7 @@ impl Runner {
         let st = self.state();
         let fits = d.options.iter().enumerate().filter(|(_, c)| match c {
             Choice::CopyOf { obj, def } => {
-                st.pool.get(*def).name == r.name
+                (st.pool.get(*def).name == r.name || st.name_of(*obj) == r.name)
                     && r.player
                         .is_none_or(|p| st.obj(*obj).is_some_and(|o| o.controller == p))
             }
@@ -6585,7 +6585,11 @@ impl Runner {
                 let who = st
                     .obj(*obj)
                     .map_or(String::new(), |o| format!("{} ", player_name(o.controller)));
-                format!("copy {who}\"{}\"", st.pool.get(*def).name)
+                let name = match st.obj(*obj) {
+                    Some(_) => st.name_of(*obj),
+                    None => st.pool.get(*def).name.as_str(),
+                };
+                format!("copy {who}\"{name}\"")
             }
             Choice::NoCopy => "copy nothing".into(),
         }

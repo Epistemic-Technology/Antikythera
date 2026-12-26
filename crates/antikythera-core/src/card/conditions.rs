@@ -922,6 +922,25 @@ impl StaticCondition {
         )
     }
 
+    /// Whether the condition may count the cards in a graveyard, alone or
+    /// inside another condition: any condition with a count is taken to.
+    #[must_use]
+    pub fn counts_graveyard(&self) -> bool {
+        self.any(
+            &|s| {
+                matches!(
+                    s,
+                    StaticCondition::CardsInGraveyard(_)
+                        | StaticCondition::CardTypesInGraveyard(_)
+                        | StaticCondition::AnyGraveyardAtLeast(_)
+                        | StaticCondition::GraveyardCards { .. }
+                        | StaticCondition::ManaValuesInGraveyard(_)
+                )
+            },
+            &|_| true,
+        )
+    }
+
     /// Whether the condition reads a life total or poison count, alone or
     /// inside "and", "or" or "not" ("as long as you have 30 or more life
     /// and an opponent has 10 or less life", Blood Baron of Vizkopa): a
