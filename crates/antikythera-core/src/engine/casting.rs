@@ -10252,7 +10252,15 @@ impl GameState {
             } else {
                 None
             };
-            self.pay_other_costs(caster, &c, spell, pick, None);
+            if c.web_slinging() {
+                // "the mana value of the returned creature" (Scarlet
+                // Spider).
+                self.pay_costs_recorded(spell, |s| {
+                    s.pay_other_costs(caster, &c, spell, pick, None);
+                });
+            } else {
+                self.pay_other_costs(caster, &c, spell, pick, None);
+            }
             // The spell's own additional cost beside it (CR 118.9d): what
             // the cast chose paid the granted cost.
             if c.sacrifice.is_some() {
@@ -10397,6 +10405,12 @@ impl GameState {
         } else {
             sacrifice
         };
+        // CR 702.188a: cast for web-slinging a permanent gives it, it was
+        // cast using web-slinging all the same (Scarlet Spider's "if he was
+        // cast using web-slinging"), whatever becomes of the giver.
+        if self.objects[spell].alt == AltCast::Granted && self.cast_web_slinging(spell) {
+            self.objects[spell].alt = AltCast::WebSlinging;
+        }
         let other = self.objects[spell].cast.other_cost();
         // CR 118.9, 119.4: "pay life equal to its mana value rather than pay
         // its mana cost" (X is 0).
