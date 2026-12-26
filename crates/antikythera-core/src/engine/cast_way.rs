@@ -78,7 +78,7 @@ impl GameState {
                 }
             }
             // CR 702.138a: for its mana cost and other cards exiled.
-            Choice::CastEscaped(card) => CastWay::new(card, self.given_escape(def_of(card))),
+            Choice::CastEscaped(card) => CastWay::new(card, Self::given_escape(def_of(card))),
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
             Choice::CastFreePrototyped(card) => {
                 CastWay::new(card, AltCast::Free).face(def_of(card).prototype_face)

@@ -242,6 +242,7 @@ pub enum AltCast {
 impl AltCast {
     /// The way cards ask about ("escaped"), and the permanent keeps:
     /// escape given to the card is escape (CR 702.138b).
+    #[must_use]
     pub const fn kept(self) -> Self {
         match self {
             AltCast::GrantedEscape => AltCast::Escape,

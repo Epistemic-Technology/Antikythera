@@ -567,7 +567,7 @@ impl GameState {
 
     /// How a card is cast with escape a grant gives it: marked apart from
     /// escape of its own (CR 702.138a).
-    pub(in crate::engine) fn given_escape(&self, def: &crate::card::CardDef) -> AltCast {
+    pub(in crate::engine) fn given_escape(def: &crate::card::CardDef) -> AltCast {
         if def.escape.is_some() {
             AltCast::GrantedEscape
         } else {
@@ -594,7 +594,7 @@ impl GameState {
                 .is_some_and(|n| self.player(p).graveyard.len() > n as usize)
             && self.granted_castable(
                 p,
-                &self.offer_basis(p, id, def, self.given_escape(def)),
+                &self.offer_basis(p, id, def, Self::given_escape(def)),
                 sorcery_timing,
                 sources,
                 changers,

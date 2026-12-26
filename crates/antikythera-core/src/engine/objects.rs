@@ -804,17 +804,15 @@ impl GameState {
         // when the event gave that kind too as it was applied (one event
         // puts them all).
         for (kind, n) in &mut own {
-            let slot = enter.slot_bit(*kind);
-            let of_kind = enter.own_kind == Some(*kind);
+            let bit = super::replace::own_kind_bit(*kind);
             for s in enter.own_scales.iter().flatten() {
-                if s.of_kind && !of_kind {
+                if s.kinds & bit == 0 {
                     continue;
                 }
                 match s.scale {
                     super::replace::OwnScale::Double => {
                         *n = n.saturating_mul(1 << s.times.min(16));
                     }
-                    super::replace::OwnScale::PlusOne if s.but & slot != 0 => {}
                     super::replace::OwnScale::PlusOne => *n = n.saturating_add(u32::from(s.times)),
                     super::replace::OwnScale::Halve => *n >>= s.times.min(31),
                     super::replace::OwnScale::Compleated => {
@@ -824,7 +822,7 @@ impl GameState {
                     }
                 }
             }
-            if of_kind {
+            if enter.own_kind == Some(*kind) {
                 *n = n.saturating_sub(enter.own_kind_less);
             }
         }
