@@ -5803,6 +5803,16 @@ impl GameState {
         bits
     }
 
+    /// Whether some player has both "If you would lose unspent mana, that
+    /// mana becomes red instead." and "... becomes colorless instead."
+    /// (Ozai beside Horizon Stone).
+    fn lost_mana_choice(&self) -> bool {
+        use crate::card::PlayerStaticKind as K;
+        self.player_statics().any(|(p, k)| {
+            k == K::LostManaBecomesRed && self.has_player_static(p, K::LostManaBecomesColorless)
+        })
+    }
+
     /// Whether player `p` has protection from player `q` ("You have
     /// protection from each of your opponents.", CR 702.16j): from each
     /// object `q` controls.
@@ -7005,6 +7015,9 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.rare_mid_choices()
+            // Unspent mana that would be lost becomes red or colorless,
+            // the player's choice (CR 616.1), as a step ends.
+            || (self.player_static_sources >= 2 && self.lost_mana_choice())
             || self.dredge_cards > 0
             || self.grave_order_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
