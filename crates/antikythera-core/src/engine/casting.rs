@@ -6633,6 +6633,9 @@ impl GameState {
             return false;
         }
         self.turn_faces(id, top, &under);
+        // CR 613.7g: it receives a new timestamp as it transforms.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
         // Before the event: what watches it reads characteristics, and the
         // "can't transform" check above cached the other face's.
         self.cbump();

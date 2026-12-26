@@ -392,6 +392,114 @@ impl GameState {
         }
     }
 
+    /// CR 613.7m: permanents one player controls that entered at once
+    /// (`events`) have their timestamps in the order that player chooses.
+    /// Asked, the oldest first, only for those whose static abilities
+    /// override one another (Magus of the Moon and Harbinger of the Seas
+    /// returned by one Living Death); the order they were put there in is
+    /// the first option. The players' own come in turn order already.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn order_entered(&mut self, events: &[Event]) {
+        // Where no question was foreseen the order stands
+        // (`GameState::may_need_mid_decision`: something that returns with
+        // nothing on the stack).
+        if !self.mid.armed {
+            return;
+        }
+        let entered: SmallVec<[ObjId; 8]> = events
+            .iter()
+            .filter_map(|e| match e {
+                Event::ZoneChange { new, .. } => Some(*new),
+                _ => None,
+            })
+            .filter(|id| self.is_in(*id, Zone::Battlefield))
+            .collect();
+        for p in 0..self.num_players() {
+            let player = PlayerId(u8::try_from(p).unwrap_or(0));
+            let mut left: Vec<ObjId> = entered
+                .iter()
+                .copied()
+                .filter(|id| self.objects[*id].controller == player)
+                .filter(|id| {
+                    entered
+                        .iter()
+                        .any(|y| self.objects[*y].controller == player && self.overrides(*id, *y))
+                })
+                .collect();
+            if left.len() < 2 {
+                continue;
+            }
+            // The timestamps they have, oldest first, to be given out again.
+            left.sort_by_key(|id| self.effect_timestamp(*id));
+            let stamps: SmallVec<[(crate::ids::Timestamp, crate::ids::Timestamp); 4]> = left
+                .iter()
+                .map(|id| (self.objects[*id].timestamp, self.effect_timestamp(*id)))
+                .collect();
+            let mut order: SmallVec<[ObjId; 4]> = SmallVec::new();
+            while left
+                .iter()
+                .any(|id| left.iter().any(|x| self.overrides(*id, *x)))
+            {
+                let options: Vec<crate::decision::Choice> = left
+                    .iter()
+                    .map(|id| crate::decision::Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    })
+                    .collect();
+                let k = self.choose_mid(player, crate::decision::DecisionKind::ChooseCard, options);
+                order.push(left.remove(k.min(left.len() - 1)));
+            }
+            order.extend(left);
+            for (id, (own, effect)) in order.iter().zip(stamps) {
+                self.objects[*id].timestamp = own;
+                self.attached_at.retain(|(o, _)| o != id);
+                if effect != own {
+                    self.set_effect_timestamp(*id, effect);
+                }
+            }
+        }
+        self.cbump();
+    }
+
+    /// Whether the static abilities of the permanents `a` and `b` give
+    /// another result in the other timestamp order: one sets or removes
+    /// what the other changes, on objects both may apply to.
+    fn overrides(&self, a: ObjId, b: ObjId) -> bool {
+        use crate::card::{AbilityDef, Relation, StaticAbility};
+        fn statics(d: &crate::card::CardDef) -> impl Iterator<Item = &StaticAbility> {
+            d.abilities.iter().filter_map(|x| match x {
+                AbilityDef::Static(sa) => Some(sa),
+                _ => None,
+            })
+        }
+        if a == b {
+            return false;
+        }
+        // The one object a static ability applies to, if it is one.
+        let only = |id: ObjId, sa: &StaticAbility| {
+            if sa.affected.enchanted {
+                Some(self.objects[id].attached_to)
+            } else {
+                (sa.affected.relation == Relation::This).then_some(Some(id))
+            }
+        };
+        statics(self.pool.get(self.objects[a].def)).any(|mine| {
+            statics(self.pool.get(self.objects[b].def)).any(|other| {
+                let apart = match (only(a, mine), only(b, other)) {
+                    (Some(one), Some(two)) => one != two,
+                    _ => false,
+                };
+                !apart
+                    && mine
+                        .parts
+                        .iter()
+                        .any(|part| other.parts.iter().any(|p| part.order_matters(p)))
+            })
+        })
+    }
+
     pub(super) fn remove_from_zone_list(&mut self, id: ObjId) {
         let obj = &self.objects[id];
         let (zone, owner) = (obj.zone, obj.owner);
@@ -3001,6 +3109,9 @@ impl GameState {
         self.count_sources(old_flags, false, false);
         self.face_down_count = self.face_down_count.saturating_sub(1);
         self.objects[id].def = card;
+        // CR 613.7f: it receives a new timestamp as it turns face up.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
         let def = self.pool.get(card);
         let (flags, legend, mega) = (
             self.flags_of(&self.objects[id]),
@@ -3154,6 +3265,9 @@ impl GameState {
         self.note_legend_shift(id);
         self.face_down_count += 1;
         self.turned_face_down.push(id);
+        // CR 613.7f: it receives a new timestamp as it turns face down.
+        let t = self.tick();
+        self.set_effect_timestamp(id, t);
         let flags = self.flags_of(&self.objects[id]);
         self.count_sources(flags, false, true);
         self.cbump();
