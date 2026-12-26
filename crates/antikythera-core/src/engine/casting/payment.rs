@@ -2379,8 +2379,8 @@ impl GameState {
         } else {
             life
         };
-        if req.snow > 0 {
-            return self.snow_payment(sources, pool, req, life).is_some();
+        if req.snow > 0 && self.snow_payment(sources, pool, req, life).is_some() {
+            return true;
         }
         payment_plan_from(sources, pool, req, life).is_some()
             || (self.ability_mana_possible()
@@ -2402,8 +2402,8 @@ impl GameState {
     ) -> bool {
         let ps = self.player(p);
         let (pool, life) = (&ps.mana_pool, ps.life);
-        if req.snow > 0 {
-            return self.snow_payment(sources, pool, req, life).is_some();
+        if req.snow > 0 && self.snow_payment(sources, pool, req, life).is_some() {
+            return true;
         }
         payment_plan_from(sources, pool, req, life).is_some()
             || (self.ability_mana_possible()
@@ -3969,10 +3969,9 @@ impl GameState {
         }
         self.spent_uncounterable = false;
         let ps = self.player(p);
-        if req.snow > 0 {
-            let (plan, req, life) = self
-                .snow_payment(sources, &ps.mana_pool, req, ps.life)
-                .expect("cast was offered only when payable");
+        if req.snow > 0
+            && let Some((plan, req, life)) = self.snow_payment(sources, &ps.mana_pool, req, ps.life)
+        {
             self.tap_for_plan(p, &plan);
             self.finish_payment(p, &req, life);
             return;
@@ -4202,7 +4201,9 @@ impl GameState {
     /// pool. Returns the plan, the requirement with `{S}` turned into
     /// generic mana (paid from the pool once the snow sources' mana is
     /// in it), and the life to pay. Mana already in the pool pays no
-    /// `{S}`: the pool doesn't remember where its mana came from.
+    /// `{S}`: the pool doesn't remember where its mana came from. A second
+    /// mana made as a source is tapped (a triggered mana ability's, whose
+    /// own source may be snow: Glittering Frost) is `ability_plan`'s.
     #[cold]
     #[inline(never)]
     fn snow_payment(
@@ -4279,7 +4280,7 @@ impl GameState {
 
     /// Whether `id` is a snow permanent (CR 205.4g), for "{S} spent".
     #[cold]
-    fn is_snow(&self, id: ObjId) -> bool {
+    pub(in crate::engine) fn is_snow(&self, id: ObjId) -> bool {
         self.characteristics(id)
             .is_some_and(|c| c.supertypes.contains(crate::card::Supertype::Snow))
     }
