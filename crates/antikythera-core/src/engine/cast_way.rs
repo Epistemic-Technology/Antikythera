@@ -187,7 +187,7 @@ impl GameState {
                         );
                     }
                     if self.grave_way_given(card, main) {
-                        return Some(self.whole_way_of(player, card).face(f));
+                        return Some(self.whole_way_as(player, card, f).face(f));
                     }
                 }
                 // CR 715.3, 720.3: the Adventure or Omen of a card in the
@@ -205,6 +205,23 @@ impl GameState {
                             ..CastWay::new(card, AltCast::None)
                         }
                         .face(Some(f)),
+                    );
+                }
+                // CR 715.3, 720.3, 712.11b: the Adventure, Omen or back face
+                // by a way given to the card (retrace, escape).
+                if self.objects[card].zone == Zone::Graveyard
+                    && matches!(
+                        main.layout,
+                        Layout::Adventure | Layout::Omen | Layout::ModalDfc
+                    )
+                    && self.grave_way_given(card, main)
+                {
+                    return Some(
+                        CastWay {
+                            adventure: main.layout != Layout::ModalDfc,
+                            ..self.whole_way_as(player, card, f)
+                        }
+                        .face(f),
                     );
                 }
                 // From the top of the library, by the permission that
@@ -303,8 +320,14 @@ impl GameState {
 
     /// `cast_way_of` leaving aftermath aside: the way of the other half
     /// too.
-    #[allow(clippy::too_many_lines)] // one arm per way
     pub(super) fn whole_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
+        self.whole_way_as(player, id, None)
+    }
+
+    /// `whole_way_of` the card cast as its face `face`, which has costs of
+    /// its own.
+    #[allow(clippy::too_many_lines)] // one arm per way
+    fn whole_way_as(&self, player: PlayerId, id: ObjId, face: Option<CardRef>) -> CastWay {
         let o = &self.objects[id];
         // "If you cast a spell this way, pay life equal to its mana value
         // rather than pay its mana cost." (CR 118.9): only when no
@@ -354,7 +377,7 @@ impl GameState {
         {
             // With an additional cost of the card's own, the discard is a
             // rider (`cast_choice`).
-            if self.retraced_beside(id, gdef) {
+            if self.retraced_beside(id, face.map_or(gdef, |f| self.pool.get(f))) {
                 return CastWay::new(id, AltCast::None);
             }
             return CastWay {
@@ -514,12 +537,10 @@ impl GameState {
             | Choice::CastHarmonize { .. }
             | Choice::CastDisturb(_) => false,
             Choice::Cast(_) => self.grave_way_open(way.card, def),
-            // A split half goes by the way the whole card has there, an
+            // A face goes by the way the whole card has there, an
             // aftermath card's other half never does.
             Choice::CastFace { .. } => {
-                def.layout != Layout::Split
-                    || self.aftermath_index(way.card).is_some()
-                    || self.grave_way_open(way.card, def)
+                self.aftermath_index(way.card).is_some() || self.grave_way_open(way.card, def)
             }
             _ => true,
         }
@@ -541,9 +562,10 @@ impl GameState {
                 {
                     self.grave_permission_as(player, way.card, way.face)
                         .cloned()
-                } else if matches!(choice, Choice::Cast(_))
+                } else if matches!(choice, Choice::Cast(_) | Choice::CastFace { .. })
                     && !self.granted_graveyard_cast.contains(&way.card)
-                    && self.retraced_beside(way.card, card_def)
+                    && self
+                        .retraced_beside(way.card, way.face.map_or(card_def, |f| self.pool.get(f)))
                 {
                     self.discard_way_rider(way.card)
                 } else {
