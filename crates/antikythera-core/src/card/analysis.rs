@@ -344,6 +344,7 @@ impl Effect {
             | Effect::DigSplit { .. }
             | Effect::Piles { .. }
             | Effect::ManifestDread
+            | Effect::DreadCardToHand
             | Effect::ManifestDreadTimes { .. }
             | Effect::ManifestDreadBy { .. }
             | Effect::Door { .. }

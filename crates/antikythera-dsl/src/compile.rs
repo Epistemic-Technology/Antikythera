@@ -11362,9 +11362,7 @@ impl Compiler<'_> {
                 )));
             }
             Effect::ReduceSpeed { who } => out.push(CoreEffect::ReduceSpeed { who: r(*who) }),
-            Effect::DreadCardToHand => out.push(CoreEffect::ReturnToHand {
-                what: CoreRecipient::TriggeringObject,
-            }),
+            Effect::DreadCardToHand => out.push(CoreEffect::DreadCardToHand),
             Effect::Blight(n) => out.push(CoreEffect::Blight(*n)),
             Effect::CollectEvidence(n) => out.push(CoreEffect::CollectEvidence(*n)),
             Effect::Forage => out.push(CoreEffect::Forage),

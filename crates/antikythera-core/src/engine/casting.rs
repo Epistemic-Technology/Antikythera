@@ -17239,6 +17239,7 @@ impl GameState {
             Effect::BecomeLicid { to, pay } => self.become_licid_effect(ctx, *to, pay),
             Effect::Forage => self.forage_effect(ctx),
             Effect::ReturnTransformed => self.return_transformed_effect(ctx),
+            Effect::DreadCardToHand => self.dread_card_to_hand_effect(ctx),
             Effect::ManifestDread => {
                 if let Some(new) = self.manifest_dread(ctx.controller) {
                     ctx.created = Some(new);

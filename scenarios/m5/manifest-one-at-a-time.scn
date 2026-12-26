@@ -1,0 +1,36 @@
+# Cards manifested or cloaked from one library enter one at a time (CR
+# 701.40e, 701.58e), each an event of its own; so does each time a player
+# manifests dread (CR 701.62a).
+
+scenario "two cards from one library are cloaked one at a time: two events for Frantic Scapegoat" {
+  # "Whenever one or more other creatures you control enter, if this creature is suspected, you may suspect one":
+  # each cloaking is its own event, so it triggers twice; declined for the first, taken for the second.
+  battlefield A: "Mountain", 4 "Forest"
+  hand A: "Frantic Scapegoat", "Hide in Plain Sight"
+  library A: "Craw Wurm", "Hill Giant", "Shock", "Murder", "Divination", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frantic Scapegoat"
+  turn 1 A: wait
+  turn 1 A: cast "Hide in Plain Sight"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: choose "Shock"
+  turn 1 A: decline "Frantic Scapegoat"
+  turn 1 A: accept "Frantic Scapegoat"
+  run_to turn 1 begin_combat
+  assert has not "Frantic Scapegoat" menace
+  assert has any "face-down creature" menace
+}
+
+scenario "Valgavoth's Onslaught manifests dread X times: X events for Frantic Scapegoat" {
+  battlefield A: 6 "Mountain", 6 "Forest", 3 "Island"
+  hand A: "Frantic Scapegoat", "Valgavoth's Onslaught"
+  library A: "Craw Wurm", "Hill Giant", "Shock", "Murder", "Divination", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frantic Scapegoat"
+  turn 1 A: wait
+  turn 1 A: cast "Valgavoth's Onslaught" x 2
+  turn 1 A: decline "Frantic Scapegoat"
+  turn 1 A: accept "Frantic Scapegoat"
+  run_to turn 1 begin_combat
+  assert has not "Frantic Scapegoat" menace
+}

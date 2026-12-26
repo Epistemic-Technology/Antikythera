@@ -587,6 +587,17 @@ impl GameState {
             }
         }
         let new = self.put_onto_battlefield_inner(id, controller, enter);
+        // CR 701.40f, 701.58f: a card that can't enter face down
+        // (Grafdigger's Cage) stays where it is, unmodified.
+        if new == id
+            && let Some(o) = self.objects.get_mut(id)
+            && o.kind == ObjKind::Card
+            && !matches!(o.zone, Zone::Stack | Zone::Battlefield)
+            && self.pool.is_face_down(o.def)
+        {
+            o.def = o.card;
+            self.bump();
+        }
         if let Some(h) = host
             && self
                 .objects
@@ -1034,8 +1045,10 @@ impl GameState {
                 .has_enters_choice()
             && self.entering_choice_lost(id, controller);
         // CR 401.5: every player saw the revealed top card, and knows it in
-        // the hand it goes to.
-        let shown = to == Zone::Hand
+        // the hand it goes to, or as the permanent it is face down.
+        let hidden_entering =
+            to == Zone::Battlefield && self.pool.is_face_down(self.objects[id].def);
+        let shown = (to == Zone::Hand || hidden_entering)
             && self.top_play_sources > 0
             && self.objects[id].zone == Zone::Library
             && self.top_hidden != Some(id)
@@ -1305,6 +1318,13 @@ impl GameState {
             u8::MAX
         } else if matches!(to, Zone::Hand | Zone::Library) {
             self.seen_moving(&old, to, to_top)
+        } else if hidden_entering {
+            // Who knew the card still does, face down.
+            match old.zone {
+                Zone::Library => old.revealed,
+                Zone::Graveyard => u8::MAX,
+                _ => 0,
+            }
         } else {
             0
         };
@@ -2927,7 +2947,14 @@ impl GameState {
     /// 702.37b).
     pub(super) fn turn_face_up(&mut self, id: ObjId, paid: bool) {
         let o = &self.objects[id];
-        let (old_flags, card) = (self.flags_of(o), o.card);
+        // CR 709.5d: a Room turned face up has neither door unlocked.
+        let card = self
+            .pool
+            .get(o.card)
+            .doors
+            .as_deref()
+            .map_or(o.card, |d| d.none);
+        let old_flags = self.flags_of(o);
         self.count_sources(old_flags, false, false);
         self.face_down_count = self.face_down_count.saturating_sub(1);
         self.objects[id].def = card;

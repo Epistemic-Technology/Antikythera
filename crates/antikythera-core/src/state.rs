@@ -4314,6 +4314,16 @@ impl GameState {
         }
     }
 
+    /// The next thing the same instruction does is an event of its own:
+    /// what entered before it has entered, and "whenever one or more ..."
+    /// triggers for each (cards manifested one at a time, CR 701.40e).
+    pub(crate) fn next_event(&mut self) {
+        if !self.held_keep {
+            self.release_enters();
+        }
+        self.batch_from = self.next_timestamp;
+    }
+
     /// The held enters-the-battlefield events happen now
     /// (`GameState::held_enters`); holding goes on if it was on.
     pub fn release_enters(&mut self) {

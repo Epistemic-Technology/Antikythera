@@ -11017,6 +11017,10 @@ pub enum Effect {
     /// its owner's control": the source's card, exiled by the cost, onto
     /// the battlefield with its back face up (CR 712.14).
     ReturnTransformed,
+    /// "Whenever you manifest dread, put a card you put into your graveyard
+    /// this way into your hand." (Paranormal Analyst): the triggering card,
+    /// or the controller's choice when there are two.
+    DreadCardToHand,
     /// Manifest dread (CR 701.62a): look at the top two cards of the
     /// controller's library, manifest one, and put the rest into their
     /// graveyard.
