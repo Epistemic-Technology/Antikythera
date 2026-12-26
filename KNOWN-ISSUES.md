@@ -755,12 +755,6 @@ hand first.
   over several recipients ask (Harm's Way, Divine Deflection; `shield_takes`),
   and those only about combat damage and plain damage instructions
   (`announce_damage`), not a fight or "each creature deals damage ...".
-- **A finality counter's exile is not offered as a replacement choice.** It is
-  applied when the zone change is performed, so another effect that moves a
-  dying permanent elsewhere always wins; CR 616.1 gives the affected player
-  the choice. A fix makes it a candidate of `candidates` (replace.rs) for a
-  zone change from the battlefield to a graveyard, in place of the
-  redirect in `move_object_now`.
 
 ### Copying
 

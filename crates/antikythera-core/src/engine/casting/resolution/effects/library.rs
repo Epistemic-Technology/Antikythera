@@ -111,7 +111,7 @@ impl GameState {
                     n0
                 };
                 for _ in 0..n {
-                    let Some(top) = self.player(p).library.last().copied() else {
+                    let Some(top) = self.library_top_below_entering(p) else {
                         break;
                     };
                     let new = self.move_object(top, Zone::Exile, true);
@@ -756,6 +756,7 @@ impl GameState {
                 found.push((id, p));
             }
         }
+        self.entering.extend(found.iter().map(|(id, _)| *id));
         for (id, p) in found {
             self.put_onto_battlefield_with(
                 id,
@@ -1475,6 +1476,8 @@ impl GameState {
                 .iter()
                 .copied()
                 .partition(|id| matches(self, Some(f), *id) && enters(self, *id));
+            // The lands enter, and the rest are taken, at once.
+            self.entering.extend(&taken);
             for id in field {
                 let new = self.put_onto_battlefield_with(
                     id,
@@ -1503,6 +1506,7 @@ impl GameState {
                 ) == 1)
         {
             // CR 110.2a: under the controller's control.
+            self.entering.extend(&taken);
             for id in &taken {
                 // "If that card has mana value 3 or less, it enters
                 // with three additional +1/+1 counters on it."
@@ -2396,6 +2400,8 @@ impl GameState {
             let c = self.pool.condition(c).clone();
             self.condition_for(&c, p, ctx.source, ctx.trigger_obj)
         });
+        // All found go where they go at once.
+        self.entering.extend(&found);
         for id in found {
             let to = match more.pick.as_ref() {
                 Some(pick) if picked.contains(&id) => &pick.chosen,
@@ -2855,6 +2861,7 @@ impl GameState {
             // "onto the battlefield under your control and the rest into
             // their owners' graveyards".
             PileForm::ExiledToBattlefield => {
+                self.entering.extend(&chosen);
                 for id in chosen {
                     self.put_onto_battlefield(id, me);
                 }

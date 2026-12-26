@@ -2856,6 +2856,7 @@ impl GameState {
             return;
         }
         let together = self.begin_together(cards.len());
+        self.entering.extend(cards.iter().map(|(c, _)| *c));
         for (c, p) in cards {
             if self
                 .objects

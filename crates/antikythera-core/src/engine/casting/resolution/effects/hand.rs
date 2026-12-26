@@ -904,6 +904,7 @@ impl GameState {
                 .hand
                 .iter()
                 .copied()
+                .filter(|id| !self.entering.contains(id))
                 .filter(|id| {
                     filter.as_ref().is_none_or(|f| {
                         let o = &self.objects[*id];

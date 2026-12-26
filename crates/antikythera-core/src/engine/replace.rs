@@ -376,17 +376,19 @@ impl Proposed {
             }
             | Proposed::AddCounters { obj: id, .. }
             | Proposed::Destroy { obj: id, .. } => controller_of(*id),
+            // A spell has a controller too, whoever owns it (CR 109.4:
+            // one Aethersnatch took); entering, a permanent's is the player
+            // it would enter under.
             Proposed::ZoneChange {
                 obj,
+                to,
                 controller,
-                enter,
                 ..
             } => {
-                if state
-                    .objects
-                    .get(*obj)
-                    .is_some_and(|o| o.zone == Zone::Battlefield || enter.own_ways != 0)
-                {
+                if state.objects.get(*obj).is_some_and(|o| {
+                    o.zone == Zone::Battlefield
+                        || (o.zone == Zone::Stack && *to != Zone::Battlefield)
+                }) {
                     controller_of(*obj)
                 } else {
                     *controller
@@ -412,6 +414,8 @@ pub(crate) enum Key {
     Compleated,
     /// The discarded card's own (`Enter::discard_enters`).
     DiscardEnters,
+    /// The exile the object brings itself (`GameState::own_exile`).
+    OwnExile,
     /// One of the resolving spell's own (`Enter::own_ways`).
     Own(OwnWay),
 }
@@ -573,7 +577,9 @@ impl GameState {
     /// What may apply to `ev` next: `candidates`, but for a permanent
     /// entering only what changes its controller while anything does (CR
     /// 616.1b); what applies then, and who chooses, is as that player's
-    /// (Gather Specimens).
+    /// (Gather Specimens). Then only what makes it a copy (CR 616.1c,
+    /// Essence of the Wild), and then its back face, if it enters with that
+    /// up (CR 616.1d, 702.145b): the rest judge what it has become.
     fn candidates_in_order(&mut self, ev: &Proposed, applied: &Applied) -> Vec<Candidate> {
         let mut candidates = self.candidates(ev, applied);
         if let Proposed::ZoneChange {
@@ -589,10 +595,21 @@ impl GameState {
                     Replacement::EnterUnderYou | Replacement::EnterUnderOpponent
                 )
             };
+            let copy = |c: &Candidate| {
+                matches!(
+                    c.ability.replacement,
+                    Replacement::EnterAsCopy { .. } | Replacement::EnterAsCopyOfChosen
+                )
+            };
             if candidates.iter().any(control) {
                 candidates.retain(control);
-            } else if self.choose_entering_early(obj, controller) {
-                candidates = self.candidates(ev, applied);
+            } else if candidates.iter().any(copy) {
+                candidates.retain(copy);
+            } else {
+                let turned = self.back_face_first(obj, controller);
+                if self.choose_entering_early(obj, controller) || turned {
+                    candidates = self.candidates(ev, applied);
+                }
             }
         }
         candidates
@@ -634,7 +651,12 @@ impl GameState {
             // a permanent's own "enters tapped" and "enters with counters"
             // give the same result in either order ("This land enters
             // tapped with two depletion counters on it").
-            let i = if candidates.len() == 1 || Self::commute(&candidates) {
+            let i = if candidates.len() == 1
+                || self.commute(&candidates)
+                // No question was foreseen (`own_exile_may_meet`): its own
+                // exile stands.
+                || (candidates[0].key == Key::OwnExile && !self.mid.armed)
+            {
                 0
             } else {
                 let player = ev.affected_player(self);
@@ -823,6 +845,27 @@ impl GameState {
             Proposed::Draw { player } => self.dredge_cards > 0 && self.dredge(*player),
             _ => false,
         }
+    }
+
+    /// CR 616.1d: a daybound card entering at night has its back face up
+    /// before the other replacements look at it (Metallic Mimic naming
+    /// Human misses Tavern Ruffian, who enters as a Werewolf). Whether it
+    /// was turned now.
+    fn back_face_first(&mut self, obj: ObjId, controller: PlayerId) -> bool {
+        let Some(o) = self
+            .objects
+            .get(obj)
+            .filter(|o| o.zone != Zone::Battlefield)
+        else {
+            return false;
+        };
+        let def = self.daybound_entering(o.def, o.card, self.daybound_lost(obj, controller));
+        if def == o.def {
+            return false;
+        }
+        self.objects[obj].def = def;
+        self.cbump();
+        true
     }
 
     /// CR 614.12, 616.1: a permanent's own "As this enters, choose a
@@ -1854,6 +1897,41 @@ impl GameState {
                 },
             );
         }
+        // CR 616.1: the exile it brings itself, the first option; alone, it
+        // happens in the zone change (`move_object_now`).
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            enter,
+            ..
+        } = ev
+            && !out.is_empty()
+            && !enter.component
+            && !applied.contains(&Key::OwnExile)
+            && let Some(o) = self.objects.get(*obj)
+            && self.own_exile(o)
+            && (o.zone == Zone::Battlefield
+                && (o.counters(CounterKind::Finality) > 0 || o.exile_on_leave())
+                || !self.graveyard_exile_lost(*obj))
+        {
+            out.insert(
+                0,
+                Candidate {
+                    key: Key::OwnExile,
+                    def: o.def,
+                    source: *obj,
+                    controller: o.controller,
+                    ability: ReplacementAbility {
+                        replaces: Replaces::ThisToGraveyard,
+                        replacement: Replacement::Instead(Zone::Exile),
+                        then: Vec::new(),
+                        condition: None,
+                        joined: false,
+                        may: false,
+                    },
+                },
+            );
+        }
         // The discarded card's own, the first option.
         if let Proposed::ZoneChange {
             obj,
@@ -2270,7 +2348,7 @@ impl GameState {
                     && on.matches(
                         *obj,
                         *ctl,
-                        &self.entering_characteristics(*obj, *ctl),
+                        &self.characteristics_entering_with(*obj, *ctl, enter),
                         Some(source),
                         Some(controller),
                     )
@@ -2283,6 +2361,7 @@ impl GameState {
                     obj,
                     to: Zone::Battlefield,
                     controller: ctl,
+                    enter,
                     ..
                 },
             ) => {
@@ -2322,7 +2401,7 @@ impl GameState {
                         // would be (CR 614.12; Leyline of Transformation's
                         // ruling, a Warrior entering beside Bramblewood
                         // Paragon; Xenograft's type).
-                        let c = self.entering_characteristics(*obj, *ctl);
+                        let c = self.characteristics_entering_with(*obj, *ctl, enter);
                         let mv = self.mana_value(o);
                         let mut side = Some(what);
                         while let Some(g) = side {
@@ -2362,6 +2441,7 @@ impl GameState {
                     obj,
                     to: Zone::Battlefield,
                     controller: ctl,
+                    enter,
                     ..
                 },
             ) => self.objects.get(*obj).is_some_and(|o| {
@@ -2375,7 +2455,7 @@ impl GameState {
                     && what.matches(
                         *obj,
                         *ctl,
-                        &self.entering_characteristics(*obj, *ctl),
+                        &self.characteristics_entering_with(*obj, *ctl, enter),
                         Some(source),
                         Some(controller),
                     )
@@ -2412,7 +2492,7 @@ impl GameState {
                     && on.matches(
                         *obj,
                         *ctl,
-                        &self.entering_characteristics(*obj, *ctl),
+                        &self.characteristics_entering_with(*obj, *ctl, enter),
                         Some(source),
                         Some(controller),
                     )
@@ -3285,6 +3365,7 @@ impl GameState {
                         | Key::Shield(_)
                         | Key::Compleated
                         | Key::DiscardEnters
+                        | Key::OwnExile
                         | Key::Own(_),
                     ) => None,
                 };
@@ -4478,27 +4559,31 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let mut cands: Vec<ObjId> = self
-                    .battlefield
-                    .iter()
-                    .copied()
-                    .filter(|id| {
-                        *id != obj
-                            && self.objects[*id].controller == controller
-                            && self.characteristics(*id).is_some_and(|c| {
-                                c.types.contains(kind) || also.is_some_and(|a| c.types.contains(a))
-                            })
-                    })
-                    .collect();
-                let eaten = self.choose_some(controller, &mut cands, Choice::Sacrifice);
-                // Sacrificed at once: each sees the others die (CR 603.10a).
-                let together = self.begin_together(eaten.len());
-                for id in &eaten {
-                    self.sacrifice(*id);
-                    self.enter_notes
-                        .push((obj, crate::state::EnterNote::Devoured(*id)));
-                }
-                self.end_together(together);
+                let eaten = self.as_before_entering(|st| {
+                    let mut cands: Vec<ObjId> = st
+                        .battlefield
+                        .iter()
+                        .copied()
+                        .filter(|id| {
+                            *id != obj
+                                && st.objects[*id].controller == controller
+                                && st.characteristics(*id).is_some_and(|c| {
+                                    c.types.contains(kind)
+                                        || also.is_some_and(|a| c.types.contains(a))
+                                })
+                        })
+                        .collect();
+                    let eaten = st.choose_some(controller, &mut cands, Choice::Sacrifice);
+                    // Sacrificed at once: each sees the others die (CR 603.10a).
+                    let together = st.begin_together(eaten.len());
+                    for id in &eaten {
+                        st.sacrifice(*id);
+                        st.enter_notes
+                            .push((obj, crate::state::EnterNote::Devoured(*id)));
+                    }
+                    st.end_together(together);
+                    eaten
+                });
                 let m = n * u32::try_from(eaten.len()).unwrap_or(0);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
@@ -4529,7 +4614,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        *id != obj && {
+                        !self.entering.contains(id) && {
                             let c = self.base_characteristics(&self.objects[*id]);
                             c.subtypes
                                 .iter()
@@ -4577,7 +4662,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        *id != obj
+                        !self.entering.contains(id)
                             && self
                                 .base_characteristics(&self.objects[*id])
                                 .types
@@ -4623,7 +4708,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        *id != obj
+                        !self.entering.contains(id)
                             && self
                                 .base_characteristics(&self.objects[*id])
                                 .types
@@ -4680,9 +4765,11 @@ impl GameState {
                     controller: Some(controller),
                     ..Default::default()
                 });
-                for effect in &c.ability.then {
-                    self.apply_effect(&mut ctx, effect);
-                }
+                self.as_before_entering(|st| {
+                    for effect in &c.ability.then {
+                        st.apply_effect(&mut ctx, effect);
+                    }
+                });
                 self.this_way = outer;
                 // "If you don't, put it into its owner's graveyard."
                 // (Lotus Vale): it never enters.
@@ -5243,7 +5330,19 @@ impl GameState {
     /// and "enters with counters" effects, whose order changes nothing;
     /// nor does compleated's among them (it takes from the counters the
     /// planeswalker's own rules give).
-    fn commute(candidates: &[Candidate]) -> bool {
+    /// An object's own exile and others that only exile it (Rest in Peace)
+    /// do the same too, but for one that keeps track of the card.
+    fn commute(&self, candidates: &[Candidate]) -> bool {
+        if candidates[0].key == Key::OwnExile
+            && candidates[1..].iter().all(|c| {
+                c.ability.replacement == Replacement::Instead(Zone::Exile)
+                    && c.ability.then.is_empty()
+                    && !c.ability.may
+                    && !self.pool.get(c.def).links_exile
+            })
+        {
+            return true;
+        }
         // Two doublings of a loss of life (two Bloodletters of Aclazotz):
         // nothing to ask, also while a cost is being paid.
         if candidates.iter().all(|c| {
@@ -5445,36 +5544,62 @@ impl GameState {
     /// has that ability, it is exiled, their life total becomes the
     /// starting one (CR 119.5: gained or lost), and they don't lose.
     pub(super) fn lose_instead(&mut self, p: PlayerId) -> bool {
-        self.lose_instead_sparing(p, &[])
+        let Some((src, kind)) = self.loss_replacement(p) else {
+            return false;
+        };
+        self.lose_instead_sparing(p, src, kind, &[]);
+        true
     }
 
-    /// The replacement of `p`'s loss that would apply (the first), if any:
-    /// its source and kind.
-    pub(super) fn loss_replacer(
-        &self,
+    /// The permanent whose ability replaces `p`'s loss of the game, and
+    /// which kind it is; of several, the one `p` chooses (CR 616.1), but
+    /// for two that would shuffle everything away alike.
+    pub(super) fn loss_replacement(
+        &mut self,
         p: PlayerId,
     ) -> Option<(ObjId, crate::card::PlayerStaticKind)> {
         use crate::card::PlayerStaticKind as K;
-        if self.player_static_sources == 0 {
+        if self.player_static_sources == 0 || !self.pool.loss_replacers {
             return None;
         }
-        self.player_statics_of()
-            .find(|(who, kind, src)| {
+        let found: Vec<(ObjId, K)> = self
+            .player_statics_of()
+            .filter(|(who, kind, src)| {
                 *who == p
                     && matches!(kind, K::ExileInsteadOfLosing | K::ShuffleInsteadOfLosing)
-                    && self.is_in(*src, Zone::Battlefield)
+                    && self
+                        .objects
+                        .get(*src)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
             })
             .map(|(_, kind, src)| (src, kind))
+            .collect();
+        if found.len() < 2 || found.iter().all(|(_, k)| *k == K::ShuffleInsteadOfLosing) {
+            return found.first().copied();
+        }
+        let options = found
+            .iter()
+            .enumerate()
+            .map(|(index, (src, _))| Choice::Replacement {
+                index,
+                def: self.objects[*src].def,
+            })
+            .collect();
+        let k = self.choose_mid(p, DecisionKind::ChooseReplacement, options);
+        found.get(k).copied()
     }
 
-    /// `lose_instead`, leaving the permanents in `spared` where they are
-    /// (they are put into the graveyard by the same check of state-based
-    /// actions instead, the choice the rulings of Lich's Mirror and
-    /// Exquisite Archangel give).
-    pub(super) fn lose_instead_sparing(&mut self, p: PlayerId, spared: &[ObjId]) -> bool {
-        let Some((src, kind)) = self.loss_replacer(p) else {
-            return false;
-        };
+    /// The replacement of `p`'s loss that `src` gives, leaving the
+    /// permanents in `spared` where they are (they are put into the
+    /// graveyard by the same check of state-based actions instead, the
+    /// choice the rulings of Lich's Mirror and Exquisite Archangel give).
+    pub(super) fn lose_instead_sparing(
+        &mut self,
+        p: PlayerId,
+        src: ObjId,
+        kind: crate::card::PlayerStaticKind,
+        spared: &[ObjId],
+    ) {
         let goal = if kind == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing {
             // Lich's Mirror: the hand, the graveyard, and every permanent
             // the player owns (tokens too, which then cease to exist),
@@ -5517,7 +5642,6 @@ impl GameState {
         if kind == crate::card::PlayerStaticKind::ExileInsteadOfLosing {
             self.player_mut(p).drew_from_empty_library = false;
         }
-        true
     }
 
     /// The static replacement abilities of permanents on the battlefield
@@ -5772,6 +5896,52 @@ impl GameState {
             return c;
         }
         crate::layers::compute_entering(self, obj, controller)
+    }
+
+    /// `entering_characteristics`, with what a replacement effect that has
+    /// already applied has it enter as ("and as a Mutant in addition to its
+    /// other types", Master Biomancer), which others then see (CR 614.12,
+    /// 616.1f: Metallic Mimic naming Mutant).
+    fn characteristics_entering_with(
+        &self,
+        obj: ObjId,
+        controller: PlayerId,
+        enter: &Enter,
+    ) -> crate::state::Characteristics {
+        let mut c = self.entering_characteristics(obj, controller);
+        if let Some(t) = enter.subtype
+            && !c.subtypes.contains(&t)
+        {
+            c.subtypes.push(t);
+        }
+        c
+    }
+
+    /// `f` as a permanent enters, with what enters at the same time left
+    /// off the battlefield while it runs: what `f` has chosen or done
+    /// happens before any of them enters (CR 614.12a, 614.13a: Lotus Vale
+    /// can't sacrifice a land, nor Rescuer Sphinx return a permanent,
+    /// entering with it), and an instruction inside `f` doesn't take them
+    /// to have entered (`apply_effect` releases held enters events).
+    fn as_before_entering<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        if !self.entering_together() {
+            return f(self);
+        }
+        let (before, together): (Vec<ObjId>, Vec<ObjId>) = self
+            .battlefield
+            .iter()
+            .copied()
+            .partition(|id| !self.entered_together(*id));
+        let held = self.held_enters.take();
+        let keep = std::mem::replace(&mut self.held_keep, false);
+        self.battlefield = before;
+        self.cbump();
+        let out = f(self);
+        self.battlefield.extend(together);
+        self.held_enters = held;
+        self.held_keep = keep;
+        self.cbump();
+        out
     }
 }
 

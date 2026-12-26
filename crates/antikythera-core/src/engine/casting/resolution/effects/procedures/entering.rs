@@ -63,7 +63,7 @@ impl GameState {
                     .hand
                     .iter()
                     .copied()
-                    .filter(|c| *c != ctx.source && self.card_chars(*c).is_creature())
+                    .filter(|c| !self.entering.contains(c) && self.card_chars(*c).is_creature())
                     .collect();
                 let n = cards.len();
                 let gone = self.pick_any(me, cards, n);
@@ -132,7 +132,11 @@ impl GameState {
                     .hand
                     .iter()
                     .copied()
-                    .filter(|c| *c != card && self.card_chars(*c).types.contains(CardType::Land))
+                    .filter(|c| {
+                        *c != card
+                            && !self.entering.contains(c)
+                            && self.card_chars(*c).types.contains(CardType::Land)
+                    })
                     .collect();
                 match self.pick_or_stop(p, &lands, Choice::Decline) {
                     Some(c) => {

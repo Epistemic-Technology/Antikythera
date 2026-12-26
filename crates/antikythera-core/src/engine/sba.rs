@@ -182,7 +182,7 @@ impl GameState {
     /// player choose (the replacement by default). What is to go to the
     /// graveyard is left for the check to put there.
     fn lose_instead_in_check(&mut self, p: PlayerId, dying: &[ObjId]) -> bool {
-        let Some((source, kind)) = self.loss_replacer(p) else {
+        let Some((source, kind)) = self.loss_replacement(p) else {
             return false;
         };
         let shuffles = kind == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing;
@@ -205,7 +205,8 @@ impl GameState {
                 spared.push(id);
             }
         }
-        self.lose_instead_sparing(p, &spared)
+        self.lose_instead_sparing(p, source, kind, &spared);
+        true
     }
 
     #[allow(clippy::too_many_lines)] // one block per state-based action

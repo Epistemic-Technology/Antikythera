@@ -524,7 +524,13 @@ impl GameState {
     /// it on top of a library or stack; otherwise at the bottom. A permanent
     /// entering this way is controlled by its owner.
     pub(super) fn move_object(&mut self, id: ObjId, to: Zone, to_top: bool) -> ObjId {
-        let o = &self.objects[id];
+        // CR 400.7, 101.3: what has moved already is another object, which
+        // this instruction doesn't find (a card revealed from the library
+        // that Ashiok, Wicked Manipulator exiled for the life paid as
+        // another of them entered).
+        let Some(o) = self.objects.get(id) else {
+            return id;
+        };
         let controller = o.owner;
         // CR 702.34a: a spell cast with flashback is exiled "instead of
         // putting it anywhere else any time it would leave the stack": into
@@ -613,6 +619,9 @@ impl GameState {
         // enchant; with none it stays where it is (CR 303.4g). An effect
         // that attaches it itself says so (`aura_hosted`).
         let hosted = std::mem::take(&mut self.aura_hosted);
+        if !self.objects.contains_key(id) {
+            return id;
+        }
         // CR 304.4, 307.4: an instant or sorcery card can't enter the
         // battlefield; it stays where it is. (Face down it has no such
         // type, and a spell on the stack resolves by its own rules.)
@@ -687,7 +696,10 @@ impl GameState {
                 Err(()) => return self.unhosted_spell(id),
             }
         }
+        let entering = self.entering.len();
+        self.entering.push(id);
         let new = self.put_onto_battlefield_inner(id, controller, enter);
+        self.entering.truncate(entering);
         self.enchant_as_entered(new, host);
         new
     }
@@ -801,12 +813,25 @@ impl GameState {
         .unwrap_or(id)
     }
 
+    /// Whether the card `id`, not on the battlefield, has daybound at night
+    /// and won't have it once it enters under `controller` (CR 614.12:
+    /// Humility).
+    pub(super) fn daybound_lost(&self, id: ObjId, controller: PlayerId) -> bool {
+        let o = &self.objects[id];
+        self.desig.day_night == crate::state::DayNight::Night
+            && o.zone != Zone::Battlefield
+            && self.pool.get(o.def).marks.has(crate::card::Marks::DAYBOUND)
+            && crate::layers::compute_entering(self, id, controller)
+                .supertypes
+                .printed_lost()
+    }
+
     /// CR 702.145b: "If it is night and this permanent is represented by a
     /// double-faced card, it enters transformed." The definition a
     /// permanent of the card `card` enters as, on its own: whether another
     /// daybound permanent is there doesn't matter. Not one that won't have
     /// the ability there (`lost`, CR 614.12: Humility).
-    fn daybound_entering(&self, def: CardRef, card: CardRef, lost: bool) -> CardRef {
+    pub(super) fn daybound_entering(&self, def: CardRef, card: CardRef, lost: bool) -> CardRef {
         if lost || self.desig.day_night != crate::state::DayNight::Night {
             return def;
         }
@@ -1088,7 +1113,7 @@ impl GameState {
     /// as it was before any left.
     #[cold]
     #[inline(never)]
-    fn graveyard_exile_lost(&self, id: ObjId) -> bool {
+    pub(super) fn graveyard_exile_lost(&self, id: ObjId) -> bool {
         match self.lookback.iter().flatten().find(|l| l.id == id) {
             Some(l) => l.graveyard_exile_lost,
             None => self.printed_abilities_lost(id),
@@ -1200,17 +1225,7 @@ impl GameState {
                 .flags()
                 .has_enters_choice()
             && self.entering_choice_lost(id, controller);
-        let daybound_lost = to == Zone::Battlefield
-            && self.desig.day_night == crate::state::DayNight::Night
-            && self.objects[id].zone != Zone::Battlefield
-            && self
-                .pool
-                .get(self.objects[id].def)
-                .marks
-                .has(crate::card::Marks::DAYBOUND)
-            && crate::layers::compute_entering(self, id, controller)
-                .supertypes
-                .printed_lost();
+        let daybound_lost = to == Zone::Battlefield && self.daybound_lost(id, controller);
         // So do the abilities that have it enter with counters.
         let counters_lost = to == Zone::Battlefield
             && self.objects[id].zone != Zone::Battlefield
@@ -3201,15 +3216,22 @@ impl GameState {
         // CR 708.11: "As this creature is turned face up, put ... counters
         // on it", applied while it turns face up.
         let pool = std::sync::Arc::clone(&self.pool);
+        // CR 614.1e, 614.16: a replacement effect, its controller's, puts
+        // them, whatever turned it up: Doubling Season doubles them.
+        let by = self.objects[id].controller;
+        let outer = self.effect_controller.replace(by);
+        let paying = std::mem::replace(&mut self.paying_cost, false);
         for a in &pool.get(card).abilities {
             if let crate::card::AbilityDef::AsTurnedFaceUp { kind, n } = a {
-                let n = self.eval_num_of(*n, id, self.objects[id].controller);
+                let n = self.eval_num_of(*n, id, by);
                 self.add_counters(id, *kind, n);
             }
         }
         if mega && paid {
             self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
         }
+        self.paying_cost = paying;
+        self.effect_controller = outer;
         self.emit(Event::TurnedFaceUp { obj: id });
     }
 
@@ -4492,7 +4514,7 @@ impl GameState {
             && self.player(p).library.len() >= usize::try_from(life).unwrap_or(usize::MAX)
         {
             for _ in 0..life {
-                let Some(top) = self.player(p).library.last().copied() else {
+                let Some(top) = self.library_top_below_entering(p) else {
                     break;
                 };
                 self.move_object(top, Zone::Exile, true);
@@ -5521,7 +5543,7 @@ impl GameState {
         let n = self.mill_count(p, n);
         let mut milled = 0;
         for _ in 0..n {
-            let Some(top) = self.player(p).library.last().copied() else {
+            let Some(top) = self.library_top_below_entering(p) else {
                 break;
             };
             milled += 1;
