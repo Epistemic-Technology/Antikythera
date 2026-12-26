@@ -16,8 +16,6 @@ CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature coun
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
 VraskaTheSilencerTest.test_CorrectTypes	rules	the returned Red Herring is no Clue: "The returned card will lose any other subtypes and card types and will be only a Treasure artifact" (Vraska, the Silencer's ruling; CR 205.1a)
-SearchNameExileTests.testSearchAndExileSplitSpell	engine	A split card's halves aren't compared as names by "same name" effects
-RoomCardTest.testNameMatchOnStack	engine	A split card's halves aren't compared as names by "same name" effects
 IdentityThiefTest.testCopyPrimalClay	engine	"As this creature enters, it becomes your choice of ..." isn't a copiable value
 MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
 MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
@@ -164,7 +162,6 @@ OverlaidTerrainTest.test_Mana	prompt	payment picks which mana the source makes
 RebornHeroTest.test_ReturnUnderYourControl	engine	Which lands pay a cost is chosen for the player
 BalothPrimeTest.test_Simple	engine	Which lands pay a cost is chosen for the player
 ThePrincessTakesFlightTest.test_TokenCopy	prompt	the chapter's trigger is not named by XMage's text for it; either order gives the same
-DiscardTest.testCabalTherapyAfterMathCard	engine	A split card's halves aren't compared as names by "same name" effects
 ReplicateTest.testMultipleInstancesReplicate	engine	Only one instance of replicate can be paid
 PrepareTest.gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreature	engine	Scenario runner: `battlefield` setup doesn't apply "enters with counters" or "enters prepared"
 CantAttackTest.collectiveResistanceCostPaid_AttackAllowed	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked

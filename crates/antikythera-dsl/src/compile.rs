@@ -3432,6 +3432,7 @@ impl Compiler<'_> {
             // object has matches nothing.
             // A card compiled later (the three Workers name each other)
             // gets its slot now, so a name never defined is an error.
+            named_kin: Vec::new(),
             named: f.named_card.as_ref().map(|n| {
                 if self.pool.lookup(n).is_none()
                     && self
@@ -8538,16 +8539,17 @@ impl Compiler<'_> {
                 ..
             } => {
                 let filter = self.filter(filter);
-                out.push(CoreEffect::SacrificeChosen {
-                    who: r(*who),
-                    filter,
-                    count: *count,
-                });
-                // "an artifact and a land of their choice": the second
-                // choice after the first (no permanent is both chosen).
+                // "an artifact and a land of their choice": one choice of
+                // both, no permanent being both.
                 if let Some(b) = and {
-                    let (count, filter) = &**b;
-                    let filter = self.filter(filter);
+                    let (n, f) = &**b;
+                    let second = self.filter(f);
+                    out.push(CoreEffect::SacrificeBoth {
+                        who: r(*who),
+                        first: (*count, filter),
+                        second: (*n, second),
+                    });
+                } else {
                     out.push(CoreEffect::SacrificeChosen {
                         who: r(*who),
                         filter,
@@ -10053,16 +10055,22 @@ impl Compiler<'_> {
                          that keyword>`",
                     );
                 };
-                // With a landwalk or protection family, or holders in a
-                // graveyard (whose "hexproof" takes in its variants,
-                // Bleeding Effect's ruling): one grant of what the holders
-                // have (`Effect::GrantShared`).
+                // With a keyword that has variants (landwalk, protection,
+                // hexproof: "this creature gains those specific variants",
+                // Majestic Myriarch's ruling), or holders in a graveyard:
+                // one grant of what the holders have
+                // (`Effect::GrantShared`).
                 if let Effect::IfCondition(cond, inner, _) = &**base
                     && let [s] = inner.as_slice()
                     && let [Effect::Grant { to, .. }] = s.effects.as_slice()
                     && (matches!(cond, StaticCond::GraveyardCards { .. })
-                        || keywords.iter().any(|k| {
-                            matches!(k, Keyword::LandwalkFilter | Keyword::ProtectionFromFilter)
+                        || std::iter::once(&first).chain(keywords).any(|k| {
+                            matches!(
+                                k,
+                                Keyword::LandwalkFilter
+                                    | Keyword::ProtectionFromFilter
+                                    | Keyword::Hexproof
+                            )
                         }))
                 {
                     let (filter, graveyard) = match cond {

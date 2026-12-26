@@ -19,3 +19,111 @@ scenario "K'rrik: the mana is paid when the player doesn't choose life" {
   assert life A 20
   assert tapped "Swamp"
 }
+
+# Ruling: "If a cost contains a mana symbol that may be paid in multiple ways,
+# such as {B/R}, {B/P}, or {2/B}, you choose how you'll pay it before you do
+# so. If you choose to pay {B} this way, K'rrik's ability allows you to pay
+# life rather than pay that mana." (CR 107.4e-f.)
+scenario "K'rrik: hybrid {B/R} symbols paid with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth"
+  hand A: "Rakdos Guildmage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos Guildmage" paying_life 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rakdos Guildmage"
+  assert life A 16
+}
+
+scenario "K'rrik: {2/B} symbols paid with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", "Mountain"
+  hand A: "Beseech the Queen"
+  library A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beseech the Queen" paying_life 3
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert life A 14
+}
+
+scenario "K'rrik: a {2/B} paid with two generic mana, the others with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", 2 "Mountain"
+  hand A: "Beseech the Queen"
+  library A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beseech the Queen" paying_life 2
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert life A 16
+  assert tapped_count "Mountain" 2
+}
+
+# "You can't pay 2 life to pay for generic mana in costs you pay."
+scenario "K'rrik: no life for a hybrid symbol without {B}, nor for generic mana" {
+  battlefield A: "K'rrik, Son of Yawgmoth"
+  hand A: "Boros Guildmage", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Boros Guildmage"
+  turn 1 A: check cannot_cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+# "K'rrik's ability lets you pay 2 life for {B} in any cost you pay,
+# including ... even costs for special actions (such as morph)." (CR 116.2.)
+scenario "K'rrik: the {B}{B} of a morph cost paid with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", 6 "Mountain"
+  hand A: "Silent Specter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silent Specter" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Silent Specter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Silent Specter"
+  assert life A 16
+}
+
+scenario "K'rrik: the {B} of a suspend cost paid with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", "Mountain"
+  hand A: "Phthisis"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Phthisis"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Phthisis"
+  assert life A 18
+}
+
+scenario "K'rrik: the {B} of a plot cost paid with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", 2 "Mountain"
+  hand A: "Unscrupulous Contractor"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Unscrupulous Contractor"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Unscrupulous Contractor"
+  assert life A 18
+}
+
+scenario "K'rrik: the {B} of an unlock cost paid with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", 5 "Mountain"
+  hand A: "Derelict Attic // Widow's Walk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Derelict Attic" paying_life 1
+  turn 1 A: wait
+  turn 1 A: unlock "Widow's Walk"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Mountain" 5
+  # Two for each {B}, and the Attic's own two.
+  assert life A 14
+}
+
+scenario "K'rrik: a cycling cost paid with life" {
+  battlefield A: "K'rrik, Son of Yawgmoth"
+  hand A: "Gempalm Polluter"
+  library A: "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gempalm Polluter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gempalm Polluter"
+  assert life A 16
+}

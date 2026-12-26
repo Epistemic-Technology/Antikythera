@@ -197,10 +197,10 @@ impl GameState {
                 }
                 self.reveal_hand(you);
                 let hand = self.player(you).hand.clone();
-                let name = ctx.chosen.card_ref().map(|r| self.pool.get(r).name.clone());
-                let is = hand
-                    .iter()
-                    .any(|id| Some(self.name_of(*id)) == name.as_deref());
+                let is = ctx.chosen.card_ref().is_some_and(|r| {
+                    hand.iter()
+                        .any(|id| self.pool.defs_share_name(self.objects[*id].def, r))
+                });
                 ctx.did = guess != is;
             }
             WholeAct::GuessManaValue => {

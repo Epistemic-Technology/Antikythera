@@ -1483,6 +1483,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                     crate::mana::ColorSet::default(),
                     None,
                     crate::card::TypeSet::EMPTY,
+                    &state.pool,
                 );
                 &filled
             } else {
@@ -3230,7 +3231,9 @@ fn per_count(
                 .iter()
                 .filter(|id| {
                     let c = work.chars[work.index[*id]];
-                    **id != s && c.name == me.name && !state.pool.is_face_down(c.def)
+                    **id != s
+                        && state.pool.shares_name(c.name, me.name)
+                        && !state.pool.is_face_down(c.def)
                 })
                 .count()
         }
@@ -3429,6 +3432,7 @@ fn same_filled<'f>(
         c.map(|c| c.colors).unwrap_or_default(),
         c.map(|c| c.power),
         c.map(|c| c.types).unwrap_or_default(),
+        &work.state.pool,
     );
     if share.is_some() {
         g.creature_share = share;

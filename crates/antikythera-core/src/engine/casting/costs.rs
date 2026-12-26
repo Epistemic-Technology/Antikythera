@@ -253,7 +253,7 @@ impl GameState {
                 .sum();
             adjust_generic(&mut req, -i32::try_from(less).unwrap_or(i32::MAX));
         }
-        req
+        self.special_cost(p, req)
     }
 
     /// What turning the face-down permanent `id` face up costs: its morph
@@ -585,12 +585,20 @@ impl GameState {
             // Locket of Yesterdays: the card being cast isn't counted, even
             // while it is still in the graveyard (cast from there).
             crate::card::PerSpell::SameNameInGraveyard => {
-                let name = def.name.as_str();
+                let name = def
+                    .printed
+                    .as_ref()
+                    .map_or(crate::card::NameId::NONE, |c| c.name);
                 let n = self
                     .player(s.controller)
                     .graveyard
                     .iter()
-                    .filter(|c| **c != id && self.pool.get(self.objects[**c].def).name == name)
+                    .filter(|c| {
+                        **c != id
+                            && self
+                                .pool
+                                .shares_name(self.pool.def_name(self.objects[**c].def), name)
+                    })
                     .count();
                 u32::try_from(n).unwrap_or(u32::MAX)
             }
@@ -803,8 +811,20 @@ impl GameState {
             req.phyrexian[i] = req.phyrexian[i].saturating_add(n8);
         }
         // "For each {B} in a cost, you may pay 2 life rather than pay that
-        // mana." applies as the cost is paid: a {B/P} announced as {B} too.
+        // mana." applies as the cost is paid: a {B/P} announced as {B} too,
+        // and a {B/R} or {2/B} the player pays as {B} (K'rrik's ruling; CR
+        // 107.4e), but never generic mana.
         if all {
+            for (i, (a, b)) in crate::mana::HYBRID_PAIRS.iter().enumerate() {
+                if colors.contains(*a) || colors.contains(*b) {
+                    let n = std::mem::take(&mut req.hybrid[i]);
+                    req.hybrid_phyrexian[i] = req.hybrid_phyrexian[i].saturating_add(n);
+                }
+            }
+            for c in colors.iter() {
+                let n = std::mem::take(&mut req.two_hybrid[c as usize]);
+                req.two_hybrid_life[c as usize] += n;
+            }
             let has = |i: usize| {
                 let (a, b) = crate::mana::HYBRID_PAIRS[i];
                 colors.contains(a) || colors.contains(b)
@@ -812,7 +832,7 @@ impl GameState {
             let hybrid = (0..10).filter(|i| has(*i)).map(|i| req.hybrid_phyrexian[i]);
             let n = colors
                 .iter()
-                .map(|c| req.phyrexian[c as usize])
+                .flat_map(|c| [req.phyrexian[c as usize], req.two_hybrid_life[c as usize]])
                 .chain(hybrid)
                 .fold(0, u8::saturating_add);
             req.life_as_mana = req.life_as_mana.max(n);
@@ -835,6 +855,18 @@ impl GameState {
                 }
             }
         }
+    }
+
+    /// The requirement `req` of a cost apart from a spell's or an ability's
+    /// (a special action's, CR 116.2: turning a permanent face up,
+    /// suspending, plotting, unlocking) or of a part of a spell's still to
+    /// be chosen, as `p` may pay it: "any cost you pay, including ... costs for special actions (such
+    /// as morph)" (K'rrik's ruling).
+    pub(crate) fn special_cost(&self, p: PlayerId, mut req: ManaRequirement) -> ManaRequirement {
+        if self.pool.life_for_mana && self.cost_change_sources > 0 {
+            self.activation_pay_life(p, &mut req);
+        }
+        req
     }
 
     /// The colored mana the cost changers in play take off `def`'s cost
@@ -1539,7 +1571,7 @@ impl GameState {
                         AbilitySources::ChosenName => holder
                             .chosen
                             .card_ref()
-                            .is_some_and(|d| self.pool.get(d).name == self.pool.get(obj.def).name),
+                            .is_some_and(|d| self.pool.defs_share_name(d, obj.def)),
                     }
                     || condition
                         .is_some_and(|i| !self.condition_now(self.pool.condition(i), you, *id))

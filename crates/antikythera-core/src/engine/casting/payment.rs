@@ -447,7 +447,7 @@ impl GameState {
         self.payable_for(
             p,
             sources,
-            &cost.mana.requirements(0),
+            &self.special_cost(p, cost.mana.requirements(0)),
             Spend::Special(
                 crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
             ),
@@ -467,7 +467,8 @@ impl GameState {
         x: u32,
     ) {
         let sources = self.special_sources(p, &cost.mana, false);
-        self.pay_from(p, &cost.mana.requirements(x), &sources, None);
+        let req = self.special_cost(p, cost.mana.requirements(x));
+        self.pay_from(p, &req, &sources, None);
         // "When this creature is turned face up, exile up to X ...": the
         // X paid in the disguise cost, for that trigger (CR 107.3m), as
         // an enters trigger reads the spell's X.
@@ -946,7 +947,7 @@ impl GameState {
             return false;
         }
         if add_mana {
-            req.add(&c.mana.requirements(0));
+            req.add(&self.special_cost(p, c.mana.requirements(0)));
         }
         let ps = self.player(p);
         // "tap any number of untapped creatures you control": none is
@@ -1381,13 +1382,19 @@ impl GameState {
         // "Discard two nonland cards with the same name" (Sphinx of the
         // Chimes): only a card with a namesake among the others.
         if filter.is_some_and(|f| f.status.same_name) {
-            let names: Vec<&str> = cands
+            let names: Vec<crate::card::NameId> = cands
                 .iter()
-                .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
+                .map(|id| self.pool.def_name(self.objects[*id].def))
                 .collect();
             let keep: Vec<bool> = names
                 .iter()
-                .map(|n| names.iter().filter(|m| *m == n).count() > 1)
+                .map(|n| {
+                    names
+                        .iter()
+                        .filter(|m| self.pool.shares_name(**m, *n))
+                        .count()
+                        > 1
+                })
                 .collect();
             let mut k = keep.into_iter();
             cands.retain(|_| k.next().unwrap_or(false));
@@ -2016,7 +2023,7 @@ impl GameState {
             return true;
         };
         let mut req = self.spell_requirements(spell, self.x_of(spell));
-        req.add(&s.requirements(0));
+        req.add(&self.special_cost(o.controller, s.requirements(0)));
         let sources = self.spell_sources(spell);
         let ps = self.player(o.controller);
         self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)
@@ -2373,8 +2380,8 @@ impl GameState {
         } else {
             life
         };
-        if req.snow > 0 {
-            return self.snow_payment(sources, pool, req, life).is_some();
+        if req.snow > 0 && self.snow_payment(sources, pool, req, life).is_some() {
+            return true;
         }
         payment_plan_from(sources, pool, req, life).is_some()
             || (self.ability_mana_possible()
@@ -2396,8 +2403,8 @@ impl GameState {
     ) -> bool {
         let ps = self.player(p);
         let (pool, life) = (&ps.mana_pool, ps.life);
-        if req.snow > 0 {
-            return self.snow_payment(sources, pool, req, life).is_some();
+        if req.snow > 0 && self.snow_payment(sources, pool, req, life).is_some() {
+            return true;
         }
         payment_plan_from(sources, pool, req, life).is_some()
             || (self.ability_mana_possible()
@@ -3630,8 +3637,7 @@ impl GameState {
                                     // "with the same name": the first
                                     // card's.
                                     && (!f.status.same_name
-                                        || self.pool.get(o.def).name
-                                            == self.pool.get(first_def).name)
+                                        || self.pool.defs_share_name(o.def, first_def))
                             })
                     })
                     .collect();
@@ -3964,10 +3970,9 @@ impl GameState {
         }
         self.spent_uncounterable = false;
         let ps = self.player(p);
-        if req.snow > 0 {
-            let (plan, req, life) = self
-                .snow_payment(sources, &ps.mana_pool, req, ps.life)
-                .expect("cast was offered only when payable");
+        if req.snow > 0
+            && let Some((plan, req, life)) = self.snow_payment(sources, &ps.mana_pool, req, ps.life)
+        {
             self.tap_for_plan(p, &plan);
             self.finish_payment(p, &req, life);
             return;
@@ -4197,7 +4202,9 @@ impl GameState {
     /// pool. Returns the plan, the requirement with `{S}` turned into
     /// generic mana (paid from the pool once the snow sources' mana is
     /// in it), and the life to pay. Mana already in the pool pays no
-    /// `{S}`: the pool doesn't remember where its mana came from.
+    /// `{S}`: the pool doesn't remember where its mana came from. A second
+    /// mana made as a source is tapped (a triggered mana ability's, whose
+    /// own source may be snow: Glittering Frost) is `ability_plan`'s.
     #[cold]
     #[inline(never)]
     fn snow_payment(
@@ -4274,7 +4281,7 @@ impl GameState {
 
     /// Whether `id` is a snow permanent (CR 205.4g), for "{S} spent".
     #[cold]
-    fn is_snow(&self, id: ObjId) -> bool {
+    pub(in crate::engine) fn is_snow(&self, id: ObjId) -> bool {
         self.characteristics(id)
             .is_some_and(|c| c.supertypes.contains(crate::card::Supertype::Snow))
     }

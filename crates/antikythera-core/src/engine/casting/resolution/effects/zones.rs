@@ -385,7 +385,7 @@ impl GameState {
         // exiled this way, search that player's library ..." (Haunting
         // Echoes): one player's zones, every name among `what` as it
         // last existed (CR 608.2h), one shuffle even with no name.
-        let mut names: Vec<String> = Vec::new();
+        let mut names: Vec<crate::card::NameId> = Vec::new();
         for t in self.recipients(ctx, what) {
             let Target::Object(id) = t else {
                 continue;
@@ -396,7 +396,7 @@ impl GameState {
                 .map(|o| o.def)
                 .or_else(|| self.lki.get(&id).map(|l| l.object.def));
             if let Some(def) = def {
-                let name = self.pool.get(def).name.clone();
+                let name = self.pool.def_name(def);
                 if !names.contains(&name) {
                     names.push(name);
                 }
@@ -428,7 +428,10 @@ impl GameState {
                 .chain(hand.iter())
                 .chain(ps.library.iter().rev().take(top_limit))
                 .copied()
-                .filter(|c| names.contains(&self.pool.get(self.objects[*c].def).name))
+                .filter(|c| {
+                    let own = self.pool.def_name(self.objects[*c].def);
+                    names.iter().any(|n| self.pool.shares_name(*n, own))
+                })
                 .collect();
             let cards = self.find_all(ctx.controller, cards);
             for c in cards {
@@ -506,7 +509,6 @@ impl GameState {
                 .current_object(id)
                 .filter(|_| *card)
                 .map_or(def, |c| self.objects[c].def);
-            let name = self.pool.get(def).name.clone();
             // Legion's End: the hand revealed, the library left;
             // Hour of Glory: the hand alone.
             if *hand_graveyard || *hand {
@@ -528,7 +530,7 @@ impl GameState {
                 .chain(ps.hand.iter())
                 .chain(ps.library.iter().rev().take(top_limit))
                 .copied()
-                .filter(|c| self.pool.get(self.objects[*c].def).name == name)
+                .filter(|c| self.pool.defs_share_name(self.objects[*c].def, def))
                 .collect();
             // "any number of cards with the same name" (The End,
             // Pick the Brain): the searcher may find fewer (CR
@@ -568,7 +570,6 @@ impl GameState {
         let Some(def) = self.resolution_chosen(ctx).card_ref() else {
             return;
         };
-        let name = self.pool.get(def).name.clone();
         let cap = match limit {
             crate::card::NameSearch::UpTo(n) => usize::from(n),
             _ => usize::MAX,
@@ -589,7 +590,7 @@ impl GameState {
                 .chain(ps.library.iter().rev().take(top_limit))
                 .chain(ps.graveyard.iter())
                 .copied()
-                .filter(|c| self.pool.get(self.objects[*c].def).name == name)
+                .filter(|c| self.pool.defs_share_name(self.objects[*c].def, def))
                 .collect();
             // "up to four cards with that name" (Unmoored Ego):
             // which, and how many, the searcher chooses (CR
