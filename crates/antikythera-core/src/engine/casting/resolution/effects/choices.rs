@@ -339,7 +339,7 @@ impl GameState {
 /// What only this family calls.
 impl GameState {
     /// A card every player has seen, now in a hand: they still know it.
-    pub(super) fn keep_known(&mut self, id: ObjId) {
+    pub(in crate::engine::casting) fn keep_known(&mut self, id: ObjId) {
         if let Some(o) = self.objects.get_mut(id)
             && o.zone == Zone::Hand
         {

@@ -502,10 +502,13 @@ pub fn add_card(
         // CR 709.5: a Room's locked and unlocked states.
         pool.add_room_doors(r);
         // A double-faced card's back face turns back into the front (a
-        // modal one's too, CR 712.3).
+        // modal one's too, CR 712.3); a flipped half is that card in any
+        // other zone (CR 710.4).
         if matches!(
             card.layout,
-            antikythera_core::card::Layout::Transform | antikythera_core::card::Layout::ModalDfc
+            antikythera_core::card::Layout::Transform
+                | antikythera_core::card::Layout::ModalDfc
+                | antikythera_core::card::Layout::Flip
         ) {
             pool.set_faces(faces[0], card.layout, vec![r]);
         }
@@ -3760,9 +3763,11 @@ impl Compiler<'_> {
     /// An ability the source has only while `c` holds ("Max speed —
     /// ...", "2+ | ..."): a static ability's or cost change's condition,
     /// an activated ability's activation condition, a triggered
-    /// ability's condition as it triggers. A triggered ability checks it
-    /// again on resolution; neither speed nor charge counters normally
-    /// fall in between.
+    /// ability's condition as it triggers. It is no intervening "if" (CR
+    /// 603.4): once on the stack, the ability no longer depends on its source
+    /// having it (CR 113.7a). One with an "if" of its own checks both again
+    /// on resolution, for want of a condition that keeps them apart; only
+    /// Class levels have any, and those aren't lost.
     fn while_holds(
         &mut self,
         mut a: AbilityDef,
@@ -3779,7 +3784,7 @@ impl Compiler<'_> {
             AbilityDef::Activated(aa) => aa.conditions.push(c),
             AbilityDef::Triggered(ta) if ta.condition.is_none() => {
                 let i = self.pool.intern_condition(c);
-                ta.condition = Some(antikythera_core::card::Condition::Static(i));
+                ta.condition = Some(antikythera_core::card::Condition::While(i));
             }
             // A trigger with an "if" of its own: both.
             AbilityDef::Triggered(ta)
@@ -5893,6 +5898,7 @@ impl Compiler<'_> {
                 .map(|m| (m, ts.len())),
             shift: 0,
             they_target: false,
+            other_of_enchanted: false,
             their_graveyard: ts.iter().any(|t| {
                 matches!(t, Target::Many { .. })
                     && matches!(t.base(), Target::GraveyardCard { filter, .. }
@@ -5909,6 +5915,8 @@ impl Compiler<'_> {
             delayed_about: None,
             delayed_controller: None,
             ups: 0,
+            only_target: ts.len() == 1,
+            dealt: None,
             nonland: ts
                 .iter()
                 .enumerate()
@@ -6367,6 +6375,12 @@ impl Compiler<'_> {
             Recipient::Target(i) | Recipient::ThatTarget(i) if Some(i) == many => {
                 CoreRecipient::Targets(u8::try_from(ti(i)).unwrap_or(u8::MAX), u8::MAX)
             }
+            Recipient::Target(_) | Recipient::ThatTarget(_) if tmap.dealt.is_some() => {
+                match tmap.dealt {
+                    Some(Dealt::Permanents(f)) => CoreRecipient::DamagedWhere(f),
+                    _ => CoreRecipient::PlayersDamagedThisWay,
+                }
+            }
             Recipient::Target(i)
             | Recipient::YouAndTarget(i)
             | Recipient::SourceAndTarget(i)
@@ -6436,6 +6450,9 @@ impl Compiler<'_> {
             }
             Recipient::PreventedSourceController { .. } => CoreRecipient::DamageSourceController,
             Recipient::TriggeringObject if tmap.put_creature => CoreRecipient::CreatedObject,
+            Recipient::TriggeringObject if tmap.other_of_enchanted => {
+                CoreRecipient::TriggeringOther
+            }
             Recipient::TriggeringObject
             | Recipient::TriggeringIt
             | Recipient::TheTriggeringObject => CoreRecipient::TriggeringObject,
@@ -9604,6 +9621,18 @@ impl Compiler<'_> {
                 return self.err(
                     "`they enter tapped and attacking` follows a sentence creating tokens, after `if <condition>,`",
                 );
+            }
+            // "Draw a card for each Island you control, then discard that many
+            // cards." (Last Stand): the number drawn, whatever an earlier
+            // sentence counted.
+            Effect::Discard {
+                count: Num::ThatMuch,
+                who,
+            } if let Some(CoreEffect::DrawCards { count, who: drew }) = out.last()
+                && *drew == who.map_or(CoreRecipient::You, r) =>
+            {
+                let (count, who) = (*count, *drew);
+                out.push(CoreEffect::Discard { count, who });
             }
             Effect::Discard { count, who } => out.push(CoreEffect::Discard {
                 count: *count,
@@ -12803,8 +12832,24 @@ impl Compiler<'_> {
                 out.push(CoreEffect::EnteredAttack);
             }
             Effect::IfThisWay(c, inner) => {
-                let then = self.sentences(inner)?;
                 let cond = self.this_way_cond(c);
+                // "If a Werewolf is dealt damage this way, destroy it.": what
+                // was dealt the damage, which a redirection may have made
+                // something else than the target.
+                let outer = self.tmap.dealt;
+                if self.tmap.only_target && !cond.negated && !cond.by_you {
+                    self.tmap.dealt = match cond.verb {
+                        antikythera_core::card::ThisWay::DamagedPlayer => Some(Dealt::Players),
+                        antikythera_core::card::ThisWay::Damaged => {
+                            let f = cond.filter.as_deref().cloned().unwrap_or_default();
+                            Some(Dealt::Permanents(self.pool.intern_filter(f)))
+                        }
+                        _ => outer,
+                    };
+                }
+                let then = self.sentences(inner);
+                self.tmap.dealt = outer;
+                let then = then?;
                 out.push(CoreEffect::IfThisWay { cond, then });
             }
             Effect::IfExcessDamage(inner, _) => {
@@ -15206,6 +15251,13 @@ impl Compiler<'_> {
                     self.tmap.they_target = !ts.is_empty()
                         && (enters_this(trigger)
                             || matches!(trigger, Trigger::When(t) if enters_this(t)));
+                    // (An Equipment prints "that creature".)
+                    self.tmap.other_of_enchanted = matches!(trigger, Trigger::DealsDamage {
+                        obj: TriggerObj::Filter(f),
+                        to: antikythera_core::card::DamageTo::Creature,
+                        ..
+                    } if f.enchanted)
+                        && !self.card.subtypes.iter().any(|s| s == "Equipment");
                     ts
                 },
                 effects: self.sentences(effects)?,
@@ -19387,6 +19439,14 @@ fn historic(f: &Filter) -> Option<Filter> {
     Some(artifact)
 }
 
+/// What "it" or "they" is after "if ... is dealt damage this way".
+#[derive(Copy, Clone)]
+enum Dealt {
+    Players,
+    /// The permanents matching the pool filter.
+    Permanents(u16),
+}
+
 /// How the ability's targets as written map to the engine's.
 #[derive(Copy, Clone, Default)]
 #[allow(clippy::struct_excessive_bools)] // independent flags of what is compiled
@@ -19396,6 +19456,12 @@ struct TargetMap {
     /// to the end of the list, so it is compiled last and the targets
     /// after it move up one.
     group: Option<(usize, usize)>,
+    /// The ability has one target.
+    only_target: bool,
+    /// Inside "if ... is dealt damage this way" of an ability with one
+    /// target: "it" is what was dealt the damage (CR 608.2c), the target
+    /// unless the damage was redirected.
+    dealt: Option<Dealt>,
     /// Optional targets written right after the group and joined to it
     /// ("Any number of target enchanted creatures you control and up to
     /// one other target creature you control each deal damage ... to
@@ -19411,6 +19477,10 @@ struct TargetMap {
     /// triggering player is you, so "they" is the first target's
     /// controller (CR 608.2c).
     they_target: bool,
+    /// "Whenever enchanted creature deals damage to a creature, destroy the
+    /// other creature." (Venomous Fangs): the triggering object is never the
+    /// enchanted creature.
+    other_of_enchanted: bool,
     /// A variable group of cards in a target player's graveyard, which are
     /// put on top of their library "in any order" (Drafna's Restoration):
     /// the spell's controller chooses it.

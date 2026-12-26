@@ -279,6 +279,18 @@ impl GameState {
             if let Some((source, ability)) = once {
                 self.done_this_turn.push((source, ability, ctx.controller));
             }
+            // "You may exile up to two target cards ... If you do" (Rysorian
+            // Badger): one instruction for each target, and one card exiled
+            // is enough (CR 608.2c).
+            let each_target = inner.len() > 1
+                && inner.iter().all(|e| {
+                    matches!(
+                        e,
+                        Effect::Exile {
+                            what: Recipient::Target(_)
+                        }
+                    )
+                });
             let mut acted = false;
             for e in inner {
                 match e {
@@ -297,6 +309,12 @@ impl GameState {
                     _ => self.apply_effect(ctx, e),
                 }
                 acted |= ctx.did;
+                if each_target {
+                    ctx.did = true;
+                }
+            }
+            if each_target && !acted {
+                ctx.nothing_done();
             }
             // An action that couldn't be taken (a discard with no cards in
             // hand) hasn't been (CR 603.2h).

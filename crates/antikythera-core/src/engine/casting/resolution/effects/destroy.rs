@@ -214,6 +214,12 @@ impl GameState {
                             // than enchanted creature".
                             && !(filter.not_attached
                                 && self.attached_or_was(ctx.source) == Some(*id))
+                            // "Destroy target land. If that land was
+                            // legendary, its controller sacrifices another
+                            // land" (Feast of Worms): other than the target.
+                            && !(filter.relation == crate::card::Relation::Other
+                                && matches!(who, Recipient::ControllerOf(n)
+                                    if ctx.targets.get(n) == Some(&Target::Object(*id))))
                             && (bounce || exile || self.can_be_sacrificed(*id))
                     })
                     .map(Choice::Sacrifice)

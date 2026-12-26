@@ -16144,7 +16144,13 @@ impl P {
         self.subject = saved;
         // `search up to 3 ... instead of 2`: "search your library for up
         // to three basic Forest cards instead of two" is the trailing form.
-        let instead_of = matches!(s.effects.last(), Some(Effect::Search { more: Some(m), .. })
+        // So is one under "you may" ("you may search ... put instead",
+        // Embermouth Sentinel).
+        let last = match s.effects.last() {
+            Some(Effect::YouMay(inner)) => inner.last().and_then(|s| s.effects.last()),
+            e => e,
+        };
+        let instead_of = matches!(last, Some(Effect::Search { more: Some(m), .. })
             if matches!(m.wording, crate::ast::SearchWording::InsteadOf(_)
                 | crate::ast::SearchWording::PutInstead { .. }));
         let wording = if only {

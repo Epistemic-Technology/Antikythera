@@ -782,4 +782,9 @@ pub struct Spliced {
     pub spell: ObjId,
     pub cards: SmallVec<[(ObjId, crate::card::CardRef); 2]>,
     pub targets: Vec<crate::card::TargetSpec>,
+    /// How many of `targets` are the spell's own. A variable group among
+    /// them ("X target creature cards") stands as one entry until it is
+    /// chosen, then as one for each target chosen
+    /// (`GameState::end_target_group`).
+    pub own: usize,
 }

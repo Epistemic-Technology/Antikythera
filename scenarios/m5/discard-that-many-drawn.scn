@@ -1,0 +1,33 @@
+# "Then discard that many cards": as many as were drawn.
+
+scenario "Last Stand: two Swamps and one Island, one card drawn and one discarded" {
+  battlefield A: 2 "Swamp", 2 "Mountain", "Forest", "Plains", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Last Stand", 5 "Shock"
+  turn 1 A: cast "Last Stand" targeting player B, "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 16
+  assert hand A count 5
+}
+
+scenario "Last Stand: one Swamp and three Islands, three cards drawn and three discarded" {
+  battlefield A: "Swamp", "Mountain", "Forest", "Plains", 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Last Stand", 2 "Shock"
+  turn 1 A: cast "Last Stand" targeting player B, "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 18
+  assert hand A count 2
+}
+
+# A trigger's own amount stays what it was: two Zombies attacked.
+scenario "Varina, Lich Queen: draws and discards one for each attacking Zombie" {
+  battlefield A: "Varina, Lich Queen", 2 "Walking Corpse"
+  hand A: 3 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Walking Corpse", "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert graveyard A count 2
+  assert life A 22
+}

@@ -394,7 +394,8 @@ impl GameState {
 impl GameState {
     /// CR 710.2, 710.4: an unflipped flip card on the battlefield turns to
     /// its flipped half; it stays the same object. Nothing for anything
-    /// else (a flipped permanent's definition has no faces).
+    /// else, nor for a flipped permanent (a flipped half is registered
+    /// just before its card).
     pub(super) fn flip_now(&mut self, id: ObjId) {
         let Some(o) = self.objects.get(id) else {
             return;
@@ -403,7 +404,7 @@ impl GameState {
         if o.zone != Zone::Battlefield || d.layout != Layout::Flip {
             return;
         }
-        let Some(flipped) = d.faces.first().copied() else {
+        let Some(flipped) = d.faces.first().copied().filter(|f| f.0 < o.def.0) else {
             return;
         };
         let o = &self.objects[id];

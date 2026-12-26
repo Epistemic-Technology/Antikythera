@@ -627,6 +627,42 @@ pub(crate) fn entering_loses_printed(state: &GameState, obj: ObjId, controller: 
         .printed_lost()
 }
 
+thread_local! {
+    /// The permanent whose static abilities give no protection in the pass
+    /// under way (`without_protection_from`).
+    static NO_PROTECTION_OF: std::cell::Cell<Option<ObjId>> = const { std::cell::Cell::new(None) };
+}
+
+/// The characteristics the permanent `id` would have if the static
+/// abilities of `aura` gave no protection: "This effect doesn't remove this
+/// Aura" (CR 702.16n) spares the Aura its own effect only, not protection
+/// from anything else.
+pub(crate) fn without_protection_from(
+    state: &GameState,
+    aura: ObjId,
+    id: ObjId,
+) -> Option<Characteristics> {
+    let outer = NO_PROTECTION_OF.with(|f| f.replace(Some(aura)));
+    let derived = compute(state, None);
+    NO_PROTECTION_OF.with(|f| f.set(outer));
+    match derived {
+        Derived::Printed => state.characteristics(id),
+        Derived::Battlefield(map) => map.get(&id).copied(),
+    }
+}
+
+/// `parts` without what gives protection.
+fn drop_protection(state: &GameState, parts: &mut SmallVec<[Modification; 2]>) {
+    parts.retain(|p| match p {
+        Modification::AddKeywords(k) => {
+            *k = k.difference(crate::card::KeywordSet::PROTECTION);
+            !k.is_empty()
+        }
+        Modification::AddAbility(a) => !matches!(state.pool.ability(*a), AbilityDef::Protection(_)),
+        _ => true,
+    });
+}
+
 /// CR 614.12: the characteristics `obj` would have on the battlefield under
 /// `controller`, given the continuous effects now in play (its own static
 /// abilities included), to decide which of its "enters" replacement effects
@@ -2311,6 +2347,9 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
             let mut parts =
                 exiled_keyword_parts(work, *id, live_parts(obj.chosen, &sa.parts, granted_cda));
             repeat_bonuses(&mut parts, &sa.parts, &abilities, ability);
+            if NO_PROTECTION_OF.with(std::cell::Cell::get) == Some(*id) {
+                drop_protection(work.state, &mut parts);
+            }
             live.push(Live {
                 origin,
                 source: Some(*id),
@@ -3319,9 +3358,17 @@ fn per_count(
         // left them.
         CountExpr::MakerCounters(kind) => source.map_or(0, |s| state.maker_counters(s, *kind) as usize),
         CountExpr::ItsBushido => source.and_then(|s| work.index.get(&s)).map_or(0, |wi| {
+            let c = &work.chars[*wi];
+            let counts = &state.pool.get(c.def).counts;
+            // "Bushido X, where X is ..." (Fumiko the Lowblood): as it
+            // stands now.
             state
                 .pool
-                .bushido_points(work.chars[*wi].abilities.iter().copied()) as usize
+                .bushido_points(c.abilities.iter().copied(), |i| {
+                    counts.get(usize::from(i)).map_or(0, |n| {
+                        u32::try_from(per_count(work, source, controller, n)).unwrap_or(0)
+                    })
+                }) as usize
         }),
         CountExpr::ItsSymbols(colors) => source
             .and_then(|s| state.objects.get(s))

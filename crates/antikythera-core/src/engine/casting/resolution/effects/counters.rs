@@ -694,20 +694,27 @@ impl GameState {
     /// `Effect::AddEnergy`.
     pub(in crate::engine::casting) fn add_energy_effect(
         &mut self,
-        ctx: &EffectCtx,
+        ctx: &mut EffectCtx,
         count: Num,
         who: Recipient,
     ) {
         let n = self.eval_num(count, ctx);
+        let mut any = false;
         for t in self.recipients(ctx, who) {
             if let Target::Player(p) = t {
+                let had = self.player(p).energy;
                 // "Players can't get counters." (Solemnity).
                 // "If you would put one or more counters on a
                 // permanent or player, put twice that many ..."
                 // (Innkeeper's Talent) and the rest, in the
                 // player's order.
                 self.add_player_counters(p, PlayerCounter::Energy, n, Some(ctx.controller));
+                any |= self.player(p).energy > had;
             }
+        }
+        // "You may get {E}{E}. If you don't, ..." (Synth Eradicator).
+        if !any {
+            ctx.nothing_done();
         }
     }
 

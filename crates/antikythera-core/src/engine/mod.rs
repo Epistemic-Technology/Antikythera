@@ -298,13 +298,17 @@ impl Engine {
                     state.objects[id].card = root;
                 }
                 // A back face set up by its own name is that card, transformed:
-                // its front face again in any other zone (CR 712.8a). Back
+                // its front face again in any other zone (CR 712.8a), as is a
+                // flip card's flipped half (CR 710.4). Back
                 // faces are registered just before their card.
                 let d = state.pool.get(placed);
                 let front = match d.faces[..] {
                     [front]
                         if placed.0 < front.0
-                            && matches!(d.layout, Layout::Transform | Layout::ModalDfc) =>
+                            && matches!(
+                                d.layout,
+                                Layout::Transform | Layout::ModalDfc | Layout::Flip
+                            ) =>
                     {
                         Some(front)
                     }
@@ -740,6 +744,7 @@ impl GameState {
             trigger_again_links: Vec::new(),
             resolution_number: 0,
             put_on_top: None,
+            put_on_bottom: None,
             limited_this_turn: Vec::new(),
             done_this_turn: Vec::new(),
             limited_granted_this_turn: Vec::new(),
@@ -2383,7 +2388,7 @@ impl GameState {
                     if strive_capped || many.is_some_and(|(have, _, max)| have >= max) {
                         self.flow = Flow::Casting {
                             spell,
-                            next_target: specs.len(),
+                            next_target: self.end_target_group(spell, next_target),
                             sacrifice,
                             discard,
                         };
@@ -2797,7 +2802,7 @@ impl GameState {
                         if options.is_empty() {
                             self.flow = Flow::Casting {
                                 spell,
-                                next_target: specs.len(),
+                                next_target: self.end_target_group(spell, next_target),
                                 sacrifice,
                                 discard,
                             };
@@ -4182,6 +4187,7 @@ impl GameState {
                     self.splices.push(crate::state::Spliced {
                         spell,
                         cards: smallvec::SmallVec::new(),
+                        own: targets.len(),
                         targets,
                     });
                     self.splices.len() - 1
@@ -4236,7 +4242,11 @@ impl GameState {
                 }
                 self.flow = Flow::Casting {
                     spell,
-                    next_target: if many { usize::MAX } else { next_target + 1 },
+                    next_target: if many {
+                        self.end_target_group(spell, next_target)
+                    } else {
+                        next_target + 1
+                    },
                     sacrifice,
                     discard,
                 };
@@ -4804,6 +4814,24 @@ impl GameState {
             .collect()
     }
 
+    /// The variable group at `at` of `spell`'s targets has all it takes:
+    /// the next target to choose. The group is the last of a card's own;
+    /// the targets of cards spliced onto the spell (CR 702.47a) follow.
+    fn end_target_group(&mut self, spell: ObjId, at: usize) -> usize {
+        let have = self.objects[spell].targets.len().saturating_sub(at);
+        let pool = std::sync::Arc::clone(&self.pool);
+        let Some(sp) = self.splices.iter_mut().find(|s| s.spell == spell) else {
+            return usize::MAX;
+        };
+        let Some(TargetSpec::Many(i)) = sp.targets.get(at).copied() else {
+            return usize::MAX;
+        };
+        sp.targets
+            .splice(at..=at, std::iter::repeat_n(pool.many(i).spec, have));
+        sp.own = at + have;
+        sp.own
+    }
+
     /// Where the part of `spell`'s targets that target `index` belongs to
     /// begins: a chosen mode's, or a spliced card's.
     pub(in crate::engine) fn target_part(&self, spell: ObjId, index: usize) -> usize {
@@ -4839,7 +4867,7 @@ impl GameState {
         let Some(sp) = self.splices.iter().find(|s| s.spell == spell) else {
             return 0;
         };
-        let mut start = crate::state::targets_in(&self.pool, &self.objects[spell]).len();
+        let mut start = sp.own;
         let mut seg = 0;
         for (_, d) in &sp.cards {
             if index < start {

@@ -1318,7 +1318,7 @@ impl GameState {
         controller: PlayerId,
         trigger_obj: Option<ObjId>,
         trigger_amount: u32,
-    ) -> u32 {
+    ) -> i64 {
         let ctx = EffectCtx {
             trigger_obj,
             trigger_amount,
@@ -1329,7 +1329,43 @@ impl GameState {
             },
             ..EffectCtx::new(source, controller)
         };
-        self.eval_num(b.n, &ctx)
+        self.eval_threshold(b.n, &ctx)
+    }
+
+    /// `n` to compare something with ("power less than or equal to the
+    /// sacrificed creature's power"): one object's power or toughness below
+    /// zero counts as it is (CR 107.1b).
+    pub(super) fn eval_threshold(&self, n: crate::card::Num, ctx: &EffectCtx) -> i64 {
+        use crate::card::CountExpr;
+        let expr = match n {
+            crate::card::Num::Count(i) => ctx
+                .counts
+                .or_else(|| {
+                    self.objects
+                        .get(ctx.source)
+                        .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                        .map(|o| o.def)
+                })
+                .and_then(|d| self.pool.get(d).counts.get(usize::from(i))),
+            _ => None,
+        };
+        match expr {
+            Some(
+                e @ (CountExpr::SourcePower
+                | CountExpr::SourceToughness
+                | CountExpr::TargetStat { .. }
+                | CountExpr::TriggerStat(_)
+                | CountExpr::CreatedStat(_)
+                | CountExpr::CardStat(_)
+                | CountExpr::AttachedStat(_)
+                | CountExpr::MovedStat {
+                    greatest: false,
+                    total: false,
+                    ..
+                }),
+            ) => self.signed_count(e, ctx),
+            _ => i64::from(self.eval_num(n, ctx)),
+        }
     }
 
     /// A count for `source`'s controller outside any resolution (a
@@ -1905,9 +1941,14 @@ impl GameState {
             }
             CountExpr::MakerCounters(kind) => return self.maker_counters(ctx.source, *kind),
             CountExpr::ItsBushido => {
-                return self
-                    .characteristics(ctx.source)
-                    .map_or(0, |c| self.pool.bushido_points(c.abilities.iter().copied()));
+                return self.characteristics(ctx.source).map_or(0, |c| {
+                    let counts = &self.pool.get(c.def).counts;
+                    self.pool.bushido_points(c.abilities.iter().copied(), |i| {
+                        counts
+                            .get(usize::from(i))
+                            .map_or(0, |n| self.eval_count(n, ctx))
+                    })
+                });
             }
             CountExpr::ItsSymbols(colors) => self
                 .objects
@@ -2775,43 +2816,31 @@ impl GameState {
                     log.moved
                         .iter()
                         .filter(|m| m.is(*verb))
-                        .map(|m| self.stat_value(m.old, *stat))
+                        .filter_map(|m| {
+                            // A card that wasn't a permanent is read where
+                            // it went (Tarmogoyf in the graveyard, CR
+                            // 604.3).
+                            let was = self.lki.get(&m.old).map(|l| l.object.zone);
+                            let id = if was == Some(Zone::Battlefield) {
+                                m.old
+                            } else {
+                                m.new
+                            };
+                            // "the greatest power among creature cards put
+                            // into your graveyard this way" (Discerning
+                            // Taste): not a Vehicle card's.
+                            (*stat == crate::card::Stat::ManaValue
+                                || self
+                                    .characteristics_or_lki(id)
+                                    .is_some_and(|c| c.is_creature()))
+                            .then(|| self.stat_value(id, *stat))
+                        })
                         .max()
                         .unwrap_or(0)
                 });
             }
-            // "that card's power" after "discard a card at random": as it
-            // exists in the graveyard (Cragganwick Cremator's ruling).
-            CountExpr::MovedStat {
-                verb,
-                stat,
-                there: true,
-                ..
-            } => {
-                return self.this_way.as_ref().map_or(0, |log| {
-                    log.moved
-                        .iter()
-                        .find(|m| m.is(*verb))
-                        .map_or(0, |m| self.stat_value(m.new, *stat))
-                });
-            }
-            CountExpr::MovedStat { verb, stat, .. } => {
-                return self.this_way.as_ref().map_or(0, |log| {
-                    log.moved.iter().find(|m| m.is(*verb)).map_or(0, |m| {
-                        // Station's "the tapped creature's power" (the only
-                        // tapped stat): Tapestry Warden's creatures station
-                        // using their toughness (CR 702.184a).
-                        let stat = if *verb == crate::card::ThisWay::Tapped
-                            && *stat == crate::card::Stat::Power
-                            && self.stations_with_toughness(m.old)
-                        {
-                            crate::card::Stat::Toughness
-                        } else {
-                            *stat
-                        };
-                        self.stat_value(m.old, stat)
-                    })
-                });
+            CountExpr::MovedStat { .. } => {
+                return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
             }
             CountExpr::TargetHand(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => self.player(*p).hand.len(),
@@ -3331,6 +3360,36 @@ impl GameState {
             CountExpr::CreatedStat(stat) => of(ctx.created.or(ctx.trigger_obj), *stat),
             CountExpr::CardStat(stat) => of(ctx.created, *stat),
             CountExpr::AttachedStat(stat) => of(self.attached_or_was(ctx.source), *stat),
+            CountExpr::MovedStat {
+                verb,
+                stat,
+                greatest: false,
+                total: false,
+                there,
+            } => self
+                .this_way
+                .as_ref()
+                .and_then(|log| log.moved.iter().find(|m| m.is(*verb)))
+                .map_or(0, |m| {
+                    // "that card's power" after "discard a card at random":
+                    // as it exists in the graveyard (Cragganwick Cremator's
+                    // ruling).
+                    if *there {
+                        return self.signed_stat(m.new, *stat);
+                    }
+                    // Station's "the tapped creature's power" (the only
+                    // tapped stat): Tapestry Warden's creatures station
+                    // using their toughness (CR 702.184a).
+                    let stat = if *verb == crate::card::ThisWay::Tapped
+                        && *stat == Stat::Power
+                        && self.stations_with_toughness(m.old)
+                    {
+                        Stat::Toughness
+                    } else {
+                        *stat
+                    };
+                    self.signed_stat(m.old, stat)
+                }),
             _ => i64::from(self.eval_count(expr, ctx)),
         }
     }
@@ -3465,7 +3524,7 @@ impl GameState {
         let bounded;
         let filter = if let Some(b) = filter.status.bound {
             let mut g = filter.clone();
-            let v = self.eval_num(b.n, ctx);
+            let v = self.eval_threshold(b.n, ctx);
             GameState::fill_bound(&mut g, v);
             bounded = g;
             &bounded
@@ -5279,7 +5338,16 @@ impl GameState {
     /// A permanent the resolution dealt damage matches a "dealt damage
     /// this way" check's filter, as it is or last existed (CR 608.2h).
     fn damaged_matches(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond, id: ObjId) -> bool {
-        cond.filter.as_ref().is_none_or(|f| {
+        self.damaged_is(ctx, cond.filter.as_deref(), id)
+    }
+
+    fn damaged_is(
+        &self,
+        ctx: &EffectCtx,
+        filter: Option<&crate::card::ObjFilter>,
+        id: ObjId,
+    ) -> bool {
+        filter.is_none_or(|f| {
             let controller = self
                 .objects
                 .get(id)
@@ -7494,8 +7562,11 @@ impl GameState {
     /// `spell` leaves the stack for its owner's graveyard, or where the way
     /// it was cast puts it instead (CR 702.34a: with flashback, exile).
     pub(super) fn leave_stack(&mut self, spell: ObjId) {
-        // CR 704.5e: a copy of a spell ceases to exist off the stack.
+        // CR 704.5e: a copy of a spell ceases to exist off the stack. What it
+        // did may have triggered an ability that asks who controlled it
+        // ("that source's controller", CR 608.2h).
         if self.objects[spell].cast.copy() {
+            self.remember_countered(spell);
             self.remove_from_game(spell);
             return;
         }
@@ -7815,7 +7886,7 @@ impl GameState {
                     // "Exile one or more ... with total mana value X": not
                     // without one.
                     Some(SacCost::Filter(f)) if ab.cost.sacrifice_any == 5 => {
-                        if self.cost_mv_totals(p, f, id) & !1 == 0 {
+                        if self.cost_mv_totals(p, f, id) == 0 {
                             continue;
                         }
                         smallvec::smallvec![None]
@@ -8529,7 +8600,7 @@ impl GameState {
         // value X" (Fabrication Foundry): only a total some of them make.
         let totals = match ability {
             Some((source, a)) if a.cost.sacrifice_any == 5 => match &a.cost.sacrifice {
-                Some(SacCost::Filter(f)) => Some(self.cost_mv_totals(caster, f, source) & !1),
+                Some(SacCost::Filter(f)) => Some(self.cost_mv_totals(caster, f, source)),
                 _ => Some(0),
             },
             _ => None,
@@ -8740,7 +8811,7 @@ impl GameState {
                     || !self.spell_cant_be_cast_x(self.objects[spell].def, caster, *x)
             })
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
-            .filter(|x| totals.is_none_or(|t| *x > 0 && t & (1u64 << *x) != 0))
+            .filter(|x| totals.is_none_or(|t| t & (1u64 << *x) != 0))
             .filter(|x| sac_mvs.is_none_or(|m| *x < 64 && m & (1u64 << *x) != 0))
             // "X can't be 0."; "Sacrifice one or more artifacts" (4).
             .filter(|x| {
@@ -9665,7 +9736,9 @@ impl GameState {
                 // tapped ones are tapped above).
                 if cost.sacrifice_any > 0 {
                     cost.count = s.x_of(obj);
-                    if cost.count == 0 || cost.taps_chosen() {
+                    // (A total mana value of 0 still takes one or more.)
+                    let none = cost.count == 0 && cost.sacrifice_any != 5;
+                    if none || cost.taps_chosen() {
                         cost.sacrifice = None;
                     }
                 }
@@ -11419,6 +11492,13 @@ impl GameState {
                 x: self.x_of(spell),
                 ..EffectCtx::new(spell, obj.controller)
             };
+            // The spell's own effects see its own targets ("those creatures"
+            // of a variable group run to the end of the list).
+            let all = spliced.is_some().then(|| ctx.clone());
+            if let Some(sp) = &spliced {
+                ctx.targets.truncate(sp.own);
+                ctx.legal.truncate(sp.own);
+            }
             let split = self.mode_splits_of(spell);
             let outer = self.begin_this_way(spell);
             // "The damage can't be prevented" covers the spell's damage
@@ -11475,8 +11555,8 @@ impl GameState {
                 Some(spec) => self.apply_overloaded(&mut ctx, spec, effects),
                 None => self.apply_effects(&mut ctx, effects, &split),
             }
-            if let Some(sp) = &spliced {
-                self.apply_spliced(&ctx, sp, crate::state::targets_in(&pool, &obj).len());
+            if let (Some(sp), Some(all)) = (&spliced, &all) {
+                self.apply_spliced(all, sp);
             }
             self.order_pending_casts();
             self.end_this_way(outer);
@@ -12623,9 +12703,10 @@ impl GameState {
     }
 
     /// CR 702.47a: a spliced card's effects, as part of the resolving
-    /// spell, each card with its own slice of the spell's targets (from
-    /// `start`, after the spell's own).
-    fn apply_spliced(&mut self, ctx: &EffectCtx, sp: &crate::state::Spliced, mut start: usize) {
+    /// spell, each card with its own slice of the spell's targets, after
+    /// the spell's own.
+    fn apply_spliced(&mut self, ctx: &EffectCtx, sp: &crate::state::Spliced) {
+        let mut start = sp.own;
         let pool = std::sync::Arc::clone(&self.pool);
         for (_, d) in &sp.cards {
             let def = pool.get(*d);
@@ -13716,6 +13797,11 @@ impl GameState {
                 // before its own trigger resolves).
                 out.extend(self.source_now(ctx).map(Target::Object));
             }
+            Recipient::TriggeringOther => {
+                if ctx.trigger_obj != self.attached_or_was(ctx.source) {
+                    return self.recipients(ctx, Recipient::TriggeringObject);
+                }
+            }
             Recipient::TriggeringObject => {
                 // CR 400.7: a card that has since left the graveyard or
                 // exile, but not by what this resolution did, is a new
@@ -14643,6 +14729,22 @@ impl GameState {
                     );
                 }
             }
+            Recipient::DamagedWhere(f) => {
+                if let Some(log) = &self.this_way {
+                    let filter = Some(self.pool.filter(f));
+                    out.extend(
+                        log.damaged
+                            .iter()
+                            .filter(|id| {
+                                self.objects
+                                    .get(**id)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                                    && self.damaged_is(ctx, filter, **id)
+                            })
+                            .map(|id| Target::Object(*id)),
+                    );
+                }
+            }
             Recipient::CounteredObjsThisWay => {
                 if let Some(log) = &self.this_way {
                     out.extend(
@@ -15022,8 +15124,8 @@ impl GameState {
 
     /// Attach the permanent `obj` to player `p`: an Aura that can enchant
     /// them (CR 303.4, 701.3a), moving from another player. Anything else
-    /// stays where it is (CR 701.3b).
-    pub(crate) fn attach_to_player(&mut self, obj: ObjId, p: PlayerId) {
+    /// stays where it is (CR 701.3b). Whether it became attached.
+    pub(crate) fn attach_to_player(&mut self, obj: ObjId, p: PlayerId) -> bool {
         let o = &self.objects[obj];
         let by = o.controller;
         let can = match self.pool.get(o.def).enchant() {
@@ -15038,13 +15140,14 @@ impl GameState {
                 .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
             || self.player_shielded_from_aura(p, obj, by)
         {
-            return;
+            return false;
         }
         self.objects[obj].targets = SmallVec::from_slice(&[Target::Player(p)]);
         // CR 613.7e.
         let t = self.tick();
         self.set_effect_timestamp(obj, t);
         self.cbump();
+        true
     }
 
     /// What a filter's "attached to" names as `ctx`'s effects resolve: the
@@ -15473,7 +15576,7 @@ impl GameState {
         // "each creature with power less than or equal to the number of
         // ...": the count as the effect happens.
         if let Some(b) = g.status.bound {
-            let v = self.eval_num(b.n, ctx);
+            let v = self.eval_threshold(b.n, ctx);
             GameState::fill_bound(&mut g, v);
         }
         // "Destroy each artifact with mana value X or less": X of the
@@ -16393,6 +16496,11 @@ impl GameState {
         };
         if kind == 0 || kind != self.batch_kind {
             self.batch_from = self.next_timestamp;
+            // CR 611.3a: control given by a permanent that an earlier
+            // instruction removed has ended by now (Calming Verse, Annex).
+            if self.control_dirty {
+                self.sync_control();
+            }
         }
         self.batch_kind = kind;
         if !self.damage_run {
@@ -17856,7 +17964,11 @@ impl GameState {
         let mut on_top: Vec<ObjId> = Vec::new();
         let put = |s: &mut Self, id: ObjId, d: SplitDest, on_top: &mut Vec<ObjId>| match d {
             SplitDest::Hand => {
-                s.move_object(id, Zone::Hand, false);
+                let new = s.move_object(id, Zone::Hand, false);
+                // Revealed (CR 701.20a), every player knows it there.
+                if reveal {
+                    s.keep_known(new);
+                }
             }
             SplitDest::Graveyard => {
                 s.move_object(id, Zone::Graveyard, false);
@@ -18285,7 +18397,7 @@ impl GameState {
             // "if its toughness is less than or equal to the number of
             // cards in your graveyard": the count as the effect happens.
             if let Some(b) = g.status.bound {
-                let v = self.eval_num(b.n, ctx);
+                let v = self.eval_threshold(b.n, ctx);
                 GameState::fill_bound(&mut g, v);
             }
             filled = g;

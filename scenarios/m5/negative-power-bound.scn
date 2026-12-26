@@ -1,0 +1,22 @@
+# CR 107.1b: a comparison uses the negative power itself.
+
+scenario "Desperate Plea: a sacrificed creature with negative power" {
+  battlefield A: "Char-Rumbler", 2 "Swamp"
+  graveyard A: "Ornithopter"
+  hand A: "Desperate Plea"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Desperate Plea" mode 1 sacrificing "Char-Rumbler" targeting "Ornithopter"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Char-Rumbler"
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Titan's Presence: a power of 0 isn't above the revealed card's 0" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Wall of Wood", "Grizzly Bears"
+  hand A: "Titan's Presence", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Titan's Presence" targeting "Wall of Wood"
+  run_to turn 1 end
+  assert exile B contains "Wall of Wood"
+}

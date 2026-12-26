@@ -80,9 +80,13 @@ impl GameState {
                     // "When this creature dies or is put into exile
                     // from the battlefield, return it to its owner's
                     // hand." (Ashnod's Intervention): the source,
-                    // followed into exile by its own trigger.
+                    // followed into exile by its own trigger (CR 400.7e).
+                    // Another object's ("When enchanted creature dies,
+                    // return this card to its owner's hand", Angelic
+                    // Destiny) finds it only in the graveyard (CR 400.7f).
                     || (o.zone == Zone::Exile
                         && what == crate::card::Recipient::Source
+                        && ctx.trigger_obj == Some(ctx.source)
                         && self.lki.get(&ctx.source).is_some_and(|l| {
                             l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
                         }))

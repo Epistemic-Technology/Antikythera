@@ -232,6 +232,9 @@ impl GameState {
             // Control-changing effects are continuous (CR 611.1); their
             // consequences are settled before anything else is checked.
             self.sync_control();
+            if self.top_play_sources > 0 {
+                self.note_shown_hands();
+            }
             let mut acted = false;
             // CR 611.2b: "for as long as ..." effects whose object left,
             // untapped, or changed control have ended.
@@ -365,8 +368,11 @@ impl GameState {
                     && !o.attached_to.is_some_and(|t| {
                         !creature && self.is_legal_attachment_for(spec, t, o.controller)
                             && self.other_aura_ok(spec, id, t)
-                            && (def.aura_stays
-                                || !self.protected_attachment(id, t))
+                            && !(if def.aura_stays {
+                                self.protected_attachment_by_others(id, t)
+                            } else {
+                                self.protected_attachment(id, t)
+                            })
                     })
                     // "Enchant player" (CR 303.4, 702.5): attached to a
                     // player still in the game.

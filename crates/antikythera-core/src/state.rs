@@ -2493,6 +2493,9 @@ pub struct GameState {
     /// zone on top of a library, and whose library: another card it puts
     /// there is in an order only that library's owner knows (CR 401.4).
     pub put_on_top: Option<(ObjId, PlayerId)>,
+    /// `put_on_top`, for the bottom of a library, where a random order may
+    /// hide it from the owner too.
+    pub put_on_bottom: Option<(ObjId, PlayerId)>,
     /// While a `TurnLimit::Do` ability resolves: its source and ability,
     /// for its first "you may".
     pub doing_once: Option<(ObjId, crate::card::AbilityId)>,
@@ -4959,6 +4962,18 @@ impl GameState {
         self.objects
             .get(id)
             .map_or(&[], |o| targets_in(&self.pool, o))
+    }
+
+    /// What the targets of `id`, on the stack, may be changed to
+    /// (`new_target_specs`), those of text spliced onto it among them (CR
+    /// 702.47c).
+    pub(crate) fn new_targets_of(&self, id: ObjId) -> Vec<TargetSpec> {
+        if self.splices.iter().any(|s| s.spell == id) {
+            return self.targets_of(id).to_vec();
+        }
+        self.objects
+            .get(id)
+            .map_or_else(Vec::new, |o| new_target_specs(&self.pool, o))
     }
 
     /// The modes a stack object chooses among: a modal spell's, or a modal
@@ -9907,8 +9922,9 @@ impl GameState {
             return false;
         }
         // "with a morph ability" (CR 702.37): a face-down permanent has no
-        // abilities (CR 708.2).
-        if q.morph && !self.pool.get(o.def).has_morph() {
+        // abilities (CR 708.2), nor has one that lost them
+        // (Turn to Frog, CR 613.1f).
+        if q.morph && (!self.pool.get(o.def).has_morph() || self.printed_abilities_lost(id)) {
             return false;
         }
         // "with toxic" (CR 702.164): a toxic ability among its current ones.
@@ -10051,16 +10067,41 @@ impl GameState {
         let Some(t) = self.characteristics(target) else {
             return false;
         };
+        self.host_protected_from(&t, a, id, target, controller)
+    }
+
+    /// `protected_attachment` for an Aura whose own effect "doesn't remove
+    /// this Aura" (`CardDef::aura_stays`, CR 702.16n): protection from
+    /// anything else still does.
+    pub(crate) fn protected_attachment_by_others(&self, aura: ObjId, target: ObjId) -> bool {
+        self.protected_attachment(aura, target)
+            && self.characteristics(aura).is_some_and(|a| {
+                let controller = self.objects[aura].controller;
+                crate::layers::without_protection_from(self, aura, target).is_some_and(|t| {
+                    self.host_protected_from(&t, &a, Some(aura), target, controller)
+                })
+            })
+    }
+
+    /// `protected_from_attachment`, `target` having the characteristics `t`.
+    fn host_protected_from(
+        &self,
+        t: &Characteristics,
+        a: &Characteristics,
+        id: Option<ObjId>,
+        target: ObjId,
+        controller: PlayerId,
+    ) -> bool {
         t.protected_from(
             a,
-            self.protection_opposes(&t, target, controller),
+            self.protection_opposes(t, target, controller),
             &self.pool,
             false,
             || {
                 id.and_then(|id| self.mana_value_or_lki(id))
                     .unwrap_or_else(|| self.pool.get(a.def).mana_cost.mana_value())
             },
-        ) || id.is_some_and(|id| self.cast_this_turn_protected(&t, id))
+        ) || id.is_some_and(|id| self.cast_this_turn_protected(t, id))
             // "can't be enchanted by other Auras" (Consecrate Land):
             // another Aura so marked is attached to it.
             || (a.has_subtype(crate::card::Subtype::AURA)
@@ -13136,8 +13177,7 @@ impl GameState {
         else {
             return true;
         };
-        let bound =
-            i64::from(self.eval_bound(b, source, controller, None, 0)) - i64::from(b.strict);
+        let bound = self.eval_bound(b, source, controller, None, 0) - i64::from(b.strict);
         let have = match b.stat {
             crate::card::Stat::ManaValue => Some(i64::from(self.spell_mana_value(id))),
             crate::card::Stat::Power => self.characteristics(id).map(|c| i64::from(c.power)),
@@ -13269,7 +13309,7 @@ impl GameState {
     /// A characteristic compared with a count (`StatusQuals::bound`),
     /// filled in with the count's value `v`: the power, toughness, or mana
     /// value threshold. "Less than 0" matches no mana value.
-    pub fn fill_bound(g: &mut crate::card::ObjFilter, v: u32) {
+    pub fn fill_bound(g: &mut crate::card::ObjFilter, v: impl Into<i64>) {
         use crate::card::{Cmp, Stat};
         let Some(b) = g.status.bound.take() else {
             return;
@@ -13832,7 +13872,7 @@ impl GameState {
             // triggered (`reflexive_effect`), as was what the battlefield
             // held before the source left it (`count_as_it_left`).
             let v = b.threshold(if b.as_it_left || self.count_is_this_way(b, s) {
-                trigger_amount
+                i64::from(trigger_amount)
             } else {
                 self.eval_bound(b, s, controller, trigger_obj, trigger_amount)
             });

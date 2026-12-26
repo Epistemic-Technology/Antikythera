@@ -18,6 +18,7 @@ use smallvec::SmallVec;
 
 /// What a resolving spell or ability knows while its effects apply.
 #[allow(clippy::struct_excessive_bools)] // independent facts
+#[derive(Clone)]
 pub(in crate::engine) struct EffectCtx {
     /// The spell, or the ability's source (by the id it had when it
     /// triggered).

@@ -1,0 +1,42 @@
+# "Whenever this creature or another ... dies": this one always counts.
+
+scenario "Dross Scorpion: 'this creature' dying counts though it is no longer an artifact" {
+  # "Whenever this creature or another artifact creature dies"
+  battlefield A: "Dross Scorpion", "Neurok Transmuter", "Island", "Mountain", "Sky Diamond" tapped
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Neurok Transmuter" ability 2 targeting "Dross Scorpion"
+  turn 1 A: wait
+  turn 1 A: check is not "Dross Scorpion" artifact
+  turn 1 A: cast "Shock" targeting "Dross Scorpion"
+  turn 1 A: trigger "Dross Scorpion" targeting "Sky Diamond"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dross Scorpion"
+  assert untapped "Sky Diamond"
+}
+
+scenario "Vengeful Dead: itself dying counts though it is no longer a Zombie" {
+  battlefield A: "Vengeful Dead", "Amoeboid Changeling", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Amoeboid Changeling" ability 2 targeting "Vengeful Dead"
+  turn 1 A: wait
+  turn 1 A: check is not "Vengeful Dead" zombie
+  turn 1 A: cast "Lightning Bolt" targeting "Vengeful Dead"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vengeful Dead"
+  assert life B 19
+}
+
+scenario "Slagstone Refinery: a token copy of it counts itself" {
+  battlefield A: "Slagstone Refinery", 2 "Island", 10 "Mountain"
+  hand A: "Shatter", "Saheeli's Artistry"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Saheeli's Artistry" mode 1 targeting "Slagstone Refinery"
+  turn 1 A: wait
+  turn 1 A: cast "Shatter" targeting newest "Slagstone Refinery"
+  run_to turn 1 postcombat_main
+  # the token itself, and the original seeing a token: no
+  assert battlefield A contains 1 "Slagstone Refinery"
+  assert battlefield A contains 1 "Powerstone"
+}
