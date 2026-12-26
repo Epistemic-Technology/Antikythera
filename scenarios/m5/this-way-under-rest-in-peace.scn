@@ -1,0 +1,123 @@
+# What was destroyed, sacrificed, discarded or milled "this way" when Rest in
+# Peace exiles it instead of letting it go to a graveyard: each card's ruling
+# decides. "Destroyed" and "milled" count it; "put into a graveyard" and "dies"
+# don't; nor is it "exiled this way".
+
+# "If it is destroyed but put into a zone other than a graveyard, its
+# controller does create a Centaur token for it." Rest in Peace itself counts.
+scenario "Rampage of the Clans: destroyed and exiled gives a Centaur" {
+  battlefield A: 4 "Forest", "Rest in Peace"
+  battlefield B: "Ornithopter", "Darksteel Relic"
+  hand A: "Rampage of the Clans"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rampage of the Clans"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Ornithopter"
+  assert battlefield A contains 1 "Centaur"
+  assert battlefield B contains 1 "Centaur"
+}
+
+# "If a creature you control is destroyed but put into a zone other than a
+# graveyard, you will gain life for it."
+scenario "Kaya's Wrath: destroyed and exiled gains life" {
+  battlefield A: 2 "Plains", 2 "Swamp", "Rest in Peace", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Wind Drake"
+  hand A: "Kaya's Wrath"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kaya's Wrath"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert life A 22
+}
+
+# "If it is destroyed but put into a zone other than a graveyard, you'll gain
+# life."
+scenario "Noxious Gearhulk: destroyed and exiled gains life" {
+  battlefield A: 6 "Swamp", "Rest in Peace"
+  battlefield B: "Hill Giant"
+  hand A: "Noxious Gearhulk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Noxious Gearhulk"
+  turn 1 A: trigger "Noxious Gearhulk" targeting "Hill Giant"
+  turn 1 A: accept "Noxious Gearhulk"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert life A 23
+}
+
+# "Similarly, if the targeted artifact is destroyed but a replacement effect
+# moves it to a different zone ..., Tuktuk Scrapper doesn't deal damage".
+scenario "Tuktuk Scrapper: destroyed and exiled, no damage" {
+  battlefield A: 4 "Mountain", "Rest in Peace"
+  battlefield B: "Ornithopter"
+  hand A: "Tuktuk Scrapper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tuktuk Scrapper"
+  turn 1 A: trigger "Tuktuk Scrapper" targeting "Ornithopter"
+  turn 1 A: accept "Tuktuk Scrapper"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Ornithopter"
+  assert life B 20
+}
+
+# "... you won't get a Vampire token."
+scenario "Kalitas, Bloodchief of Ghet: destroyed and exiled, no Vampire" {
+  battlefield A: 3 "Swamp", "Rest in Peace", "Kalitas, Bloodchief of Ghet"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kalitas, Bloodchief of Ghet" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield A lacks "Vampire"
+}
+
+# "those cards aren't returned to the battlefield."
+scenario "Living Death: creatures sacrificed and exiled don't come back" {
+  battlefield A: 5 "Swamp", "Rest in Peace", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Living Death"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Living Death"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+}
+
+# "it doesn't matter if the cards don't go to your graveyard because of a
+# replacement effect."
+scenario "Chandra, Flamecaller: cards discarded into exile count" {
+  battlefield A: "Chandra, Flamecaller" with 4 loyalty, "Rest in Peace"
+  hand A: 2 "Craw Wurm"
+  library A: 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Flamecaller" ability 2
+  run_to turn 1 postcombat_main
+  assert exile A contains 2 "Craw Wurm"
+  assert hand A count 3
+}
+
+# "this effect can still apply to the cards "milled this way" in exile."
+scenario "Wasteful Harvest: a card milled into exile may be taken" {
+  battlefield A: 3 "Forest", "Rest in Peace"
+  hand A: "Wasteful Harvest"
+  library A: 4 "Shock", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wasteful Harvest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Craw Wurm"
+}
+
+# A token returned ceases to exist, but was returned: each opponent who
+# controlled one gives two Faeries.
+scenario "Faerie Slumber Party: an opponent's token was returned this way" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Plains"
+  hand A: "Faerie Slumber Party"
+  hand B: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Raise the Alarm" in response to "Faerie Slumber Party"
+  turn 1 A: cast "Faerie Slumber Party"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Soldier"
+  assert battlefield A contains 2 "Faerie"
+}

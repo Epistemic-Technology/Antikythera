@@ -6243,6 +6243,7 @@ impl GameState {
                     destroyed: false,
                     milled: false,
                     drawn: false,
+                    returned: false,
                     modified: false,
                 });
             }
@@ -6260,6 +6261,7 @@ impl GameState {
                         destroyed: false,
                         milled: false,
                         drawn: false,
+                        returned: false,
                         modified: false,
                     });
                 }

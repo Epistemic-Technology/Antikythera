@@ -1537,7 +1537,7 @@ pub fn this_way_word(v: antikythera_core::card::ThisWay) -> &'static str {
         ThisWay::Destroyed => "destroyed",
         ThisWay::Discarded => "discarded",
         ThisWay::Milled => "milled",
-        ThisWay::PutInHand => "returned",
+        ThisWay::PutInHand | ThisWay::Returned => "returned",
         ThisWay::Tapped => "tapped",
         ThisWay::Shuffled => "shuffled",
         ThisWay::Revealed => "revealed",

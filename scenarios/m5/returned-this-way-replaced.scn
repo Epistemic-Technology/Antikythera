@@ -1,0 +1,90 @@
+# A permanent returned to a hand "this way" that a replacement effect sent
+# elsewhere. Flood of Tears's ruling: "If a permanent would be returned to
+# your hand but ends up in another zone (most likely because an effect exiled
+# it instead ...) Flood of Tears counts it". CR 702.84a: an unearthed
+# creature that would leave the battlefield is exiled instead. "Returned to
+# your hand this way" is about the cards that got there.
+
+scenario "Flood of Tears: an unearthed creature exiled instead still counts" {
+  battlefield A: 6 "Island", 2 "Mountain", "Grizzly Bears", "Hill Giant", "Wind Drake"
+  graveyard A: "Hellspark Elemental"
+  hand A: "Flood of Tears", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hellspark Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Flood of Tears"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hellspark Elemental"
+  assert battlefield A contains "Craw Wurm"
+}
+
+scenario "Flood of Tears: three permanents aren't four" {
+  battlefield A: 6 "Island", 2 "Mountain", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Wind Drake"
+  graveyard A: "Hellspark Elemental"
+  hand A: "Flood of Tears", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hellspark Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Flood of Tears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hellspark Elemental"
+  assert hand B contains "Wind Drake"
+  assert hand A contains "Craw Wurm"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Nurturing Pixie: a permanent exiled instead was returned this way" {
+  battlefield A: 3 "Plains", 3 "Mountain"
+  graveyard A: "Hellspark Elemental"
+  hand A: "Nurturing Pixie"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hellspark Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Nurturing Pixie"
+  turn 1 A: trigger "Nurturing Pixie" targeting "Hellspark Elemental"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hellspark Elemental"
+  assert counters "Nurturing Pixie" +1/+1 1
+}
+
+scenario "Nurturing Pixie: with nothing returned, no counter" {
+  battlefield A: "Plains"
+  hand A: "Nurturing Pixie"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nurturing Pixie"
+  run_to turn 1 postcombat_main
+  assert counters "Nurturing Pixie" +1/+1 0
+}
+
+# "Draw a card for each card returned to your hand this way."
+scenario "Paradoxical Outcome: a permanent exiled instead draws nothing" {
+  battlefield A: 4 "Island", 2 "Mountain", "Grizzly Bears"
+  graveyard A: "Hellspark Elemental"
+  hand A: "Paradoxical Outcome"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hellspark Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Paradoxical Outcome" targeting "Hellspark Elemental", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hellspark Elemental"
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 2
+}
+
+# "... for each permanent returned to its owner's hand this way."
+scenario "Wanderwine Farewell: a permanent exiled instead makes no Merfolk" {
+  battlefield A: 7 "Island", 2 "Mountain", "Grizzly Bears", "Merfolk of the Pearl Trident"
+  graveyard A: "Hellspark Elemental"
+  hand A: "Wanderwine Farewell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hellspark Elemental"
+  turn 1 A: wait
+  turn 1 A: cast "Wanderwine Farewell" targeting "Hellspark Elemental", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hellspark Elemental"
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Merfolk"
+}

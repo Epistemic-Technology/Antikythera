@@ -8376,8 +8376,9 @@ pub enum Effect {
     AddManaSourceColor,
     /// "Double the amount of each type of unspent mana you have."
     /// (Doubling Cube; CR 106.4): the controller's pool, restricted mana
-    /// included, each unit with its restriction. A mana ability (it adds
-    /// mana), though payment doesn't use it.
+    /// included; what is added has no restriction or rider (the card's
+    /// ruling). A mana ability (it adds mana), though payment doesn't use
+    /// it.
     DoublePool,
     /// The recipient player discards N cards of their choice (CR 701.8).
     Discard {
@@ -11677,6 +11678,12 @@ pub enum ThisWay {
     /// Put into a hand ("returned this way", "If you put an artifact card
     /// into your hand this way").
     PutInHand,
+    /// Returned from the battlefield to a hand ("if you return four or more
+    /// nontoken permanents you control this way"), or sent elsewhere by an
+    /// effect that replaced the move (an unearthed creature, CR 702.84a;
+    /// Flood of Tears's ruling), and all that `PutInHand` is. "Returned to
+    /// your hand this way" is `PutInHand`.
+    Returned,
     /// Tapped to pay a cost ("the tapped creature's power", station's,
     /// CR 702.184a): recorded where it stays, on the battlefield.
     Tapped,
