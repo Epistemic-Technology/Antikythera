@@ -1,0 +1,16 @@
+# CR 508.1d: a creature that "attacks this turn if able" must attack in each
+# declare attackers step of the turn. Decided by the project owner
+# (2026-12-26): no ruling on a card with these words says one attack is
+# enough; one on Relentless Assault (2025-09-19) says so of "attacks each
+# turn if able", a different wording.
+scenario "Goblin Diplomats: a creature attacks again in a second combat phase" {
+  battlefield A: "Goblin Diplomats", "Grizzly Bears", 4 "Mountain"
+  hand A: "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Diplomats"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  run_to turn 1 end
+  assert graveyard A contains "Relentless Assault"
+  assert tapped "Grizzly Bears"
+  assert life B 16
+}
