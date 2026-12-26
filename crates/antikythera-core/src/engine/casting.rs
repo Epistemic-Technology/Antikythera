@@ -10371,6 +10371,14 @@ impl GameState {
         // as it last existed, whoever controlled it
         // (`TurnEvent::ToGraveyard`). The copies of one trigger are made
         // together (`Effect::CopySpell` reads the trigger's amount).
+        // "If you sacrifice Wort to pay that cost, that spell won't have
+        // conspire at the moment it becomes cast, so conspire won't
+        // trigger, even if you tapped two creatures." (Wort's ruling).
+        let conspired = if conspired > 0 {
+            conspired.min(usize::from(self.spell_conspire(spell)))
+        } else {
+            0
+        };
         let single = conspired + casualties;
         let replicated = self.objects.get(spell).map_or(0, |o| o.cast.replicated());
         let ability = self.pool.builtin(crate::card::Builtin::Conspire);
