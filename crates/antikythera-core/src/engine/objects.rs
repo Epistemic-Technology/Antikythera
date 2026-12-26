@@ -74,10 +74,7 @@ impl GameState {
                 self.change_life(player, -i32::try_from(amount).unwrap_or(i32::MAX));
                 None
             }
-            Proposed::Draw { player } => {
-                self.draw_now(player);
-                None
-            }
+            Proposed::Draw { player } => self.draw_now(player),
             Proposed::ZoneChange {
                 obj,
                 to,
@@ -3250,16 +3247,18 @@ impl GameState {
         self.emit(Event::RevealedHand { player: p });
     }
 
-    /// Draw a card (CR 121.1), subject to replacement effects (CR 614.11).
-    pub(super) fn draw(&mut self, p: PlayerId) {
+    /// Draw a card (CR 121.1), subject to replacement effects (CR 614.11):
+    /// the card drawn, if nothing replaced the draw (not one drawn by what
+    /// replaced it).
+    pub(super) fn draw(&mut self, p: PlayerId) -> Option<ObjId> {
         // "Players can't draw cards." (CR 101.2): nothing to replace.
         if self.cant_draw(p) {
-            return;
+            return None;
         }
         if self.dredge_cards > 0 && self.dredge(p) {
-            return;
+            return None;
         }
-        self.propose(Proposed::Draw { player: p });
+        self.propose(Proposed::Draw { player: p })
     }
 
     /// Dredge (CR 702.52a): instead of drawing, `p` may mill N cards and
@@ -3321,7 +3320,7 @@ impl GameState {
         true
     }
 
-    fn draw_now(&mut self, p: PlayerId) {
+    fn draw_now(&mut self, p: PlayerId) -> Option<ObjId> {
         if let Some(top) = self.player(p).library.last().copied() {
             // CR 701.20a: whoever had seen the top card (Delver of Secrets
             // revealed it) knows it in the hand it goes to.
@@ -3371,10 +3370,12 @@ impl GameState {
                 player: p,
                 card: new,
             });
+            Some(new)
         } else {
             self.player_mut(p).drew_from_empty_library = true;
             self.sba_touch();
             self.emit(Event::DrawFromEmptyLibrary { player: p });
+            None
         }
     }
 

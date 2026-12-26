@@ -931,13 +931,14 @@ impl GameState {
         }
     }
 
-    /// `Effect::DrawReveal`.
+    /// `Effect::DrawReveal`: a draw something replaced reveals no card,
+    /// though the replacement drew some (Jace, Mirror Mage's ruling), and
+    /// what follows about "that card" does nothing.
     pub(in crate::engine::casting) fn draw_reveal_effect(&mut self, ctx: &mut EffectCtx) {
         let p = ctx.controller;
-        let before = self.player(p).hand.len();
-        self.draw_n(p, 1);
-        let hand = &self.player(p).hand;
-        ctx.created = (hand.len() > before).then(|| hand[hand.len() - 1]);
+        ctx.created = self
+            .draw_n(p, 1)
+            .filter(|id| self.objects.get(*id).is_some_and(|o| o.zone == Zone::Hand));
         if let Some(id) = ctx.created {
             self.reveal_in_hand(id);
         }

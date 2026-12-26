@@ -409,7 +409,7 @@ impl GameState {
     /// Propose an event: replacement and prevention effects apply (stage 1),
     /// then whatever remains happens (stage 2, `perform`) and triggers are
     /// detected as each resulting event is emitted (stage 3). For zone
-    /// changes, the new object's id.
+    /// changes, the new object's id; for a draw nothing replaced, the card.
     #[inline]
     pub(super) fn propose(&mut self, ev: Proposed) -> Option<ObjId> {
         if !self.replaceable(&ev) {
@@ -528,6 +528,8 @@ impl GameState {
         let mut link: Option<ObjId> = None;
         // Put on the bottom by Wheel of Sun and Moon (`order_bottomed`).
         let mut bottomed = false;
+        // A draw something replaced: a card drawn then isn't "that card".
+        let mut redrawn = false;
         loop {
             if ev.is_nothing() {
                 return None;
@@ -552,7 +554,7 @@ impl GameState {
                 if bottomed && let Some(new) = new {
                     self.bottomed.push(new);
                 }
-                return new;
+                return new.filter(|_| !redrawn);
             }
             // CR 616.1: the affected player chooses which applies next;
             // a permanent's own "enters tapped" and "enters with counters"
@@ -603,6 +605,7 @@ impl GameState {
                     ..
                 }
             );
+            redrawn |= matches!(ev, Proposed::Draw { .. });
             match self.apply_replacement(chosen, ev) {
                 Outcome::Event(e) => {
                     if self.dredge_instead(&e) {
@@ -622,7 +625,7 @@ impl GameState {
                         let mut a = applied.clone();
                         last = self.propose_with(e, &mut a).or(last);
                     }
-                    return last;
+                    return last.filter(|_| !redrawn);
                 }
                 Outcome::Nothing => return None,
                 Outcome::ThenShuffle(e, p) => {
@@ -4912,20 +4915,24 @@ impl GameState {
     /// Draw `n` cards, one at a time (CR 121.2), after the replacements
     /// of the whole instruction: "if you would draw one or more cards, you
     /// draw that many cards plus one instead" (Quantum Riddler).
-    pub(super) fn draw_n(&mut self, p: PlayerId, n: u32) {
+    pub(super) fn draw_n(&mut self, p: PlayerId, n: u32) -> Option<ObjId> {
         let mut n = n;
+        let mut replaced = false;
         if self.replacement_sources > 0 && n > 0 {
             let found = self.event_replacements(|_, r, _, ctl| {
                 matches!(r.replaces, Replaces::DrawMany { whose } if who_ok(whose, ctl, p))
             });
             for (_, _, by, r) in found {
                 n = many(r.replacement, n);
+                replaced = true;
                 self.emit(Event::Replaced { by });
             }
         }
+        let mut drawn = None;
         for _ in 0..n {
-            self.draw(p);
+            drawn = self.draw(p);
         }
+        drawn.filter(|_| !replaced)
     }
 
     /// How many cards `p` mills when an instruction would mill `n` (CR
