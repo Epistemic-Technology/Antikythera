@@ -1,0 +1,154 @@
+# State-based actions are judged on the game as the check begins and done as
+# one event (CR 704.3, 704.8), and what each of them compares.
+
+# CR 704.5j: "two or more legendary permanents with the same name"; a face-down permanent has no name (CR 708.2a), so two of them don't have the same name.
+scenario "704.5j two face-down creatures made legendary have no name: both stay" {
+  battlefield A: "Leyline of Singularity", 6 "Forest"
+  hand A: "Woolly Loxodon", "Atarka Efreet"
+  turn 1 A: cast "Woolly Loxodon" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Atarka Efreet" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "face-down creature"
+  assert graveyard A count 0
+}
+
+# CR 704.5k: "all except the one that has had the world supertype for the shortest amount of time". The Bears have it only since Cytoshape resolved.
+scenario "704.5k a creature that becomes a copy of a world permanent has had the supertype for the shorter time" {
+  battlefield A: "Grizzly Bears", "Opalescence", "Forest", 2 "Island"
+  battlefield B: "Field of Dreams"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Field of Dreams"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Field of Dreams"
+  assert graveyard A lacks "Grizzly Bears"
+  assert battlefield A contains "Field of Dreams"
+}
+
+# CR 704.3: "performs all applicable state-based actions simultaneously as a single event": the Enchantress (704.5g) and the Saga (704.5s) leave at once, so she sees it go (CR 603.10a).
+scenario "704.3 a Saga sacrificed in the same check as a creature dies: the creature sees it" {
+  battlefield A: "The First Eruption" with 2 lore, "Femeref Enchantress", "Mountain"
+  start turn 1 A
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Femeref Enchantress"
+  assert graveyard A contains "The First Eruption"
+  assert hand A count 1
+}
+
+# CR 704.3, 704.5f, 704.5aa: the 0/0 Bashtronaut dies in the same event that gives its controller speed 1.
+scenario "704.5aa speed becomes 1 though the permanent dies in the same check" {
+  battlefield A: "Night of Souls' Betrayal", "Mountain"
+  hand A: "Burnout Bashtronaut"
+  turn 1 A: cast "Burnout Bashtronaut"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Burnout Bashtronaut"
+  assert speed A 1
+}
+
+# CR 702.145d: "Any time a player controls a permanent with daybound, if it's neither day nor night, it becomes day."
+scenario "702.145d it becomes day though the daybound creature dies at once" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Elesh Norn, Grand Cenobite"
+  hand A: "Brutal Cathar"
+  turn 1 A: cast "Brutal Cathar"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Brutal Cathar"
+  assert daynight day
+}
+
+# CR 704.8: "last known information is derived from the game state before any of those state-based actions were performed". The Crown becomes unattached (704.5p, a creature) in the check that kills the Elves (704.5f): they died equipped.
+scenario "704.8 an Equipment that becomes unattached in the check that kills its creature" {
+  battlefield A: "Llanowar Elves", "Transmogrant's Crown" on "Llanowar Elves", 4 "Plains"
+  graveyard A: "March of the Machines", "Night of Souls' Betrayal"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert battlefield A contains "Transmogrant's Crown"
+  assert hand A count 1
+}
+
+# CR 704.8, 603.10a: the Charger last existed equipped with Transmogrant's Crown (+2/+0): 1 + 2 - 1 = 2 power. The Crown, a creature now, becomes unattached (704.5p) in the same check.
+scenario "704.8 the bonus of an Equipment that becomes unattached as the creature dies" {
+  battlefield A: "Fireblade Charger", "Transmogrant's Crown" on "Fireblade Charger", 4 "Plains"
+  graveyard A: "March of the Machines", "Night of Souls' Betrayal"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  turn 1 A: trigger "Fireblade Charger" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fireblade Charger"
+  assert life B 18
+}
+
+# CR 704.5k: the three creatures get the world supertype at the same moment, after the enchantment had it: a tie for the shortest time, so all four go.
+scenario "704.5k creatures that become world permanents at once are a tie" {
+  battlefield A: "Opalescence", 4 "Island", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Field of Dreams", "Serra Angel"
+  hand A: "Mirrorweave"
+  turn 1 A: cast "Mirrorweave" targeting "Field of Dreams"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Field of Dreams"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+}
+
+# Its ruling: "You choose whether Exquisite Archangel is moved to exile or to your graveyard" when it is dealt lethal damage as you would lose; the choice is never offered.
+scenario "704.3 Exquisite Archangel dealt lethal damage as its player reaches 0: put into the graveyard by choice" {
+  life A 6
+  battlefield A: "Exquisite Archangel", 7 "Mountain"
+  hand A: "Inferno"
+  turn 1 A: cast "Inferno"
+  turn 1 A: decline "Exquisite Archangel"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Exquisite Archangel"
+}
+
+# CR 201.2a: with both doors unlocked it has both names, one in common with the other Room.
+scenario "704.5j a legendary Room fully unlocked shares a name with one door of another" {
+  battlefield A: "Leyline of Singularity", "Unholy Annex", 8 "Swamp"
+  hand A: "Unholy Annex // Ritual Chamber"
+  turn 1 A: cast "Ritual Chamber"
+  turn 1 A: wait
+  turn 1 A: unlock "Unholy Annex"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 1
+}
+
+# CR 709.5d, 201.2a: put onto the battlefield without being cast, both halves are locked: no name, so nothing in common.
+scenario "704.5j two legendary Rooms with no door unlocked have no name" {
+  battlefield A: 4 "Plains", "Leyline of Singularity"
+  graveyard A: 2 "Unholy Annex // Ritual Chamber"
+  hand A: "Replenish"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Unholy Annex // Ritual Chamber"
+  assert graveyard A count 1
+}
+
+# CR 704.3: one event: A would lose (replaced by Lich's Mirror, which shuffles Elesh Norn away) and the Crusher, a 6/6 with 6 damage as the check is made, is destroyed.
+scenario "704.3 Lich's Mirror takes the lord away in the check that kills the opponent's creature" {
+  life A 6
+  battlefield A: "Lich's Mirror", "Elesh Norn, Grand Cenobite", 7 "Mountain"
+  battlefield B: "Ulamog's Crusher"
+  hand A: "Inferno"
+  turn 1 A: cast "Inferno"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert battlefield A lacks "Elesh Norn, Grand Cenobite"
+  assert graveyard B contains "Ulamog's Crusher"
+}
+
+# The other choice, the default: the replacement moves it (its ruling).
+scenario "704.3 Exquisite Archangel dealt lethal damage as its player reaches 0: exiled" {
+  life A 6
+  battlefield A: "Exquisite Archangel", 7 "Mountain"
+  hand A: "Inferno"
+  turn 1 A: cast "Inferno"
+  turn 1 A: accept "Exquisite Archangel"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert exile A contains "Exquisite Archangel"
+}

@@ -1099,6 +1099,9 @@ impl GameState {
             held_enters: None,
             entered_at_once: Vec::new(),
             worlds_at_once: Vec::new(),
+            world_since: Vec::new(),
+            worlds_judged: 0,
+            left_until: Vec::new(),
             held_keep: false,
             failed_batches: Vec::new(),
             flow: Flow::BeginStep,
@@ -6123,16 +6126,21 @@ impl GameState {
             "damage on an object that is not a permanent"
         );
         // "Damage isn't removed from this creature during cleanup steps."
-        // (CR 514.2).
-        let keeping: smallvec::SmallVec<[ObjId; 2]> = self
-            .battlefield
-            .iter()
-            .copied()
-            .filter(|id| {
-                let o = &self.objects[*id];
-                o.damage > 0 && self.marks_of(o).has(crate::card::Marks::KEEPS_DAMAGE)
-            })
-            .collect();
+        // (CR 514.2), unless it has lost that ability.
+        let keep: smallvec::SmallVec<[ObjId; 2]> = if self.mark_sources > 0 {
+            self.battlefield
+                .iter()
+                .copied()
+                .filter(|id| {
+                    self.objects[*id].damage > 0
+                        && self
+                            .marks_in_force(*id)
+                            .has(crate::card::Marks::KEEPS_DAMAGE)
+                })
+                .collect()
+        } else {
+            smallvec::SmallVec::new()
+        };
         let objects = &mut self.objects;
         let damaged = self
             .battlefield
@@ -6142,7 +6150,7 @@ impl GameState {
             let Some(o) = objects.get_mut(*id) else {
                 continue;
             };
-            if keeping.contains(id) {
+            if keep.contains(id) {
                 continue;
             }
             o.damage = 0;

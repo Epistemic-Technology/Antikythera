@@ -5,7 +5,7 @@
 //! environment copies into NumPy arrays once per step.
 
 use antikythera_core::card::{CardType, Keyword};
-use antikythera_core::decision::{Choice, Decision, DecisionKind};
+use antikythera_core::decision::{Choice, Decision, DecisionKind, GRANTED_PROTOTYPED};
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::mana::Color;
 use antikythera_core::state::{DayNight, GameState, Target, Zone};
@@ -535,6 +535,15 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             Choice::Color(c) => (-1.0, -1.0, 0.0, f32::from(*c as u8), 0.0),
             Choice::Colorless => (-1.0, -1.0, 0.0, 5.0, 0.0),
             Choice::Subtype(t) => (-1.0, -1.0, 0.0, f32::from(t.0), 0.0),
+            // (One for a given alternative cost, of the card's own faces.)
+            Choice::CastFaceAlt { card, face } if *face >= GRANTED_PROTOTYPED => {
+                let cost = state.objects.get(*card).map_or(0.0, |o| {
+                    let def = state.pool.get(o.def);
+                    let f = def.prototype_face.filter(|_| *face == GRANTED_PROTOTYPED);
+                    f.map_or(def, |f| state.pool.get(f)).mana_cost.mana_value() as f32
+                });
+                (card_id(state, *card), -1.0, 0.0, 0.0, cost)
+            }
             Choice::CastFace { card, face }
             | Choice::CastFaceAlt { card, face }
             | Choice::CastFaceFree { card, face } => {

@@ -708,6 +708,7 @@ impl GameState {
             let n8 = u8::try_from(n).unwrap_or(u8::MAX);
             req.colored[i] -= u32::from(n8);
             req.phyrexian[i] = req.phyrexian[i].saturating_add(n8);
+            req.not_phyrexian = req.not_phyrexian.saturating_add(n8);
         }
         // "For each {B} in a cost, you may pay 2 life rather than pay that
         // mana." applies as the cost is paid: a {B/P} announced as {B} too,
@@ -718,11 +719,13 @@ impl GameState {
                 if colors.contains(*a) || colors.contains(*b) {
                     let n = std::mem::take(&mut req.hybrid[i]);
                     req.hybrid_phyrexian[i] = req.hybrid_phyrexian[i].saturating_add(n);
+                    req.not_phyrexian = req.not_phyrexian.saturating_add(n);
                 }
             }
             for c in colors.iter() {
                 let n = std::mem::take(&mut req.two_hybrid[c as usize]);
                 req.two_hybrid_life[c as usize] += n;
+                req.not_phyrexian = req.not_phyrexian.saturating_add(n);
             }
             let has = |i: usize| {
                 let (a, b) = crate::mana::HYBRID_PAIRS[i];

@@ -9,7 +9,7 @@
 use super::ways::Weighed;
 use super::{CostBasis, EffectCtx, Sources, Spend, without};
 use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, Layout, SacCost};
-use crate::decision::Choice;
+use crate::decision::{Choice, GRANTED_PROTOTYPED, GRANTED_WHOLE};
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, GameState, Zone};
 use smallvec::SmallVec;
@@ -201,6 +201,17 @@ impl GameState {
     ) -> Option<(ObjId, crate::card::CardRef)> {
         let (id, face) = match *c {
             Choice::CastFace { card, face } if self.land_face(card, face).is_some() => return None,
+            Choice::CastFaceAlt {
+                card,
+                face: GRANTED_WHOLE,
+            } => (card, None),
+            Choice::CastFaceAlt {
+                card,
+                face: GRANTED_PROTOTYPED,
+            } => {
+                let d = self.pool.get(self.objects.get(card)?.def);
+                (card, Some(d.prototype_face?))
+            }
             Choice::CastFace { card, face }
             | Choice::CastFaceAlt { card, face }
             | Choice::CastFaceFree { card, face }
@@ -1241,6 +1252,17 @@ impl GameState {
         let mut out = SmallVec::new();
         let land = def.is_land();
         let cost = &def.mana_cost;
+        // "spells with flash" (Errant and Giada): one given to the card too
+        // (Teferi, Mage of Zhalfir; CR 702.1d).
+        let given;
+        let chars = if self.cost_change_sources > 0 && self.card_given_flash(p, def, card) {
+            let mut c = *chars;
+            c.keywords = c.keywords.with(Keyword::Flash);
+            given = c;
+            &given
+        } else {
+            chars
+        };
         // The least X it fits with.
         let fits = |lands: bool,
                     spells: Option<&crate::card::ObjFilter>,
@@ -1953,6 +1975,33 @@ impl GameState {
                 && self.flash_conditional(p, def, id))
     }
 
+    /// Whether `p` may play the land `id`, `def`, as far as timing goes: at
+    /// sorcery timing (CR 305.1), or in their own turn (CR 305.3) if the
+    /// card has flash (CR 702.8a: "you may play this card any time you could
+    /// cast an instant"; Dryad Arbor's ruling, of Teferi, Mage of Zhalfir).
+    #[inline]
+    pub(super) fn land_timing(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+    ) -> bool {
+        sorcery_timing
+            || (self.active_player == p
+                && (def.keywords.contains(Keyword::Flash)
+                    || self.cost_change_sources > 0 && self.card_given_flash(p, def, id)))
+    }
+
+    /// Whether a static ability gives the card `id` of `p`'s, `def`, flash
+    /// itself ("Creature cards you own that aren't on the battlefield have
+    /// flash."), not only lets it be cast as though it had flash.
+    #[cold]
+    #[inline(never)]
+    fn card_given_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        self.flash_by(p, def, id, true)
+    }
+
     /// Whether the granted ability `a` (a flash `CostChange`) covers
     /// `def`'s card `id` that `p` would cast: its spell filter, judged by
     /// printed characteristics.
@@ -2099,6 +2148,11 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn flash_granted(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        self.flash_by(p, def, id, false)
+    }
+
+    /// `flash_granted`, or with `cards` `card_given_flash`.
+    fn flash_by(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId, cards: bool) -> bool {
         let grants = |a: &crate::card::AbilityId| match self.pool.ability(*a) {
             AbilityDef::CostChange(cc)
                 if cc
@@ -2125,9 +2179,13 @@ impl GameState {
             any
         };
         any && self.cost_changers().into_iter().any(|src| {
-            self.own_abilities(src)
-                .iter()
-                .any(|a| grants(a).is_some_and(|cc| self.cost_change_applies(cc, p, def, id, src)))
+            self.own_abilities(src).iter().any(|a| {
+                grants(a).is_some_and(|cc| {
+                    // ("Cards you own have flash", not "spells you cast".)
+                    (!cards || cc.spells.status.you_own)
+                        && self.cost_change_applies(cc, p, def, id, src)
+                })
+            })
         })
     }
 
