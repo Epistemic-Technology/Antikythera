@@ -675,6 +675,7 @@ impl GameState {
         let Effect::DiscardChosen {
             who,
             filter,
+            choose_only,
             optional,
             exile,
             until,
@@ -696,13 +697,9 @@ impl GameState {
         } else {
             ctx.nothing_done();
         }
-        // CR 610.3a: "until this leaves the battlefield" after it
+        // CR 610.3b: "until this leaves the battlefield" after it
         // already has: nothing is exiled.
-        let gone = *until
-            && !self
-                .objects
-                .get(ctx.source)
-                .is_some_and(|o| o.zone == Zone::Battlefield);
+        let gone = *until && !self.not_left(ctx.source);
         // "a card of that color" (Addle): the color chosen as it
         // resolves.
         let filter = filter
@@ -805,7 +802,9 @@ impl GameState {
                 }
             }
             for card in chosen {
-                if *exile {
+                if *choose_only {
+                    ctx.created = Some(card);
+                } else if *exile {
                     let new = self.move_object(card, Zone::Exile, false);
                     // "Exile that card. ... you may cast that card":
                     // the card exiled.
@@ -1056,11 +1055,8 @@ impl GameState {
         or: Recipient,
     ) {
         ctx.nothing_done();
-        // CR 610.3a: with the source gone, nothing is exiled.
-        let gone = !self
-            .objects
-            .get(ctx.source)
-            .is_some_and(|o| o.zone == Zone::Battlefield);
+        // CR 610.3b: with the source gone, nothing is exiled.
+        let gone = !self.not_left(ctx.source);
         let creatures: Vec<ObjId> = self
             .recipients(ctx, or)
             .into_iter()

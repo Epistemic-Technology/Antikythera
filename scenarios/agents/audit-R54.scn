@@ -1,0 +1,1942 @@
+# Audit R54: CR 404 (Graveyard), 405 (Stack), 406 (Exile).
+
+# CR 404: Graveyard. Alms ("Exile the top card of your graveyard") and "the
+# top creature card" show the order; the last card listed is on top.
+
+# CR 404.1: "Any object that's ... destroyed ... is put on top of its owner's graveyard, as is any
+# instant or sorcery spell that's finished resolving": the creature first, then the spell.
+scenario "R54 404.1 a spell lands on top of the creature it destroyed" {
+  battlefield A: "Alms", "Grizzly Bears", "Hill Giant", 5 "Swamp"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Alms" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Murder"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A count 1
+}
+scenario "R54 404.1 a countered spell goes on top of its owner's graveyard" {
+  battlefield A: "Alms", "Hill Giant", "Mountain", "Plains"
+  battlefield B: 2 "Island"
+  graveyard A: "Grizzly Bears"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: activate "Alms" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Shock"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Counterspell"
+}
+# The Shock is put there while the Counterspell is still resolving.
+scenario "R54 404.1 countering your own spell: the counterspell ends on top" {
+  battlefield A: "Alms", "Hill Giant", "Mountain", "Plains", 2 "Island"
+  hand A: "Shock", "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Counterspell" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: activate "Alms" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Counterspell"
+  assert graveyard A contains "Shock"
+}
+# Paid as a cost, the creature is in the graveyard before the spell resolves.
+scenario "R54 404.1 a creature sacrificed for a spell is there while the spell waits" {
+  battlefield A: "Grizzly Bears", "Swamp", 2 "Badlands"
+  battlefield B: "Hill Giant"
+  graveyard A: "Serra Angel"
+  hand A: "Bone Splinters", "Shallow Grave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  turn 1 A: cast "Shallow Grave" in response to "Bone Splinters"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+}
+scenario "R54 404.1 discarded for a cost: under the spell, over the older card" {
+  battlefield A: "Alms", "Hill Giant", 2 "Mountain", 2 "Plains"
+  graveyard A: "Forest"
+  hand A: "Tormenting Voice", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Alms" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Tormenting Voice"
+  turn 1 A: activate "Alms" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert graveyard A count 1
+}
+# The graveyard is reordered during the resolution; the spell joins it afterwards, on top.
+scenario "R54 404.1 Fossil Find goes on top of the graveyard it reordered" {
+  battlefield A: "Alms", "Hill Giant", "Mountain", "Plains"
+  graveyard A: "Forest", "Forest", "Forest"
+  hand A: "Fossil Find"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fossil Find"
+  turn 1 A: wait
+  turn 1 A: activate "Alms" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Fossil Find"
+  assert graveyard A contains 2 "Forest"
+  assert hand A contains "Forest"
+}
+# CR 404.1 "its owner's graveyard": B's creature, controlled and sacrificed by A.
+scenario "R54 404.1 a stolen creature sacrificed goes on top of its owner's graveyard" {
+  battlefield B: "Grizzly Bears", 2 "Swamp"
+  battlefield A: "Control Magic" on "Grizzly Bears", "Swamp"
+  graveyard A: "Hill Giant"
+  graveyard B: "Serra Angel"
+  hand A: "Bone Splinters"
+  battlefield B: "Craw Wurm"
+  hand B: "Shallow Grave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Craw Wurm"
+  turn 1 B: cast "Shallow Grave" in response to "Bone Splinters"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard A contains "Control Magic"
+  assert graveyard A count 3
+}
+# CR 404.2: the order of the other cards doesn't change as one leaves from the middle.
+scenario "R54 404.2 the card between leaves: the creature card is now directly above" {
+  battlefield A: 2 "Badlands"
+  graveyard A: "Death Spark", "Shock", "Grizzly Bears"
+  hand A: "Cremate"
+  library A: 5 "Forest"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Cremate" targeting "Shock"
+  turn 3 A: accept "Death Spark"
+  run_to turn 3 draw
+  assert exile A contains "Shock"
+  assert hand A contains "Death Spark"
+}
+scenario "R54 404.2 the creature card directly above leaves: the next card is an instant" {
+  battlefield A: 2 "Badlands"
+  graveyard A: "Death Spark", "Grizzly Bears", "Shock", "Hill Giant"
+  library A: 5 "Forest"
+  hand A: "Cremate"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Cremate" targeting "Grizzly Bears"
+  run_to turn 3 draw
+  assert graveyard A contains "Death Spark"
+  assert hand A lacks "Death Spark"
+}
+# The Shadow leaves and comes back: a new object, on top of everything.
+scenario "R54 404.2 a card that left and returns to the graveyard is on top" {
+  battlefield A: "Swamp", 2 "Mountain"
+  graveyard A: "Nether Shadow", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Disentomb", "Tormenting Voice"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Disentomb" targeting "Nether Shadow"
+  turn 1 A: wait
+  turn 1 A: cast "Tormenting Voice" discarding "Nether Shadow"
+  run_to turn 3 draw
+  assert graveyard A contains "Nether Shadow"
+  assert battlefield A lacks "Nether Shadow"
+}
+# CR 404.2: "kept in a single face-up pile": a manifested instant is an instant card there.
+scenario "R54 404.2 a face-down creature that dies is a face-up instant card there" {
+  battlefield A: 4 "Plains", 3 "Swamp", 2 "Swamp"
+  graveyard A: "Grizzly Bears"
+  library A: "Shock", 5 "Forest"
+  hand A: "Lightform", "Murder", "Shallow Grave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightform"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Shallow Grave"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Shock"
+  assert battlefield A contains "Grizzly Bears"
+}
+# CR 404.3: "the owner of those cards may arrange them in any order": each owner their own.
+scenario "R54 404.3 one Wrath, two owners, each arranges their own cards" {
+  battlefield A: "Krovikan Horror", "Grizzly Bears", 4 "Plains"
+  battlefield B: "Krovikan Horror", "Hill Giant"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  turn 1 A: choose "Krovikan Horror"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Krovikan Horror"
+  assert hand B contains "Krovikan Horror"
+}
+scenario "R54 404.3 the owner arranges, though an opponent's spell destroyed them" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears", "Krovikan Horror"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert hand B contains "Krovikan Horror"
+}
+# The owner, not the controller: B owns both cards though A controls one.
+scenario "R54 404.3 a stolen creature is arranged by its owner" {
+  battlefield B: "Krovikan Horror", "Hill Giant"
+  battlefield A: "Control Magic" on "Hill Giant", 4 "Plains"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 2 upkeep
+  assert hand B contains "Krovikan Horror"
+}
+scenario "R54 404.3 two cards discarded together are arranged by their owner" {
+  battlefield A: 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Krovikan Horror", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert hand B contains "Krovikan Horror"
+}
+scenario "R54 404.3 two cards discarded together: the Horror put on top stays" {
+  battlefield A: 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Krovikan Horror", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 B: choose "Krovikan Horror"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Krovikan Horror"
+}
+# Two creatures sacrificed for one cost.
+scenario "R54 404.3 two creatures sacrificed for a cost are arranged" {
+  battlefield A: 3 "Swamp", "Krovikan Horror", "Grizzly Bears"
+  hand A: "Phyrexian Tribute"
+  battlefield B: "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Tribute" targeting "Mind Stone"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Mind Stone"
+  assert hand A contains "Krovikan Horror"
+}
+# "Put the rest into your graveyard": together.
+scenario "R54 404.3 the rest of a dig goes together, in the owner's order" {
+  battlefield A: 2 "Forest"
+  hand A: "Satyr Wayfinder"
+  library A: "Forest", "Krovikan Horror", "Grizzly Bears", "Shock", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Satyr Wayfinder"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert hand A contains "Krovikan Horror"
+}
+# CR 404.3 doesn't apply to creatures that die at different times: first strike damage kills the
+# Horror before the Bears, so the Bears is above it and nothing is asked.
+scenario "R54 404.3 first strike: the creature that died later is above" {
+  battlefield A: "Krovikan Horror", "Grizzly Bears"
+  battlefield B: "White Knight", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Krovikan Horror", "Grizzly Bears"
+  turn 1 B: block "Krovikan Horror" with "White Knight"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 upkeep
+  assert hand A contains "Krovikan Horror"
+}
+scenario "R54 404.3 first strike: the Horror that died later is on top" {
+  battlefield A: "Krovikan Horror", "Grizzly Bears"
+  battlefield B: "White Knight", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Krovikan Horror", "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "White Knight"
+  turn 1 B: block "Krovikan Horror" with "Hill Giant"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Krovikan Horror"
+}
+# Both die to the same check of state-based actions: at the same time.
+scenario "R54 404.3 two creatures killed by one check of state-based actions are arranged" {
+  battlefield A: "Krovikan Horror", "Grizzly Bears", 2 "Mountain"
+  hand A: "Pyroclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyroclasm"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert hand A contains "Krovikan Horror"
+}
+# A token isn't a card and is gone at once: nothing above the Horror but the Wrath.
+scenario "R54 404.3 a creature token that died with it isn't a creature card above it" {
+  battlefield A: "Krovikan Horror", "Soldier", 4 "Plains"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Krovikan Horror"
+  assert graveyard A count 2
+}
+# Each player sacrifices at once (CR 101.4): each arranges their own two.
+scenario "R54 404.3 Barter in Blood: two sacrificed, arranged by the owner" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Krovikan Horror", "Grizzly Bears"
+  hand A: "Barter in Blood"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barter in Blood"
+  turn 1 B: choose "Krovikan Horror"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert hand B contains "Krovikan Horror"
+}
+# Killed one after the other by two spells: the second is above.
+scenario "R54 404.2 two deaths in turn: the Shock between them is directly above the Horror" {
+  battlefield A: "Krovikan Horror", "Grizzly Bears", 2 "Mountain"
+  hand A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Krovikan Horror"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  # Each Shock leaves the stack before the state-based check that kills its target (CR 608.2n,
+  # 704.3): Shock, Horror, Shock, Bears.
+  assert graveyard A contains "Krovikan Horror"
+}
+
+# CR 404.3 is about cards put there "at the same time": a sentence that discards, then sacrifices,
+# puts them there one after the other (CR 608.2c), so nothing may be arranged.
+scenario "R54 404.3 Smallpox: discarded first, sacrificed after, the order is fixed" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Smallpox"
+  hand B: "Krovikan Horror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Smallpox"
+  run_to turn 2 upkeep
+  assert hand B contains "Krovikan Horror"
+}
+scenario "R54 404.3 Smallpox: the Horror sacrificed after the discard is above" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Krovikan Horror"
+  hand A: "Smallpox"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Smallpox"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Krovikan Horror"
+  assert graveyard B contains "Grizzly Bears"
+}
+# The creature is destroyed in the resolution, the token creature's death is no card;
+# the countered spell, the milled cards.
+scenario "R54 404.2 milled onto the Death Spark, then discarded: only the milled pair is arranged" {
+  battlefield A: "Mountain", "Island"
+  graveyard A: "Death Spark"
+  library A: "Forest", "Island", 8 "Plains"
+  hand A: "Mental Note", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mental Note"
+  run_to turn 3 draw
+  assert graveyard A contains "Death Spark"
+}
+# CR 404.3: several creature cards put there with it by a mill, one of them Nether Shadow.
+scenario "R54 404.3 Nether Shadow milled with creature cards goes under them" {
+  battlefield A: 3 "Swamp"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Nether Shadow", "Forest", 9 "Plains"
+  hand A: "Satyr Wayfinder"
+  battlefield A: 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Satyr Wayfinder"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 3 draw
+  assert battlefield A contains "Nether Shadow"
+}
+# "If this card is in your graveyard with three or more creature cards above it" is checked again
+# as the ability resolves (CR 603.4) in the graveyard's order then.
+scenario "R54 404.2 Nether Shadow: a card above it exiled in response, it stays" {
+  battlefield B: "Badlands"
+  graveyard A: "Nether Shadow", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand B: "Cremate"
+  turn 1 upkeep B: cast "Cremate" targeting "Hill Giant"
+  run_to turn 1 draw
+  assert graveyard A contains "Nether Shadow"
+}
+scenario "R54 404.2 two Nether Shadows: each counts the other if it is above" {
+  graveyard A: "Nether Shadow", "Nether Shadow", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 draw
+  assert battlefield A contains "Nether Shadow"
+  assert graveyard A contains "Nether Shadow"
+}
+# CR 404.1: an ability or a copy of a spell isn't a card: countered, nothing goes to a graveyard.
+scenario "R54 404.1 a countered copy of a spell goes to no graveyard" {
+  battlefield A: 2 "Island", 1 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock", "Twincast"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Twincast" targeting "Shock"
+  turn 1 B: wait one
+  turn 1 B: cast "Counterspell" targeting newest "Shock"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard A count 2
+  assert graveyard B count 1
+}
+# CR 404.1, 608.2b: a spell with no legal target left isn't countered but goes there all the same.
+scenario "R54 404.1 a spell removed for want of a target goes to its owner's graveyard, on top" {
+  battlefield A: "Alms", "Hill Giant", "Mountain", "Plains"
+  battlefield B: "Mogg Fanatic"
+  graveyard A: "Forest"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Mogg Fanatic"
+  turn 1 B: activate "Mogg Fanatic" targeting player A
+  turn 1 A: wait
+  turn 1 A: activate "Alms" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Shock"
+  assert graveyard A contains "Forest"
+  assert life A 19
+}
+# CR 404.1 "its owner's graveyard": an opponent's spell under your control (Commandeer).
+scenario "R54 404.1 a spell another player controls goes to its owner's graveyard" {
+  battlefield A: "Mountain"
+  battlefield B: 7 "Island"
+  hand A: "Shock"
+  hand B: "Commandeer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Commandeer" targeting "Shock"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Shock"
+  assert graveyard B lacks "Shock"
+  assert graveyard B contains "Commandeer"
+}
+# CR 404.3: destroyed Auras and the creature: the Aura leaves later (CR 704.5m), so it is above.
+scenario "R54 404.2 an Aura falls off after its creature died and lies above it" {
+  battlefield A: "Alms", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Hill Giant", "Plains"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 postcombat_main A: activate "Alms" targeting "Hill Giant"
+  run_to turn 2 end
+  assert exile A contains "Holy Strength"
+  assert graveyard A contains "Grizzly Bears"
+}
+# The top creature card isn't the top card; an artifact creature card counts, a Vehicle card doesn't.
+scenario "R54 404.2 the top creature card is found under other cards" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Grizzly Bears", "Ornithopter", "Smuggler's Copter", "Shock", "Forest"
+  hand A: "Shallow Grave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shallow Grave"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Ornithopter"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Smuggler's Copter"
+}
+# CR 404.2: another player's graveyard is public: a target may be chosen in it.
+scenario "R54 404.2 Necratog eats creature cards from the top down" {
+  battlefield A: "Necratog"
+  graveyard A: "Hill Giant", "Shock", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Necratog"
+  turn 1 A: check exile A contains "Grizzly Bears"
+  turn 1 A: check exile A lacks "Hill Giant"
+  turn 1 A: activate "Necratog"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Necratog"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+  assert graveyard A count 1
+  assert power "Necratog" 5
+}
+
+# CR 405: Stack.
+
+# CR 405.1: the spell is the card itself, no longer in the hand; the ability has no card.
+scenario "R54 405.1 a spell on the stack is in no other zone" {
+  battlefield A: 2 "Mountain"
+  hand A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check stack count 1
+  turn 1 A: check stack top "Shock"
+  turn 1 A: check hand A count 1
+  turn 1 A: check graveyard A count 0
+  run_to turn 1 begin_combat
+  assert graveyard A count 1
+}
+scenario "R54 405.1 an activated ability is on the stack while its source has gone to the graveyard" {
+  battlefield A: "Mogg Fanatic"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 A: check stack count 1
+  turn 1 A: check graveyard A contains "Mogg Fanatic"
+  turn 1 A: check life B 20
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard A count 1
+}
+# CR 405.2, 405.5: last in, first out, one at a time.
+scenario "R54 405.2 a response to a response resolves first" {
+  battlefield A: "Mountain", "Forest", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Giant Growth"
+  hand B: 2 "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: cast "Giant Growth" targeting "Grizzly Bears" in response to "Shock"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears" in response to "Giant Growth"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Giant Growth"
+}
+# CR 405.5, 117.3b: after the top object resolves the active player has priority again with the
+# rest still on the stack: the second Shock waits for it.
+scenario "R54 405.5 each object resolves by itself; players may act between" {
+  battlefield A: "Island", "Mogg Fanatic"
+  battlefield B: 2 "Mountain"
+  hand B: 2 "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait one
+  turn 2 B: check life A 18
+  turn 2 B: check stack count 1
+  turn 2 A: wait one
+  turn 2 A: activate "Mogg Fanatic" targeting player B
+  run_to turn 2 begin_combat
+  assert life A 16
+  assert life B 19
+}
+# The death triggers of the first resolution go above what was left (CR 405.2, 117.5).
+scenario "R54 405.2 a trigger from the first resolution resolves before what was under it" {
+  life A 1
+  life B 3
+  battlefield A: "Blood Artist", "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: 2 "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: trigger "Blood Artist" targeting player B
+  run_to turn 2 begin_combat
+  # The Artist's trigger brings A to 2 life, then the lower Shock deals 2.
+  assert winner B
+  assert life B 2
+  assert life A 0
+}
+# CR 405.3: "those controlled by the active player are put on lowest": the other player's resolves
+# first. Each Artist would finish the other player.
+scenario "R54 405.3 the active player's trigger is lowest: the other player's wins" {
+  life A 1
+  life B 1
+  battlefield A: "Blood Artist", "Grizzly Bears", "Mountain"
+  battlefield B: "Blood Artist"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 B: trigger "Blood Artist" targeting player A
+  run_to end
+  assert winner B
+}
+scenario "R54 405.3 the same on the other player's turn, the other way round" {
+  life A 1
+  life B 1
+  battlefield A: "Blood Artist", "Grizzly Bears", "Mountain"
+  battlefield B: "Blood Artist"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: trigger "Blood Artist" targeting player B
+  turn 2 B: trigger "Blood Artist" targeting player A
+  run_to end
+  assert winner A
+}
+# Two of the active player's own: that player orders them. Arena's lose-life and the Honden.
+scenario "R54 405.3 a player orders their own triggers: the Honden first" {
+  life A 1
+  life B 1
+  battlefield A: "Phyrexian Arena", "Honden of Infinite Rage"
+  turn 1 upkeep A: trigger "Phyrexian Arena"
+  turn 1 upkeep A: trigger "Honden of Infinite Rage" targeting player B
+  run_to end
+  assert winner A
+}
+scenario "R54 405.3 a player orders their own triggers: the Arena first" {
+  life A 1
+  life B 1
+  battlefield A: "Phyrexian Arena", "Honden of Infinite Rage"
+  turn 1 upkeep A: trigger "Honden of Infinite Rage" targeting player B
+  run_to end
+  assert winner B
+}
+# Hive Mind: B's copy is above A's spell and resolves first.
+scenario "R54 405.2 Hive Mind: the opponent's copy resolves before the spell" {
+  life A 2
+  life B 2
+  battlefield A: "Mountain", "Hive Mind"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: choose "player A"
+  run_to end
+  assert winner B
+}
+# CR 405.4: an ability "has no other characteristics": it is no blue, creature or mana value 1 spell.
+scenario "R54 405.4 a blue creature's ability is no blue spell" {
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: "Mountain"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  illegal turn 1 B: cast "Red Elemental Blast" mode 1 in response to trigger "Prodigal Sorcerer"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert hand B contains "Red Elemental Blast"
+}
+scenario "R54 405.4 a creature's enters ability is no creature spell" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand A: "Flametongue Kavu"
+  hand B: "Essence Scatter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flametongue Kavu"
+  turn 1 A: trigger "Flametongue Kavu" targeting "Grizzly Bears"
+  illegal turn 1 B: cast "Essence Scatter" in response to trigger "Flametongue Kavu"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+scenario "R54 405.4 a spell has its card's color: the Blast counters a blue creature spell" {
+  battlefield A: 3 "Island"
+  battlefield B: "Mountain"
+  hand A: "Horned Turtle"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Horned Turtle"
+  turn 1 B: cast "Red Elemental Blast" mode 1 targeting "Horned Turtle"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Horned Turtle"
+}
+# CR 405.4: "The controller of an activated ability is the player who activated it", also once the
+# source has changed hands.
+scenario "R54 405.4 a creature stolen in response: the ability is still its activator's" {
+  battlefield A: "Prodigal Sorcerer", "Healer's Hawk"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Act of Aggression" targeting "Prodigal Sorcerer"
+  turn 1 B: wait
+  turn 1 B: check life B 19
+  turn 1 B: check battlefield B contains "Prodigal Sorcerer"
+  turn 1 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 19
+}
+# "... the player who controlled the ability's source when it triggered".
+scenario "R54 405.4 a source stolen with its trigger on the stack: its first controller gains the life" {
+  battlefield A: "Soul Warden", "Forest", "Forest"
+  battlefield B: 5 "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Act of Aggression" targeting "Soul Warden" in response to trigger "Soul Warden"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Soul Warden"
+  assert life A 21
+  assert life B 20
+}
+# The source stolen before the event: the new controller's trigger.
+scenario "R54 405.4 a source stolen before the event triggers for its new controller" {
+  battlefield A: "Soul Warden", "Forest", "Forest"
+  battlefield B: 5 "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Act of Aggression" targeting "Soul Warden" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 21
+}
+# CR 405.4, 603.7e: the delayed trigger is controlled by who controlled the ability that made it,
+# not by who controls Kiki-Jiki then; a token that has changed hands can't be sacrificed by them.
+scenario "R54 405.4 a delayed trigger's controller stays when its source is stolen" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Grizzly Bears"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Act of Aggression" targeting "Kiki-Jiki, Mirror Breaker"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+scenario "R54 405.4 a token stolen until end of turn isn't sacrificed by the delayed trigger" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Hill Giant"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Act of Aggression" targeting newest "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Hill Giant"
+}
+# CR 405.5: "If the stack is empty when all players pass, the current step or phase ends": after a
+# spell in the end step the step goes on, the active player first (CR 117.3b).
+scenario "R54 405.5 in the end step the active player may still act after a resolution" {
+  battlefield A: "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  start turn 1 A postcombat_main
+  turn 1 end B: cast "Shock" targeting player A
+  turn 1 end A: wait one
+  run_to turn 1 end
+  turn 1 end A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life A 18
+  assert life B 18
+}
+
+# CR 405.6a: "Effects may create delayed triggered abilities, however, and these may go on the stack".
+scenario "R54 405.6a a delayed trigger uses the stack: countered, the creature stays" {
+  battlefield A: 2 "Swamp", "Island"
+  graveyard A: "Grizzly Bears"
+  hand A: "Shallow Grave", "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shallow Grave"
+  turn 1 end A: check stack count 1
+  turn 1 end A: cast "Stifle" targeting "Shallow Grave"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "R54 405.6a the haste and the return are effects: nothing on the stack once the spell resolved" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Island"
+  graveyard A: "Grizzly Bears"
+  hand A: "Shallow Grave"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shallow Grave"
+  turn 1 A: wait
+  turn 1 A: check stack count 0
+  turn 1 A: check has "Grizzly Bears" haste
+  turn 1 B: wait
+  turn 1 B: check cannot_cast "Stifle"
+  run_to turn 1 begin_combat
+}
+# CR 405.6b: a static ability stops applying at once: the Anthem gone, the damaged Bears dies before
+# the Growth under it could save it.
+scenario "R54 405.6b a static ability's effect ends as its source leaves, before the rest of the stack" {
+  battlefield A: "Glorious Anthem", "Grizzly Bears", "Forest"
+  battlefield B: "Mountain", 2 "Plains"
+  hand A: "Giant Growth"
+  hand B: "Shock", "Disenchant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: check pt "Grizzly Bears" 3 3
+  turn 2 A: wait
+  turn 2 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 2 B: cast "Disenchant" targeting "Glorious Anthem" in response to "Giant Growth"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+}
+# CR 405.6c: "the mana is produced and the other effect happens immediately": nothing on the stack,
+# and nobody can respond.
+scenario "R54 405.6c a mana ability's life gain is immediate" {
+  life A 1
+  battlefield A: "Pristine Talisman"
+  battlefield B: "Mountain", "Island"
+  hand A: "Chromatic Star"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chromatic Star"
+  turn 1 A: check life A 2
+  turn 1 A: check stack count 1
+  turn 1 B: check cannot_cast "Stifle"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Chromatic Star"
+}
+scenario "R54 405.6c a mana ability's damage is immediate: dead before the spell resolves" {
+  life A 1
+  life B 2
+  battlefield A: "Battlefield Forge"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to end
+  assert winner B
+  assert life B 2
+}
+# City of Brass: the damage is a triggered ability that isn't a mana ability, so it can be countered.
+scenario "R54 405.6c City of Brass's trigger uses the stack and is countered" {
+  life A 1
+  life B 2
+  battlefield A: "City of Brass", "Island"
+  hand A: "Shock", "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Stifle" targeting "City of Brass"
+  run_to end
+  assert winner A
+  assert life A 1
+}
+# CR 405.6c, 605.4a: Wild Growth's triggered mana ability resolves at once.
+scenario "R54 405.6c a triggered mana ability never waits on the stack" {
+  battlefield A: "Forest", "Wild Growth" on "Forest"
+  battlefield B: "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: check stack count 1
+  turn 1 B: check cannot_cast "Stifle"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+}
+# CR 605.1a: a loyalty ability isn't a mana ability: on the stack, and Stifle counters it.
+scenario "R54 405.6c a loyalty ability that adds mana uses the stack" {
+  battlefield A: "Chandra, Torch of Defiance" with 4 loyalty
+  battlefield B: "Island"
+  hand A: "Hill Giant", "Shock"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 2
+  turn 1 A: check stack count 1
+  turn 1 B: cast "Stifle" targeting "Chandra, Torch of Defiance"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 begin_combat
+  assert counters "Chandra, Torch of Defiance" loyalty 5
+}
+# A spell that adds mana uses the stack (CR 605.5b): Dark Ritual can be countered.
+scenario "R54 405.6c Dark Ritual is a spell: countered, no mana" {
+  battlefield A: "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Dark Ritual", "Nantuko Shade"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 B: cast "Counterspell" targeting "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Nantuko Shade"
+  run_to turn 1 begin_combat
+}
+# CR 605.1a (2026): an ability that moves a card from a library isn't a mana ability.
+scenario "R54 405.6c Chromatic Sphere's ability is on the stack, Chromatic Star's isn't" {
+  battlefield A: "Chromatic Sphere", "Chromatic Star", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chromatic Star"
+  turn 1 A: choose green
+  # Only the Star's draw trigger waits.
+  turn 1 A: check stack count 1
+  turn 1 A: check stack top "Chromatic Star"
+  turn 1 A: check hand A count 0
+  turn 1 A: wait
+  turn 1 A: activate "Chromatic Sphere"
+  turn 1 A: check stack count 1
+  turn 1 A: check stack top "Chromatic Sphere"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+# CR 605.1a: a mana ability with a target isn't one: Witch Engine's activation can be answered.
+scenario "R54 405.6c Witch Engine's ability has a target: Stifle keeps the Engine and the mana away" {
+  battlefield A: "Witch Engine"
+  battlefield B: "Island"
+  hand A: "Nantuko Shade"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Witch Engine" targeting player B
+  turn 1 B: cast "Stifle" targeting "Witch Engine"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Nantuko Shade"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Witch Engine"
+}
+# "If a player had priority before a mana ability was activated, that player gets priority after it
+# resolves": B, with priority after A's spell, sacrifices a creature for mana and casts Shock.
+scenario "R54 405.6c after a mana ability the same player goes on, over the opponent's spell" {
+  battlefield A: 3 "Island"
+  battlefield B: "Skirk Prospector", "Grizzly Bears"
+  hand A: "Horned Turtle"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Horned Turtle"
+  turn 1 B: activate "Skirk Prospector"
+  turn 1 B: check stack count 1
+  turn 1 B: cast "Red Elemental Blast" mode 1 targeting "Horned Turtle"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Horned Turtle"
+}
+# The death trigger of a creature sacrificed for mana does use the stack, above the spell.
+scenario "R54 405.6c a mana ability's cost triggers an ability that uses the stack" {
+  life A 1
+  battlefield A: "Mountain"
+  battlefield B: "Skirk Prospector", "Zulaport Cutthroat"
+  hand A: "Lava Spike"
+  life B 3
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 B: activate "Skirk Prospector"
+  run_to end
+  assert winner B
+  assert life B 4
+}
+# CR 405.6d: special actions. A land is played with nothing on the stack and nobody may respond.
+scenario "R54 405.6d a land drop leaves the stack empty; only its landfall trigger is there" {
+  battlefield A: "Lotus Cobra"
+  battlefield B: "Island"
+  hand A: "Forest"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: check stack count 1
+  turn 1 A: check stack top "Lotus Cobra"
+  turn 1 B: cast "Stifle" targeting "Lotus Cobra"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Forest"
+}
+scenario "R54 405.6d a creature turned face up over a Shock is out of its reach" {
+  battlefield A: 7 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Exalted Angel"
+  hand B: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Exalted Angel" face_down
+  turn 2 B: cast "Shock" targeting "face-down creature"
+  turn 2 precombat_main A: unmorph "Exalted Angel"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Exalted Angel"
+  assert damage "Exalted Angel" 2
+}
+scenario "R54 405.6d turned face up under split second" {
+  battlefield A: 7 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Exalted Angel"
+  hand B: "Sudden Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Exalted Angel" face_down
+  turn 2 B: cast "Sudden Shock" targeting "face-down creature"
+  turn 2 precombat_main A: unmorph "Exalted Angel"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Exalted Angel"
+}
+# The "turned face up" trigger does use the stack.
+scenario "R54 405.6d Willbender's trigger is on the stack, its turning up isn't" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain", "Island"
+  hand A: "Willbender"
+  hand B: "Shock", "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Willbender" face_down
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main A: unmorph "Willbender"
+  turn 2 A: check stack count 2
+  turn 2 A: check stack top "Willbender"
+  turn 2 B: cast "Stifle" targeting "Willbender" in response to trigger "Willbender"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert battlefield A contains "Willbender"
+}
+scenario "R54 405.6d foretelling and suspending use no stack" {
+  battlefield A: 2 "Island", "Mountain"
+  battlefield B: "Island"
+  hand A: "Behold the Multiverse", "Rift Bolt"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Behold the Multiverse"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: check stack count 0
+  turn 1 B: check cannot_cast "Stifle"
+  run_to turn 1 begin_combat
+  assert exile A count 2
+}
+# CR 405.6e: the draw is a turn-based action.
+scenario "R54 405.6e the turn's draw can't be countered; a trigger's draw can" {
+  battlefield A: "Phyrexian Arena"
+  battlefield B: 2 "Island"
+  hand B: 2 "Stifle"
+  start turn 2 B postcombat_main
+  turn 3 upkeep B: cast "Stifle" targeting "Phyrexian Arena"
+  turn 3 draw B: check cannot_cast "Stifle"
+  turn 3 draw A: check hand A count 1
+  run_to turn 3 precombat_main
+  assert life A 20
+  assert hand A count 1
+}
+# CR 405.6e, 510.2: combat damage doesn't use the stack: a creature sacrificed after blocks deals none.
+scenario "R54 405.6e combat damage doesn't use the stack" {
+  battlefield A: "Mogg Fanatic"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mogg Fanatic"
+  turn 1 B: block "Mogg Fanatic" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Mogg Fanatic" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 1
+}
+scenario "R54 405.6e a Saga's lore counter is a turn-based action, its chapter ability isn't" {
+  battlefield A: "The Eldest Reborn" with 1 lore
+  battlefield B: "Island"
+  hand B: 2 "Stifle"
+  start turn 2 B postcombat_main
+  turn 3 precombat_main B: cast "Stifle" targeting "The Eldest Reborn"
+  run_to turn 3 begin_combat
+  assert counters "The Eldest Reborn" lore 2
+  assert hand B count 1
+}
+# CR 405.6f: state-based actions happen before anyone has priority: no sacrifice of a creature with
+# lethal damage.
+scenario "R54 405.6f a creature with lethal damage is gone before it can be sacrificed" {
+  battlefield A: "Viscera Seer"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Viscera Seer"
+  turn 2 B: wait
+  turn 2 A: wait
+  turn 2 A: check graveyard A contains "Viscera Seer"
+  turn 2 A: check stack count 0
+  run_to turn 2 begin_combat
+}
+# The player at 0 life has lost before the life gain under it on the stack.
+scenario "R54 405.6f at 0 life the game is over before the stack goes on" {
+  life A 2
+  battlefield A: "Loxodon Hierarch"
+  battlefield A: "Forest", "Forest", "Plains", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Loxodon Hierarch"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Loxodon Hierarch"
+  turn 1 B: cast "Shock" targeting player A in response to trigger "Loxodon Hierarch"
+  run_to end
+  assert winner B
+}
+
+# CR 406: Exile.
+
+# CR 406.2: from each zone. From the stack: exiled, not countered.
+scenario "R54 406.2 a spell exiled from the stack never resolves and is an exiled card" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Spell Queller", 3 "Island", "Plains"
+  hand A: "Hill Giant"
+  hand B: "Spell Queller"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 B: cast "Spell Queller" in response to "Hill Giant"
+  turn 1 B: trigger "Spell Queller" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+  assert face_up "Hill Giant"
+  assert known A "Hill Giant"
+  assert known B "Hill Giant"
+}
+# A copy of a spell isn't a card: exiled, it ceases to exist (CR 707.10a, 406.2).
+scenario "R54 406.2 a copy of a spell exiled by Spell Queller is no exiled card" {
+  battlefield A: "Mountain", 2 "Island"
+  battlefield B: 3 "Island", "Plains"
+  hand A: "Shock", "Twincast"
+  hand B: "Spell Queller"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Twincast" targeting "Shock"
+  turn 1 B: wait one
+  turn 1 B: cast "Spell Queller"
+  turn 1 B: trigger "Spell Queller" targeting newest "Shock"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A count 0
+  assert exile B count 0
+}
+# A token exiled ceases to exist: seven cards in exile for Ketramose don't count it.
+scenario "R54 406.2 an exiled token is no card in exile, but the event still counts as one" {
+  battlefield A: "Soulherder", "Soldier", "Plains"
+  hand A: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swords to Plowshares" targeting "Soldier"
+  run_to turn 1 begin_combat
+  assert exile A count 0
+  assert counters "Soulherder" +1/+1 1
+}
+# CR 406.3: face up by default; every player may examine it: a card exiled from a hidden hand.
+scenario "R54 406.3 a card exiled face up from a hand is known to all" {
+  battlefield A: 2 "Swamp", 5 "Plains"
+  battlefield B: "Island"
+  hand A: "Tidehollow Sculler"
+  hand B: "Shock", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tidehollow Sculler"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 begin_combat
+  assert face_up "Shock"
+  assert known A "Shock"
+  assert known B "Shock"
+}
+# CR 406.3: "that player may continue to look at that card until it leaves the exile zone ... even if
+# the instruction allowing the player to do so no longer applies": Bane Alley Broker is gone.
+scenario "R54 406.3 the Broker gone, its controller still knows the card and the opponent doesn't" {
+  battlefield A: "Bane Alley Broker"
+  battlefield B: "Mountain", "Mountain"
+  library A: "Hill Giant", 5 "Forest"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bane Alley Broker"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Bane Alley Broker"
+  run_to turn 1 end
+  assert graveyard A contains "Bane Alley Broker"
+  assert face_down "Hill Giant"
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+}
+# The new controller "may look at cards exiled with this creature", and goes on knowing it after
+# the Broker has gone back; what is exiled afterwards they don't know.
+scenario "R54 406.3 a borrower of the Broker keeps knowing the card after giving it back" {
+  battlefield A: "Bane Alley Broker"
+  battlefield B: 3 "Mountain"
+  library A: "Hill Giant", "Craw Wurm", 5 "Forest"
+  library B: 6 "Plains"
+  hand B: "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bane Alley Broker"
+  turn 2 B: cast "Act of Treason" targeting "Bane Alley Broker"
+  run_to turn 2 precombat_main
+  assert unknown B "Hill Giant"
+  run_to turn 2 begin_combat
+  assert known B "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Bane Alley Broker"
+  assert known B "Hill Giant"
+  assert known A "Hill Giant"
+}
+scenario "R54 406.3 a card exiled with the Broker after it went back isn't known to the borrower" {
+  battlefield A: "Bane Alley Broker"
+  battlefield B: 3 "Mountain"
+  library A: "Hill Giant", "Craw Wurm", 5 "Forest"
+  library B: 6 "Plains"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Bane Alley Broker"
+  turn 3 A: activate "Bane Alley Broker"
+  run_to turn 3 begin_combat
+  assert exile A count 1
+  assert face_down "Hill Giant"
+  assert unknown B "Hill Giant"
+}
+# B owns the card a borrowed Broker exiles: when it goes back, A may look at B's card.
+scenario "R54 406.3 a card the borrower exiled is seen by the Broker's controller" {
+  battlefield A: "Bane Alley Broker"
+  battlefield B: 3 "Mountain"
+  library B: "Serra Angel", 5 "Plains"
+  hand B: "Act of Treason"
+  start turn 2 B upkeep
+  turn 2 B: cast "Act of Treason" targeting "Bane Alley Broker"
+  turn 2 B: wait
+  turn 2 B: activate "Bane Alley Broker"
+  turn 2 B: choose "Serra Angel"
+  run_to turn 2 begin_combat
+  assert exile B contains "Serra Angel"
+  assert known B "Serra Angel"
+  assert unknown A "Serra Angel"
+  run_to turn 3 upkeep
+  assert known A "Serra Angel"
+}
+# Leaving exile ends it: back in the hand the opponent doesn't know which card it is.
+scenario "R54 406.3 a face-down card returned to the hand is unknown to the opponent" {
+  battlefield A: "Bane Alley Broker", "Voltaic Key", 3 "Underground Sea"
+  battlefield A: "Magewright's Stone"
+  library A: "Hill Giant", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bane Alley Broker"
+  turn 3 A: activate "Bane Alley Broker" ability 2
+  run_to turn 3 begin_combat
+  assert hand A contains "Hill Giant"
+  assert exile A count 0
+  assert unknown B "Hill Giant"
+}
+# Thieved and returned to its owner's hand: the one who looked at it still knows (they saw it go).
+scenario "R54 406.3 Gonti's card: only its controller knows, and still does once Gonti died" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Mountain"
+  library B: "Serra Angel", "Forest", "Forest", "Forest", "Island", "Island"
+  hand A: "Gonti, Lord of Luxury"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gonti, Lord of Luxury"
+  turn 1 A: choose "Serra Angel"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Gonti, Lord of Luxury"
+  run_to turn 1 end
+  assert face_down "Serra Angel"
+  assert known A "Serra Angel"
+  assert unknown B "Serra Angel"
+}
+# CR 406.3a: "the card is turned face up just before the player announces that they are playing the
+# card": on the stack everyone sees it, a countered one is a face-up card in its owner's graveyard.
+scenario "R54 406.3a Gonti's card is cast face up: a blue spell the Blast can counter" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Mountain"
+  library B: "Horned Turtle", "Forest", "Forest", "Forest", "Island", "Island"
+  hand A: "Gonti, Lord of Luxury"
+  hand B: "Red Elemental Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gonti, Lord of Luxury"
+  turn 1 A: wait
+  turn 1 A: choose "Horned Turtle"
+  turn 1 A: cast "Horned Turtle"
+  turn 1 B: cast "Red Elemental Blast" mode 1 targeting "Horned Turtle" in response to "Horned Turtle"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Horned Turtle"
+  assert graveyard B contains "Red Elemental Blast"
+}
+# "Unless that card is being cast face down": Exalted Angel from Gonti's exile, cast face down, is
+# never shown to its owner.
+scenario "R54 406.3a a card exiled face down and cast face down is never shown" {
+  battlefield A: 7 "Swamp"
+  library B: "Exalted Angel", "Forest", "Forest", "Forest", "Island", "Island"
+  hand A: "Gonti, Lord of Luxury"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gonti, Lord of Luxury"
+  turn 1 A: wait
+  turn 1 A: choose "Exalted Angel"
+  turn 1 A: cast "Exalted Angel" from exile face_down
+  run_to turn 1 begin_combat
+  assert battlefield A contains "face-down creature"
+  assert known A "Exalted Angel"
+  assert unknown B "Exalted Angel"
+}
+
+# CR 406.6: "the second refers only to cards that have been exiled due to the first"; CR 406.7: "If an
+# object in the exile zone becomes exiled, it doesn't change zones, but it becomes a new object".
+
+# The Bears left exile and is exiled again by something else: no longer the Ring's.
+scenario "R54 406.6 Oblivion Ring: its card left exile and came back another way, it stays" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Plains", "Swamp", 2 "Plains"
+  library B: 5 "Island"
+  hand A: "Oblivion Ring"
+  hand B: "Pull from Eternity", "Cremate", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting "Grizzly Bears"
+  turn 2 B: cast "Pull from Eternity" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: cast "Cremate" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: cast "Disenchant" targeting "Oblivion Ring"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Oblivion Ring"
+  assert exile B contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+# Under Rest in Peace the Bears never leaves exile, but it is a new object (CR 406.7).
+scenario "R54 406.7 Oblivion Ring: the card exiled again where it is doesn't return" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", 5 "Plains"
+  hand A: "Oblivion Ring"
+  hand B: "Pull from Eternity", "Rest in Peace", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting "Grizzly Bears"
+  turn 2 B: cast "Rest in Peace"
+  turn 2 B: wait
+  turn 2 B: cast "Pull from Eternity" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: check exile B contains "Grizzly Bears"
+  turn 2 B: cast "Disenchant" targeting "Oblivion Ring"
+  run_to turn 2 begin_combat
+  assert exile A contains "Oblivion Ring"
+  assert exile B contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+# The time counter is gone with the old object: Rift Bolt is never cast.
+scenario "R54 406.7 a suspended card exiled again is no longer suspended" {
+  battlefield A: "Mountain", "Rest in Peace"
+  battlefield B: "Plains"
+  hand A: "Rift Bolt"
+  hand B: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 2 B: cast "Pull from Eternity" targeting "Rift Bolt"
+  run_to turn 3 precombat_main
+  assert exile A contains "Rift Bolt"
+  assert life B 20
+}
+# "Until the end of your next turn, you may play those cards": not the new object.
+scenario "R54 406.7 a card exiled to be played, exiled again: the permission is lost" {
+  battlefield A: 4 "Mountain", "Rest in Peace"
+  battlefield B: "Plains"
+  library A: "Shock", "Mountain", 5 "Plains"
+  hand A: "Light Up the Stage"
+  hand B: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light Up the Stage"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Shock"
+  turn 1 postcombat_main B: cast "Pull from Eternity" targeting "Shock"
+  turn 1 postcombat_main A: wait
+  turn 1 end A: check exile A contains "Shock"
+  turn 1 end A: check cannot_cast "Shock"
+  run_to turn 2 upkeep
+}
+scenario "R54 406.7 a card on an adventure exiled again can't be cast" {
+  battlefield A: 5 "Mountain", "Rest in Peace"
+  battlefield B: "Plains"
+  hand A: "Bonecrusher Giant"
+  hand B: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: check can_cast "Bonecrusher Giant"
+  turn 1 begin_combat B: cast "Pull from Eternity" targeting "Bonecrusher Giant"
+  turn 1 postcombat_main A: check exile A contains "Bonecrusher Giant"
+  turn 1 postcombat_main A: check cannot_cast "Bonecrusher Giant"
+  run_to turn 1 end
+}
+# A foretold card processed under Leyline of the Void: exiled again, now face up (CR 406.3), and
+# no longer foretold.
+scenario "R54 406.7 a foretold card processed under Leyline of the Void is face up and not foretold" {
+  battlefield A: "Leyline of the Void", 4 "Swamp"
+  battlefield B: 4 "Island"
+  hand A: "Mind Raker"
+  hand B: "Behold the Multiverse"
+  start turn 2 B precombat_main
+  turn 2 B: foretell "Behold the Multiverse"
+  run_to turn 3 upkeep
+  assert face_down "Behold the Multiverse"
+  assert unknown A "Behold the Multiverse"
+  turn 3 A: cast "Mind Raker"
+  turn 4 B: check cannot_cast "Behold the Multiverse"
+  run_to turn 4 begin_combat
+  assert exile B contains "Behold the Multiverse"
+  assert face_up "Behold the Multiverse"
+  assert known A "Behold the Multiverse"
+}
+# Gonti's permission is about the card he exiled; processed by his controller it is a new object.
+scenario "R54 406.7 Gonti's card processed under Leyline of the Void can't be cast any more" {
+  battlefield A: "Leyline of the Void", 9 "Swamp"
+  library B: "Serra Angel", "Forest", "Forest", "Forest", "Island", "Island"
+  hand A: "Gonti, Lord of Luxury", "Mind Raker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gonti, Lord of Luxury"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Serra Angel"
+  turn 3 A: check can_cast "Serra Angel"
+  turn 3 A: cast "Mind Raker"
+  turn 3 A: wait
+  turn 3 A: check exile B contains "Serra Angel"
+  turn 3 A: check face_up "Serra Angel"
+  turn 3 A: check cannot_cast "Serra Angel"
+  run_to turn 3 begin_combat
+}
+# Void Maw's ruling: "Cards exiled with Void Maw that would go to the graveyard but have that
+# replaced by an effect such as Leyline of the Void are considered new objects."
+scenario "R54 406.7 Void Maw under Leyline of the Void: one card pays once" {
+  battlefield A: "Void Maw", 1 "Mountain"
+  battlefield B: "Leyline of the Void", "Mountain"
+  battlefield A: "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: apply "Void Maw"
+  turn 1 A: activate "Void Maw"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Void Maw"
+  run_to turn 1 begin_combat
+  assert pt "Void Maw" 6 7
+  assert exile A contains "Grizzly Bears"
+}
+# CR 406.6: each Maw has its own cards. With two, one replacement applies (CR 616.1).
+scenario "R54 406.6 two Void Maws: the card is exiled with one of them only" {
+  battlefield A: 2 "Void Maw", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Void Maw"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Void Maw"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+}
+# A token isn't a card (CR 406.2): exiled with the Maw, it pays for nothing.
+scenario "R54 406.2 Void Maw: an exiled token can't be put into a graveyard" {
+  battlefield A: "Void Maw", "Soldier", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Soldier"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Void Maw"
+  run_to turn 1 begin_combat
+  assert exile A count 0
+}
+# The Hearse counts "the number of cards exiled with it": one pulled back doesn't count.
+scenario "R54 406.6 Unlicensed Hearse: a card pulled out of exile no longer counts" {
+  battlefield A: "Unlicensed Hearse", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Plains"
+  graveyard B: "Shock", "Opt"
+  hand B: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unlicensed Hearse" targeting "Shock", "Opt"
+  turn 1 A: wait
+  turn 1 A: check exile B count 2
+  turn 1 begin_combat B: cast "Pull from Eternity" targeting "Shock"
+  turn 3 A: activate "Unlicensed Hearse" ability 2
+  run_to turn 3 begin_combat
+  assert pt "Unlicensed Hearse" 1 1
+}
+# A second Hearse has exiled nothing: CR 406.6, 607.2a.
+scenario "R54 406.6 Unlicensed Hearse: another Hearse's cards don't count" {
+  battlefield A: "Unlicensed Hearse", "Unlicensed Hearse"
+  graveyard B: "Shock", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unlicensed Hearse" targeting "Shock", "Opt"
+  run_to turn 1 begin_combat
+  assert exile B count 2
+  assert pt oldest "Unlicensed Hearse" 2 2
+  assert pt newest "Unlicensed Hearse" 0 0
+}
+# Phyrexian Metamorph as a copy of a Hearse with cards: it has exiled none (CR 707.2).
+scenario "R54 406.6 a copy of Unlicensed Hearse has no cards exiled with it" {
+  battlefield A: "Unlicensed Hearse", "Grizzly Bears", 4 "Island"
+  graveyard B: "Shock", "Opt"
+  hand A: "Phyrexian Metamorph"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unlicensed Hearse" targeting "Shock", "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Phyrexian Metamorph"
+  turn 1 A: copy "Unlicensed Hearse"
+  run_to turn 1 begin_combat
+  assert pt newest "Unlicensed Hearse" 0 0
+  assert pt oldest "Unlicensed Hearse" 2 2
+}
+# CR 406.4: "may choose a specific face-down card only if the player is allowed to look at that card".
+scenario "R54 406.4 a processor picks the face-down card its controller knows" {
+  battlefield A: 8 "Swamp"
+  library B: "Serra Angel", "Forest", "Forest", "Forest", "Island", "Island"
+  exile B: "Shock"
+  hand A: "Gonti, Lord of Luxury", "Mind Raker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gonti, Lord of Luxury"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Raker"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Serra Angel"
+  assert exile B contains "Shock"
+}
+# Jester's Scepter: "You may look at those cards" is said to the player whose ability exiled them; a
+# later controller chooses blind.
+scenario "R54 406.3 Jester's Scepter: a new controller doesn't see the exiled cards" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 4 "Island"
+  library B: "Shock", "Opt", "Hill Giant", "Serra Angel", "Forest", 10 "Plains"
+  hand A: "Jester's Scepter"
+  hand B: "Steal Artifact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jester's Scepter"
+  turn 1 A: trigger "Jester's Scepter" targeting player B
+  turn 2 B: cast "Steal Artifact" targeting "Jester's Scepter"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Jester's Scepter"
+  assert known A "Serra Angel"
+  assert unknown B "Serra Angel"
+}
+# CR 406.6: the Angel's leaves ability resolves before anything has been exiled due to her first one.
+scenario "R54 406.6 Angel of Serenity killed over her trigger: the cards stay exiled" {
+  battlefield A: 7 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", 3 "Swamp"
+  hand A: "Angel of Serenity"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Angel of Serenity"
+  turn 1 A: trigger "Angel of Serenity" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Murder" targeting "Angel of Serenity" in response to trigger "Angel of Serenity"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Angel of Serenity"
+  assert exile B count 2
+  assert hand B count 0
+}
+
+# CR 406.3b: "A player may cast such a spell only if they are allowed to look at the face-down card in
+# exile and if the resulting spell has the specified qualities." Vivien: "you may cast it if it's a
+# creature spell": judged on the spell, not on the card.
+scenario "R54 406.3b Vivien: a land with morph may be cast face down, a creature spell" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 3 "Forest"
+  library A: "Zoetic Cavern", "Island", "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Zoetic Cavern"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Zoetic Cavern"
+  turn 1 A: cast "Zoetic Cavern" from exile face_down
+  run_to turn 1 begin_combat
+  assert battlefield A contains "face-down creature"
+  assert unknown B "Zoetic Cavern"
+}
+scenario "R54 406.3b Vivien: an adventurer card's Adventure is no creature spell, the Giant is" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 3 "Mountain"
+  library A: "Bonecrusher Giant", "Island", "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Bonecrusher Giant"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Stomp"
+  turn 1 A: check can_cast "Bonecrusher Giant"
+  run_to turn 1 begin_combat
+}
+scenario "R54 406.3b Vivien: Valki may be cast, Tibalt may not" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 4 "Swamp", 4 "Mountain"
+  library A: "Valki, God of Lies", "Island", "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Valki, God of Lies"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Tibalt, Cosmic Impostor"
+  turn 1 A: check can_cast "Valki, God of Lies"
+  run_to turn 1 begin_combat
+}
+# "You may cast it": the land back of Kazandu Mammoth is played, never cast (CR 305.1).
+scenario "R54 406.3b Vivien: the land face of a creature card can't be played" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 3 "Forest"
+  library A: "Kazandu Mammoth", "Island", "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Kazandu Mammoth"
+  turn 1 A: wait
+  turn 1 A: check cannot_play "Kazandu Valley"
+  turn 1 A: cast "Kazandu Mammoth"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Kazandu Mammoth"
+}
+# Discover the Impossible: "if it's an instant spell with mana value 2 or less": Stomp is one, though
+# the Giant's card is neither; it goes on an adventure (CR 715.3d).
+scenario "R54 406.3b Discover the Impossible casts an Adventure that is a cheap instant" {
+  battlefield A: 3 "Island"
+  library A: "Bonecrusher Giant", 4 "Forest", 5 "Plains"
+  hand A: "Discover the Impossible"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Discover the Impossible"
+  turn 1 A: choose "Bonecrusher Giant"
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}
+scenario "R54 406.3b Discover the Impossible casts half of a split card, mana value 2" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  library A: "Fire // Ice", 4 "Forest", 5 "Plains"
+  hand A: "Discover the Impossible"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Discover the Impossible"
+  turn 1 A: choose "Fire // Ice"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert graveyard A contains "Fire // Ice"
+}
+# CR 406.3: Vulcan Mind-Meld: who looked at a card knows it, its owner doesn't.
+scenario "R54 406.3 Vulcan Mind-Meld: each player knows the cards they exiled, not their own" {
+  battlefield A: "Island"
+  library A: "Serra Angel", 5 "Plains"
+  library B: "Hill Giant", "Craw Wurm", 5 "Forest"
+  hand A: "Vulcan Mind-Meld"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vulcan Mind-Meld" targeting player B
+  run_to turn 1 begin_combat
+  assert face_down "Serra Angel"
+  assert known B "Serra Angel"
+  assert unknown A "Serra Angel"
+  assert known A "Hill Giant"
+  assert known A "Craw Wurm"
+  assert unknown B "Hill Giant"
+}
+# CR 404.3 for a cost: the two cards discarded to Zombie Infestation.
+scenario "R54 404.3 two cards discarded for a cost are arranged" {
+  battlefield A: "Zombie Infestation"
+  hand A: "Krovikan Horror", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zombie Infestation"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert hand A contains "Krovikan Horror"
+}
+# Whole hands discarded at once: each player arranges their own.
+scenario "R54 404.3 Reforge the Soul: each player arranges the hand they discarded" {
+  battlefield A: 5 "Mountain"
+  hand A: "Reforge the Soul", "Krovikan Horror", "Shock", "Hill Giant"
+  hand B: "Krovikan Horror", "Opt", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reforge the Soul"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 B: choose "Opt"
+  run_to turn 2 upkeep
+  assert hand A contains "Krovikan Horror"
+  assert graveyard B contains "Krovikan Horror"
+}
+# CR 405.4, 202.3e: a spell's mana value includes the X chosen for it.
+scenario "R54 405.4 Spell Blast: a Blaze for 3 has mana value 4 on the stack" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 5 "Island"
+  hand A: "Blaze"
+  hand B: "Spell Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  turn 1 B: cast "Spell Blast" x 4 targeting "Blaze"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert graveyard A contains "Blaze"
+}
+# CR 405.6c, 605.3a: a mana ability is activated while a spell resolves, to pay for it: the Treasure.
+scenario "R54 405.6c a mana ability activated in the middle of a resolution" {
+  battlefield A: "Mountain", "Treasure"
+  battlefield B: "Island"
+  hand A: "Shock"
+  hand B: "Force Spike"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Force Spike" targeting "Shock"
+  turn 1 A: accept "Force Spike"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert battlefield A lacks "Treasure"
+}
+# CR 405.5: the step ends only when all players pass with the stack empty: Blood Artist's trigger, put
+# on the stack in the end step, resolves first.
+scenario "R54 405.5 a trigger in the end step resolves before the step ends" {
+  battlefield A: "Ball Lightning", "Blood Artist"
+  start turn 1 A postcombat_main
+  turn 1 end A: trigger "Blood Artist" targeting player B
+  run_to turn 2 upkeep
+  assert graveyard A contains "Ball Lightning"
+  assert life B 19
+  assert life A 21
+}
+# CR 405.5: the top spell resolves first; the lower one then has no legal target.
+scenario "R54 405.5 the same creature under two removal spells: the lower one does nothing" {
+  battlefield A: 6 "Swamp", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Vendetta", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vendetta" targeting "Hill Giant"
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  # Vendetta doesn't resolve (CR 608.2b): no life lost.
+  assert life A 20
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A count 2
+}
+
+# CR 406.7: the new object was put into exile by the same replacement again: it has a void counter of its own.
+scenario "R54 406.7 Dauthi Voidwalker: a card exiled again by it has a void counter again" {
+  battlefield A: "Dauthi Voidwalker", "Mountain"
+  battlefield B: "Plains", "Hill Giant"
+  hand B: "Pull from Eternity"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Hill Giant"
+  turn 1 begin_combat B: cast "Pull from Eternity" targeting "Hill Giant"
+  turn 1 postcombat_main A: check exile B contains "Hill Giant"
+  turn 1 postcombat_main A: activate "Dauthi Voidwalker"
+  turn 1 postcombat_main A: choose "Hill Giant"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+# "You may cast this card from exile": an ability of the card itself, so any new object has it.
+scenario "R54 406.7 Eternal Scourge exiled again is still castable from exile" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Rest in Peace", "Plains"
+  exile A: "Eternal Scourge"
+  hand B: "Pull from Eternity"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Pull from Eternity" targeting "Eternal Scourge"
+  turn 1 precombat_main A: cast "Eternal Scourge"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Eternal Scourge"
+}
+# CR 406.7: the card becomes exiled again, "but it becomes a new object that has just been exiled":
+# Stonebinder's Familiar sees a card put into exile? It "doesn't change zones"; Ketramose, whose
+# trigger wants cards from graveyards or the battlefield, does not see it.
+scenario "R54 406.7 Ketramose: a card exiled again came from neither graveyard nor battlefield" {
+  battlefield A: "Ketramose, the New Dawn", "Rest in Peace", "Plains"
+  exile A: "Hill Giant"
+  library A: 5 "Island"
+  hand A: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pull from Eternity" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  # Pull from Eternity itself goes from the stack to exile: no trigger either.
+  assert hand A count 0
+  assert life A 20
+  assert exile A count 2
+}
+scenario "R54 406.2 Ketramose: a graveyard of three cards exiled at once is one trigger" {
+  battlefield A: "Ketramose, the New Dawn", "Tormod's Crypt"
+  graveyard B: "Hill Giant", "Shock", "Opt"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tormod's Crypt" targeting player B
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert life A 19
+}
+scenario "R54 406.2 Ketramose: a token exiled is no card, a spell exiled comes from the stack" {
+  battlefield A: "Ketramose, the New Dawn", "Plains", 3 "Island"
+  battlefield B: "Soldier", "Mountain"
+  library A: 5 "Forest"
+  hand A: "Swords to Plowshares", "Dissipate"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swords to Plowshares" targeting "Soldier"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Shock" targeting player A
+  turn 1 begin_combat A: cast "Dissipate" targeting "Shock" in response to "Shock"
+  run_to turn 1 end_combat
+  assert exile B contains "Shock"
+  assert exile B count 1
+  assert hand A count 0
+  assert life A 20
+}
+# Soulherder: "Whenever a creature is exiled from the battlefield": a token counts.
+scenario "R54 406.2 Soulherder: a creature token exiled counts, a graveyard's creature card doesn't" {
+  battlefield A: "Soulherder", "Soldier", "Plains", "Swamp"
+  graveyard B: "Hill Giant"
+  hand A: "Swords to Plowshares", "Cremate"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cremate" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check pt "Soulherder" 1 1
+  turn 1 A: cast "Swords to Plowshares" targeting "Soldier"
+  run_to turn 1 begin_combat
+  assert pt "Soulherder" 2 2
+}
+# Wrath under Rest in Peace: two creatures exiled at once, two triggers, but the Soulherder that is
+# exiled with them is gone (CR 603.6c: it looks back, but has nothing to put a counter on).
+scenario "R54 406.2 Soulherder under Rest in Peace: each dying creature is exiled" {
+  battlefield A: "Soulherder", "Rest in Peace", 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Barter in Blood"
+  battlefield A: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barter in Blood"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Soulherder" 5 5
+  assert graveyard B count 0
+}
+# CR 607.3: one ability that exiled two cards (Panharmonicon): "the exiled card" is each of them.
+scenario "R54 406.6 Fiend Hunter under Panharmonicon: both exiled cards return" {
+  battlefield A: "Panharmonicon", 3 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Mountain"
+  hand A: "Fiend Hunter"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fiend Hunter"
+  turn 1 A: trigger "Fiend Hunter" targeting "Grizzly Bears"
+  turn 1 A: trigger "Fiend Hunter" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check exile B count 2
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Fiend Hunter"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+# Fiend Hunter's leaves-the-battlefield ability resolves first and finds no exiled card; the enters
+# ability then exiles with nothing left to return it.
+scenario "R54 406.6 Fiend Hunter killed over its trigger: the creature stays exiled" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Fiend Hunter"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fiend Hunter"
+  turn 1 A: trigger "Fiend Hunter" targeting "Grizzly Bears"
+  turn 1 B: cast "Lightning Bolt" targeting "Fiend Hunter" in response to trigger "Fiend Hunter"
+  run_to turn 1 begin_combat
+  assert exile B contains "Grizzly Bears"
+  assert graveyard A contains "Fiend Hunter"
+}
+# Banisher Priest: gone before the trigger resolves, nothing is exiled at all (CR 610.3b).
+scenario "R54 406.6 Banisher Priest killed over its trigger: nothing is exiled" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  turn 1 B: cast "Lightning Bolt" targeting "Banisher Priest" in response to trigger "Banisher Priest"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+}
+# Two Priests: each one's leaving returns its own card only.
+scenario "R54 406.6 two Banisher Priests: only the dead one's card returns" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Mountain"
+  hand A: "Banisher Priest", "Fiend Hunter"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Fiend Hunter"
+  turn 1 A: trigger "Fiend Hunter" targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Banisher Priest"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+}
+# Parallax Wave: "each player returns ... all cards they own exiled with it": not those of another.
+scenario "R54 406.6 Parallax Wave gone returns its own cards, not Fiend Hunter's" {
+  battlefield A: "Parallax Wave" with 5 fade, 3 "Plains", "Memnite"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Plains"
+  hand A: "Fiend Hunter"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fiend Hunter"
+  turn 1 A: trigger "Fiend Hunter" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Parallax Wave" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Parallax Wave" targeting "Memnite"
+  turn 1 A: wait
+  turn 1 A: check exile B count 2
+  turn 1 begin_combat B: cast "Disenchant" targeting "Parallax Wave"
+  run_to turn 1 end_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Memnite"
+  assert exile B contains "Hill Giant"
+}
+# An activation in response to the Wave's removal resolves first, so the return trigger finds its card.
+scenario "R54 406.6 Parallax Wave: a creature exiled in response to its removal comes back" {
+  battlefield A: "Parallax Wave" with 2 fade, "Plains"
+  battlefield B: "Grizzly Bears", 2 "Plains"
+  hand B: "Disenchant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Disenchant" targeting "Parallax Wave"
+  turn 2 A: activate "Parallax Wave" targeting "Grizzly Bears" in response to "Disenchant"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert exile B count 0
+}
+# Laelia: "from your library and/or your graveyard": one event, one counter; the impulse exile too.
+scenario "R54 406.2 Laelia: delve exiles several graveyard cards as one event" {
+  battlefield A: "Laelia, the Blade Reforged", 2 "Island"
+  graveyard A: 6 "Shock"
+  hand A: "Treasure Cruise"
+  library A: 6 "Forest"
+  battlefield A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Treasure Cruise"
+  run_to turn 1 begin_combat
+  assert pt "Laelia, the Blade Reforged" 3 3
+}
+scenario "R54 406.2 Laelia: the opponent's graveyard exiled gives no counter" {
+  battlefield A: "Laelia, the Blade Reforged", "Tormod's Crypt"
+  graveyard B: "Shock", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tormod's Crypt" targeting player B
+  run_to turn 1 begin_combat
+  assert pt "Laelia, the Blade Reforged" 2 2
+}
+# CR 406.1, 400.7: exile is no graveyard: a delirium-like count ignores it, and cards there have no owner change.
+scenario "R54 406.1 cards in exile aren't in a graveyard: Tarmogoyf counts none" {
+  battlefield A: "Tarmogoyf"
+  exile A: "Shock", "Hill Giant"
+  exile B: "Forest"
+  graveyard B: "Opt"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Tarmogoyf" 1 2
+}
+# CR 404.2: a graveyard is public: its cards are known to both; CR 406.3 the same for face-up exile.
+scenario "R54 406.3 a card exiled from a hand face up is seen by both players" {
+  battlefield A: "Karn Liberated" with 6 loyalty
+  hand B: "Serra Angel", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 begin_combat
+  assert face_up "Serra Angel"
+  assert known A "Serra Angel"
+  assert unknown A "Shock"
+}
+# CR 405.3, 608.2: Spellskite's ability, on top, changes the target first; B, not A, controls it.
+scenario "R54 405.4 Spellskite: the bolt changes its target, not its controller" {
+  battlefield A: "Mountain"
+  battlefield B: "Spellskite", "Island", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 B: activate "Spellskite" targeting "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B count 0
+  assert damage "Spellskite" 3
+}
+# CR 405.2, 707.10: Zada's copies go on the stack above the spell: they resolve before it.
+scenario "R54 405.2 Zada: the copies resolve before the spell they copy" {
+  battlefield A: "Zada, Hedron Grinder", 2 "Grizzly Bears", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Brute Strength"
+  hand B: "Lightning Bolt"
+  battlefield A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brute Strength" targeting "Zada, Hedron Grinder"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: check pt "Zada, Hedron Grinder" 3 3
+  turn 1 A: wait one
+  turn 1 A: check pt "Zada, Hedron Grinder" 3 3
+  run_to turn 1 begin_combat
+  assert pt "Zada, Hedron Grinder" 6 4
+}
+# CR 405.3: both permanents of Show and Tell enter at once; the active player's trigger goes first.
+scenario "R54 405.3 Show and Tell: the active player's trigger is under the other's" {
+  battlefield A: 3 "Island"
+  hand A: "Show and Tell", "Flametongue Kavu"
+  hand B: "Banisher Priest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Show and Tell"
+  turn 1 A: choose "Flametongue Kavu"
+  turn 1 B: choose "Banisher Priest"
+  turn 1 A: trigger "Flametongue Kavu" targeting "Banisher Priest"
+  turn 1 B: trigger "Banisher Priest" targeting "Flametongue Kavu"
+  run_to turn 1 begin_combat
+  # B's trigger resolves first and exiles the Kavu; A's then kills the Priest; the Kavu returns and
+  # triggers again (no other creature: itself).
+  assert graveyard B contains "Banisher Priest"
+  assert graveyard A contains "Flametongue Kavu"
+}

@@ -1,0 +1,23 @@
+# CR 702.133a, 601.2h: jump-start's discard is a cost beside the spell's own "discard X cards".
+
+scenario "Channeled Force with jump-start: X can't take the card jump-start needs" {
+  battlefield A: 2 "Mountain", 2 "Island", "Niv-Mizzet, Supreme"
+  battlefield B: "Hill Giant"
+  hand A: "Forest", "Swamp"
+  graveyard A: "Channeled Force"
+  illegal turn 1 A: cast "Channeled Force" from graveyard x 2 targeting player A, "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Channeled Force with jump-start: X is 1 with two cards in hand" {
+  battlefield A: 2 "Mountain", 2 "Island", "Niv-Mizzet, Supreme"
+  battlefield B: "Hill Giant"
+  hand A: "Forest", "Swamp"
+  library A: 10 "Plains"
+  graveyard A: "Channeled Force"
+  turn 1 A: cast "Channeled Force" from graveyard x 1 targeting player A, "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Swamp"
+  assert hand A count 1
+}

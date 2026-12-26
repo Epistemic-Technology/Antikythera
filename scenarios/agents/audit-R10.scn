@@ -1,0 +1,1936 @@
+# R10: Comprehensive Rules 702.19 (trample) to 702.27 (buyback), subrule by subrule.
+
+# 702.19 Trample
+
+scenario "R10 702.19a a blocking trampler's excess damage goes nowhere" {
+  # "The ability has no effect when a creature with trample is blocking"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Colossal Dreadmaw"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R10 702.19a a trampler blocking two attackers divides among them only" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Garruk's Companion", "High Ground"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Garruk's Companion"
+  turn 1 B: block "Hill Giant" with "Garruk's Companion"
+  turn 1 combat_damage B: assign "Garruk's Companion" to "Grizzly Bears" 2, "Hill Giant" 1
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 1
+}
+
+scenario "R10 702.19b example 1: the other attacker's damage counts toward lethal" {
+  # "The active player could assign 1 damage from the first attacker and 1 damage from the second to
+  # the blocking creature, and 2 damage to the defending player from the creature with trample."
+  battlefield A: "Mons's Goblin Raiders", "War Mammoth"
+  battlefield B: "Grizzly Bears", "High Ground"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mons's Goblin Raiders", "War Mammoth"
+  turn 1 B: block "Mons's Goblin Raiders" with "Grizzly Bears"
+  turn 1 B: block "War Mammoth" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "War Mammoth" to "Grizzly Bears" 1, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R10 702.19b example 1: listed the other way round, the same" {
+  battlefield A: "War Mammoth", "Mons's Goblin Raiders"
+  battlefield B: "Grizzly Bears", "High Ground"
+  start turn 1 A precombat_main
+  turn 1 A: attack "War Mammoth", "Mons's Goblin Raiders"
+  turn 1 B: block "War Mammoth" with "Grizzly Bears"
+  turn 1 B: block "Mons's Goblin Raiders" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "War Mammoth" to "Grizzly Bears" 1, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R10 702.19b example 1: no less than 1 from the trampler" {
+  battlefield A: "Mons's Goblin Raiders", "War Mammoth"
+  battlefield B: "Grizzly Bears", "High Ground"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mons's Goblin Raiders", "War Mammoth"
+  turn 1 B: block "Mons's Goblin Raiders" with "Grizzly Bears"
+  turn 1 B: block "War Mammoth" with "Grizzly Bears"
+  illegal turn 1 combat_damage A: assign "War Mammoth" to "Grizzly Bears" 0, player B 3
+  run_to turn 1 postcombat_main
+}
+
+scenario "R10 702.19b, 702.2c: a deathtouch attacker's 1 damage is lethal, the trampler spares the blocker" {
+  # "take into account ... damage from other creatures that's being assigned during the same combat
+  # damage step"; CR 702.2c: any nonzero amount from a source with deathtouch is lethal.
+  battlefield A: "Typhoid Rats", "War Mammoth"
+  battlefield B: "Hill Giant", "High Ground"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Typhoid Rats", "War Mammoth"
+  turn 1 B: block "Typhoid Rats" with "Hill Giant"
+  turn 1 B: block "War Mammoth" with "Hill Giant"
+  turn 1 combat_damage A: assign "War Mammoth" to "Hill Giant" 0, player B 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R10 702.19b example 2: 2 to a blocker with protection, the rest to the player" {
+  # "must assign at least 2 damage to the blocker, even though that damage will be prevented"
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Vodalian Zombie"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Vodalian Zombie"
+  turn 1 combat_damage A: assign "Colossal Dreadmaw" to "Vodalian Zombie" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield B contains "Vodalian Zombie"
+}
+
+scenario "R10 702.19b example 2: the rest may be divided any way" {
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Vodalian Zombie"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Vodalian Zombie"
+  turn 1 combat_damage A: assign "Colossal Dreadmaw" to "Vodalian Zombie" 5, player B 1
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield B contains "Vodalian Zombie"
+}
+
+scenario "R10 702.19b example 2: 1 to the protected blocker isn't enough" {
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Vodalian Zombie"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Vodalian Zombie"
+  illegal turn 1 combat_damage A: assign "Colossal Dreadmaw" to "Vodalian Zombie" 1, player B 5
+  run_to turn 1 postcombat_main
+}
+
+scenario "R10 702.19b every blocker needs lethal before the player gets any" {
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 B: block "Colossal Dreadmaw" with "Hill Giant"
+  illegal turn 1 combat_damage A: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, "Hill Giant" 2, player B 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "R10 702.19b lethal needn't be assigned to all blockers if the player gets none" {
+  # "need not assign lethal damage to all those blocking creatures but in that case can't assign any
+  # damage to the player"
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 B: block "Colossal Dreadmaw" with "Hill Giant"
+  turn 1 combat_damage A: assign "Colossal Dreadmaw" to "Grizzly Bears" 6
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 0
+}
+
+scenario "R10 702.19b damage already marked on an indestructible blocker counts" {
+  battlefield A: "War Mammoth", "Mountain"
+  battlefield B: "Darksteel Myr"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Darksteel Myr"
+  turn 1 A: attack "War Mammoth"
+  turn 1 B: block "War Mammoth" with "Darksteel Myr"
+  turn 1 combat_damage A: assign "War Mammoth" to "Darksteel Myr" 0, player B 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R10 702.19c example: a 1/1 and Thrasta at a planeswalker with three loyalty" {
+  # "could assign 1 damage from the first attacker and 2 damage from the second to the planeswalker
+  # and 5 damage to the defending player"
+  battlefield A: "Mons's Goblin Raiders", "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mons's Goblin Raiders" at "Jace Beleren", "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace Beleren" 2, player B 5
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "R10 702.19c Thrasta's damage to the player needs full loyalty on the planeswalker" {
+  battlefield A: "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  illegal turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace Beleren" 2, player B 5
+  run_to turn 1 postcombat_main
+}
+
+scenario "R10 702.19c blocked, Thrasta kills blocker and planeswalker and the last 2 hit the player" {
+  battlefield A: "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Grizzly Bears" 2, "Jace Beleren" 3, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Jace Beleren"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R10 702.19c blocked, the planeswalker may take the excess and the player none" {
+  battlefield A: "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren" with 7 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Grizzly Bears" 2, "Jace Beleren" 5
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "R10 702.19d Thrasta's blocker gone: loyalty to the planeswalker, the rest to the player" {
+  battlefield A: "Thrasta, Tempest's Roar", "Mountain"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace Beleren" 3, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "R10 702.19d one of two blockers gone, the other still needs lethal" {
+  battlefield A: "Colossal Dreadmaw", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 B: block "Colossal Dreadmaw" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 combat_damage A: assign "Colossal Dreadmaw" to "Hill Giant" 3, player B 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R10 702.19f a plain trampler whose planeswalker left deals nothing to the player" {
+  # "none of its combat damage can be assigned to the defending player, even if that planeswalker has
+  # been removed from combat"
+  battlefield A: "War Mammoth", "Vampire Hexmage"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "War Mammoth" at "Jace Beleren"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R10 702.19f blocked too, its excess goes nowhere" {
+  battlefield A: "Colossal Dreadmaw", "Vampire Hexmage"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw" at "Jace Beleren"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R10 702.19f, 702.19d a plain trampler, blocker and planeswalker gone" {
+  battlefield A: "War Mammoth", "Vampire Hexmage", "Mountain"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "War Mammoth" at "Jace Beleren"
+  turn 1 B: block "War Mammoth" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  turn 1 declare_blockers A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R10 702.19g two instances of trample are one" {
+  battlefield A: "War Mammoth", "Rancor" on "War Mammoth"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "War Mammoth"
+  turn 1 B: block "War Mammoth" with "Hill Giant"
+  turn 1 combat_damage A: assign "War Mammoth" to "Hill Giant" 3, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# 702.20 Vigilance
+
+scenario "R10 702.20b vigilance gained after attacking doesn't untap" {
+  battlefield A: "Femeref Knight", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Femeref Knight"
+  turn 1 declare_attackers A: activate "Femeref Knight"
+  run_to turn 1 postcombat_main
+  assert has "Femeref Knight" vigilance
+  assert tapped "Femeref Knight"
+  assert life B 18
+}
+
+scenario "R10 702.20b vigilance lost after attacking doesn't tap or remove it" {
+  battlefield A: "Steadfast Guard", 2 "Island"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Steadfast Guard"
+  turn 1 declare_attackers A: cast "Turn to Frog" targeting "Steadfast Guard"
+  run_to turn 1 postcombat_main
+  assert untapped "Steadfast Guard"
+  assert life B 19
+}
+
+scenario "R10 702.20b a tapped creature with vigilance can't attack" {
+  # CR 508.1a: only untapped creatures can be declared
+  battlefield A: "Icy Manipulator", "Plains"
+  battlefield B: "Steadfast Guard"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: activate "Icy Manipulator" targeting "Steadfast Guard"
+  illegal turn 2 B: attack "Steadfast Guard"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "R10 702.20b it can use a {T} ability while attacking and still deals its damage" {
+  battlefield A: "Tahngarth, Talruum Hero", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Tahngarth, Talruum Hero"
+  turn 1 declare_attackers A: activate "Tahngarth, Talruum Hero" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped "Tahngarth, Talruum Hero"
+  assert life B 16
+}
+
+scenario "R10 702.20c two instances of vigilance are one" {
+  battlefield A: "Steadfast Guard", "Serra's Blessing"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Steadfast Guard"
+  run_to turn 1 postcombat_main
+  assert untapped "Steadfast Guard"
+  assert life B 18
+}
+
+# 702.21 Ward
+
+scenario "R10 702.21a changing a target to a warded permanent triggers ward" {
+  # "becomes the target of a spell": Redirect's new target does.
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Tolarian Terror", 2 "Island"
+  hand A: "Shock"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Redirect" targeting "Shock"
+  turn 1 B: choose "Tolarian Terror"
+  run_to turn 1 postcombat_main
+  assert damage "Tolarian Terror" 0
+  assert life B 20
+  assert graveyard A contains "Shock"
+}
+
+scenario "R10 702.21a gone with the trigger on the stack: a two-target spell is still countered" {
+  # The trigger on the stack exists independently of its source (CR 113.7a).
+  battlefield A: 2 "Mountain"
+  battlefield B: "Tolarian Terror", "Island", "Grizzly Bears"
+  hand A: "Arc Trail"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Trail" targeting "Tolarian Terror", "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Tolarian Terror" in response to trigger "Tolarian Terror"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Tolarian Terror"
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "R10 702.21a ward lost with the trigger on the stack still counters" {
+  battlefield A: "Mountain"
+  battlefield B: "Tolarian Terror", 2 "Island"
+  hand A: "Shock"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Tolarian Terror"
+  turn 1 B: cast "Turn to Frog" targeting "Tolarian Terror" in response to trigger "Tolarian Terror"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Tolarian Terror"
+  assert graveyard A contains "Shock"
+}
+
+scenario "R10 702.21a ward countered by Stifle, the spell resolves" {
+  battlefield A: "Mountain", "Island"
+  battlefield B: "Benevolent River Spirit"
+  hand A: "Shock", "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Benevolent River Spirit"
+  turn 1 A: cast "Stifle" targeting "Benevolent River Spirit" in response to trigger "Benevolent River Spirit"
+  run_to turn 1 postcombat_main
+  assert damage "Benevolent River Spirit" 2
+}
+
+scenario "R10 702.21a a copy of a spell triggers ward, and its controller is asked" {
+  # A copy put on the stack with a target makes it "become the target" (CR 707.10c).
+  battlefield A: "Mountain", 4 "Island"
+  battlefield B: "Benevolent River Spirit"
+  hand A: "Shock", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Twincast" targeting "Shock"
+  turn 1 A: choose "Benevolent River Spirit"
+  turn 1 A: decline "Benevolent River Spirit"
+  run_to turn 1 postcombat_main
+  assert damage "Benevolent River Spirit" 0
+  assert life B 18
+}
+
+scenario "R10 702.21a ward asks the player who controls the spell, on their opponent's turn too" {
+  battlefield A: "Benevolent River Spirit"
+  battlefield B: 3 "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Benevolent River Spirit"
+  turn 1 B: accept "Benevolent River Spirit"
+  run_to turn 1 postcombat_main
+  assert damage "Benevolent River Spirit" 2
+  assert tapped_count "Mountain" 3
+}
+
+scenario "R10 702.21b the life is counted as ward resolves: Giant Growth in response raises it" {
+  # "This value is determined at the time the ability resolves, not locked in as the ability triggers."
+  battlefield A: "Mountain"
+  battlefield B: "Raubahn, Bull of Ala Mhigo", "Forest"
+  hand A: "Shock"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Raubahn, Bull of Ala Mhigo"
+  turn 1 B: cast "Giant Growth" targeting "Raubahn, Bull of Ala Mhigo" in response to trigger "Raubahn, Bull of Ala Mhigo"
+  turn 1 A: accept "Raubahn, Bull of Ala Mhigo"
+  run_to turn 1 postcombat_main
+  assert life A 15
+  assert damage "Raubahn, Bull of Ala Mhigo" 2
+}
+
+scenario "R10 702.21b raised past the player's life, it can't be paid" {
+  life A 4
+  battlefield A: "Mountain"
+  battlefield B: "Raubahn, Bull of Ala Mhigo", "Forest"
+  hand A: "Shock"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Raubahn, Bull of Ala Mhigo"
+  turn 1 B: cast "Giant Growth" targeting "Raubahn, Bull of Ala Mhigo" in response to trigger "Raubahn, Bull of Ala Mhigo"
+  run_to turn 1 postcombat_main
+  assert life A 4
+  assert damage "Raubahn, Bull of Ala Mhigo" 0
+}
+
+# 702.22 Banding
+
+scenario "R10 702.22c two bands at once, each blocked on its own" {
+  # "A player may declare as many attacking bands as they want"
+  battlefield A: "Benalish Hero", "Hill Giant", "Mesa Pegasus", "Grizzly Bears"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant", "Mesa Pegasus", "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: choose done
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  turn 1 A: assign "Palace Guard" to "Benalish Hero" 1
+  run_to turn 1 postcombat_main
+  # Pegasus and Bears unblocked: 1 + 2
+  assert life B 17
+  assert graveyard A contains "Benalish Hero"
+  assert graveyard B contains "Palace Guard"
+}
+
+scenario "R10 702.22e banding lost after the band is formed: the band stays" {
+  # "it lasts for the rest of combat, even if something later removes banding"
+  battlefield A: "Benalish Hero", "Hill Giant", 2 "Island"
+  battlefield B: "Palace Guard"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: cast "Turn to Frog" targeting "Benalish Hero"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  # No creature with banding is blocked any more: the defending player divides (CR 510.1d).
+  turn 1 B: assign "Palace Guard" to "Benalish Hero" 1
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Benalish Hero"
+  assert graveyard B contains "Palace Guard"
+}
+
+scenario "R10 702.22k with banding still there the attacking player divides the same damage" {
+  battlefield A: "Benalish Hero", "Hill Giant"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  turn 1 A: assign "Palace Guard" to "Hill Giant" 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Benalish Hero"
+  assert damage "Hill Giant" 1
+}
+
+scenario "R10 702.22f a creature removed from combat leaves the band; the rest is blocked alone" {
+  # "An attacking creature that's removed from combat is also removed from the band it was in."
+  battlefield A: "Benalish Hero", "Hill Giant", "Reconnaissance"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Hill Giant"
+  turn 1 B: block "Benalish Hero" with "Palace Guard"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+  assert damage "Hill Giant" 0
+  assert graveyard A contains "Benalish Hero"
+  assert life B 20
+}
+
+scenario "R10 702.22f the banding creature removed, its partner attacks on unblocked" {
+  battlefield A: "Benalish Hero", "Hill Giant", "Reconnaissance"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Benalish Hero"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R10 702.22h one band member removed after blocks, the other stays blocked" {
+  battlefield A: "Benalish Hero", "Hill Giant", "Reconnaissance"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 B: block "Benalish Hero" with "Palace Guard"
+  turn 1 declare_blockers A: activate "Reconnaissance" targeting "Benalish Hero"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Hill Giant" 1
+  assert damage "Palace Guard" 3
+}
+
+scenario "R10 702.22h example: a flyer and a swampwalker, the flyer is blocked, so is the other" {
+  # "then the creature with swampwalk will also become blocked by the blocking creature(s)"
+  battlefield A: "Mesa Pegasus", "Bog Wraith"
+  battlefield B: "Serra Angel", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mesa Pegasus", "Bog Wraith"
+  turn 1 declare_attackers A: choose "Bog Wraith"
+  turn 1 B: block "Mesa Pegasus" with "Serra Angel"
+  turn 1 A: assign "Serra Angel" to "Mesa Pegasus" 4
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Bog Wraith"
+}
+
+scenario "R10 702.22h example: neither can be blocked directly by a ground creature" {
+  # CR 702.22g: banding doesn't share abilities or remove any.
+  battlefield A: "Mesa Pegasus", "Bog Wraith"
+  battlefield B: "Hill Giant", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mesa Pegasus", "Bog Wraith"
+  turn 1 declare_attackers A: choose "Bog Wraith"
+  illegal turn 1 B: block "Bog Wraith" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R10 702.22h an unblockable creature is blocked through its band" {
+  battlefield A: "Benalish Hero", "Phantom Warrior"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Phantom Warrior"
+  turn 1 declare_attackers A: choose "Phantom Warrior"
+  turn 1 B: block "Benalish Hero" with "Palace Guard"
+  turn 1 A: assign "Palace Guard" to "Benalish Hero" 1
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Palace Guard" 3
+}
+
+scenario "R10 702.22h a creature with menace is blocked by one through its band" {
+  battlefield A: "Benalish Hero", "Boggart Brute"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Boggart Brute"
+  turn 1 declare_attackers A: choose "Boggart Brute"
+  turn 1 B: block "Benalish Hero" with "Palace Guard"
+  turn 1 A: assign "Palace Guard" to "Boggart Brute" 1
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Palace Guard"
+  assert damage "Boggart Brute" 1
+}
+
+scenario "R10 702.22h flanking triggers for a band member blocked through the band" {
+  # The creature "becomes blocked by that same blocking creature" (CR 702.25a, 509.3d).
+  battlefield A: "Benalish Hero", "Benalish Cavalry"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Benalish Cavalry"
+  turn 1 declare_attackers A: choose "Benalish Cavalry"
+  turn 1 B: block "Benalish Hero" with "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Grizzly Bears" 1 1
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R10 702.22h rampage counts every creature blocking the band" {
+  battlefield A: "Benalish Hero", "Frost Giant"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Frost Giant"
+  turn 1 declare_attackers A: choose "Frost Giant"
+  turn 1 B: block "Benalish Hero" with "Grizzly Bears"
+  turn 1 B: block "Frost Giant" with "Hill Giant"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Frost Giant" 6 6
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R10 702.22j a trampler blocked by a creature with banding: the defender keeps all of it on the blocker" {
+  # "That player can divide that creature's combat damage as they choose among any creatures blocking it."
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Benalish Hero"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Benalish Hero"
+  turn 1 B: assign "Colossal Dreadmaw" to "Benalish Hero" 6
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R10 702.22j the attacker's controller doesn't divide" {
+  battlefield A: "Colossal Dreadmaw"
+  battlefield B: "Benalish Hero", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Benalish Hero"
+  turn 1 B: block "Colossal Dreadmaw" with "Hill Giant"
+  turn 1 B: assign "Colossal Dreadmaw" to "Benalish Hero" 6
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Hill Giant" 0
+  assert graveyard B contains "Benalish Hero"
+}
+
+scenario "R10 702.22j banding lost before damage: the attacking player divides again" {
+  battlefield A: "Hill Giant", 2 "Island"
+  battlefield B: "Benalish Hero", "Grizzly Bears"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Benalish Hero"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Turn to Frog" targeting "Benalish Hero"
+  turn 1 A: assign "Hill Giant" to "Benalish Hero" 1, "Grizzly Bears" 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Benalish Hero"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R10 702.22j the banding blocker gone before damage: the attacking player divides" {
+  battlefield A: "Colossal Dreadmaw", "Mountain"
+  battlefield B: "Benalish Hero", "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Benalish Hero"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 B: block "Colossal Dreadmaw" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Shock" targeting "Benalish Hero"
+  turn 1 A: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, "Hill Giant" 3, player B 1
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R10 702.22k no band needed: a creature blocking two attackers, one with banding" {
+  # "if a blocking creature is blocking a creature with banding ... the active player ... chooses"
+  battlefield A: "Benalish Hero", "Hill Giant"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose done
+  turn 1 B: block "Benalish Hero" with "Palace Guard"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  turn 1 A: assign "Palace Guard" to "Hill Giant" 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Benalish Hero"
+  assert damage "Hill Giant" 1
+}
+
+scenario "R10 702.22g no abilities shared: first strike in a band is its owner's alone" {
+  battlefield A: "Pikemen", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Pikemen", "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 B: block "Pikemen" with "Hill Giant"
+  turn 1 combat_damage A: assign "Hill Giant" to "Grizzly Bears" 3
+  turn 1 combat_damage A: check battlefield A contains "Pikemen"
+  run_to turn 1 postcombat_main
+  # 1 first-strike damage, then the Bears' 2: the Giant dies as it kills the Bears.
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Pikemen"
+}
+
+scenario "R10 702.22g trample in a band: only its own excess goes through" {
+  battlefield A: "War Elephant", "Hill Giant"
+  battlefield B: "Mons's Goblin Raiders"
+  start turn 1 A precombat_main
+  turn 1 A: attack "War Elephant", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Mons's Goblin Raiders"
+  # The Giant's 3 is lethal by itself: the Elephant needs assign nothing to the Goblins.
+  turn 1 A: assign "War Elephant" to player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Mons's Goblin Raiders"
+}
+
+scenario "R10 702.22m two instances of banding are one: still only one creature without it" {
+  battlefield A: "Benalish Hero", "Hill Giant", "Grizzly Bears", "Cooperation" on "Benalish Hero"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant", "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  illegal turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R10 702.22e the band is over in the next combat" {
+  battlefield A: "Benalish Hero", "Hill Giant", "Aggravated Assault", 5 "Mountain"
+  battlefield B: "Wall of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers combat 2 A: choose done
+  turn 1 declare_blockers combat 2 B: block "Hill Giant" with "Wall of Stone"
+  run_to turn 2 upkeep
+  # First combat 4 (unblocked), second the Hero's 1.
+  assert life B 15
+}
+
+scenario "R10 702.21a one spell aimed twice at a warded creature triggers ward once" {
+  # It becomes the target of that spell once; four lands pay for the spell and one ward.
+  battlefield A: 3 "Forest", 2 "Plains"
+  battlefield B: "Benevolent River Spirit"
+  hand A: "Common Bond"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Common Bond" targeting "Benevolent River Spirit", "Benevolent River Spirit"
+  turn 1 A: accept "Benevolent River Spirit"
+  run_to turn 1 postcombat_main
+  assert counters "Benevolent River Spirit" +1/+1 2
+}
+
+scenario "R10 702.21b with power 0 the ward costs 0 life and can be paid" {
+  # CR 118.3b: "Players can always pay 0 life."
+  life A 1
+  battlefield A: "Mountain"
+  battlefield B: "Raubahn, Bull of Ala Mhigo" with 2 -1/-0
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Raubahn, Bull of Ala Mhigo"
+  turn 1 A: accept "Raubahn, Bull of Ala Mhigo"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert graveyard B contains "Raubahn, Bull of Ala Mhigo"
+}
+
+# 702.23 Rampage
+
+scenario "R10 702.23a blocked by one creature: no bonus" {
+  battlefield A: "Frost Giant"
+  battlefield B: "Wall of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert pt "Frost Giant" 4 4
+}
+
+scenario "R10 702.23a blocked by an effect with no creature: no bonus, and no penalty" {
+  battlefield A: "Frost Giant"
+  battlefield B: 3 "Plains"
+  hand B: "Dazzling Beauty"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 declare_blockers B: cast "Dazzling Beauty" targeting "Frost Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Frost Giant" 4 4
+  assert life B 20
+}
+
+scenario "R10 702.23b a blocker killed before the ability resolves isn't counted" {
+  # "The rampage bonus is calculated only once per combat, when the triggered ability resolves."
+  battlefield A: "Frost Giant", "Mountain"
+  battlefield B: 2 "Wall of Stone", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 B: block "Frost Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Shock" targeting "Grizzly Bears" in response to trigger "Frost Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Frost Giant" 6 6
+}
+
+scenario "R10 702.23b a blocker killed after it resolved changes nothing" {
+  # "Adding or removing blockers later in combat won't change the bonus."
+  battlefield A: "Frost Giant", "Mountain"
+  battlefield B: 2 "Wall of Stone", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 B: block "Frost Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Frost Giant" 8 8
+}
+
+scenario "R10 702.23b a blocker added before it resolves is counted" {
+  battlefield A: "Frost Giant"
+  battlefield B: "Wall of Stone", 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Frost Giant" in response to trigger "Frost Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Frost Giant" 6 6
+}
+
+scenario "R10 702.23b a blocker added after it resolved is not" {
+  battlefield A: "Frost Giant"
+  battlefield B: "Wall of Stone", 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Frost Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Frost Giant" 4 4
+}
+
+scenario "R10 702.23a rampage triggers again in the next combat, and the bonuses add up" {
+  battlefield A: "Frost Giant", "Aggravated Assault", 5 "Mountain"
+  battlefield B: 2 "Wall of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Frost Giant"
+  turn 1 declare_blockers combat 2 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 declare_blockers combat 2 B: block "Frost Giant" with "Wall of Stone"
+  run_to turn 1 end
+  assert pt "Frost Giant" 8 8
+}
+
+scenario "R10 702.23c the trigger copied is a second bonus" {
+  battlefield A: "Frost Giant", "Strionic Resonator", 2 "Mountain"
+  battlefield B: 2 "Wall of Stone"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 declare_blockers A: activate "Strionic Resonator" targeting "Frost Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Frost Giant" 8 8
+}
+
+scenario "R10 702.23a rampage lost with the trigger on the stack still gives the bonus" {
+  battlefield A: "Frost Giant"
+  battlefield B: 2 "Wall of Stone", 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 declare_blockers B: cast "Turn to Frog" targeting "Frost Giant" in response to trigger "Frost Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Frost Giant" 3 3
+}
+
+# 702.24 Cumulative upkeep
+
+scenario "R10 702.24a nothing happens in the opponent's upkeep" {
+  battlefield A: "Uktabi Efreet", "Forest"
+  start turn 2 B
+  run_to turn 2 draw
+  assert counters "Uktabi Efreet" age 0
+  assert battlefield A contains "Uktabi Efreet"
+}
+
+scenario "R10 702.24a countered, it adds no counter and asks for nothing" {
+  battlefield A: "Uktabi Efreet" with 2 age, "Island"
+  hand A: "Stifle"
+  start turn 1 A
+  turn 1 upkeep A: cast "Stifle" targeting "Uktabi Efreet"
+  run_to turn 1 precombat_main
+  assert counters "Uktabi Efreet" age 2
+}
+
+scenario "R10 702.24a counters gone in response: one new counter, one payment" {
+  battlefield A: "Uktabi Efreet" with 4 age, "Vampire Hexmage", "Forest"
+  start turn 1 A
+  turn 1 upkeep A: activate "Vampire Hexmage" targeting "Uktabi Efreet"
+  run_to turn 1 precombat_main
+  assert counters "Uktabi Efreet" age 1
+  assert tapped "Forest"
+}
+
+scenario "R10 702.24a proliferated age counters raise the cost" {
+  battlefield A: "Uktabi Efreet" with 1 age, "Contagion Clasp", 7 "Forest"
+  start turn 1 A
+  turn 1 upkeep A: activate "Contagion Clasp"
+  answer A: "Uktabi Efreet"
+  run_to turn 1 precombat_main
+  assert counters "Uktabi Efreet" age 3
+  assert tapped_count "Forest" 7
+}
+
+scenario "R10 702.24a no partial payment: two of three lands, sacrificed and the lands kept untapped" {
+  # "Partial payments aren't allowed."
+  battlefield A: "Uktabi Efreet" with 2 age, 2 "Forest"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Uktabi Efreet"
+  assert untapped_count "Forest" 2
+}
+
+scenario "R10 702.24a no partial payment: one land short, Polar Kraken takes none" {
+  battlefield A: "Polar Kraken" with 2 age, 2 "Island"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Polar Kraken"
+  assert battlefield A contains 2 "Island"
+}
+
+scenario "R10 702.24a example 1: {W}{U}{U} pays two counters and one more" {
+  # "then may pay {W}{W}{W}, {W}{W}{U}, {W}{U}{U}, or {U}{U}{U}"
+  battlefield A: "Jötun Owl Keeper" with 2 age, "Plains", 2 "Island"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert counters "Jötun Owl Keeper" age 3
+  assert tapped all "Island"
+  assert tapped "Plains"
+}
+
+scenario "R10 702.24a example 1: other colors don't" {
+  battlefield A: "Jötun Owl Keeper" with 2 age, "Plains", "Island", "Forest"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Jötun Owl Keeper"
+  assert battlefield A contains 3 "Bird"
+}
+
+scenario "R10 702.24a paying all of one's life is allowed, and loses the game" {
+  # CR 118.3b, 704.5a
+  life A 3
+  battlefield A: "Gallowbraid" with 2 age
+  start turn 1 A
+  turn 1 upkeep A: accept "Gallowbraid"
+  run_to end
+  assert winner B
+}
+
+scenario "R10 702.24a more life than one has can't be paid" {
+  # CR 118.3: "a player with only 1 life can't pay a cost of 2 life"
+  life A 2
+  battlefield A: "Gallowbraid" with 2 age
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert life A 2
+  assert graveyard A contains "Gallowbraid"
+}
+
+scenario "R10 702.24a a life total that can't change can't pay" {
+  # CR 119.8
+  battlefield A: "Gallowbraid", "Platinum Emperion"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Gallowbraid"
+}
+
+scenario "R10 702.24a the new controller pays for the counters already there" {
+  battlefield A: "Uktabi Efreet" with 2 age, 3 "Savannah"
+  battlefield B: "Control Magic" on "Uktabi Efreet", 2 "Forest"
+  start turn 1 A postcombat_main
+  run_to turn 2 precombat_main
+  assert untapped_count "Forest" 2
+  assert graveyard A contains "Uktabi Efreet"
+  assert untapped_count "Savannah" 3
+}
+
+scenario "R10 702.24a a copy of the permanent starts with no age counters" {
+  battlefield A: "Uktabi Efreet" with 3 age, 6 "Island", 5 "Forest"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Uktabi Efreet"
+  run_to turn 1 postcombat_main
+  assert counters newest A "Uktabi Efreet" age 0
+  assert counters oldest A "Uktabi Efreet" age 3
+}
+
+scenario "R10 702.24a a permanent that lost its abilities gets no counter" {
+  battlefield A: "Uktabi Efreet" with 1 age, "Humility"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert counters "Uktabi Efreet" age 1
+}
+
+scenario "R10 702.24a a granted instance is the creature's own: Tajuru Preserver is no help" {
+  # Breath of Dreams gives the ability to the creature; its controller controls the trigger and the
+  # sacrifice, not the opponent (CR 113.8).
+  battlefield A: "Tajuru Preserver"
+  battlefield B: "Breath of Dreams"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Tajuru Preserver"
+}
+
+scenario "R10 702.24b example: two instances of pay 1 life cost 1 and then 2" {
+  # "chooses to pay 1 life. When the second ability resolves, the controller adds another counter and
+  # then chooses to pay an additional 2 life."
+  battlefield A: "Gallowbraid", "Decomposition" on "Gallowbraid"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert life A 17
+  assert counters "Gallowbraid" age 2
+}
+
+scenario "R10 702.24b the first paid, the second not: sacrificed, the life stays paid" {
+  battlefield A: "Gallowbraid", "Decomposition" on "Gallowbraid"
+  start turn 1 A
+  answer A: yes
+  answer A: no
+  run_to turn 1 precombat_main
+  # 1 for the first instance, 2 for Decomposition's last ability ("its controller loses 2 life").
+  assert life A 17
+  assert graveyard A contains "Gallowbraid"
+}
+
+scenario "R10 702.24b the first not paid: the second finds nothing" {
+  battlefield A: "Uktabi Efreet", "Mana Chains" on "Uktabi Efreet", 3 "Forest"
+  start turn 1 A
+  answer A: no
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Uktabi Efreet"
+  assert untapped_count "Forest" 3
+}
+
+scenario "R10 702.24b different costs: {G} for one, {1} each for the other, three lands in all" {
+  battlefield A: "Uktabi Efreet", "Mana Chains" on "Uktabi Efreet", 3 "Forest"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert counters "Uktabi Efreet" age 2
+  assert tapped_count "Forest" 3
+}
+
+# 702.25 Flanking
+
+scenario "R10 702.25a each blocker without flanking shrinks, one with it doesn't" {
+  battlefield A: "Benalish Cavalry"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Shadow Rider"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 B: block "Benalish Cavalry" with "Hill Giant"
+  turn 1 B: block "Benalish Cavalry" with "Grizzly Bears"
+  turn 1 B: block "Benalish Cavalry" with "Shadow Rider"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Hill Giant" 2 2
+  turn 1 declare_blockers A: check pt "Grizzly Bears" 1 1
+  turn 1 declare_blockers A: check pt "Shadow Rider" 3 3
+  run_to turn 1 postcombat_main
+}
+
+scenario "R10 702.25a a blocking creature with flanking shrinks nothing" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Benalish Cavalry"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Benalish Cavalry"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+  assert damage "Hill Giant" 2
+}
+
+scenario "R10 702.25a, 509.3d blocked by an effect, not a creature: no trigger" {
+  battlefield A: "Benalish Cavalry"
+  battlefield B: 3 "Plains", "Hill Giant"
+  hand B: "Dazzling Beauty"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 declare_blockers B: cast "Dazzling Beauty" targeting "Benalish Cavalry"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R10 702.25a, 509.3d a creature put in blocking is shrunk" {
+  battlefield A: "Benalish Cavalry"
+  battlefield B: 3 "Forest"
+  hand B: "Flash Foliage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 declare_blockers B: cast "Flash Foliage" targeting "Benalish Cavalry"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Saproling"
+  assert life B 20
+}
+
+scenario "R10 702.25a, 509.3f the blocker gains flanking afterwards: too late" {
+  # "None of those abilities will trigger [or fail to] if the relevant creature's characteristics change"
+  battlefield A: "Benalish Cavalry"
+  battlefield B: "Wall of Stone", "Jabari's Banner", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 B: block "Benalish Cavalry" with "Wall of Stone"
+  turn 1 declare_blockers B: activate "Jabari's Banner" targeting "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert has "Wall of Stone" flanking
+  assert pt "Wall of Stone" -1 7
+}
+
+scenario "R10 702.25a, 509.3f flanking gained after blocks doesn't trigger" {
+  battlefield A: "Grizzly Bears", "Jabari's Banner", "Forest"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Jabari's Banner" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R10 702.25a the blocker blinked in response is a new creature and not shrunk" {
+  battlefield A: "Benalish Cavalry"
+  battlefield B: "Hill Giant", "Plains"
+  hand B: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 B: block "Benalish Cavalry" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Cloudshift" targeting "Hill Giant" in response to trigger "Benalish Cavalry"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+  assert life B 20
+}
+
+scenario "R10 702.25a the flanking creature killed in response: the blocker still shrinks" {
+  battlefield A: "Benalish Cavalry"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 B: block "Benalish Cavalry" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Shock" targeting "Benalish Cavalry" in response to trigger "Benalish Cavalry"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Benalish Cavalry"
+  assert pt "Hill Giant" 2 2
+}
+
+scenario "R10 702.25a a creature blocking two flankers shrinks twice" {
+  battlefield A: "Benalish Cavalry", "Shadow Rider"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Cavalry", "Shadow Rider"
+  turn 1 B: block "Benalish Cavalry" with "Palace Guard"
+  turn 1 B: block "Shadow Rider" with "Palace Guard"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Palace Guard" -1 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "R10 702.25a with trample the shrunken toughness is lethal damage" {
+  battlefield A: "War Mammoth", "Agility" on "War Mammoth"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "War Mammoth"
+  turn 1 B: block "War Mammoth" with "Hill Giant"
+  turn 1 A: assign "War Mammoth" to "Hill Giant" 2, player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R10 702.25b two instances trigger separately: one can be countered" {
+  battlefield A: "Benalish Cavalry", "Jabari's Banner", "Plains"
+  battlefield B: "Wall of Stone", "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jabari's Banner" targeting "Benalish Cavalry"
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 B: block "Benalish Cavalry" with "Wall of Stone"
+  turn 1 declare_blockers B: cast "Stifle" targeting "Benalish Cavalry" in response to trigger "Benalish Cavalry"
+  run_to turn 1 postcombat_main
+  assert pt "Wall of Stone" -1 7
+}
+
+scenario "R10 702.25b two instances, nothing countered: -2/-2" {
+  battlefield A: "Benalish Cavalry", "Jabari's Banner", "Plains"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jabari's Banner" targeting "Benalish Cavalry"
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 B: block "Benalish Cavalry" with "Hill Giant"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Hill Giant" 1 1
+  run_to turn 1 postcombat_main
+}
+
+# 702.26 Phasing
+
+scenario "R10 702.26m no untap step, no phasing out" {
+  # "If an effect causes a player to skip their untap step, the phasing event simply doesn't occur that turn."
+  battlefield A: "Tolarian Drake", 3 "Island"
+  hand A: "Savor the Moment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Savor the Moment"
+  run_to turn 2 precombat_main
+  assert turn 2
+  assert battlefield A contains "Tolarian Drake"
+  run_to turn 4 upkeep
+  assert battlefield A lacks "Tolarian Drake"
+}
+
+scenario "R10 702.26m nor phasing in: it stays out until the next untap step there is" {
+  battlefield A: "Tolarian Drake", 3 "Island"
+  hand A: "Savor the Moment"
+  start turn 1 A
+  turn 1 A: cast "Savor the Moment"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Tolarian Drake"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Tolarian Drake"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Tolarian Drake"
+}
+
+scenario "R10 702.26p two instances of phasing are one" {
+  battlefield A: "Tolarian Drake", "Teferi's Curse" on "Tolarian Drake"
+  start turn 1 A
+  run_to turn 1 upkeep
+  assert battlefield A lacks "Tolarian Drake"
+  assert battlefield A lacks "Teferi's Curse"
+  run_to turn 3 upkeep
+  assert attached "Teferi's Curse" to "Tolarian Drake"
+  run_to turn 5 upkeep
+  assert battlefield A lacks "Tolarian Drake"
+}
+
+scenario "R10 702.26h an Equipment with phasing on a creature with phasing phases out indirectly" {
+  # "If an object would simultaneously phase out directly and indirectly, it just phases out indirectly."
+  battlefield A: "Tolarian Drake", "Bonesplitter" on "Tolarian Drake", "Teferi's Curse" on "Bonesplitter"
+  start turn 1 A
+  run_to turn 1 upkeep
+  assert battlefield A count 0
+  run_to turn 3 upkeep
+  assert attached "Bonesplitter" to "Tolarian Drake"
+  assert attached "Teferi's Curse" to "Bonesplitter"
+  assert power "Tolarian Drake" 4
+}
+
+scenario "R10 702.26g phasing out takes a chain: creature, its Equipment, the Equipment's Aura" {
+  battlefield A: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Teferi's Curse" on "Bonesplitter", 2 "Island"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 2
+  run_to turn 3 upkeep
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert attached "Teferi's Curse" to "Bonesplitter"
+  run_to turn 5 upkeep
+  # The Bonesplitter's own phasing: it goes directly, the Bears stay.
+  assert battlefield A lacks "Bonesplitter"
+  assert power "Grizzly Bears" 2
+}
+
+scenario "R10 702.26i an Equipment phases in on the creature it was on" {
+  battlefield A: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Teferi's Curse" on "Bonesplitter"
+  start turn 1 A
+  run_to turn 1 upkeep
+  assert power "Grizzly Bears" 2
+  run_to turn 3 upkeep
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert power "Grizzly Bears" 4
+}
+
+scenario "R10 702.26i the creature died meanwhile: the Equipment phases in unattached" {
+  battlefield A: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Teferi's Curse" on "Bonesplitter", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Bonesplitter"
+  assert battlefield A contains "Teferi's Curse"
+  assert power "Hill Giant" 3
+}
+
+scenario "R10 702.26i the creature blinked meanwhile is another object: unattached" {
+  # "if that object is still in the same zone" (CR 400.7: the returned creature is a new object)
+  battlefield A: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Teferi's Curse" on "Bonesplitter", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Bonesplitter"
+  assert power "Grizzly Bears" 2
+}
+
+scenario "R10 702.26i an Aura phased out alone comes back on its creature, without a trigger" {
+  # CR 702.26j: "Abilities that trigger when a permanent becomes attached ... don't trigger"
+  battlefield A: "Bramble Elemental", "Holy Strength" on "Bramble Elemental", 4 "Plains"
+  hand A: "Clever Concealment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clever Concealment" targeting "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert pt "Bramble Elemental" 4 4
+  run_to turn 3 upkeep
+  assert attached "Holy Strength" to "Bramble Elemental"
+  assert battlefield A lacks "Saproling"
+}
+
+scenario "R10 702.26i its creature gone, the Aura phases in unattached and goes to the graveyard" {
+  # "State-based actions apply as appropriate." (CR 704.5m)
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 4 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Clever Concealment"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clever Concealment" targeting "Holy Strength"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A lacks "Holy Strength"
+  run_to turn 3 draw
+  assert graveyard A contains "Holy Strength"
+}
+
+scenario "R10 702.26j an Aura phasing in with its creature doesn't trigger 'becomes attached'" {
+  battlefield A: "Bramble Elemental", "Holy Strength" on "Bramble Elemental", 2 "Island"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Bramble Elemental"
+  run_to turn 3 draw
+  assert attached "Holy Strength" to "Bramble Elemental"
+  assert battlefield A lacks "Saproling"
+}
+
+scenario "R10 702.26g an opponent's Aura phases out and in with your creature" {
+  battlefield A: "Tolarian Drake"
+  battlefield B: "Pacifism" on "Tolarian Drake"
+  start turn 1 A
+  run_to turn 2 precombat_main
+  # B's own untap step doesn't bring it back: it "won't phase in by itself"
+  assert battlefield B lacks "Pacifism"
+  illegal turn 3 A: attack "Tolarian Drake"
+  run_to turn 3 postcombat_main
+  assert attached "Pacifism" to "Tolarian Drake"
+}
+
+scenario "R10 702.26d a creature cast this turn, phased out and in, still can't attack" {
+  # "Effects that check a phased-in permanent's history won't treat the phasing event as having
+  # caused the permanent to leave or enter the battlefield or its controller's control."
+  battlefield A: "Vodalian Illusionist", 7 "Island", 2 "Forest"
+  hand A: "Grizzly Bears", "Time and Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Vodalian Illusionist" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Grizzly Bears"
+  turn 1 A: cast "Time and Tide"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R10 702.26d one there since the turn began can attack after phasing out and in" {
+  battlefield A: "Vodalian Illusionist", 4 "Island", "Grizzly Bears"
+  hand A: "Time and Tide"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vodalian Illusionist" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Time and Tide"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R10 702.26e an effect that resolves while it is out doesn't affect it later" {
+  # Overrun: "a phased-out permanent won't be included in the set of affected objects"
+  battlefield A: "Vodalian Illusionist", 7 "Island", 5 "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Time and Tide", "Overrun"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vodalian Illusionist" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Overrun"
+  turn 1 A: wait
+  turn 1 A: cast "Time and Tide"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" trample
+  assert pt "Hill Giant" 6 6
+}
+
+scenario "R10 702.26f an effect that hasn't expired still applies when it phases in" {
+  battlefield A: "Vodalian Illusionist", 4 "Island", "Forest", "Grizzly Bears"
+  hand A: "Time and Tide", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Vodalian Illusionist" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Time and Tide"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+}
+
+scenario "R10 702.26d damage stays marked through phasing out and in the same turn" {
+  battlefield A: "Vodalian Illusionist", 4 "Island", "Mountain", "Hill Giant"
+  hand A: "Time and Tide", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Vodalian Illusionist" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Time and Tide"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+}
+
+scenario "R10 702.26b Sneak Attack's creature phased out at the end step isn't sacrificed, then or later" {
+  battlefield A: "Sneak Attack", "Mountain", 2 "Island"
+  hand A: "Serra Angel", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Serra Angel"
+  run_to turn 2 upkeep
+  assert graveyard A lacks "Serra Angel"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "R10 702.26b Ball Lightning phased out over its end step, sacrificed at the next one it sees" {
+  battlefield A: "Ball Lightning", 2 "Island"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Ball Lightning"
+  turn 3 A: attack "Ball Lightning"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Ball Lightning"
+  run_to turn 4 upkeep
+  assert graveyard A contains "Ball Lightning"
+}
+
+scenario "R10 702.26d 'until this leaves the battlefield' isn't ended by phasing out" {
+  battlefield A: 3 "Plains", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Banisher Priest", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Banisher Priest"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Banisher Priest"
+  assert exile B contains "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Banisher Priest"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R10 702.26b,d cumulative upkeep: no counter while out, the old ones kept" {
+  battlefield A: "Revered Unicorn" with 1 age, "Cloak of Invisibility" on "Revered Unicorn", 5 "Plains"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert life A 20
+  assert battlefield A lacks "Revered Unicorn"
+  run_to turn 3 precombat_main
+  assert counters "Revered Unicorn" age 2
+  assert tapped_count "Plains" 2
+}
+
+scenario "R10 702.26b example: only the creatures not phased out are counted" {
+  # "You control three creatures, one of which is phased out ... You draw two cards."
+  battlefield A: "Tolarian Drake", "Grizzly Bears", "Hill Giant", 6 "Forest"
+  hand A: "Collective Unconscious"
+  start turn 1 A
+  turn 1 A: cast "Collective Unconscious"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "R10 702.26d a Clone phases in as the copy it was" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Clone", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting A "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Serra Angel"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "R10 702.26d a face-down creature phases in face down" {
+  battlefield A: 5 "Island"
+  hand A: "Battering Craghorn", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "face-down creature"
+  run_to turn 3 upkeep
+  assert battlefield A contains "face-down creature"
+  assert unknown B "Battering Craghorn"
+}
+
+scenario "R10 702.26a a stolen creature with phasing goes and comes with its new controller's untap steps" {
+  battlefield A: "Tolarian Drake"
+  battlefield B: "Control Magic" on "Tolarian Drake"
+  start turn 1 A postcombat_main
+  run_to turn 2 upkeep
+  assert battlefield B lacks "Tolarian Drake"
+  run_to turn 3 upkeep
+  assert battlefield A lacks "Tolarian Drake"
+  run_to turn 4 upkeep
+  assert battlefield B contains "Tolarian Drake"
+  assert attached "Control Magic" to "Tolarian Drake"
+}
+
+scenario "R10 702.26b a phased-out creature can't be sacrificed to an Edict" {
+  battlefield A: "Tolarian Drake"
+  battlefield B: 2 "Swamp"
+  hand B: "Diabolic Edict"
+  start turn 1 A
+  turn 1 precombat_main B: cast "Diabolic Edict" targeting player A
+  run_to turn 3 upkeep
+  assert graveyard A lacks "Tolarian Drake"
+  assert battlefield A contains "Tolarian Drake"
+}
+
+scenario "R10 702.26b a blocker phased out before damage deals and takes none; a trampler hits the player" {
+  battlefield A: "War Mammoth", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: attack "War Mammoth"
+  turn 1 B: block "War Mammoth" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert damage "War Mammoth" 0
+}
+
+# 702.27 Buyback
+
+scenario "R10 702.27a a copy of a bought-back spell doesn't come to hand, the spell does" {
+  battlefield A: 5 "Mountain", 2 "Island"
+  hand A: "Searing Touch", "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Touch" kicked targeting player B
+  turn 1 A: cast "Twincast" targeting "Searing Touch"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains 1 "Searing Touch"
+  assert hand A count 1
+  assert graveyard A lacks "Searing Touch"
+}
+
+scenario "R10 702.27a cast without paying its mana cost, the buyback cost is still paid" {
+  # CR 118.9d: additional costs apply on top of an alternative cost
+  battlefield A: "Omniscience", 5 "Island"
+  hand A: "Whispers of the Muse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whispers of the Muse" free kicked
+  run_to turn 1 postcombat_main
+  assert hand A contains "Whispers of the Muse"
+  assert hand A count 2
+  assert tapped_count "Island" 5
+}
+
+scenario "R10 702.27a cast free with too little mana for buyback: no buyback" {
+  battlefield A: "Omniscience", 4 "Island"
+  hand A: "Whispers of the Muse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whispers of the Muse" free
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Whispers of the Muse"
+  assert hand A count 1
+}
+
+scenario "R10 702.27a, 601.2f a tax is added once, to the total" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Searing Touch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Touch" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Searing Touch"
+  assert tapped_count "Mountain" 6
+}
+
+scenario "R10 702.27a, 601.2f with the tax five lands don't pay for buyback" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Searing Touch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Touch" targeting player B
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Searing Touch"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Mountain" 2
+}
+
+scenario "R10 702.27a, 601.2f Trinisphere looks at the total with buyback" {
+  # {U} plus buyback {2} is three mana already.
+  battlefield A: 3 "Island", "Trinisphere"
+  hand A: "Mystic Speculation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mystic Speculation" kicked
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mystic Speculation"
+}
+
+scenario "R10 702.27a countered by Memory Lapse it goes to the library, not the hand" {
+  # The buyback replaces only going to the graveyard "as it resolves".
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Searing Touch"
+  hand B: "Memory Lapse"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Touch" kicked targeting player B
+  turn 1 B: cast "Memory Lapse" targeting "Searing Touch"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Searing Touch"
+  assert library A contains "Searing Touch"
+  assert life B 20
+}
+
+scenario "R10 702.27a the turn ended with it on the stack: exiled" {
+  # CR 724.1b: ending the turn exiles every object on the stack; the spell never resolves.
+  battlefield A: 7 "Mountain", "Sundial of the Infinite"
+  hand A: "Searing Touch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Touch" kicked targeting player B
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert exile A contains "Searing Touch"
+  assert life B 20
+}
+
+scenario "R10 702.27a a land may be tapped for the spell's mana and then sacrificed for buyback" {
+  # CR 601.2g-h: mana abilities are activated before costs are paid
+  battlefield A: 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Constant Mists"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Constant Mists" kicked sacrificing "Forest"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A contains "Constant Mists"
+  assert battlefield A contains 1 "Forest"
+}
+
+scenario "R10 702.27a, 118.8d buyback doesn't change the mana value" {
+  # "Additional costs don't change a spell's mana cost"
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Searing Touch"
+  hand B: "Spell Burst"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Touch" kicked targeting player B
+  turn 1 B: cast "Spell Burst" x 1 targeting "Searing Touch"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Searing Touch"
+}
+
+scenario "R10 702.27a a copy of a card cast with buyback: the copy ceases to exist, the card stays exiled" {
+  battlefield A: 8 "Mountain"
+  hand A: "Isochron Scepter", "Searing Touch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: cast "Searing Touch" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped_count "Mountain" 8
+  assert hand A count 0
+  assert exile A contains 1 "Searing Touch"
+}
+
+scenario "R10 702.19b a trampler attacking a battle: the excess goes to the battle, none to its protector" {
+  battlefield A: "Colossal Dreadmaw", "Invasion of Azgol" with 6 defense
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw" at "Invasion of Azgol"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, "Invasion of Azgol" 4
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Azgol" defense 2
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "R10 702.19c Thrasta attacking the player tramples like any other" {
+  battlefield A: "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Grizzly Bears"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Grizzly Bears" 2, player B 5
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "R10 702.19c blocked Thrasta can't skip the blocker" {
+  battlefield A: "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Grizzly Bears"
+  illegal turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Grizzly Bears" 1, "Jace Beleren" 3, player B 3
+  run_to turn 1 postcombat_main
+}
+
+scenario "R10 702.22h a blocker of a band pays a block tax once" {
+  # Archangel of Tithes: "{1} for each of those creatures": one creature blocks, whatever it blocks.
+  battlefield A: "Benalish Hero", "Archangel of Tithes"
+  battlefield B: "Wall of Stone", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Archangel of Tithes"
+  turn 1 declare_attackers A: choose "Archangel of Tithes"
+  turn 1 B: block "Benalish Hero" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Wall of Stone" 4
+  assert tapped "Swamp"
+}
+
+scenario "R10 702.22h with two lands the tax for one blocker is still one" {
+  battlefield A: "Benalish Hero", "Archangel of Tithes"
+  battlefield B: "Wall of Stone", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Archangel of Tithes"
+  turn 1 declare_attackers A: choose "Archangel of Tithes"
+  turn 1 B: block "Benalish Hero" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert tapped_count "Swamp" 1
+}
+
+scenario "R10 702.22h two blockers each block one member; a creature that can't be blocked by two is blocked by both" {
+  # The second blocker blocks the Hero; the Rhino becomes blocked by it through the band.
+  battlefield A: "Benalish Hero", "Charging Rhino"
+  battlefield B: "Wall of Stone", "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Charging Rhino"
+  turn 1 declare_attackers A: choose "Charging Rhino"
+  turn 1 B: block "Charging Rhino" with "Wall of Stone"
+  turn 1 B: block "Benalish Hero" with "Palace Guard"
+  turn 1 A: assign "Charging Rhino" to "Palace Guard" 4
+  turn 1 A: assign "Benalish Hero" to "Wall of Stone" 1
+  turn 1 A: assign "Palace Guard" to "Charging Rhino" 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Palace Guard"
+  assert damage "Wall of Stone" 1
+  assert life B 20
+}
+
+scenario "R10 702.22f, 702.26b a band member phased out leaves the band" {
+  battlefield A: "Benalish Hero", "Hill Giant", 2 "Island"
+  battlefield B: "Palace Guard"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: cast "Reality Ripple" targeting "Benalish Hero"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  run_to turn 1 postcombat_main
+  assert damage "Palace Guard" 3
+  assert damage "Hill Giant" 1
+  run_to turn 3 upkeep
+  assert battlefield A contains "Benalish Hero"
+}
+
+scenario "R10 702.22e a creature losing banding after blocks: the whole band is still blocked" {
+  battlefield A: "Benalish Hero", "Hill Giant", 2 "Island"
+  battlefield B: "Palace Guard"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Hero", "Hill Giant"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 B: block "Benalish Hero" with "Palace Guard"
+  turn 1 declare_blockers A: cast "Turn to Frog" targeting "Benalish Hero"
+  turn 1 B: assign "Palace Guard" to "Benalish Hero" 1
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Palace Guard"
+  assert graveyard A contains "Benalish Hero"
+}
+
+scenario "R10 702.26b flanking: a blocker phased out in response is out of combat; the flanker stays blocked" {
+  battlefield A: "Benalish Cavalry"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand B: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Benalish Cavalry"
+  turn 1 B: block "Benalish Cavalry" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Reality Ripple" targeting "Hill Giant" in response to trigger "Benalish Cavalry"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R10 702.26b rampage doesn't count a blocker phased out in response" {
+  battlefield A: "Frost Giant", 2 "Island"
+  battlefield B: 2 "Wall of Stone", "Hill Giant"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Frost Giant"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 B: block "Frost Giant" with "Wall of Stone"
+  turn 1 B: block "Frost Giant" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Reality Ripple" targeting "Hill Giant" in response to trigger "Frost Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Frost Giant" 6 6
+}
+
+scenario "R10 702.24a the permanent phased out in response: no counter, not sacrificed" {
+  # CR 702.24a "if this permanent is on the battlefield"; CR 702.26b: treated as though it doesn't exist
+  battlefield A: "Uktabi Efreet" with 1 age, 2 "Island"
+  hand A: "Reality Ripple"
+  start turn 1 A
+  turn 1 upkeep A: cast "Reality Ripple" targeting "Uktabi Efreet"
+  run_to turn 1 precombat_main
+  assert graveyard A lacks "Uktabi Efreet"
+  run_to turn 3 upkeep
+  # back, its trigger on the stack
+  assert counters "Uktabi Efreet" age 1
+}
+
+scenario "R10 702.24a drawing with an empty library can be chosen as a payment" {
+  # CR 121.3: with no cards in library a player can choose to draw; they lose at the next check.
+  battlefield A: "Psychic Vortex"
+  library A:
+  start turn 1 A
+  turn 1 upkeep A: accept "Psychic Vortex"
+  run_to end
+  assert winner B
+}
+
+scenario "R10 702.24a a single card can still be drawn under Narset: one age counter is paid" {
+  battlefield A: "Psychic Vortex"
+  battlefield B: "Narset, Parter of Veils" with 5 loyalty
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Psychic Vortex"
+  assert hand A count 1
+}
+
+scenario "R10 702.26a two Tolarian Drakes, one out and one in, change places at once" {
+  # "Simultaneously, all phased-out permanents that had phased out under that player's control phase in."
+  battlefield A: "Tolarian Drake", "Teferi's Imp", 2 "Island"
+  hand A: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Tolarian Drake"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Teferi's Imp"
+  assert battlefield A lacks "Tolarian Drake"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Tolarian Drake"
+  assert battlefield A lacks "Teferi's Imp"
+  run_to turn 5 upkeep
+  assert battlefield A lacks "Tolarian Drake"
+  assert battlefield A contains "Teferi's Imp"
+}
+
+scenario "R10 702.26b a legend phased out doesn't clash with another of its name" {
+  battlefield A: "Isamaru, Hound of Konda" with 1 +1/+1, 2 "Island", "Plains"
+  hand A: "Reality Ripple", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  run_to turn 2 precombat_main
+  assert pt "Isamaru, Hound of Konda" 2 2
+  assert graveyard A count 1
+}
+
+scenario "R10 702.26c a legend phased in beside another of its name: one is kept, by choice" {
+  battlefield A: "Isamaru, Hound of Konda" with 1 +1/+1, 7 "Island", "Plains"
+  hand A: "Reality Ripple", "Isamaru, Hound of Konda", "Time and Tide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Time and Tide"
+  turn 1 A: keep newest "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert pt "Isamaru, Hound of Konda" 3 3
+}

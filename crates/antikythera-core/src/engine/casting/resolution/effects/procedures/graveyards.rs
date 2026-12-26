@@ -538,7 +538,7 @@ impl GameState {
                 self.reveal_in_hand(id);
             }
         }
-        if library {
+        if library && self.search_cap(me, me) > 0 {
             self.shuffle_library(me);
         }
     }

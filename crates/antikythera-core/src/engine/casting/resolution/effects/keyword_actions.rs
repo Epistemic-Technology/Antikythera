@@ -19,13 +19,15 @@ impl GameState {
         what: Recipient,
         to: Recipient,
     ) {
-        let Some(host) = self
-            .recipients(ctx, to)
-            .into_iter()
-            .find_map(|t| on_battlefield(self, t))
-        else {
+        let to = self.recipients(ctx, to);
+        let host = to.iter().find_map(|t| on_battlefield(self, *t));
+        let player = to.iter().find_map(|t| match t {
+            Target::Player(p) => Some(*p),
+            Target::Object(_) => None,
+        });
+        if host.is_none() && player.is_none() {
             return;
-        };
+        }
         let objs: SmallVec<[ObjId; 2]> = if what == Recipient::Source {
             self.source_permanent(ctx).into_iter().collect()
         } else {
@@ -35,6 +37,12 @@ impl GameState {
                 .collect()
         };
         for obj in objs {
+            let Some(host) = host else {
+                if let Some(p) = player {
+                    self.attach_to_player(obj, p);
+                }
+                continue;
+            };
             let before = self.objects[obj].attached_to;
             self.attach(obj, host);
             // "When one or more Equipment become attached to that

@@ -1,0 +1,868 @@
+# Batch R69: CR 609, Effects.
+
+# 609.2: "An effect that changes all lands into creatures won't alter land cards in players' graveyards."
+scenario "R69 609.2 the rule's example: Nature's Revolt doesn't make a land card in a graveyard a creature card" {
+  battlefield A: "Nature's Revolt", "Swamp"
+  graveyard A: "Forest"
+  hand A: "Raise Dead"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Raise Dead" targeting "Forest"
+  run_to turn 1 begin_combat
+  assert is "Swamp" creature
+}
+
+scenario "R69 609.2 Nature's Revolt: Dryad Arbor is a creature card in the graveyard by itself" {
+  battlefield A: "Nature's Revolt", "Swamp"
+  graveyard A: "Forest", "Dryad Arbor"
+  hand A: "Raise Dead"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise Dead" targeting "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert hand A contains "Dryad Arbor"
+}
+
+# 609.2: "All creatures are black" is about permanents (109.2): a creature spell keeps its color.
+scenario "R69 609.2 Darkest Hour: a green creature spell isn't black, Lifeforce can't counter it" {
+  battlefield A: "Darkest Hour", 2 "Forest"
+  battlefield B: "Lifeforce", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 B: activate "Lifeforce" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert is "Grizzly Bears" black
+  assert is not "Grizzly Bears" green
+}
+
+# 609.2: "All creatures lose all abilities" doesn't touch cards in the hand or spells.
+scenario "R69 609.2 Humility: a creature card in the hand can still be cycled" {
+  battlefield A: "Humility", 2 "Swamp"
+  hand A: "Street Wraith"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Street Wraith"
+  assert hand A contains "Forest"
+  assert life A 18
+}
+
+scenario "R69 609.2 Humility: a creature card with flash is still cast on the opponent's turn" {
+  battlefield A: "Humility", 2 "Forest"
+  hand A: "Ambush Viper"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Ambush Viper"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Ambush Viper"
+  assert pt "Ambush Viper" 1 1
+  assert has not "Ambush Viper" deathtouch
+}
+
+scenario "R69 609.2 March of the Machines: a noncreature artifact spell isn't a creature spell" {
+  battlefield A: "March of the Machines", 2 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Prophetic Prism"
+  hand B: "Essence Scatter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prophetic Prism"
+  illegal turn 1 B: cast "Essence Scatter" targeting "Prophetic Prism"
+  run_to turn 1 begin_combat
+  assert is "Prophetic Prism" creature
+  assert pt "Prophetic Prism" 2 2
+}
+
+# 609.2: -1/-1 for all creatures leaves the cards in the graveyard as printed (power 3 isn't 2 or less).
+scenario "R69 609.2 Night of Souls' Betrayal: Reveillark can't return a creature card with power 3" {
+  battlefield A: "Night of Souls' Betrayal", "Reveillark", "Swamp"
+  graveyard A: "Hill Giant", "Wall of Frost"
+  hand A: "Bone Splinters"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bone Splinters" sacrificing "Reveillark" targeting "Craw Wurm"
+  illegal turn 1 A: trigger "Reveillark" targeting "Hill Giant"
+  turn 1 A: trigger "Reveillark" targeting "Wall of Frost"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Wall of Frost"
+  assert graveyard A contains "Hill Giant"
+}
+
+# 609.2 example: "an effect that says spells cost more to cast will apply only to spells on the stack": cycling isn't one.
+scenario "R69 609.2 Thalia: cycling a noncreature card costs no more, casting it does" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: 2 "Slice and Dice"
+  library A: "Island", "Plains", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Slice and Dice"
+  turn 1 A: activate "Slice and Dice"
+  turn 1 A: wait
+  turn 1 A: activate "Slice and Dice"
+  run_to turn 1 begin_combat
+  assert graveyard A contains 2 "Slice and Dice"
+  assert graveyard B contains "Thalia, Guardian of Thraben"
+}
+
+# 609.3's first example.
+scenario "R69 609.3 the rule's example: 'discards two cards' with one card in hand" {
+  battlefield A: 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 begin_combat
+  assert hand B count 0
+  assert graveyard B contains "Shock"
+}
+
+# 609.3: "If an effect moves cards out of the library (as opposed to drawing), it moves as many as possible."
+scenario "R69 609.3 Act on Impulse exiles the two cards there are; both may be played" {
+  battlefield A: 4 "Mountain"
+  hand A: "Act on Impulse"
+  library A: "Mountain", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act on Impulse"
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert library A count 0
+  assert exile A count 0
+  assert life B 18
+  assert not game_over
+}
+
+scenario "R69 609.3 Wistful Thinking: two cards drawn, then the three there are discarded, not four" {
+  battlefield A: 3 "Island"
+  hand A: "Wistful Thinking"
+  hand B: "Shock"
+  library B: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wistful Thinking" targeting player B
+  run_to turn 1 begin_combat
+  assert hand B count 0
+  assert graveyard B count 3
+  assert library B count 1
+}
+
+# Drawing isn't moving "as many as possible" without a price: the draw from an empty library loses (704.5b).
+scenario "R69 609.3 Divination with one card left: it is drawn, and the second draw loses the game" {
+  battlefield A: 3 "Island"
+  hand A: "Divination"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 begin_combat
+  assert winner B
+}
+
+scenario "R69 609.3 Barter in Blood: a player with one creature sacrifices that one" {
+  battlefield A: 4 "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Craw Wurm", "Serra Angel"
+  hand A: "Barter in Blood"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barter in Blood"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 B: choose "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains "Serra Angel"
+}
+
+# 609.4: "This applies only to the stated effect. ... For all other purposes, treat the game normally."
+scenario "R69 609.4 Lone Wolf assigning as though it weren't blocked is still a blocked creature: no ninjutsu" {
+  battlefield A: "Lone Wolf", 2 "Island"
+  battlefield B: "Wall of Frost"
+  hand A: "Ninja of the Deep Hours"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Lone Wolf"
+  turn 1 B: block "Lone Wolf" with "Wall of Frost"
+  illegal turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Lone Wolf"
+  turn 1 A: assign "Lone Wolf" to player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# "unblocked creatures" (Kjeldoran Royal Guard) doesn't take in a blocked one that assigns as though it weren't blocked.
+scenario "R69 609.4 Kjeldoran Royal Guard: a blocked Thorn Elemental isn't an unblocked creature" {
+  battlefield A: "Thorn Elemental", "Grizzly Bears"
+  battlefield B: "Kjeldoran Royal Guard", "Wall of Frost"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thorn Elemental", "Grizzly Bears"
+  turn 1 declare_attackers B: activate "Kjeldoran Royal Guard"
+  turn 1 B: block "Thorn Elemental" with "Wall of Frost"
+  turn 1 A: assign "Thorn Elemental" to player B 7
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert damage "Kjeldoran Royal Guard" 2
+  assert damage "Wall of Frost" 0
+}
+
+scenario "R69 609.4 Lone Wolf hits the player and its blocker still deals it damage" {
+  battlefield A: "Lone Wolf"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Lone Wolf"
+  turn 1 B: block "Lone Wolf" with "Hill Giant"
+  turn 1 A: assign "Lone Wolf" to player B 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Lone Wolf"
+  assert damage "Hill Giant" 0
+}
+
+scenario "R69 609.4 High Alert: an attacking defender still has defender, so Clear a Path destroys it" {
+  battlefield A: "High Alert", "Wall of Frost", "Overgrown Battlement"
+  battlefield B: "Mountain", "Vedalken Orrery"
+  hand B: "Clear a Path"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Wall of Frost"
+  turn 1 declare_attackers A: check has "Wall of Frost" defender
+  turn 1 declare_attackers B: cast "Clear a Path" targeting "Wall of Frost"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wall of Frost"
+  assert life B 20
+}
+
+scenario "R69 609.4 High Alert: defender is set aside, Pacifism isn't" {
+  battlefield A: "High Alert", "Wall of Frost"
+  battlefield B: "Pacifism" on "Wall of Frost"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Wall of Frost"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R69 609.4 High Alert: a defender that came this turn still can't attack" {
+  battlefield A: "High Alert", 3 "Island"
+  hand A: "Wall of Frost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wall of Frost"
+  illegal turn 1 A: attack "Wall of Frost"
+  run_to turn 1 postcombat_main
+}
+
+# The Diver crews and saddles as though its power were 2 greater; stationing (702.184a) isn't either.
+scenario "R69 609.4 Dynamite Diver stations with its real power" {
+  battlefield A: "Dynamite Diver", "Wedgelight Rammer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wedgelight Rammer"
+  run_to turn 1 begin_combat
+  assert counters "Wedgelight Rammer" charge 1
+}
+
+scenario "R69 609.4 Masako: a tapped creature that blocks is still tapped and can't pay {T}" {
+  battlefield A: "Masako the Humorless", "Prodigal Sorcerer" tapped
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Prodigal Sorcerer"
+  turn 2 declare_blockers A: check cannot_activate "Prodigal Sorcerer"
+  turn 2 declare_blockers A: check tapped "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Prodigal Sorcerer"
+}
+
+# 609.4a: two "as though" effects for the same thing, blocking: both conditions apply.
+scenario "R69 609.4a Masako and Heartwood Dryad: a tapped Dryad blocks a creature with shadow" {
+  battlefield A: "Masako the Humorless", "Heartwood Dryad" tapped
+  battlefield B: "Soltari Foot Soldier"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Soltari Foot Soldier"
+  turn 2 A: block "Soltari Foot Soldier" with "Heartwood Dryad"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Soltari Foot Soldier"
+}
+
+scenario "R69 609.4a Masako and Dragon Hunter: a tapped Hunter blocks a flying Dragon" {
+  battlefield A: "Masako the Humorless", "Dragon Hunter" tapped
+  battlefield B: "Shivan Dragon"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Shivan Dragon"
+  turn 2 A: block "Shivan Dragon" with "Dragon Hunter"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Dragon Hunter"
+  assert damage "Shivan Dragon" 2
+}
+
+# 609.4: as though it had reach is no help against shadow.
+scenario "R69 609.4 Dragon Hunter can't block a Dragon given shadow" {
+  battlefield A: "Dragon Hunter"
+  battlefield B: "Shivan Dragon", "Island"
+  hand B: "Shadow Rift"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shadow Rift" targeting "Shivan Dragon"
+  turn 2 B: attack "Shivan Dragon"
+  illegal turn 2 A: block "Shivan Dragon" with "Dragon Hunter"
+  run_to turn 2 postcombat_main
+  assert life A 15
+}
+
+# 609.4a: the timing as though it had flash, together with a permission to cast from another zone.
+scenario "R69 609.4a Vedalken Orrery and Underworld Breach: a sorcery escapes on the opponent's turn" {
+  battlefield A: "Vedalken Orrery", "Underworld Breach", 3 "Island"
+  graveyard A: "Divination", "Shock", "Forest", "Hill Giant"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Divination" from graveyard
+  run_to turn 2 precombat_main
+  assert hand A count 2
+  assert exile A count 3
+}
+
+scenario "R69 609.4a Vedalken Orrery and Future Sight: a sorcery from the top of the library in the opponent's upkeep" {
+  battlefield A: "Vedalken Orrery", "Future Sight", 3 "Island"
+  library A: "Divination", "Forest", "Hill Giant", "Swamp"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Divination"
+  run_to turn 2 precombat_main
+  assert hand A contains "Forest"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R69 609.4a Vedalken Orrery and Chromatic Orrery: a sorcery in the opponent's upkeep for colorless mana" {
+  battlefield A: "Vedalken Orrery", "Chromatic Orrery"
+  hand A: "Divination"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Divination"
+  run_to turn 2 precombat_main
+  assert hand A count 2
+}
+
+# 609.4: as though the spell had flash isn't having flash: "spells with flash" from the top of the library.
+scenario "R69 609.4 Errant and Giada with Vedalken Orrery: Grizzly Bears still isn't a spell with flash" {
+  battlefield A: "Errant and Giada", "Vedalken Orrery", 2 "Forest"
+  library A: "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+}
+
+scenario "R69 609.4a Errant and Giada with Vedalken Orrery: a flier from the top on the opponent's turn" {
+  battlefield A: "Errant and Giada", "Vedalken Orrery", 5 "Plains"
+  library A: "Serra Angel", "Forest"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Serra Angel"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+# Aftermath's own permission to cast from the graveyard, and flash's timing.
+scenario "R69 609.4a Vedalken Orrery: an aftermath half on the opponent's turn" {
+  battlefield A: "Vedalken Orrery", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Insult // Injury"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Injury" from graveyard targeting "Grizzly Bears", player B
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+  assert exile A contains "Insult // Injury"
+}
+
+# 609.4: Glaring Spotlight lets the creature be targeted; an Aura on it doesn't need the Spotlight to stay.
+scenario "R69 609.4 Glaring Spotlight gone: the Aura put on a hexproof creature stays" {
+  battlefield A: "Glaring Spotlight", 2 "Plains"
+  battlefield B: "Gladecover Scout", 2 "Plains"
+  hand A: "Pacifism"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pacifism" targeting "Gladecover Scout"
+  turn 1 begin_combat B: cast "Disenchant" targeting "Glaring Spotlight"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Glaring Spotlight"
+  assert attached "Pacifism" to "Gladecover Scout"
+  assert has "Gladecover Scout" hexproof
+}
+
+# 609.4: at 0 life the damage to the player is as though by a source with infect; to a creature it is normal damage.
+scenario "R69 609.4 Phyrexian Unlife: at 0 life, damage to your creatures is ordinary damage" {
+  life A 0
+  battlefield A: "Phyrexian Unlife", "Wall of Frost"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 A: block "Hill Giant" with "Wall of Frost"
+  run_to turn 2 postcombat_main
+  assert damage "Wall of Frost" 3
+  assert counters "Wall of Frost" -1/-1 0
+  assert poison A 2
+  assert life A 0
+  assert has not "Grizzly Bears" infect
+}
+
+# 609.4b: "it doesn't change what mana was actually spent".
+scenario "R69 609.4b Chromatic Orrery: Radiant Flames for three black mana counts one color" {
+  battlefield A: "Chromatic Orrery" tapped, 3 "Swamp"
+  battlefield B: "Grizzly Bears", "Llanowar Elves"
+  hand A: "Radiant Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Radiant Flames"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Llanowar Elves"
+  assert damage "Grizzly Bears" 1
+}
+
+scenario "R69 609.4b Chromatic Orrery: green mana spent for {R} is {G} spent (Tin Street Hooligan)" {
+  battlefield A: "Chromatic Orrery" tapped, 2 "Forest"
+  battlefield B: "Ornithopter"
+  hand A: "Tin Street Hooligan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tin Street Hooligan"
+  turn 1 A: trigger "Tin Street Hooligan" targeting "Ornithopter"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Ornithopter"
+}
+
+# 609.4b: how the player may pay: mana as though it were black pays an X on which only black mana may be spent.
+scenario "R69 609.4 Chromatic Orrery: 'spend only black mana on X' is paid with mana as though it were black" {
+  battlefield A: "Chromatic Orrery" tapped, 4 "Forest"
+  hand A: "Consume Spirit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consume Spirit" x 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert life A 22
+}
+
+# 609.4b: only how the cost is paid changes: a restriction on what the mana may be spent on stays.
+scenario "R69 609.4b Chromatic Orrery: Vedalken Engineer's mana still pays only for artifacts" {
+  battlefield A: "Chromatic Orrery" tapped, "Vedalken Engineer"
+  hand A: "Grizzly Bears", "Prophetic Prism"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: activate "Vedalken Engineer"
+  turn 1 A: choose blue
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: cast "Prophetic Prism"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Prophetic Prism"
+}
+
+# "Spend only mana produced by basic lands" isn't about a type of mana, so mana of any type doesn't lift it.
+scenario "R69 609.4b Hostage Taker with Imperiosaur: mana of any type, but not from nonbasic lands" {
+  battlefield A: "Swamp", 7 "Tundra"
+  battlefield B: "Imperiosaur"
+  hand A: "Hostage Taker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Imperiosaur"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Imperiosaur"
+  run_to turn 1 begin_combat
+  assert exile B contains "Imperiosaur"
+}
+
+scenario "R69 609.4b Hostage Taker with Imperiosaur: blue mana from basic lands pays for it" {
+  battlefield A: "Swamp", 7 "Island"
+  battlefield B: "Imperiosaur"
+  hand A: "Hostage Taker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Imperiosaur"
+  turn 1 A: wait
+  turn 1 A: cast "Imperiosaur"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Imperiosaur"
+}
+
+# {S} asks for a snow source, which is no type of mana.
+scenario "R69 609.4b Hostage Taker with Icehide Golem: mana of any type isn't snow mana" {
+  battlefield A: 3 "Swamp", 4 "Island"
+  battlefield B: "Icehide Golem"
+  hand A: "Hostage Taker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Icehide Golem"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Icehide Golem"
+  run_to turn 1 begin_combat
+  assert exile B contains "Icehide Golem"
+}
+
+scenario "R69 609.4b Hostage Taker with Icehide Golem: a snow land pays for it" {
+  battlefield A: 3 "Swamp", "Island", "Snow-Covered Forest"
+  battlefield B: "Icehide Golem"
+  hand A: "Hostage Taker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hostage Taker"
+  turn 1 A: trigger "Hostage Taker" targeting "Icehide Golem"
+  turn 1 A: wait
+  turn 1 A: cast "Icehide Golem"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Icehide Golem"
+}
+
+# 609.5: "the text of the spell or ability ... will specify what to do in the event of a tie."
+scenario "R69 609.5 Drop of Honey: a three-way tie for least power, a stronger creature isn't a choice" {
+  battlefield A: "Drop of Honey", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Rootwalla", "Ambush Viper"
+  start turn 1 A upkeep
+  illegal turn 1 upkeep A: choose "Hill Giant"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R69 609.5 Drop of Honey: its controller chooses among tied creatures, the opponent's too" {
+  battlefield A: "Drop of Honey", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Rootwalla", "Ambush Viper"
+  start turn 1 A upkeep
+  turn 1 upkeep A: choose "Ambush Viper"
+  run_to turn 1 precombat_main
+  assert graveyard B contains "Ambush Viper"
+  assert battlefield B contains "Rootwalla"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# "... or by a delayed triggered ability that's waiting to trigger (even if that object is no longer in the zone ...)":
+# Searing Blood's "when that creature dies this turn" refers to the Wurm.
+scenario "R69 609.7a the creature a waiting delayed trigger watches may be chosen after it was exiled" {
+  battlefield A: 2 "Mountain", "Plains"
+  battlefield B: "Pentagram of the Ages", 4 "Plains", "Craw Wurm"
+  hand A: "Searing Blood", "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Blood" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Swords to Plowshares" targeting "Craw Wurm"
+  turn 1 begin_combat B: activate "Pentagram of the Ages"
+  turn 1 begin_combat B: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Craw Wurm"
+  assert tapped "Pentagram of the Ages"
+}
+
+# 609.7a, 400.7: the permanent chosen, blinked, is a new object the effect doesn't know.
+scenario "R69 609.7a Pay No Heed: the chosen source blinked is no longer the source chosen" {
+  battlefield A: "Mogg Fanatic", "Plains"
+  battlefield B: "Plains"
+  hand A: "Cloudshift"
+  hand B: "Pay No Heed"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pay No Heed"
+  turn 2 B: choose "Mogg Fanatic"
+  turn 2 begin_combat A: cast "Cloudshift" targeting "Mogg Fanatic"
+  turn 2 begin_combat A: wait
+  turn 2 begin_combat A: activate "Mogg Fanatic" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 19
+}
+
+scenario "R69 609.7a Pay No Heed: the same source not blinked" {
+  battlefield A: "Mogg Fanatic", "Plains"
+  battlefield B: "Plains"
+  hand B: "Pay No Heed"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pay No Heed"
+  turn 2 B: choose "Mogg Fanatic"
+  turn 2 begin_combat A: activate "Mogg Fanatic" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+
+# 609.7a: "damage dealt as the result of a spell or ability": the creature is the source of Rabid Bite's damage.
+scenario "R69 609.7a Pay No Heed on the creature prevents the damage Rabid Bite has it deal" {
+  battlefield A: "Hill Giant", 2 "Forest"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Rabid Bite"
+  hand B: "Pay No Heed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rabid Bite" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 B: cast "Pay No Heed" in response to "Rabid Bite"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert damage "Grizzly Bears" 0
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R69 609.7a Pay No Heed on Rabid Bite itself, no source of damage: a legal choice, nothing prevented" {
+  battlefield A: "Hill Giant", 2 "Forest"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Rabid Bite"
+  hand B: "Pay No Heed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rabid Bite" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 B: cast "Pay No Heed" in response to "Rabid Bite"
+  turn 1 B: choose "Rabid Bite"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# "The source is chosen when the effect is created", as the ability resolves: what came in response can be chosen.
+scenario "R69 609.7a the source is chosen on resolution: a creature that entered in response" {
+  battlefield A: "Vedalken Orrery", "Mountain", "Hill Giant"
+  battlefield B: "Circle of Protection: Red", "Plains"
+  hand A: "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: activate "Circle of Protection: Red"
+  turn 1 begin_combat A: cast "Raging Goblin" in response to trigger "Circle of Protection: Red"
+  turn 1 begin_combat B: choose "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Choosing isn't targeting (115.10): hexproof doesn't matter.
+scenario "R69 609.7a a creature with hexproof may be the source chosen" {
+  battlefield A: "Slippery Bogle"
+  battlefield B: "Pentagram of the Ages", 4 "Plains", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slippery Bogle"
+  turn 1 declare_blockers B: activate "Pentagram of the Ages"
+  turn 1 declare_blockers B: choose "Slippery Bogle"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# The copy of a spell is another source than the spell chosen.
+scenario "R69 609.7a a copy made of the chosen spell isn't the chosen source" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Pentagram of the Ages", 4 "Plains"
+  hand A: "Lightning Bolt", "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait one
+  turn 1 A: cast "Reverberate" targeting "Lightning Bolt"
+  turn 1 B: activate "Pentagram of the Ages"
+  turn 1 B: choose "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+# 609.7b: "If for any reason the shield prevents no damage ..., the shield isn't used up."
+
+scenario "R69 609.7b a source not red at first strike damage and red again at the regular damage: the shield waited" {
+  battlefield A: "Boros Swiftblade", "Plains", "Mountain", "Hill Giant"
+  battlefield B: "Circle of Protection: Red", "Plains"
+  hand A: "Purelace", "Chaoslace"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boros Swiftblade"
+  turn 1 declare_attackers B: activate "Circle of Protection: Red"
+  turn 1 declare_attackers B: choose "Boros Swiftblade"
+  turn 1 declare_blockers A: cast "Purelace" targeting "Boros Swiftblade"
+  turn 1 first_strike_damage A: check life B 19
+  turn 1 first_strike_damage A: cast "Chaoslace" targeting "Boros Swiftblade"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R69 609.7b the shield used at first strike damage is gone at the regular damage" {
+  battlefield A: "Boros Swiftblade", "Hill Giant"
+  battlefield B: "Circle of Protection: Red", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boros Swiftblade"
+  turn 1 declare_attackers B: activate "Circle of Protection: Red"
+  turn 1 declare_attackers B: choose "Boros Swiftblade"
+  turn 1 first_strike_damage A: check life B 20
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# 609.7c: "any sources that aren't on the battlefield that have that property": a red card in a graveyard.
+scenario "R69 609.7c Sphere of Law: Resounding Thunder's cycling damage comes from a red card in the graveyard" {
+  battlefield A: 3 "Mountain", 3 "Forest", 2 "Swamp"
+  battlefield B: "Sphere of Law"
+  hand A: "Resounding Thunder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Resounding Thunder"
+  turn 1 A: trigger "Resounding Thunder" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+scenario "R69 609.7c Sphere of Law: a red spell made white isn't a red source, a white creature made red is" {
+  battlefield A: 2 "Mountain", "Plains", "Serra Angel"
+  battlefield B: "Sphere of Law"
+  hand A: "Lightning Bolt", "Purelace", "Chaoslace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Purelace" targeting "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: check life B 17
+  turn 1 A: cast "Chaoslace" targeting "Serra Angel"
+  turn 1 A: attack "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# 609.7c, 608.2h: a source gone is judged as it last was.
+scenario "R69 609.7c Sphere of Law: a red creature made white and then sacrificed was a white source" {
+  battlefield A: "Plains", "Mogg Fanatic", "Goblin Legionnaire", "Mountain"
+  battlefield B: "Sphere of Law"
+  hand A: "Purelace"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Purelace" targeting "Goblin Legionnaire"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Legionnaire" targeting player B
+  turn 1 A: wait
+  turn 1 A: check life B 18
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+# "a Giant source": the Adventure spell Stomp isn't a Giant (715.3b); the creature is.
+scenario "R69 609.7c Calamity Bearer: Stomp isn't a Giant source, Bonecrusher Giant's own ability is" {
+  battlefield A: "Calamity Bearer", 2 "Mountain"
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "R69 609.7c Calamity Bearer: Bonecrusher Giant's trigger deals double" {
+  battlefield A: "Calamity Bearer", "Bonecrusher Giant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Bonecrusher Giant"
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+# 609.7b: the properties are "black or red", and either will do when the damage would be dealt.
+scenario "R69 609.7b Greater Realm of Preservation: a red source turned black still is a black or red source" {
+  battlefield A: "Hill Giant", "Goblin Piker", "Swamp"
+  battlefield B: "Greater Realm of Preservation", 2 "Plains"
+  hand A: "Deathlace"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: activate "Greater Realm of Preservation"
+  turn 1 declare_attackers B: choose "Hill Giant"
+  turn 1 declare_blockers A: cast "Deathlace" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is "Hill Giant" black
+  assert is not "Hill Giant" red
+  assert life B 20
+}
+
+# 609.7b: the chosen creature is the same object as a copy of something green, but no red source.
+scenario "R69 609.7b Burrenton Forge-Tender: the red source chosen becomes a copy of a green creature" {
+  battlefield A: "Hill Giant", "Goblin Piker", 3 "Tropical Island"
+  battlefield B: "Burrenton Forge-Tender", "Grizzly Bears"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: activate "Burrenton Forge-Tender"
+  turn 1 declare_attackers B: choose "Hill Giant"
+  turn 1 declare_blockers A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 declare_blockers A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# A source of any kind stays chosen whatever it becomes.
+scenario "R69 609.7a Pay No Heed: the chosen creature is still the source as a copy of another" {
+  battlefield A: "Hill Giant", "Goblin Piker", 3 "Tropical Island"
+  battlefield B: "Plains", "Grizzly Bears"
+  hand A: "Cytoshape"
+  hand B: "Pay No Heed"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Pay No Heed"
+  turn 1 declare_attackers B: choose "Hill Giant"
+  turn 1 declare_blockers A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 declare_blockers A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# 609.7a: "any damage dealt by the permanent that spell becomes": its enters ability included.
+scenario "R69 609.7a Pay No Heed on a creature spell covers its enters trigger's damage" {
+  battlefield A: 4 "Mountain", "Hill Giant"
+  battlefield B: "Plains", "Grizzly Bears"
+  hand A: "Flametongue Kavu"
+  hand B: "Pay No Heed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flametongue Kavu"
+  turn 1 A: trigger "Flametongue Kavu" targeting "Grizzly Bears"
+  turn 1 B: cast "Pay No Heed" in response to "Flametongue Kavu"
+  turn 1 B: choose "Flametongue Kavu"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+# 609.4: abilities as though the creature had haste; the creature has none, and can't attack.
+scenario "R69 609.4 Thousand-Year Elixir: a land creature that came this turn taps for mana, without haste" {
+  battlefield A: "Thousand-Year Elixir"
+  hand A: "Dryad Arbor", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: cast "Llanowar Elves"
+  illegal turn 1 A: attack "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert has not "Dryad Arbor" haste
+}
+
+# 609.5: "the tied players repeat this process until the tie is broken": with no cards left it can't be, so nobody
+# takes an extra turn: turn 2 is B's, who then draws from an empty library.
+scenario "R69 609.5 Timesifter: a tie that the last cards don't break gives no extra turn" {
+  battlefield A: "Timesifter"
+  library A: "Forest"
+  library B: "Island"
+  start turn 1 A upkeep
+  run_to end
+  assert exile A contains "Forest"
+  assert exile B contains "Island"
+  assert winner A
+}
+
+# 609.4a: flash's timing together with the other ways to cast a card that isn't in the hand.
+scenario "R69 609.4a Vedalken Orrery: a foretold sorcery on the opponent's turn" {
+  battlefield A: "Vedalken Orrery", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Ravenform"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Ravenform"
+  turn 2 upkeep A: cast "Ravenform" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Bird"
+}
+
+scenario "R69 609.4a without Vedalken Orrery the foretold sorcery waits" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Ravenform"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Ravenform"
+  illegal turn 2 upkeep A: cast "Ravenform" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+}
+
+scenario "R69 609.4a Vedalken Orrery: the creature on an adventure is cast on the opponent's turn" {
+  battlefield A: "Vedalken Orrery", 2 "Island"
+  hand A: "Merfolk Secretkeeper"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Venture Deeper" targeting player B
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Merfolk Secretkeeper"
+  run_to turn 2 precombat_main
+  assert graveyard B count 4
+  assert battlefield A contains "Merfolk Secretkeeper"
+}
+
+scenario "R69 609.4a Vedalken Orrery: harmonize, tapping a creature, on the opponent's turn" {
+  battlefield A: "Vedalken Orrery", 3 "Island", "Hill Giant"
+  graveyard A: "Unending Whisper"
+  library A: "Forest", "Swamp"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Unending Whisper" from graveyard harmonized tapping "Hill Giant"
+  run_to turn 2 precombat_main
+  assert hand A contains "Forest"
+  assert exile A contains "Unending Whisper"
+  assert tapped "Hill Giant"
+}
+
+scenario "R69 609.4a Vedalken Orrery and Omniscience: a sorcery free on the opponent's turn" {
+  battlefield A: "Vedalken Orrery", "Omniscience"
+  hand A: "Divination"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Divination" free
+  run_to turn 2 precombat_main
+  assert hand A count 2
+}

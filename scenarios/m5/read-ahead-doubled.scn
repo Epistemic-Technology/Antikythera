@@ -38,3 +38,36 @@ scenario "The Elder Dragon War: chapter 2 chosen, doubled past the last chapter"
   assert graveyard A contains "The Elder Dragon War"
   assert battlefield A lacks "Dragon"
 }
+
+scenario "read ahead: a counter jump the turn it entered skips the chapter between" {
+  # "Chapter abilities of this Saga can't trigger the turn it entered the battlefield unless it has exactly the number of
+  # lore counters on it specified in the chapter symbol of that ability." Doubling Season makes the proliferated counter
+  # two: from 1 to 3. Chapter II (a Bird) doesn't trigger, chapter III does.
+  battlefield A: 3 "Plains", 5 "Forest", "Throne of Geth", "Ornithopter", "Grizzly Bears"
+  hand A: "Love Song of Night and Day", "Doubling Season"
+  turn 1 A: cast "Love Song of Night and Day"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Doubling Season"
+  turn 1 A: wait
+  turn 1 A: activate "Throne of Geth" sacrificing "Ornithopter"
+  turn 1 A: trigger "Love Song of Night and Day" targeting player B
+  turn 1 A: trigger "Love Song of Night and Day" targeting "Grizzly Bears", none
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Bird"
+  assert counters "Grizzly Bears" +1/+1 2
+  assert graveyard A contains "Love Song of Night and Day"
+}
+
+# Next turn the ordinary rule holds (CR 714.2c): from 1 to 3 as Vorinclex doubles the counter, both
+# chapters trigger.
+scenario "Love Song of Night and Day: a jump in a later turn triggers both chapters" {
+  battlefield A: "Love Song of Night and Day" with 1 lore, "Vorinclex, Monstrous Raider", "Grizzly Bears"
+  library A: 10 "Plains"
+  start turn 1 A
+  turn 1 A: trigger "Love Song of Night and Day" targeting "Grizzly Bears", none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bird"
+  # One counter, doubled.
+  assert counters "Grizzly Bears" +1/+1 2
+}

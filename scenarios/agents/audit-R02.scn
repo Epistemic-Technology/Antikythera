@@ -1,0 +1,1692 @@
+# Comprehensive Rules 701.19 to 701.27 (regenerate, reveal, sacrifice, scry, search,
+# shuffle, surveil, tap and untap, transform), decided from data/cr/MagicCompRules-20260925.txt.
+
+scenario "R02 701.19a two shields replace two destructions, the third kills" {
+  battlefield A: 12 "Swamp", "Drudge Skeletons"
+  hand A: 3 "Murder"
+  # "The next time [permanent] would be destroyed this turn": each shield replaces one event.
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Drudge Skeletons"
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Drudge Skeletons"
+  turn 1 A: check tapped "Drudge Skeletons"
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert graveyard A contains "Drudge Skeletons"
+}
+
+scenario "R02 701.19a regenerating taps the permanent: becomes-tapped triggers" {
+  battlefield A: 8 "Swamp", "Plains", "Chrome Companion"
+  hand A: "Death Ward", "Murder"
+  # "its controller taps it": Chrome Companion becomes tapped, gain 1 life.
+  turn 1 A: cast "Death Ward" targeting "Chrome Companion"
+  turn 1 A: wait
+  turn 1 A: check untapped "Chrome Companion"
+  turn 1 A: check life A 20
+  turn 1 A: cast "Murder" targeting "Chrome Companion"
+  run_to turn 1 end
+  assert battlefield A contains "Chrome Companion"
+  assert tapped "Chrome Companion"
+  assert life A 21
+}
+
+scenario "R02 701.19a 701.26a a tapped permanent still regenerates and doesn't become tapped" {
+  start turn 1 A precombat_main
+  battlefield A: 8 "Swamp", "Plains", "Chrome Companion" tapped
+  hand A: "Death Ward", "Murder"
+  turn 1 A: cast "Death Ward" targeting "Chrome Companion"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Chrome Companion"
+  run_to turn 1 end
+  assert battlefield A contains "Chrome Companion"
+  assert life A 20
+}
+
+scenario "R02 701.19a the shield protects that permanent, not the new object after a blink" {
+  battlefield A: 8 "Swamp", 2 "Plains", "Drudge Skeletons"
+  hand A: "Cloudshift", "Murder"
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert graveyard A contains "Drudge Skeletons"
+}
+
+scenario "R02 701.19a the shield stays when another player takes control" {
+  battlefield A: 3 "Mountain", 3 "Swamp"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  hand A: "Act of Treason", "Murder"
+  turn 1 upkeep B: activate "Drudge Skeletons"
+  turn 1 A: cast "Act of Treason" targeting "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: check untapped A "Drudge Skeletons"
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert battlefield A contains "Drudge Skeletons"
+  assert tapped "Drudge Skeletons"
+}
+
+scenario "R02 701.19a losing its abilities after the activation leaves the shield" {
+  battlefield A: 8 "Swamp", 2 "Island", "Drudge Skeletons"
+  hand A: "Turn to Frog", "Murder"
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert battlefield A contains "Drudge Skeletons"
+  assert tapped "Drudge Skeletons"
+}
+
+scenario "R02 701.19a damage marked before is removed" {
+  battlefield A: 8 "Swamp", 2 "Mountain", 2 "Forest", "Cudgel Troll"
+  hand A: 2 "Shock", "Murder"
+  # 4/3: 2 damage, regenerated, 2 damage again isn't 4.
+  turn 1 A: cast "Shock" targeting "Cudgel Troll"
+  turn 1 A: wait
+  turn 1 A: check damage "Cudgel Troll" 2
+  turn 1 A: activate "Cudgel Troll"
+  turn 1 A: wait
+  turn 1 A: check damage "Cudgel Troll" 2
+  turn 1 A: cast "Murder" targeting "Cudgel Troll"
+  turn 1 A: wait
+  turn 1 A: check damage "Cudgel Troll" 0
+  turn 1 A: cast "Shock" targeting "Cudgel Troll"
+  run_to turn 1 end
+  assert battlefield A contains "Cudgel Troll"
+  assert damage "Cudgel Troll" 2
+}
+
+scenario "R02 701.19a an attacker regenerated in the first-strike step deals no regular damage" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "White Knight"
+  hand A: "Regenerate"
+  # "If it's an attacking or blocking creature, remove it from combat."
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "White Knight"
+  turn 1 declare_blockers A: cast "Regenerate" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert battlefield B contains "White Knight"
+  assert damage "White Knight" 0
+}
+
+scenario "R02 701.19a a blocker regenerated out of combat: the attacker stays blocked" {
+  battlefield A: "Hill Giant", 3 "Swamp"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  hand A: "Murder"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Drudge Skeletons"
+  turn 1 begin_combat B: activate "Drudge Skeletons"
+  turn 1 declare_blockers A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Hill Giant" 0
+  assert battlefield B contains "Drudge Skeletons"
+  assert tapped "Drudge Skeletons"
+}
+
+scenario "R02 701.19a a blocker regenerated out of combat: a trampler deals all its damage to the player" {
+  battlefield A: "Colossal Dreadmaw", 3 "Swamp"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  hand A: "Murder"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Drudge Skeletons"
+  turn 1 begin_combat B: activate "Drudge Skeletons"
+  turn 1 declare_blockers A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield B contains "Drudge Skeletons"
+}
+
+scenario "R02 701.19a lethal damage and deathtouch from two sources is one destruction" {
+  battlefield A: "Hill Giant", 2 "Forest"
+  battlefield B: 2 "Typhoid Rats", "Craw Wurm"
+  hand A: "Regenerate"
+  # CR 704.7: one event, so one shield is enough.
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Typhoid Rats"
+  turn 1 B: block "Hill Giant" with "Typhoid Rats"
+  turn 1 B: block "Hill Giant" with "Craw Wurm"
+  turn 1 declare_blockers A: cast "Regenerate" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 0
+  assert tapped "Hill Giant"
+}
+
+scenario "R02 701.19a the legend rule doesn't destroy: a shield is no help" {
+  battlefield A: 5 "Forest", "Isao, Enlightened Bushi"
+  hand A: "Isao, Enlightened Bushi"
+  turn 1 A: activate "Isao, Enlightened Bushi" targeting "Isao, Enlightened Bushi"
+  turn 1 A: wait
+  turn 1 A: cast "Isao, Enlightened Bushi"
+  turn 1 A: keep newest "Isao, Enlightened Bushi"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Isao, Enlightened Bushi"
+  assert graveyard A contains 1 "Isao, Enlightened Bushi"
+  assert untapped "Isao, Enlightened Bushi"
+}
+
+scenario "R02 701.19a a shield on a noncreature artifact" {
+  battlefield A: 2 "Mountain", "Mind Stone", "Welding Jar"
+  hand A: "Shatter"
+  turn 1 A: activate "Welding Jar" targeting "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Shatter" targeting "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+  assert tapped "Mind Stone"
+  assert graveyard A contains "Welding Jar"
+}
+
+scenario "R02 701.19a umbra armor and a shield: applying the umbra keeps the shield" {
+  battlefield A: 7 "Swamp", "Drudge Skeletons", "Hyena Umbra" on "Drudge Skeletons"
+  hand A: 2 "Murder"
+  # CR 616.1: the controller chooses; the shield is then still there for the next time.
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  turn 1 A: apply "Hyena Umbra"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Hyena Umbra"
+  turn 1 A: check untapped "Drudge Skeletons"
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert battlefield A contains "Drudge Skeletons"
+  assert tapped "Drudge Skeletons"
+}
+
+scenario "R02 701.19a umbra armor and a shield: applying the shield keeps the umbra" {
+  battlefield A: 7 "Swamp", "Drudge Skeletons", "Hyena Umbra" on "Drudge Skeletons"
+  hand A: 2 "Murder"
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  turn 1 A: apply "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Hyena Umbra"
+  turn 1 A: check tapped "Drudge Skeletons"
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert battlefield A contains "Drudge Skeletons"
+  assert graveyard A contains "Hyena Umbra"
+}
+
+scenario "R02 701.19a Loxodon Hierarch shields the creatures there on resolution, not later ones" {
+  battlefield A: 6 "Plains", 6 "Forest", 6 "Swamp", "Loxodon Hierarch", "Grizzly Bears"
+  hand A: "Hill Giant", "Elite Vanguard", "Day of Judgment"
+  turn 1 A: activate "Loxodon Hierarch"
+  turn 1 A: wait
+  turn 1 A: cast "Elite Vanguard"
+  turn 1 A: wait
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Elite Vanguard"
+}
+
+scenario "R02 701.19b a static ability regenerates each time" {
+  battlefield A: 9 "Swamp", "Mossbridge Troll"
+  hand A: 3 "Murder"
+  turn 1 A: cast "Murder" targeting "Mossbridge Troll"
+  turn 1 A: wait
+  turn 1 A: check tapped "Mossbridge Troll"
+  turn 1 A: cast "Murder" targeting "Mossbridge Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Mossbridge Troll"
+  run_to turn 1 end
+  assert battlefield A contains "Mossbridge Troll"
+}
+
+scenario "R02 701.19b the static ability gone, there is no regeneration" {
+  battlefield A: 3 "Swamp", 2 "Island", "Mossbridge Troll"
+  hand A: "Murder", "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Mossbridge Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Mossbridge Troll"
+  run_to turn 1 end
+  assert graveyard A contains "Mossbridge Troll"
+}
+
+scenario "R02 701.19b toughness 0 isn't destruction" {
+  battlefield A: 3 "Swamp", "Mossbridge Troll"
+  hand A: "Dismember"
+  turn 1 A: cast "Dismember" targeting "Mossbridge Troll"
+  run_to turn 1 end
+  assert graveyard A contains "Mossbridge Troll"
+}
+
+scenario "R02 701.19b a stolen Troll is tapped by its new controller and leaves combat" {
+  battlefield A: 3 "Mountain", 3 "Swamp"
+  battlefield B: "Mossbridge Troll"
+  hand A: "Act of Treason", "Murder"
+  turn 1 A: cast "Act of Treason" targeting "Mossbridge Troll"
+  turn 1 A: attack "Mossbridge Troll"
+  turn 1 declare_attackers A: cast "Murder" targeting "Mossbridge Troll"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Mossbridge Troll"
+  assert tapped "Mossbridge Troll"
+}
+
+scenario "R02 701.19c the shield can be made though the creature can't be regenerated, and isn't applied" {
+  battlefield A: 3 "Swamp", "Hurr Jackal"
+  battlefield B: "Swamp", "Drudge Skeletons"
+  hand A: "Murder"
+  turn 1 A: activate "Hurr Jackal" targeting "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 begin_combat B: activate "Drudge Skeletons"
+  turn 1 postcombat_main B: check tapped B "Swamp"
+  turn 1 postcombat_main A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert graveyard B contains "Drudge Skeletons"
+}
+
+scenario "R02 701.19c a static regeneration is stopped too" {
+  battlefield A: 3 "Swamp", "Hurr Jackal"
+  battlefield B: "Mossbridge Troll"
+  hand A: "Murder"
+  turn 1 A: activate "Hurr Jackal" targeting "Mossbridge Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Mossbridge Troll"
+  run_to turn 1 end
+  assert graveyard B contains "Mossbridge Troll"
+}
+
+scenario "R02 701.19c can't be regenerated doesn't stop umbra armor, whose shield stays unused" {
+  battlefield A: 6 "Swamp", "Drudge Skeletons", "Hyena Umbra" on "Drudge Skeletons", "Hurr Jackal"
+  hand A: "Murder"
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: activate "Hurr Jackal" targeting "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert battlefield A contains "Drudge Skeletons"
+  assert untapped "Drudge Skeletons"
+  assert graveyard A contains "Hyena Umbra"
+}
+
+scenario "R02 701.19a a regenerated vigilance attacker becomes tapped" {
+  battlefield A: "Chrome Companion", "Serra's Blessing", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Death Ward"
+  turn 1 A: attack "Chrome Companion"
+  turn 1 B: block "Chrome Companion" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Death Ward" targeting "Chrome Companion"
+  run_to turn 1 end
+  assert battlefield A contains "Chrome Companion"
+  assert tapped "Chrome Companion"
+  assert life A 21
+  # Both dealt damage at once.
+  assert damage "Hill Giant" 2
+}
+
+scenario "R02 701.19a a regenerated attacker is no longer attacking" {
+  battlefield A: "Hill Giant", 2 "Forest", 3 "Swamp"
+  battlefield B: 3 "Plains"
+  hand A: "Regenerate", "Murder"
+  hand B: "Rebuke"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "Regenerate" targeting "Hill Giant"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Murder" targeting "Hill Giant"
+  illegal turn 1 declare_blockers B: cast "Rebuke" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R02 701.19a Duskworker regenerates as it becomes blocked" {
+  battlefield A: "Duskworker"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Duskworker"
+  turn 1 B: block "Duskworker" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Duskworker"
+  assert tapped "Duskworker"
+  assert damage "Duskworker" 0
+  assert damage "Hill Giant" 2
+}
+
+scenario "R02 701.19a counters that take the toughness to 0 aren't destruction (wither)" {
+  battlefield A: "Boggart Ram-Gang"
+  battlefield B: "Drudge Skeletons", "Swamp"
+  turn 1 A: attack "Boggart Ram-Gang"
+  turn 1 B: block "Boggart Ram-Gang" with "Drudge Skeletons"
+  turn 1 declare_blockers B: activate "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Drudge Skeletons"
+}
+
+scenario "R02 701.19a the shield stays on a creature that became a copy of another" {
+  battlefield A: 6 "Forest", 2 "Island", 3 "Swamp", "Hill Giant", "Grizzly Bears"
+  hand A: "Regenerate", "Cytoshape", "Murder"
+  turn 1 A: cast "Regenerate" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting oldest A "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Hill Giant"
+}
+
+scenario "R02 701.19b a static regeneration and a shield: one destruction uses one of them" {
+  battlefield A: 9 "Swamp", 2 "Forest", "Mossbridge Troll", 2 "Island"
+  hand A: "Regenerate", 2 "Murder", "Turn to Frog"
+  # The Troll's own ability is chosen first; the shield still works once the ability is gone.
+  turn 1 A: cast "Regenerate" targeting "Mossbridge Troll"
+  turn 1 A: wait
+  turn 1 A: apply "Mossbridge Troll"
+  turn 1 A: cast "Murder" targeting "Mossbridge Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Mossbridge Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Mossbridge Troll"
+  run_to turn 1 end
+  assert battlefield A contains "Mossbridge Troll"
+}
+
+scenario "R02 701.20c a card already revealed by Telepathy can be revealed for Silvergill Adept" {
+  battlefield A: 2 "Island"
+  battlefield B: "Telepathy"
+  hand A: "Silvergill Adept", "Merfolk of the Pearl Trident"
+  library A: "Hill Giant", "Plains"
+  # The rule's own example. Two Islands: only the reveal can pay the additional cost.
+  turn 1 A: cast "Silvergill Adept"
+  run_to turn 1 end
+  assert battlefield A contains "Silvergill Adept"
+  assert hand A contains "Merfolk of the Pearl Trident"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R02 701.20a the card revealed as a cost is shown to the opponent, the rest of the hand isn't" {
+  battlefield A: 2 "Island"
+  hand A: "Silvergill Adept", "Merfolk of the Pearl Trident", "Hill Giant"
+  turn 1 A: cast "Silvergill Adept"
+  run_to turn 1 end
+  assert battlefield A contains "Silvergill Adept"
+  assert known B "Merfolk of the Pearl Trident"
+  assert unknown B "Hill Giant"
+}
+
+scenario "R02 701.20b a revealed card stays in its zone (Illuminated Folio)" {
+  battlefield A: "Plains", "Illuminated Folio"
+  hand A: "Hill Giant", "Raging Goblin"
+  library A: "Island", "Swamp"
+  turn 1 A: activate "Illuminated Folio"
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Raging Goblin"
+  assert hand A contains "Island"
+  assert known B "Hill Giant"
+  assert known B "Raging Goblin"
+  assert unknown B "Island"
+}
+
+scenario "R02 701.20a a forecast card is revealed and stays in hand" {
+  start turn 1 A upkeep
+  battlefield A: 3 "Plains", "Island"
+  hand A: "Pride of the Clouds"
+  # CR 602.2a: an ability activated from a hidden zone reveals the card.
+  turn 1 upkeep A: activate "Pride of the Clouds"
+  run_to turn 1 precombat_main
+  assert hand A contains "Pride of the Clouds"
+  assert known B "Pride of the Clouds"
+  assert battlefield A contains "Bird"
+}
+
+scenario "R02 701.20c the forecast card may already be revealed" {
+  start turn 1 A upkeep
+  battlefield A: 3 "Plains", "Island"
+  battlefield B: "Telepathy"
+  hand A: "Pride of the Clouds"
+  turn 1 upkeep A: activate "Pride of the Clouds"
+  run_to turn 1 precombat_main
+  assert hand A contains "Pride of the Clouds"
+  assert battlefield A contains "Bird"
+}
+
+scenario "R02 701.20d a revealed card on top of the library is unknown once the library is shuffled" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", 2 "Raging Goblin", "Madblind Mountain", "Mountain"
+  hand A: "Worldly Tutor"
+  library A: "Island", "Hill Giant", 5 "Swamp"
+  turn 1 A: cast "Worldly Tutor"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check known B "Hill Giant"
+  turn 1 A: check known A "Hill Giant"
+  turn 1 A: activate "Madblind Mountain"
+  turn 1 A: wait
+  turn 1 A: check unknown B "Hill Giant"
+  run_to turn 1 end
+  assert library A count 7
+}
+
+scenario "R02 701.20e looking shows the card to the player looking only" {
+  battlefield A: 2 "Island"
+  hand A: "Sage Owl"
+  library A: "Hill Giant", "Raging Goblin", "Swamp", "Forest", "Craw Wurm"
+  turn 1 A: cast "Sage Owl"
+  run_to turn 1 end
+  assert known A "Hill Giant"
+  assert known A "Forest"
+  assert unknown A "Craw Wurm"
+  assert unknown B "Hill Giant"
+  assert library A count 5
+}
+
+scenario "R02 701.20e looking at another player's hand moves nothing, and the card drawn stays hidden" {
+  battlefield A: "Island"
+  hand A: "Peek"
+  hand B: "Hill Giant"
+  library A: "Craw Wurm", "Forest"
+  turn 1 A: cast "Peek" targeting player B
+  run_to turn 1 end
+  assert known A "Hill Giant"
+  assert hand B contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+  assert unknown B "Craw Wurm"
+}
+
+scenario "R02 701.20a Induce Despair: the revealed card's mana value, and the card known to the opponent" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Induce Despair", "Craw Wurm"
+  turn 1 A: cast "Induce Despair" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+  assert known B "Craw Wurm"
+}
+
+scenario "R02 701.20a each card drawn from a library played with its top card revealed is seen" {
+  battlefield A: 3 "Island", "Goblin Spy"
+  hand A: "Divination"
+  library A: "Hill Giant", "Craw Wurm", "Raging Goblin", "Swamp"
+  # Goblin Spy's ruling: with several cards to draw, each is revealed before it is drawn.
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 2
+  assert known B "Hill Giant"
+  assert known B "Craw Wurm"
+  assert known B "Raging Goblin"
+  assert unknown B "Swamp"
+}
+
+scenario "R02 701.20a the revealed card discarded in response: its mana value is still used" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", "Swamp"
+  hand A: "Induce Despair", "Craw Wurm"
+  hand B: "Funeral Charm"
+  turn 1 A: cast "Induce Despair" targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Funeral Charm" mode 1 targeting player A in response to "Induce Despair"
+  run_to turn 1 end
+  assert graveyard A contains "Craw Wurm"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R02 701.21a a player can't sacrifice a permanent they no longer control (Kiki-Jiki's token)" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Grizzly Bears"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Grizzly Bears"
+  turn 1 end B: cast "Act of Aggression" targeting newest A "Grizzly Bears"
+  run_to turn 2 upkeep
+  # The trigger found the token under B's control; it is A's again after the turn.
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+scenario "R02 701.21a control: Kiki-Jiki's token is sacrificed" {
+  battlefield A: "Kiki-Jiki, Mirror Breaker", "Grizzly Bears"
+  turn 1 A: activate "Kiki-Jiki, Mirror Breaker" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "R02 701.21a Sneak Attack's creature blinked is another object and stays" {
+  battlefield A: 1 "Mountain", "Plains", "Sneak Attack"
+  hand A: "Hill Giant", "Cloudshift"
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R02 701.21a a sacrificed permanent goes to its owner's graveyard" {
+  battlefield A: 3 "Mountain", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason", "Altar's Reap"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Altar's Reap" sacrificing "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A lacks "Hill Giant"
+  assert hand A count 2
+}
+
+scenario "R02 701.21a an opponent's creature can't pay a sacrifice cost" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Altar's Reap"
+  illegal turn 1 A: cast "Altar's Reap"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R02 701.21a the owner without control isn't the one who sacrifices" {
+  battlefield A: "Swamp", "Hill Giant"
+  battlefield B: "Control Magic" on "Hill Giant"
+  hand A: "Innocent Blood"
+  # A owns the Giant but controls no creature; B controls it and must sacrifice it.
+  turn 1 A: cast "Innocent Blood"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Control Magic"
+}
+
+scenario "R02 701.21a sacrificing isn't destroying: indestructible doesn't help" {
+  battlefield A: "Swamp"
+  battlefield B: "Darksteel Myr"
+  hand A: "Innocent Blood"
+  turn 1 A: cast "Innocent Blood"
+  run_to turn 1 end
+  assert graveyard B contains "Darksteel Myr"
+}
+
+scenario "R02 701.21a sacrificing isn't destroying: neither a shield nor umbra armor helps" {
+  battlefield A: "Swamp"
+  battlefield B: "Swamp", "Drudge Skeletons", "Hyena Umbra" on "Drudge Skeletons"
+  hand A: "Innocent Blood"
+  turn 1 upkeep B: activate "Drudge Skeletons"
+  turn 1 A: cast "Innocent Blood"
+  run_to turn 1 end
+  assert graveyard B contains "Drudge Skeletons"
+  assert graveyard B contains "Hyena Umbra"
+}
+
+scenario "R02 701.21a each player sacrifices: chosen in turn, sacrificed together" {
+  battlefield A: "Swamp", "Blood Artist"
+  battlefield B: "Hill Giant"
+  hand A: "Innocent Blood"
+  # CR 101.4: the Artist leaves at the same time as the Giant and sees both die.
+  turn 1 A: cast "Innocent Blood"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 end
+  assert life A 22
+  assert life B 18
+}
+
+scenario "R02 701.21a a sacrificed permanent exiled by Rest in Peace was still sacrificed, but didn't die" {
+  battlefield A: "Swamp", "Mortician Beetle", "Grizzly Bears", "Rest in Peace", "Blood Artist", "Goblin Bombardment"
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Grizzly Bears" targeting player B
+  turn 1 A: accept "Mortician Beetle"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert counters "Mortician Beetle" +1/+1 1
+  assert life B 19
+  assert life A 20
+}
+
+scenario "R02 701.21a a sacrifice trigger's controller lost control before it resolves" {
+  battlefield A: 5 "Mountain", "Mortician Beetle"
+  battlefield B: "Mountain", "Sneak Attack"
+  hand B: "Hill Giant"
+  hand A: "Act of Aggression"
+  start turn 2 B
+  # Sneak Attack: "Sacrifice the creature at the beginning of the next end step": not B's to sacrifice.
+  turn 2 B: activate "Sneak Attack"
+  turn 2 end A: cast "Act of Aggression" targeting "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert counters "Mortician Beetle" +1/+1 0
+}
+
+scenario "R02 701.21a an evoked creature stolen in response is sacrificed by its new controller" {
+  battlefield A: 3 "Island"
+  battlefield B: 5 "Mountain", "Slaughter-Priest of Mogis"
+  hand A: "Mulldrifter"
+  hand B: "Act of Aggression"
+  # CR 702.74a: "When this permanent enters, if its evoke cost was paid, its controller sacrifices it."
+  turn 1 A: cast "Mulldrifter" evoked
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Mulldrifter" in response to trigger "Mulldrifter"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Mulldrifter"
+  assert hand A count 2
+  assert pt "Slaughter-Priest of Mogis" 4 2
+}
+
+scenario "R02 701.21a Ball Lightning stolen with its trigger on the stack isn't sacrificed" {
+  battlefield A: "Ball Lightning"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 end B: cast "Act of Aggression" targeting "Ball Lightning" in response to trigger "Ball Lightning"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Ball Lightning"
+}
+
+scenario "R02 701.21a an echo creature stolen in response to the echo trigger isn't sacrificed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 5 "Mountain"
+  hand A: "Ghitu Slinger"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Ghitu Slinger"
+  turn 1 A: trigger "Ghitu Slinger" targeting player B
+  turn 3 upkeep B: cast "Act of Aggression" targeting "Ghitu Slinger" in response to trigger "Ghitu Slinger"
+  turn 3 upkeep A: decline "Ghitu Slinger"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Ghitu Slinger"
+}
+
+scenario "R02 701.21a a blitzed creature stolen at the end step isn't sacrificed" {
+  battlefield A: 4 "Forest"
+  battlefield B: 5 "Mountain"
+  hand A: "Riveteers Decoy"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Riveteers Decoy" blitzed
+  turn 1 end B: cast "Act of Aggression" targeting "Riveteers Decoy"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Riveteers Decoy"
+}
+
+scenario "R02 701.21a a decayed attacker is sacrificed at end of combat" {
+  battlefield A: 3 "Island"
+  hand A: "Falcon Abomination"
+  turn 1 A: cast "Falcon Abomination"
+  turn 3 A: attack "Zombie"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Zombie"
+  assert life B 18
+}
+
+scenario "R02 701.21a an upkeep cost: the creature stolen in response, not paying sacrifices nothing" {
+  battlefield A: "Phantasmal Forces"
+  battlefield B: 5 "Mountain", "Mortician Beetle"
+  hand B: "Act of Aggression"
+  turn 1 upkeep B: cast "Act of Aggression" targeting "Phantasmal Forces" in response to trigger "Phantasmal Forces"
+  run_to turn 1 precombat_main
+  assert battlefield B contains "Phantasmal Forces"
+  assert counters "Mortician Beetle" +1/+1 0
+}
+
+scenario "R02 701.21a vanishing's last trigger can't sacrifice a creature its controller lost" {
+  battlefield A: "Keldon Marauders" with 1 time
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  # The last time counter is removed; the sacrifice trigger waits as B takes the Marauders.
+  turn 1 upkeep A: wait one
+  turn 1 upkeep B: wait one
+  turn 1 upkeep B: cast "Act of Aggression" targeting "Keldon Marauders"
+  run_to turn 1 precombat_main
+  assert battlefield B contains "Keldon Marauders"
+  assert counters "Keldon Marauders" time 0
+}
+
+scenario "R02 701.21a fewer creatures than asked for: all of them are sacrificed" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Barter in Blood"
+  turn 1 A: cast "Barter in Blood"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R02 701.22a scry 3: some on the bottom in any order, the rest on top in any order" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Island", "Lost Isle Calling"
+  hand A: "Cryptic Annelid"
+  library A: "Hill Giant", "Raging Goblin", "Craw Wurm", "Swamp"
+  turn 1 A: cast "Cryptic Annelid"
+  turn 1 A: scry none
+  turn 1 A: scry none top "Raging Goblin", "Hill Giant"
+  turn 1 A: scry "Raging Goblin" top "Craw Wurm", "Hill Giant"
+  run_to turn 3 precombat_main
+  # Scry 1, 2 and 3 are three scries: three verse counters.
+  assert counters "Lost Isle Calling" verse 3
+  assert hand A contains "Craw Wurm"
+  assert library A count 3
+}
+
+scenario "R02 701.22a the cards looked at while scrying are known to that player alone" {
+  battlefield A: "Island", "Crystal Ball"
+  library A: "Hill Giant", "Raging Goblin", "Craw Wurm"
+  turn 1 A: activate "Crystal Ball"
+  turn 1 A: scry "Hill Giant"
+  run_to turn 1 end
+  assert known A "Hill Giant"
+  assert known A "Raging Goblin"
+  assert unknown A "Craw Wurm"
+  assert unknown B "Hill Giant"
+  assert unknown B "Raging Goblin"
+}
+
+scenario "R02 701.22b scry 0 is no scry" {
+  battlefield A: 3 "Island", "Brain in a Jar", "Matoya, Archon Elder", "Lost Isle Calling"
+  library A: 3 "Hill Giant"
+  turn 1 A: activate "Brain in a Jar" ability 2 x 0
+  run_to turn 1 end
+  assert tapped "Brain in a Jar"
+  assert hand A count 0
+  assert counters "Lost Isle Calling" verse 0
+}
+
+scenario "R02 701.22b control: scry 1 triggers" {
+  battlefield A: 3 "Island", "Brain in a Jar" with 2 charge, "Matoya, Archon Elder", "Lost Isle Calling"
+  library A: 3 "Hill Giant"
+  turn 1 A: activate "Brain in a Jar" ability 2 x 1
+  run_to turn 1 end
+  assert hand A count 1
+  assert counters "Lost Isle Calling" verse 1
+}
+
+scenario "R02 701.22d scrying more cards than the library holds" {
+  battlefield A: "Island", "Crystal Ball", "Celeborn the Wise", "Lost Isle Calling"
+  library A: "Hill Giant"
+  # One scry; only one card was looked at.
+  turn 1 A: activate "Crystal Ball"
+  run_to turn 1 end
+  assert counters "Lost Isle Calling" verse 1
+  assert pt "Celeborn the Wise" 4 4
+}
+
+scenario "R02 701.22d scrying with an empty library still triggers" {
+  battlefield A: "Island", "Crystal Ball", "Celeborn the Wise", "Lost Isle Calling"
+  library A:
+  turn 1 A: activate "Crystal Ball"
+  run_to turn 1 end
+  assert counters "Lost Isle Calling" verse 1
+  assert pt "Celeborn the Wise" 3 3
+}
+
+scenario "R02 701.22c both players scry (Eager Construct)" {
+  battlefield A: 2 "Island", "Lost Isle Calling"
+  battlefield B: "Lost Isle Calling"
+  hand A: "Eager Construct"
+  library A: "Hill Giant", "Raging Goblin"
+  library B: "Craw Wurm", "Grizzly Bears"
+  turn 1 A: cast "Eager Construct"
+  turn 1 A: scry "Hill Giant"
+  turn 1 B: scry none
+  run_to turn 2 precombat_main
+  assert hand B contains "Craw Wurm"
+  assert counters A "Lost Isle Calling" verse 1
+  assert counters B "Lost Isle Calling" verse 1
+}
+
+scenario "R02 701.23b Splinter: the card in the graveyard must be found, those in the library needn't be" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Howling Mine"
+  graveyard B: "Howling Mine"
+  library B: "Howling Mine", "Swamp", "Howling Mine", "Swamp"
+  hand A: "Splinter"
+  # The rule's own example.
+  turn 1 A: cast "Splinter" targeting "Howling Mine"
+  turn 1 A: choose done
+  run_to turn 1 end
+  assert exile B contains 2 "Howling Mine"
+  assert graveyard B lacks "Howling Mine"
+  assert library B contains 2 "Howling Mine"
+}
+
+scenario "R02 701.23b Splinter: one of the two in the library may be found" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Howling Mine"
+  graveyard B: "Howling Mine"
+  library B: "Howling Mine", "Swamp", "Howling Mine", "Swamp"
+  hand A: "Splinter"
+  turn 1 A: cast "Splinter" targeting "Howling Mine"
+  turn 1 A: choose "Howling Mine"
+  turn 1 A: choose done
+  run_to turn 1 end
+  assert exile B contains 3 "Howling Mine"
+  assert library B contains 1 "Howling Mine"
+}
+
+scenario "R02 701.23c an undefined quality: a nameless creature's name finds nothing, but the library is shuffled" {
+  battlefield A: 10 "Swamp", 2 "Island", "Cosi's Trickster"
+  battlefield B: "Hill Giant"
+  library B: 3 "Hill Giant"
+  hand A: "Ixidron", "Eradicate"
+  # CR 708.2a: a face-down creature has no name.
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: cast "Eradicate" targeting B "face-down creature"
+  run_to turn 1 end
+  assert exile B contains 1 "Hill Giant"
+  assert library B count 3
+}
+
+scenario "R02 701.23c an undefined quality: the shuffle still happens" {
+  battlefield A: 10 "Swamp", 2 "Island", "Psychogenic Probe"
+  battlefield B: "Hill Giant"
+  library B: 3 "Hill Giant"
+  hand A: "Ixidron", "Eradicate"
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: cast "Eradicate" targeting B "face-down creature"
+  run_to turn 1 end
+  assert exile B contains 1 "Hill Giant"
+  assert life B 18
+}
+
+scenario "R02 701.23d three cards from a library of two: both must be found" {
+  battlefield A: 3 "Island"
+  hand A: "Intuition"
+  library A: "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Intuition" targeting player B
+  turn 1 B: choose "Craw Wurm"
+  run_to turn 1 end
+  assert hand A contains "Craw Wurm"
+  assert graveyard A contains "Hill Giant"
+  assert library A count 0
+}
+
+scenario "R02 701.23e a search that doesn't say reveal doesn't show the card" {
+  battlefield A: 2 "Swamp"
+  hand A: "Demonic Tutor"
+  library A: "Hill Giant", "Craw Wurm", "Swamp"
+  turn 1 A: cast "Demonic Tutor"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert hand A contains "Craw Wurm"
+  assert unknown B "Craw Wurm"
+}
+
+scenario "R02 701.23e control: a search that says reveal shows it" {
+  battlefield A: "Forest", "Plains"
+  hand A: "Eladamri's Call"
+  library A: "Hill Giant", "Craw Wurm", "Swamp"
+  turn 1 A: cast "Eladamri's Call"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert hand A contains "Craw Wurm"
+  assert known B "Craw Wurm"
+}
+
+scenario "R02 701.23f Veteran Explorer under Aven Mindcensor: four cards searched, the whole library shuffled" {
+  battlefield A: "Veteran Explorer", "Aven Mindcensor", "Cosi's Trickster", "Goblin Bombardment"
+  library A: 5 "Hill Giant", 2 "Forest"
+  library B: 4 "Craw Wurm", 2 "Island"
+  # The rule's own example; "Any abilities that trigger on a library being searched will trigger."
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Veteran Explorer" targeting player B
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Forest"
+  assert battlefield B lacks "Island"
+  assert library B count 6
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "R02 701.23f a search of four cards triggers Archivist of Oghma" {
+  battlefield A: "Aven Mindcensor", "Archivist of Oghma"
+  battlefield B: 2 "Forest"
+  hand B: "Rampant Growth"
+  library B: 5 "Craw Wurm", 2 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rampant Growth"
+  run_to turn 2 end
+  assert life A 21
+  assert battlefield B lacks "Island"
+}
+
+scenario "R02 701.23f Splinter under an opposing Mindcensor: the graveyard whole, four cards of the library" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Howling Mine", "Aven Mindcensor"
+  graveyard B: 5 "Swamp", "Howling Mine"
+  library B: 4 "Swamp", 2 "Howling Mine"
+  hand A: "Splinter"
+  turn 1 A: cast "Splinter" targeting "Howling Mine"
+  run_to turn 1 end
+  assert exile B contains 2 "Howling Mine"
+  assert library B contains 2 "Howling Mine"
+}
+
+scenario "R02 701.23g a player may search though the card found can't be put onto the battlefield" {
+  battlefield A: 2 "Forest", "Wild Pair", "Grafdigger's Cage"
+  battlefield B: "Archivist of Oghma"
+  hand A: "Grizzly Bears"
+  library A: "Swamp", "Runeclaw Bear", "Swamp"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: accept "Wild Pair"
+  run_to turn 1 end
+  assert life B 21
+  assert library A contains "Runeclaw Bear"
+  assert battlefield A lacks "Runeclaw Bear"
+}
+
+scenario "R02 701.23h a Forest card and a Plains card are one search" {
+  battlefield A: "Archivist of Oghma", "Cosi's Trickster"
+  battlefield B: 2 "Swamp", "Krosan Verge"
+  library B: 3 "Swamp", "Forest", "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Krosan Verge"
+  turn 2 B: choose "Forest"
+  turn 2 B: choose "Plains"
+  run_to turn 2 end
+  assert battlefield B contains "Forest"
+  assert battlefield B contains "Plains"
+  assert life A 21
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "R02 701.23i each player searches: one search, one shuffle for each" {
+  battlefield A: 3 "Forest", "Archivist of Oghma"
+  battlefield B: "Archivist of Oghma"
+  hand A: "Jungle Wayfinder"
+  library A: 3 "Hill Giant", "Swamp"
+  library B: 3 "Craw Wurm", "Island"
+  turn 1 A: cast "Jungle Wayfinder"
+  turn 1 A: choose "Swamp"
+  turn 1 B: choose "Island"
+  run_to turn 1 end
+  assert hand A contains "Swamp"
+  assert hand B contains "Island"
+  assert known A "Island"
+  assert known B "Swamp"
+  assert life A 21
+  assert life B 21
+}
+
+scenario "R02 701.23j a wish finds a card from outside the game of the right kind only" {
+  battlefield A: 4 "Forest"
+  hand A: "Living Wish"
+  sideboard A: "Shock", "Hill Giant"
+  library A: "Craw Wurm"
+  turn 1 A: cast "Living Wish"
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert hand A lacks "Shock"
+  assert exile A contains "Living Wish"
+  assert library A count 1
+  assert known B "Hill Giant"
+}
+
+scenario "R02 701.23f Field of Ruin beside your Mindcensor: the opponent sees four cards, you see them all" {
+  battlefield A: 2 "Swamp", "Field of Ruin", "Aven Mindcensor", "Cosi's Trickster"
+  battlefield B: "Krosan Verge"
+  library A: 5 "Hill Giant", "Forest"
+  library B: 4 "Craw Wurm", 2 "Island"
+  turn 1 A: activate "Field of Ruin" targeting "Krosan Verge"
+  run_to turn 1 end
+  assert graveyard B contains "Krosan Verge"
+  assert battlefield A contains "Forest"
+  assert battlefield B lacks "Island"
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "R02 701.23b a card in the hand needn't be found, even with the hand revealed" {
+  battlefield A: 4 "Forest", "Telepathy"
+  battlefield B: "Howling Mine"
+  hand B: "Howling Mine"
+  library B: 3 "Swamp"
+  hand A: "Splinter"
+  # CR 400.2: a hand is a hidden zone even if all its cards are revealed.
+  turn 1 A: cast "Splinter" targeting "Howling Mine"
+  turn 1 A: choose done
+  run_to turn 1 end
+  assert hand B contains "Howling Mine"
+  assert exile B contains 1 "Howling Mine"
+}
+
+scenario "R02 701.24b the found card isn't shuffled; the shuffle of the rest triggers" {
+  battlefield A: "Forest", "Psychogenic Probe"
+  hand A: "Worldly Tutor"
+  library A: 10 "Swamp", "Hill Giant", 10 "Swamp"
+  turn 1 A: cast "Worldly Tutor"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R02 701.24b 701.24e the found card is the whole library: still a shuffle" {
+  battlefield A: "Forest", "Psychogenic Probe"
+  hand A: "Worldly Tutor"
+  library A: "Hill Giant"
+  turn 1 A: cast "Worldly Tutor"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R02 701.24b Psychic Surgery sees the found card on top" {
+  battlefield A: "Psychic Surgery"
+  battlefield B: "Forest"
+  hand B: "Worldly Tutor"
+  library B: 5 "Swamp", "Hill Giant", 5 "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Worldly Tutor"
+  turn 2 B: choose "Hill Giant"
+  turn 2 A: accept "Psychic Surgery"
+  turn 2 A: choose "Hill Giant"
+  run_to turn 2 end
+  assert exile B contains "Hill Giant"
+  assert library B count 10
+}
+
+scenario "R02 701.24c Black Sun's Zenith cast with Recoup's flashback is exiled, its owner's library shuffled" {
+  battlefield A: 2 "Mountain", 4 "Swamp", "Psychogenic Probe"
+  battlefield B: "Hill Giant"
+  hand A: "Recoup"
+  graveyard A: "Black Sun's Zenith"
+  library A: 5 "Forest"
+  # The rule's own example.
+  turn 1 A: cast "Recoup" targeting "Black Sun's Zenith"
+  turn 1 A: wait
+  turn 1 A: cast "Black Sun's Zenith" from graveyard x 2
+  run_to turn 1 end
+  assert exile A contains "Black Sun's Zenith"
+  assert library A count 5
+  assert counters "Hill Giant" -1/-1 2
+  assert life A 18
+}
+
+scenario "R02 701.24c a token shuffled into a library is still a shuffle" {
+  battlefield A: 2 "Forest", "Psychogenic Probe"
+  battlefield B: "Treasure"
+  hand A: "Unravel the Aether"
+  library B: 3 "Swamp"
+  turn 1 A: cast "Unravel the Aether" targeting "Treasure"
+  run_to turn 1 end
+  assert battlefield B lacks "Treasure"
+  assert library B count 3
+  assert life B 18
+}
+
+scenario "R02 701.24c a card that Rest in Peace doesn't touch: shuffled from the battlefield" {
+  battlefield A: 2 "Forest", "Psychogenic Probe", "Rest in Peace"
+  battlefield B: "Mind Stone"
+  hand A: "Unravel the Aether"
+  library B: 3 "Swamp"
+  turn 1 A: cast "Unravel the Aether" targeting "Mind Stone"
+  run_to turn 1 end
+  assert library B contains "Mind Stone"
+  assert life B 18
+}
+
+scenario "R02 701.24d 701.24e an empty graveyard into an empty library is a shuffle" {
+  battlefield A: "Feldon's Cane", "Psychogenic Probe"
+  library A:
+  turn 1 A: activate "Feldon's Cane"
+  run_to turn 1 end
+  assert exile A contains "Feldon's Cane"
+  assert library A count 0
+  assert life A 18
+}
+
+scenario "R02 701.24d Clear the Mind with an empty graveyard shuffles" {
+  battlefield A: 3 "Island", "Cosi's Trickster"
+  hand A: "Clear the Mind"
+  library B: 2 "Swamp"
+  turn 1 A: cast "Clear the Mind" targeting player B
+  run_to turn 1 end
+  assert counters "Cosi's Trickster" +1/+1 1
+  assert library B count 2
+}
+
+scenario "R02 701.24f two cards that each shuffle the library at once: two shuffles" {
+  battlefield A: 5 "Island", "Cosi's Trickster"
+  hand A: "Traumatize"
+  library B: 2 "Darksteel Colossus", 3 "Swamp"
+  # Both are milled at once; each one's replacement effect shuffles.
+  turn 1 A: cast "Traumatize" targeting player B
+  run_to turn 1 end
+  assert library B count 5
+  assert graveyard B count 0
+  assert counters "Cosi's Trickster" +1/+1 2
+}
+
+scenario "R02 701.24g Darksteel Colossus shuffled in and Gravebane Zombie put on top at once" {
+  battlefield A: 4 "Swamp", "Cosi's Trickster", "Hill Giant", "Raging Goblin"
+  battlefield B: "Darksteel Colossus", "Gravebane Zombie"
+  hand A: "Barter in Blood"
+  # The rule's own example: the Zombie is on top whatever the order.
+  turn 1 A: cast "Barter in Blood"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Raging Goblin"
+  run_to turn 2 precombat_main
+  assert hand B contains "Gravebane Zombie"
+  assert library B contains "Darksteel Colossus"
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "R02 701.24f each player's graveyard and library: one shuffle a player" {
+  battlefield A: 2 "Forest", "Psychogenic Probe"
+  graveyard A: "Struggle // Survive"
+  library A: 3 "Swamp"
+  library B: 3 "Swamp"
+  turn 1 A: cast "Survive" from graveyard
+  run_to turn 1 end
+  assert life A 18
+  assert life B 18
+  assert exile A contains "Struggle // Survive"
+}
+
+scenario "R02 701.24e a search of an empty library still shuffles it" {
+  battlefield A: "Island", "Cosi's Trickster"
+  hand A: "Extract"
+  library B:
+  turn 1 A: cast "Extract" targeting player B
+  run_to turn 1 end
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "R02 701.24a cards put on the bottom in a random order aren't a shuffle" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Bloodbraid Elf"
+  library A: 3 "Swamp", "Shock", "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  target A: player B
+  run_to turn 1 end
+  assert life B 18
+  assert counters "Cosi's Trickster" +1/+1 0
+}
+
+scenario "R02 701.24a Ponder: shuffling is a shuffle, and what was seen is forgotten" {
+  battlefield A: "Island"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Ponder"
+  library A: "Hill Giant", "Craw Wurm", "Raging Goblin", 20 "Swamp"
+  turn 1 A: cast "Ponder"
+  turn 1 A: accept "Ponder"
+  run_to turn 1 end
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "R02 701.24a Ponder: not shuffling isn't" {
+  battlefield A: "Island"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Ponder"
+  library A: "Hill Giant", "Craw Wurm", "Raging Goblin", 20 "Swamp"
+  turn 1 A: cast "Ponder"
+  turn 1 A: decline "Ponder"
+  run_to turn 1 end
+  assert counters "Cosi's Trickster" +1/+1 0
+  assert hand A contains "Hill Giant"
+  assert known A "Craw Wurm"
+}
+
+scenario "R02 701.25c surveil 0 is no surveil, even looking at additional cards" {
+  battlefield A: 5 "Island", "Mirko, Obsessive Theorist", "Enhanced Surveillance"
+  hand A: "Cerebral Download"
+  library A: 5 "Hill Giant"
+  turn 1 A: cast "Cerebral Download"
+  run_to turn 1 end
+  assert hand A count 3
+  assert counters "Mirko, Obsessive Theorist" +1/+1 0
+  assert graveyard A lacks "Hill Giant"
+}
+
+scenario "R02 701.25d surveilling with an empty library still triggers" {
+  battlefield A: 3 "Swamp", "Mirko, Obsessive Theorist"
+  hand A: "Nightblade Brigade"
+  library A:
+  turn 1 A: cast "Nightblade Brigade"
+  run_to turn 1 postcombat_main
+  assert counters "Mirko, Obsessive Theorist" +1/+1 1
+}
+
+scenario "R02 701.25b two Enhanced Surveillances: five cards looked at, any of them to the graveyard" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Swamp", 2 "Enhanced Surveillance", "Mirko, Obsessive Theorist"
+  hand A: "Nightblade Brigade"
+  library A: "Hill Giant", "Raging Goblin", "Craw Wurm", "Swamp", "Forest", "Island"
+  turn 1 A: cast "Nightblade Brigade"
+  turn 1 A: surveil "Hill Giant", "Raging Goblin", "Swamp", "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 4
+  assert graveyard A contains "Forest"
+  assert library A count 2
+  assert known A "Craw Wurm"
+  assert unknown A "Island"
+  assert counters "Mirko, Obsessive Theorist" +1/+1 1
+}
+
+scenario "R02 701.25a surveil 2: the cards kept go back in any order" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Swamp"
+  hand A: "Twilight Diviner"
+  library A: "Hill Giant", "Raging Goblin", "Craw Wurm"
+  turn 1 A: cast "Twilight Diviner"
+  turn 1 A: surveil none top "Raging Goblin", "Hill Giant"
+  run_to turn 3 precombat_main
+  assert hand A contains "Raging Goblin"
+  assert unknown B "Hill Giant"
+}
+
+scenario "R02 701.25d the trigger comes after the cards moved" {
+  battlefield A: 3 "Swamp", "Matoya, Archon Elder"
+  hand A: "Nightblade Brigade"
+  library A: "Hill Giant", "Raging Goblin", "Craw Wurm"
+  turn 1 A: cast "Nightblade Brigade"
+  turn 1 A: surveil "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Raging Goblin"
+}
+
+scenario "R02 701.25a the surveilled cards go to the graveyard together: one trigger" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Swamp", "The Gitrog Monster"
+  hand A: "Twilight Diviner"
+  library A: "Forest", "Island", "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Twilight Diviner"
+  turn 1 A: surveil "Forest", "Island"
+  run_to turn 1 end
+  assert graveyard A count 2
+  assert hand A count 1
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R02 701.26a an effect that taps a tapped creature does nothing: no becomes-tapped trigger" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Island"
+  battlefield B: "Chrome Companion" tapped, "Chrome Companion"
+  hand A: "Frost Breath"
+  turn 1 A: cast "Frost Breath" targeting oldest B "Chrome Companion", newest B "Chrome Companion"
+  run_to turn 2 precombat_main
+  # Both stay tapped through their controller's untap step; only the untapped one became tapped.
+  assert life B 21
+  assert tapped_count "Chrome Companion" 2
+}
+
+scenario "R02 701.26a entering tapped isn't becoming tapped" {
+  battlefield A: "Kismet"
+  battlefield B: 2 "Swamp"
+  hand B: "Chrome Companion"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Chrome Companion"
+  run_to turn 2 end
+  assert tapped "Chrome Companion"
+  assert life B 20
+}
+
+scenario "R02 701.26a a tapped permanent can't pay a tap cost" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp", "Chrome Companion" tapped
+  graveyard B: "Hill Giant"
+  illegal turn 1 A: activate "Chrome Companion" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R02 701.26a a tapped creature can't be declared as an attacker" {
+  start turn 1 A precombat_main
+  battlefield A: "Hill Giant" tapped
+  illegal turn 1 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "R02 701.26b untapping an untapped creature does nothing: no inspired trigger" {
+  battlefield A: 2 "Island", "Oreskos Sun Guide"
+  hand A: "Refocus"
+  turn 1 A: cast "Refocus" targeting "Oreskos Sun Guide"
+  run_to turn 1 end
+  assert life A 20
+  assert hand A count 1
+}
+
+scenario "R02 701.26b control: untapping a tapped one triggers" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Island", "Oreskos Sun Guide" tapped
+  hand A: "Refocus"
+  turn 1 A: cast "Refocus" targeting "Oreskos Sun Guide"
+  run_to turn 1 end
+  assert life A 22
+  assert untapped "Oreskos Sun Guide"
+}
+
+scenario "R02 701.26b an untapped creature can't pay {Q}" {
+  battlefield A: 2 "Plains", "Patrol Signaler"
+  illegal turn 1 A: activate "Patrol Signaler"
+  run_to turn 1 end
+  assert battlefield A lacks "Kithkin Soldier"
+}
+
+scenario "R02 701.26b a tapped creature pays {Q} by untapping, which Mesmeric Orb sees" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Plains", "Patrol Signaler" tapped, "Mesmeric Orb"
+  library A: 5 "Swamp"
+  turn 1 A: activate "Patrol Signaler"
+  run_to turn 1 end
+  assert untapped "Patrol Signaler"
+  assert battlefield A contains "Kithkin Soldier"
+  assert graveyard A count 1
+}
+
+scenario "R02 701.26 tap, then untap the same untapped permanent (Dream's Grip entwined)" {
+  battlefield A: 2 "Island", "Chrome Companion", "Mesmeric Orb"
+  library A: 5 "Swamp"
+  hand A: "Dream's Grip"
+  turn 1 A: cast "Dream's Grip" mode 3 targeting "Chrome Companion", "Chrome Companion"
+  run_to turn 1 end
+  assert untapped "Chrome Companion"
+  assert life A 21
+  # The Orb's card and Dream's Grip.
+  assert graveyard A count 2
+}
+
+scenario "R02 701.26 tap, then untap the same tapped permanent: only the untapping happens" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Island", "Chrome Companion" tapped, "Mesmeric Orb"
+  library A: 5 "Swamp"
+  hand A: "Dream's Grip"
+  turn 1 A: cast "Dream's Grip" mode 3 targeting "Chrome Companion", "Chrome Companion"
+  run_to turn 1 end
+  assert untapped "Chrome Companion"
+  assert life A 20
+  assert graveyard A count 2
+}
+
+scenario "R02 701.26b a creature that came this turn can't pay {Q}" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Kismet"
+  hand A: "Patrol Signaler"
+  # CR 302.6: neither {T} nor {Q} for a creature not controlled since the turn began.
+  turn 1 A: cast "Patrol Signaler"
+  illegal turn 1 postcombat_main A: activate "Patrol Signaler"
+  run_to turn 1 end
+  assert tapped "Patrol Signaler"
+}
+
+scenario "R02 701.26a a creature that came this turn can be tapped for another permanent's cost" {
+  battlefield A: 2 "Forest", "Springleaf Drum"
+  hand A: "Grizzly Bears", "Elite Vanguard"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Springleaf Drum" sacrificing "Grizzly Bears"
+  turn 1 A: choose white
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 end
+  assert battlefield A contains "Elite Vanguard"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "R02 701.26a attacking with vigilance isn't becoming tapped" {
+  battlefield A: "Chrome Companion", "Serra's Blessing"
+  turn 1 A: attack "Chrome Companion"
+  run_to turn 1 end
+  assert life B 18
+  assert life A 20
+  assert untapped "Chrome Companion"
+}
+
+scenario "R02 701.27a Moonmist turns a double-faced Human over; it stays the same object" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", "Thraben Sentry" tapped with 1 +1/+1
+  hand A: "Moonmist"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Thraben Militia"
+  assert tapped "Thraben Militia"
+  assert pt "Thraben Militia" 6 5
+}
+
+scenario "R02 701.27a a token copy of a double-faced creature transforms" {
+  battlefield A: 3 "Island", 2 "Forest", "Thraben Sentry"
+  hand A: "Quasiduplicate", "Moonmist"
+  turn 1 A: cast "Quasiduplicate" targeting "Thraben Sentry"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Thraben Militia"
+}
+
+scenario "R02 701.27c a single-faced Human and a Clone of a double-faced one don't transform" {
+  battlefield A: 4 "Island", 2 "Forest", "Thraben Sentry", "Elite Vanguard"
+  hand A: "Clone", "Moonmist"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Thraben Sentry"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Thraben Militia"
+  assert battlefield A contains 1 "Thraben Sentry"
+  assert battlefield A contains "Elite Vanguard"
+}
+
+scenario "R02 701.27c a single-faced card that is a copy of a double-faced one doesn't transform" {
+  battlefield A: 2 "Island", 6 "Forest", "Thraben Sentry", "Elite Vanguard"
+  hand A: "Cytoshape", "Moonmist"
+  turn 1 A: choose "Thraben Sentry"
+  turn 1 A: cast "Cytoshape" targeting "Elite Vanguard"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Thraben Militia"
+  turn 1 A: check battlefield A contains 1 "Thraben Sentry"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Elite Vanguard"
+  assert battlefield A contains "Thraben Militia"
+}
+
+scenario "R02 701.27b transforming isn't turning face up" {
+  battlefield A: 2 "Forest", "Thraben Sentry", "Secret Plans"
+  hand A: "Moonmist"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Thraben Militia"
+  assert hand A count 0
+}
+
+scenario "R02 701.27d a permanent whose other face is a sorcery or an instant doesn't transform" {
+  battlefield A: 2 "Forest", "Selfless Glyphweaver", "Flamescroll Celebrant"
+  hand A: "Moonmist"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Selfless Glyphweaver"
+  assert battlefield A contains "Flamescroll Celebrant"
+}
+
+scenario "R02 701.27d a modal double-faced creature transforms into its land face" {
+  battlefield A: 2 "Forest", "Witch Enchanter", "Cult of the Waxing Moon"
+  battlefield B: "Mind Stone"
+  hand A: "Moonmist"
+  # Ruling of 2025-09-19: a modal double-faced card can be transformed if its other face
+  # has a permanent type. It doesn't enter, so it isn't tapped and asks for no life.
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Witch-Blessed Meadow"
+  assert untapped "Witch-Blessed Meadow"
+  assert is not "Witch-Blessed Meadow" creature
+  assert life A 20
+  # 701.27e: not a creature, so no Wolf.
+  assert battlefield A lacks "Wolf"
+}
+
+scenario "R02 701.27e transforms into a non-Human creature: a Wolf for each of yours" {
+  battlefield A: 2 "Forest", "Gatstaf Shepherd", "Cult of the Waxing Moon"
+  battlefield B: "Gatstaf Shepherd"
+  hand A: "Moonmist"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Gatstaf Howler"
+  assert battlefield B contains "Gatstaf Howler"
+  assert battlefield A contains 1 "Wolf"
+}
+
+scenario "R02 701.27e transforms into a Human: no trigger" {
+  battlefield A: 2 "Forest", "Thraben Sentry", "Cult of the Waxing Moon"
+  hand A: "Moonmist"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Thraben Militia"
+  assert battlefield A lacks "Wolf"
+}
+
+scenario "R02 701.27e an Incubator token transforms into a creature" {
+  battlefield A: 5 "Island", "Cult of the Waxing Moon"
+  hand A: "Eyes of Gitaxias"
+  turn 1 A: cast "Eyes of Gitaxias"
+  turn 1 A: wait
+  turn 1 A: activate "Incubator"
+  run_to turn 1 end
+  assert battlefield A contains "Phyrexian Token"
+  assert battlefield A contains 1 "Wolf"
+}
+
+scenario "R02 701.27e the characteristics right after transforming: a copy effect keeps it Human" {
+  battlefield A: 2 "Island", 6 "Forest", "Gatstaf Shepherd", "Elite Vanguard", "Cult of the Waxing Moon"
+  hand A: "Cytoshape", "Moonmist"
+  turn 1 A: choose "Elite Vanguard"
+  turn 1 A: cast "Cytoshape" targeting "Gatstaf Shepherd"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Elite Vanguard"
+  assert battlefield A lacks "Wolf"
+}
+
+scenario "R02 701.27f activated twice, a permanent transforms itself once" {
+  battlefield A: 10 "Forest", "Kessig Prowler"
+  turn 1 A: activate "Kessig Prowler"
+  turn 1 A: activate "Kessig Prowler"
+  run_to turn 1 end
+  assert battlefield A contains "Sinuous Predator"
+  assert tapped_count "Forest" 10
+}
+
+scenario "R02 701.27f transformed by a spell in response, its own ability is ignored" {
+  battlefield A: 9 "Forest", "Ulvenwald Captive"
+  hand A: "Waxing Moon"
+  turn 1 A: activate "Ulvenwald Captive"
+  turn 1 A: cast "Waxing Moon" targeting "Ulvenwald Captive"
+  run_to turn 1 end
+  assert battlefield A contains "Ulvenwald Abomination"
+}
+
+scenario "R02 701.27f another object's effect isn't restricted: it transforms back" {
+  battlefield A: 9 "Forest", "Ulvenwald Captive"
+  hand A: "Waxing Moon"
+  turn 1 A: cast "Waxing Moon" targeting "Ulvenwald Captive"
+  turn 1 A: activate "Ulvenwald Captive"
+  run_to turn 1 end
+  assert battlefield A contains "Ulvenwald Captive"
+  assert has "Ulvenwald Captive" trample
+}
+
+scenario "R02 701.27f its abilities lost in response, it still transforms" {
+  battlefield A: 5 "Forest", 2 "Island", "Kessig Prowler"
+  hand A: "Turn to Frog"
+  turn 1 A: activate "Kessig Prowler"
+  turn 1 A: cast "Turn to Frog" targeting "Kessig Prowler"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Sinuous Predator"
+  assert pt "Sinuous Predator" 4 4
+}
+
+scenario "R02 701.27f an upkeep trigger: transformed in response, it stays so" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Gatstaf Shepherd"
+  hand A: "Moonmist"
+  # No spells on turn 1: the Shepherd triggers in turn 2's upkeep; Moonmist resolves first.
+  turn 2 upkeep A: cast "Moonmist"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Gatstaf Howler"
+}
+
+scenario "R02 701.27g a transformed permanent, and front face up again it isn't one" {
+  battlefield A: 4 "Forest", "Thraben Sentry", "Mutagen Connoisseur"
+  hand A: 2 "Moonmist"
+  turn 1 A: check pt "Mutagen Connoisseur" 0 5
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: check pt "Mutagen Connoisseur" 1 5
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Thraben Sentry"
+  assert pt "Mutagen Connoisseur" 0 5
+}
+
+scenario "R02 701.27g a transformed Incubator token is a transformed permanent" {
+  battlefield A: 5 "Island", "Mutagen Connoisseur"
+  hand A: "Eyes of Gitaxias"
+  turn 1 A: cast "Eyes of Gitaxias"
+  turn 1 A: wait
+  turn 1 A: check pt "Mutagen Connoisseur" 0 5
+  turn 1 A: activate "Incubator"
+  run_to turn 1 end
+  assert pt "Mutagen Connoisseur" 1 5
+}
+
+scenario "R02 701.27g a melded permanent isn't a transformed one" {
+  battlefield A: "Graf Rats", "Midnight Scavengers", "Mutagen Connoisseur"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Chittering Host"
+  # Chittering Host's own bonus is +1/+0.
+  assert pt "Mutagen Connoisseur" 1 5
+}
+
+scenario "R02 701.27e transforming either way: each face's own transforms-into trigger" {
+  battlefield A: 4 "Forest", "Huntmaster of the Fells"
+  battlefield B: "Hill Giant"
+  hand A: "Moonmist", "Waxing Moon"
+  turn 1 A: cast "Moonmist"
+  turn 1 A: trigger "Ravager of the Fells" targeting player B, "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check life B 18
+  turn 1 A: check damage "Hill Giant" 2
+  turn 1 A: cast "Waxing Moon" targeting "Ravager of the Fells"
+  run_to turn 1 end
+  assert battlefield A contains "Huntmaster of the Fells"
+  assert battlefield A contains 1 "Wolf"
+  assert life A 22
+}
+
+scenario "R02 701.27a damage stays marked: turned back to a 2/2 it dies" {
+  battlefield A: 4 "Forest", "Mountain", "Gatstaf Shepherd"
+  hand A: "Moonmist", "Shock", "Waxing Moon"
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Gatstaf Howler"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Gatstaf Howler"
+  turn 1 A: cast "Waxing Moon" targeting "Gatstaf Howler"
+  run_to turn 1 end
+  assert graveyard A contains "Gatstaf Shepherd"
+}
+
+scenario "R02 701.27a a modal double-faced creature cast by its back face transforms into its front face" {
+  battlefield A: 3 "Plains", 2 "Forest"
+  hand A: "Plargg, Dean of Chaos", "Moonmist"
+  # Ruling of 2025-09-19: "it transforms only if its other face has a permanent type".
+  turn 1 A: cast "Augusta, Dean of Order"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Augusta, Dean of Order"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Plargg, Dean of Chaos"
+  assert is "Plargg, Dean of Chaos" red
+}
+
+scenario "R02 701.27e Neglected Heirloom transforms with the creature it equips" {
+  battlefield A: 2 "Forest", "Gatstaf Shepherd", "Neglected Heirloom" on "Gatstaf Shepherd"
+  hand A: "Moonmist"
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 end
+  assert battlefield A contains "Ashmouth Blade"
+  assert attached "Ashmouth Blade" to "Gatstaf Howler"
+  assert pt "Gatstaf Howler" 6 6
+}

@@ -1,0 +1,206 @@
+# What lasts "until this leaves the battlefield" ends immediately after the
+# event it leaves in, all at once (CR 610.3, 610.4), and when such a duration
+# begins and ends (CR 611.2).
+
+scenario "610.4 'can't phase in' stops Time and Tide too" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "The Phasing of Zhalfir"
+  hand B: "Time and Tide"
+  turn 1 A: cast "The Phasing of Zhalfir"
+  answer A: "1"
+  turn 1 A: trigger "The Phasing of Zhalfir" targeting "Hill Giant"
+  turn 2 B: cast "Time and Tide"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Time and Tide"
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "610.3d one source, two cards: the two Essence Wardens return together and see each other" {
+  battlefield A: "Plains", 2 "Island"
+  battlefield B: 2 "Essence Warden", 2 "Mountain"
+  hand A: "Deputy of Detention"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Deputy of Detention"
+  turn 1 A: trigger "Deputy of Detention" targeting oldest B "Essence Warden"
+  turn 2 B: cast "Lightning Bolt" targeting "Deputy of Detention"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Essence Warden"
+  # the Deputy itself entered: 2 life
+  assert life B 22
+  run_to turn 2 postcombat_main
+  assert battlefield B contains 2 "Essence Warden"
+  assert life B 24
+}
+
+# CR 611.2b: the duration ended on turn 1 and doesn't begin again.
+scenario "611.2b The Phasing of Zhalfir given away and given back: its hold is over" {
+  battlefield A: 7 "Island", "Hill Giant"
+  battlefield B: 3 "Island", "Grizzly Bears"
+  hand A: "The Phasing of Zhalfir", "Donate"
+  hand B: "Donate"
+  turn 1 A: cast "The Phasing of Zhalfir"
+  answer A: "1"
+  turn 1 A: trigger "The Phasing of Zhalfir" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Donate" targeting player B, "The Phasing of Zhalfir"
+  turn 2 B: trigger "The Phasing of Zhalfir" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: cast "Donate" targeting player A, "The Phasing of Zhalfir"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "The Phasing of Zhalfir"
+  assert battlefield A lacks "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "611.2e Lim-Dul the Necromancer: the card returned enters as a Zombie" {
+  battlefield A: "Lim-Dûl the Necromancer", "Wayward Servant", 2 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: accept "Lim-Dûl the Necromancer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert is "Grizzly Bears" Zombie
+  assert life B 19
+}
+
+# The lord and the creature enter together: the bonus is there as the triggers
+# are looked for.
+scenario "611.3c a lord returned together with a creature: it has entered as a 3/3" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Celestial Crusader", "White Knight", "Garruk's Packleader", 3 "Plains", 3 "Mountain"
+  hand A: 2 "Banisher Priest"
+  hand B: "Volcanic Fallout"
+  library B: "Hill Giant", "Serra Angel", "Island"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "White Knight"
+  turn 1 A: wait
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Celestial Crusader"
+  turn 2 B: cast "Volcanic Fallout"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains 2 "Banisher Priest"
+  assert battlefield B contains "Celestial Crusader"
+  # Hill Giant is the draw step's card, Serra Angel the Packleader's
+  assert pt "White Knight" 3 3
+  assert hand B contains "Serra Angel"
+  assert hand B lacks "Island"
+}
+
+scenario "610.3d a Clone exiled before the Angel, returned with it: nothing to copy" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Serra Angel", 4 "Plains", 4 "Island"
+  hand A: 2 "Banisher Priest"
+  hand B: "Clone", "Day of Judgment"
+  start turn 2 B
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Serra Angel"
+  turn 3 A: cast "Banisher Priest"
+  turn 3 A: trigger "Banisher Priest" targeting newest B "Serra Angel"
+  turn 3 A: wait
+  turn 3 A: cast "Banisher Priest"
+  turn 3 A: trigger "Banisher Priest" targeting B "Serra Angel"
+  turn 4 B: cast "Day of Judgment"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains 1 "Serra Angel"
+  assert graveyard B contains "Clone"
+}
+
+# Teferi's lock too.
+scenario "610.4 Teferi, Timeless Voyager -8: Time and Tide can't bring the creatures in" {
+  battlefield A: "Teferi, Timeless Voyager" with 8 loyalty
+  battlefield B: "Hill Giant", 2 "Island"
+  hand B: "Time and Tide"
+  turn 1 A: activate "Teferi, Timeless Voyager" ability 3 targeting player B
+  turn 2 B: cast "Time and Tide"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Time and Tide"
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "610.3 the same with a creature younger than the Priest" {
+  battlefield A: 6 "Plains"
+  battlefield B: 4 "Plains", 4 "Island", "Hill Giant"
+  hand A: "Banisher Priest", "White Knight"
+  hand B: "Clone", "Day of Judgment"
+  start turn 2 B
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Hill Giant"
+  turn 3 A: cast "Banisher Priest"
+  turn 3 A: trigger "Banisher Priest" targeting newest B "Hill Giant"
+  turn 3 A: wait
+  turn 3 A: cast "White Knight"
+  turn 4 B: cast "Day of Judgment"
+  run_to turn 4 postcombat_main
+  assert graveyard A contains "White Knight"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Clone"
+}
+
+# Phased out, the Priest hasn't left the battlefield (CR 702.26d), so the event
+# hasn't occurred: the creature is exiled until it does (CR 610.3b).
+scenario "610.3b the Priest phased out in response: the creature is exiled all the same" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant", 2 "Island", "Mountain"
+  hand A: "Banisher Priest"
+  hand B: "Reality Ripple", "Shock"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 B: cast "Reality Ripple" targeting "Banisher Priest" in response to trigger "Banisher Priest"
+  turn 4 B: cast "Shock" targeting "Banisher Priest"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Banisher Priest"
+  assert exile B contains "Hill Giant"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Banisher Priest"
+  assert exile B contains "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "610.4c Oubliette phased out in response: the creature phases out until it leaves" {
+  battlefield A: 6 "Swamp", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Oubliette", "Teferi's Protection"
+  turn 1 A: cast "Oubliette"
+  turn 1 A: cast "Teferi's Protection" in response to trigger "Oubliette"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Oubliette"
+  assert battlefield B lacks "Hill Giant"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Oubliette"
+  assert battlefield B lacks "Hill Giant"
+}
+
+# CR 610.3b, 702.26d: the same of a card exiled from a hand.
+scenario "610.3b Brain Maggot phased out in response: the card is exiled until it leaves" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Brain Maggot"
+  hand B: "Reality Ripple", "Serra Angel"
+  turn 1 A: cast "Brain Maggot"
+  turn 1 B: cast "Reality Ripple" targeting "Brain Maggot" in response to trigger "Brain Maggot"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Brain Maggot"
+  assert exile B contains "Serra Angel"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Brain Maggot"
+  assert exile B contains "Serra Angel"
+}
+
+# CR 611.2e judged as it would enter: not a creature, so not a Zombie.
+scenario "611.2e Lim-Dul the Necromancer: a land that died as a creature is no Zombie" {
+  battlefield A: "Lim-Dûl the Necromancer", "Wayward Servant", 2 "Swamp"
+  battlefield B: "Mutavault", "Forest", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: activate "Mutavault"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Mutavault"
+  turn 2 A: accept "Lim-Dûl the Necromancer"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Mutavault"
+  assert is not "Mutavault" Zombie
+  assert life B 20
+}

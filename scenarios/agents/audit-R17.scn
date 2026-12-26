@@ -1,0 +1,1907 @@
+# Batch R17: Comprehensive Rules 702.82 to 702.90, from the rules side.
+
+# ===== 702.82 Devour
+
+scenario "R17 702.82a devour: a creature with persist devoured is back beside the devourer" {
+  # The sacrifice is made as the object enters; persist triggers and returns it afterwards.
+  battlefield A: 4 "Mountain", "Kitchen Finks"
+  hand A: "Thorn-Thrash Viashino"
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  turn 1 A: choose "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert counters "Thorn-Thrash Viashino" +1/+1 2
+  assert battlefield A contains "Kitchen Finks"
+  assert counters "Kitchen Finks" -1/-1 1
+  assert life A 22
+}
+
+scenario "R17 702.82a devour: the creatures are sacrificed at the same time, so each sees the others die" {
+  # CR 603.10a: two Blood Artists sacrificed together each see both deaths.
+  battlefield A: 4 "Mountain", 2 "Blood Artist"
+  hand A: "Thorn-Thrash Viashino"
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  turn 1 A: choose "Blood Artist"
+  turn 1 A: choose "Blood Artist"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Thorn-Thrash Viashino" +1/+1 4
+  assert life A 24
+  assert life B 16
+}
+
+scenario "R17 702.82a devour: a creature whose controller changed for the turn may be devoured" {
+  # "you may sacrifice any number of creatures": those you control, whoever owns them.
+  battlefield A: 7 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason", "Thorn-Thrash Viashino"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Thorn-Thrash Viashino" +1/+1 2
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R17 702.82a devour: Angel of Jubilation doesn't stop it" {
+  # Devour isn't a cost of casting or activating: a sacrifice as the object enters is still allowed.
+  battlefield A: 4 "Mountain", "Hill Giant"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Thorn-Thrash Viashino"
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Thorn-Thrash Viashino" +1/+1 2
+}
+
+scenario "R17 702.82a devour: your own Sigarda, Host of Herons doesn't stop your own sacrifice" {
+  battlefield A: 4 "Mountain", "Sigarda, Host of Herons", "Hill Giant"
+  hand A: "Thorn-Thrash Viashino"
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Thorn-Thrash Viashino" +1/+1 2
+  assert battlefield A contains "Sigarda, Host of Herons"
+}
+
+scenario "R17 702.82a devour: with Rest in Peace the creatures are exiled and still count" {
+  # A sacrifice replaced by exile is still a sacrifice (CR 701.21a).
+  battlefield A: 4 "Mountain", "Rest in Peace", 2 "Grizzly Bears"
+  hand A: "Thorn-Thrash Viashino"
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Thorn-Thrash Viashino" +1/+1 4
+  assert exile A contains 2 "Grizzly Bears"
+}
+
+scenario "R17 702.82a devour: an animated land may be devoured" {
+  battlefield A: 3 "Mountain", 2 "Forest", "Mountain", "Treetop Village"
+  hand A: "Thorn-Thrash Viashino"
+  turn 1 A: activate "Treetop Village"
+  turn 1 A: wait
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  turn 1 A: choose "Treetop Village"
+  run_to turn 1 postcombat_main
+  assert counters "Thorn-Thrash Viashino" +1/+1 2
+  assert graveyard A contains "Treetop Village"
+}
+
+scenario "R17 702.82a devour is a static ability: under Dress Down nothing is devoured" {
+  # CR 614.12: the permanent is checked as it would exist on the battlefield, without abilities.
+  battlefield A: 4 "Mountain", "Grizzly Bears", "Dress Down"
+  hand A: "Thorn-Thrash Viashino"
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Thorn-Thrash Viashino" 2 2
+  assert no_abilities "Thorn-Thrash Viashino"
+}
+
+scenario "R17 702.82a devour is a static ability: Torpor Orb doesn't stop it, only the enters trigger" {
+  battlefield A: 5 "Forest", "Torpor Orb", 2 "Grizzly Bears"
+  hand A: "Skullmulcher"
+  turn 1 A: cast "Skullmulcher"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Skullmulcher" +1/+1 2
+  assert hand A count 0
+}
+
+scenario "R17 702.82a devour: Hushwing Gryff devoured doesn't stop the devourer's own trigger" {
+  # The Gryff is gone by the time the Skullmulcher has entered.
+  battlefield A: 5 "Forest", "Hushwing Gryff"
+  hand A: "Skullmulcher"
+  turn 1 A: cast "Skullmulcher"
+  turn 1 A: choose "Hushwing Gryff"
+  run_to turn 1 postcombat_main
+  assert counters "Skullmulcher" +1/+1 1
+  assert hand A count 1
+}
+
+scenario "R17 702.82a devour: Hushwing Gryff kept stops the trigger" {
+  battlefield A: 5 "Forest", "Hushwing Gryff", "Grizzly Bears"
+  hand A: "Skullmulcher"
+  turn 1 A: cast "Skullmulcher"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Skullmulcher" +1/+1 1
+  assert hand A count 0
+}
+
+scenario "R17 702.82b 'it devoured': a changeling devoured is a Goblin" {
+  # The devoured creature's types are its last known ones (CR 608.2h).
+  battlefield A: 5 "Mountain", "Woodland Changeling", "Grizzly Bears"
+  hand A: "Voracious Dragon"
+  turn 1 A: cast "Voracious Dragon"
+  turn 1 A: choose "Woodland Changeling"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: trigger "Voracious Dragon" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Voracious Dragon" +1/+1 2
+  assert life B 18
+}
+
+scenario "R17 702.82b 'it devoured': the types it had on the battlefield count, not the card's" {
+  # A Goblin made a Frog until end of turn was no Goblin as it was sacrificed.
+  battlefield A: 5 "Mountain", 2 "Island", "Raging Goblin"
+  hand A: "Voracious Dragon", "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Voracious Dragon"
+  turn 1 A: choose "Raging Goblin"
+  turn 1 A: trigger "Voracious Dragon" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Voracious Dragon" +1/+1 1
+  assert life B 20
+}
+
+scenario "R17 702.82b 'it devoured' is only what devour sacrificed as it entered" {
+  # A Goblin sacrificed for something else the same turn doesn't count.
+  battlefield A: 7 "Mountain", 2 "Raging Goblin", "Siege-Gang Commander"
+  hand A: "Voracious Dragon"
+  turn 1 A: activate "Siege-Gang Commander" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Voracious Dragon"
+  turn 1 A: choose "Raging Goblin"
+  turn 1 A: choose done
+  turn 1 A: trigger "Voracious Dragon" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Voracious Dragon" +1/+1 1
+  assert life B 16
+}
+
+scenario "R17 702.82b a copy of the enters trigger counts the same creatures" {
+  battlefield A: 6 "Swamp", "Forest", 2 "Forest", 2 "Grizzly Bears", "Strionic Resonator"
+  hand A: "Marrow Chomper"
+  turn 1 A: cast "Marrow Chomper"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: activate "Strionic Resonator" targeting "Marrow Chomper"
+  run_to turn 1 postcombat_main
+  assert counters "Marrow Chomper" +1/+1 4
+  assert life A 28
+}
+
+scenario "R17 702.82c devour land: an animated land creature and an artifact land are lands" {
+  battlefield A: 8 "Forest", "Seat of the Synod", "Dryad Arbor", "Grizzly Bears"
+  library A: 30 "Forest"
+  hand A: "Famished Worldsire"
+  turn 1 A: cast "Famished Worldsire"
+  turn 1 A: choose "Seat of the Synod"
+  turn 1 A: choose "Dryad Arbor"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Famished Worldsire" +1/+1 6
+  assert graveyard A contains "Seat of the Synod"
+  assert graveyard A contains "Dryad Arbor"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R17 702.82c devour artifact takes an artifact creature, a land and a Vehicle alike" {
+  battlefield A: 4 "Plains", "Seat of the Synod", "Smuggler's Copter", "Memnite"
+  hand A: "Caprichrome"
+  turn 1 A: cast "Caprichrome"
+  turn 1 A: choose "Seat of the Synod"
+  turn 1 A: choose "Smuggler's Copter"
+  turn 1 A: choose "Memnite"
+  run_to turn 1 postcombat_main
+  assert pt "Caprichrome" 5 5
+}
+
+# ===== 702.83 Exalted
+
+scenario "R17 702.83a exalted: a copied exalted trigger is another +1/+1" {
+  battlefield A: 2 "Island", "Strionic Resonator", "Akrasan Squire"
+  turn 1 A: attack "Akrasan Squire"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Akrasan Squire"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R17 702.83a exalted: 'that creature' gets the bonus under another player's control" {
+  # The trigger is about the creature that attacked, whoever controls it as it resolves.
+  battlefield A: "Akrasan Squire", "Hill Giant"
+  battlefield B: 5 "Mountain"
+  hand B: "Turn Against"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Turn Against" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert pt "Hill Giant" 4 4
+  assert life B 20
+}
+
+scenario "R17 702.83a exalted: a creature blinked in response doesn't get it" {
+  # CR 400.7: the returned creature is a new object.
+  battlefield A: "Plains", "Akrasan Squire", "Hill Giant"
+  hand A: "Ephemerate"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "Ephemerate" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+  assert life B 20
+}
+
+scenario "R17 702.83a exalted: an opponent's attacker gets nothing from your exalted" {
+  battlefield A: 2 "Akrasan Squire"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "R17 702.83a exalted: abilities lost before the attack don't trigger, lost after it do" {
+  battlefield A: 4 "Island", "Akrasan Squire", "Aven Squire", "Hill Giant"
+  hand A: 2 "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Akrasan Squire"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "Turn to Frog" targeting "Aven Squire"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R17 702.83a exalted granted by Sublime Archangel: she dies in response, all of them still resolve" {
+  # CR 113.7a: an ability on the stack is independent of its source.
+  battlefield A: "Sublime Archangel", "Grizzly Bears", "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Murder" targeting "Sublime Archangel"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R17 702.83b attacks alone: a planeswalker attacked by the only attacker counts" {
+  battlefield A: "Akrasan Squire", "Hill Giant"
+  battlefield B: "Jace Beleren" with 6 loyalty
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "R17 702.83b 'in a given combat phase': two attack in the first combat, one alone in the second" {
+  battlefield A: 5 "Mountain", "Aggravated Assault", "Akrasan Squire", "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant", "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "R17 702.83b attacks alone in both combat phases: exalted twice on the same creature" {
+  battlefield A: 5 "Mountain", "Aggravated Assault", "Akrasan Squire", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "R17 702.83b a Ninja put in attacking wasn't declared, and gets nothing" {
+  battlefield A: 2 "Island", "Akrasan Squire", "Grizzly Bears"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert pt "Ninja of the Deep Hours" 2 2
+}
+
+scenario "R17 702.83a an exalted land isn't tapped or lost by triggering" {
+  battlefield A: "Cathedral of War", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert untapped "Cathedral of War"
+  assert life B 17
+}
+
+# ===== 702.84 Unearth
+
+scenario "R17 702.84a unearth: the exile trigger countered, it stays with haste, and is still exiled when it leaves" {
+  # "It gains haste" and "if it would leave the battlefield, exile it" have no duration.
+  battlefield A: 2 "Swamp"
+  battlefield B: "Island", 3 "Swamp"
+  graveyard A: "Dregscape Zombie"
+  hand B: "Stifle", "Murder"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 end B: cast "Stifle" targeting "Dregscape Zombie"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Dregscape Zombie"
+  assert has "Dregscape Zombie" haste
+  turn 3 postcombat_main B: cast "Murder" targeting "Dregscape Zombie"
+  run_to turn 3 end
+  assert exile A contains "Dregscape Zombie"
+}
+
+scenario "R17 702.84a unearth: with the turn ended early, it is exiled at the next turn's end step" {
+  # Sundial of the Infinite skips this turn's end step: "the next end step" is the opponent's.
+  battlefield A: "Swamp", "Mountain", "Sundial of the Infinite"
+  graveyard A: "Dregscape Zombie"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: attack "Dregscape Zombie"
+  turn 1 postcombat_main A: activate "Sundial of the Infinite"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert battlefield A contains "Dregscape Zombie"
+  run_to turn 3 upkeep
+  assert exile A contains "Dregscape Zombie"
+}
+
+scenario "R17 702.84a unearth under Grafdigger's Cage: the card stays in the graveyard" {
+  battlefield A: "Swamp", "Grafdigger's Cage"
+  graveyard A: "Dregscape Zombie"
+  turn 1 A: activate "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dregscape Zombie"
+  assert tapped "Swamp"
+}
+
+scenario "R17 702.84a unearth under Containment Priest: exiled instead of entering" {
+  battlefield A: "Swamp"
+  battlefield B: "Containment Priest"
+  graveyard A: "Dregscape Zombie"
+  turn 1 A: activate "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dregscape Zombie"
+  assert battlefield A lacks "Dregscape Zombie"
+}
+
+scenario "R17 702.84a unearthed and put into the library: exiled instead" {
+  battlefield A: "Swamp", 3 "Island"
+  graveyard A: "Dregscape Zombie"
+  hand A: "Time Ebb"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 A: cast "Time Ebb" targeting "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dregscape Zombie"
+  assert library A lacks "Dregscape Zombie"
+}
+
+scenario "R17 702.84a unearthed and returned for ninjutsu: the cost is paid, the card is exiled" {
+  # CR 118.11 / 614.6: the cost's action is replaced, the cost is still paid.
+  battlefield A: "Swamp", 2 "Island"
+  graveyard A: "Dregscape Zombie"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: attack "Dregscape Zombie"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dregscape Zombie"
+  assert battlefield A contains "Ninja of the Deep Hours"
+  assert life B 18
+}
+
+scenario "R17 702.84a unearthed and dying of toughness 0: exiled instead" {
+  battlefield A: "Swamp", 2 "Island"
+  graveyard A: "Dregscape Zombie"
+  hand A: "Contagion Clasp"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 A: cast "Contagion Clasp"
+  turn 1 A: trigger "Contagion Clasp" targeting "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dregscape Zombie"
+}
+
+scenario "R17 702.84a an unearthed legend leaves by the legend rule into exile" {
+  battlefield A: 7 "Swamp", "Tri-Sentinel, Act of Vengeance"
+  graveyard A: "Tri-Sentinel, Act of Vengeance"
+  turn 1 A: activate "Tri-Sentinel, Act of Vengeance"
+  turn 1 A: keep oldest "Tri-Sentinel, Act of Vengeance"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Tri-Sentinel, Act of Vengeance"
+  assert battlefield A contains 1 "Tri-Sentinel, Act of Vengeance"
+  assert graveyard A lacks "Tri-Sentinel, Act of Vengeance"
+}
+
+scenario "R17 702.84a an unearthed creature mutated onto: the end step exiles every card of it" {
+  # CR 730.3: one permanent, all of whose cards go to the zone it is put into.
+  battlefield A: "Swamp", 3 "Forest"
+  graveyard A: "Dregscape Zombie"
+  hand A: "Gemrazer"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 A: cast "Gemrazer" mutated targeting "Dregscape Zombie"
+  turn 1 A: attack "Gemrazer"
+  run_to turn 2 upkeep
+  assert life B 16
+  assert exile A contains "Gemrazer"
+  assert exile A contains "Dregscape Zombie"
+}
+
+scenario "R17 702.84a unearth copied: the card is returned once" {
+  battlefield A: 3 "Swamp", "Rings of Brighthearth"
+  graveyard A: "Dregscape Zombie"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Dregscape Zombie"
+  run_to turn 2 upkeep
+  assert exile A contains "Dregscape Zombie"
+}
+
+scenario "R17 702.84a unearth's cost under Zirda is {2} less, not below one mana" {
+  battlefield A: "Island", "Zirda, the Dawnwaker"
+  graveyard A: "Kathari Screecher"
+  turn 1 A: activate "Kathari Screecher"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kathari Screecher"
+}
+
+scenario "R17 702.84a unearth isn't an ability of a creature: Heartstone takes nothing off" {
+  # "creatures" means creatures on the battlefield (CR 109.2).
+  battlefield A: 2 "Island", "Heartstone"
+  graveyard A: "Kathari Screecher"
+  illegal turn 1 A: activate "Kathari Screecher"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kathari Screecher"
+}
+
+scenario "R17 702.84a unearth isn't an ability of a creature: Cursed Totem doesn't stop it" {
+  battlefield A: "Swamp", "Cursed Totem"
+  graveyard A: "Dregscape Zombie"
+  turn 1 A: activate "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dregscape Zombie"
+}
+
+scenario "R17 702.84a unearth costs {2} more under Suppression Field" {
+  battlefield A: 2 "Swamp", "Suppression Field"
+  graveyard A: "Dregscape Zombie"
+  illegal turn 1 A: activate "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dregscape Zombie"
+}
+
+scenario "R17 702.84a unearth paid under Suppression Field" {
+  battlefield A: 3 "Swamp", "Suppression Field"
+  graveyard A: "Dregscape Zombie"
+  turn 1 A: activate "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dregscape Zombie"
+  assert tapped_count "Swamp" 3
+}
+
+scenario "R17 702.84a Pithing Needle names a card in the graveyard: no unearth" {
+  battlefield A: 2 "Swamp"
+  hand A: "Pithing Needle"
+  graveyard A: "Dregscape Zombie"
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Dregscape Zombie"
+  illegal turn 1 postcombat_main A: activate "Dregscape Zombie"
+  run_to turn 1 end
+  assert graveyard A contains "Dregscape Zombie"
+}
+
+# ===== 702.85 Cascade
+
+scenario "R17 702.85a a copy of a spell with cascade isn't cast, and doesn't cascade" {
+  battlefield A: "Mountain", 2 "Forest", 2 "Island"
+  hand A: "Violent Outburst", "Twincast"
+  library A: "Grizzly Bears", "Raging Goblin", 5 "Forest"
+  turn 1 A: cast "Violent Outburst"
+  turn 1 A: cast "Twincast" targeting "Violent Outburst"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Raging Goblin"
+  # The copy resolved before the cascade; only the original pumps the Bears.
+  assert power "Grizzly Bears" 3
+}
+
+scenario "R17 702.85a cast without paying its mana cost, a spell still cascades by its mana value" {
+  battlefield A: "Omniscience"
+  hand A: "Bloodbraid Elf"
+  library A: "Air Elemental", "Hill Giant", "Grizzly Bears", 5 "Forest"
+  turn 1 A: cast "Bloodbraid Elf" free
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R17 702.85a a cost reduction doesn't change what cascade may find" {
+  # Goblin Electromancer: Demonic Dread for two mana still has mana value 3.
+  battlefield A: "Swamp", "Mountain", "Goblin Electromancer"
+  hand A: "Demonic Dread"
+  library A: "Grizzly Bears", 5 "Forest"
+  turn 1 A: cast "Demonic Dread" targeting "Goblin Electromancer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R17 702.85a an Aura with nothing to enchant can't be cast off cascade" {
+  battlefield A: "Mountain", 2 "Forest"
+  hand A: "Violent Outburst"
+  library A: "Rancor", 5 "Forest"
+  turn 1 A: cast "Violent Outburst"
+  run_to turn 1 postcombat_main
+  assert library A contains "Rancor"
+  assert graveyard A lacks "Rancor"
+}
+
+scenario "R17 702.85a an Aura cast off cascade takes its target as it is cast" {
+  battlefield A: "Mountain", 2 "Forest", "Grizzly Bears"
+  hand A: "Violent Outburst"
+  library A: "Rancor", 5 "Forest"
+  turn 1 A: cast "Violent Outburst"
+  turn 1 A: cast "Rancor" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Rancor" to "Grizzly Bears"
+}
+
+scenario "R17 702.85a a tax on the cascaded spell may be paid by convoke" {
+  # Thalia: the free spell costs {1} (CR 118.9d); Stoke the Flames has convoke.
+  battlefield A: 3 "Mountain", 2 "Forest", "Hill Giant"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Bloodbraid Challenger"
+  library A: "Stoke the Flames", 5 "Forest"
+  turn 1 A: cast "Bloodbraid Challenger"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped "Hill Giant"
+}
+
+scenario "R17 702.85a a tax that can't be paid leaves the card uncast" {
+  battlefield A: 3 "Mountain", 2 "Forest"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Bloodbraid Challenger"
+  library A: "Lightning Bolt", 5 "Forest"
+  turn 1 A: cast "Bloodbraid Challenger"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert library A contains "Lightning Bolt"
+}
+
+scenario "R17 702.85a cascade passes a prototype card of greater mana value" {
+  # CR 718.3a: in the library the card has only its normal mana value, 7.
+  battlefield A: 2 "Mountain", 2 "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Combat Thresher", "Grizzly Bears", 5 "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert library A contains "Combat Thresher"
+}
+
+scenario "R17 702.85c each instance triggers separately: one countered, the other still cascades" {
+  battlefield A: 6 "Forest", "Island", "Mountain"
+  battlefield B: "Island"
+  hand A: "Maelstrom Wanderer"
+  hand B: "Stifle"
+  library A: "Grizzly Bears", "Hill Giant", 5 "Forest"
+  turn 1 A: cast "Maelstrom Wanderer"
+  turn 1 precombat_main B: cast "Stifle" targeting "Maelstrom Wanderer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "R17 702.85a an evoke creature found by cascade is cast without its evoke cost" {
+  # CR 118.9a: only one alternative cost; it stays on the battlefield.
+  battlefield A: 5 "Forest", "Plains"
+  hand A: "Enlisted Wurm"
+  library A: "Mulldrifter", 5 "Forest"
+  turn 1 A: cast "Enlisted Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mulldrifter"
+  assert hand A count 2
+}
+
+# ===== 702.86 Annihilator
+
+scenario "R17 702.86a annihilator attacking a Siege: the defending player is its protector" {
+  # CR 508.5: for a battle, the defending player is its protector.
+  battlefield A: "Ulamog's Crusher", "Invasion of Dominaria" with 5 defense
+  battlefield B: 3 "Forest"
+  start turn 3 A
+  turn 3 A: attack "Ulamog's Crusher" at "Invasion of Dominaria"
+  run_to turn 3 declare_blockers
+  assert battlefield B contains 1 "Forest"
+}
+
+scenario "R17 702.86a annihilator: put onto the battlefield attacking, it didn't attack" {
+  # CR 508.4: such a creature was never declared as an attacker.
+  battlefield A: "Ilharg, the Raze-Boar"
+  battlefield B: 4 "Forest"
+  hand A: "Ulamog's Crusher"
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 declare_attackers A: choose "Ulamog's Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 6
+  assert battlefield B contains 4 "Forest"
+}
+
+scenario "R17 702.86a annihilator triggers in each combat it attacks" {
+  battlefield A: 5 "Mountain", "Aggravated Assault", "Ulamog's Crusher"
+  battlefield B: 5 "Forest"
+  turn 1 A: attack "Ulamog's Crusher"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Ulamog's Crusher"
+  run_to turn 1 end
+  assert battlefield B contains 1 "Forest"
+}
+
+scenario "R17 702.86a annihilator: the ability lost with the trigger on the stack still resolves" {
+  battlefield A: "Ulamog's Crusher"
+  battlefield B: 5 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: attack "Ulamog's Crusher"
+  turn 1 declare_attackers B: cast "Turn to Frog" targeting "Ulamog's Crusher"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert battlefield B contains 3 "Island"
+}
+
+scenario "R17 702.86a annihilator: the attacker taken in response, the player it attacked may sacrifice it" {
+  # CR 508.5: the defending player is still the one it was attacking.
+  battlefield A: "Ulamog's Crusher"
+  battlefield B: 5 "Mountain"
+  hand B: "Turn Against"
+  turn 1 A: attack "Ulamog's Crusher"
+  turn 1 declare_attackers B: cast "Turn Against" targeting "Ulamog's Crusher"
+  turn 1 declare_attackers B: choose "Ulamog's Crusher"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ulamog's Crusher"
+  assert battlefield B contains 4 "Mountain"
+}
+
+scenario "R17 702.86a annihilator can't make Sigarda's controller sacrifice" {
+  battlefield A: "Ulamog's Crusher"
+  battlefield B: "Sigarda, Host of Herons", 2 "Forest"
+  turn 1 A: attack "Ulamog's Crusher"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 2 "Forest"
+  assert life B 12
+}
+
+scenario "R17 702.86a annihilator: the permanents are sacrificed together" {
+  # Two Blood Artists sacrificed at once each see both die (CR 603.10a).
+  battlefield A: "Ulamog's Crusher"
+  battlefield B: 2 "Blood Artist"
+  turn 1 A: attack "Ulamog's Crusher"
+  turn 1 declare_attackers B: trigger "Blood Artist" targeting player A
+  turn 1 declare_attackers B: trigger "Blood Artist" targeting player A
+  turn 1 declare_attackers B: trigger "Blood Artist" targeting player A
+  turn 1 declare_attackers B: trigger "Blood Artist" targeting player A
+  run_to turn 1 declare_blockers
+  assert life A 16
+  assert life B 24
+}
+
+scenario "R17 702.86b two instances: one countered, the other still resolves" {
+  battlefield A: "Ulamog's Crusher", "Eldrazi Conscription" on "Ulamog's Crusher"
+  battlefield B: 6 "Island"
+  hand B: "Stifle"
+  turn 1 A: attack "Ulamog's Crusher"
+  turn 1 declare_attackers B: cast "Stifle" targeting "Ulamog's Crusher"
+  run_to turn 1 declare_blockers
+  assert battlefield B contains 4 "Island"
+}
+
+scenario "R17 702.86b two instances: both resolve, four permanents" {
+  battlefield A: "Ulamog's Crusher", "Eldrazi Conscription" on "Ulamog's Crusher"
+  battlefield B: 6 "Island"
+  turn 1 A: attack "Ulamog's Crusher"
+  run_to turn 1 declare_blockers
+  assert battlefield B contains 2 "Island"
+}
+
+scenario "R17 702.86a annihilator and It That Betrays: nontoken permanents change sides, tokens don't" {
+  battlefield A: "It That Betrays"
+  battlefield B: "Hill Giant", "Soldier"
+  turn 1 A: attack "It That Betrays"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Soldier"
+}
+
+# ===== 702.87 Level up, 711 Leveler cards
+
+scenario "R17 702.87a level up under Doubling Season puts two level counters" {
+  # "If an effect would put one or more counters on a permanent you control, it puts twice that many".
+  battlefield A: 2 "Plains", "Doubling Season", "Student of Warfare"
+  turn 1 A: activate "Student of Warfare"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 2
+  assert pt "Student of Warfare" 3 3
+}
+
+scenario "R17 702.87a level up under Solemnity: paid for, no counter" {
+  battlefield A: 2 "Plains", "Solemnity", "Student of Warfare"
+  turn 1 A: activate "Student of Warfare"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 0
+  assert tapped_count "Plains" 1
+}
+
+scenario "R17 702.87a level up is an activated ability of a creature: Training Grounds" {
+  battlefield A: 2 "Swamp", "Training Grounds", "Zulaport Enforcer"
+  turn 1 A: activate "Zulaport Enforcer"
+  run_to turn 1 postcombat_main
+  assert pt "Zulaport Enforcer" 3 3
+}
+
+scenario "R17 702.87c a level counter moved onto a Class doesn't raise its level" {
+  # Nesting Grounds moves a level counter from the leveler to Wizard Class (still level 1).
+  battlefield A: 9 "Island", "Nesting Grounds", "Student of Warfare" with 2 level, "Wizard Class"
+  turn 1 A: check pt "Student of Warfare" 3 3
+  turn 1 A: activate "Nesting Grounds" targeting "Student of Warfare", "Wizard Class"
+  turn 1 A: wait
+  turn 1 A: check pt "Student of Warfare" 1 1
+  turn 1 A: check hand A count 0
+  # Level 2 is still to be bought for {2}{U}, and then draws two.
+  turn 1 A: activate "Wizard Class"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "R17 711.2a a level counter moved between levelers: one drops a level, the other rises" {
+  battlefield A: 2 "Island", "Nesting Grounds", "Student of Warfare" with 2 level, "Caravan Escort"
+  turn 1 A: activate "Nesting Grounds" targeting "Student of Warfare", "Caravan Escort"
+  run_to turn 1 postcombat_main
+  assert pt "Student of Warfare" 1 1
+  assert pt "Caravan Escort" 2 2
+}
+
+scenario "R17 711.2 the level symbol has the leveler's timestamp: a level gained later doesn't undo a set size" {
+  # Ruling: "The timestamp of each level symbol's ability is the same as the timestamp of the leveler itself".
+  battlefield A: 2 "Plains", "Island", "Caravan Escort"
+  hand A: "Diminish"
+  turn 1 A: cast "Diminish" targeting "Caravan Escort"
+  turn 1 A: wait
+  turn 1 A: activate "Caravan Escort"
+  run_to turn 1 postcombat_main
+  assert counters "Caravan Escort" level 1
+  assert pt "Caravan Escort" 1 1
+  run_to turn 2 upkeep
+  assert pt "Caravan Escort" 2 2
+}
+
+scenario "R17 711.2 a creature with level counters that becomes a copy of a leveler has that level" {
+  # Ruling: the copy's abilities, power and toughness depend on the level counters on it.
+  battlefield A: 3 "Forest", 2 "Island", "Grizzly Bears" with 4 level, "Knight of Cliffhaven"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Knight of Cliffhaven"
+  run_to turn 1 postcombat_main
+  assert pt newest A "Knight of Cliffhaven" 2 2
+  assert pt oldest A "Knight of Cliffhaven" 4 4
+  assert has oldest A "Knight of Cliffhaven" flying
+}
+
+scenario "R17 711.6 in the library a leveler has its uppermost power and toughness" {
+  # Imperial Recruiter: power 2 or less. Kabira Vindicator is 2/4, Transcendent Master 3/3.
+  battlefield A: 3 "Mountain"
+  hand A: "Imperial Recruiter"
+  library A: "Transcendent Master", "Kabira Vindicator", 5 "Forest"
+  turn 1 A: cast "Imperial Recruiter"
+  illegal turn 1 A: choose "Transcendent Master"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Kabira Vindicator"
+  assert library A contains "Transcendent Master"
+}
+
+scenario "R17 711.6 in the graveyard a leveler that died at a high level has its uppermost power again" {
+  battlefield A: 5 "Swamp", "Lord of Shatterskull Pass" with 6 level, "Student of Warfare" with 7 level, "Reveillark"
+  hand A: 1 "Damnation", "Unearth"
+  turn 1 A: check power "Student of Warfare" 4
+  turn 1 A: cast "Damnation"
+  turn 1 A: trigger "Reveillark" targeting "Student of Warfare", none
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Student of Warfare"
+  assert pt "Student of Warfare" 1 1
+  assert graveyard A contains "Lord of Shatterskull Pass"
+}
+
+# ===== 702.88 Rebound
+
+scenario "R17 702.88b rebound: without paying the mana cost, a tax is still paid" {
+  battlefield A: "Mountain", 2 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Distortion Strike"
+  battlefield A: "Island", "Grizzly Bears"
+  turn 1 A: cast "Distortion Strike" targeting "Grizzly Bears"
+  turn 3 upkeep A: cast "Distortion Strike" targeting "Grizzly Bears"
+  run_to turn 3 draw
+  assert power "Grizzly Bears" 3
+  assert graveyard A contains "Distortion Strike"
+  assert tapped_count "Mountain" 1
+}
+
+scenario "R17 702.88a rebound cast in your own upkeep waits for the upkeep of your next turn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Staggershock"
+  start turn 3 A
+  turn 3 upkeep A: cast "Staggershock" targeting player B
+  turn 5 upkeep A: cast "Staggershock" targeting player B
+  run_to turn 4 upkeep
+  assert life B 18
+  assert exile A contains "Staggershock"
+  run_to turn 5 precombat_main
+  assert life B 16
+  assert graveyard A contains "Staggershock"
+}
+
+scenario "R17 702.88a rebound cast on the opponent's turn: your upkeep right after" {
+  battlefield A: 3 "Mountain"
+  hand A: "Staggershock"
+  start turn 2 B
+  turn 2 upkeep A: cast "Staggershock" targeting player B
+  turn 3 upkeep A: cast "Staggershock" targeting player B
+  run_to turn 2 end
+  assert life B 18
+  run_to turn 3 precombat_main
+  assert life B 16
+}
+
+scenario "R17 702.88a rebound: an extra turn's upkeep is your next upkeep" {
+  battlefield A: 3 "Mountain", 5 "Island"
+  hand A: "Staggershock", "Time Warp"
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 2 upkeep A: cast "Staggershock" targeting player B
+  run_to turn 2 precombat_main
+  assert life B 16
+}
+
+scenario "R17 702.88a rebound with upkeep steps skipped: the card isn't cast" {
+  battlefield A: 3 "Mountain", "Eon Hub"
+  hand A: "Staggershock"
+  turn 1 A: cast "Staggershock" targeting player B
+  run_to turn 5 precombat_main
+  assert life B 18
+  assert exile A contains "Staggershock"
+}
+
+scenario "R17 702.88a rebound happens once, though there are two upkeeps" {
+  battlefield A: 3 "Mountain", 3 "Island"
+  hand A: "Staggershock", "Paradox Haze"
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Paradox Haze" targeting player A
+  turn 3 upkeep A: decline "Staggershock"
+  run_to turn 3 precombat_main
+  assert life B 18
+  assert exile A contains "Staggershock"
+}
+
+scenario "R17 702.88b rebound: X is 0 (Cast Through Time and Blaze)" {
+  # CR 107.3b: without paying the mana cost, the only choice for X is 0.
+  battlefield A: 3 "Mountain", "Cast Through Time"
+  hand A: "Blaze"
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 3 upkeep A: cast "Blaze" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 18
+  assert graveyard A contains "Blaze"
+}
+
+scenario "R17 702.88b rebound: additional costs are paid again (Bone Splinters)" {
+  battlefield A: "Swamp", "Cast Through Time", "Grizzly Bears", "Raging Goblin"
+  battlefield B: "Hill Giant", "Air Elemental"
+  hand A: "Bone Splinters"
+  turn 1 A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  turn 3 upkeep A: cast "Bone Splinters" sacrificing "Raging Goblin" targeting "Air Elemental"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Raging Goblin"
+  assert graveyard B contains "Air Elemental"
+}
+
+scenario "R17 702.88b rebound: an additional cost that can't be paid, no cast" {
+  battlefield A: "Swamp", "Cast Through Time", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Air Elemental"
+  hand A: "Bone Splinters"
+  turn 1 A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Air Elemental"
+  assert exile A contains "Bone Splinters"
+}
+
+scenario "R17 702.88b rebound: a kicker may be paid (Burst Lightning)" {
+  battlefield A: 5 "Mountain", "Cast Through Time"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 3 upkeep A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 3 precombat_main
+  assert life B 14
+}
+
+scenario "R17 702.88b rebound: no other alternative cost, so no overload" {
+  # CR 118.9a. Mizzium Mortars on rebound takes one target.
+  battlefield A: 6 "Mountain", "Cast Through Time"
+  battlefield B: 3 "Hill Giant"
+  hand A: "Mizzium Mortars"
+  turn 1 A: cast "Mizzium Mortars" overloaded
+  run_to turn 1 postcombat_main
+  assert exile A contains "Mizzium Mortars"
+  assert graveyard B contains 3 "Hill Giant"
+}
+
+scenario "R17 702.88a a spell with flashback given rebound is cast three times" {
+  # Ruling of Cast Through Time: from hand, from exile by rebound, from the graveyard with flashback.
+  battlefield A: 4 "Mountain", "Cast Through Time"
+  hand A: "Faithless Looting"
+  turn 1 A: cast "Faithless Looting"
+  run_to turn 2 upkeep
+  assert exile A contains "Faithless Looting"
+  turn 3 A: cast "Faithless Looting" from graveyard
+  run_to turn 3 upkeep
+  run_to turn 3 postcombat_main
+  assert exile A contains "Faithless Looting"
+  assert graveyard A count 6
+}
+
+scenario "R17 702.88a the exiled card removed from exile isn't cast" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Staggershock"
+  hand B: "Pull from Eternity"
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 1 postcombat_main B: cast "Pull from Eternity" targeting "Staggershock"
+  run_to turn 3 precombat_main
+  assert life B 18
+  assert graveyard A contains "Staggershock"
+}
+
+scenario "R17 702.88a rebound is looked at as the spell resolves: Cast Through Time come in response" {
+  # A static ability of the spell on the stack (CR 702.88a), given while Cast Through Time is there.
+  battlefield A: "Mountain", 7 "Island", "Leyline of Anticipation"
+  hand A: "Shock", "Cast Through Time"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Cast Through Time"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert life B 18
+}
+
+scenario "R17 702.88b rebound: the tax not payable, the card stays exiled" {
+  battlefield A: 2 "Lotus Petal", "Grizzly Bears"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Distortion Strike"
+  turn 1 A: cast "Distortion Strike" targeting "Grizzly Bears"
+  run_to turn 3 draw
+  assert power "Grizzly Bears" 2
+  assert exile A contains "Distortion Strike"
+}
+
+# ===== 702.89 Umbra armor
+
+scenario "R17 702.89a umbra armor and a regeneration shield: umbra armor applied, the shield remains" {
+  # CR 616.1: the creature's controller chooses which destruction replacement applies.
+  battlefield A: 6 "Swamp"
+  battlefield B: "Swamp", "Drudge Skeletons", "Hyena Umbra" on "Drudge Skeletons"
+  hand A: 2 "Hero's Downfall"
+  turn 1 B: activate "Drudge Skeletons"
+  turn 1 postcombat_main A: cast "Hero's Downfall" targeting "Drudge Skeletons"
+  turn 1 postcombat_main B: apply "Hyena Umbra"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check graveyard B contains "Hyena Umbra"
+  turn 1 postcombat_main A: check untapped "Drudge Skeletons"
+  turn 1 postcombat_main A: cast "Hero's Downfall" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert battlefield B contains "Drudge Skeletons"
+  assert tapped "Drudge Skeletons"
+}
+
+scenario "R17 702.89a umbra armor and a regeneration shield: regeneration applied, the Aura stays" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Swamp", "Drudge Skeletons", "Hyena Umbra" on "Drudge Skeletons"
+  hand A: "Hero's Downfall"
+  turn 1 B: activate "Drudge Skeletons"
+  turn 1 postcombat_main A: cast "Hero's Downfall" targeting "Drudge Skeletons"
+  turn 1 postcombat_main B: apply "Drudge Skeletons"
+  run_to turn 1 end
+  assert battlefield B contains "Hyena Umbra"
+  assert tapped "Drudge Skeletons"
+}
+
+scenario "R17 702.89a umbra armor on an indestructible Aura: the creature is saved, the Aura stays" {
+  # The destruction of the creature is replaced; an indestructible Aura can't be destroyed (CR 702.12b).
+  battlefield A: 6 "Swamp"
+  battlefield B: 2 "Plains", "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears"
+  hand A: 2 "Hero's Downfall"
+  hand B: "Invisible Force Field"
+  turn 1 B: cast "Invisible Force Field" targeting "Hyena Umbra"
+  turn 1 postcombat_main A: cast "Hero's Downfall" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Hero's Downfall" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hyena Umbra"
+}
+
+scenario "R17 702.89a umbra armor and double strike: the second hit kills the bare creature" {
+  battlefield A: "Mountain", "Plains", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Spider Umbra" on "Grizzly Bears"
+  hand A: "Boros Charm"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Boros Charm" mode 3 targeting "Hill Giant"
+  run_to turn 1 combat_damage
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Spider Umbra"
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+
+scenario "R17 702.89a umbra armor removes damage, not counters" {
+  # A creature with two -1/-1 counters keeps them.
+  battlefield A: 3 "Swamp"
+  battlefield B: "Craw Wurm" with 2 -1/-1, "Hyena Umbra" on "Craw Wurm"
+  hand A: "Hero's Downfall"
+  turn 1 A: cast "Hero's Downfall" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" -1/-1 2
+  assert pt "Craw Wurm" 4 2
+}
+
+scenario "R17 702.89a umbra armor given to Rancor: destroyed instead, it returns to its owner's hand" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Umbra Mystic", "Grizzly Bears", "Rancor" on "Grizzly Bears"
+  hand A: "Hero's Downfall"
+  turn 1 A: cast "Hero's Downfall" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert hand B contains "Rancor"
+}
+
+scenario "R17 702.89a umbra armor given to a bestowed Aura: it is destroyed as an Aura" {
+  # CR 702.103f makes it a creature only when it becomes unattached on the battlefield.
+  battlefield A: 3 "Swamp"
+  battlefield B: 4 "Plains", "Umbra Mystic", "Grizzly Bears"
+  hand A: "Hero's Downfall"
+  hand B: "Hopeful Eidolon"
+  start turn 2 B
+  turn 2 B: cast "Hopeful Eidolon" bestowed targeting "Grizzly Bears"
+  turn 2 postcombat_main A: cast "Hero's Downfall" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Hopeful Eidolon"
+}
+
+scenario "R17 702.89a umbra armor: Umbra Mystic saves itself by its own Aura" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Umbra Mystic", "Holy Strength" on "Umbra Mystic"
+  hand A: "Hero's Downfall"
+  turn 1 A: cast "Hero's Downfall" targeting "Umbra Mystic"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Umbra Mystic"
+  assert graveyard B contains "Holy Strength"
+}
+
+scenario "R17 702.89a umbra armor given by a Mystic that lost its abilities isn't there" {
+  battlefield A: 3 "Swamp", 2 "Island"
+  battlefield B: "Umbra Mystic", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  hand A: "Hero's Downfall", "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Umbra Mystic"
+  turn 1 A: wait
+  turn 1 A: cast "Hero's Downfall" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R17 702.89a umbra armor is the Aura's: a creature without abilities is still saved" {
+  battlefield A: 3 "Swamp", 2 "Island"
+  battlefield B: "Hill Giant", "Hyena Umbra" on "Hill Giant"
+  hand A: "Hero's Downfall", "Turn to Frog"
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Hero's Downfall" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Hyena Umbra"
+}
+
+scenario "R17 702.89a umbra armor: a creature saved from Kalitas's side doesn't die, no Zombie" {
+  battlefield A: 3 "Swamp", "Kalitas, Traitor of Ghet"
+  battlefield B: "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears"
+  hand A: "Hero's Downfall"
+  turn 1 A: cast "Hero's Downfall" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Zombie"
+}
+
+scenario "R17 702.89a umbra armor of an Aura another player controls: it goes to that player's graveyard" {
+  battlefield A: 3 "Swamp", "Eland Umbra" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hero's Downfall"
+  turn 1 A: cast "Hero's Downfall" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Eland Umbra"
+}
+
+scenario "R17 702.89a umbra armor on two creatures in one Day of Judgment, both saved" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears", "Hill Giant", "Eland Umbra" on "Hill Giant", "Raging Goblin"
+  hand A: "Day of Judgment"
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Hyena Umbra"
+  assert graveyard B contains "Eland Umbra"
+  assert graveyard B contains "Raging Goblin"
+}
+
+# ===== 702.90 Infect
+
+scenario "R17 702.90d infect: the source gone, its last known information counts" {
+  battlefield A: 2 "Mountain", "Fallen Ferromancer"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Fallen Ferromancer" targeting player B
+  turn 1 B: cast "Shock" targeting "Fallen Ferromancer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fallen Ferromancer"
+  assert life B 20
+  assert poison B 1
+}
+
+scenario "R17 702.90d infect: the source gone without infect, no infect" {
+  # Turn to Frog, then Shock: as it last existed on the battlefield it had no infect.
+  battlefield A: 2 "Mountain", "Fallen Ferromancer"
+  battlefield B: 2 "Mountain", 2 "Island"
+  hand B: "Shock", "Turn to Frog"
+  turn 1 A: activate "Fallen Ferromancer" targeting player B
+  turn 1 B: cast "Turn to Frog" targeting "Fallen Ferromancer"
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting "Fallen Ferromancer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fallen Ferromancer"
+  assert life B 19
+  assert poison B 0
+}
+
+scenario "R17 702.90b infect: the damage dealt by a spell isn't the sacrificed creature's (Fling)" {
+  battlefield A: 2 "Mountain", "Contagious Nim"
+  hand A: "Fling"
+  turn 1 A: cast "Fling" sacrificing "Contagious Nim" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert poison B 0
+}
+
+scenario "R17 702.90b infect: damage the creature deals by a spell's instruction (Soul's Fire)" {
+  battlefield A: 3 "Mountain", "Contagious Nim"
+  hand A: "Soul's Fire"
+  turn 1 A: cast "Soul's Fire" targeting "Contagious Nim", player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert poison B 2
+}
+
+scenario "R17 702.90b infect: Harm's Way deals the redirected damage with its source's infect" {
+  # CR 614.9: redirected damage is still dealt by the same source.
+  battlefield A: "Contagious Nim"
+  battlefield B: "Plains", "Hill Giant"
+  hand B: "Harm's Way"
+  turn 1 A: attack "Contagious Nim"
+  turn 1 declare_blockers B: cast "Harm's Way" targeting player A
+  answer B: "Contagious Nim"
+  run_to turn 1 postcombat_main
+  assert poison B 0
+  assert poison A 2
+  assert life A 20
+}
+
+scenario "R17 702.90b infect: Deflecting Palm deals ordinary damage itself" {
+  battlefield A: "Contagious Nim"
+  battlefield B: "Plains", "Mountain"
+  hand B: "Deflecting Palm"
+  turn 1 A: attack "Contagious Nim"
+  turn 1 declare_blockers B: cast "Deflecting Palm"
+  answer B: "Contagious Nim"
+  run_to turn 1 postcombat_main
+  assert poison B 0
+  assert poison A 0
+  assert life A 18
+}
+
+scenario "R17 702.90 infect attacking a battle removes defense counters" {
+  # CR 120.3h: infect changes only damage to players and creatures.
+  battlefield A: "Contagious Nim", "Invasion of Dominaria" with 5 defense
+  start turn 3 A
+  turn 3 A: attack "Contagious Nim" at "Invasion of Dominaria"
+  run_to turn 3 postcombat_main
+  assert counters "Invasion of Dominaria" defense 3
+  assert poison B 0
+}
+
+scenario "R17 702.90c infect: all of the damage prevented: no counter, no life (CR 120.4b)" {
+  battlefield A: "Boon Reflection", "Flensermite", 2 "Leonin Scimitar" on "Flensermite"
+  battlefield B: "Plains", "Hill Giant"
+  hand B: "Healing Salve"
+  turn 1 A: attack "Flensermite"
+  turn 1 B: block "Flensermite" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Healing Salve" mode 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" -1/-1 0
+  assert life A 20
+}
+
+scenario "R17 702.90c infect: three of five damage prevented, two counters, and two life doubled (the example of CR 120.4d)" {
+  battlefield A: "Boon Reflection", "Flensermite", 4 "Leonin Scimitar" on "Flensermite"
+  battlefield B: "Plains", "Craw Wurm"
+  hand B: "Healing Salve"
+  turn 1 A: attack "Flensermite"
+  turn 1 B: block "Flensermite" with "Craw Wurm"
+  turn 1 declare_blockers B: cast "Healing Salve" mode 2 targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" -1/-1 2
+  assert life A 24
+}
+
+scenario "R17 702.90f infect and wither together are one set of counters (Everlasting Torment)" {
+  battlefield A: "Everlasting Torment", "Contagious Nim"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Contagious Nim"
+  turn 1 B: block "Contagious Nim" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" -1/-1 2
+}
+
+scenario "R17 702.90c infect under Solemnity: neither counters nor marked damage" {
+  battlefield A: "Contagious Nim", "Solemnity"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Contagious Nim"
+  turn 1 B: block "Contagious Nim" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R17 702.90c infect: toughness 0 can't be regenerated" {
+  # CR 704.5f: put into the graveyard, not destroyed.
+  battlefield A: "Contagious Nim"
+  battlefield B: "Swamp", "Drudge Skeletons"
+  turn 1 A: attack "Contagious Nim"
+  turn 1 B: block "Contagious Nim" with "Drudge Skeletons"
+  turn 1 declare_blockers B: activate "Drudge Skeletons"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Drudge Skeletons"
+}
+
+scenario "R17 702.90c infect: umbra armor doesn't help against counters" {
+  battlefield A: "Contagious Nim"
+  battlefield B: "Raging Goblin", "Spider Umbra" on "Raging Goblin"
+  turn 1 A: attack "Contagious Nim"
+  turn 1 B: block "Contagious Nim" with "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+  assert graveyard B contains "Spider Umbra"
+}
+
+scenario "R17 702.90b ten poison counters and Platinum Angel: the loss waits for the Angel" {
+  # CR 704.5c is checked each time; the counters stay.
+  battlefield A: "Contagious Nim", 3 "Swamp"
+  battlefield B: "Platinum Angel" tapped
+  poison B: 9
+  hand A: "Hero's Downfall"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Contagious Nim"
+  turn 1 postcombat_main A: check poison B 11
+  turn 1 postcombat_main A: cast "Hero's Downfall" targeting "Platinum Angel"
+  run_to end
+  assert winner A
+}
+
+scenario "R17 702.90c two blockers, one with infect: a 4/4 gets two counters and two damage and dies" {
+  battlefield A: "Contagious Nim", "Grizzly Bears"
+  battlefield B: "Phyrexian Juggernaut", "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm", "Phyrexian Juggernaut"
+  turn 2 A: block "Craw Wurm" with "Contagious Nim"
+  turn 2 A: block "Craw Wurm" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert poison A 5
+}
+
+scenario "R17 702.90c infect with trample: lethal is judged by toughness, the rest is poison" {
+  battlefield A: "Putrefax"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Putrefax"
+  turn 1 B: block "Putrefax" with "Grizzly Bears"
+  turn 1 A: assign "Putrefax" to "Grizzly Bears" 2, player B 3
+  run_to turn 1 postcombat_main
+  assert poison B 3
+  assert life B 20
+}
+
+scenario "R17 702.90c infect against Phyrexian Hydra: prevented, and one counter for each" {
+  battlefield A: "Contagious Nim"
+  battlefield B: "Phyrexian Hydra"
+  turn 1 A: attack "Contagious Nim"
+  turn 1 B: block "Contagious Nim" with "Phyrexian Hydra"
+  run_to turn 1 postcombat_main
+  assert counters "Phyrexian Hydra" -1/-1 2
+}
+
+scenario "R17 702.90c the source's controller puts the counters: Hapatra on that side makes a Snake" {
+  battlefield A: "Contagious Nim"
+  battlefield B: "Craw Wurm", "Hapatra, Vizier of Poisons"
+  turn 1 A: attack "Contagious Nim"
+  turn 1 B: block "Contagious Nim" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" -1/-1 2
+  assert battlefield B lacks "Snake"
+}
+
+# ===== 702.85 Cascade: the mana value of the spell as it was cast
+
+scenario "R17 702.85a cascade from a face-down spell: mana value 0 finds nothing" {
+  # CR 708.4: a face-down creature spell has mana value 0; no nonland card is less.
+  battlefield A: 3 "Plains", "Maelstrom Nexus"
+  hand A: "Exalted Angel"
+  library A: "Ornithopter", "Raging Goblin", 5 "Forest"
+  turn 1 A: cast "Exalted Angel" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Ornithopter"
+  assert battlefield A lacks "Raging Goblin"
+  assert library A count 7
+}
+
+scenario "R17 702.85a cascade from a prototyped spell uses the prototype's mana value" {
+  # CR 718.3b: the spell has only its secondary mana cost, mana value 3.
+  battlefield A: 3 "Plains", "Maelstrom Nexus"
+  hand A: "Combat Thresher"
+  library A: "Hill Giant", "Grizzly Bears", 5 "Forest"
+  turn 1 A: cast "Combat Thresher" prototyped
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R17 702.85a cascade from half a split card uses that half's mana value" {
+  # CR 709.3b, 202.3d: on the stack Fire has mana value 2.
+  battlefield A: 2 "Mountain", "Maelstrom Nexus"
+  hand A: "Fire // Ice"
+  library A: "Grizzly Bears", "Raging Goblin", 5 "Forest"
+  turn 1 A: cast "Fire" targeting player B dividing 2
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A contains "Raging Goblin"
+}
+
+scenario "R17 702.85a cascade from an Adventure spell uses the Adventure's mana value" {
+  # CR 715.3b: Stomp is {1}{R}, the Giant {2}{R}.
+  battlefield A: 2 "Mountain", "Maelstrom Nexus"
+  hand A: "Bonecrusher Giant"
+  library A: "Grizzly Bears", "Raging Goblin", 5 "Forest"
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A contains "Raging Goblin"
+}
+
+scenario "R17 702.85a cascade from an evoked spell uses its mana value, not the cost paid" {
+  battlefield A: 3 "Island", "Maelstrom Nexus"
+  hand A: "Mulldrifter"
+  library A: "Air Elemental", "Hill Giant", 5 "Forest"
+  turn 1 A: cast "Mulldrifter" evoked
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Air Elemental"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R17 702.85a cascade from a disturbed spell uses the front face's mana value" {
+  # CR 202.3b / 712.8c: the back face cast has the mana value of the front, {1}{U}.
+  battlefield A: 2 "Island", "Maelstrom Nexus"
+  graveyard A: "Baithook Angler"
+  library A: "Grizzly Bears", "Raging Goblin", 5 "Forest"
+  turn 1 A: cast "Baithook Angler" disturbed
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A contains "Raging Goblin"
+}
+
+scenario "R17 702.85a cascade from a bestowed spell uses its mana cost" {
+  # Boon Satyr: mana value 3, bestowed for five.
+  battlefield A: 5 "Forest", "Maelstrom Nexus", "Llanowar Elves"
+  hand A: "Boon Satyr"
+  library A: "Hill Giant", "Centaur Courser", "Grizzly Bears", 5 "Forest"
+  turn 1 A: cast "Boon Satyr" bestowed targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Centaur Courser"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R17 702.85a cascade finds a Room by both doors' mana value and casts either" {
+  # Unholy Annex // Ritual Chamber: 3 and 5, mana value 8 in the library; Apex Devastator is 10.
+  battlefield A: 10 "Forest"
+  hand A: "Apex Devastator"
+  library A: "Unholy Annex // Ritual Chamber"
+  turn 1 A: cast "Apex Devastator"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demon"
+}
+
+scenario "R17 702.85a cascade: a Room of greater total mana value is passed by" {
+  battlefield A: 5 "Forest", "Plains"
+  hand A: "Enlisted Wurm"
+  library A: "Unholy Annex // Ritual Chamber", "Grizzly Bears", 5 "Forest"
+  turn 1 A: cast "Enlisted Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert library A contains "Unholy Annex // Ritual Chamber"
+}
+
+scenario "R17 702.85a cascade into a prototype card: it may be cast prototyped" {
+  # CR 718.3: prototype isn't an alternative cost, so it combines with "without paying its mana cost".
+  battlefield A: 10 "Forest"
+  hand A: "Apex Devastator"
+  library A: "Combat Thresher"
+  turn 1 A: cast "Apex Devastator"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert pt "Combat Thresher" 1 1
+}
+
+scenario "R17 702.85a Commandeer takes the spell; the cascade stays its caster's" {
+  # The ability is controlled by the player who cast the spell (CR 603.3a).
+  battlefield A: "Swamp", 2 "Mountain"
+  battlefield B: 7 "Island", "Hill Giant"
+  hand A: "Demonic Dread"
+  hand B: "Commandeer"
+  library A: "Grizzly Bears", 5 "Forest"
+  library B: "Raging Goblin", 5 "Forest"
+  turn 1 A: cast "Demonic Dread" targeting "Hill Giant"
+  turn 1 B: cast "Commandeer" targeting "Demonic Dread"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert library B contains "Raging Goblin"
+}
+
+# ===== more of 702.84
+
+scenario "R17 702.84a a prototype card unearthed (Mishra) has its normal size" {
+  # CR 718.3c: only a prototyped spell and the permanent it becomes use the second cost and size.
+  battlefield A: "Swamp", 2 "Mountain", "Mishra, Tamer of Mak Fawa"
+  graveyard A: "Combat Thresher"
+  turn 1 A: activate "Combat Thresher"
+  run_to turn 1 postcombat_main
+  assert pt "Combat Thresher" 3 3
+  assert hand A count 1
+  run_to turn 2 upkeep
+  assert exile A contains "Combat Thresher"
+}
+
+scenario "R17 702.84a an unearthed creature shuffled away by Chaos Warp is exiled, the rest happens" {
+  battlefield A: "Swamp", 3 "Mountain"
+  graveyard A: "Dregscape Zombie"
+  hand A: "Chaos Warp"
+  library A: 5 "Grizzly Bears"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 A: cast "Chaos Warp" targeting "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dregscape Zombie"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# ===== more of 702.87
+
+scenario "R17 702.87a a creature that borrows level up is a creature with level up (Venerated Teacher)" {
+  battlefield A: 3 "Island", "Skill Borrower"
+  hand A: "Venerated Teacher"
+  library A: "Ikiral Outrider", 5 "Forest"
+  turn 1 A: cast "Venerated Teacher"
+  run_to turn 1 postcombat_main
+  assert counters "Skill Borrower" level 2
+}
+
+scenario "R17 711.2 Dress Down takes the level symbol's ability away, base size and all" {
+  # CR 613.8a: the level symbol's effect depends on the effect that would remove the ability.
+  battlefield A: 2 "Island", "Caravan Escort" with 5 level
+  hand A: "Dress Down"
+  turn 1 A: check pt "Caravan Escort" 5 5
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: check pt "Caravan Escort" 1 1
+  turn 1 A: check cannot_activate "Caravan Escort"
+  run_to turn 2 upkeep
+  assert pt "Caravan Escort" 5 5
+  assert has "Caravan Escort" first_strike
+}
+
+# ===== more of 702.89 and 702.90
+
+scenario "R17 702.89a umbra armor and a shield counter: only the one chosen is used" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears" with 1 shield, "Hyena Umbra" on "Grizzly Bears"
+  hand A: "Hero's Downfall"
+  turn 1 A: cast "Hero's Downfall" targeting "Grizzly Bears"
+  turn 1 B: apply "Hyena Umbra"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hyena Umbra"
+  assert counters "Grizzly Bears" shield 1
+}
+
+scenario "R17 702.90c infect to a creature that is also a planeswalker: counters and loyalty" {
+  # CR 120.3c and 120.3d both apply. Everlasting Torment lets the damage through.
+  battlefield A: 2 "Mountain", "Fallen Ferromancer", "Everlasting Torment", "Gideon of the Trials" with 3 loyalty
+  turn 1 A: activate "Gideon of the Trials" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Fallen Ferromancer" targeting "Gideon of the Trials"
+  run_to turn 1 postcombat_main
+  assert counters "Gideon of the Trials" loyalty 2
+  assert counters "Gideon of the Trials" -1/-1 1
+}
+
+scenario "R17 702.90 a creature card with infect: a card given infect on the battlefield before isn't one" {
+  # Corpse Cur looks at the card in the graveyard; Phyresis gave infect only on the battlefield.
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Phyresis" on "Grizzly Bears", "Ashnod's Altar"
+  hand A: "Corpse Cur"
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Grizzly Bears"
+  turn 1 A: cast "Corpse Cur"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+# ===== more corners
+
+scenario "R17 702.82a devour: a merged creature is one creature devoured" {
+  # CR 730.2: a merged permanent is one permanent.
+  battlefield A: 8 "Forest", "Craw Wurm"
+  hand A: "Gemrazer", "Skullmulcher"
+  turn 1 A: cast "Gemrazer" mutated targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Skullmulcher"
+  turn 1 A: choose "Gemrazer"
+  run_to turn 1 postcombat_main
+  assert counters "Skullmulcher" +1/+1 1
+  assert hand A count 1
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R17 702.82a devour: 'whenever a player sacrifices a permanent' triggers once for each" {
+  battlefield A: 4 "Mountain", "Mayhem Devil", 2 "Memnite"
+  hand A: "Thorn-Thrash Viashino"
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  turn 1 A: choose "Memnite"
+  turn 1 A: choose "Memnite"
+  turn 1 A: choose done
+  turn 1 A: trigger "Mayhem Devil" targeting player B
+  turn 1 A: trigger "Mayhem Devil" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R17 702.82a devour: what a devoured creature was holding in exile comes back" {
+  battlefield A: 7 "Plains", 4 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Banisher Priest", "Thorn-Thrash Viashino"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Hill Giant"
+  turn 1 A: cast "Thorn-Thrash Viashino"
+  turn 1 A: choose "Banisher Priest"
+  run_to turn 1 postcombat_main
+  assert counters "Thorn-Thrash Viashino" +1/+1 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R17 702.84a an unearthed creature that becomes a copy of another keeps haste and is still exiled" {
+  # Haste and both exile effects are about the permanent, not its card.
+  battlefield A: "Swamp", 2 "Forest", 2 "Island", "Hill Giant"
+  graveyard A: "Dregscape Zombie"
+  hand A: "Cytoshape"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Dregscape Zombie"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check has newest A "Hill Giant" haste
+  turn 1 A: attack "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  run_to turn 2 upkeep
+  assert exile A contains "Dregscape Zombie"
+}
+
+scenario "R17 702.84a Conjurer's Closet first: a new object, which the exile trigger doesn't find" {
+  battlefield A: "Swamp", "Conjurer's Closet"
+  graveyard A: "Dregscape Zombie"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 end A: trigger "Dregscape Zombie"
+  turn 1 end A: trigger "Conjurer's Closet" targeting "Dregscape Zombie"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Dregscape Zombie"
+}
+
+scenario "R17 702.84a an unearthed creature exiled 'until' by another effect returns as a new object" {
+  # Ruling: "In that case, it succeeds at exiling it. If it later returns ... it will return ... as a new object with no relation to its previous existence."
+  battlefield A: "Swamp", 6 "Plains", "Ashnod's Altar"
+  battlefield B: 3 "Plains"
+  graveyard A: "Dregscape Zombie"
+  hand A: "Fiend Hunter"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 A: cast "Fiend Hunter"
+  turn 1 A: trigger "Fiend Hunter" targeting "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 postcombat_main A: activate "Ashnod's Altar" sacrificing "Fiend Hunter"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Dregscape Zombie"
+  assert has not "Dregscape Zombie" haste
+}
+
+scenario "R17 702.85a cascade from a fused spell uses both halves' mana value" {
+  # CR 702.102d, 202.3d: Turn // Burn fused is 5.
+  battlefield A: 3 "Island", 2 "Mountain", "Maelstrom Nexus"
+  battlefield B: "Craw Wurm"
+  hand A: "Turn // Burn"
+  library A: "Air Elemental", "Hill Giant", 5 "Forest"
+  turn 1 A: cast "Turn // Burn" targeting "Craw Wurm", player B
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Air Elemental"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R17 702.85a cascade from a modal double-faced card's back face uses that face's mana value" {
+  # CR 712.8d: Tibalt, Cosmic Impostor is 7, Valki 2.
+  battlefield A: 5 "Swamp", 2 "Mountain", "Maelstrom Nexus"
+  hand A: "Valki, God of Lies"
+  library A: "Craw Wurm", 5 "Forest"
+  turn 1 A: cast "Tibalt, Cosmic Impostor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+}
+
+scenario "R17 702.85a a copy that is cast cascades (Isochron Scepter under Maelstrom Nexus)" {
+  # Turn 1 the Scepter is the first spell; turn 3 the copy of Lightning Helix (mana value 2) is.
+  battlefield A: 2 "Mountain", "Maelstrom Nexus"
+  hand A: "Isochron Scepter", "Lightning Helix"
+  library A: "Raging Goblin", "Forest", "Grizzly Bears", "Llanowar Elves", 5 "Forest"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: accept "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  target A: player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "R17 702.86a annihilator isn't a cost: Angel of Jubilation doesn't save creatures" {
+  battlefield A: "Ulamog's Crusher"
+  battlefield B: "Angel of Jubilation", "Hill Giant"
+  turn 1 A: attack "Ulamog's Crusher"
+  run_to turn 1 declare_blockers
+  assert battlefield B count 0
+}
+
+scenario "R17 711.2 a creature mutated over a leveler has its level symbols, sizes included" {
+  # CR 702.140e: it has all abilities of the cards under it; the level symbol sets base 3/3 and gives flying.
+  battlefield A: 3 "Forest", "Coralhelm Commander" with 2 level
+  hand A: "Gemrazer"
+  turn 1 A: cast "Gemrazer" mutated targeting "Coralhelm Commander"
+  run_to turn 1 postcombat_main
+  assert pt "Gemrazer" 3 3
+  assert has "Gemrazer" flying
+  assert has "Gemrazer" trample
+}
+
+scenario "R17 702.87a Venerated Teacher under Doubling Season gives four" {
+  battlefield A: 3 "Island", "Doubling Season", "Student of Warfare"
+  hand A: "Venerated Teacher"
+  turn 1 A: cast "Venerated Teacher"
+  run_to turn 1 postcombat_main
+  assert counters "Student of Warfare" level 4
+}
+
+scenario "R17 702.88a rebound: the copied trigger finds the card already cast" {
+  battlefield A: 3 "Mountain", "Strionic Resonator"
+  hand A: "Staggershock"
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 3 upkeep A: activate "Strionic Resonator" targeting "Staggershock"
+  turn 3 upkeep A: cast "Staggershock" targeting player B
+  run_to turn 3 draw
+  assert life B 16
+  assert graveyard A contains "Staggershock"
+}
+
+scenario "R17 702.88a rebound: a split card cast as one half may be cast as the other" {
+  # "you may cast this card from exile": either half (CR 709.4a).
+  battlefield A: 2 "Mountain", "Cast Through Time"
+  hand A: "Fire // Ice"
+  turn 1 A: cast "Fire" targeting player A, player B dividing 1, 1
+  answer A: "Ice"
+  target A: "Cast Through Time"
+  run_to turn 3 draw
+  assert life B 19
+  assert tapped "Cast Through Time"
+  assert graveyard A contains "Fire // Ice"
+  # One card from Ice, one from the draw step.
+  assert hand A count 2
+}
+
+scenario "R17 702.90d infect given by an Aura counts though creature and Aura are gone" {
+  battlefield A: "Vithian Stinger", "Phyresis" on "Vithian Stinger"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Vithian Stinger" targeting player B
+  turn 1 B: cast "Shock" targeting "Vithian Stinger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Phyresis"
+  assert poison B 1
+  assert life B 20
+}
+
+scenario "R17 702.90b damage 'as though its source had infect' under Solemnity does nothing at 0 life" {
+  # Phyrexian Unlife at 0 life: poison counters instead of life loss, and no counters can be got.
+  life B 1
+  battlefield A: "Hill Giant", "Craw Wurm"
+  battlefield B: "Phyrexian Unlife", "Solemnity"
+  turn 1 A: attack "Hill Giant"
+  turn 3 A: attack "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B -2
+  run_to turn 3 postcombat_main
+  assert life B -2
+  assert poison B 0
+  assert not game_over
+}
+
+scenario "R17 702.90b infect: the poison counters are given by the source's controller (Vorinclex)" {
+  # Vorinclex, Monstrous Raider on the damaged player's side halves what an opponent would put.
+  battlefield A: "Contagious Nim"
+  battlefield B: "Vorinclex, Monstrous Raider" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Contagious Nim"
+  run_to turn 1 postcombat_main
+  assert poison B 1
+}
+
+scenario "R17 702.89a umbra armor: destroyed for a stolen creature, chosen by its present controller" {
+  # The creature's controller chooses among the Auras (CR 616.1).
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Swamp", "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears", "Eland Umbra" on "Grizzly Bears"
+  hand A: "Act of Treason"
+  hand B: "Hero's Downfall"
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Hero's Downfall" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: apply "Eland Umbra"
+  run_to turn 1 end
+  assert graveyard B contains "Eland Umbra"
+  assert battlefield B contains "Hyena Umbra"
+}
+
+scenario "R17 702.83a exalted counters and a printed exalted on one permanent each trigger" {
+  battlefield A: "Akrasan Squire" with 2 exalted
+  turn 1 A: attack "Akrasan Squire"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R17 702.83a the attacker dead before exalted resolves: nothing else is pumped" {
+  battlefield A: "Akrasan Squire", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Akrasan Squire" 1 1
+  assert life B 20
+}
+
+scenario "R17 702.84a unearth functions only in the graveyard: Necrotic Ooze can't use a borrowed one" {
+  battlefield A: 6 "Swamp", "Necrotic Ooze"
+  battlefield B: "Swamp"
+  graveyard B: "Dregscape Zombie"
+  turn 1 A: check cannot_activate "Necrotic Ooze"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Necrotic Ooze"
+}
+
+scenario "R17 702.86a a copied annihilator trigger has the same defending player" {
+  battlefield A: 2 "Island", "Strionic Resonator", "Ulamog's Crusher"
+  battlefield B: 6 "Forest"
+  turn 1 A: attack "Ulamog's Crusher"
+  turn 1 declare_attackers A: activate "Strionic Resonator" targeting "Ulamog's Crusher"
+  run_to turn 1 declare_blockers
+  assert battlefield B contains 2 "Forest"
+}
+
+scenario "R17 702.85a a copied cascade trigger cascades again by the same spell" {
+  battlefield A: "Mountain", 4 "Forest", "Strionic Resonator"
+  hand A: "Violent Outburst"
+  library A: "Grizzly Bears", "Hill Giant", "Raging Goblin", 5 "Forest"
+  turn 1 A: cast "Violent Outburst"
+  turn 1 A: activate "Strionic Resonator" targeting "Violent Outburst"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Raging Goblin"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "R17 702.82a a manifested devourer turned face up doesn't enter, and devours nothing" {
+  battlefield A: 2 "Plains", 4 "Mountain", "Grizzly Bears"
+  hand A: "Soul Summons"
+  library A: "Thorn-Thrash Viashino", 5 "Forest"
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: unmorph "Thorn-Thrash Viashino"
+  run_to turn 1 end
+  assert pt "Thorn-Thrash Viashino" 2 2
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R17 711.2 a leveler turned face down keeps its counters but not its level" {
+  # CR 708.2a: a face-down 2/2 with no text. Ixidron's size is the number of face-down creatures.
+  battlefield A: 5 "Island", "Caravan Escort" with 5 level
+  hand A: "Ixidron"
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 2 2
+  assert has not "face-down creature" first_strike
+  assert counters "face-down creature" level 5
+  assert pt "Ixidron" 1 1
+}
+
+scenario "R17 702.90c infect counters from a creature stolen by Corrupted Conscience: put by its new controller" {
+  # The Aura gives control and infect; the counters are the Aura's controller's to put, so Hapatra sees them.
+  battlefield A: "Hapatra, Vizier of Poisons", "Corrupted Conscience" on "Hill Giant"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 3 A: attack "Hill Giant"
+  turn 3 B: block "Hill Giant" with "Craw Wurm"
+  run_to turn 3 postcombat_main
+  assert counters "Craw Wurm" -1/-1 3
+  assert battlefield A contains 1 "Snake"
+}
+
+scenario "R17 702.89a umbra armor: no creature dies, for Blood Artist to see" {
+  battlefield A: 3 "Swamp", "Blood Artist"
+  battlefield B: "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears"
+  hand A: "Hero's Downfall"
+  turn 1 A: cast "Hero's Downfall" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R17 702.88a rebound: the turn ended with the trigger on the stack, no second chance" {
+  # Sundial of the Infinite exiles the trigger (CR 724.1b); the card stays in exile.
+  battlefield A: 3 "Mountain", "Sundial of the Infinite"
+  hand A: "Staggershock"
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 3 upkeep A: activate "Sundial of the Infinite"
+  run_to turn 5 precombat_main
+  assert life B 18
+  assert exile A contains "Staggershock"
+}

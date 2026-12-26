@@ -1,0 +1,986 @@
+# Comprehensive Rules 508, Declare Attackers Step: subrules and examples no
+# earlier scenario shows.
+
+# 508.1a: blinked, it is a new object, not there since the turn began.
+scenario "R59 508.1a a creature blinked before combat can't attack" {
+  battlefield A: "Grizzly Bears", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears"
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# 508.1b: only a battle the defending player protects.
+scenario "R59 508.1b a battle its attacker protects can't be attacked" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Invasion of Dominaria" with 5 defense, "Jace Beleren"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R59 508.1b one attacker each for the player, a planeswalker and a battle" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Runeclaw Bear", "Invasion of Dominaria" with 5 defense
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 A: attack "Runeclaw Bear" at player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Jace Beleren" loyalty 1
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+# 508.1c: what stops attacks on the player and planeswalkers doesn't protect a battle.
+scenario "R59 508.1b-c Eriette stops attacks on the player and Jace, not on a battle" {
+  battlefield A: "Grizzly Bears", "Invasion of Dominaria" with 5 defense
+  battlefield B: "Eriette of the Charmed Apple", "Jace Beleren", "Flight" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 3
+}
+
+# 508.1c, example: "It's legal to declare both as attackers."
+scenario "R59 508.1c example: two creatures that can't attack alone attack together" {
+  battlefield A: "Bonded Construct", "Raging Kronch"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bonded Construct", "Raging Kronch"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R59 508.1c a creature that can't attack alone and one that only attacks alone" {
+  # Declared together they break a restriction: only the Bears attack.
+  lenient combat
+  battlefield A: "Bonded Construct", "Grizzly Bears", "Errantry" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Bonded Construct"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert untapped "Bonded Construct"
+}
+
+scenario "R59 508.1c three Orcish Conscripts attack together" {
+  battlefield A: 3 "Orcish Conscripts"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Orcish Conscripts", "Orcish Conscripts", "Orcish Conscripts"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "R59 508.1c Blazing Archon: the player can't be attacked though Jace can" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren", "Blazing Archon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# 508.1c: Scarred Puma needs a black or green creature attacking, whatever it attacks.
+scenario "R59 508.1c Scarred Puma: the green creature attacks a planeswalker" {
+  battlefield A: "Scarred Puma", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Scarred Puma" at player B
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# 508.1d: a requirement and Boros Battleshaper's restriction on the same creature.
+scenario "R59 508.1c-d Boros Battleshaper: can't attack beats attacks if able" {
+  battlefield A: "Juggernaut"
+  battlefield B: "Boros Battleshaper"
+  start turn 1 A precombat_main
+  target B: "Juggernaut"
+  target B: "Juggernaut"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# 508.1d: two requirements, "attacks you" (Siren) and "attack Gideon Jura": either
+# choice obeys one, the most possible, so both declarations are legal.
+scenario "R59 508.1d two aimed requirements, Alluring Siren and Gideon Jura: the player may be attacked" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Gideon Jura" with 6 loyalty, "Alluring Siren"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Gideon Jura" ability 1 targeting player A
+  turn 3 upkeep B: activate "Alluring Siren" targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears" at player B
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert counters "Gideon Jura" loyalty 8
+}
+
+# 508.1c-d: only two may attack the player; the third has to go for Jace.
+scenario "R59 508.1d three Juggernauts under Crawlspace: the third attacks the planeswalker" {
+  battlefield A: 3 "Juggernaut"
+  battlefield B: "Crawlspace", "Jace Beleren"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "R59 508.1d three Juggernauts under Crawlspace, no planeswalker: two attack" {
+  battlefield A: 3 "Juggernaut"
+  battlefield B: "Crawlspace"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert tapped_count "Juggernaut" 2
+}
+
+scenario "R59 508.1d Crawlspace and Alluring Siren: one other at the player, one at Jace" {
+  battlefield A: "Hill Giant", "Runeclaw Bear", "Grizzly Bears"
+  battlefield B: "Crawlspace", "Jace Beleren", "Alluring Siren"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Alluring Siren" targeting "Grizzly Bears"
+  turn 1 A: attack "Hill Giant" at player B
+  turn 1 A: attack "Runeclaw Bear" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# 508.1d: with two others able to attack, the Conscripts must, and so drag them along.
+scenario "R59 508.1d Orcish Conscripts made to attack bring two others" {
+  battlefield A: "Orcish Conscripts", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Courtly Provocateur"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Courtly Provocateur" ability 1 targeting "Orcish Conscripts"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+# 508.1d, example.
+scenario "R59 508.1d example: the only legal attack is the creature that attacks if able" {
+  battlefield A: "Grizzly Bears", "Juggernaut"
+  battlefield B: "Silent Arbiter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Juggernaut"
+  assert untapped "Grizzly Bears"
+  assert life B 15
+}
+
+scenario "R59 508.1d example with many creatures" {
+  battlefield A: 11 "Grizzly Bears", "Juggernaut"
+  battlefield B: "Silent Arbiter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Juggernaut"
+  assert life B 15
+}
+
+scenario "R59 508.1d Trove of Temptation under Blazing Archon: the planeswalker has to be attacked" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Trove of Temptation", "Blazing Archon", "Jace Beleren"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# 508.1d: "that player is not required to pay that cost": a sacrifice too.
+scenario "R59 508.1d Exalted Dragon made to attack needn't sacrifice a land" {
+  battlefield A: "Exalted Dragon", 2 "Plains"
+  battlefield B: "Courtly Provocateur"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Courtly Provocateur" ability 1 targeting "Exalted Dragon"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains 2 "Plains"
+}
+
+# 508.1d with 508.1c: two places, one Juggernaut: it takes one of them.
+scenario "R59 508.1d Caverns of Despair: two others can't fill both places" {
+  lenient combat
+  battlefield A: "Hill Giant", "Craw Wurm", "Juggernaut"
+  battlefield B: "Caverns of Despair"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert tapped "Juggernaut"
+}
+
+# 508.1d: another player choosing the attackers has to obey requirements too.
+scenario "R59 508.1d Master Warcraft: the Juggernaut can't be kept home" {
+  battlefield A: "Juggernaut"
+  battlefield B: 4 "Mountain"
+  hand B: "Master Warcraft"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Master Warcraft"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# 508.1c: only one creature can attack the Wanderer and none the player: only one
+# Juggernaut is able to attack.
+scenario "R59 508.1d two Juggernauts, one place: Blazing Archon and The Eternal Wanderer" {
+  battlefield A: 2 "Juggernaut"
+  battlefield B: "Blazing Archon", "The Eternal Wanderer" with 5 loyalty
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert tapped_count "Juggernaut" 1
+  assert life B 20
+}
+
+# 508.1d: a battle alone to attack for free: the Juggernaut has to attack it.
+scenario "R59 508.1d Juggernaut under Propaganda must attack the battle" {
+  battlefield A: "Juggernaut", "Invasion of Dominaria" with 9 defense
+  battlefield B: "Propaganda"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 4
+}
+
+# 508.1d: "during each declare attackers step in that turn".
+scenario "R59 508.1d Alluring Siren: the creature must attack you in the second combat too" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Alluring Siren", "Jace Beleren"
+  hand A: "Relentless Assault"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Alluring Siren" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  run_to turn 1 end
+  assert life B 16
+  assert counters "Jace Beleren" loyalty 3
+}
+
+# 508.1d: a creature can't attack its own controller: Public Enemy on it asks nothing.
+scenario "R59 508.1d Public Enemy on the active player's creature: nobody has to attack" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Public Enemy" on "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Grizzly Bears"
+}
+
+# 508.1d: the restriction is of the player only, the requirement of anything.
+scenario "R59 508.1d Juggernaut under Blazing Archon must attack the planeswalker" {
+  battlefield A: "Juggernaut"
+  battlefield B: "Blazing Archon", "Jace Beleren"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "R59 508.1d Juggernaut under Chronomantic Escape, nothing else to attack, stays home" {
+  battlefield A: "Juggernaut"
+  battlefield B: 6 "Plains"
+  hand B: "Chronomantic Escape"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Chronomantic Escape"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert untapped "Juggernaut"
+}
+
+# 508.1c-d: Okk must attack, and only with something bigger: the Craw Wurm goes along.
+scenario "R59 508.1d Okk made to attack brings a creature with greater power" {
+  battlefield A: "Okk", "Craw Wurm", "Grizzly Bears"
+  battlefield B: "Courtly Provocateur"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Courtly Provocateur" ability 1 targeting "Okk"
+  run_to turn 1 postcombat_main
+  assert tapped "Okk"
+  assert tapped "Craw Wurm"
+}
+
+# 508.1f before 508.1i: with vigilance the attacker isn't tapped and can tap for mana.
+scenario "R59 508.1f, i a vigilant attacker taps for mana to pay its own tax" {
+  battlefield A: 2 "Llanowar Elves", "Angel's Trumpet"
+  battlefield B: "Propaganda"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert tapped_count "Llanowar Elves" 2
+}
+
+scenario "R59 508.1f, i without vigilance it can't" {
+  battlefield A: 2 "Llanowar Elves"
+  battlefield B: "Propaganda"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R59 508.1h the only attack possible costs {1}, paid" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Blazing Archon", "Jace Beleren", "Onakke Oathkeeper"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert tapped "Forest"
+}
+
+scenario "R59 508.1h Propaganda and Ghostly Prison don't tax an attack on a battle" {
+  battlefield A: "Grizzly Bears", "Invasion of Dominaria" with 5 defense, 2 "Forest"
+  battlefield B: "Propaganda", "Sphere of Safety"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 3
+  assert untapped all "Forest"
+}
+
+# 508.1h: each effect's cost is added: {2} for Propaganda, {W/P} for the Annex, a land.
+scenario "R59 508.1h three kinds of cost for one attacker" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Propaganda", "Norn's Annex", "Flooded Woodlands"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+  assert battlefield A contains 1 "Forest"
+}
+
+scenario "R59 508.1h Norn's Annex at 1 life with no white mana: no attack" {
+  life A 1
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Norn's Annex"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# 508.1i: any mana ability may be activated then.
+scenario "R59 508.1i a Treasure pays an attack tax" {
+  battlefield A: "Grizzly Bears", 2 "Treasure"
+  battlefield B: "Propaganda"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "R59 508.1i a creature that stays home pays the attacker's tax" {
+  battlefield A: "Grizzly Bears", 2 "Llanowar Elves"
+  battlefield B: "Propaganda"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped_count "Llanowar Elves" 2
+}
+
+# 508.1h-j: one Plains is tapped for the tax and then sacrificed: both costs paid.
+scenario "R59 508.1j a land tapped for the mana may be sacrificed for the other cost" {
+  battlefield A: "Exalted Dragon", 2 "Plains"
+  battlefield B: "Propaganda"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Exalted Dragon"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains 1 "Plains"
+  assert tapped "Plains"
+}
+
+scenario "R59 508.1j Ghostly Prison and Flooded Woodlands: two Forests pay both" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Ghostly Prison", "Flooded Woodlands"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains 1 "Forest"
+  assert tapped "Forest"
+}
+
+scenario "R59 508.1j two Exalted Dragons and one land: both can't attack" {
+  lenient combat
+  battlefield A: 2 "Exalted Dragon", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Exalted Dragon", "Exalted Dragon"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# 508.1h, k: the land sacrificed may be the attacker itself; it is no longer there to
+# become an attacking creature.
+scenario "R59 508.1k Dryad Arbor sacrificed for its own Flooded Woodlands cost doesn't attack" {
+  battlefield A: "Dryad Arbor"
+  battlefield B: "Flooded Woodlands"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+  assert life B 20
+}
+
+# 508.1k: only one attacking creature is left for Lightmine Field to count.
+scenario "R59 508.1k Dryad Arbor sacrificed isn't counted among the attacking creatures" {
+  battlefield A: "Hill Giant", "Dryad Arbor", "Forest"
+  battlefield B: "Flooded Woodlands", "Lightmine Field"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dryad Arbor", "Hill Giant"
+  turn 1 declare_attackers A: choose "Dryad Arbor"
+  run_to turn 1 declare_blockers
+  assert graveyard A contains "Dryad Arbor"
+  assert damage "Hill Giant" 1
+}
+
+# 508.1k: an attacking enchantment creature returned for Floodtide Serpent's cost.
+scenario "R59 508.1k an attacker returned to hand for Floodtide Serpent's cost doesn't attack" {
+  battlefield A: "Floodtide Serpent", "Nyxborn Shieldmate"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Nyxborn Shieldmate", "Floodtide Serpent"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Nyxborn Shieldmate"
+  assert life B 16
+}
+
+# 508.1k: only the Serpent is left attacking.
+scenario "R59 508.1k the Serpent may be blocked, the returned attacker is gone" {
+  battlefield A: "Floodtide Serpent", "Nyxborn Shieldmate"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Nyxborn Shieldmate", "Floodtide Serpent"
+  turn 1 B: block "Floodtide Serpent" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+}
+
+# 508.1k: once attacking, losing the companion doesn't remove it.
+scenario "R59 508.1k Bonded Construct keeps attacking when its companion dies" {
+  battlefield A: "Bonded Construct", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bonded Construct", "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# 508.1-508.2: with no attackers the step is still there and players get priority;
+# only the declare blockers and combat damage steps are skipped (508.8).
+scenario "R59 508.2 no attackers: the active player still gets priority in the step" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# 508.2a and its example, the other way round.
+scenario "R59 508.2a a red attacker turned white afterwards doesn't trigger Linden" {
+  battlefield A: "Linden, the Steadfast Queen", "Hill Giant", "Plains"
+  hand A: "Purelace"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "Purelace" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert is "Hill Giant" white
+  assert life A 20
+}
+
+scenario "R59 508.2a a red creature turned white before it attacks triggers Linden" {
+  battlefield A: "Linden, the Steadfast Queen", "Hill Giant", "Plains"
+  hand A: "Purelace"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: cast "Purelace" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+# 508.2b: City of Brass triggers during the declaration (508.1i), Linden's as attackers
+# are declared: all are on the stack as the active player gets priority.
+scenario "R59 508.2b triggers from paying the cost go on the stack with the attack triggers" {
+  battlefield A: 2 "City of Brass", "Linden, the Steadfast Queen"
+  battlefield B: "Ghostly Prison"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Linden, the Steadfast Queen"
+  turn 1 declare_attackers A: check stack count 3
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 17
+}
+
+# 508.2b, 603.3b: the active player's triggers go on the stack first, so B's resolves first.
+scenario "R59 508.2b both players' attack triggers: the defending player's resolves first" {
+  life A 1
+  battlefield A: "Linden, the Steadfast Queen"
+  battlefield B: "Hissing Miasma"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Linden, the Steadfast Queen"
+  run_to end
+  assert winner B
+}
+
+# 508.3a: "Whenever [a creature] attacks [a battle]": power 8 against 9 defense.
+scenario "R59 508.3a War-Trained Slasher attacks a battle and not a player" {
+  battlefield A: "War-Trained Slasher", "Invasion of Dominaria" with 9 defense
+  start turn 1 A precombat_main
+  turn 1 A: attack "War-Trained Slasher" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 1
+}
+
+# 508.3b: reselected onto the player, it isn't a declaration: "is attacked" doesn't trigger.
+scenario "R59 508.3b, 508.7a Curse of Verbosity: a creature turned onto the player doesn't trigger it" {
+  battlefield A: "Grizzly Bears", 6 "Island"
+  battlefield B: "Jace Beleren"
+  hand A: "Portal Mage", "Curse of Verbosity"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Verbosity" targeting player B
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Portal Mage"
+  target A: "Grizzly Bears"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 0
+}
+
+# 508.3d: any creature declared will do, one attacking a planeswalker too, and one
+# trigger for them all.
+scenario "R59 508.3d Adeline: attacks on the player and on a planeswalker make one Human" {
+  battlefield A: "Adeline, Resplendent Cathar", "Grizzly Bears"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 A: attack "Adeline, Resplendent Cathar" at player B
+  run_to turn 1 declare_blockers
+  assert battlefield A contains 1 "Human"
+}
+
+# 508.3e: a battle or a planeswalker attacked isn't the player attacked.
+scenario "R59 508.3e Attuma attacks a battle: no player was attacked" {
+  battlefield A: "Grizzly Bears", "Invasion of Dominaria" with 5 defense, "Attuma, Atlantean Warlord"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Attuma, Atlantean Warlord" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+scenario "R59 508.3e Attuma attacks the player: one card for two Merfolk" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Attuma, Atlantean Warlord", "Merfolk of the Pearl Trident"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Attuma, Atlantean Warlord" at player B
+  turn 1 A: attack "Merfolk of the Pearl Trident" at player B
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+# 508.4, 506.3: only a creature can be attacking; Heliod enters a noncreature.
+scenario "R59 508.4 Ilharg puts in a God that isn't a creature: tapped, not attacking" {
+  battlefield A: "Ilharg, the Raze-Boar"
+  hand A: "Heliod, God of the Sun"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 declare_attackers A: choose "Heliod, God of the Sun"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Heliod, God of the Sun"
+  assert tapped "Heliod, God of the Sun"
+}
+
+# 508.4: "or battle a defending player protects".
+scenario "R59 508.4 Hero of Bladehold's Soldiers may attack a battle" {
+  battlefield A: "Hero of Bladehold", "Invasion of Dominaria" with 5 defense
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hero of Bladehold" at player B
+  turn 1 declare_attackers A: choose "Invasion of Dominaria"
+  turn 1 declare_attackers A: choose "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 1
+  assert life B 17
+}
+
+# 508.4: they never "attacked": Relentless Assault leaves it tapped.
+scenario "R59 508.4 a creature put onto the battlefield attacking isn't one that attacked" {
+  battlefield A: "Ilharg, the Raze-Boar", 4 "Mountain"
+  hand A: "Hill Giant", "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check untapped "Ilharg, the Raze-Boar"
+  turn 1 postcombat_main A: check tapped "Hill Giant"
+  run_to turn 1 end
+  assert life B 11
+}
+
+scenario "R59 508.4 Mardu Siegebreaker's copy attacks that opponent, not Jace" {
+  battlefield A: "Hill Giant", "Plains", "Mountain", "Swamp", "Swamp"
+  battlefield B: "Jace Beleren"
+  hand A: "Mardu Siegebreaker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Siegebreaker"
+  turn 1 A: trigger "Mardu Siegebreaker" targeting "Hill Giant"
+  turn 1 A: attack "Mardu Siegebreaker" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Jace Beleren"
+}
+
+# 508.4: the token's controller chooses, whatever the creature that made it attacks.
+scenario "R59 508.4 a token made for a creature attacking a battle may attack the player" {
+  battlefield A: "Grizzly Bears", "Invasion of Dominaria" with 5 defense, "Militia's Pride", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  turn 1 declare_attackers A: accept "Militia's Pride"
+  answer A: "player B"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert counters "Invasion of Dominaria" defense 3
+}
+
+# 508.4d: put in attacking during the first combat damage step: unblocked, and it deals
+# damage in the second.
+scenario "R59 508.4d a Ninja put in during the first-strike step is unblocked" {
+  battlefield A: "White Knight", "Grizzly Bears", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Moonblade Shinobi"
+  start turn 1 A precombat_main
+  turn 1 A: attack "White Knight", "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 first_strike_damage A: activate "Moonblade Shinobi" sacrificing "White Knight"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand A contains "White Knight"
+  assert battlefield A contains "Illusion"
+}
+
+# 508.4d: in the end of combat step it is an unblocked attacker till the phase ends.
+scenario "R59 508.4d a Ninja put in during the end of combat step is attacking" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Desert"
+  hand A: "Moonblade Shinobi"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 end_combat A: activate "Moonblade Shinobi" sacrificing "Grizzly Bears"
+  turn 1 end_combat B: wait
+  turn 1 end_combat B: activate "Desert" targeting "Moonblade Shinobi"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert damage "Moonblade Shinobi" 1
+}
+
+# 508.4d.
+scenario "R59 508.4d Shark Shredder's creature, put in after first-strike damage, deals damage" {
+  battlefield A: "Shark Shredder, Killer Clone"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Shark Shredder, Killer Clone"
+  turn 1 first_strike_damage A: trigger "Shark Shredder, Killer Clone" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert battlefield A contains "Hill Giant"
+}
+
+# 508.5: "the protector of the battle that creature is attacking".
+scenario "R59 508.5 Gaea's Liege attacking a battle counts its protector's Forests" {
+  battlefield A: "Gaea's Liege", 5 "Forest", "Invasion of Dominaria" with 5 defense
+  battlefield B: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gaea's Liege" at "Invasion of Dominaria"
+  run_to turn 1 declare_blockers
+  assert pt "Gaea's Liege" 3 3
+}
+
+scenario "R59 508.5 Gaea's Liege attacking a planeswalker counts its controller's Forests" {
+  battlefield A: "Gaea's Liege", 5 "Forest"
+  battlefield B: 3 "Forest", "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gaea's Liege" at "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert pt "Gaea's Liege" 3 3
+}
+
+scenario "R59 508.5 Wardscale Dragon attacking a battle: its protector can't cast spells" {
+  battlefield A: "Wardscale Dragon", "Invasion of Dominaria" with 5 defense
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Wardscale Dragon" at "Invasion of Dominaria"
+  illegal turn 1 declare_attackers B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+# 508.6: Swat Away's "a creature is attacking you": not a battle you protect.
+scenario "R59 508.6 a battle you protect attacked isn't you attacked" {
+  battlefield A: "Grizzly Bears", "Invasion of Dominaria" with 5 defense
+  battlefield B: 2 "Island"
+  hand B: "Swat Away"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  illegal turn 1 declare_attackers B: cast "Swat Away" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 3
+}
+
+# 508.6, 508.7a: a creature turned onto the player is attacking that player.
+scenario "R59 508.6 a creature turned onto you is attacking you" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: 2 "Island", "Jace Beleren"
+  hand A: "Portal Mage"
+  hand B: "Swat Away"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Portal Mage"
+  target A: "Grizzly Bears"
+  target A: player B
+  turn 1 declare_blockers B: cast "Swat Away" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+# 508.7 with several creatures: each may be turned.
+scenario "R59 508.7 Windshaper Planetar turns each attacker elsewhere" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Invasion of Dominaria" with 5 defense
+  battlefield B: "Jace Beleren", 5 "Plains"
+  hand B: "Windshaper Planetar"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 declare_attackers B: cast "Windshaper Planetar"
+  target B: "Invasion of Dominaria"
+  target B: player B
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+  assert counters "Invasion of Dominaria" defense 3
+  assert life B 17
+}
+
+# 508.7a: "still considered to have attacked the player ... chosen as it was declared".
+scenario "R59 508.7a melee: the attacked player still counts after the creature is turned to Jace" {
+  battlefield A: "Deputized Protester", 3 "Island"
+  battlefield B: "Jace Beleren"
+  hand A: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Deputized Protester" at player B
+  turn 1 declare_attackers A: cast "Portal Mage" in response to trigger "Deputized Protester"
+  target A: "Deputized Protester"
+  target A: "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert pt "Deputized Protester" 3 2
+}
+
+scenario "R59 508.7a melee: turned from Jace onto the player, it never attacked the player" {
+  battlefield A: "Deputized Protester", 3 "Island"
+  battlefield B: "Jace Beleren"
+  hand A: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Deputized Protester" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Portal Mage"
+  target A: "Deputized Protester"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R59 508.7a Korok: the player attacked still counts after it is turned to Jace" {
+  battlefield A: "Korok, Liberated Rage", 3 "Island"
+  battlefield B: "Jace Beleren"
+  hand A: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Korok, Liberated Rage" at player B
+  turn 1 declare_attackers A: cast "Portal Mage" in response to trigger "Korok, Liberated Rage"
+  target A: "Korok, Liberated Rage"
+  target A: "Jace Beleren"
+  run_to turn 1 declare_blockers
+  assert pt "Korok, Liberated Rage" 3 3
+}
+
+# 508.7a: not a second attack.
+scenario "R59 508.7a Hissing Miasma doesn't trigger for a creature turned onto you" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Hissing Miasma", "Jace Beleren"
+  hand A: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Portal Mage"
+  target A: "Grizzly Bears"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 18
+}
+
+# 508.7a: "isn't removed from combat".
+scenario "R59 508.7a the creature isn't removed from combat: Desert still shoots it" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Jace Beleren", "Desert"
+  hand A: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_attackers A: cast "Portal Mage"
+  target A: "Grizzly Bears"
+  target A: "Jace Beleren"
+  turn 1 end_combat B: activate "Desert" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert damage "Grizzly Bears" 1
+}
+
+# 508.7a with 506.4c: the planeswalker it attacked first leaving no longer matters.
+scenario "R59 508.7a turned to the player, the first planeswalker's leaving doesn't matter" {
+  battlefield A: "Grizzly Bears", 3 "Island", "Mountain"
+  battlefield B: "Jace Beleren" with 2 loyalty
+  hand A: "Portal Mage", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Portal Mage"
+  target A: "Grizzly Bears"
+  target A: player B
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Shock" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# 508.3b, 508.7a: the planeswalker was never declared attacked.
+scenario "R59 508.7a Oath of Kaya: turned onto a planeswalker isn't attacking it" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Oath of Kaya", "Jace Beleren", 3 "Island"
+  hand B: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_attackers B: cast "Portal Mage"
+  target B: "Grizzly Bears"
+  target B: "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# 508.7a: Raid Bombardment's "player or planeswalker that creature is attacking" is the new one.
+scenario "R59 508.7a Raid Bombardment in response: the damage goes to what it attacks now" {
+  battlefield A: "Grizzly Bears", "Raid Bombardment", 3 "Island"
+  battlefield B: "Jace Beleren"
+  hand A: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_attackers A: cast "Portal Mage" in response to trigger "Raid Bombardment"
+  target A: "Grizzly Bears"
+  target A: "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Jace Beleren"
+}
+
+# 508.7b: not affected by restrictions on declaring attackers.
+scenario "R59 508.7b turned onto a player creatures can't attack" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Blazing Archon", "Jace Beleren"
+  hand A: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_attackers A: cast "Portal Mage"
+  target A: "Grizzly Bears"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R59 508.7b a second creature turned onto The Eternal Wanderer" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 3 "Island"
+  battlefield B: "The Eternal Wanderer" with 5 loyalty
+  hand A: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at "The Eternal Wanderer"
+  turn 1 A: attack "Hill Giant" at player B
+  turn 1 declare_attackers A: cast "Portal Mage"
+  target A: "Hill Giant"
+  target A: "The Eternal Wanderer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "The Eternal Wanderer"
+}
+
+# 508.7b: a creature that had to attack the player may be turned away.
+scenario "R59 508.7b Alluring Siren's creature turned to Jace" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: "Alluring Siren", "Jace Beleren"
+  hand A: "Portal Mage"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Alluring Siren" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_attackers A: cast "Portal Mage"
+  target A: "Grizzly Bears"
+  target A: "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# 508.7c: a battle protected by an opponent of the attacker's controller.
+scenario "R59 508.7c a creature turned onto a battle" {
+  battlefield A: "Grizzly Bears", "Invasion of Dominaria" with 5 defense
+  battlefield B: 3 "Island"
+  hand B: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_attackers B: cast "Portal Mage"
+  target B: "Grizzly Bears"
+  target B: "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Invasion of Dominaria" defense 3
+}
+
+# 508.7c: not a battle its own controller protects, nor their planeswalker.
+scenario "R59 508.7c not onto its controller's planeswalker" {
+  battlefield A: "Grizzly Bears", "Jace Beleren"
+  battlefield B: 3 "Island", "Invasion of Dominaria" with 5 defense
+  hand B: "Portal Mage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_attackers B: cast "Portal Mage"
+  target B: "Grizzly Bears"
+  illegal turn 1 declare_attackers B: choose "Jace Beleren"
+  illegal turn 1 declare_attackers B: choose "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R59 508.8 no attackers: no declare blockers step" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_blockers
+  assert step end_combat
+}
+
+# 508.8 looks at attackers "declared ... or put onto the battlefield attacking"; the only
+# attacker gone, the damage step still comes.
+scenario "R59 508.8 the only attacker bounced: the declare blockers step isn't skipped" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Island", "Mountain"
+  hand B: "Unsummon", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+}

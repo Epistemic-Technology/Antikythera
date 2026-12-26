@@ -1,0 +1,1845 @@
+# Rules audit R34: CR 114 Emblems, 115 Targets, 116 Special Actions.
+
+scenario "R34 114.2 the player told to get the emblem owns it: a planeswalker taken for a turn leaves its emblem behind" {
+  # A takes B's Sorin with Confiscate, uses -2, then loses Sorin again. A still has the emblem.
+  battlefield A: 8 "Tundra", "Grizzly Bears"
+  battlefield B: "Sorin, Lord of Innistrad" with 5 loyalty, "Hill Giant"
+  hand A: "Confiscate", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscate" targeting "Sorin, Lord of Innistrad"
+  turn 1 A: wait
+  turn 1 A: activate "Sorin, Lord of Innistrad" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Disenchant" targeting "Confiscate"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Sorin, Lord of Innistrad"
+  assert pt "Grizzly Bears" 3 2
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R34 114.2 a controlled player's planeswalker gives the emblem to that player, not the one who chose" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Koth, Fire of Resistance" with 7 loyalty
+  hand B: "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: activate "Koth, Fire of Resistance" ability 3
+  turn 2 A: wait
+  turn 2 A: play "Mountain"
+  turn 2 A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  turn 4 B: play "Mountain"
+  turn 4 B: trigger "Koth, Fire of Resistance emblem" targeting player A
+  run_to turn 2 begin_combat
+  assert life B 16
+  assert life A 20
+  run_to turn 4 begin_combat
+  assert life A 16
+}
+
+scenario "R34 114.2 'each opponent gets an emblem' doesn't target: a player with hexproof gets it" {
+  battlefield A: "Chandra, Awakened Inferno" with 6 loyalty
+  battlefield B: "Leyline of Sanctity"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Awakened Inferno" ability 1
+  run_to turn 2 draw
+  assert life B 19
+}
+
+scenario "R34 114.3 an emblem has no color: Torbran doesn't add to its damage" {
+  battlefield A: "Koth, Fire of Resistance" with 7 loyalty, "Torbran, Thane of Red Fell"
+  hand A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth, Fire of Resistance" ability 3
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 16
+}
+
+scenario "R34 114.4 an emblem is a source its owner controls: Fiery Emancipation triples its damage" {
+  battlefield A: "Koth, Fire of Resistance" with 7 loyalty, "Fiery Emancipation"
+  hand A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth, Fire of Resistance" ability 3
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 8
+}
+
+scenario "R34 114.4 an emblem's trigger is an ability its owner controls: Strionic Resonator copies it" {
+  battlefield A: "Koth, Fire of Resistance" with 7 loyalty, "Strionic Resonator", 2 "Island"
+  hand A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth, Fire of Resistance" ability 3
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  turn 1 A: activate "Strionic Resonator" targeting auto
+  run_to turn 1 begin_combat
+  assert life B 12
+}
+
+scenario "R34 114.4 an emblem's trigger can be countered, the emblem stays" {
+  battlefield A: "Koth, Fire of Resistance" with 7 loyalty
+  battlefield B: "Island"
+  hand A: "Mountain", "Mountain"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth, Fire of Resistance" ability 3
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  turn 1 postcombat_main B: cast "Stifle" targeting auto
+  turn 3 A: play "Mountain"
+  turn 3 A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  run_to turn 1 end
+  assert life B 20
+  run_to turn 3 begin_combat
+  assert life B 16
+}
+
+scenario "R34 114.4 Siren Stormtamer counters an emblem's ability that targets its controller's creature" {
+  battlefield A: "Koth, Fire of Resistance" with 7 loyalty
+  battlefield B: "Island", "Siren Stormtamer", "Hill Giant"
+  hand A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth, Fire of Resistance" ability 3
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: trigger "Koth, Fire of Resistance emblem" targeting "Hill Giant"
+  turn 1 postcombat_main B: activate "Siren Stormtamer" targeting auto
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B contains "Siren Stormtamer"
+}
+
+scenario "R34 114.5 an emblem isn't a permanent: Panharmonicon doesn't double its trigger" {
+  # "causes a triggered ability of a permanent you control to trigger"
+  battlefield A: "Chandra, Spark Hunter" with 7 loyalty, "Panharmonicon"
+  hand A: "Memnite"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Spark Hunter" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "R34 114.4 Torpor Orb stops an emblem's trigger for an entering creature" {
+  # "Creatures entering don't cause abilities to trigger": any ability, an emblem's too.
+  battlefield A: "Chandra, Spark Hunter" with 7 loyalty
+  battlefield B: "Torpor Orb"
+  hand A: "Memnite", "Ornithopter", "Darksteel Relic"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Spark Hunter" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: check life B 20
+  turn 1 A: cast "Darksteel Relic"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+}
+
+scenario "R34 114.5 an emblem survives Worldfire and wins the game" {
+  # Worldfire exiles all permanents and all cards from hands and graveyards; an emblem is neither.
+  battlefield A: "Koth, Fire of Resistance" with 7 loyalty, 9 "Mountain"
+  hand A: "Worldfire"
+  library A: "Mountain", "Mountain", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth, Fire of Resistance" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Worldfire"
+  turn 3 A: play "Mountain"
+  turn 3 A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  run_to turn 2 upkeep
+  assert battlefield A count 0
+  assert life B 1
+  run_to turn 3 begin_combat
+  assert winner A
+}
+
+scenario "R34 114.1 emblems don't outlast a restart of the game" {
+  # CR 727.1: the game ends and a new one starts; an emblem isn't a card and isn't brought along.
+  battlefield A: "Karn Liberated" with 17 loyalty, "Sorin, Lord of Innistrad" with 5 loyalty
+  battlefield B: "Hill Giant"
+  library A: 10 "Island"
+  library B: 10 "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Sorin, Lord of Innistrad" ability 2
+  turn 3 A: wait
+  turn 3 A: activate "Karn Liberated" ability 2 targeting "Hill Giant"
+  turn 5 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 upkeep
+  assert pt A "Hill Giant" 3 3
+}
+
+scenario "R34 114.4 Humility, then Vivien's emblem: the emblem's later timestamp gives the abilities" {
+  # CR 613.7: in layer 6 the later effect wins; +2/+2 applies in layer 7c over the 1/1.
+  battlefield A: "Vivien Reid" with 8 loyalty, "Hill Giant"
+  battlefield B: "Humility"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien Reid" ability 3
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 3 3
+  assert has "Hill Giant" trample
+  assert has "Hill Giant" vigilance
+  assert has "Hill Giant" indestructible
+}
+
+scenario "R34 114.4 Vivien's emblem, then Humility: the abilities are lost, the +2/+2 stays" {
+  battlefield A: "Vivien Reid" with 8 loyalty, "Hill Giant", 4 "Plains"
+  hand A: "Humility"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien Reid" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Humility"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 3 3
+  assert has not "Hill Giant" trample
+  assert has not "Hill Giant" vigilance
+  assert has not "Hill Giant" indestructible
+}
+
+scenario "R34 114.3 an emblem's damage prevented by Deflecting Palm is dealt to the emblem's controller" {
+  # CR 609.7a: a source may be an object in the command zone, or one an object on the stack refers to.
+  battlefield A: "Koth, Fire of Resistance" with 7 loyalty
+  battlefield B: "Mountain", "Plains"
+  hand A: "Mountain"
+  hand B: "Deflecting Palm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth, Fire of Resistance" ability 3
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: trigger "Koth, Fire of Resistance emblem" targeting player B
+  turn 1 postcombat_main B: cast "Deflecting Palm"
+  turn 1 postcombat_main B: choose "Koth, Fire of Resistance emblem"
+  run_to turn 1 end
+  assert life B 20
+  assert life A 16
+}
+
+scenario "R34 114.3 the planeswalker chosen for Deflecting Palm isn't the emblem it made" {
+  battlefield A: "Chandra, Torch of Defiance" with 8 loyalty, 2 "Mountain"
+  battlefield B: "Mountain", "Plains"
+  hand A: "Shock"
+  hand B: "Deflecting Palm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 4
+  turn 1 postcombat_main A: cast "Shock" targeting player A
+  turn 1 postcombat_main A: trigger "Chandra, Torch of Defiance emblem" targeting player B
+  turn 1 postcombat_main B: cast "Deflecting Palm"
+  turn 1 postcombat_main B: choose "Chandra, Torch of Defiance"
+  run_to turn 1 end
+  assert life B 15
+  assert life A 18
+}
+
+scenario "R34 115.1a Decree of Savagery cast isn't targeted: Voracious Bibliophile draws nothing, Phantasmal Bear stays" {
+  # The Example: a card whose cycling trigger says "target" is not itself a targeted spell.
+  battlefield A: 9 "Forest", "Voracious Bibliophile", "Phantasmal Bear"
+  hand A: "Decree of Savagery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Decree of Savagery"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert counters "Phantasmal Bear" +1/+1 4
+}
+
+scenario "R34 115.1a Decree of Savagery cycled: the triggered ability is targeted" {
+  battlefield A: 6 "Forest", "Phantasmal Bear"
+  hand A: "Decree of Savagery"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Decree of Savagery"
+  turn 1 A: trigger "Decree of Savagery" targeting "Phantasmal Bear"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Phantasmal Bear"
+  assert hand A count 1
+}
+
+scenario "R34 115.1b an Aura spell targets, the Aura on the battlefield doesn't" {
+  battlefield A: 4 "Island", "Phantasmal Bear", "Flight" on "Phantasmal Bear"
+  hand A: "Flight"
+  start turn 1 A precombat_main
+  turn 1 A: check has "Phantasmal Bear" flying
+  turn 1 postcombat_main A: cast "Flight" targeting "Phantasmal Bear"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Phantasmal Bear"
+  run_to turn 1 end
+  assert graveyard A contains "Phantasmal Bear"
+  assert graveyard A contains 2 "Flight"
+}
+
+scenario "R34 115.1b an Aura on a creature that gains shroud stays: only the spell was targeted" {
+  battlefield A: "Lightning Greaves", "Grizzly Bears", "Flight" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lightning Greaves" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert has "Grizzly Bears" shroud
+  assert attached "Flight" to "Grizzly Bears"
+}
+
+scenario "R34 115.1c targets are chosen before the cost is paid: Mogg Fanatic may target itself" {
+  battlefield A: "Mogg Fanatic"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting "Mogg Fanatic"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Mogg Fanatic"
+  assert life B 20
+}
+
+scenario "R34 115.1e equip is a targeted ability" {
+  battlefield A: 2 "Island", "Bonesplitter", "Phantasmal Bear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bonesplitter" targeting "Phantasmal Bear"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Phantasmal Bear"
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "R34 115.1e modular is a targeted ability" {
+  # Phantasmal Image as a copy of Arcbound Worker is an artifact creature, and is sacrificed when targeted.
+  battlefield A: 2 "Island", "Mountain", "Arcbound Worker" with 1 +1/+1
+  hand A: "Phantasmal Image", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phantasmal Image"
+  turn 1 A: copy "Arcbound Worker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting oldest A "Arcbound Worker"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Phantasmal Image"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Arcbound Worker"
+  assert graveyard A contains "Arcbound Worker"
+  assert graveyard A contains "Phantasmal Image"
+}
+
+scenario "R34 115.1e a mutating creature spell has a target; the target sacrificed, it enters by itself" {
+  # CR 702.140b: with an illegal target it resolves as a creature spell.
+  battlefield A: 4 "Island", "Phantasmal Bear"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Phantasmal Bear"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Phantasmal Bear"
+  assert pt "Dreamtail Heron" 3 4
+  assert hand A count 0
+}
+
+scenario "R34 115.1e a creature spell cast plain has no target" {
+  battlefield A: 5 "Island", "Phantasmal Bear", "Voracious Bibliophile"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Phantasmal Bear"
+  assert hand A count 0
+}
+
+scenario "R34 115.1e a creature spell cast for mutate is a spell with one target" {
+  battlefield A: 4 "Island", "Grizzly Bears", "Voracious Bibliophile"
+  hand A: "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  # one card for the Bibliophile, one for the mutation
+  assert hand A count 2
+}
+
+scenario "R34 115.1e reconfigure targets" {
+  battlefield A: 2 "Mountain", "Lizard Blades", "Phantasmal Bear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Phantasmal Bear"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Phantasmal Bear"
+  assert is "Lizard Blades" creature
+}
+
+scenario "R34 115.1e support targets" {
+  battlefield A: 4 "Plains", "Phantasmal Bear", "Grizzly Bears"
+  hand A: "Relief Captain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Relief Captain"
+  turn 1 A: trigger "Relief Captain" targeting "Phantasmal Bear", "Grizzly Bears", none
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Phantasmal Bear"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R34 115.10a bolster doesn't target: Phantasmal Bear gets the counter" {
+  battlefield A: 3 "Plains", "Phantasmal Bear"
+  hand A: "Sandcrafter Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sandcrafter Mage"
+  turn 1 A: choose "Phantasmal Bear"
+  run_to turn 1 begin_combat
+  assert counters "Phantasmal Bear" +1/+1 1
+}
+
+scenario "R34 115.10a a creature copied by Clone isn't its target" {
+  battlefield A: 4 "Island", "Phantasmal Bear"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Phantasmal Bear"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Phantasmal Bear"
+}
+
+scenario "R34 115.10a a creature sacrificed to Diabolic Edict isn't the target: shroud is no help" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Silhana Ledgewalker", "Phantasmal Bear"
+  hand A: "Diabolic Edict"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Diabolic Edict" targeting player B
+  turn 1 B: choose "Silhana Ledgewalker"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Silhana Ledgewalker"
+  assert battlefield B contains "Phantasmal Bear"
+}
+
+scenario "R34 115.10b 'you' is no target: a player with shroud draws from their own Phyrexian Arena" {
+  battlefield A: "True Believer", "Phyrexian Arena"
+  start turn 2 B
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert life A 19
+}
+
+scenario "R34 115.10b with shroud you can't be the target of your own Healing Salve" {
+  battlefield A: "True Believer", "Plains"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 begin_combat
+  assert life A 20
+}
+
+scenario "R34 115.2 a creature spell on the stack isn't a legal target for 'target creature'" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 B: cast "Unsummon"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B contains "Unsummon"
+}
+
+scenario "R34 115.2 a creature card in a graveyard isn't a legal target for 'target creature'" {
+  battlefield A: "Swamp", "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Unsummon", "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shock"
+}
+
+scenario "R34 115.2 a creature on the battlefield isn't a legal target for 'creature card from your graveyard'" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  hand A: "Raise Dead"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Raise Dead"
+  run_to turn 1 begin_combat
+  assert hand A contains "Raise Dead"
+}
+
+scenario "R34 115.2 an artifact spell isn't a target for Disenchant, the artifact is" {
+  battlefield A: 1 "Forest"
+  battlefield B: 2 "Plains"
+  hand A: "Ornithopter"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ornithopter"
+  illegal turn 1 B: cast "Disenchant"
+  turn 1 begin_combat B: cast "Disenchant" targeting "Ornithopter"
+  run_to turn 1 end
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "R34 115.3 Twin Bolt can't have the same creature as both its targets" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Twin Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Twin Bolt" targeting "Hill Giant", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert damage "Hill Giant" 0
+}
+
+scenario "R34 115.3 Hex needs six different creatures" {
+  battlefield A: 6 "Swamp"
+  battlefield B: 5 "Grizzly Bears"
+  hand A: "Hex"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hex"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 5 "Grizzly Bears"
+}
+
+scenario "R34 115.3 Decimate: Dryad Arbor may be both the target creature and the target land" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Dryad Arbor", "Darksteel Relic", "Intangible Virtue"
+  hand A: "Decimate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Decimate" targeting "Darksteel Relic", "Dryad Arbor", "Intangible Virtue", "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Dryad Arbor"
+  assert graveyard B contains "Intangible Virtue"
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "R34 115.3 Decimate can't be cast without a target for each instance of the word" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  battlefield B: "Dryad Arbor", "Darksteel Relic"
+  hand A: "Decimate"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Decimate"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Dryad Arbor"
+}
+
+scenario "R34 115.4 a noncreature artifact isn't 'any target'" {
+  battlefield A: "Mountain"
+  battlefield B: "Darksteel Relic"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shock" targeting "Darksteel Relic"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Darksteel Relic"
+}
+
+scenario "R34 115.4 a Vehicle is 'any target' only while it is a creature" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Peacewalker Colossus", "Craw Wurm"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Shock" targeting "Peacewalker Colossus"
+  turn 2 begin_combat B: activate "Peacewalker Colossus"
+  turn 2 declare_attackers A: cast "Shock" targeting "Peacewalker Colossus"
+  turn 2 B: attack "Peacewalker Colossus"
+  run_to turn 2 postcombat_main
+  assert damage "Peacewalker Colossus" 2
+}
+
+scenario "R34 115.4 a battle is 'any target'" {
+  battlefield A: "Mountain", "Invasion of Zendikar" with 3 defense
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Invasion of Zendikar"
+  run_to turn 1 begin_combat
+  assert counters "Invasion of Zendikar" defense 1
+}
+
+scenario "R34 115.4 a God that isn't a creature isn't 'any target'" {
+  battlefield A: "Mountain"
+  battlefield B: "Erebos, God of the Dead"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shock" targeting "Erebos, God of the Dead"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Erebos, God of the Dead"
+}
+
+scenario "R34 115.4 a land is 'any target' while it is a creature" {
+  battlefield A: "Mountain"
+  battlefield B: "Dryad Arbor", "Forest"
+  hand A: "Shock", "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Shock" targeting "Forest"
+  turn 1 postcombat_main A: cast "Shock" targeting "Dryad Arbor"
+  run_to turn 1 end
+  assert graveyard B contains "Dryad Arbor"
+}
+
+scenario "R34 115.5 a change of target can't point a Bolt Bend at itself; aimed at the second Bolt Bend it does nothing" {
+  # The first Bolt Bend's target must become another spell with a single target: only the second Bolt
+  # Bend is one (115.5). That has left the stack when the first resolves, so the Shock keeps its target.
+  battlefield A: "Mountain", 4 "Mountain"
+  battlefield B: 4 "Mountain", "Hill Giant"
+  hand A: "Shock", "Bolt Bend"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Bolt Bend" targeting "Shock"
+  turn 1 A: cast "Bolt Bend" targeting B "Bolt Bend" in response to "Bolt Bend"
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert life A 20
+}
+
+scenario "R34 115.5 Lithoform Engine's ability can't copy itself" {
+  battlefield A: "Lithoform Engine", 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Lithoform Engine" ability 1
+  run_to turn 1 begin_combat
+  assert untapped "Lithoform Engine"
+}
+
+scenario "R34 115.5 Azorius Guildmage counters an ability, never its own" {
+  battlefield A: 3 "Island", "Azorius Guildmage"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Azorius Guildmage" ability 2
+  run_to turn 1 begin_combat
+  assert untapped_count "Island" 3
+}
+
+scenario "R34 115.5 an ability may target another ability of the same source" {
+  battlefield A: 6 "Island", 3 "Plains", "Azorius Guildmage"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Azorius Guildmage" ability 1 targeting "Grizzly Bears"
+  turn 1 A: activate "Azorius Guildmage" ability 2 targeting auto
+  run_to turn 1 begin_combat
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R34 115.5 a copy of a counterspell may be given the original as its target" {
+  battlefield A: 2 "Forest", 4 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears", "Twincast"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears"
+  turn 1 A: cast "Twincast" targeting "Counterspell" in response to "Counterspell"
+  turn 1 A: choose "Counterspell"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "R34 115.6 with one target chosen it is targeted: the target gone, no card is drawn" {
+  # CR 608.2b
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Repel the Darkness"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repel the Darkness" targeting "Hill Giant", none
+  turn 1 B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+}
+
+scenario "R34 115.6 a spell with zero targets has no 'single target': Bolt Bend can't take it" {
+  battlefield A: 3 "Plains"
+  battlefield B: 4 "Mountain", "Hill Giant"
+  hand A: "Repel the Darkness"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repel the Darkness" targeting none, none
+  illegal turn 1 B: cast "Bolt Bend"
+  run_to turn 1 begin_combat
+  assert hand B contains "Bolt Bend"
+}
+
+scenario "R34 115.6 the same spell with one target has a single target" {
+  battlefield A: 3 "Plains", "Grizzly Bears"
+  battlefield B: 4 "Mountain", "Hill Giant"
+  hand A: "Repel the Darkness"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repel the Darkness" targeting "Hill Giant", none
+  turn 1 B: cast "Bolt Bend" targeting "Repel the Darkness"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "R34 115.6 new targets can't be added: Redirect leaves a zero-target spell without targets" {
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Repel the Darkness"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repel the Darkness" targeting none, none
+  turn 1 B: cast "Redirect" targeting "Repel the Darkness"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "R34 115.7d Redirect changes one of Arc Trail's targets and leaves the other, now illegal, unchanged" {
+  # The Bears were returned in response; the player may leave that target as it is.
+  battlefield A: 2 "Mountain", "Hill Giant"
+  battlefield B: 3 "Island", "Grizzly Bears"
+  hand A: "Arc Trail"
+  hand B: "Redirect", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Trail" targeting "Grizzly Bears", player B
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 B: wait one
+  turn 1 B: cast "Redirect" targeting "Arc Trail"
+  turn 1 B: choose "?"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand B contains "Grizzly Bears"
+  assert life B 20
+  assert damage "Hill Giant" 1
+}
+
+scenario "R34 115.7d a new target must be legal for the spell's controller, whoever chooses" {
+  # Skulduggery: "target creature you control ... target creature an opponent controls"
+  battlefield A: "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Island", "Llanowar Elves", "Craw Wurm"
+  hand A: "Skulduggery"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skulduggery" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 1 B: cast "Redirect" targeting "Skulduggery"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 4 4
+  assert pt "Craw Wurm" 5 3
+  assert pt "Grizzly Bears" 2 2
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "R34 115.7a the target must become another one: Bolt Bend can't leave a Shock on the same player" {
+  battlefield A: "Mountain"
+  battlefield B: 4 "Mountain"
+  hand A: "Shock"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Bolt Bend" targeting "Shock"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert life B 20
+}
+
+scenario "R34 115.7f counters distributed by Blessings of Nature: the shares stay with new targets" {
+  battlefield A: 5 "Forest", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: 2 "Island", "Hill Giant", "Craw Wurm"
+  hand A: "Blessings of Nature"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessings of Nature" targeting "Grizzly Bears", "Llanowar Elves" dividing 3, 1
+  turn 1 B: cast "Redirect" targeting "Blessings of Nature"
+  turn 1 B: choose "Hill Giant"
+  turn 1 B: choose "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" +1/+1 3
+  assert counters "Craw Wurm" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "R34 115.7f one target of a divided spell gone: its share isn't moved to the other" {
+  battlefield A: 5 "Forest", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Mountain"
+  hand A: "Blessings of Nature"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessings of Nature" targeting "Grizzly Bears", "Llanowar Elves" dividing 3, 1
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Llanowar Elves" +1/+1 1
+}
+
+scenario "R34 115.8 Cryptic Command's modes stay: each new target fits its own mode" {
+  battlefield A: 4 "Island", "Darksteel Relic"
+  battlefield B: "Mountain", 2 "Island", "Hill Giant"
+  hand A: "Cryptic Command"
+  hand B: "Shock", "Redirect"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Cryptic Command" mode 1 targeting "Shock", "Hill Giant"
+  turn 2 B: cast "Redirect" targeting "Cryptic Command" in response to "Cryptic Command"
+  turn 2 B: choose "Redirect"
+  turn 2 B: choose "Darksteel Relic"
+  run_to turn 2 begin_combat
+  assert life A 18
+  assert battlefield B contains "Hill Giant"
+  assert hand A contains "Darksteel Relic"
+}
+
+scenario "R34 115.7d Deflecting Swat gives a triggered ability a new target" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: 3 "Mountain", "Hill Giant"
+  hand A: "Teetering Peaks"
+  hand B: "Deflecting Swat"
+  start turn 1 A precombat_main
+  turn 1 A: play "Teetering Peaks"
+  turn 1 A: trigger "Teetering Peaks" targeting "Grizzly Bears"
+  turn 1 B: cast "Deflecting Swat" targeting "Teetering Peaks"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Hill Giant" 5 3
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R34 115.7d Aethersnatch: a target left unchanged is illegal for the spell's new controller" {
+  # Under B's control A's Bears are no "creature you control"; the other target is changed to A's Giant.
+  battlefield A: "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: 6 "Island", "Llanowar Elves", "Craw Wurm"
+  hand A: "Skulduggery"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skulduggery" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 1 B: cast "Aethersnatch" targeting "Skulduggery"
+  turn 1 B: choose "Grizzly Bears"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Llanowar Elves" 1 1
+  assert pt "Hill Giant" 2 2
+}
+
+scenario "R34 115.7d Aethersnatch: both targets new, legal for the new controller" {
+  battlefield A: "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: 6 "Island", "Llanowar Elves", "Craw Wurm"
+  hand A: "Skulduggery"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skulduggery" targeting "Grizzly Bears", "Llanowar Elves"
+  turn 1 B: cast "Aethersnatch" targeting "Skulduggery"
+  turn 1 B: choose "Craw Wurm"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Craw Wurm" 7 5
+  assert pt "Hill Giant" 2 2
+}
+
+scenario "R34 115.9a Hinata: declined targets give no reduction" {
+  battlefield A: 3 "Plains", "Hinata, Dawn-Crowned"
+  battlefield B: "Hill Giant"
+  hand A: "Repel the Darkness"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repel the Darkness" targeting none, none
+  run_to turn 1 begin_combat
+  assert untapped_count "Plains" 0
+}
+
+scenario "R34 115.9a Hinata: one target chosen of up to two reduces by one" {
+  battlefield A: 3 "Plains", "Hinata, Dawn-Crowned"
+  battlefield B: "Hill Giant"
+  hand A: "Repel the Darkness"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repel the Darkness" targeting "Hill Giant", none
+  run_to turn 1 begin_combat
+  assert untapped_count "Plains" 1
+}
+
+scenario "R34 115.9a Voracious Bibliophile counts each time the same creature is a target" {
+  battlefield A: "Plains", "Forest", "Voracious Bibliophile"
+  hand A: "Seeds of Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seeds of Strength" targeting "Voracious Bibliophile", "Voracious Bibliophile", "Voracious Bibliophile"
+  run_to turn 1 begin_combat
+  assert pt "Voracious Bibliophile" 6 6
+  assert hand A count 3
+}
+
+scenario "R34 115.9a Spinerock Tyrant: three times the same target isn't a single target" {
+  battlefield A: "Plains", "Forest", "Spinerock Tyrant"
+  hand A: "Seeds of Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seeds of Strength" targeting "Spinerock Tyrant", "Spinerock Tyrant", "Spinerock Tyrant"
+  run_to turn 1 begin_combat
+  assert pt "Spinerock Tyrant" 9 9
+}
+
+scenario "R34 115.9a Spinerock Tyrant: one target chosen of up to two is a single target" {
+  battlefield A: 3 "Plains", "Spinerock Tyrant"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Repel the Darkness"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repel the Darkness" targeting "Hill Giant", none
+  turn 1 A: accept "Spinerock Tyrant"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+  assert tapped "Craw Wurm"
+  assert hand A count 2
+}
+
+scenario "R34 115.9a Spinerock Tyrant: no target chosen, no copy" {
+  battlefield A: 3 "Plains", "Spinerock Tyrant"
+  battlefield B: "Hill Giant"
+  hand A: "Repel the Darkness"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repel the Darkness" targeting none, none
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "R34 115.9b Turn Aside can't target a spell whose target has left the battlefield" {
+  # The spell's target is no longer in its zone and is ignored; no last known information.
+  battlefield A: "Mountain"
+  battlefield B: 2 "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Shock"
+  hand B: "Unsummon", "Turn Aside"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears" in response to "Shock"
+  turn 1 B: wait one
+  illegal turn 1 B: cast "Turn Aside"
+  run_to turn 1 begin_combat
+  assert hand B contains "Turn Aside"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "R34 115.9b Turn Aside: the target blinked in response is a new object, so the spell isn't countered" {
+  # Turn Aside's own target stops being a spell that targets a permanent B controls (CR 608.2b).
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island", "Plains", "Grizzly Bears"
+  hand A: "Shock"
+  hand B: "Turn Aside", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: cast "Turn Aside" targeting "Shock"
+  turn 1 B: cast "Cloudshift" targeting "Grizzly Bears" in response to "Turn Aside"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard B contains "Turn Aside"
+  assert graveyard A contains "Shock"
+}
+
+scenario "R34 115.9b Turn Aside: a target that is no longer legal for the spell still counts" {
+  # Vines of Vastwood: the Bears can't be targeted by A any more, but the Bolt still targets them.
+  battlefield A: 2 "Mountain"
+  battlefield B: "Forest", 2 "Island", "Grizzly Bears"
+  hand A: "Shock"
+  hand B: "Vines of Vastwood", "Keep Safe"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: cast "Vines of Vastwood" targeting "Grizzly Bears" in response to "Shock"
+  turn 1 B: wait one
+  turn 1 B: cast "Keep Safe" targeting "Shock"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert hand B count 1
+}
+
+scenario "R34 115.9b Turn Aside: the permanent's controller now is what counts" {
+  # A steals the Bears with Act of Treason, then shocks them: no permanent B controls is the target.
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Act of Treason", "Shock"
+  hand B: "Turn Aside"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Shock" targeting "Grizzly Bears"
+  illegal turn 1 postcombat_main B: cast "Turn Aside"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R34 115.9b Turn Aside: one of several targets is enough" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: "Twin Bolt"
+  hand B: "Turn Aside"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twin Bolt" targeting player B, "Grizzly Bears" dividing 1, 1
+  turn 1 B: cast "Turn Aside" targeting "Twin Bolt"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "R34 115.9b Turn Aside: a spell that affects your permanents without targeting them isn't a target" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: "Pyroclasm"
+  hand B: "Turn Aside"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyroclasm"
+  illegal turn 1 B: cast "Turn Aside"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R34 115.9b Turn Aside: an Aura spell targets the permanent it would enchant" {
+  battlefield A: 3 "Island"
+  battlefield B: "Island", "Forest"
+  hand A: "Imprisoned in the Moon"
+  hand B: "Turn Aside"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Forest"
+  turn 1 B: cast "Turn Aside" targeting "Imprisoned in the Moon"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Imprisoned in the Moon"
+}
+
+scenario "R34 115.9b Vigilant Martyr: the target's types now are what count" {
+  # An artifact is no enchantment, Intangible Virtue is.
+  battlefield A: 4 "Forest", 2 "Plains"
+  battlefield B: 2 "Plains", "Vigilant Martyr", "Intangible Virtue", "Darksteel Relic"
+  hand A: "Naturalize", "Naturalize"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Naturalize" targeting "Darksteel Relic"
+  illegal turn 2 B: activate "Vigilant Martyr" ability 2
+  turn 2 postcombat_main A: cast "Naturalize" targeting "Intangible Virtue"
+  turn 2 postcombat_main B: activate "Vigilant Martyr" ability 2 targeting "Naturalize"
+  run_to turn 2 end
+  assert battlefield B contains "Intangible Virtue"
+}
+
+scenario "R34 115.9b Psychic Rebuttal: a spell that targets a planeswalker or creature of yours doesn't target you" {
+  battlefield A: "Mountain"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Shock"
+  hand B: "Psychic Rebuttal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  illegal turn 1 B: cast "Psychic Rebuttal"
+  run_to turn 1 begin_combat
+  assert damage "Hill Giant" 2
+}
+
+scenario "R34 115.9c Radiate: a spell with two targets, one of them gone, isn't one that targets only a single permanent" {
+  # The number is that of the targets chosen (Twin Bolt: two), not of those still legal.
+  battlefield A: 7 "Mountain"
+  battlefield B: "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Twin Bolt", "Radiate"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twin Bolt" targeting "Grizzly Bears", "Hill Giant" dividing 1, 1
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: wait one
+  illegal turn 1 A: cast "Radiate"
+  run_to turn 1 begin_combat
+  assert hand A contains "Radiate"
+}
+
+scenario "R34 115.9c Radiate: a spell whose only target is gone targets nothing now" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Island", "Grizzly Bears", "Hill Giant"
+  hand A: "Shock", "Radiate"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 A: wait one
+  illegal turn 1 A: cast "Radiate"
+  run_to turn 1 begin_combat
+  assert hand A contains "Radiate"
+}
+
+scenario "R34 115.9c Radiate: the same creature for every instance of 'target' is a single permanent" {
+  battlefield A: "Plains", "Forest", 5 "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Seeds of Strength", "Radiate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seeds of Strength" targeting "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: cast "Radiate" targeting "Seeds of Strength"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 5 5
+  assert pt "Hill Giant" 6 6
+}
+
+scenario "R34 115.9c 'as modified by effects that changed those targets': Radiate after a change of target" {
+  # Shock first aimed at the player; Bolt Bend turns it to the Giant, a single permanent.
+  battlefield A: 6 "Mountain"
+  battlefield B: 4 "Mountain", "Hill Giant", "Serra Angel"
+  hand A: "Shock", "Radiate"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 B: cast "Bolt Bend" targeting "Shock"
+  turn 1 B: choose "player A"
+  turn 1 A: wait one
+  turn 1 A: cast "Radiate" targeting "Shock"
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert life B 18
+  assert damage "Hill Giant" 2
+  assert damage "Serra Angel" 2
+}
+
+scenario "R34 115.9c Ivy: Seeds of Strength three times on one creature targets only a single creature" {
+  battlefield A: "Plains", "Forest", "Ivy, Gleeful Spellthief", "Grizzly Bears"
+  hand A: "Seeds of Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seeds of Strength" targeting "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 5 5
+  assert pt "Ivy, Gleeful Spellthief" 5 4
+}
+
+scenario "R34 115.9c Ivy: two creatures targeted, no copy" {
+  battlefield A: "Plains", "Forest", "Ivy, Gleeful Spellthief", "Grizzly Bears", "Hill Giant"
+  hand A: "Seeds of Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seeds of Strength" targeting "Grizzly Bears", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Ivy, Gleeful Spellthief" 2 1
+}
+
+scenario "R34 115.9c Ivy: one creature chosen of up to two" {
+  battlefield A: 3 "Plains", "Ivy, Gleeful Spellthief"
+  battlefield B: "Hill Giant"
+  hand A: "Repel the Darkness"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Repel the Darkness" targeting "Hill Giant", none
+  run_to turn 1 begin_combat
+  assert tapped "Ivy, Gleeful Spellthief"
+  assert hand A count 2
+}
+
+scenario "R34 115.9c Muck Drubb: a spell that targets a creature and a player isn't a legal target" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 5 "Swamp", "Hill Giant"
+  hand A: "Twin Bolt"
+  hand B: "Muck Drubb"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twin Bolt" targeting "Hill Giant", player B dividing 1, 1
+  turn 1 B: cast "Muck Drubb"
+  run_to turn 1 begin_combat
+  assert damage "Muck Drubb" 0
+  assert damage "Hill Giant" 1
+  assert life B 19
+}
+
+scenario "R34 115.10a the others with the same name aren't targets: hexproof doesn't save them, a hexproof target saves them all" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Grizzly Bears", "Forest"
+  hand A: "Echoing Truth"
+  hand B: "Snakeskin Veil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Echoing Truth" targeting oldest B "Grizzly Bears"
+  turn 1 B: cast "Snakeskin Veil" targeting newest B "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand B contains 2 "Grizzly Bears"
+}
+
+scenario "R34 115.10a the same with hexproof on the target" {
+  battlefield A: 2 "Island"
+  battlefield B: 2 "Grizzly Bears", "Forest"
+  hand A: "Echoing Truth"
+  hand B: "Snakeskin Veil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Echoing Truth" targeting oldest B "Grizzly Bears"
+  turn 1 B: cast "Snakeskin Veil" targeting oldest B "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 2 "Grizzly Bears"
+}
+
+scenario "R34 116.2a a land isn't played in the opponent's turn" {
+  hand A: "Forest"
+  start turn 2 B precombat_main
+  illegal turn 2 A: play "Forest"
+  run_to turn 2 end
+  assert hand A contains "Forest"
+}
+
+scenario "R34 116.2a a land isn't played while a spell is on the stack" {
+  battlefield A: 2 "Forest"
+  hand A: "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 A: play "Forest"
+  turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Forest"
+}
+
+scenario "R34 116.2a a land isn't played outside a main phase, not even with flash for spells" {
+  battlefield A: "Vedalken Orrery"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat A: play "Forest"
+  illegal turn 1 end A: play "Forest"
+  run_to turn 2 upkeep
+  assert hand A contains "Forest"
+}
+
+scenario "R34 116.2a a land put onto the battlefield by a spell isn't played and leaves the turn's land play" {
+  battlefield A: 2 "Forest"
+  hand A: "Rampant Growth", "Forest"
+  library A: "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A count 4
+}
+
+scenario "R34 116.2a the land play is used up though the land has left: Boomerang, and it can't be played again" {
+  battlefield A: 2 "Island"
+  hand A: "Forest", "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Boomerang" targeting "Forest"
+  turn 1 A: wait
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+}
+
+scenario "R34 116.2a an extra land play that comes after the first land was played" {
+  battlefield A: "Forest"
+  hand A: "Forest", "Forest", "Exploration"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Exploration"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Forest"
+}
+
+scenario "R34 116.2a a land played from the graveyard uses the same land play" {
+  battlefield A: "Crucible of Worlds"
+  graveyard A: "Mountain"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  illegal turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Mountain"
+  assert hand A contains "Forest"
+}
+
+scenario "R34 116.2a playing a land isn't casting: Silence doesn't stop it" {
+  battlefield A: "Forest"
+  battlefield B: "Plains"
+  hand A: "Forest", "Llanowar Elves"
+  hand B: "Silence"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Silence"
+  illegal turn 1 A: cast "Llanowar Elves"
+  turn 1 postcombat_main A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Forest"
+}
+
+scenario "R34 116.1, 116.3 a land play doesn't use the stack and its player keeps priority" {
+  battlefield B: "Island"
+  hand A: "Mountain", "Raging Goblin"
+  hand B: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: check stack count 0
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: check stack count 1
+  turn 1 A: check graveyard B lacks "Opt"
+  turn 1 B: cast "Opt"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Opt"
+}
+
+scenario "R34 116.2b a face-down creature turned up in the opponent's upkeep" {
+  battlefield A: 4 "Plains"
+  hand A: "Daru Mender"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Daru Mender" face_down
+  turn 2 upkeep A: unmorph "Daru Mender"
+  run_to turn 2 draw
+  assert battlefield A contains "Daru Mender"
+}
+
+scenario "R34 116.2b turning a creature face up isn't an activated ability: Cursed Totem doesn't stop it" {
+  battlefield A: 4 "Plains", "Cursed Totem"
+  hand A: "Whipcorder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whipcorder" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Whipcorder"
+  turn 3 A: check cannot_activate "Whipcorder"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Whipcorder"
+}
+
+scenario "R34 116.2b Suppression Field doesn't tax turning a creature face up" {
+  battlefield A: 4 "Plains", "Suppression Field"
+  hand A: "Whipcorder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whipcorder" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Whipcorder"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Whipcorder"
+}
+
+scenario "R34 116.2b Grand Abolisher stops spells and abilities in its controller's turn, not turning face up" {
+  battlefield A: 6 "Island"
+  battlefield B: "Grand Abolisher"
+  hand A: "Willbender", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Willbender" face_down
+  illegal turn 2 upkeep A: cast "Opt"
+  turn 2 draw A: unmorph "Willbender"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Willbender"
+}
+
+scenario "R34 116.2b Rule of Law counts the face-down spell, not the turning face up" {
+  battlefield A: 6 "Plains", "Rule of Law"
+  hand A: "Whipcorder", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whipcorder" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Whipcorder"
+  illegal turn 1 A: cast "Savannah Lions"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Whipcorder"
+}
+
+scenario "R34 116.3 the player who turned a creature face up keeps priority: its new ability is used at once" {
+  # Fledgling Mawcor: turned up in response, it pings before the opponent may act.
+  battlefield A: 6 "Island"
+  battlefield B: "Mountain", "Llanowar Elves"
+  hand A: "Fledgling Mawcor"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fledgling Mawcor" face_down
+  turn 4 B: cast "Shock" targeting "face-down creature"
+  turn 4 precombat_main A: unmorph "Fledgling Mawcor"
+  turn 4 A: activate "Fledgling Mawcor" targeting "Llanowar Elves"
+  run_to turn 4 begin_combat
+  assert graveyard A contains "Fledgling Mawcor"
+  assert graveyard B contains "Llanowar Elves"
+}
+
+scenario "R34 116.1 turning face up doesn't use the stack: two creatures turned up one after the other" {
+  battlefield A: 6 "Plains"
+  hand A: "Whipcorder", "Daru Healer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whipcorder" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Daru Healer" face_down
+  turn 2 upkeep A: check stack count 0
+  turn 3 upkeep A: unmorph "Whipcorder"
+  turn 3 upkeep A: unmorph "Daru Healer"
+  turn 3 upkeep A: check stack count 0
+  run_to turn 3 draw
+  assert battlefield A contains "Whipcorder"
+  assert battlefield A contains "Daru Healer"
+}
+
+scenario "R34 116.2b without the mana the creature can't be turned face up" {
+  battlefield A: 3 "Plains"
+  hand A: "Whipcorder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whipcorder" face_down
+  illegal turn 2 A: unmorph "Whipcorder"
+  turn 3 upkeep A: unmorph "Whipcorder"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Whipcorder"
+}
+
+scenario "R34 116.2c ending a Licid's effect is a special action: possible while a spell with split second is on the stack" {
+  battlefield A: "Gliding Licid", 2 "Island", "Hill Giant"
+  battlefield B: 3 "Forest"
+  hand B: "Krosan Grip"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gliding Licid" targeting "Hill Giant"
+  turn 2 B: cast "Krosan Grip" targeting "Gliding Licid"
+  turn 2 precombat_main A: ignore "Gliding Licid"
+  run_to turn 2 end
+  assert battlefield A contains "Gliding Licid"
+  assert is "Gliding Licid" creature
+}
+
+scenario "R34 116.2c ending a Licid's effect in the opponent's turn, untaxed by Suppression Field" {
+  battlefield A: "Gliding Licid", 5 "Island", "Hill Giant", "Suppression Field"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gliding Licid" targeting "Hill Giant"
+  turn 2 upkeep A: check has "Hill Giant" flying
+  turn 2 upkeep A: ignore "Gliding Licid"
+  run_to turn 2 draw
+  assert is "Gliding Licid" creature
+  assert has not "Hill Giant" flying
+}
+
+scenario "R34 116.2c without the mana the Licid stays an Aura" {
+  battlefield A: "Gliding Licid", "Island", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gliding Licid" targeting "Hill Giant"
+  illegal turn 1 postcombat_main A: ignore "Gliding Licid"
+  run_to turn 1 end
+  assert attached "Gliding Licid" to "Hill Giant"
+}
+
+scenario "R34 116.2d Leonin Arbiter is ignored under split second, by a special action" {
+  # The active player A casts Krosan Grip; B pays {2} while it is on the stack.
+  battlefield A: "Leonin Arbiter", 3 "Forest"
+  battlefield B: 2 "Plains", "Darksteel Relic"
+  hand A: "Krosan Grip"
+  start turn 1 A begin_combat
+  turn 1 begin_combat A: cast "Krosan Grip" targeting "Darksteel Relic"
+  turn 1 begin_combat B: ignore "Leonin Arbiter"
+  run_to turn 1 end
+  assert tapped_count "Plains" 2
+}
+
+scenario "R34 116.2d the effect can be ignored by its own controller, in the opponent's turn too" {
+  battlefield A: "Leonin Arbiter", 2 "Plains", "Evolving Wilds"
+  library A: "Mountain", "Island"
+  start turn 2 B precombat_main
+  turn 2 A: ignore "Leonin Arbiter"
+  turn 2 A: activate "Evolving Wilds"
+  run_to turn 2 end
+  assert battlefield A count 4
+}
+
+scenario "R34 116.2f an instant with suspend may be suspended in the opponent's turn, a sorcery may not" {
+  battlefield A: 4 "Mountain", 4 "Island"
+  hand A: "Rift Bolt", "Ancestral Vision"
+  start turn 2 B precombat_main
+  illegal turn 2 A: suspend "Rift Bolt"
+  illegal turn 2 end A: suspend "Ancestral Vision"
+  run_to turn 3 upkeep
+  assert hand A contains "Rift Bolt"
+}
+
+scenario "R34 116.2f with Vedalken Orrery a sorcery may be suspended in the opponent's turn" {
+  battlefield A: 4 "Mountain", "Vedalken Orrery"
+  hand A: "Rift Bolt"
+  start turn 2 B precombat_main
+  turn 2 A: suspend "Rift Bolt"
+  turn 3 upkeep A: cast "Rift Bolt" targeting player B
+  run_to turn 3 draw
+  assert life B 17
+}
+
+scenario "R34 116.2f Silence: a card that can't be cast can't be suspended" {
+  battlefield A: "Mountain"
+  battlefield B: "Plains"
+  hand A: "Rift Bolt"
+  hand B: "Silence"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Silence"
+  illegal turn 1 A: suspend "Rift Bolt"
+  run_to turn 1 end
+  assert hand A contains "Rift Bolt"
+}
+
+scenario "R34 116.2f Rule of Law: after a spell this turn, no suspending; before one, suspending isn't casting" {
+  battlefield A: 3 "Mountain", "Rule of Law"
+  hand A: "Rift Bolt", "Rift Bolt", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  illegal turn 1 postcombat_main A: suspend "Rift Bolt"
+  run_to turn 1 end
+  assert battlefield A contains "Raging Goblin"
+  assert exile A count 1
+  assert hand A contains "Rift Bolt"
+}
+
+scenario "R34 116.2f a sorcery isn't suspended while a spell is on the stack" {
+  battlefield A: 3 "Mountain"
+  hand A: "Rift Bolt", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raging Goblin"
+  illegal turn 1 A: suspend "Rift Bolt"
+  run_to turn 1 end
+  assert hand A contains "Rift Bolt"
+}
+
+scenario "R34 116.2f a card without a legal target or the mana to cast it may be suspended" {
+  # The rule asks only whether the player could begin to cast it.
+  battlefield A: "Island"
+  hand A: "Viscerid Deepwalker"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Viscerid Deepwalker"
+  run_to turn 1 end
+  assert exile A contains "Viscerid Deepwalker"
+}
+
+scenario "R34 116.2f Thalia and Sphere of Resistance don't tax the suspend cost" {
+  battlefield A: "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben", "Sphere of Resistance"
+  hand A: "Rift Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Rift Bolt"
+  run_to turn 1 end
+  assert exile A contains "Rift Bolt"
+}
+
+scenario "R34 116.2h foretelling is allowed at any priority of your own turn" {
+  battlefield A: 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Saw It Coming", "Behold the Multiverse"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 upkeep A: foretell "Saw It Coming"
+  turn 1 begin_combat A: foretell "Behold the Multiverse"
+  run_to turn 1 end
+  assert exile A count 2
+}
+
+scenario "R34 116.2h foretelling with a spell on the stack in your own turn" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Saw It Coming", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: foretell "Saw It Coming"
+  turn 1 A: check stack count 1
+  turn 1 A: check exile A contains "Saw It Coming"
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "R34 116.2h no foretelling in the opponent's turn" {
+  battlefield A: 2 "Island", "Vedalken Orrery"
+  hand A: "Saw It Coming"
+  start turn 2 B precombat_main
+  illegal turn 2 A: foretell "Saw It Coming"
+  run_to turn 2 end
+  assert hand A contains "Saw It Coming"
+}
+
+scenario "R34 116.2h Silence and Rule of Law don't stop foretelling" {
+  battlefield A: 2 "Island"
+  battlefield B: "Plains"
+  hand A: "Saw It Coming"
+  hand B: "Silence"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Silence"
+  turn 1 A: foretell "Saw It Coming"
+  run_to turn 1 end
+  assert exile A contains "Saw It Coming"
+}
+
+scenario "R34 116.2h foretelling costs {2} under Sphere of Resistance; casting the card is taxed" {
+  battlefield A: 2 "Island"
+  battlefield B: "Sphere of Resistance"
+  hand A: "Behold the Multiverse"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Behold the Multiverse"
+  illegal turn 3 A: cast "Behold the Multiverse"
+  run_to turn 3 end
+  assert exile A contains "Behold the Multiverse"
+}
+
+scenario "R34 116.2k plotting is allowed in your main phase only, with the stack empty" {
+  # CR 702.170a: "during your main phase while the stack is empty"
+  battlefield A: 4 "Mountain", "Vedalken Orrery"
+  hand A: "Slickshot Show-Off", "Raging Goblin"
+  start turn 1 A upkeep
+  illegal turn 1 upkeep A: plot "Slickshot Show-Off"
+  turn 1 A: cast "Raging Goblin"
+  illegal turn 1 precombat_main A: plot "Slickshot Show-Off"
+  illegal turn 1 begin_combat A: plot "Slickshot Show-Off"
+  turn 1 postcombat_main A: plot "Slickshot Show-Off"
+  run_to turn 1 end
+  assert exile A contains "Slickshot Show-Off"
+}
+
+scenario "R34 116.2k no plotting in the opponent's turn" {
+  battlefield A: 4 "Mountain", "Vedalken Orrery"
+  hand A: "Slickshot Show-Off"
+  start turn 2 B precombat_main
+  illegal turn 2 A: plot "Slickshot Show-Off"
+  run_to turn 2 end
+  assert hand A contains "Slickshot Show-Off"
+}
+
+scenario "R34 116.2k Silence doesn't stop plotting, nor does Sphere of Resistance tax it" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Plains", "Sphere of Resistance", "Plains"
+  hand A: "Slickshot Show-Off"
+  hand B: "Silence"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Silence"
+  turn 1 A: plot "Slickshot Show-Off"
+  run_to turn 1 end
+  assert exile A contains "Slickshot Show-Off"
+}
+
+scenario "R34 116.2m unlocking isn't casting: Silence and Sphere of Resistance don't matter" {
+  battlefield A: 5 "Swamp", "Unholy Annex"
+  battlefield B: "Plains", "Sphere of Resistance", "Plains"
+  hand B: "Silence"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Silence"
+  turn 1 A: unlock "Ritual Chamber"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Demon"
+}
+
+scenario "R34 116.2m no unlocking while a spell is on the stack" {
+  battlefield A: 6 "Swamp", "Mountain", "Unholy Annex"
+  hand A: "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raging Goblin"
+  illegal turn 1 A: unlock "Ritual Chamber"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Demon"
+}
+
+scenario "R34 116.2m the player who controls the Room unlocks it: a stolen Room" {
+  battlefield A: 8 "Underground Sea", 3 "Swamp"
+  battlefield B: "Unholy Annex", 5 "Swamp"
+  hand A: "Confiscate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscate" targeting "Unholy Annex"
+  turn 1 A: wait
+  turn 1 A: unlock "Ritual Chamber"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Demon"
+  assert battlefield B lacks "Demon"
+}
+
+scenario "R34 116.2m Suppression Field doesn't tax unlocking, and the unlocked door's trigger uses the stack" {
+  battlefield A: 5 "Swamp", "Unholy Annex", "Suppression Field"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: unlock "Ritual Chamber"
+  turn 1 B: cast "Stifle" targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Demon"
+  assert untapped_count "Swamp" 0
+}
+
+scenario "R34 116.2m the unlock cost must be paid" {
+  battlefield A: 4 "Swamp", "Unholy Annex"
+  start turn 1 A precombat_main
+  illegal turn 1 A: unlock "Ritual Chamber"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Demon"
+}
+
+scenario "R34 116.2b Teferi, Time Raveler: the opponent may still turn a creature face up in Teferi's controller's turn" {
+  battlefield A: 6 "Island"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Coral Trickster", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coral Trickster" face_down
+  illegal turn 2 upkeep A: cast "Opt"
+  turn 2 draw A: unmorph "Coral Trickster"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Coral Trickster"
+}
+
+scenario "R34 116.2f Teferi, Time Raveler: an instant-speed suspend isn't possible in his controller's turn" {
+  battlefield A: 4 "Mountain", "Vedalken Orrery"
+  battlefield B: "Teferi, Time Raveler"
+  hand A: "Rift Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 A: suspend "Rift Bolt"
+  turn 3 A: suspend "Rift Bolt"
+  run_to turn 3 end
+  assert exile A contains "Rift Bolt"
+}
+
+scenario "R34 116.2f a named card can't be cast, so it can't be suspended" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Tundra"
+  hand A: "Rift Bolt"
+  hand B: "Meddling Mage"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Rift Bolt"
+  illegal turn 3 A: suspend "Rift Bolt"
+  run_to turn 3 end
+  assert hand A contains "Rift Bolt"
+}
+
+scenario "R34 116.2h a named card can still be foretold" {
+  battlefield A: 4 "Island"
+  battlefield B: 2 "Tundra"
+  hand A: "Behold the Multiverse"
+  hand B: "Meddling Mage"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Behold the Multiverse"
+  turn 3 A: foretell "Behold the Multiverse"
+  illegal turn 5 A: cast "Behold the Multiverse"
+  run_to turn 5 end
+  assert exile A contains "Behold the Multiverse"
+}
+
+scenario "R34 116.2k Meddling Mage stops neither plotting nor, once gone, the cast" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 2 "Tundra"
+  hand A: "Slickshot Show-Off", "Shock"
+  hand B: "Meddling Mage"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Slickshot Show-Off"
+  turn 3 A: plot "Slickshot Show-Off"
+  illegal turn 5 A: cast "Slickshot Show-Off"
+  turn 5 begin_combat A: cast "Shock" targeting "Meddling Mage"
+  turn 5 postcombat_main A: cast "Slickshot Show-Off"
+  run_to turn 5 end
+  assert battlefield A contains "Slickshot Show-Off"
+}
+
+scenario "R34 116.2a a land play isn't possible in the main phase of another player's turn with Vedalken Orrery, nor a second one" {
+  battlefield A: "Vedalken Orrery"
+  hand A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  illegal turn 1 postcombat_main A: play "Island"
+  illegal turn 2 A: play "Island"
+  run_to turn 2 end
+  assert hand A contains "Island"
+}
+
+scenario "R34 116.2b a manifested creature is turned up under Grand Abolisher in the opponent's turn" {
+  battlefield A: 8 "Forest"
+  battlefield B: "Grand Abolisher"
+  hand A: "Wildcall"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wildcall" x 1
+  turn 2 upkeep A: unmorph "Grizzly Bears"
+  run_to turn 2 draw
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R34 116.2b no turning up as a spell resolves: Pyroclasm kills the face-down creature, though its controller has the mana" {
+  # Priority is needed; none is given between the resolution and state-based actions.
+  battlefield A: 9 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Whipcorder"
+  hand B: "Pyroclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whipcorder" face_down
+  turn 2 B: cast "Pyroclasm"
+  illegal turn 2 begin_combat A: unmorph "Whipcorder"
+  run_to turn 2 end
+  assert graveyard A contains "Whipcorder"
+}
+
+scenario "R34 116.2m unlocking one door doesn't lock or trigger the other; a door is unlocked once" {
+  battlefield A: 10 "Swamp", "Ritual Chamber"
+  start turn 1 A precombat_main
+  turn 1 A: unlock "Unholy Annex"
+  turn 1 A: check stack count 0
+  illegal turn 1 postcombat_main A: unlock "Ritual Chamber"
+  run_to turn 1 end
+  assert battlefield A lacks "Demon"
+}
+
+scenario "R34 115.1d a triggered ability's targets are chosen as it goes on the stack: a creature that comes later can't be chosen" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 4 "Forest", "Yeva, Nature's Herald"
+  hand A: "Flametongue Kavu"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flametongue Kavu"
+  turn 1 A: trigger "Flametongue Kavu" targeting "Yeva, Nature's Herald"
+  turn 1 B: cast "Grizzly Bears" in response to "Flametongue Kavu"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Yeva, Nature's Herald"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R34 115.1d a trigger with no legal target is removed: Teetering Peaks on an empty board" {
+  hand A: "Teetering Peaks"
+  start turn 1 A precombat_main
+  turn 1 A: play "Teetering Peaks"
+  turn 1 A: check stack count 0
+  run_to turn 1 begin_combat
+  assert tapped "Teetering Peaks"
+}
+
+scenario "R34 115.7a Goblin Flectomancer: one target can't be changed, so neither is" {
+  # Skulduggery: A has no second creature for "target creature you control".
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: "Goblin Flectomancer", "Craw Wurm", "Hill Giant"
+  hand A: "Skulduggery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skulduggery" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: activate "Goblin Flectomancer" targeting "Skulduggery"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Hill Giant" 2 2
+  assert pt "Craw Wurm" 6 4
+}
+
+scenario "R34 115.7a an ability's target, illegal by then, is still changed to a legal one" {
+  battlefield A: "Prodigal Sorcerer", "Mountain"
+  battlefield B: 5 "Island", "Mountain", 3 "Mountain", "Grizzly Bears"
+  hand B: "Bolt Bend", "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 B: wait one
+  turn 1 B: cast "Bolt Bend" targeting "Prodigal Sorcerer"
+  turn 1 B: choose "Prodigal Sorcerer"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Prodigal Sorcerer"
+}
+
+scenario "R34 115.7b Spellskite takes one of two targets, the other stays" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: "Spellskite", "Island", "Hill Giant"
+  hand A: "Skulduggery"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skulduggery" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: activate "Spellskite" targeting "Skulduggery"
+  run_to turn 1 begin_combat
+  assert pt "Spellskite" -1 3
+  assert pt "Hill Giant" 3 3
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R34 115.8 Deflecting Swat on a modal spell: the mode stays, with a target that fits it" {
+  # Abrade's damage mode moves to another creature, never to an artifact.
+  battlefield A: 2 "Mountain", "Grizzly Bears", "Darksteel Relic"
+  battlefield B: 3 "Mountain", "Hill Giant", "Craw Wurm"
+  hand A: "Abrade"
+  hand B: "Deflecting Swat"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Abrade" mode 1 targeting "Hill Giant"
+  turn 1 B: cast "Deflecting Swat" targeting "Abrade"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R34 115.9b Siren Stormtamer: an ability that targets you" {
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: "Island", "Siren Stormtamer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: activate "Siren Stormtamer" targeting "Prodigal Sorcerer"
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+scenario "R34 115.10b an ability that deals damage to 'each opponent' or 'you' doesn't target a player" {
+  battlefield A: "Purphoros, God of the Forge", "Mountain"
+  battlefield B: "Island", "Siren Stormtamer", "Leyline of Sanctity"
+  hand A: "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raging Goblin"
+  illegal turn 1 B: activate "Siren Stormtamer"
+  run_to turn 1 begin_combat
+  assert life B 18
+}
+
+scenario "R34 114.4 Koth's emblem gives Mountains an ability: the land, not the emblem, deals the damage" {
+  battlefield A: "Koth of the Hammer" with 5 loyalty, "Mountain", "Torbran, Thane of Red Fell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth of the Hammer" ability 3
+  turn 1 A: wait
+  turn 1 A: activate "Mountain" targeting player B
+  run_to turn 1 begin_combat
+  # the source is a colorless land, so Torbran adds nothing
+  assert life B 19
+}
+
+scenario "R34 114.4 an ability an emblem gives to Mountains is gone once the land is no Mountain" {
+  # The emblem gives the ability to Mountains only, checked continuously (CR 611.3a).
+  battlefield A: "Koth of the Hammer" with 5 loyalty, "Mountain", "Island"
+  hand A: "Spreading Seas"
+  battlefield A: 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Koth of the Hammer" ability 3
+  turn 1 A: wait
+  turn 1 A: check can_activate "Mountain"
+  turn 1 A: cast "Spreading Seas" targeting "Mountain"
+  turn 1 A: wait
+  turn 1 A: check is "Mountain" island
+  illegal turn 1 A: activate "Mountain" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+}

@@ -273,9 +273,16 @@ impl GameState {
             .iter()
             .flat_map(|id| {
                 let o = &self.objects[*id];
-                let (p, m) = (o.controller, self.pool.get(o.def).marks);
-                let ascend = m.has(Marks::ASCEND) && !self.desig.blessed(p);
-                let storied = m.has(Marks::STORIED) && !self.desig.storied(p);
+                let (p, m) = (o.controller, self.marks_of(o));
+                // Whether it has lost them is asked last, of a permanent
+                // that would give something.
+                let ascend = m.has(Marks::ASCEND)
+                    && !self.desig.blessed(p)
+                    && self.permanents_of(p).count() >= 10
+                    && self.marks_in_force(*id).has(Marks::ASCEND);
+                let storied = m.has(Marks::STORIED)
+                    && !self.desig.storied(p)
+                    && self.marks_in_force(*id).has(Marks::STORIED);
                 [ascend.then_some((p, true)), storied.then_some((p, false))]
             })
             .flatten()
@@ -317,43 +324,45 @@ impl GameState {
         true
     }
 
-    /// The state-based parts of daybound and nightbound (CR 702.145), and
-    /// of start your engines! (CR 702.179a): a permanent with it gives its
-    /// controller a speed of 1.
-    pub(super) fn designation_sba(&mut self) -> bool {
+    /// What daybound and nightbound do "any time" (CR 702.145c-d, f-g),
+    /// for a permanent that has just come or got its abilities back, and
+    /// the state-based action of start your engines! (CR 702.179a): a
+    /// permanent with it gives its controller a speed of 1.
+    ///
+    /// `marked` are the permanents that ask for it as the check began
+    /// (`designation_marks`): one that dies in the same check counts (CR
+    /// 704.3).
+    pub(super) fn designation_sba(&mut self, marked: &[(ObjId, PlayerId, Marks)]) -> bool {
         let mut acted = false;
-        let marked: SmallVec<[(ObjId, PlayerId, Marks); 4]> = self
-            .battlefield
-            .iter()
-            .filter_map(|id| {
-                let o = &self.objects[*id];
-                let m = self.pool.get(o.def).marks;
-                (!m.is_empty()).then_some((*id, o.controller, m))
-            })
-            .collect();
-        for (id, p, m) in marked {
-            // CR 702.145c-d, f-g: with a daybound permanent, it becomes
-            // day if it's neither; at night it transforms. With a
-            // nightbound one, it becomes night if it's neither (there is
-            // no daybound permanent, or it would be day); by day it
-            // transforms.
-            if m.has(Marks::DAYBOUND) || m.has(Marks::NIGHTBOUND) {
-                let day = m.has(Marks::DAYBOUND);
-                if self.desig.day_night == DayNight::Neither {
-                    self.set_day_night(day);
-                    acted = true;
-                }
-                let wrong = if day { DayNight::Night } else { DayNight::Day };
-                if self.desig.day_night == wrong && self.transform_now(id) {
-                    acted = true;
-                }
-            }
+        let mut all = Marks::NONE;
+        for &(_, p, m) in marked {
+            all.0 |= m.0;
             if m.has(Marks::ENGINES) && self.desig.speed(p) == 0 {
                 self.set_speed(p, 1);
                 acted = true;
             }
         }
-        acted
+        if !all.has(Marks::DAYBOUND) && !all.has(Marks::NIGHTBOUND) {
+            return acted;
+        }
+        // CR 702.145d, g: with neither day nor night it becomes day if
+        // there is a permanent with daybound, else night.
+        if self.desig.day_night == DayNight::Neither {
+            self.set_day_night(all.has(Marks::DAYBOUND));
+            acted = true;
+        }
+        self.turn_day_and_nightbound() || acted
+    }
+
+    /// The permanents `designation_sba` is about.
+    pub(super) fn designation_marks(&self) -> SmallVec<[(ObjId, PlayerId, Marks); 4]> {
+        self.battlefield
+            .iter()
+            .filter_map(|id| {
+                let m = self.marks_in_force(*id);
+                (!m.is_empty()).then_some((*id, self.objects[*id].controller, m))
+            })
+            .collect()
     }
 
     // ----- day and night ----------------------------------------------------
@@ -371,6 +380,32 @@ impl GameState {
             day,
             changed: was != DayNight::Neither,
         });
+        if self.mark_sources > 0 {
+            self.turn_day_and_nightbound();
+        }
+    }
+
+    /// CR 702.145c, f: at night each permanent with daybound transforms, by
+    /// day each with nightbound: at once, not as a state-based action, so
+    /// one that turned in the untap step has its other face's abilities as
+    /// the upkeep begins. Whether any did.
+    fn turn_day_and_nightbound(&mut self) -> bool {
+        let wrong = match self.desig.day_night {
+            DayNight::Neither => return false,
+            DayNight::Night => Marks::DAYBOUND,
+            DayNight::Day => Marks::NIGHTBOUND,
+        };
+        let turning: SmallVec<[ObjId; 4]> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| self.marks_in_force(*id).has(wrong))
+            .collect();
+        let mut any = false;
+        for id in turning {
+            any |= self.transform_now(id);
+        }
+        any
     }
 
     /// CR 502.2, 731.2: the untap step's check of the previous turn.

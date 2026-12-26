@@ -1,0 +1,1206 @@
+# CR 601, casting spells: corners no earlier scenario shows.
+
+scenario "R63 601.3e Melek: Chop Down may be cast from the top of the library and is copied" {
+  # CR 601.3e example: "you may cast Chop Down but not Giant Killer."
+  battlefield A: "Melek, Izzet Paragon", 3 "Plains"
+  battlefield B: "Craw Wurm", "Serra Angel"
+  library A: "Giant Killer", "Forest", "Forest"
+  turn 1 A: cast "Chop Down" targeting "Craw Wurm"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Serra Angel"
+  assert exile A contains "Giant Killer"
+}
+
+scenario "R63 601.3e Melek: Giant Killer itself may not be cast from the top" {
+  battlefield A: "Melek, Izzet Paragon", 3 "Plains"
+  battlefield B: "Craw Wurm"
+  library A: "Giant Killer", "Forest", "Forest"
+  illegal turn 1 A: cast "Giant Killer"
+  run_to turn 1 postcombat_main
+  assert library A contains "Giant Killer"
+}
+
+scenario "R63 601.3e Garruk's Horde: Giant Killer may be cast from the top" {
+  battlefield A: "Garruk's Horde", 3 "Plains"
+  library A: "Giant Killer", "Forest", "Forest"
+  turn 1 A: cast "Giant Killer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Giant Killer"
+}
+
+scenario "R63 601.3e Garruk's Horde: Chop Down may not be cast from the top" {
+  battlefield A: "Garruk's Horde", 3 "Plains"
+  battlefield B: "Craw Wurm"
+  library A: "Giant Killer", "Forest", "Forest"
+  illegal turn 1 A: cast "Chop Down" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert library A contains "Giant Killer"
+}
+
+scenario "R63 601.3e Garruk's Horde: a noncreature card with morph on top is cast face down" {
+  # CR 601.3e example: "a noncreature card with morph, you may cast it using its morph ability."
+  battlefield A: "Garruk's Horde", 3 "Plains"
+  library A: "Zoetic Cavern", "Forest", "Forest"
+  turn 1 A: cast "Zoetic Cavern" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert library A lacks "Zoetic Cavern"
+}
+
+scenario "R63 601.3e Garruk's Horde: the same card may be cast as a creature" {
+  battlefield A: "Garruk's Horde", 5 "Island"
+  library A: "Nimbus Naiad", "Forest", "Forest"
+  turn 1 A: cast "Nimbus Naiad"
+  run_to turn 1 postcombat_main
+  assert is "Nimbus Naiad" creature
+}
+
+scenario "R63 601.3b Vivien, Champion of the Wilds: a land card with morph is cast face down at instant speed" {
+  # CR 601.3b: the choice to cast it face down makes it a creature spell.
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 3 "Plains"
+  hand A: "Zoetic Cavern"
+  start turn 2 B
+  turn 2 upkeep A: cast "Zoetic Cavern" face_down
+  run_to turn 2 precombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R63 601.3b Vivien, Champion of the Wilds: a bestowed spell doesn't get flash from her" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 5 "Island", "Grizzly Bears"
+  hand A: "Nimbus Naiad"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  turn 2 draw A: cast "Nimbus Naiad"
+  run_to turn 2 precombat_main
+  assert is "Nimbus Naiad" creature
+  assert power "Grizzly Bears" 2
+}
+
+scenario "R63 601.3b Vivien, Champion of the Wilds: an Adventure isn't a creature spell" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 4 "Island"
+  hand A: "Merfolk Secretkeeper"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Venture Deeper" targeting player B
+  turn 2 draw A: cast "Merfolk Secretkeeper"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Merfolk Secretkeeper"
+}
+
+scenario "R63 601.3b Sigarda's Aid: a card with bestow has flash only as an Aura" {
+  # CR 601.3b example, the other half: cast as a creature the effect doesn't apply.
+  battlefield A: "Sigarda's Aid", 5 "Island", "Grizzly Bears"
+  hand A: "Nimbus Naiad"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Nimbus Naiad"
+  turn 2 draw A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert power "Grizzly Bears" 4
+}
+
+scenario "R63 601.3e Yeva with Painter's Servant: a red creature card is green too" {
+  # "All cards that aren't on the battlefield, spells, and permanents are the chosen color"
+  battlefield A: "Yeva, Nature's Herald", 6 "Mountain"
+  hand A: "Painter's Servant", "Hill Giant"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose green
+  turn 2 upkeep A: cast "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R63 601.3e Yeva: a red creature card has no flash without the Servant" {
+  battlefield A: "Yeva, Nature's Herald", 6 "Mountain"
+  hand A: "Hill Giant"
+  illegal turn 2 upkeep A: cast "Hill Giant"
+  run_to turn 2 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R63 601.3e Yeva: a green card cast face down is colorless" {
+  # CR 708.2a, 601.3e: judged with the characteristics it would have.
+  battlefield A: "Yeva, Nature's Herald", 3 "Mountain"
+  hand A: "Woolly Loxodon"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Woolly Loxodon" face_down
+  run_to turn 2 precombat_main
+  assert hand A contains "Woolly Loxodon"
+}
+
+scenario "R63 601.3e Yeva with Painter's Servant: a face-down spell is green" {
+  # CR 601.3e: "Continuous effects that would apply to that object once it has those characteristics are also considered."
+  battlefield A: "Yeva, Nature's Herald", 5 "Mountain"
+  hand A: "Painter's Servant", "Ainok Tracker"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose green
+  turn 3 A: wait
+  turn 4 upkeep A: cast "Ainok Tracker" face_down
+  run_to turn 4 precombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R63 601.3e Mystic Forge: a colorless creature card on top" {
+  battlefield A: "Mystic Forge", 10 "Mountain"
+  library A: "Forest", "Ulamog's Crusher", "Forest", "Forest"
+  start turn 3 A
+  turn 3 A: cast "Ulamog's Crusher"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Ulamog's Crusher"
+}
+
+scenario "R63 601.3e Mystic Forge with Painter's Servant: the same card isn't colorless" {
+  battlefield A: "Mystic Forge", 10 "Mountain"
+  hand A: "Painter's Servant"
+  library A: "Ulamog's Crusher", "Forest", "Forest"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose red
+  turn 1 A: wait
+  illegal turn 1 A: cast "Ulamog's Crusher"
+  run_to turn 1 postcombat_main
+  assert library A contains "Ulamog's Crusher"
+}
+
+scenario "R63 601.3e Conspicuous Snoop with Maskwood Nexus: a Bear on top is a Goblin spell" {
+  battlefield A: "Conspicuous Snoop", "Maskwood Nexus", 2 "Forest"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R63 601.6 Bolas's Citadel sacrificed to pay for the spell it lets you cast" {
+  # CR 601.6: "It doesn't matter if a rule or effect would make the casting of the spell illegal while determining and paying that spell's costs."
+  battlefield A: "Bolas's Citadel"
+  library A: "Shrapnel Blast", "Forest", "Forest"
+  turn 1 A: cast "Shrapnel Blast" sacrificing "Bolas's Citadel" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 15
+  assert graveyard A contains "Bolas's Citadel"
+  assert graveyard A contains "Shrapnel Blast"
+}
+
+scenario "R63 601.6a Vedalken Orrery sacrificed to pay for a sorcery on the opponent's turn" {
+  battlefield A: "Vedalken Orrery", "Mountain"
+  hand A: "Kuldotha Rebirth"
+  start turn 2 B
+  turn 2 upkeep A: cast "Kuldotha Rebirth" sacrificing "Vedalken Orrery"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 3 "Goblin"
+  assert graveyard A contains "Vedalken Orrery"
+}
+
+scenario "R63 601.6a Crashing Tide: the only Merfolk sacrificed for casualty" {
+  battlefield A: "Silverquill, the Disputant", "Coral Merfolk", 3 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Crashing Tide"
+  start turn 2 B
+  turn 2 upkeep A: cast "Crashing Tide" sacrificing "Coral Merfolk" targeting "Hill Giant"
+  turn 2 upkeep A: choose "Craw Wurm"
+  run_to turn 2 draw
+  assert graveyard A contains "Coral Merfolk"
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Craw Wurm"
+  assert hand A count 2
+}
+
+scenario "R63 601.6 Steel Golem can't be sacrificed to allow a creature spell" {
+  # CR 601.3, 601.2e: the prohibition is judged before costs are paid.
+  battlefield A: "Steel Golem", 4 "Swamp"
+  hand A: "Demon of Catastrophes"
+  illegal turn 1 A: cast "Demon of Catastrophes" sacrificing "Steel Golem"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Demon of Catastrophes"
+  assert battlefield A contains "Steel Golem"
+}
+
+scenario "R63 601.6 Gaddock Teeg can't be sacrificed to allow Call for Blood" {
+  battlefield A: "Gaddock Teeg", 5 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Call for Blood"
+  illegal turn 1 A: cast "Call for Blood" sacrificing "Gaddock Teeg" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Call for Blood"
+  assert battlefield A contains "Gaddock Teeg"
+}
+
+scenario "R63 601.3a Gaddock Teeg: a bestowed Heliod's Emissary is a noncreature spell of mana value 4" {
+  battlefield A: 7 "Plains", "Grizzly Bears"
+  battlefield B: "Gaddock Teeg"
+  hand A: "Heliod's Emissary"
+  illegal turn 1 A: cast "Heliod's Emissary" bestowed targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Heliod's Emissary"
+  run_to turn 1 end
+  assert is "Heliod's Emissary" creature
+}
+
+scenario "R63 601.3a Gaddock Teeg: Boon Satyr bestowed has mana value 3" {
+  # CR 202.3, 118.9c: the bestow cost doesn't change its mana value.
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: "Gaddock Teeg"
+  hand A: "Boon Satyr"
+  turn 1 A: cast "Boon Satyr" bestowed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 6 4
+}
+
+scenario "R63 601.3a Gaddock Teeg: Nyxborn Hydra bestowed is a noncreature spell with {X} in its mana cost" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  battlefield B: "Gaddock Teeg"
+  hand A: "Nyxborn Hydra"
+  illegal turn 1 A: cast "Nyxborn Hydra" bestowed x 1 targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Nyxborn Hydra" x 3
+  run_to turn 1 end
+  assert pt "Nyxborn Hydra" 3 4
+}
+
+scenario "R63 601.3a Void Winnower: Rolling Thunder with X 1" {
+  # CR 601.3a example.
+  battlefield A: 4 "Mountain"
+  battlefield B: "Void Winnower"
+  hand A: "Rolling Thunder"
+  turn 1 A: cast "Rolling Thunder" x 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "R63 601.3a Void Winnower: not Rolling Thunder with X 2" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Void Winnower"
+  hand A: "Rolling Thunder"
+  illegal turn 1 A: cast "Rolling Thunder" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A contains "Rolling Thunder"
+}
+
+scenario "R63 601.3a Void Winnower: Nyxborn Hydra bestowed, X 2 is odd" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: "Void Winnower"
+  hand A: "Nyxborn Hydra"
+  turn 1 A: cast "Nyxborn Hydra" bestowed x 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R63 601.3a Void Winnower: Nyxborn Hydra bestowed, X 1 is even" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: "Void Winnower"
+  hand A: "Nyxborn Hydra"
+  illegal turn 1 A: cast "Nyxborn Hydra" bestowed x 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R63 601.3a Void Winnower: Vandalblast overloaded still has mana value 1" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Void Winnower", "Ornithopter", "Mind Stone"
+  hand A: "Vandalblast"
+  turn 1 A: cast "Vandalblast" overloaded
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Mind Stone"
+}
+
+scenario "R63 601.2b Snapcaster Mage: flashback and overload are both alternative costs" {
+  battlefield A: 9 "Mountain", 2 "Island"
+  battlefield B: "Ornithopter", "Mind Stone"
+  graveyard A: "Vandalblast"
+  hand A: "Snapcaster Mage"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Vandalblast" from graveyard overloaded
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Ornithopter"
+  assert battlefield B contains "Mind Stone"
+}
+
+scenario "R63 601.2b Jace, Telepath Unbound: his permission is no alternative cost, so overload may be paid" {
+  battlefield A: "Jace, Telepath Unbound" with 5 loyalty, 5 "Mountain"
+  battlefield B: "Ornithopter", "Mind Stone"
+  graveyard A: "Vandalblast"
+  turn 1 A: activate "Jace, Telepath Unbound" ability 2 targeting "Vandalblast"
+  turn 1 A: wait
+  turn 1 A: cast "Vandalblast" from graveyard overloaded
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Mind Stone"
+  assert exile A contains "Vandalblast"
+}
+
+scenario "R63 601.2b,f Spectral Procession: the hybrid symbols are chosen, then Pearl Medallion reduces the generic part" {
+  # {W}{2}{2} less {1}: four lands, one of them a Plains.
+  battlefield A: "Pearl Medallion", "Plains", 3 "Mountain"
+  hand A: "Spectral Procession"
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+}
+
+scenario "R63 601.2b,f Spectral Procession: three lands with one Plains are too few" {
+  battlefield A: "Pearl Medallion", "Plains", 2 "Mountain"
+  hand A: "Spectral Procession"
+  illegal turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Spectral Procession"
+}
+
+scenario "R63 601.2b,f Spectral Procession: two Medallions, one Plains and two Mountains" {
+  # {W}{2}{2} less {2}
+  battlefield A: 2 "Pearl Medallion", "Plains", 2 "Mountain"
+  hand A: "Spectral Procession"
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+}
+
+scenario "R63 601.2b,f Spectral Procession: two Medallions and four Mountains" {
+  # {2}{2}{2} less {2}
+  battlefield A: 2 "Pearl Medallion", 4 "Mountain"
+  hand A: "Spectral Procession"
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+}
+
+scenario "R63 601.3e Madame Web: not as a creature" {
+  battlefield A: "Madame Web, Clairvoyant", 3 "Island"
+  library A: "Nimbus Naiad", "Forest", "Forest"
+  illegal turn 1 A: cast "Nimbus Naiad"
+  run_to turn 1 postcombat_main
+  assert library A contains "Nimbus Naiad"
+}
+
+scenario "R63 601.3e Madame Web: the Adventure of a creature card, not the creature" {
+  battlefield A: "Madame Web, Clairvoyant", 4 "Island"
+  library A: "Merfolk Secretkeeper", "Forest", "Forest"
+  illegal turn 1 A: cast "Merfolk Secretkeeper"
+  turn 1 postcombat_main A: cast "Venture Deeper" targeting player B
+  run_to turn 1 end
+  assert graveyard B count 4
+}
+
+scenario "R63 601.3e Assemble the Players: Combat Thresher whole is a 3/3" {
+  battlefield A: "Assemble the Players", 7 "Plains"
+  library A: "Combat Thresher", "Forest", "Forest"
+  illegal turn 1 A: cast "Combat Thresher"
+  run_to turn 1 postcombat_main
+  assert library A contains "Combat Thresher"
+}
+
+scenario "R63 601.3e Garruk's Horde: Valki but not Tibalt" {
+  battlefield A: "Garruk's Horde", 7 "Mountain", "Swamp"
+  library A: "Valki, God of Lies", "Forest", "Forest"
+  illegal turn 1 A: cast "Tibalt, Cosmic Impostor"
+  turn 1 postcombat_main A: cast "Valki, God of Lies"
+  run_to turn 1 end
+  assert battlefield A contains "Valki, God of Lies"
+}
+
+scenario "R63 601.3e Karador: a bestowed spell is no creature spell in the graveyard either" {
+  battlefield A: "Karador, Ghost Chieftain", 5 "Island"
+  graveyard A: "Nimbus Naiad"
+  illegal turn 1 A: cast "Nimbus Naiad" from graveyard bestowed targeting "Karador, Ghost Chieftain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Nimbus Naiad"
+}
+
+scenario "R63 601.3e Karador: a land card with morph is cast face down from the graveyard" {
+  battlefield A: "Karador, Ghost Chieftain", 3 "Island"
+  graveyard A: "Zoetic Cavern"
+  turn 1 A: cast "Zoetic Cavern" from graveyard face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R63 601.3e Lurrus: a bestowed Leafcrown Dryad is a permanent spell of mana value 2" {
+  battlefield A: "Lurrus of the Dream-Den", 4 "Forest"
+  graveyard A: "Leafcrown Dryad"
+  turn 1 A: cast "Leafcrown Dryad" from graveyard bestowed targeting "Lurrus of the Dream-Den"
+  run_to turn 1 postcombat_main
+  assert pt "Lurrus of the Dream-Den" 5 4
+}
+
+scenario "R63 601.3e Overflow Submatrix with Biotransference: a Bear in the graveyard is an artifact creature spell" {
+  battlefield A: "Overflow Submatrix", "Biotransference", 2 "Forest"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R63 601.3e Mystic Forge with Biotransference: a Bear on top is an artifact spell" {
+  battlefield A: "Mystic Forge", "Biotransference", 2 "Forest"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R63 601.3b Liberator with Biotransference: a Bear has flash, a sorcery doesn't" {
+  battlefield A: "Liberator, Urza's Battlethopter", "Biotransference", 3 "Forest"
+  hand A: "Grizzly Bears", "Rampant Growth"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Rampant Growth"
+  turn 2 draw A: cast "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A contains "Rampant Growth"
+}
+
+scenario "R63 601.3 Ethersworn Canonist with Biotransference: two creature spells, both artifacts" {
+  battlefield A: "Ethersworn Canonist", "Biotransference", 6 "Forest"
+  hand A: 2 "Grizzly Bears", "Rampant Growth"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert graveyard A contains "Rampant Growth"
+}
+
+scenario "R63 601.3 Ethersworn Canonist: after a nonartifact spell, a face-down spell is one too" {
+  battlefield A: "Ethersworn Canonist", 6 "Forest"
+  hand A: "Rampant Growth", "Zoetic Cavern"
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Zoetic Cavern" face_down
+  run_to turn 1 postcombat_main
+  assert hand A contains "Zoetic Cavern"
+}
+
+scenario "R63 601.3e Soulless Jailer: a disturbed Aura is a noncreature spell" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Soulless Jailer"
+  graveyard A: "Mischievous Catgeist"
+  illegal turn 1 A: cast "Mischievous Catgeist" disturbed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mischievous Catgeist"
+}
+
+scenario "R63 601.3e Soulless Jailer: a disturbed creature is a creature spell" {
+  battlefield A: 3 "Island"
+  battlefield B: "Soulless Jailer"
+  graveyard A: "Baithook Angler"
+  turn 1 A: cast "Baithook Angler" disturbed
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hook-Haunt Drifter"
+}
+
+scenario "R63 601.3f Vivien: Giant Killer exiled face down may be cast, Chop Down not" {
+  # "you may cast it if it's a creature spell" (CR 601.3e-f)
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 4 "Plains"
+  battlefield B: "Craw Wurm"
+  library A: "Giant Killer", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Giant Killer"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Chop Down" targeting "Craw Wurm"
+  turn 1 postcombat_main A: cast "Giant Killer"
+  run_to turn 1 end
+  assert battlefield A contains "Giant Killer"
+}
+
+scenario "R63 601.3f Vivien: a land card with morph exiled face down is cast face down" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 4 "Plains"
+  library A: "Zoetic Cavern", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Zoetic Cavern"
+  turn 1 A: wait
+  turn 1 A: cast "Zoetic Cavern" from exile face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R63 601.2c, i becoming a target and being cast trigger together, the active player's first" {
+  # CR 601.2c: "they'll wait to be put on the stack until the spell has finished being cast"; 603.3b
+  battlefield A: "Young Pyromancer", "Mountain"
+  battlefield B: "MACO Strike Team"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "MACO Strike Team"
+  turn 1 A: check stack count 3
+  turn 1 A: check stack top "MACO Strike Team"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Officer"
+  assert battlefield A contains "Elemental"
+  assert graveyard B contains "MACO Strike Team"
+}
+
+scenario "R63 601.2c Spiteful Blow: one land creature is both targets" {
+  # CR 601.2c: "the same object can be chosen once for each instance of the word target."
+  battlefield A: 6 "Swamp"
+  battlefield B: "Dryad Arbor"
+  hand A: "Spiteful Blow"
+  turn 1 A: cast "Spiteful Blow" targeting "Dryad Arbor", "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Dryad Arbor"
+  assert graveyard A contains "Spiteful Blow"
+}
+
+scenario "R63 601.2c Sick and Tired: two target creatures can't be one creature" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Sick and Tired"
+  illegal turn 1 A: cast "Sick and Tired" targeting "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sick and Tired"
+}
+
+scenario "R63 601.2c two Flagbearers: one of them satisfies both" {
+  # Each asks for "at least one Flagbearer"; the second target is free.
+  battlefield A: 3 "Swamp"
+  battlefield B: "Standard Bearer", "Coalition Honor Guard", "Craw Wurm"
+  hand A: "Sick and Tired"
+  turn 1 A: cast "Sick and Tired" targeting "Standard Bearer", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Standard Bearer"
+  assert pt "Craw Wurm" 5 3
+}
+
+scenario "R63 601.2c two Flagbearers: not none of them" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Standard Bearer", "Coalition Honor Guard", "Craw Wurm", "Hill Giant"
+  hand A: "Sick and Tired"
+  illegal turn 1 A: cast "Sick and Tired" targeting "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Sick and Tired"
+}
+
+scenario "R63 601.2c a Flagbearer that can only be the second target must be it" {
+  # Peel from Reality: "target creature you control and target creature you don't control".
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: "Standard Bearer", "Craw Wurm"
+  hand A: "Peel from Reality"
+  illegal turn 1 A: cast "Peel from Reality" targeting "Grizzly Bears", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Peel from Reality"
+}
+
+scenario "R63 601.7 Evangelize: a hexproof creature can't be the opponent's choice" {
+  # The spell is A's, so CR 702.11b stops it whoever chooses.
+  battlefield A: 5 "Plains"
+  battlefield B: "Slippery Bogle"
+  hand A: "Evangelize"
+  illegal turn 1 A: cast "Evangelize"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Evangelize"
+}
+
+scenario "R63 601.7 Evangelize: beside a hexproof creature the other one is taken" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Slippery Bogle", "Hill Giant", "Craw Wurm"
+  hand A: "Evangelize"
+  turn 1 A: cast "Evangelize" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield B contains "Slippery Bogle"
+}
+
+scenario "R63 601.2g-h the creature sacrificed is tapped for the spell's mana first" {
+  # CR 601.2g: mana abilities are activated before costs are paid.
+  battlefield A: "Elves of Deep Shadow"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  turn 1 A: cast "Bone Splinters" sacrificing "Elves of Deep Shadow" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Elves of Deep Shadow"
+  assert graveyard B contains "Hill Giant"
+  assert life A 19
+}
+
+scenario "R63 601.2h a creature sacrificed for mana can't also be the cost" {
+  battlefield A: "Blood Pet"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  illegal turn 1 A: cast "Bone Splinters" sacrificing "Blood Pet" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bone Splinters"
+  assert battlefield A contains "Blood Pet"
+}
+
+scenario "R63 601.2h a Pet for the mana and another creature for the cost" {
+  battlefield A: "Blood Pet", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  turn 1 A: activate "Blood Pet"
+  turn 1 A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R63 601.2h Bone Splinters given convoke: the creature tapped for it is sacrificed" {
+  # CR 601.2h: costs are paid in any order, so it is tapped for {B} and then sacrificed.
+  battlefield A: "Wand of the Worldsoul", "Demon of Catastrophes"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  turn 1 A: activate "Wand of the Worldsoul"
+  turn 1 A: wait
+  turn 1 A: cast "Bone Splinters" sacrificing "Demon of Catastrophes" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Demon of Catastrophes"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R63 601.2h Fire Covenant: no life can be paid with Platinum Emperion" {
+  # CR 119.8, 601.2h: "Unpayable costs can't be paid."
+  battlefield A: "Platinum Emperion", 2 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Fire Covenant"
+  illegal turn 1 A: cast "Fire Covenant" x 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R63 601.5 Nahiri's Sacrifice: three targets with only a mana value 2 artifact" {
+  # CR 601.2d, 601.5: the division is judged by what can be sacrificed.
+  battlefield A: "Mind Stone", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  hand A: "Nahiri's Sacrifice"
+  illegal turn 1 A: cast "Nahiri's Sacrifice" sacrificing "Mind Stone" targeting "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Nahiri's Sacrifice"
+}
+
+scenario "R63 601.5 Nahiri's Sacrifice: the sacrificed creature may be one of the targets" {
+  battlefield A: "Hill Giant", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Nahiri's Sacrifice"
+  turn 1 A: cast "Nahiri's Sacrifice" x 4 sacrificing "Hill Giant" targeting "Hill Giant", "Grizzly Bears" dividing 2, 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R63 601.2f a reduction takes generic mana from the kicker too" {
+  # {1}{G} + {2}{G} less {1} twice: three lands pay.
+  battlefield A: 2 "Thunderscape Familiar", 3 "Forest"
+  hand A: "Inscription of Abundance"
+  turn 1 A: cast "Inscription of Abundance" kicked mode 3 targeting oldest A "Thunderscape Familiar", player A
+  run_to turn 1 postcombat_main
+  assert counters oldest A "Thunderscape Familiar" +1/+1 2
+  assert life A 23
+  assert tapped all "Forest"
+}
+
+scenario "R63 601.2f three Pearl Medallions: one Plains isn't enough for Spectral Procession" {
+  # {W}{2}{2} less {3} is {W}{1}
+  battlefield A: 3 "Pearl Medallion", "Plains"
+  hand A: "Spectral Procession"
+  illegal turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Spectral Procession"
+}
+
+scenario "R63 601.2f six Pearl Medallions: {2}{2}{2} is reduced to {0}" {
+  battlefield A: 6 "Pearl Medallion"
+  hand A: "Spectral Procession"
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+}
+
+scenario "R63 601.2f Sphere of Resistance sacrificed to Shrapnel Blast still taxes it" {
+  # CR 601.2f: the total cost is locked in before anything is sacrificed.
+  battlefield A: "Sphere of Resistance", 2 "Mountain"
+  hand A: "Shrapnel Blast"
+  illegal turn 1 A: cast "Shrapnel Blast" sacrificing "Sphere of Resistance" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R63 601.2e Void Winnower: with two lands Rolling Thunder's X could only be 0" {
+  # CR 601.2e, 733: the proposal is illegal and is taken back.
+  battlefield A: 2 "Mountain"
+  battlefield B: "Void Winnower"
+  hand A: "Rolling Thunder"
+  turn 1 A: cast "Rolling Thunder"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rolling Thunder"
+  assert untapped_count "Mountain" 2
+}
+
+scenario "R63 601.3e Steel Golem: the planeswalker back face of a creature card" {
+  battlefield A: "Steel Golem", 7 "Mountain", "Swamp"
+  hand A: "Valki, God of Lies"
+  illegal turn 1 A: cast "Valki, God of Lies"
+  turn 1 postcombat_main A: cast "Tibalt, Cosmic Impostor"
+  run_to turn 1 end
+  assert battlefield A contains "Tibalt, Cosmic Impostor"
+}
+
+scenario "R63 601.3e Void Winnower: Valki is even, Tibalt odd" {
+  battlefield A: 7 "Mountain", "Swamp"
+  battlefield B: "Void Winnower"
+  hand A: "Valki, God of Lies"
+  illegal turn 1 A: cast "Valki, God of Lies"
+  turn 1 postcombat_main A: cast "Tibalt, Cosmic Impostor"
+  run_to turn 1 end
+  assert battlefield A contains "Tibalt, Cosmic Impostor"
+}
+
+scenario "R63 601.3e Gaddock Teeg: Tibalt is a noncreature spell of mana value 7" {
+  battlefield A: 7 "Mountain", "Swamp"
+  battlefield B: "Gaddock Teeg"
+  hand A: "Valki, God of Lies"
+  illegal turn 1 A: cast "Tibalt, Cosmic Impostor"
+  turn 1 postcombat_main A: cast "Valki, God of Lies"
+  run_to turn 1 end
+  assert battlefield A contains "Valki, God of Lies"
+}
+
+scenario "R63 601.3b Hypersonic Dragon: the sorcery Adventure has flash, the creature hasn't" {
+  battlefield A: "Hypersonic Dragon", 4 "Island"
+  hand A: "Merfolk Secretkeeper"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Merfolk Secretkeeper"
+  turn 2 draw A: cast "Venture Deeper" targeting player B
+  run_to turn 2 precombat_main
+  assert graveyard B count 4
+}
+
+scenario "R63 601.3b Hypersonic Dragon: the sorcery back face of a creature card" {
+  battlefield A: "Hypersonic Dragon", 7 "Mountain", "Swamp"
+  hand A: "Extus, Oriq Overlord"
+  start turn 2 B
+  turn 2 upkeep A: cast "Awaken the Blood Avatar"
+  run_to turn 2 draw
+  assert battlefield A contains "Avatar"
+}
+
+scenario "R63 601.3b Vivien, Champion of the Wilds: the planeswalker back face has no flash" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 7 "Mountain", "Swamp"
+  hand A: "Valki, God of Lies"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Tibalt, Cosmic Impostor"
+  turn 2 draw A: cast "Valki, God of Lies"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Valki, God of Lies"
+}
+
+scenario "R63 601.3b Sigarda's Aid: an Aura cast for its disturb cost has flash" {
+  battlefield A: "Sigarda's Aid", 3 "Island", "Grizzly Bears"
+  graveyard A: "Mischievous Catgeist"
+  start turn 2 B
+  turn 2 upkeep A: cast "Mischievous Catgeist" disturbed targeting "Grizzly Bears"
+  run_to turn 2 draw
+  assert attached "Catlike Curiosity" to "Grizzly Bears"
+}
+
+scenario "R63 601.3b Vivien, Champion of the Wilds: a disturbed Aura has no flash" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 3 "Island", "Grizzly Bears"
+  graveyard A: "Mischievous Catgeist"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Mischievous Catgeist" disturbed targeting "Grizzly Bears"
+  run_to turn 2 draw
+  assert graveyard A contains "Mischievous Catgeist"
+}
+
+scenario "R63 601.3b Vivien, Champion of the Wilds: a disturbed creature spell has flash" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 3 "Island"
+  graveyard A: "Baithook Angler"
+  start turn 2 B
+  turn 2 upkeep A: cast "Baithook Angler" disturbed
+  run_to turn 2 draw
+  assert battlefield A contains "Hook-Haunt Drifter"
+}
+
+scenario "R63 601.3b Vivien, Champion of the Wilds: a mutating creature spell has flash" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 4 "Forest", "Grizzly Bears"
+  hand A: "Gemrazer"
+  start turn 2 B
+  turn 2 upkeep A: cast "Gemrazer" mutated targeting "Grizzly Bears"
+  run_to turn 2 draw
+  assert pt "Gemrazer" 4 4
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "R63 601.3b Shimmer Myr: a prototyped artifact spell has flash" {
+  battlefield A: "Shimmer Myr", 3 "Plains"
+  hand A: "Combat Thresher"
+  start turn 2 B
+  turn 2 upkeep A: cast "Combat Thresher" prototyped
+  run_to turn 2 draw
+  assert pt "Combat Thresher" 1 1
+}
+
+scenario "R63 601.3b Shimmer Myr: an artifact creature card face down is no artifact spell" {
+  # CR 708.2a
+  battlefield A: "Shimmer Myr", 3 "Plains"
+  hand A: "Lumbering Laundry"
+  start turn 2 B
+  illegal turn 2 upkeep A: cast "Lumbering Laundry" face_down
+  run_to turn 2 draw
+  assert hand A contains "Lumbering Laundry"
+}
+
+scenario "R63 601.2f Trinisphere: applied after six Pearl Medallions took everything off" {
+  # CR 601.2f: "Once the total cost is determined, any effects that directly affect the total cost are applied."
+  battlefield A: 6 "Pearl Medallion", 3 "Mountain", "Trinisphere"
+  hand A: "Spectral Procession"
+  turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Spirit"
+  assert tapped all "Mountain"
+}
+
+scenario "R63 601.2f Trinisphere: two lands are too few" {
+  battlefield A: 6 "Pearl Medallion", 2 "Mountain", "Trinisphere"
+  hand A: "Spectral Procession"
+  illegal turn 1 A: cast "Spectral Procession"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Spectral Procession"
+}
+
+scenario "R63 601.6 Karador sacrificed for the creature spell he lets you cast" {
+  battlefield A: "Karador, Ghost Chieftain", 4 "Swamp"
+  graveyard A: "Demon of Catastrophes"
+  turn 1 A: cast "Demon of Catastrophes" from graveyard sacrificing "Karador, Ghost Chieftain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demon of Catastrophes"
+  assert graveyard A contains "Karador, Ghost Chieftain"
+}
+
+scenario "R63 601.6 Vizier of the Menagerie sacrificed after its mana of any type is spent" {
+  # CR 601.2h: costs are paid in any order, the mana first.
+  battlefield A: "Vizier of the Menagerie", 4 "Forest"
+  library A: "Demon of Catastrophes", "Forest", "Forest"
+  turn 1 A: cast "Demon of Catastrophes" sacrificing "Vizier of the Menagerie"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Demon of Catastrophes"
+  assert graveyard A contains "Vizier of the Menagerie"
+}
+
+scenario "R63 601.6 Omniscience sacrificed for the spell it makes free" {
+  battlefield A: "Omniscience"
+  battlefield B: "Hill Giant"
+  hand A: "Angelic Purge"
+  turn 1 A: cast "Angelic Purge" free sacrificing "Omniscience" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Omniscience"
+}
+
+scenario "R63 601.2f Goblin Electromancer sacrificed: the cost stays reduced" {
+  battlefield A: "Goblin Electromancer", "Swamp"
+  hand A: "Rite of Consumption"
+  turn 1 A: cast "Rite of Consumption" sacrificing "Goblin Electromancer" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R63 601.3 Meddling Mage naming Tibalt leaves Valki castable" {
+  battlefield A: "Swamp", 7 "Mountain"
+  hand A: "Valki, God of Lies"
+  battlefield B: 2 "Plains", 2 "Island"
+  hand B: "Meddling Mage"
+  start turn 2 B
+  turn 2 B: cast "Meddling Mage"
+  turn 2 B: choose "Tibalt, Cosmic Impostor"
+  illegal turn 3 A: cast "Tibalt, Cosmic Impostor"
+  turn 3 postcombat_main A: cast "Valki, God of Lies"
+  run_to turn 3 end
+  assert battlefield A contains "Valki, God of Lies"
+}
+
+scenario "R63 601.3 Weathered Runestone: Future Sight's permission doesn't beat the ban" {
+  # CR 101.2, 601.3
+  battlefield A: "Future Sight", 2 "Forest"
+  battlefield B: "Weathered Runestone"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "R63 601.3e Errant and Giada: a card with flying on top may be cast bestowed" {
+  # The Aura spell has flying among its abilities.
+  battlefield A: "Errant and Giada", 5 "Island"
+  library A: "Nimbus Naiad", "Forest", "Forest"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Errant and Giada"
+  run_to turn 1 postcombat_main
+  assert attached "Nimbus Naiad" to "Errant and Giada"
+}
+
+scenario "R63 601.3e Karador: Valki from the graveyard" {
+  battlefield A: "Karador, Ghost Chieftain", 7 "Mountain", "Swamp"
+  graveyard A: "Valki, God of Lies"
+  turn 1 postcombat_main A: cast "Valki, God of Lies" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Valki, God of Lies"
+}
+
+scenario "R63 601.3e Overflow Submatrix: a prototyped artifact creature spell from the graveyard" {
+  battlefield A: "Overflow Submatrix", 3 "Plains"
+  graveyard A: "Combat Thresher"
+  turn 1 A: cast "Combat Thresher" from graveyard prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Combat Thresher" 1 1
+}
+
+scenario "R63 601.2b Kess: overload with her permission, which names no cost" {
+  battlefield A: "Kess, Dissident Mage", 5 "Mountain"
+  battlefield B: "Ornithopter", "Mind Stone"
+  graveyard A: "Vandalblast"
+  turn 1 A: cast "Vandalblast" from graveyard overloaded
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Mind Stone"
+}
+
+scenario "R63 601.2b Bolas's Citadel: paying life and overloading are two alternative costs" {
+  # CR 118.9a: only one; for the life it has one target.
+  battlefield A: "Bolas's Citadel", 5 "Mountain"
+  battlefield B: "Ornithopter", "Mind Stone"
+  library A: "Vandalblast", "Forest", "Forest"
+  illegal turn 1 A: cast "Vandalblast" overloaded
+  turn 1 postcombat_main A: cast "Vandalblast" targeting "Mind Stone"
+  run_to turn 1 end
+  assert battlefield B contains "Ornithopter"
+  assert graveyard B contains "Mind Stone"
+  assert life A 19
+}
+
+scenario "R63 601.2b Bolas's Citadel: an {X} spell paid for with life has X 0" {
+  # CR 107.3b
+  battlefield A: "Bolas's Citadel", 9 "Mountain"
+  library A: "Blaze", "Forest", "Forest"
+  illegal turn 1 A: cast "Blaze" x 3 targeting player B
+  turn 1 postcombat_main A: cast "Blaze" targeting player B
+  run_to turn 1 end
+  assert life B 20
+  assert life A 19
+}
+
+scenario "R63 601.2c Tear Asunder: with only a creature to destroy it must be kicked" {
+  # CR 601.2c: "a spell may require alternative targets only if ... additional cost was chosen"
+  battlefield A: 2 "Forest", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Tear Asunder"
+  turn 1 A: cast "Tear Asunder" kicked targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R63 601.2c Tear Asunder: two lands can't pay the kicker it would need" {
+  battlefield A: "Forest", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Tear Asunder"
+  illegal turn 1 A: cast "Tear Asunder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Tear Asunder"
+}
+
+scenario "R63 601.2i Phalanx Leader sacrificed for the spell that targets it sees no cast" {
+  # CR 601.2h-i: the cost is paid before the spell becomes cast, so "whenever you cast a spell that targets this creature" has no source any more.
+  battlefield A: "Phalanx Leader", "Grizzly Bears", "Swamp"
+  hand A: "Bone Splinters"
+  turn 1 A: cast "Bone Splinters" sacrificing "Phalanx Leader" targeting "Phalanx Leader"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Phalanx Leader"
+  assert graveyard A contains "Bone Splinters"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "R63 601.2i Young Pyromancer sacrificed for a sorcery's cost sees no cast" {
+  battlefield A: "Young Pyromancer", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Bone Splinters"
+  turn 1 A: cast "Bone Splinters" sacrificing "Young Pyromancer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Elemental"
+}
+
+scenario "R63 601.2f Marauding Raptor: a bestowed spell is no creature spell" {
+  battlefield A: "Marauding Raptor", 4 "Island", "Craw Wurm"
+  hand A: "Nimbus Naiad"
+  illegal turn 1 A: cast "Nimbus Naiad" bestowed targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert power "Craw Wurm" 6
+}
+
+scenario "R63 601.2f Marauding Raptor: a face-down spell is a creature spell" {
+  battlefield A: "Marauding Raptor", 2 "Island"
+  hand A: "Zoetic Cavern"
+  turn 1 A: cast "Zoetic Cavern" face_down
+  turn 1 A: check stack count 1
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Zoetic Cavern"
+}
+
+scenario "R63 601.2f Marauding Raptor: the Adventure of a creature card isn't reduced" {
+  battlefield A: "Marauding Raptor", 3 "Plains", "Craw Wurm"
+  battlefield B: "Craw Wurm"
+  hand A: "Giant Killer"
+  turn 1 A: cast "Chop Down" targeting B "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert tapped all "Plains"
+}
+
+scenario "R63 601.2f Marauding Raptor: Tibalt isn't reduced" {
+  battlefield A: "Marauding Raptor", 5 "Mountain", "Swamp"
+  hand A: "Valki, God of Lies"
+  illegal turn 1 A: cast "Tibalt, Cosmic Impostor"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Valki, God of Lies"
+}
+
+scenario "R63 601.2f Marauding Raptor: a disturbed creature spell is reduced" {
+  battlefield A: "Marauding Raptor", "Island"
+  graveyard A: "Baithook Angler"
+  turn 1 A: cast "Baithook Angler" disturbed
+  run_to turn 1 precombat_main
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Baithook Angler"
+  assert tapped "Island"
+}
+
+scenario "R63 601.2f Marauding Raptor: a disturbed Aura spell isn't" {
+  battlefield A: "Marauding Raptor", 2 "Island"
+  graveyard A: "Mischievous Catgeist"
+  illegal turn 1 A: cast "Mischievous Catgeist" disturbed targeting "Marauding Raptor"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mischievous Catgeist"
+}
+
+scenario "R63 601.2f Pearl Medallion with Painter's Servant: a face-down spell is white" {
+  battlefield A: "Pearl Medallion", 4 "Mountain"
+  hand A: "Painter's Servant", "Zoetic Cavern"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose white
+  turn 1 A: wait
+  turn 1 A: cast "Zoetic Cavern" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R63 601.2f Etherium Sculptor with Biotransference: a creature spell is an artifact spell" {
+  battlefield A: "Etherium Sculptor", "Biotransference", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R63 601.2f Etherium Sculptor with Biotransference: so is a face-down one" {
+  battlefield A: "Etherium Sculptor", "Biotransference", 2 "Forest"
+  hand A: "Zoetic Cavern"
+  turn 1 A: cast "Zoetic Cavern" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R63 601.2f Etherium Sculptor with Biotransference: but not a bestowed one" {
+  # The Aura spell is no creature spell, so Biotransference leaves it alone.
+  battlefield A: "Etherium Sculptor", "Biotransference", 4 "Island"
+  hand A: "Nimbus Naiad"
+  illegal turn 1 A: cast "Nimbus Naiad" bestowed targeting "Etherium Sculptor"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Nimbus Naiad"
+}
+
+scenario "R63 601.2f Thryx: Tibalt has mana value 7 and costs one less, Valki has 2" {
+  battlefield A: "Thryx, the Sudden Storm", 5 "Mountain", "Swamp"
+  hand A: "Valki, God of Lies"
+  turn 1 A: cast "Tibalt, Cosmic Impostor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Tibalt, Cosmic Impostor"
+}
+
+scenario "R63 601.2f Thryx: a prototyped Combat Thresher has mana value 3" {
+  battlefield A: "Thryx, the Sudden Storm", 2 "Plains"
+  hand A: "Combat Thresher"
+  illegal turn 1 A: cast "Combat Thresher" prototyped
+  run_to turn 1 postcombat_main
+  assert hand A contains "Combat Thresher"
+}
+
+scenario "R63 601.2f Thryx: the chosen X counts for the mana value" {
+  # Blaze with X 4 has mana value 5: {4}{R} less {1}.
+  battlefield A: "Thryx, the Sudden Storm", 4 "Mountain"
+  hand A: "Blaze"
+  turn 1 A: cast "Blaze" x 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R63 601.2f Thryx: X 4 is the least that is reduced" {
+  battlefield A: "Thryx, the Sudden Storm", 3 "Mountain"
+  hand A: "Blaze"
+  illegal turn 1 A: cast "Blaze" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R63 601.2f Thryx: a creature spell cast bestowed keeps its mana value of 4" {
+  # Heliod's Emissary bestowed costs {6}{W}, mana value 4: not reduced.
+  battlefield A: "Thryx, the Sudden Storm", 6 "Plains"
+  hand A: "Heliod's Emissary"
+  illegal turn 1 A: cast "Heliod's Emissary" bestowed targeting "Thryx, the Sudden Storm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Heliod's Emissary"
+}
+
+scenario "R63 601.3 Lavinia: a bestowed spell is bounded by the lands, by its mana value" {
+  # Nimbus Naiad has mana value 3 whatever is paid.
+  battlefield A: "Omniscience", 2 "Island", "Grizzly Bears", 3 "Ornithopter", 3 "Sol Ring"
+  battlefield B: "Lavinia, Azorius Renegade"
+  hand A: "Heliod's Emissary", "Blaze"
+  illegal turn 1 A: cast "Heliod's Emissary" bestowed targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Blaze" free targeting player B
+  run_to turn 1 end
+  assert hand A contains "Heliod's Emissary"
+  assert graveyard A contains "Blaze"
+}
+
+scenario "R63 601.3a Void Winnower: Blaze free, X 0, has mana value 1" {
+  # CR 107.3b, 202.3e
+  battlefield A: "Omniscience"
+  battlefield B: "Void Winnower"
+  hand A: "Blaze"
+  turn 1 A: cast "Blaze" free targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Blaze"
+}
+
+scenario "R63 601.3 Gaddock Teeg: a free {X} spell still has {X} in its mana cost" {
+  battlefield A: "Omniscience"
+  battlefield B: "Gaddock Teeg"
+  hand A: "Mind Spring"
+  illegal turn 1 A: cast "Mind Spring" free
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mind Spring"
+}
+
+scenario "R63 601.2c valiant: with another creature sacrificed it triggers" {
+  battlefield A: "Emberheart Challenger", "Grizzly Bears", "Swamp"
+  hand A: "Bone Splinters"
+  library A: "Hill Giant", "Forest", "Forest"
+  turn 1 A: cast "Bone Splinters" sacrificing "Grizzly Bears" targeting "Emberheart Challenger"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+}
+
+scenario "R63 601.2b Future Sight: a prototyped spell from the top of the library" {
+  battlefield A: "Future Sight", 7 "Plains"
+  library A: "Combat Thresher", "Forest", "Forest"
+  turn 1 A: cast "Combat Thresher" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Combat Thresher" 1 1
+}
+
+scenario "R63 601.2b Future Sight: a bestowed spell from the top of the library" {
+  battlefield A: "Future Sight", 5 "Island"
+  battlefield B: "Hill Giant"
+  library A: "Nimbus Naiad", "Forest", "Forest"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 5
+}

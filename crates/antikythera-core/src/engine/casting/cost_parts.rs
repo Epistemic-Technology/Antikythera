@@ -554,7 +554,7 @@ impl GameState {
 
     fn creatures_named(&self, p: PlayerId, name: &str, this: ObjId) -> Vec<ObjId> {
         let mut own = self.sacrificable(p, Characteristics::is_creature);
-        own.retain(|c| *c != this && self.obj_name(&self.objects[*c]) == name);
+        own.retain(|c| *c != this && self.name_of(*c) == name);
         own
     }
 

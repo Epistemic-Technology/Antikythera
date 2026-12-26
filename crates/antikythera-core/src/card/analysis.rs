@@ -25,8 +25,8 @@ use super::{
     AbilityDef, CardDef, CardDest, CardPool, CardSet, CastFreeFrom, ChooseAct, Condition,
     CountExpr, CounterKind, CounteredTo, DefFlags, Effect, EffectCond, GrantedWay, Keyword,
     KeywordSet, Layer, LibraryPlace, MOVE_ANY_NUMBER, Modification, PlayerStaticKind, PlayerTest,
-    Recipient, Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs, SpentKind,
-    SpentUse, StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
+    Recipient, Relation, Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs,
+    SpentKind, SpentUse, StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
 };
 
 /// What one effect is, by itself: not what the effects inside it are.
@@ -54,9 +54,10 @@ impl EffectFacts {
     /// trigger doesn't keep them.
     pub const NAMES_BATCH: EffectFacts = EffectFacts(8);
     /// It may put onto the battlefield a permanent whose definition isn't
-    /// known until it resolves, so its own entering replacement or the
-    /// legend rule could meet another replacement and need an order (CR
-    /// 616.1; `CardPool::ability_enters`). A token's definition is known:
+    /// known until it resolves, so it could choose something as it enters
+    /// (CR 614.12), its own entering replacement could meet another and
+    /// need an order (CR 616.1), or it could meet its namesake under the
+    /// legend rule (CR 704.5j; `CardPool::ability_enters`). A token's definition is known:
     /// `CardPool::ability_facts` looks at it. Missed, as for `ASKS`.
     pub const ENTERS_UNKNOWN: EffectFacts = EffectFacts(16);
 
@@ -177,8 +178,20 @@ impl Effect {
             Effect::ReturnToBattlefield { what, .. } => {
                 F::ENTERS_UNKNOWN | F::NAMES_BATCH.when(*what == b)
             }
-            Effect::Exile { what } | Effect::ExileLinked { what, .. } => {
-                F::NAMES_BATCH.when(*what == b)
+            Effect::Exile { what } => F::NAMES_BATCH.when(*what == b),
+            // "until this leaves the battlefield": it may leave in the
+            // state-based actions right after (the exiled creature's
+            // toughness bonus kept it alive), and the card is back at once.
+            Effect::ExileLinked { what, until } => {
+                F::NAMES_BATCH.when(*what == b) | F::ENTERS_UNKNOWN.when(*until)
+            }
+            Effect::ExileUntilHost { .. } => F::ENTERS_UNKNOWN,
+            // The source card itself, but the effect doesn't say which that
+            // is: ninjutsu's from the hand (Sakashima's Student enters as a
+            // copy, a second Higure meets the legend rule), craft's back
+            // face, a melded pair.
+            Effect::EnterAttacking | Effect::ReturnTransformed | Effect::Meld { .. } => {
+                F::ENTERS_UNKNOWN
             }
             // "one of them" of a batch (Twilight Diviner).
             Effect::Suspect { what, .. } => {
@@ -453,7 +466,11 @@ impl Effect {
             Effect::GraveyardToBattlefield { .. }
             | Effect::CloakTop { .. }
             | Effect::Cloak { .. } => F::ASKS,
-            // Nothing here.
+            // Nothing here. One that changes what a permanent already on the
+            // battlefield is (`Transform`, `Flip`, `TurnFaceUp`,
+            // `BecomeDayNight`) can make two legends of one name:
+            // `GameState::legends_may_meet` looks at every face, so it needs
+            // no fact.
             Effect::Pump { .. }
             | Effect::PumpVar { .. }
             | Effect::GainLife { .. }
@@ -471,6 +488,7 @@ impl Effect {
             | Effect::TriggerAgainWhileTapped { .. }
             | Effect::Regenerate { .. }
             | Effect::DestroyNoRegen { .. }
+            | Effect::Together(..)
             | Effect::Mill { .. }
             | Effect::ExileTop { .. }
             | Effect::CreateEmblem { .. }
@@ -494,7 +512,6 @@ impl Effect {
             | Effect::FlipDamageUntilHeads { .. }
             | Effect::RevealRandomDiscardNonland { .. }
             | Effect::Transform { .. }
-            | Effect::Meld { .. }
             | Effect::Flip { .. }
             | Effect::GraveyardToBottom { .. }
             | Effect::Fight { .. }
@@ -574,7 +591,6 @@ impl Effect {
             | Effect::LoseSubtype { .. }
             | Effect::Delayed { .. }
             | Effect::ExileHaunting
-            | Effect::ExileUntilHost { .. }
             | Effect::AddPoison { .. }
             | Effect::AddEnergy { .. }
             | Effect::PayEnergy(..)
@@ -646,7 +662,6 @@ impl Effect {
             | Effect::PlayOneExiledWith
             | Effect::BecomeAura
             | Effect::BecomeLicid { .. }
-            | Effect::ReturnTransformed
             | Effect::ReduceSpeed { .. }
             | Effect::GaveGift
             | Effect::GrantAbility { .. }
@@ -677,10 +692,10 @@ impl Effect {
             | Effect::BlocksIfAble { .. }
             | Effect::CantBlockThis { .. }
             | Effect::DiscardAll { .. }
-            | Effect::EnterAttacking
             | Effect::CreatedBlock { .. }
             | Effect::EnteredBlock { .. }
             | Effect::CreatedAttackOpponent
+            | Effect::EnteredAttackOpponent
             | Effect::BecomeSaddled => F::NONE,
         }
     }
@@ -1814,6 +1829,7 @@ impl CardPool {
         });
         let other_casts = def.evoke.is_some()
             || def.alt_cost.is_some()
+            || def.offering.is_some()
             || def.dash.is_some()
             || def.warp.is_some()
             || def.sneak.is_some()
@@ -1957,6 +1973,7 @@ pool_caps! {
     enters_attacking,
     static_player_grants,
     coin_ignorers,
+    timestamps_matter,
     worlds,
     loss_replacers,
     player_counter_mods,
@@ -2069,6 +2086,10 @@ impl CardPool {
             )
         });
         let worlds = def.supertypes.contains(Supertype::World);
+        let timestamps_matter = def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Static(sa)
+                if sa.affected.relation != Relation::This && sa.parts.iter().any(Modification::sets))
+        });
         let coin_ignorers = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
         });
@@ -2148,6 +2169,7 @@ impl CardPool {
             enters_attacking,
             static_player_grants: facts.grants_player_static,
             coin_ignorers,
+            timestamps_matter,
             worlds,
             loss_replacers,
             player_counter_mods,

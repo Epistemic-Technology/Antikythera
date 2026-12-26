@@ -64,9 +64,7 @@ impl GameState {
         for id in lands {
             self.tap(id);
         }
-        self.player_mut(p).mana_pool = crate::mana::ManaPool::default();
-        self.player_mut(p).treasure_mana = crate::mana::ManaPool::default();
-        self.restricted_pool.retain(|r| r.player != p);
+        self.lose_all_mana(p);
     }
 
     /// `Effect::Whole`.
@@ -93,10 +91,8 @@ impl GameState {
             WholeAct::LoseMana => {
                 let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
                 for p in players {
-                    self.player_mut(p).mana_pool = crate::mana::ManaPool::default();
-                    self.player_mut(p).treasure_mana = crate::mana::ManaPool::default();
+                    self.lose_all_mana(p);
                 }
-                self.restricted_pool.clear();
             }
             WholeAct::TurnTax { block } => {
                 self.turn_combat_taxes.push((block, ctx.x));
