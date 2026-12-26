@@ -1,0 +1,60 @@
+# "You may have creatures you control assign their combat damage this turn
+# as though they weren't blocked." (Predatory Focus): chosen as it resolves
+# (CR 608.2d), then a rule for the turn: every creature the player controls,
+# those that come later too, and no choice for each.
+
+scenario "Predatory Focus: a haste creature cast afterwards is covered" {
+  battlefield A: 5 "Forest", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Predatory Focus", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predatory Focus"
+  turn 1 A: wait
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 B: block "Raging Goblin" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Predatory Focus: used, no damage may go to the blocker" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Predatory Focus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predatory Focus"
+  turn 1 A: accept "Predatory Focus"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert life B 18
+}
+
+scenario "Predatory Focus: declined, nothing happens" {
+  battlefield A: 5 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Predatory Focus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predatory Focus"
+  turn 1 A: decline "Predatory Focus"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert life B 20
+}
+
+scenario "Predatory Focus: a trampler assigns nothing to its blocker, an opponent's creature is not covered" {
+  battlefield A: 5 "Forest", "Colossal Dreadmaw"
+  battlefield B: "Hill Giant"
+  hand A: "Predatory Focus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Predatory Focus"
+  turn 1 A: attack "Colossal Dreadmaw"
+  turn 1 B: block "Colossal Dreadmaw" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert damage "Hill Giant" 0
+  assert damage "Colossal Dreadmaw" 3
+}

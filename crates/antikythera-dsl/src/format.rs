@@ -8042,6 +8042,11 @@ impl Fmt {
                 kind: antikythera_core::card::PlayerRuleKind::LifeFloorOne,
             } => format!("{} life floor this turn", self.recipient(*who, t)),
             Effect::PlayerRule {
+                kind: antikythera_core::card::PlayerRuleKind::CombatAsUnblocked,
+                ..
+            } => "creatures you control assign combat damage as though unblocked this turn"
+                .to_string(),
+            Effect::PlayerRule {
                 kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
                 ..
             } => "spells you control can't be countered this turn".to_string(),
@@ -18477,6 +18482,8 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         }
         // Worded apart (`ignore legend rule this turn`).
         antikythera_core::card::PlayerRuleKind::NoLegendRule => "ignore the legend rule",
+        // Worded apart (`creatures you control assign combat damage ...`).
+        antikythera_core::card::PlayerRuleKind::CombatAsUnblocked => "assign as unblocked",
         // Worded apart (`spells you control can't be countered this turn`).
         antikythera_core::card::PlayerRuleKind::SpellsUncounterable
         | antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable

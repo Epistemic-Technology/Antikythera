@@ -13376,6 +13376,12 @@ pub enum PlayerRuleKind {
     /// "The "legend rule" doesn't apply to permanents you control this
     /// turn." (CR 704.5j).
     NoLegendRule,
+    /// "You may have creatures you control assign their combat damage this
+    /// turn as though they weren't blocked." (Predatory Focus, chosen as
+    /// it resolves; CR 510.1c, 611.2c): every blocked attacker the player
+    /// controls, then or later in the turn, assigns its combat damage as an
+    /// unblocked creature does, with no choice of its own.
+    CombatAsUnblocked,
     /// "Players can't cast spells this turn." (CR 101.2; Bilbo's Gambit).
     CantCastSpells,
     /// "Your opponents can't cast spells or activate planeswalkers'

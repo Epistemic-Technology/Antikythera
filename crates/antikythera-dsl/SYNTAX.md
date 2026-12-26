@@ -2545,7 +2545,12 @@ turn, damage that would reduce your life total to less than 1 reduces it to
 your life total can't change", Flare of Fortitude; `until your next turn`
 likewise, Teferi's Protection): the statics `you can't
 lose the game`, `life floor 1`, and `your life total can't change` for the
-controller until the turn ends.
+controller until the turn ends. `you may creatures you control assign
+combat damage as though unblocked this turn` ("You may have creatures you
+control assign their combat damage this turn as though they weren't
+blocked.", Predatory Focus): chosen as it resolves, then every blocked
+attacker the controller controls that turn, those that come later too,
+assigns its damage as an unblocked one does, with no choice of its own.
 `you win game` ("You win the game.", CR 104.2b): every opponent loses,
 unless one of them can't lose the game (Platinum Angel).
 `redistribute life totals` ("Redistribute any number of players' life
