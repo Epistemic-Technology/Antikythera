@@ -1529,10 +1529,20 @@ impl GameState {
                         SmallVec::new()
                     };
                 let all_targets = f.that_player == Some(crate::card::ThatPlayer::Targets);
-                self.battlefield
+                // The host has left: what was attached to it then, the Auras
+                // gone to the graveyard since included (CR 608.2h; Valduk's
+                // ruling).
+                let among: &[ObjId] = was.unwrap_or(&self.battlefield);
+                among
                     .iter()
                     .filter(|id| {
-                        let o = &self.objects[**id];
+                        let Some(o) = self.object_or_lki(**id) else {
+                            return false;
+                        };
+                        let gone = self
+                            .lki
+                            .get(id)
+                            .filter(|_| !self.objects.contains_key(**id));
                         let side = if f.status.that_owns {
                             o.owner
                         } else {
@@ -1542,15 +1552,16 @@ impl GameState {
                             && (!all_targets || players.contains(&o.controller))
                             && (!f.status.you_own || o.owner == you)
                             && (!f.status.not_own || o.owner != you)
-                            && match was {
-                                Some(w) => w.contains(*id),
-                                None => host.is_none_or(|h| h.is_some() && o.attached_to == h),
-                            }
+                            && (was.is_some()
+                                || host.is_none_or(|h| h.is_some() && o.attached_to == h))
                             && (!to_you || o.attached_player() == Some(you))
-                            && self.characteristics(**id).is_some_and(|c| {
+                            && self.characteristics_or_lki(**id).is_some_and(|c| {
                                 f.matches(**id, o.controller, &c, Some(ctx.source), Some(you))
                             })
-                            && self.status_ok(f, **id)
+                            && match gone {
+                                Some(l) => self.lki_status_ok(f, **id, l),
+                                None => self.status_ok(f, **id),
+                            }
                             // "for each creature blocked by it" (Guardian
                             // of the Gateless, CR 509.1g).
                             && self.combat_with_ok(f.combat_with, Some(ctx.source), **id)
