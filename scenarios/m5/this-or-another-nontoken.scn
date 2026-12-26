@@ -1,0 +1,37 @@
+# "Whenever this creature or another nontoken creature you control dies":
+# the source itself triggers it, token or not. Anax's ruling: "If you
+# create a token that's a copy of Anax, its last ability triggers when it
+# dies."
+
+scenario "this or another nontoken: a token copy of Anax dies" {
+  battlefield A: "Anax, Hardened in the Forge", 3 "Island"
+  hand A: "Cackling Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cackling Counterpart" targeting "Anax, Hardened in the Forge"
+  turn 1 A: keep oldest "Anax, Hardened in the Forge"
+  run_to turn 1 postcombat_main
+  # The token was 4/3 (both on the battlefield): two Satyrs.
+  assert battlefield A contains 2 "Satyr"
+  assert battlefield A contains 1 "Anax, Hardened in the Forge"
+}
+
+scenario "this or another nontoken: a token copy of Rat King leaves" {
+  battlefield A: "Rat King, Pale Piper", 3 "Island"
+  hand A: "Cackling Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cackling Counterpart" targeting "Rat King, Pale Piper"
+  turn 1 A: keep oldest "Rat King, Pale Piper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Rat"
+}
+
+scenario "this or another nontoken: a token copy of Pawn of Ulamog dies" {
+  battlefield A: "Pawn of Ulamog" tapped, 3 "Island", "Mountain"
+  hand A: "Cackling Counterpart", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cackling Counterpart" targeting "Pawn of Ulamog"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting newest A "Pawn of Ulamog"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}

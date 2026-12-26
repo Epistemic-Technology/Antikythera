@@ -3839,6 +3839,15 @@ impl ObjFilter {
         self.needs_state_own() || self.or.as_ref().is_some_and(|a| a.needs_state_any())
     }
 
+    /// "This creature or another nontoken creature you control": whether
+    /// the source itself is one of the alternatives, whatever the other
+    /// side asks of an object.
+    pub fn or_this(&self) -> bool {
+        self.or
+            .as_deref()
+            .is_some_and(|g| g.relation == Relation::This && !g.needs_state())
+    }
+
     /// `needs_state` of this side alone, its alternative (`or`) aside.
     pub const fn needs_state_own(&self) -> bool {
         self.tapped.is_some()
