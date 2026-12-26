@@ -242,7 +242,7 @@ impl GameState {
                 continue;
             };
             self.set_acting(Some(p));
-            let (a, b) = (self.eval_num(first.0, ctx), self.eval_num(second.0, ctx));
+            let (most_a, most_b) = (self.eval_num(first.0, ctx), self.eval_num(second.0, ctx));
             self.set_acting(None);
             let fits = |st: &GameState, f: &ObjFilter, id: ObjId| {
                 st.characteristics(id)
@@ -264,11 +264,13 @@ impl GameState {
             // sets of a matroid, so any such choice can be added to until
             // as many places are filled as can be.
             let (mut only_a, mut only_b, mut done) = (0u32, 0u32, 0u32);
-            while done < a.saturating_add(b) {
+            while done < most_a.saturating_add(most_b) {
                 let open: Vec<(ObjId, bool, bool)> = cands
                     .iter()
                     .copied()
-                    .filter(|(_, x, y)| only_a + u32::from(!y) <= a && only_b + u32::from(!x) <= b)
+                    .filter(|(_, x, y)| {
+                        only_a + u32::from(!y) <= most_a && only_b + u32::from(!x) <= most_b
+                    })
                     .collect();
                 if open.is_empty() {
                     break;
@@ -281,7 +283,7 @@ impl GameState {
                 only_b += u32::from(!x);
                 done += 1;
             }
-            let short = done < a.saturating_add(b);
+            let short = done < most_a.saturating_add(most_b);
             if short {
                 ctx.couldnt += 1;
                 ctx.did = false;
