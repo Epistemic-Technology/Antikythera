@@ -2990,7 +2990,10 @@ impl GameState {
                 self.objects[id].revealed |= bit;
             }
         }
-        self.bump();
+        // Face down it has no characteristics (CR 406.3a): what counts the
+        // cards in exile counts them again (Crackling Drake).
+        self.off_board_bump();
+        self.sba_touch();
     }
 
     /// Whether a permanent with this definition lets its controller look
