@@ -1,0 +1,66 @@
+# "a creature card with lesser mana value" than the creature that died or
+# attacked: compared with that creature as it last existed (CR 608.2h), not
+# with the source of the ability.
+
+scenario "Death's Oasis: a five-drop returns for a six-drop" {
+  # Death's Oasis itself has mana value 3.
+  battlefield A: "Death's Oasis", "Craw Wurm", 3 "Swamp"
+  hand A: "Murder"
+  library A: "Serra Angel", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Death's Oasis: a creature that was a copy of a costlier one brings itself back" {
+  # Its ruling. Clone is 4, Craw Wurm 6.
+  battlefield A: "Death's Oasis", 4 "Island", "Mountain", "Swamp", "Swamp"
+  battlefield B: "Craw Wurm"
+  hand A: "Clone", "Murder"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting A "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Clone"
+}
+
+scenario "Death's Oasis: an equal mana value isn't lesser, though it is less than the Oasis's" {
+  battlefield A: "Death's Oasis", "Grizzly Bears", 3 "Swamp"
+  hand A: "Murder"
+  library A: "Runeclaw Bear", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Runeclaw Bear"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Arni Metalbrow: a five-drop beside an attacking six-drop" {
+  # Arni himself has mana value 3.
+  battlefield A: "Arni Metalbrow", "Craw Wurm", 2 "Mountain"
+  hand A: "Serra Angel"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Craw Wurm"
+  answer A: yes
+  answer A: "Serra Angel"
+  run_to turn 2 end
+  assert battlefield A contains "Serra Angel"
+  assert life B 10
+}
+
+scenario "Next of Kin: a five-drop for a six-drop" {
+  # Next of Kin has mana value 3.
+  battlefield A: "Craw Wurm", "Next of Kin" on "Craw Wurm", 3 "Swamp"
+  hand A: "Murder", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Craw Wurm"
+  answer A: yes
+  answer A: "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+}

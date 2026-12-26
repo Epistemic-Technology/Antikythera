@@ -1,0 +1,59 @@
+# "a spell ... if it has the same name as a spell that was cast this turn"
+# (Twinning Glass): the name of the face it would be cast as (CR 709.3a,
+# 709.4d, 715.3a).
+
+scenario "Twinning Glass: after Ice, the other card is cast as Ice, not Fire" {
+  battlefield A: "Twinning Glass", 3 "Island"
+  battlefield B: "Hill Giant", "Wind Drake"
+  hand A: 2 "Fire // Ice"
+  library A: 5 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ice" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Twinning Glass"
+  target A: "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Wind Drake"
+  assert hand A count 2
+}
+
+scenario "Twinning Glass: after Stomp, the other card is cast as Stomp" {
+  battlefield A: "Twinning Glass", 3 "Mountain"
+  hand A: 2 "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Twinning Glass"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Twinning Glass: after Stomp, the other card is cast as Stomp" {
+  battlefield A: "Twinning Glass", 3 "Mountain"
+  hand A: 2 "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Twinning Glass"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Twinning Glass: after the fused spell, either half may be cast" {
+  # A fused split spell has both names (CR 709.4d).
+  battlefield A: "Twinning Glass", 4 "Plains", "Mountain"
+  battlefield B: "Ornithopter", "Bonesplitter", "Glorious Anthem"
+  hand A: 2 "Wear // Tear"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wear // Tear" targeting "Ornithopter", "Glorious Anthem"
+  turn 1 A: wait
+  turn 1 A: activate "Twinning Glass"
+  target A: "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Ornithopter"
+  assert battlefield B lacks "Bonesplitter"
+  assert battlefield B lacks "Glorious Anthem"
+}

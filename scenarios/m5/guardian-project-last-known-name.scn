@@ -1,0 +1,61 @@
+# Guardian Project: the condition is checked again as the ability resolves
+# (CR 603.4), by the name the entering creature has or last had (CR 608.2h).
+
+scenario "Guardian Project: the creature killed in response, no card" {
+  # Ruling: "that same card will be a creature card in your graveyard that
+  # shares a name with the creature that was on the battlefield".
+  battlefield A: "Guardian Project", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to trigger "Guardian Project"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Guardian Project: the creature flickered in response, one card in all" {
+  # Ruling: "that same card will be a new creature you control that shares a
+  # name ..., so you won't draw a card. However, Guardian Project's ability may
+  # trigger for the new creature".
+  battlefield A: "Guardian Project", 2 "Forest", "Plains"
+  hand A: "Grizzly Bears", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears" in response to trigger "Guardian Project"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cloudshift"
+  assert hand A count 1
+}
+
+scenario "Guardian Project: the creature returned to hand in response, a card" {
+  # Nothing you control or in your graveyard has its name.
+  battlefield A: "Guardian Project", 2 "Forest"
+  battlefield B: "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Unsummon"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears" in response to trigger "Guardian Project"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Plains"
+}
+
+scenario "Guardian Project: the creature taken in response, judged against your creatures" {
+  # The opponent's other Grizzly Bears isn't "another creature you control".
+  battlefield A: "Guardian Project", 2 "Forest"
+  battlefield B: "Grizzly Bears", 5 "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Act of Aggression"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Act of Aggression" targeting A "Grizzly Bears" in response to trigger "Guardian Project"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 2 "Grizzly Bears"
+  assert hand A contains "Plains"
+}

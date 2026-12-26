@@ -48,6 +48,19 @@ pub(in crate::engine) struct CostBasis<'a> {
     /// What the permission it is cast by adds (`CastRider`: "mana of any
     /// type can be spent to cast that spell").
     pub rider: crate::card::CastRider,
+    /// What the spell would cost with one more choice made.
+    pub weighed: Weighed,
+}
+
+/// A choice weighed for a spell being cast before it is made: its cost is
+/// an additional cost, added before any reduction (CR 601.2f).
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(in crate::engine) enum Weighed {
+    Nothing,
+    /// This card spliced onto it too (CR 702.47a).
+    Splice(crate::card::CardRef),
+    /// One more target, for strive.
+    Target,
 }
 
 impl GameState {
@@ -90,6 +103,7 @@ impl GameState {
                     .map_or_else(crate::card::CastRider::default, |r| r.1),
                 _ => crate::card::CastRider::default(),
             },
+            weighed: Weighed::Nothing,
         }
     }
 
@@ -354,6 +368,7 @@ impl GameState {
                 Some(e) if e.riders => self.permission_rider(p, id),
                 _ => crate::card::CastRider::default(),
             },
+            weighed: Weighed::Nothing,
         }
     }
 
@@ -599,7 +614,12 @@ impl GameState {
         {
             req.add(&c.mana.requirements(0));
         }
-        let targets = self.objects[b.id].targets.len();
+        if let Weighed::Splice(d) = b.weighed
+            && let Some(c) = &self.pool.get(d).splice
+        {
+            req.add(&c.mana.requirements(0));
+        }
+        let targets = self.objects[b.id].targets.len() + usize::from(b.weighed == Weighed::Target);
         self.add_splice_and_strive(b.id, def, targets, b.cast.replicated(), req);
     }
 

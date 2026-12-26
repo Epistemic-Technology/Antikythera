@@ -1394,7 +1394,7 @@ impl GameState {
                 // "with dream counters on them"; "if it has the same name
                 // as a spell that was cast this turn" (Twinning Glass).
                 if (more.from == CastFreeFrom::Exile || f.status.same_name_cast_this_turn)
-                    && !st.status_ok(f, id)
+                    && !st.as_face(id, face, || st.status_ok(f, id))
                 {
                     return false;
                 }

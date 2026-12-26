@@ -1,0 +1,90 @@
+# A card that can't be put onto the battlefield can't be chosen for it (CR
+# 608.2d, 614.17), so it goes with the rest (CR 101.3, 608.2c), as an Aura
+# with nothing to enchant does (Knickknack Ouphe's ruling).
+
+scenario "Kamahl's Druidic Vow: Grafdigger's Cage keeps the creature card out" {
+  # A creature card that can't enter goes with the rest into the graveyard.
+  battlefield A: "Isamaru, Hound of Konda", 4 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Kamahl's Druidic Vow"
+  library A: "Thalia, Guardian of Thraben", "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kamahl's Druidic Vow" x 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Island"
+  assert battlefield A lacks "Thalia, Guardian of Thraben"
+  assert graveyard A contains "Thalia, Guardian of Thraben"
+}
+
+scenario "Collected Company: under Grafdigger's Cage the creature card goes to the bottom with the rest" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Collected Company"
+  library A: "Grizzly Bears", 5 "Island", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  run_to turn 3 precombat_main
+  assert hand A contains "Swamp"
+}
+
+scenario "Collected Company: under Grafdigger's Cage the creature card goes to the bottom with the rest" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Collected Company"
+  library A: "Grizzly Bears", 5 "Island", 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collected Company"
+  run_to turn 3 precombat_main
+  assert hand A contains "Swamp"
+}
+
+scenario "Genesis Wave: under Grafdigger's Cage a creature card goes to the graveyard" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Genesis Wave"
+  library A: "Grizzly Bears", "Island", "Swamp", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Genesis Wave" x 3
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Island"
+}
+
+scenario "Planar Genesis: under Grafdigger's Cage Dryad Arbor isn't put, so a card goes to hand" {
+  battlefield A: "Forest", "Island"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Planar Genesis"
+  library A: "Dryad Arbor", 3 "Shock", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Planar Genesis"
+  turn 1 A: choose "Shock"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shock"
+  assert battlefield A lacks "Dryad Arbor"
+}
+
+scenario "Zimone's Experiment: under Grafdigger's Cage Dryad Arbor is a creature card for the hand" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Zimone's Experiment"
+  library A: "Dryad Arbor", 4 "Shock", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zimone's Experiment"
+  turn 1 A: choose "Dryad Arbor"
+  run_to turn 1 begin_combat
+  assert hand A contains "Dryad Arbor"
+}
+
+scenario "Open the Way: Dryad Arbor is the land card revealed, though it can't enter" {
+  # "until you reveal X land cards": X 1 stops at Dryad Arbor.
+  battlefield A: 3 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Open the Way"
+  library A: "Dryad Arbor", "Island", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Open the Way" x 1
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Dryad Arbor"
+  assert battlefield A lacks "Island"
+  assert hand A contains "Island"
+}

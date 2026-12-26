@@ -2098,11 +2098,10 @@ impl GameState {
     /// target.
     pub(in crate::engine) fn strive_payable(&self, spell: ObjId) -> bool {
         let o = &self.objects[spell];
-        let Some(s) = &self.pool.get(o.def).strive else {
+        if self.pool.get(o.def).strive.is_none() {
             return true;
-        };
-        let mut req = self.spell_requirements(spell, self.x_of(spell));
-        req.add(&self.special_cost(o.controller, s.requirements(0)));
+        }
+        let req = self.spell_requirements_weighing(spell, self.x_of(spell), ways::Weighed::Target);
         let sources = self.spell_sources(spell);
         let ps = self.player(o.controller);
         self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)

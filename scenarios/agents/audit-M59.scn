@@ -2645,7 +2645,6 @@ scenario "M59 Twinning Glass: after Ice, the other card may be cast as Ice" {
   turn 1 A: cast "Ice" targeting "Hill Giant"
   turn 1 A: wait
   turn 1 A: activate "Twinning Glass"
-  answer A: "Ice"
   target A: "Wind Drake"
   run_to turn 1 postcombat_main
   assert tapped "Hill Giant"

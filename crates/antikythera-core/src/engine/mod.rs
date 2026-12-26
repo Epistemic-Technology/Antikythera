@@ -4526,7 +4526,6 @@ impl GameState {
             return Vec::new();
         }
         let done = self.splices.iter().find(|s| s.spell == spell);
-        let base = self.spell_requirements(spell, 0);
         self.player(p)
             .hand
             .iter()
@@ -4548,8 +4547,9 @@ impl GameState {
                 if done.is_some_and(|s| s.cards.iter().any(|(c, _)| c == id)) {
                     return false;
                 }
-                let mut req = base;
-                req.add(&self.special_cost(p, cost.mana.requirements(0)));
+                // CR 601.2f: the splice cost is added before the cost is
+                // reduced.
+                let req = self.spell_requirements_splicing(spell, self.objects[*id].def);
                 self.spell_payable(p, spell, &req)
                     && self.additional_payable(p, cost, spell)
                     && self.targets_available(p, def.unkicked_cast_targets(), Some(spell))

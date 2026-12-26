@@ -1,0 +1,12 @@
+scenario "Cephalid Shrine: a split card in the graveyard has both names" {
+  # CR 709.4a, 201.2a: X is 1 for Fire.
+  battlefield A: "Cephalid Shrine"
+  battlefield B: 2 "Mountain"
+  graveyard A: "Fire // Ice"
+  hand B: "Fire // Ice"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fire" targeting player A dividing 2
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Fire // Ice"
+}

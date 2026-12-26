@@ -1240,18 +1240,20 @@ impl GameState {
             .filter(|f| f.chosen || f.same.is_some())
             .map(|f| Some(self.chosen_filter(f, ctx).into_owned()));
         let filter = chosen_filled.as_ref().unwrap_or(filter);
-        // CR 303.4g: an Aura with nothing it could enchant can't be put onto
-        // the battlefield, so it isn't chosen for it (Knickknack Ouphe's
-        // ruling) and goes with the rest.
-        let fielded = onto.is_some() && !*onto_or_hand && sac_x != Some(None);
         let matches = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
-            if fielded && !s.aura_has_host(id, p) {
-                return false;
-            }
             f.is_none_or(|f| {
                 let c = s.zone_characteristics(id, &s.objects[id]);
                 f.matches(id, p, &c, Some(ctx.source), Some(p)) && s.status_ok(f, id)
             })
+        };
+        // CR 303.4g, 614.17: an Aura with nothing it could enchant, or a
+        // creature card under Grafdigger's Cage, can't be put onto the
+        // battlefield, so it isn't chosen for it (CR 608.2d; Knickknack
+        // Ouphe's ruling) and goes with the rest.
+        let enters = |s: &Self, id: ObjId| s.aura_has_host(id, p) && !s.enter_banned(id);
+        let fielded = onto.is_some() && !*onto_or_hand && sac_x != Some(None);
+        let eligible = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
+            (!fielded || enters(s, id)) && matches(s, f, id)
         };
         // "You may cast a spell from among them without paying its mana
         // cost": the faces of a card that can be cast so, each judged as
@@ -1311,14 +1313,14 @@ impl GameState {
             let ok: Vec<ObjId> = top
                 .iter()
                 .copied()
-                .filter(|id| matches(self, f, *id))
+                .filter(|id| eligible(self, f, *id))
                 .collect();
             taken = self.dig_per(p, &ok, *per);
         } else if *all {
             taken = top
                 .iter()
                 .copied()
-                .filter(|id| matches(self, filter.as_ref(), *id))
+                .filter(|id| eligible(self, filter.as_ref(), *id))
                 .collect();
         } else {
             // Up to `take` cards matching the filter, one at a time,
@@ -1335,7 +1337,7 @@ impl GameState {
             // over only for an `also` card, which may be passed
             // over only once one is taken.
             let either = !*optional && also.is_some() && also2.is_none();
-            let also_there = either && top.iter().any(|id| matches(self, also.as_ref(), *id));
+            let also_there = either && top.iter().any(|id| eligible(self, also.as_ref(), *id));
             let picks: Vec<(Option<&crate::card::ObjFilter>, bool)> =
                 std::iter::repeat_n(filter.as_ref(), take.min(top.len()))
                     .map(|f| (f, *optional || any || also_there))
@@ -1376,7 +1378,7 @@ impl GameState {
                             && if *cast {
                                 !cast_faces(self, f, *id).is_empty()
                             } else {
-                                matches(self, f, *id)
+                                eligible(self, f, *id)
                             }
                             && bound.is_none_or(|b| used + mv(self, *id) <= b)
                             && !powers.contains(&power(self, *id))
@@ -1425,10 +1427,11 @@ impl GameState {
         // tapped and put all creature cards revealed this way into
         // your hand." (Zimone's Experiment): the lands first.
         if let Some(f) = split {
+            // A creature land that can't enter is a creature card still.
             let (field, hand): (Vec<ObjId>, Vec<ObjId>) = taken
                 .iter()
                 .copied()
-                .partition(|id| matches(self, Some(f), *id));
+                .partition(|id| matches(self, Some(f), *id) && enters(self, *id));
             for id in field {
                 let new = self.put_onto_battlefield_with(
                     id,
@@ -1478,6 +1481,13 @@ impl GameState {
                 );
                 ctx.created = Some(new);
             }
+            // Chosen "onto the battlefield or into your hand", but it
+            // couldn't enter: with the rest.
+            taken.retain(|id| {
+                self.objects
+                    .get(*id)
+                    .is_none_or(|o| o.zone != Zone::Library)
+            });
             // "If you don't, put a card from among them into your
             // hand." (Planar Genesis): one card of any kind.
             if *else_hand && taken.is_empty() {
@@ -1541,7 +1551,8 @@ impl GameState {
             // control).
             for id in &taken {
                 let mv = self.mana_value(&self.objects[*id]);
-                let ok = fd.max_mv.is_none_or(|m| mv <= u32::from(m))
+                let ok = enters(self, *id)
+                    && fd.max_mv.is_none_or(|m| mv <= u32::from(m))
                     && fd.cond.is_none_or(|c| {
                         let c = self.pool.condition(c).clone();
                         self.condition_for(&c, p, ctx.source, ctx.trigger_obj)
@@ -1597,6 +1608,7 @@ impl GameState {
                                 .objects
                                 .get(*id)
                                 .is_some_and(|o| o.zone == Zone::Library)
+                            && enters(self, *id)
                             && matches(self, Some(&sec.0), *id)
                     })
                     .map(|id| Choice::Target(Target::Object(id)))

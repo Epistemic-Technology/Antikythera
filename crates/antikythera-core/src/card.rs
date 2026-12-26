@@ -3891,9 +3891,8 @@ impl ObjFilter {
     /// the source itself is one of the alternatives, whatever the other
     /// side asks of an object.
     pub fn or_this(&self) -> bool {
-        self.or
-            .as_deref()
-            .is_some_and(|g| g.relation == Relation::This && !g.needs_state())
+        std::iter::successors(self.or.as_deref(), |g| g.or.as_deref())
+            .any(|g| g.relation == Relation::This && !g.needs_state_own())
     }
 
     /// `needs_state` of this side alone, its alternative (`or`) aside.

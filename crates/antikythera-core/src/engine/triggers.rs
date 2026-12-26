@@ -5837,6 +5837,9 @@ impl GameState {
             c.attackers
                 .iter()
                 .chain(&c.left_attackers)
+                // Not one put onto the battlefield attacking since: it was
+                // never declared (CR 508.4; Lightmine Field's rulings).
+                .filter(|a| self.attackers_this_turn.contains(&a.id))
                 .filter(|a| match a.attacking {
                     Target::Player(q) if each => Some(q) == attacked,
                     Target::Player(q) => match whose {
@@ -5891,6 +5894,9 @@ impl GameState {
             .iter()
             .map(|a| (a, false))
             .chain(c.left_attackers.iter().map(|a| (a, true)))
+            // Not one put onto the battlefield attacking since: it was never
+            // declared as an attacker (CR 508.4; Lightmine Field's rulings).
+            .filter(|(a, _)| self.attackers_this_turn.contains(&a.id))
             .filter(|(a, left)| {
                 let Some(o) = self.objects.get(a.id) else {
                     return false;

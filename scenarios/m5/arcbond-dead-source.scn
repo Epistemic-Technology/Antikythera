@@ -1,0 +1,79 @@
+# Arcbond's ruling: the delayed ability "will trigger even if the target
+# creature is dealt lethal damage"; the creature deals the damage as it last
+# existed (CR 608.2h), with its lifelink and deathtouch.
+
+scenario "Arcbond: the dead creature's lifelink applies" {
+  battlefield A: "Grizzly Bears", "Basilisk Collar" on "Grizzly Bears", 4 "Mountain"
+  battlefield B: "Hill Giant", "Wind Drake"
+  hand A: "Arcbond", "Lightning Bolt"
+  turn 1 A: cast "Arcbond" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Wind Drake"
+  assert life B 17
+  assert life A 29
+}
+
+scenario "Arcbond: a dead Typhoid Rats' damage is still deathtouch" {
+  battlefield A: "Typhoid Rats", 4 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Arcbond", "Shock"
+  turn 1 A: cast "Arcbond" targeting "Typhoid Rats"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Typhoid Rats"
+  assert graveyard B contains "Craw Wurm"
+  assert life A 18
+}
+
+scenario "Arcbond: a creature blocking the Wurm deals 6 to everyone else, without renown" {
+  battlefield A: "Topan Freeblade", "Valeron Wardens", 3 "Mountain"
+  battlefield B: "Craw Wurm", "Serra Angel"
+  hand A: "Arcbond"
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Topan Freeblade"
+  turn 2 declare_blockers A: cast "Arcbond" targeting "Topan Freeblade"
+  library A: 3 "Swamp"
+  run_to turn 2 postcombat_main
+  assert life A 14
+  assert life B 14
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Valeron Wardens"
+  assert hand A count 0
+}
+
+scenario "Arcbond: damage from two blockers at once" {
+  battlefield A: "Craw Wurm", 3 "Mountain"
+  battlefield B: 2 "Wind Drake", "Serra Angel"
+  hand A: "Arcbond"
+  turn 1 A: cast "Arcbond" targeting "Craw Wurm"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Wind Drake"
+  turn 1 B: block "Craw Wurm" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert life A 16
+  assert life B 16
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Arcbond: two of them, until both creatures are dead" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: 2 "Arcbond", "Shock"
+  turn 1 A: cast "Arcbond" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Arcbond" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 14
+  assert life B 14
+}
