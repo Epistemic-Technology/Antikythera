@@ -1452,7 +1452,6 @@ scenario "M04 Detritivore: a counter removed by Clockspinning triggers it too" {
   hand A: "Detritivore", "Clockspinning"
   turn 1 A: suspend "Detritivore" x 2
   turn 1 A: cast "Clockspinning" targeting "Detritivore"
-  answer A: no
   run_to turn 1 postcombat_main
   assert counters "Detritivore" time 1
   assert graveyard B contains "Mishra's Factory"
