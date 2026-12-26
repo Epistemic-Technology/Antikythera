@@ -3486,6 +3486,11 @@ impl GameState {
                     ..
                 },
             ) => {
+                // "Whenever a creature becomes the target": a creature
+                // permanent, no card in a graveyard or spell (CR 109.2).
+                if matches!(event, Event::Targeted { .. }) && !self.is_in(*obj, Zone::Battlefield) {
+                    return None;
+                }
                 let p = on_battlefield(what, *obj)?;
                 Some((Some(*obj), Some(p)))
             }
@@ -3907,6 +3912,10 @@ impl GameState {
                                 }))
                     });
                 if !spell {
+                    // (A permanent, CR 109.2, as for `BecomesTarget`.)
+                    if !self.is_in(*target, Zone::Battlefield) {
+                        return None;
+                    }
                     on_battlefield(what, *target)?;
                 }
                 // "Whenever this creature becomes the target of a spell an
