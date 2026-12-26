@@ -8,7 +8,7 @@
 
 use super::{CostBasis, EffectCtx, Sources, Spend, without};
 use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, SacCost};
-use crate::decision::Choice;
+use crate::decision::{Choice, GRANTED_PROTOTYPED, GRANTED_WHOLE};
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, GameState, Zone};
 use smallvec::SmallVec;
@@ -200,6 +200,17 @@ impl GameState {
     ) -> Option<(ObjId, crate::card::CardRef)> {
         let (id, face) = match *c {
             Choice::CastFace { card, face } if self.land_face(card, face).is_some() => return None,
+            Choice::CastFaceAlt {
+                card,
+                face: GRANTED_WHOLE,
+            } => (card, None),
+            Choice::CastFaceAlt {
+                card,
+                face: GRANTED_PROTOTYPED,
+            } => {
+                let d = self.pool.get(self.objects.get(card)?.def);
+                (card, Some(d.prototype_face?))
+            }
             Choice::CastFace { card, face }
             | Choice::CastFaceAlt { card, face }
             | Choice::CastFaceFree { card, face } => {

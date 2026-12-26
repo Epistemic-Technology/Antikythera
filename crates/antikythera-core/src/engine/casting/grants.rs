@@ -9,7 +9,7 @@ use crate::card::{
     AbilityDef, AbilityId, ActivatedAbility, ActivatedKeyword, CardGrant, CardType, Cost,
     GrantedWay, GraveRider, ObjFilter, PaidFor, SacCost, TypeSet,
 };
-use crate::decision::Choice;
+use crate::decision::{Choice, GRANTED_PROTOTYPED, GRANTED_WHOLE};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaCost;
 use crate::state::{AltCast, GameState, Zone};
@@ -801,11 +801,17 @@ impl GameState {
         if def.other_casts {
             self.own_way_options(p, id, false, sorcery_timing, sources, changers, &mut ways);
         }
-        if self.pool.alt_grants
-            && !changers.is_empty()
-            && self.granted_alt_castable(p, def, id, sorcery_timing, sources, changers)
-        {
-            ways.push(Choice::CastAlt(id));
+        if self.pool.alt_grants && !changers.is_empty() {
+            self.granted_alt_options(
+                p,
+                def,
+                id,
+                sorcery_timing,
+                sources,
+                changers,
+                |_| true,
+                &mut ways,
+            );
         }
         if ways.is_empty() {
             return;
@@ -1858,8 +1864,7 @@ impl GameState {
     }
 
     /// Whether `p` may cast the card `id` as `def` now for an alternative
-    /// cost a permanent gives it (`granted_alt`; `Choice::CastAlt` of a
-    /// card without one of its own): with its usual timing, the cost's
+    /// cost a permanent gives it (`granted_alt`): with its usual timing, the cost's
     /// other parts payable ("collect evidence 10"), the rest of its
     /// costs payable, and its targets available.
     #[cold]
@@ -1873,7 +1878,7 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        if def.alt_cost.is_some() || def.is_land() {
+        if def.is_land() {
             return false;
         }
         let Some((_, a, cost, _)) = self.granted_alt(p, def, id, changers, false) else {
@@ -1917,6 +1922,58 @@ impl GameState {
             return false;
         }
         self.way_targets_available(&self.offer_basis(p, id, def, AltCast::Granted))
+    }
+
+    /// The options to cast the card `id`, `def`, for an alternative cost a
+    /// permanent gives it (`granted_alt_castable`): `Choice::CastAlt`, or
+    /// apart from it where that is a way of the card's own. A prototype
+    /// card may be cast normally or prototyped, each judged by its own mana
+    /// cost and characteristics (CR 718.3, 718.3a). `allowed`: whether the
+    /// card (`false`), or its prototype, may be cast from there.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::engine) fn granted_alt_options(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        allowed: impl Fn(bool) -> bool,
+        options: &mut Vec<Choice>,
+    ) {
+        let whole = if def.alt_cost.is_none() {
+            Choice::CastAlt(id)
+        } else {
+            Choice::CastFaceAlt {
+                card: id,
+                face: GRANTED_WHOLE,
+            }
+        };
+        if allowed(false)
+            && !options.contains(&whole)
+            && self.granted_alt_castable(p, def, id, sorcery_timing, sources, changers)
+        {
+            options.push(whole);
+        }
+        let Some(f) = def.prototype_face else {
+            return;
+        };
+        let prototyped = Choice::CastFaceAlt {
+            card: id,
+            face: GRANTED_PROTOTYPED,
+        };
+        let face = self.pool.get(f);
+        if allowed(true)
+            && !options.contains(&prototyped)
+            && self.as_face(id, f, || {
+                self.granted_alt_castable(p, face, id, sorcery_timing, sources, changers)
+            })
+        {
+            options.push(prototyped);
+        }
     }
 
     /// `granted_alt_castable` for the other faces of the card `id` that are

@@ -178,6 +178,12 @@ pub enum DecisionKind {
     LoopPlace { after: u32 },
 }
 
+/// `Choice::CastFaceAlt`: the card itself, not one of its faces.
+pub const GRANTED_WHOLE: u8 = u8::MAX;
+/// `Choice::CastFaceAlt`: the card as a prototyped spell (CR 718.3; the
+/// ruling: "an alternative cost may be applied to a spell cast this way").
+pub const GRANTED_PROTOTYPED: u8 = u8::MAX - 1;
+
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum Choice {
     Keep,
@@ -367,7 +373,9 @@ pub enum Choice {
     Divide(Vec<u32>),
     /// Cast one of a card's other faces (`CastFace`) for an alternative
     /// cost a permanent gives it (CR 118.9; As Foretold), as `CastAlt` does
-    /// the card itself.
+    /// the card itself. A card whose `CastAlt` is a way of its own (an
+    /// alternative cost, prototype) is cast for a given one as "face"
+    /// `GRANTED_WHOLE`, or `GRANTED_PROTOTYPED`.
     CastFaceAlt {
         card: ObjId,
         face: u8,
@@ -612,6 +620,17 @@ impl Choice {
                     None => "cast ?".to_string(),
                 }
             }
+            Choice::CastFaceAlt {
+                card,
+                face: GRANTED_WHOLE,
+            } => format!("cast {} for a given alternative cost", name(card)),
+            Choice::CastFaceAlt {
+                card,
+                face: GRANTED_PROTOTYPED,
+            } => format!(
+                "cast {} prototyped for a given alternative cost",
+                name(card)
+            ),
             Choice::CastFaceAlt { card, face } => {
                 let face = Choice::CastFace {
                     card: *card,

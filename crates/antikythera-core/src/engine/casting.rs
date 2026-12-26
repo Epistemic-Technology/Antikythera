@@ -192,11 +192,17 @@ impl GameState {
             }
             // CR 118.9: an alternative cost a permanent gives the spells
             // its controller casts (Leyline of Mutation).
-            if self.pool.alt_grants
-                && !changers.is_empty()
-                && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastAlt(*id));
+            if self.pool.alt_grants && !changers.is_empty() {
+                self.granted_alt_options(
+                    p,
+                    def,
+                    *id,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    |_| true,
+                    &mut options,
+                );
             }
             // Most cards have no other way to be cast from the hand.
             if !def.other_casts {
@@ -582,19 +588,18 @@ impl GameState {
                 if self.pool.alt_grants
                     && !changers.is_empty()
                     && !pe.adventure
-                    && pe.allows_face(None)
                     && o.zone == Zone::Exile
-                    && !options.contains(&Choice::CastAlt(pe.card))
-                    && self.granted_alt_castable(
+                {
+                    self.granted_alt_options(
                         p,
                         def,
                         pe.card,
                         sorcery_timing,
                         &sources,
                         &changers,
-                    )
-                {
-                    options.push(Choice::CastAlt(pe.card));
+                        |prototyped| pe.allows_face(prototyped.then_some(0)),
+                        &mut options,
+                    );
                 }
                 // CR 118.9a: the card's own alternative costs. A permission
                 // to play it that waives no cost leaves the player these
@@ -984,12 +989,17 @@ impl GameState {
             }
             // CR 118.9a: for an alternative cost too, a permanent's or its
             // own ("You may also pay alternative costs", Kethis's ruling).
-            if self.pool.alt_grants
-                && !changers.is_empty()
-                && !options.contains(&Choice::CastAlt(*id))
-                && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastAlt(*id));
+            if self.pool.alt_grants && !changers.is_empty() {
+                self.granted_alt_options(
+                    p,
+                    def,
+                    *id,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    |_| true,
+                    &mut options,
+                );
             }
             self.own_way_options(
                 p,
@@ -6799,10 +6809,9 @@ impl GameState {
             }
         }
         if self.pool.alt_grants && !changers.is_empty() {
-            if def.layout != Layout::Split
-                && self.granted_alt_castable(p, def, card, true, &sources, &changers)
-            {
-                ways.push(Choice::CastAlt(card));
+            if def.layout != Layout::Split {
+                let both = |_| true;
+                self.granted_alt_options(p, def, card, true, &sources, &changers, both, &mut ways);
             }
             let any = |_| true;
             self.granted_alt_faces(p, card, true, &sources, &changers, any, &mut ways);
