@@ -1039,9 +1039,10 @@ the feature they also need.
   Gust is written `choose target spell or thatare red or green permanent`
   instead.
 - **A bound in a reflexive or cost-X target is 0.** "Mana value of the
-  discarded card" (Argentum Masticore), "power of amassed Army" (Grishnákh,
-  Brash Instigator) and "less than X" from a sacrifice cost (Scrap Welder) all
-  read 0 when the target is chosen. None is written. Backlog: "A bound in a
+  discarded card" (Argentum Masticore) and "power of amassed Army" (Grishnákh,
+  Brash Instigator) both read 0 when the target is chosen. (`with mana value
+  less than X` after a sacrifice cost that sets X works, Scrap Welder.)
+  Neither is written. Backlog: "A bound in a
   reflexive or cost-X target" in [Targets and
   filters](docs/coverage-backlog.md#targets-and-filters).
 - **`up to that much target` in a reflexive trigger after "sacrifice one or

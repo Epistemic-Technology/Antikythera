@@ -30,113 +30,104 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 27 | 76 |
+| Casting and costs | 21 | 52 |
 | Mana and payment | 12 | 17 |
-| Targets and filters | 25 | 53 |
-| Triggered abilities | 39 | 83 |
+| Targets and filters | 25 | 51 |
+| Triggered abilities | 38 | 82 |
 | Replacement and prevention | 16 | 33 |
-| Continuous effects and characteristics | 27 | 36 |
+| Continuous effects and characteristics | 27 | 35 |
 | Copying | 11 | 19 |
-| Zones, digs and searches | 26 | 35 |
+| Zones, digs and searches | 24 | 33 |
 | Combat | 20 | 33 |
 | Counters and tokens | 15 | 34 |
-| Card faces, face-down and merged permanents | 9 | 10 |
+| Card faces, face-down and merged permanents | 8 | 9 |
 | Turn structure | 5 | 6 |
 | Players, life and multiplayer | 16 | 37 |
 | Keyword mechanics | 27 | 67 |
 | Choices and randomness | 11 | 33 |
 | Counts, conditions and one-off effects | 12 | 27 |
-| Wording families and the rest | 20 | 58 |
+| Wording families and the rest | 19 | 57 |
 
 ## The features with the most cards waiting
 
-1. Forms that gate with the wrong meaning (34; wording families and the rest)
+1. Forms that gate with the wrong meaning (33; wording families and the rest)
 2. Keywords granted to spells as they are cast or to the next spell (11; keyword mechanics)
 3. Commanders and the command zone (10; players, life and multiplayer)
-4. One-off cost parts, each needing a cost form of its own (9; casting and costs)
-5. One-off trigger events and conditions (9; triggered abilities)
-6. Keywords granted to cards in a graveyard or hand (9; keyword mechanics)
-7. A chosen or secretly chosen player (9; choices and randomness)
-8. Counts of this turn's tallies (9; counts, conditions and one-off effects)
-9. Cost changes by a count, a target or a property the cost modifier can't take (8; casting and costs)
-10. Triggers on keyword actions and events that have no trigger (8; triggered abilities)
-11. Text-changing effects (8; continuous effects and characteristics)
-12. Experience counters on players (8; counters and tokens)
-13. Keywords that `has`, `gains` and a granting static don't take (8; keyword mechanics)
-14. Free or {1} casts with filters (7; casting and costs)
-15. Casting or playing other players' cards (7; casting and costs)
-16. A life or mana cost scaled by a count (7; casting and costs)
-17. Draws replaced by an effect (7; replacement and prevention)
-18. Comparisons with every other player (7; players, life and multiplayer)
-19. Random choices (7; choices and randomness)
-20. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
+4. One-off trigger events and conditions (9; triggered abilities)
+5. Keywords granted to cards in a graveyard or hand (9; keyword mechanics)
+6. A chosen or secretly chosen player (9; choices and randomness)
+7. Counts of this turn's tallies (9; counts, conditions and one-off effects)
+8. Triggers on keyword actions and events that have no trigger (8; triggered abilities)
+9. Text-changing effects (8; continuous effects and characteristics)
+10. Experience counters on players (8; counters and tokens)
+11. Keywords that `has`, `gains` and a granting static don't take (8; keyword mechanics)
+12. Cost changes by a count, a target or a property the cost modifier can't take (7; casting and costs)
+13. Draws replaced by an effect (7; replacement and prevention)
+14. Comparisons with every other player (7; players, life and multiplayer)
+15. Random choices (7; choices and randomness)
+16. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
+17. A life or mana cost scaled by a count (6; casting and costs)
+18. Stat bounds in filters (6; targets and filters)
+19. Zone-move triggers with zones or filters the trigger can't name (6; triggered abilities)
+20. Prevention with a variable amount or a branch on the source (6; replacement and prevention)
 
 ## Casting and costs
 
-- **One-off cost parts, each needing a cost form of its own.** [9] Cost
+- **One-off cost parts, each needing a cost form of its own.** [5] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it (`part <words>`, `card/cost_parts.rs`, holds one-off
-  parts). Cards: Heart of Kiran (crew paid with loyalty counters); Seasoned
-  Tactician (exile the top N cards); Captain America, First Avenger (unattach
-  an Equipment); Hidden Retreat (a hand card put on top); Caller of the Hunt
-  (choose a creature type); Scrap Welder (the X-setting sacrifice works, as
-  Sidisi, Regent of the Mire's; missing is "with mana value less than X":
-  `Cmp` has no strict "less than", and the six places that fill X into a
-  filter's mana value only add to it); Bloodthirsty Adversary (a repeated
-  payment); The Book of Vile Darkness; Back from the Brink.
+  parts). Cards: Seasoned Tactician (exile the top N cards); Captain America,
+  First Avenger (unattach an Equipment); Hidden Retreat (a hand card put on
+  top); Caller of the Hunt (choose a creature type); The Book of Vile Darkness
+  (a part exiling this, an artifact named Eye of Vecna and one named Hand of
+  Vecna; also a Vecna token that gets the triggered abilities of the three as
+  they were on the battlefield, which no token form takes).
 - **Cost changes by a count, a target or a property the cost modifier can't
-  take.** [8] A reduction or increase whose amount or whose filter has no
+  take.** [7] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
   one spell; "pay {0} for the first equip or exile cast each turn". Cards:
   Cavern-Hoard Dragon (the greatest number of artifacts an opponent controls);
   Korvold, Gleeful Glutton (card types among permanents sacrificed this turn);
   Seal of the Guildpact (per chosen color); Game Over (any player at half
   life); Loreseeker's Stone (per card in hand, on an activation); Mistform
-  Warchief (sharing a creature type); Tezzeret, Betrayer of Flesh (the first
-  activated ability each turn); Chorus of the Conclave.
-- **Free or {1} casts with filters.** [7] A cast without paying the mana cost,
+  Warchief (sharing a creature type); Chorus of the Conclave (any amount of
+  mana announced as an additional cost of a creature spell because of a
+  permanent, CR 601.2b, with that many counters as it enters: `Defiler`'s `pay
+  life for` is the nearest, but it asks yes or no; `spell_counters` could
+  carry the counters).
+- **Free or {1} casts with filters.** [3] A cast without paying the mana cost,
   or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
-  cap. Cards: Finale of Promise; Ziatora's Envoy; Garth One-Eye; Panglacial
-  Wurm; Mavinda, Students' Advocate; Baral and Kari Zev (a card of lesser mana
-  value that shares a card type with the triggering spell); Temporal Aperture
-  (free casts for the rest of the turn).
-- **Casting or playing other players' cards.** [7] Permissions over cards
+  cap. Cards: Garth One-Eye (six card names, each once per Garth, so a list on
+  the object; a copy of a card made from its name and cast, paying; Black
+  Lotus has no card file); Panglacial Wurm; Temporal Aperture (free casts for
+  the rest of the turn).
+- **Casting or playing other players' cards.** [5] Permissions over cards
   owned by other players, from their library, hand, graveyard or exile. A free
   cast from a revealed hand is `cast free ... spell from hand of that player`
   (Mindclaw Shaman), a copy of one cast free `cast free copy of ... spell from
   hand of that player` (Reversal of Fortune). Cards: Ian Malcolm, Chaotician;
   Share the Spoils; Whispersteel Dagger; Cmdr. Troi, Outgoing Empath;
-  Xanathar, Guild Kingpin; Diluvian Primordial (one instant or sorcery card
-  from each opponent's graveyard, without paying); Urabrask // The Great Work
-  (casting from any graveyard).
-- **A life or mana cost scaled by a count.** [7] Including a cost equal to the
+  Xanathar, Guild Kingpin (`TopPlay` reads only your own library; missing are
+  the chosen opponent's, looking at its top card at any time, mana as though
+  of any color, and that player's cast ban, all until end of turn).
+- **A life or mana cost scaled by a count.** [6] Including a cost equal to the
   permanent's own mana cost: `unless you pay its mana cost` now parses (the
   source's mana cost, `Cost::own_mana` in `UnlessPaysCost`; Disruption Aura),
-  so Essence Leak may need only its conditional grant. Cards: Hand of Vecna
-  (`equip pay count each card in your hand life` doesn't parse; its trigger's
-  "equipped creature or a creature you control named Vecna" is also missing:
-  one recipient of either kind); Skeleton Scavengers; Extravagant Spirit;
-  Phyrexian Purge; Overencumbered; Magnetic Mountain; Essence Leak.
+  so Essence Leak may need only its conditional grant. Cards: Skeleton
+  Scavengers; Extravagant Spirit; Phyrexian Purge; Overencumbered; Magnetic
+  Mountain; Essence Leak.
 - **Energy as a variable payment or gain.** [5] Paying or getting an amount of
   {E} that is X, a count or another computed number, including "pay any amount
   of {E}" with the amount used by the effect. Cards: Pia Nalaar, Chief
   Mechanic; Satya, Aetherflux Genius; Aurora Shifter; Vault 112: Sadistic
   Simulation; Blaster Hulk.
-- **Counters removed as a cost in forms the language lacks.** [5] Any number
+- **Counters removed as a cost in forms the language lacks.** [2] Any number
   of counters from among several permanents, a counter of any kind, or
   counters removed from another object. "Remove X ki counters" is also
-  missing, with no card named. Cards: Light Up the Night (any number from
-  among permanents you control); Ion Storm ("a +1/+1 counter or a charge counter"
-  from a permanent you control: `remove_counters` holds one kind); Moxite Refinery (X counters of any kind); Falco Spara,
-  Pactweaver (a counter from a creature you control, to cast a spell); Hankyu
-  (a granted ability's cost removing counters from the Equipment).
-- **A play permission over exiled cards with a limit or rider.** [4] The
-  permission to play or cast exiled cards carries a condition the permission
-  can't hold. Cards: Robber of the Rich (only on "a turn you attacked with a
-  Rogue"); Jorn, God of Winter // Kaldring, the Rimestaff (the played card
-  enters tapped); Monk Class (a quoted static granted to the exiled card
-  permits its cast); March of Burgeoning Life ("mana value less than X").
+  missing, with no card named. Cards: Moxite Refinery (X counters of any
+  kind); Falco Spara, Pactweaver (a counter from a creature you control, to
+  cast a spell).
 - **Keyword costs that are not mana.** [3] Evoke, cumulative upkeep, replicate
   and buyback with a non-mana cost, and Heart of Bogardan's unpaid trigger. A
   kicker cost that isn't mana is also missing, with no card named.
@@ -151,28 +142,20 @@ what to build next.
   others' effects may need checking). Cards: Marshland Bloodcaster (life equal
   to mana value); Scourge of Nel Toth (mana and sacrifices, from the
   graveyard); Dream Halls (an alternative cost for every spell).
-- **Paying any amount of mana or life.** [3] "Pay any amount of mana" is
-  `pay any mana` (`pay any {R}`), its amount `that much` after it, and "pay
-  any amount of life" by its controller is `pay any life`, but neither in
-  turn order by each player, as a cost, or read by these cards' other parts.
-  Cards: Karn, Living Legacy (its −1 is `pay any mana then dig
-  that much ...`; its emblem's "Tap an untapped artifact you control: This
-  emblem deals 1 damage to any target." is an activated ability of an
-  emblem, which nothing activates); Chorus of the Conclave; Plague of
-  Vermin.
+- **Paying any amount of mana or life.** [2] "Pay any amount of mana" is `pay
+  any mana` (`pay any {R}`), its amount `that much` after it, and "pay any
+  amount of life" by its controller is `pay any life`, but neither in turn
+  order by each player, as a cost, or read by these cards' other parts. Cards:
+  Chorus of the Conclave; Plague of Vermin.
 - **Cast bans and limits.** [3] A "can't cast" or a limit on casting in a form
   the ban lacks. "Cast only during the declare blockers step" is also missing,
   with no card named. Cards: Innocuous Researcher (until your next turn); Hand
   to Hand (filtered, this turn); Brand of Ill Omen (on the enchanted
   creature's controller).
-- **Discard and reveal costs with a number or a relation.** [2] A discard or
+- **Discard and reveal costs with a number or a relation.** [1] A discard or
   reveal cost whose cards are counted by X, chosen at random, or bound to each
   other (`discard 2 artifact cards` and `discard 2 with same name nonland
-  cards` exist). Cards: Gix, Yawgmoth Praetor ("discard X cards" parses, as
-  `discard X cards`; the rest is "You may play lands and cast spells from
-  among cards exiled this way without paying their mana costs", which the
-  rulings make a play during the resolution, lands included); Devastating
-  Dreams (X cards at random).
+  cards` exist). Cards: Devastating Dreams (X cards at random).
 - **Graveyard-exile costs with a relation among the cards.** [2] Exiling
   graveyard cards as a cost where the cards are bound by a total, a count of
   types or a single graveyard, or the exile is optional. Cards: Gorex, the Tombshell (optional exiles);
@@ -181,30 +164,12 @@ what to build next.
   Cards: Coram, the Undertaker; Eye of Duskmantle.
 - **Permission to play every card in your graveyard.** [1] A standing
   permission over the whole graveyard. Cards: Bösium Strip.
-- **Casting from outside the game.** [1] Cards: Research // Development.
-- **Flash granted for a duration.** [1] Cards: Cherished Hatchling
-  (Dinosaurs this turn, with a granted fight; "until your next turn, you gain
-  ability { spells ... have flash }" works for a lasting grant, Arlinn).
-- **The March cycle's exile-from-hand cost reduction.** [1] "As an additional
-  cost, you may exile any number of [color] cards from your hand. This spell
-  costs {2} less for each card exiled this way": a second announced number
-  beside the spell's X. Cards: March of Burgeoning Life.
 - **A graveyard cast paid for with a sacrifice.** [1] "By sacrificing a
   creature in addition to paying its other costs" on a once-each-turn
   graveyard permission: `GraveRider` has life and forage only. Cards: Maestros
   Ascendancy.
 - **A ninjutsu-like activation from the hand.** [1] Cards: Zareth San, the
   Trickster.
-- **Exiling and copying graveyard cards to cast.** [1] The trigger exiles
-  instant and sorcery cards from the graveyard, copies them and lets the
-  copies be cast. Cards: Bloodthirsty Adversary.
-- **Riders on the next creature spell.** [1] The flash part exists (`next
-  creature spell flash`); "That spell can't be countered" and "enters with an
-  additional +1/+1 counter" must ride on the same spell as it is cast and
-  stack with each copy (the ruling), but `next_uncounterable` is a per-player
-  bit for any next spell and nothing carries counters to the next creature
-  spell; a delayed cast trigger would let the spell be countered in response.
-  Cards: Savage Summoning.
 - **A mana value cap on a once-each-turn graveyard permission.** [1] "Once
   during each of your turns, you may cast an artifact or Human spell from your
   graveyard with mana value less than or equal to the number of quest
@@ -308,11 +273,10 @@ what to build next.
   declared in a count, Biomantic Mastery); each player but the target. Cards:
   Cybernetica Datasmith ("another target player"); Death by Dragons (each
   player but the target); Admiral Beckett Brass.
-- **A bound in a reflexive or cost-X target.** [3] The form is
-  accepted but carries the wrong meaning. Defect: "A bound in a reflexive or
-  cost-X target is 0" in [section
-  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Argentum Masticore;
-  Grishnákh, Brash Instigator; Scrap Welder.
+- **A bound in a reflexive or cost-X target.** [2] The form is accepted but
+  carries the wrong meaning. Defect: "A bound in a reflexive or cost-X target
+  is 0" in [section 6](../KNOWN-ISSUES.md#6-card-language-traps). Cards:
+  Argentum Masticore; Grishnákh, Brash Instigator.
 - **One-off targets, subjects and choices.** [2] Each card needs its own
   target, subject or choice shape. Cards: Sengir Nosferatu; Deification.
 - **Targeting bans on groups.** [2] A group of objects can't be targeted.
@@ -320,9 +284,9 @@ what to build next.
 - **Changing a target to a given object.** [2] A spell's or ability's target is
   changed to a specific object rather than to a new choice. Cards: Reflecting
   Mirror; Rebound.
-- **One target per opponent or per player.** [2] "For each opponent, ...
+- **One target per opponent or per player.** [1] "For each opponent, ...
   target ... that player controls"; exactly one target for each player. Cards:
-  Diluvian Primordial; Vaevictis Asmadi, the Dire.
+  Vaevictis Asmadi, the Dire.
 - **Targets chosen by combat history.** [1] A target filter on what the
   creature did or had done to it in combat this turn. The blocks are now in
   (`that blocked or was blocked by Zombie this turn`, `ObjFilter::
@@ -496,7 +460,6 @@ what to build next.
   turn if able" mode and "can't be blocked by more than one creature each
   combat this turn" (no until-end-of-turn form of either). Cards: Glorfindel,
   Dauntless Rescuer.
-- **A spell gaining a quoted trigger.** [1] Cards: Cherished Hatchling.
 - **A counter threshold and half the counters.** [1] The threshold is in
   (`triggered when this dies if this has 2 or more +1/+1 counters had`), and
   so is the delayed copy (`delayed that creature: at beginning of the next
@@ -637,9 +600,9 @@ what to build next.
   "enchant card in a graveyard" (a type added in your graveyard only exists:
   `only in your graveyard`). Cards: Yixlid Jailer; Maestros Ascendancy;
   Spellweaver Volute (enchant card in a graveyard).
-- **Granted abilities that name the Aura or Equipment.** [2] An ability
+- **Granted abilities that name the Aura or Equipment.** [1] An ability
   granted to the enchanted or equipped creature whose text refers back to the
-  Aura or Equipment that grants it. Cards: Heliod's Punishment; Hankyu.
+  Aura or Equipment that grants it. Cards: Heliod's Punishment.
 - **Having all loyalty abilities of other planeswalkers.** [2] A
   loyalty-only sibling of `Modification::AddActivatedOf` (layers'
   `activated_of`, keeping `is_loyalty` abilities) serves both. Kasmina's -8
@@ -807,15 +770,11 @@ what to build next.
 - **Reveal or exile from the library until N matching cards.** [1] A
   reveal-until that stops after a number of cards of a kind rather than at the
   first. Cards: Auspicious Starrix (exile until N permanent cards).
-- **Cards from outside the game.** [1] Bringing in a card you own from outside
-  the game, sometimes with a filter. Cards: Research // Development.
 - **Each player using their own cards among those exiled with a permanent.**
   [1] A permission, put or return that every player applies to the cards they
   own in the linked pile. Cards: Uba Mask (a draw replaced by exile; "each
   player may play cards exiled with this").
 - **Exile-until variants.** [1] Cards: Idol of Endurance (from a graveyard).
-- **A turn-long permission for every graveyard card of a kind.** [1] Cards:
-  Urabrask // The Great Work (cast from any graveyard).
 - **Casting this card from the library while searching.** [1] Cards:
   Panglacial Wurm.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
@@ -1004,7 +963,6 @@ what to build next.
   by transforming the permanent. Cards: Enduring Angel // Angelic Enforcer.
 - **Seven land cards in hand.** [1] A flip condition revealing seven land
   cards from hand. Cards: Sasaya, Orochi Ascendant // Sasaya's Essence.
-- **A granted cast ability.** [1] Cards: Monk Class.
 - **Turning a permanent face up as one of two effects.** [1] "Turn that
   creature face up or put a +1/+1 counter on it". Cards: Experimental Lab //
   Staff Room.
@@ -1332,8 +1290,6 @@ what to build next.
   of the self-reference the renderer prints, "he"/"she" not reaching
   possessives and counts, and other possessives that differ from Oracle.
   Cards: Mishra, Claimed by Gix.
-- **"All" against "each" and plural groups.** [1] *(wording)* The renderer's
-  quantifier or plural differs from Oracle. Cards: Jorn, God of Winter.
 - **Amount wordings.** [1] *(wording)* How an amount is phrased or where it is
   placed. Cards: Volcanic Wind ("X is fixed as you cast").
 - **Noted values.** [1] A value noted as the permanent enters or by an effect,

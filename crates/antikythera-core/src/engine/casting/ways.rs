@@ -418,7 +418,7 @@ impl GameState {
         // {8} more": less than nothing asks `target_times` whether an open
         // target could be one.
         if b.rider.unless_own_creature > 0
-            && self.target_times(b, -1, |t| {
+            && self.target_times(b, -1, 1, |t| {
                 matches!(t, crate::state::Target::Object(id)
                     if self.objects.get(id).is_some_and(|o| {
                         o.zone == crate::state::Zone::Battlefield && o.controller == b.p
