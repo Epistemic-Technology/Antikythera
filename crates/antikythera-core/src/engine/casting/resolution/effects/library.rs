@@ -2540,6 +2540,15 @@ impl GameState {
                 }
                 SearchTo::Graveyard => {
                     let new = self.move_object(id, Zone::Graveyard, true);
+                    // "it" is found in the public zone it went to instead
+                    // (Rest in Peace; CR 400.7j).
+                    if let Some(m) = self
+                        .this_way
+                        .as_mut()
+                        .and_then(|log| log.moved.iter_mut().rev().find(|m| m.old == id))
+                    {
+                        m.milled = true;
+                    }
                     ctx.created = Some(new);
                 }
                 // "Search your library for a ... card ..., exile that card,
