@@ -1,0 +1,41 @@
+# "When a spell or ability an opponent controls causes you to discard this card"
+# triggers wherever the discard put it. "Return it" follows the card to exile
+# (Quagnoth); "return this card from your graveyard" doesn't (Mangara's Blessing,
+# Pure Intentions).
+
+scenario "Quagnoth: discarded into exile, it returns from there" {
+  # Ruling: "moves from your hand directly to the Exile zone (due to Leyline of the
+  # Void, for example), the ability will trigger from that zone. It will return
+  # Quagnoth to your hand from that zone when it resolves."
+  battlefield B: 3 "Swamp", "Leyline of the Void"
+  hand A: "Quagnoth", "Island"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand A contains "Quagnoth"
+  assert exile A contains "Island"
+  assert exile A count 1
+}
+
+scenario "Mangara's Blessing: discarded into exile, it isn't returned from there" {
+  battlefield B: 3 "Swamp", "Leyline of the Void"
+  hand A: "Mangara's Blessing", "Island"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 cleanup
+  assert life A 22
+  assert exile A contains "Mangara's Blessing"
+}
+
+scenario "Mangara's Blessing: discarded into the graveyard, it is returned at the end step" {
+  battlefield B: 3 "Swamp"
+  hand A: "Mangara's Blessing", "Island"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 cleanup
+  assert life A 22
+  assert hand A contains "Mangara's Blessing"
+}

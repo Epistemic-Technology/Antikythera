@@ -81,6 +81,22 @@ impl GameState {
                         && self.lki.get(&ctx.source).is_some_and(|l| {
                             l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
                         }))
+                    // "When a spell or ability an opponent controls causes
+                    // you to discard this card, return it to your hand"
+                    // (Quagnoth): the card the discard itself put into
+                    // exile (Leyline of the Void). A later "return this
+                    // card from your graveyard" (Mangara's Blessing) is a
+                    // delayed trigger about the card it became.
+                    || (o.zone == Zone::Exile
+                        && matches!(
+                            what,
+                            crate::card::Recipient::Source
+                                | crate::card::Recipient::TriggeringObject
+                        )
+                        && ctx.trigger_obj == Some(ctx.source)
+                        && self.lki.get(&ctx.source).is_some_and(|l| {
+                            l.object.zone == Zone::Hand && l.moved_to == Some(id)
+                        }))
                     // "Put a card exiled with this Saga into its
                     // owner's hand": the one chosen from them. "exile that
                     // card ... return it to your hand at the beginning of
