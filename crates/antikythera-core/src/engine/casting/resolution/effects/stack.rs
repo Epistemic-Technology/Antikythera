@@ -351,6 +351,8 @@ impl GameState {
                     attacking: false,
                     blocking: false,
                     attached: SmallVec::new(),
+                    host_left: false,
+                    mutations: 0,
                     x,
                     spliced,
                     division: None,

@@ -1,0 +1,31 @@
+scenario "Skyfisher Spider: dying under an opponent's control, that player's graveyard is counted" {
+  battlefield A: "Skyfisher Spider"
+  graveyard A: "Hill Giant", "Craw Wurm"
+  battlefield B: 4 "Mountain", "Swamp"
+  graveyard B: "Grizzly Bears"
+  hand B: "Act of Treason", "Terminate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Skyfisher Spider"
+  turn 2 B: wait
+  turn 2 B: cast "Terminate" targeting "Skyfisher Spider"
+  turn 2 B: accept "Skyfisher Spider"
+  run_to turn 2 postcombat_main
+  assert life B 21
+  assert life A 20
+  # "exile this card from your graveyard": it is in its owner's, not in the graveyard of the ability's controller.
+  assert graveyard A contains "Skyfisher Spider"
+}
+
+scenario "Skyfisher Spider: dying under its owner's control, it is exiled" {
+  battlefield A: "Skyfisher Spider"
+  graveyard A: "Hill Giant", "Craw Wurm"
+  battlefield B: "Mountain", "Swamp"
+  hand B: "Terminate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Terminate" targeting "Skyfisher Spider"
+  turn 2 A: accept "Skyfisher Spider"
+  run_to turn 2 postcombat_main
+  # The Spider itself is a creature card in the graveyard too.
+  assert life A 23
+  assert exile A contains "Skyfisher Spider"
+}

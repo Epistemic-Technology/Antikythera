@@ -287,6 +287,14 @@ impl GameState {
                 // that many ...": the attackers.
                 let amount = self
                     .attack_batch_amount(&t.trigger, trigger_player, w)
+                    // "soulshift X, where X is the number of Spirits you
+                    // control".
+                    .or_else(|| {
+                        matches!(t.trigger, TriggerSpec::Dies(TriggerObj::This))
+                            .then(|| self.as_it_left_bound(&t.targets))
+                            .flatten()
+                            .map(|b| self.count_as_it_left(b, w))
+                    })
                     .unwrap_or(event_amount);
                 // "you may return one of them to its owner's hand" (Kaito,
                 // Dancing Shadow): the creatures that dealt the damage.
@@ -1954,6 +1962,61 @@ impl GameState {
             });
         }
         out
+    }
+
+    /// The bound in `targets` counted as the source leaves the battlefield
+    /// (`StatBound::as_it_left`), if one has it.
+    fn as_it_left_bound(
+        &self,
+        targets: &[crate::card::TargetSpec],
+    ) -> Option<crate::card::StatBound> {
+        use crate::card::TargetSpec;
+        targets.iter().find_map(|t| match self.pool.base_spec(*t) {
+            TargetSpec::GraveyardCard { filter, .. } => self
+                .pool
+                .filter(filter)
+                .status
+                .bound
+                .filter(|b| b.as_it_left),
+            _ => None,
+        })
+    }
+
+    /// The count of `b` in a dies trigger of `w`, with the battlefield as it
+    /// was before `w`'s source, and what died with it, left (CR 603.10a;
+    /// Kodama of the Center Tree's ruling: "X is always at least 1").
+    fn count_as_it_left(&self, b: crate::card::StatBound, w: &Watcher) -> u32 {
+        let crate::card::Num::Count(i) = b.n else {
+            return self.eval_num_of(b.n, w.source, w.controller);
+        };
+        let Some(crate::card::CountExpr::Permanents(f)) = self
+            .bound_def(b, w.source)
+            .and_then(|d| self.pool.get(d).counts.get(usize::from(i)))
+        else {
+            return self.eval_num_of(b.n, w.source, w.controller);
+        };
+        let is = |id, controller, c: &Characteristics| {
+            f.matches(id, controller, c, Some(w.source), Some(w.controller))
+        };
+        let n = if let Some(lb) = &self.lookback {
+            lb.iter()
+                .filter(|l| is(l.id, l.controller, &l.characteristics))
+                .count()
+        } else {
+            // It left alone: the others are as they were.
+            let others = self
+                .battlefield
+                .iter()
+                .filter(|id| {
+                    **id != w.source
+                        && self
+                            .characteristics(**id)
+                            .is_some_and(|c| is(**id, self.objects[**id].controller, &c))
+                })
+                .count();
+            others + usize::from(is(w.source, w.controller, &w.chars))
+        };
+        u32::try_from(n).unwrap_or(u32::MAX)
     }
 
     /// Whether an emblem has a triggered ability (CR 114.4: "Whenever an

@@ -1,0 +1,43 @@
+scenario "Huntmaster Liger: destroyed in response, X is still the times it had mutated" {
+  # CR 608.2h: last known information.
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Swamp", "Mountain"
+  hand A: "Huntmaster Liger"
+  hand B: "Terminate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Huntmaster Liger" mutated targeting "Grizzly Bears"
+  turn 1 B: cast "Terminate" targeting "Huntmaster Liger" in response to trigger "Huntmaster Liger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Huntmaster Liger"
+  assert graveyard A contains "Grizzly Bears"
+  assert pt "Hill Giant" 4 4
+}
+
+scenario "Insatiable Hemophage returned to hand in response to its mutate trigger" {
+  # The same count, "the number of times this creature has mutated": X should be 1.
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  battlefield B: 4 "Island"
+  hand A: "Insatiable Hemophage"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Insatiable Hemophage" mutated targeting "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Insatiable Hemophage" in response to trigger "Insatiable Hemophage"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Porcuparrot gone in response to its own ability" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Porcuparrot"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Porcuparrot" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Porcuparrot" targeting player B
+  turn 1 B: cast "Unsummon" targeting "Porcuparrot" in response to trigger "Porcuparrot"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Porcuparrot"
+  assert life B 19
+}

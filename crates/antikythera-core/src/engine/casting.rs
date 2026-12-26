@@ -11738,6 +11738,9 @@ impl GameState {
             })
             .unwrap_or(effects.len());
         let (effects, after) = effects.split_at(once);
+        // "Destroy each creature": they leave at the same time (CR 603.10a,
+        // 608.2h).
+        let together = self.begin_together(each.len());
         for t in each {
             ctx.targets = vec![t];
             ctx.legal = vec![true];
@@ -11750,6 +11753,7 @@ impl GameState {
             }
             self.apply_effects(ctx, effects, &[]);
         }
+        self.end_together(together);
         if !after.is_empty() {
             ctx.targets = Vec::new();
             ctx.legal = Vec::new();
@@ -13766,6 +13770,16 @@ impl GameState {
                 {
                     out.push(Target::Object(ctx.source));
                 }
+            }
+            Recipient::SourceInYourGraveyard => {
+                out.extend(
+                    self.source_now(ctx)
+                        .filter(|id| {
+                            let o = &self.objects[*id];
+                            o.zone == Zone::Graveyard && o.owner == ctx.controller
+                        })
+                        .map(Target::Object),
+                );
             }
             // "counter all abilities" (Summary Dismissal).
             Recipient::StackAbilities => {

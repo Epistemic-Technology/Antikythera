@@ -49,7 +49,7 @@ scenario "bloodbraid marauder: three card types aren't delirium" {
   assert battlefield A lacks "Llanowar Elves"
 }
 
-scenario "kodama of the center tree: soulshift X counts the Spirits left" {
+scenario "kodama of the center tree: soulshift X counts Kodama itself, so with one other Spirit X is 2" {
   battlefield A: "Kodama of the Center Tree", "Child of Thorns", "Mountain"
   graveyard A: "Generous Visitor", "Benevolent Ancestor"
   hand A: "Shock"
@@ -62,7 +62,7 @@ scenario "kodama of the center tree: soulshift X counts the Spirits left" {
   assert graveyard A contains "Benevolent Ancestor"
 }
 
-scenario "kodama of the center tree: with three other Spirits, X is 3" {
+scenario "kodama of the center tree: with three other Spirits, X is 4" {
   battlefield A: "Kodama of the Center Tree", "Child of Thorns", "Generous Visitor", "Child of Thorns", 3 "Swamp"
   graveyard A: "Benevolent Ancestor"
   hand A: "Murder"
