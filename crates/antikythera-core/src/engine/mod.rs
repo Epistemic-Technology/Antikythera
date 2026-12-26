@@ -1004,6 +1004,7 @@ impl GameState {
             face_down_count: 0,
             turned_face_down: Vec::new(),
             face_statuses: Vec::new(),
+            placed_together: Vec::new(),
             room_count: 0,
             top_play_sources: 0,
             top_static_sources: 0,
@@ -6025,6 +6026,7 @@ impl GameState {
         if !self.temp_copies.is_empty() {
             self.end_temp_copies(None);
         }
+        self.placed_together.clear();
         if !self.face_statuses.is_empty() {
             let objects = &self.objects;
             self.face_statuses.retain(|s| objects.contains_key(s.obj));

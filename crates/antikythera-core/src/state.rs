@@ -3128,6 +3128,10 @@ pub struct GameState {
     /// status, or that have transformed. An entry outlives its permanent
     /// until a cleanup step, for its last known information.
     pub face_statuses: Vec<FaceStatus>,
+    /// Cards put into a library by a batch of simultaneous moves
+    /// (`lookback`): the old id, the new, and whether on top. Cleared at
+    /// cleanup; entries of earlier batches are told by the old id.
+    pub placed_together: Vec<(ObjId, ObjId, bool)>,
     /// Room permanents on the battlefield (CR 709.5): priority looks for
     /// locked doors to unlock only when there are any.
     pub room_count: u32,

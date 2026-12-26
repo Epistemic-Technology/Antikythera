@@ -1491,6 +1491,11 @@ impl GameState {
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }
+        // Put into a library by one of several moves at once, for a shuffle
+        // another of them brings (`shuffle_library_around`).
+        if to == Zone::Library && self.lookback.is_some() {
+            self.placed_together.push((id, new, to_top));
+        }
         if to == Zone::Battlefield && !self.face_statuses.is_empty() {
             for s in self.face_statuses.iter_mut().filter(|s| s.obj == id) {
                 s.obj = new;
@@ -3598,6 +3603,36 @@ impl GameState {
                 self.bump();
             }
         }
+    }
+
+    /// `shuffle_library` as part of an event that may also have put cards
+    /// on the top or bottom of that library (CR 701.24g): all but those are
+    /// shuffled, and they stay there. `shuffled` is the card this shuffle
+    /// is for.
+    pub(super) fn shuffle_library_around(&mut self, p: PlayerId, shuffled: Option<ObjId>) {
+        self.placed_together
+            .retain(|(_, new, _)| Some(*new) != shuffled);
+        let lookback = self.lookback.as_deref().unwrap_or_default();
+        let held: SmallVec<[(ObjId, bool); 2]> = self
+            .player(p)
+            .library
+            .iter()
+            .filter_map(|id| {
+                self.placed_together
+                    .iter()
+                    .find(|(old, new, _)| new == id && lookback.iter().any(|l| l.id == *old))
+                    .map(|(_, new, top)| (*new, *top))
+            })
+            .collect();
+        self.player_mut(p)
+            .library
+            .retain(|id| !held.iter().any(|(h, _)| h == id));
+        self.shuffle_library(p);
+        let lib = &mut self.player_mut(p).library;
+        let bottom = held.iter().filter(|(_, top)| !top).map(|(id, _)| *id);
+        lib.splice(0..0, bottom);
+        lib.extend(held.iter().filter(|(_, top)| *top).map(|(id, _)| *id));
+        self.bump();
     }
 
     pub(super) fn shuffle_library(&mut self, p: PlayerId) {

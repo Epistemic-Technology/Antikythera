@@ -697,7 +697,7 @@ impl GameState {
                 Outcome::ThenShuffle(e, p) => {
                     let mut a = applied.clone();
                     let new = self.propose_with(e, &mut a);
-                    self.shuffle_library(p);
+                    self.shuffle_library_around(p, new);
                     return new;
                 }
             }
