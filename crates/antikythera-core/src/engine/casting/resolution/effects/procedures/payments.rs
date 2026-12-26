@@ -50,7 +50,7 @@ impl GameState {
                     .first()
                     .copied();
                 if let (Some(spell), Some(card)) = (it, card)
-                    && self.has_name_of(card, &self.name_now_or_last(spell))
+                    && self.same_name(card, spell)
                 {
                     self.counter_spell(spell, crate::card::CounteredTo::Graveyard, me);
                 }
@@ -308,14 +308,13 @@ impl GameState {
                 let Some(spell) = ctx.trigger_obj.filter(|s| self.is_in(*s, Zone::Stack)) else {
                     return;
                 };
-                let name = self.name_now_or_last(spell);
                 let n: usize = self
                     .players_in_game()
                     .map(|p| {
                         self.player(p)
                             .graveyard
                             .iter()
-                            .filter(|c| self.name_now_or_last(**c) == name)
+                            .filter(|c| self.same_name(**c, spell))
                             .count()
                     })
                     .sum();
@@ -449,16 +448,14 @@ impl GameState {
             .unwrap_or_default()
     }
 
-    /// Whether the card `card` has the name `name`: a split card has both
-    /// its halves' names (CR 709.4a).
-    fn has_name_of(&self, card: ObjId, name: &str) -> bool {
-        let own = self.name_now_or_last(card);
-        own == name
-            || self
-                .objects
-                .get(card)
-                .is_some_and(|o| self.pool.get(o.def).layout == crate::card::Layout::Split)
-                && own.split(" // ").any(|n| n == name)
+    /// Whether `a` and `b` have the same name, each as it is or last was: a
+    /// split card has both its halves' names (CR 709.4a, 201.2a).
+    fn same_name(&self, a: ObjId, b: ObjId) -> bool {
+        let name = |id| {
+            self.characteristics_or_lki(id)
+                .map_or(crate::card::NameId::NONE, |c| c.name)
+        };
+        self.pool.shares_name(name(a), name(b))
     }
 
     /// Fade Away: each player in turn order says for how many of the
