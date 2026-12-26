@@ -245,7 +245,7 @@ fn a_spell_that_targets_is_not_sacrificed() {
         "triggered when this becomes targeted by spell: sacrifice it",
         "triggered when this becomes targeted by spell: it phases out",
     ] {
-        let e = load_card(kind, line).unwrap_err();
+        let e = load_card(kind, line).expect_err(line);
         assert!(e.contains("is the spell"), "{e}");
     }
     for line in [

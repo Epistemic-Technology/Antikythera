@@ -14675,7 +14675,7 @@ impl Compiler<'_> {
                     effects,
                     |n| matches!(n, "Sacrifice" | "SacrificedByController" | "PhaseOut"),
                     "what",
-                    |n| n == "TriggeringObject",
+                    |n| matches!(n, "TriggeringObject" | "TriggeringIt" | "TheTriggeringObject"),
                 ) =>
             {
                 return self.err(
@@ -18879,6 +18879,10 @@ fn to_graveyard_trigger(trigger: &Trigger) -> bool {
 /// that targets something, not a permanent.
 fn spell_is_the_object(trigger: &crate::ast::Trigger) -> bool {
     use crate::ast::Trigger as T;
+    let trigger = match trigger {
+        T::When(inner) => inner,
+        other => other,
+    };
     matches!(
         trigger,
         T::TargetedBy {
