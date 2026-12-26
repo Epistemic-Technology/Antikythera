@@ -2188,13 +2188,7 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
             };
             let mut parts =
                 exiled_keyword_parts(work, *id, live_parts(obj.chosen, &sa.parts, granted_cda));
-            // CR 113.2c: another instance of the ability gives its bonus
-            // again (`granted_twice`).
-            for _ in 1..abilities.iter().filter(|a| **a == ability).count() {
-                let again: SmallVec<[Modification; 2]> =
-                    sa.parts.iter().filter(|p| adds_pt(p)).cloned().collect();
-                parts.extend(again);
-            }
+            repeat_bonuses(&mut parts, &sa.parts, &abilities, ability);
             live.push(Live {
                 origin,
                 source: Some(*id),
@@ -2444,31 +2438,24 @@ fn dependency_order(
     let mut out = Vec::with_capacity(n);
     while out.len() < n {
         let next = (0..n).find(|a| !done[*a] && deps[*a].iter().all(|b| done[*b]));
-        match next {
-            Some(a) => {
-                done[a] = true;
-                out.push(here[a]);
-            }
-            None => {
-                // A loop: the oldest of the effects in one that waits for
-                // nothing outside it.
-                for (a, d) in deps.iter_mut().enumerate() {
-                    if done[a] {
-                        d.clear();
-                    } else {
-                        d.retain(|b| !done[*b]);
-                    }
+        let a = next.unwrap_or_else(|| {
+            // A loop: the oldest of the effects in one that waits for
+            // nothing outside it.
+            for (a, d) in deps.iter_mut().enumerate() {
+                if done[a] {
+                    d.clear();
+                } else {
+                    d.retain(|b| !done[*b]);
                 }
-                let a = (0..n)
-                    .find(|a| {
-                        !done[*a]
-                            && (0..n).all(|b| !leads_to(&deps, *a, b) || leads_to(&deps, b, *a))
-                    })
-                    .expect("a loop that waits for nothing else");
-                done[a] = true;
-                out.push(here[a]);
             }
-        }
+            (0..n)
+                .find(|a| {
+                    !done[*a] && (0..n).all(|b| !leads_to(&deps, *a, b) || leads_to(&deps, b, *a))
+                })
+                .expect("a loop that waits for nothing else")
+        });
+        done[a] = true;
+        out.push(here[a]);
     }
     (out, waited)
 }
@@ -3593,9 +3580,8 @@ fn activated_of(
 /// where it triggers.
 fn granted_twice(state: &GameState, a: crate::card::AbilityId) -> bool {
     (match state.pool.ability(a) {
-        AbilityDef::Triggered(_) => true,
+        AbilityDef::Triggered(_) | AbilityDef::Toxic(_) => true,
         AbilityDef::Activated(ab) => ab.uses_limited(),
-        AbilityDef::Toxic(_) => true,
         AbilityDef::CostChange(cc) => cc.target.is_some(),
         AbilityDef::Replacement(r) => {
             matches!(r.replacement, crate::card::Replacement::PreventNext(_))
@@ -3603,6 +3589,19 @@ fn granted_twice(state: &GameState, a: crate::card::AbilityId) -> bool {
         AbilityDef::Static(sa) => sa.parts.iter().any(adds_pt),
         _ => false,
     }) && !state.pool.ability_names_granter(a)
+}
+
+/// CR 113.2c: each further instance of an ability gives its bonus again
+/// (`granted_twice`).
+fn repeat_bonuses(
+    parts: &mut SmallVec<[Modification; 2]>,
+    of: &[Modification],
+    abilities: &crate::card::AbilitySet,
+    ability: AbilityId,
+) {
+    for _ in 1..abilities.iter().filter(|a| **a == ability).count() {
+        parts.extend(of.iter().filter(|p| adds_pt(p)).cloned());
+    }
 }
 
 /// Whether each instance of an ability with this part adds to the last.
