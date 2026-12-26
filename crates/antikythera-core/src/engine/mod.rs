@@ -5540,13 +5540,14 @@ impl GameState {
         // happen, nothing in it untaps (the turn's land plays still start
         // over, CR 305.2).
         // "Skip the untap step of that turn" (Savor the Moment) is about
-        // this turn alone; a step another effect skips is already gone.
+        // this turn alone, and a "next untap step" owed besides waits for
+        // one not skipped already (CR 614.10a; Avizoa's ruling).
         if self.step == Step::Untap
             && (self.players[active.index()].skip_untap > 0 || self.skip_untap_turn)
         {
-            let owed = &mut self.players[active.index()].skip_untap;
-            *owed = owed.saturating_sub(1);
-            self.skip_untap_turn = false;
+            if !std::mem::take(&mut self.skip_untap_turn) {
+                self.players[active.index()].skip_untap -= 1;
+            }
             if self.resume_step.is_none() {
                 for p in 0..self.num_players() {
                     self.players[p].lands_played_this_turn = 0;
