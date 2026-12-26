@@ -468,6 +468,11 @@ pub struct ExileCasts {
     /// Gorger): still castable for their mana cost if the grant has gone
     /// before the madness trigger resolves (its ruling).
     pub madness_granted: Vec<ObjId>,
+    /// Cards revealed for a miracle ability something gave them (CR
+    /// 702.94a), and the spells they become: that ability's cost, fixed as
+    /// it triggered (CR 113.7a), and whether it is the one being cast for
+    /// (a card may have a miracle cost of its own too).
+    pub miracle_granted: Vec<(ObjId, crate::mana::ManaCost, bool)>,
     /// Cards exiled by impulse effects that a player may play.
     pub playable: Vec<PlayableExile>,
     /// "you may play a card exiled with Raphael" this turn (`ONE_OF`): the

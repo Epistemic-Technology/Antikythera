@@ -6777,6 +6777,7 @@ impl GameState {
             }
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();
+                e.miracle_granted.clear();
                 e.one_of_plays.clear();
                 if !e.playable.is_empty() {
                     // Impulse permissions end with the turn ("this turn") or

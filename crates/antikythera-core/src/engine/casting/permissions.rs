@@ -2381,10 +2381,7 @@ impl GameState {
                         .as_ref()
                         .is_some_and(|e| e.madness_granted.contains(&card))
             }
-            AltCast::Miracle => {
-                def.miracle.is_some()
-                    || self.card_grants_live() && self.granted_miracle(card).is_some()
-            }
+            AltCast::Miracle => def.miracle.is_some() || self.miracle_granted(card).is_some(),
             // A card foretold by a grant keeps its foretell cost (Dream
             // Devourer).
             AltCast::Foretell => {

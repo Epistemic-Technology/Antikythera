@@ -3615,14 +3615,28 @@ impl GameState {
             if first
                 && let Some(o) = self.objects.get(new)
                 && o.zone == Zone::Hand
-                && (self.pool.get(o.def).miracle.is_some()
-                    // A miracle cost a permanent gives cards in hand.
-                    || self.card_grants_live() && self.granted_miracle(new).is_some())
             {
                 let def = o.def;
-                self.objects[new].revealed = u8::MAX;
                 let ability = self.pool.builtin(crate::card::Builtin::Miracle);
-                self.queue_builtin(p, ability, new, def);
+                if self.pool.get(def).miracle.is_some() {
+                    self.objects[new].revealed = u8::MAX;
+                    self.queue_builtin(p, ability, new, def);
+                }
+                // One a permanent gives cards in hand: another ability, its
+                // cost fixed now.
+                if self.card_grants_live()
+                    && let Some(cost) = self.granted_miracle(new).cloned()
+                {
+                    self.objects[new].revealed = u8::MAX;
+                    self.exile_casts
+                        .get_or_insert_with(Box::default)
+                        .miracle_granted
+                        .push((new, cost, false));
+                    self.queue_builtin(p, ability, new, def);
+                    if let Some(t) = self.pending_triggers.last_mut() {
+                        t.ability.trigger_amount = 1;
+                    }
+                }
             }
             if first && self.reveals_first_draw(p, new) {
                 self.reveal_in_library(new);

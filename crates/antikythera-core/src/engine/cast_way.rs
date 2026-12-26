@@ -822,6 +822,13 @@ impl GameState {
         if from == Zone::Library {
             self.top_hidden = self.player(owner).library.last().copied();
         }
+        // The cost its miracle ability had (CR 702.94a).
+        if way.alt == AltCast::Miracle
+            && let Some(e) = &mut self.exile_casts
+            && let Some(m) = e.miracle_granted.iter_mut().find(|m| m.0 == card)
+        {
+            m.0 = spell;
+        }
         if finality && let Some(e) = &mut self.exile_casts {
             let objects = &self.objects;
             e.finality
