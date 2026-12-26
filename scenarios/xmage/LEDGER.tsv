@@ -923,7 +923,7 @@ internals	cards/abilities/keywords/MayhemTest.java	MayhemTest.testCantCastDiscar
 internals	cards/abilities/keywords/MegamorphTest.java	MegamorphTest.testManifestMegamorph	activateAbility source: 0 match(es) for "{5}{G}: Turn"; internals: raw Java
 internals	cards/abilities/keywords/MeldTest.java	MeldTest.testMeldAndRestrict	internals: raw Java; unsupported: catch
 pass	cards/abilities/keywords/MeldTest.java	MeldTest.testMeldAndStopRestrictIfMeldCreatureLeftBattlefield	
-known-issue	cards/abilities/keywords/MeldTest.java	MeldTest.testMeld3	Vanish into Memory on a melded permanent discards for one card's toughness (ran: cards in B's Hand is 5, expected 1)
+pass	cards/abilities/keywords/MeldTest.java	MeldTest.testMeld3	
 untranslated	cards/abilities/keywords/MeldTest.java	MeldTest.testReturnToHand	unknown name: {3}{R}{R}
 internals	cards/abilities/keywords/MeldTest.java	MeldTest.testUnmeldAfterRollback	internals: XMage rollback
 internals	cards/abilities/keywords/MeldTest.java	MeldTest.testMeldManaValue	number: getPermanent(brisela, playerA).getManaValue(); internals: raw Java

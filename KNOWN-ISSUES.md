@@ -379,9 +379,9 @@ touch the most played cards come first.
   instead of its owner's devotion to black (its ruling has the ability apply).
 - **Vanish into Memory on a melded permanent discards for one card's
   toughness.** Both cards return (CR 712.21c), and "its toughness" then names
-  two creatures; the rules don't say which. The engine uses one card's (3,
-  Gisela, for Brisela); XMage's `MeldTest.testMeld3` discards at least 7. Not
-  settled which is right: a sum or a choice are the other readings.
+  two creatures; the rules don't say which. The engine uses the last one
+  returned (7, Bruna, for Brisela), which XMage's `MeldTest.testMeld3` accepts.
+  Not settled which is right: a sum or a choice are the other readings.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
