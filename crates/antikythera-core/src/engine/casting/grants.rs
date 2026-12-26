@@ -1019,7 +1019,7 @@ impl GameState {
             // CR 601.3, 305.1: "During your turn, you may play cards from
             // your graveyard." (Hades), a land with a land play.
             if def.is_land() {
-                if sorcery_timing
+                if self.land_timing(p, def, id, sorcery_timing)
                     && !options.contains(&Choice::PlayLand(id))
                     && self.grave_permission(p, id).is_some_and(|r| r.lands)
                     && self.may_play_another_land(p)

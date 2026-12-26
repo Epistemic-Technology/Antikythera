@@ -124,7 +124,7 @@ impl GameState {
                 );
             }
             if def.is_land() {
-                if sorcery_timing && self.may_play_another_land(p) {
+                if self.land_timing(p, def, *id, sorcery_timing) && self.may_play_another_land(p) {
                     options.push(Choice::PlayLand(*id));
                 }
                 // CR 702.168a, 708.4: a land card with disguise (Branch of
@@ -367,7 +367,9 @@ impl GameState {
                 let def = self.pool.get(o.def);
                 // CR 715.3d: a land on an adventure is played, not cast.
                 if def.is_land() {
-                    if sorcery_timing && self.may_play_another_land(p) {
+                    if self.land_timing(p, def, *id, sorcery_timing)
+                        && self.may_play_another_land(p)
+                    {
                         options.push(Choice::PlayLand(*id));
                     }
                     continue;
@@ -528,7 +530,7 @@ impl GameState {
                     self.face_down_option(p, pe.card, sorcery_timing, &sources, &mut options);
                 }
                 if def.is_land() {
-                    if sorcery_timing
+                    if self.land_timing(p, def, pe.card, sorcery_timing)
                         && self.may_play_another_land(p)
                         && !pe.cast_only
                         && !options.contains(&Choice::PlayLand(pe.card))
@@ -767,7 +769,9 @@ impl GameState {
             if !perms.is_empty() {
                 let def = self.pool.get(self.objects[top].def);
                 if def.is_land() {
-                    if sorcery_timing && self.may_play_another_land(p) {
+                    if self.land_timing(p, def, top, sorcery_timing)
+                        && self.may_play_another_land(p)
+                    {
                         options.push(Choice::PlayLand(top));
                     }
                 } else if self.top_castable(
@@ -1183,7 +1187,7 @@ impl GameState {
                     // graveyard if you discarded it this turn. Timing rules
                     // still apply." (CR 305.1).
                     if def.mayhem.is_some() && def.is_land() {
-                        if sorcery_timing
+                        if self.land_timing(p, def, *id, sorcery_timing)
                             && self.mayhem_discarded.contains(id)
                             && self.may_play_another_land(p)
                             && !options.contains(&Choice::PlayLand(*id))
