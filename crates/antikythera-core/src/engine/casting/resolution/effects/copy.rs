@@ -51,8 +51,9 @@ impl GameState {
             let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
             let ex = self.except_over(x, was);
             for id in copiers {
-                let def = self.undesignated_def(def, Some(self.objects[id].def));
+                let def = self.undesignated_def(def, Some(id));
                 self.set_copy_def(id, def, ex, sized);
+                self.mark_back_copy(id);
                 self.renew_abilities(id);
                 self.emit(Event::BecameCopy { obj: id, of: def });
             }
@@ -106,9 +107,9 @@ impl GameState {
             if Some(id) == of_obj {
                 continue;
             }
-            let (def, before, sized) = {
+            let (def, before, sized, chosen) = {
                 let o = &self.objects[id];
-                (o.def, o.except, o.sized)
+                (o.def, o.except, o.sized, o.chosen)
             };
             // CR 611.2b: a copy effect lasting while its source is
             // there, or attached, doesn't begin if it isn't.
@@ -128,9 +129,11 @@ impl GameState {
             match (of_obj, left) {
                 (Some(of_obj), _) => self.become_copy(id, of_obj, x),
                 (None, Some((d, ex, sz))) => {
-                    let d = self.undesignated_def(d, Some(def));
+                    let d = self.undesignated_def(d, Some(id));
                     let ex = self.except_over(x, ex);
                     self.set_copy_def(id, d, ex, sz);
+                    self.mark_back_copy(id);
+                    self.objects[id].chosen = crate::state::Chosen::None;
                     self.renew_abilities(id);
                     self.emit(Event::BecameCopy { obj: id, of: d });
                 }
@@ -147,6 +150,7 @@ impl GameState {
                 def,
                 except: before,
                 sized,
+                chosen,
                 copied,
                 next_turn_of,
                 linked,

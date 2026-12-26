@@ -799,7 +799,7 @@ impl GameState {
             if self.legend_rule_off(p) {
                 continue;
             }
-            let mut by_name: HashMap<&str, Vec<ObjId>> = HashMap::new();
+            let mut by_name: HashMap<crate::card::NameId, Vec<ObjId>> = HashMap::new();
             for id in self.permanents_of(p) {
                 // "Except it isn't legendary" (CR 707.9b): a copy
                 // exception can take the supertype away, or add it.
@@ -818,8 +818,12 @@ impl GameState {
                 };
                 if legendary && !self.legend_rule_exempt(id) {
                     // "except his name is Chameleon, Master of Disguise":
-                    // the copy's own name (CR 707.9b).
-                    by_name.entry(self.name_of(id)).or_default().push(id);
+                    // the copy's own name (CR 707.9b). Permanents with no
+                    // name share none (CR 201.2a).
+                    let name = self.current_name(id);
+                    if name != crate::card::NameId::NONE {
+                        by_name.entry(name).or_default().push(id);
+                    }
                 }
             }
             let mut groups: Vec<Vec<ObjId>> =
@@ -837,11 +841,11 @@ impl GameState {
                             .is_some_and(|c| c.has(crate::card::Keyword::LegendPair))
                     })
                 {
-                    let name = self.name_of(group[0]);
+                    let name = self.current_name(group[0]);
                     let named = self
                         .battlefield
                         .iter()
-                        .filter(|id| self.name_of(**id) == name)
+                        .filter(|id| self.current_name(**id) == name)
                         .count();
                     if named == 2 {
                         continue;

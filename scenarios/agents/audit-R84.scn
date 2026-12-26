@@ -1,0 +1,1816 @@
+# Batch R84: CR 721 (station cards), 722 (preparation cards) and 723
+# (controlling another player), from the rules side.
+
+# CR 721, station cards. Lumen-Class Frigate 3/5: 2+ other creatures you
+# control get +1/+1; 12+ flying, lifelink. Galvanizing Sawship 6/5: 3+
+# flying, haste. Wurmwall Sweeper 2/2: 4+ flying.
+
+scenario "R84 721.2a removing counters below the number takes the ability away at once" {
+  battlefield A: "Lumen-Class Frigate" with 2 charge, "Grizzly Bears", "Hex Parasite", 2 "Swamp"
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 A: activate "Hex Parasite" x 1 targeting "Lumen-Class Frigate"
+  run_to turn 1 postcombat_main
+  assert counters "Lumen-Class Frigate" charge 1
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R84 721.2a only charge counters count" {
+  battlefield A: "Lumen-Class Frigate" with 12 oil, "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert is not "Lumen-Class Frigate" creature
+}
+
+scenario "R84 721.2a proliferate carries it over the number" {
+  battlefield A: "Lumen-Class Frigate" with 1 charge, "Grizzly Bears", 4 "Island"
+  hand A: "Tezzeret's Gambit"
+  turn 1 A: cast "Tezzeret's Gambit"
+  turn 1 A: choose "Lumen-Class Frigate"
+  run_to turn 1 postcombat_main
+  assert counters "Lumen-Class Frigate" charge 2
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R84 721.2a both numbers reached: a stationed Frigate pumps the others, not itself" {
+  battlefield A: "Lumen-Class Frigate" with 12 charge, "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  run_to turn 1 precombat_main
+  assert pt "Lumen-Class Frigate" 3 5
+  assert has "Lumen-Class Frigate" lifelink
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R84 721.2a the numbered ability, activated, resolves though the counters have gone" {
+  # CR 113.7a.
+  battlefield A: "Susur Secundi, Void Altar" with 12 charge, 3 "Swamp", "Hill Giant"
+  battlefield B: "Vampire Hexmage"
+  turn 1 A: activate "Susur Secundi, Void Altar" ability 2 sacrificing "Hill Giant"
+  turn 1 precombat_main B: activate "Vampire Hexmage" targeting "Susur Secundi, Void Altar" in response to "Susur Secundi, Void Altar"
+  run_to turn 1 postcombat_main
+  assert counters "Susur Secundi, Void Altar" charge 0
+  assert hand A count 3
+  assert life A 18
+}
+
+scenario "R84 721.2b in addition to its other types: a legendary artifact Spacecraft creature" {
+  battlefield A: "The Seriema" with 7 charge
+  run_to turn 1 precombat_main
+  assert is "The Seriema" creature
+  assert is "The Seriema" artifact
+  assert is "The Seriema" Spacecraft
+  assert is "The Seriema" legendary
+  assert is "The Seriema" white
+  assert pt "The Seriema" 5 5
+}
+
+scenario "R84 721.2b below its number Doom Blade can't target it" {
+  battlefield A: "Wurmwall Sweeper" with 3 charge
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  illegal turn 1 upkeep B: cast "Doom Blade" targeting "Wurmwall Sweeper"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Wurmwall Sweeper"
+}
+
+scenario "R84 721.2b at its number Doom Blade destroys it" {
+  battlefield A: "Wurmwall Sweeper" with 4 charge
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  turn 1 upkeep B: cast "Doom Blade" targeting "Wurmwall Sweeper"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Wurmwall Sweeper"
+}
+
+scenario "R84 721.2b Wrath of God passes over a Spacecraft below its number" {
+  battlefield A: "Wurmwall Sweeper" with 3 charge, "Galvanizing Sawship" with 3 charge, 4 "Plains"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wurmwall Sweeper"
+  assert graveyard A contains "Galvanizing Sawship"
+}
+
+scenario "R84 721.2b its counters gone in combat, it is removed from combat" {
+  # CR 506.4: a permanent that stops being a creature is removed from combat.
+  battlefield A: "Galvanizing Sawship" with 3 charge
+  battlefield B: "Vampire Hexmage"
+  turn 1 A: attack "Galvanizing Sawship"
+  turn 1 declare_attackers B: activate "Vampire Hexmage" targeting "Galvanizing Sawship"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert is not "Galvanizing Sawship" creature
+}
+
+scenario "R84 721.2b its counters gone as a blocker, the attacker stays blocked" {
+  # CR 509.1h.
+  battlefield A: "Hill Giant", "Vampire Hexmage"
+  battlefield B: "Wurmwall Sweeper" with 4 charge
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Wurmwall Sweeper"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield B contains "Wurmwall Sweeper"
+  assert damage "Hill Giant" 0
+}
+
+scenario "R84 721.2b no longer a creature, its Aura goes and its Equipment falls off" {
+  # CR 704.5m, 704.5n.
+  battlefield A: "Wurmwall Sweeper" with 4 charge, "Holy Strength" on "Wurmwall Sweeper", "Bonesplitter" on "Wurmwall Sweeper", "Vampire Hexmage"
+  turn 1 A: check pt "Wurmwall Sweeper" 5 4
+  turn 1 A: activate "Vampire Hexmage" targeting "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Holy Strength"
+  assert battlefield A contains "Bonesplitter"
+  assert battlefield A contains "Wurmwall Sweeper"
+}
+
+scenario "R84 721.2b damage stays marked while it's no creature, and counts once stationed again" {
+  # CR 120.6: damage marked remains until the cleanup step; the 6/5 has 3
+  # marked, and 2 more destroy it.
+  battlefield A: "Galvanizing Sawship" with 3 charge, "Hill Giant", "Vampire Hexmage", 2 "Mountain"
+  hand A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting "Galvanizing Sawship"
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Galvanizing Sawship"
+  turn 1 A: wait
+  turn 1 A: check is not "Galvanizing Sawship" creature
+  turn 1 A: check damage "Galvanizing Sawship" 3
+  turn 1 A: activate "Galvanizing Sawship"
+  turn 1 A: wait
+  turn 1 A: check pt "Galvanizing Sawship" 6 5
+  turn 1 A: cast "Shock" targeting "Galvanizing Sawship"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Galvanizing Sawship"
+}
+
+scenario "R84 721.2b a creature pump while it is no creature counts once it is one" {
+  # CR 611.3a: Glorious Anthem's static effect applies as
+  # soon as the Spacecraft is a creature.
+  battlefield A: "Wurmwall Sweeper" with 1 charge, "Hill Giant", "Glorious Anthem"
+  turn 1 A: activate "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert counters "Wurmwall Sweeper" charge 5
+  assert pt "Wurmwall Sweeper" 3 3
+}
+
+scenario "R84 721.2b becoming a creature under -2/-2: a 2/2 dies as the last counter arrives" {
+  battlefield A: "Wurmwall Sweeper" with 3 charge, "Hill Giant"
+  battlefield B: 2 "Night of Souls' Betrayal", "Mirror Gallery"
+  turn 1 A: activate "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wurmwall Sweeper"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R84 721.2b Ensoul Artifact on a stationed Spacecraft: 5/5, flying still" {
+  # CR 613.7: the Aura's timestamp is later than the Spacecraft's.
+  battlefield A: "Wurmwall Sweeper" with 4 charge, 2 "Island"
+  hand A: "Ensoul Artifact"
+  turn 1 A: cast "Ensoul Artifact" targeting "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert pt "Wurmwall Sweeper" 5 5
+  assert has "Wurmwall Sweeper" flying
+}
+
+scenario "R84 721.2b Ensoul Artifact below its number: a 5/5 creature without flying" {
+  battlefield A: "Wurmwall Sweeper" with 3 charge, 2 "Island"
+  hand A: "Ensoul Artifact"
+  turn 1 A: cast "Ensoul Artifact" targeting "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert pt "Wurmwall Sweeper" 5 5
+  assert is "Wurmwall Sweeper" creature
+  assert has not "Wurmwall Sweeper" flying
+}
+
+scenario "R84 721.2b Pacifism on it stops attacks and blocks, not being stationed" {
+  battlefield A: "Wurmwall Sweeper" with 4 charge, "Hill Giant"
+  battlefield B: "Pacifism" on "Wurmwall Sweeper"
+  turn 1 A: activate "Wurmwall Sweeper"
+  illegal turn 1 A: attack "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert counters "Wurmwall Sweeper" charge 7
+}
+
+scenario "R84 721.2b Blind Obedience taps an artifact, and stationed it can't attack tapped" {
+  battlefield A: 6 "Mountain", "Hill Giant"
+  battlefield B: "Blind Obedience"
+  hand A: "Galvanizing Sawship"
+  turn 1 A: cast "Galvanizing Sawship"
+  turn 1 A: wait
+  turn 1 A: activate "Galvanizing Sawship"
+  turn 1 A: wait
+  turn 1 A: check has "Galvanizing Sawship" haste
+  illegal turn 1 A: attack "Galvanizing Sawship"
+  run_to turn 1 postcombat_main
+  assert tapped "Galvanizing Sawship"
+}
+
+scenario "R84 721.2b a token copy of a stationed Spacecraft made to be a 1/1 Frog is a Frog without counters" {
+  # Croaking Counterpart: "except it's a 1/1 green Frog" (CR 707.9b): the
+  # stationed Spacecraft is a creature and a legal target; the copy has no
+  # charge counters, and its copiable card types are artifact only.
+  battlefield A: "Wurmwall Sweeper" with 4 charge, "Forest", 2 "Island"
+  hand A: "Croaking Counterpart"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Croaking Counterpart" targeting "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Wurmwall Sweeper"
+  assert is not newest A "Wurmwall Sweeper" creature
+  assert has not newest A "Wurmwall Sweeper" flying
+}
+
+scenario "R84 721.2c a Spacecraft spell isn't a creature spell" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Wurmwall Sweeper"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Wurmwall Sweeper"
+  illegal turn 1 precombat_main B: cast "Essence Scatter" targeting "Wurmwall Sweeper" in response to "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wurmwall Sweeper"
+}
+
+scenario "R84 721.2c in the graveyard a Spacecraft isn't a creature card" {
+  battlefield A: "Swamp"
+  hand A: "Raise Dead"
+  graveyard A: "Wurmwall Sweeper", "Grizzly Bears"
+  illegal turn 1 A: cast "Raise Dead" targeting "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wurmwall Sweeper"
+}
+
+scenario "R84 721.2c a dead stationed Spacecraft isn't a creature card for Reveillark" {
+  battlefield A: "Wurmwall Sweeper" with 4 charge, "Reveillark", "Grizzly Bears", 4 "Plains"
+  hand A: "Wrath of God"
+  illegal turn 1 precombat_main A: trigger "Reveillark" targeting "Wurmwall Sweeper"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wurmwall Sweeper"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R84 721.4 the station ability stays past the last number, also as an attacking creature" {
+  battlefield A: "Galvanizing Sawship" with 3 charge, "Hill Giant"
+  turn 1 A: attack "Galvanizing Sawship"
+  turn 1 postcombat_main A: activate "Galvanizing Sawship"
+  run_to turn 1 end
+  assert counters "Galvanizing Sawship" charge 6
+  assert life B 14
+}
+
+scenario "R84 721.4 a Planet's mana ability needs no counters" {
+  battlefield A: "Evendo, Waking Haven", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R84 721.2a at twelve a Planet has both mana abilities" {
+  # {G}, {T}: Add {G} for each creature: with four creatures and a Forest,
+  # {G}{G}{G}{G}; Craw Wurm {4}{G}{G} needs the other two Forests.
+  battlefield A: "Evendo, Waking Haven" with 12 charge, 4 "Grizzly Bears", 3 "Forest"
+  hand A: "Craw Wurm"
+  turn 1 A: cast "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+  assert tapped all "Forest"
+}
+
+scenario "R84 721.2a the number is counted for each permanent alone" {
+  battlefield A: "Lumen-Class Frigate" with 1 charge, "Wurmwall Sweeper" with 1 charge, "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R84 721.2a phased out and in, its counters and its number stay" {
+  battlefield A: "Wurmwall Sweeper" with 4 charge, 2 "Island"
+  hand A: "Reality Ripple"
+  turn 1 A: cast "Reality Ripple" targeting "Wurmwall Sweeper"
+  turn 3 A: attack "Wurmwall Sweeper"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert counters "Wurmwall Sweeper" charge 4
+}
+
+scenario "R84 721.2a flickered, it starts at no counters" {
+  battlefield A: "Wurmwall Sweeper" with 4 charge, "Lumen-Class Frigate" with 12 charge, 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Wurmwall Sweeper", "Lumen-Class Frigate"
+  run_to turn 1 postcombat_main
+  assert is not "Wurmwall Sweeper" creature
+  assert is not "Lumen-Class Frigate" creature
+  assert counters "Wurmwall Sweeper" charge 0
+}
+
+scenario "R84 721.2b stolen for the turn, the thief's Spacecraft creature attacks" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Wurmwall Sweeper" with 4 charge
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Wurmwall Sweeper"
+  turn 1 A: attack "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R84 721.2b Oko's Elk: no station and no number, though the counters stay" {
+  battlefield A: "Oko, Thief of Crowns" with 4 loyalty
+  battlefield B: "Wurmwall Sweeper" with 4 charge
+  turn 1 A: activate "Oko, Thief of Crowns" ability 2 targeting "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert pt "Wurmwall Sweeper" 3 3
+  assert has not "Wurmwall Sweeper" flying
+  assert no_abilities "Wurmwall Sweeper"
+  assert counters "Wurmwall Sweeper" charge 4
+  assert is "Wurmwall Sweeper" Elk
+  assert is not "Wurmwall Sweeper" artifact
+}
+
+scenario "R84 721.2b Mirror Entity makes it X/X: a later base power" {
+  battlefield A: "Wurmwall Sweeper" with 4 charge, "Mirror Entity", 5 "Plains"
+  turn 1 A: activate "Mirror Entity" x 5
+  run_to turn 1 postcombat_main
+  assert pt "Wurmwall Sweeper" 5 5
+  assert has "Wurmwall Sweeper" flying
+}
+
+scenario "R84 721.2b made a creature after Mirror Entity's ability resolved, it keeps its own power" {
+  # CR 611.2c: the set of creatures affected was fixed as it resolved.
+  battlefield A: "Wurmwall Sweeper" with 1 charge, "Mirror Entity", 5 "Plains", "Hill Giant"
+  turn 1 A: activate "Mirror Entity" x 5
+  turn 1 A: wait
+  turn 1 A: activate "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert counters "Wurmwall Sweeper" charge 6
+  assert pt "Wurmwall Sweeper" 2 2
+}
+
+scenario "R84 722.3c example: the Frog copy of Encouraging Aviator makes a Jump that isn't green" {
+  # CR 722.3c's example: "It is not green". Mirran Crusader has protection
+  # from black and from green, and is a legal target.
+  battlefield A: "Forest", 8 "Island", "Mirran Crusader"
+  battlefield B: "Encouraging Aviator"
+  hand A: "Croaking Counterpart"
+  turn 1 A: cast "Croaking Counterpart" targeting "Encouraging Aviator"
+  turn 1 A: wait
+  turn 1 A: check pt A "Encouraging Aviator" 1 1
+  turn 1 A: check is A "Encouraging Aviator" green
+  turn 3 A: attack "Encouraging Aviator"
+  turn 3 declare_attackers A: wait
+  turn 3 declare_attackers A: cast "Jump" targeting "Mirran Crusader"
+  run_to turn 3 postcombat_main
+  assert has "Mirran Crusader" flying
+}
+
+scenario "R84 722.3c Narset's Reversal: the copy put into a hand ceases to exist, its copy resolves for B" {
+  # CR 704.5e.
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Studious First-Year"
+  hand B: "Narset's Reversal"
+  library B: 10 "Swamp"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 precombat_main B: cast "Narset's Reversal" targeting "Rampant Growth" in response to "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Swamp"
+  assert battlefield A lacks "Plains"
+  assert hand A count 0
+}
+
+scenario "R84 722.3c Archmage Emeritus: the copy made isn't cast or copied until it's cast" {
+  battlefield A: 3 "Forest", "Archmage Emeritus"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: check hand A count 0
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "R84 722.3c Aethersnatch on the prepare spell: its new controller searches" {
+  battlefield A: 3 "Forest"
+  battlefield B: 6 "Island"
+  hand A: "Studious First-Year"
+  hand B: "Aethersnatch"
+  library B: 10 "Swamp"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 precombat_main B: cast "Aethersnatch" targeting "Rampant Growth" in response to "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Swamp"
+  assert battlefield A lacks "Plains"
+}
+
+scenario "R84 722.3c Aven Interrupter exiles the copy: it ceases to exist, nothing is plotted" {
+  battlefield A: 6 "Forest"
+  battlefield B: 3 "Plains"
+  hand A: "Studious First-Year"
+  hand B: "Aven Interrupter"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 precombat_main B: cast "Aven Interrupter" in response to "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  assert battlefield A lacks "Plains"
+}
+
+scenario "R84 722.3c Time and Tide: phased back in the same turn, one copy to cast" {
+  battlefield A: 5 "Forest", 4 "Island"
+  hand A: "Studious First-Year", "Reality Ripple", "Time and Tide"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Time and Tide"
+  turn 3 A: cast "Rampant Growth"
+  turn 3 A: wait
+  illegal turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Plains"
+}
+
+scenario "R84 722.3c given away with its spell on the stack: the spell is still its caster's" {
+  battlefield A: 3 "Forest", "Bazaar Trader"
+  hand A: "Studious First-Year"
+  library B: 10 "Swamp"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: activate "Bazaar Trader" targeting player B, "Studious First-Year" in response to "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Studious First-Year"
+  assert battlefield A contains "Plains"
+  assert battlefield B lacks "Swamp"
+}
+
+scenario "R84 722.3c Silence: the prepared creature's controller can't cast the copy this turn, but later" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Plains"
+  hand A: "Studious First-Year"
+  hand B: "Silence"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 begin_combat B: cast "Silence"
+  illegal turn 1 postcombat_main A: cast "Rampant Growth"
+  turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 721.2b turned face down by Ixidron, a stationed Spacecraft is a 2/2 whatever its counters" {
+  # CR 708.2a.
+  battlefield A: "Wurmwall Sweeper" with 4 charge, 5 "Island", "Vampire Hexmage"
+  hand A: "Ixidron"
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Wurmwall Sweeper"
+  assert battlefield A contains 2 "face-down creature"
+  assert pt all "face-down creature" 2 2
+}
+
+scenario "R84 721.2b below its number a Spacecraft isn't turned face down by Ixidron" {
+  battlefield A: "Wurmwall Sweeper" with 3 charge, 5 "Island"
+  hand A: "Ixidron"
+  turn 1 A: cast "Ixidron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wurmwall Sweeper"
+}
+
+scenario "R84 721.2a Dress Down: a stationed Frigate loses its 2+ static, a Frigate below 12 keeps it" {
+  # Dress Down is about creatures: at two counters the Frigate is none.
+  battlefield A: "Lumen-Class Frigate" with 12 charge, "Grizzly Bears", 2 "Island"
+  hand A: "Dress Down"
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 postcombat_main
+  assert is "Lumen-Class Frigate" creature
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R84 721.2a Dress Down doesn't touch a Frigate that is no creature" {
+  battlefield A: "Lumen-Class Frigate" with 2 charge, "Grizzly Bears", 2 "Island"
+  hand A: "Dress Down"
+  turn 1 A: cast "Dress Down"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R84 721.2b a Clone of a stationed Spacecraft is stationed itself" {
+  battlefield A: 4 "Island", "Craw Wurm"
+  battlefield B: "Wurmwall Sweeper" with 4 charge
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Wurmwall Sweeper"
+  turn 1 A: wait
+  turn 1 A: check is not A "Wurmwall Sweeper" creature
+  turn 1 A: activate "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert counters A "Wurmwall Sweeper" charge 6
+  assert is A "Wurmwall Sweeper" creature
+  assert counters B "Wurmwall Sweeper" charge 4
+}
+
+scenario "R84 721.2a Nesting Grounds moves a charge counter: one falls below, the other reaches" {
+  battlefield A: "Lumen-Class Frigate" with 2 charge, "Wurmwall Sweeper" with 3 charge, "Nesting Grounds", "Island", "Grizzly Bears"
+  turn 1 A: activate "Nesting Grounds" targeting "Lumen-Class Frigate", "Wurmwall Sweeper"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert is "Wurmwall Sweeper" creature
+  assert counters "Lumen-Class Frigate" charge 1
+}
+
+scenario "R84 723.1 activated in the player's own turn, it waits for the turn after" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B upkeep
+  turn 2 upkeep A: activate "Mindslaver" targeting player B
+  turn 2 B: attack "Grizzly Bears"
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 16
+}
+
+scenario "R84 723.1b two skipped turns: the control waits for the turn after them" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 4 "Island", "Vedalken Orrery", "Grizzly Bears"
+  hand B: "Eater of Days"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 3 end B: cast "Eater of Days"
+  # Turns 4 and 5 are A's; turn 6 is B's.
+  turn 6 A: attack "Grizzly Bears"
+  run_to turn 6 end
+  assert life A 18
+}
+
+scenario "R84 723.5 A has B give A a creature for good" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Bazaar Trader", "Shivan Dragon"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: activate "Bazaar Trader" targeting player A, "Shivan Dragon"
+  run_to turn 6 end
+  assert battlefield A contains "Shivan Dragon"
+}
+
+scenario "R84 723.5 X in B's spell is A's choice, B's mana the limit" {
+  battlefield A: 10 "Island", "Mindslaver"
+  battlefield B: 4 "Mountain"
+  hand B: "Blaze"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  illegal turn 4 A: cast "Blaze" x 4 targeting player B
+  turn 4 A: cast "Blaze" x 3 targeting player B
+  run_to turn 4 postcombat_main
+  assert life B 17
+  assert untapped_count "Island" 6
+}
+
+scenario "R84 723.5 Path to Exile: A decides that B doesn't search" {
+  battlefield A: 4 "Island", "Mindslaver", "Plains"
+  battlefield B: "Shivan Dragon"
+  hand A: "Path to Exile"
+  library B: 10 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 upkeep A: cast "Path to Exile" targeting "Shivan Dragon"
+  turn 4 upkeep A: decline "Path to Exile"
+  run_to turn 4 precombat_main
+  assert exile B contains "Shivan Dragon"
+  assert battlefield B lacks "Forest"
+}
+
+scenario "R84 723.5 Smothering Tithe: A decides that B doesn't pay for its draw" {
+  battlefield A: 4 "Island", "Mindslaver", "Smothering Tithe"
+  battlefield B: 5 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 draw A: decline "Smothering Tithe"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Treasure"
+  assert untapped_count "Forest" 5
+}
+
+scenario "R84 723.5 a Clone cast for B copies what A picks" {
+  battlefield A: 4 "Island", "Mindslaver", "Shivan Dragon"
+  battlefield B: 4 "Island", "Llanowar Elves"
+  hand B: "Clone"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Clone"
+  turn 4 A: copy "Llanowar Elves"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains 2 "Llanowar Elves"
+}
+
+scenario "R84 723.8 A may still cast its own spells in the controlled turn, with its own mana" {
+  battlefield A: 4 "Island", "Mindslaver", "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Lightning Bolt" targeting player B
+  turn 4 A: cast "Shock" targeting player B
+  run_to turn 4 postcombat_main
+  assert life B 15
+  assert tapped A "Mountain"
+  assert tapped_count "Mountain" 2
+}
+
+scenario "R84 723.3 controlled, B is still the active player: a sorcery is B's to cast, A's own isn't" {
+  battlefield A: 4 "Island", "Mindslaver", 2 "Swamp"
+  battlefield B: 2 "Swamp"
+  hand A: "Cruel Edict"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  illegal turn 4 A: cast "Cruel Edict" targeting player B
+  run_to turn 4 postcombat_main
+  assert hand A contains "Cruel Edict"
+}
+
+# CR 722, preparation cards. Studious First-Year {G} 1/1 enters prepared; its
+# prepare spell is Rampant Growth {1}{G}. The default library is all Plains,
+# so a Plains on the battlefield shows that Rampant Growth resolved.
+
+scenario "R84 722.3 the prepare spell can't be cast from the hand" {
+  battlefield A: 5 "Forest"
+  hand A: "Studious First-Year"
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Studious First-Year"
+}
+
+scenario "R84 722.3 nor from the hand for free under Omniscience" {
+  battlefield A: "Omniscience", 2 "Forest"
+  hand A: "Studious First-Year"
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Studious First-Year"
+  assert battlefield A lacks "Plains"
+}
+
+scenario "R84 722.3 Omniscience doesn't pay for the copy, which is cast from exile" {
+  # CR 722.3c: the copy is in exile; Omniscience is about spells from the hand.
+  battlefield A: "Omniscience", "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year" free
+  turn 1 A: wait
+  illegal turn 1 postcombat_main A: cast "Rampant Growth"
+  run_to turn 1 end
+  assert battlefield A contains "Studious First-Year"
+  assert untapped "Forest"
+}
+
+scenario "R84 722.3 a card exiled with a permission to play it is cast only as the creature" {
+  battlefield A: 3 "Mountain", 3 "Forest"
+  hand A: "Light Up the Stage"
+  library A: "Studious First-Year", "Hill Giant", 5 "Plains"
+  turn 1 A: cast "Light Up the Stage"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  turn 1 postcombat_main A: cast "Studious First-Year"
+  run_to turn 1 end
+  assert battlefield A contains "Studious First-Year"
+}
+
+scenario "R84 722.3 cascade casts the creature, not its prepare spell" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Studious First-Year", 6 "Plains"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Studious First-Year"
+  assert battlefield A contains "Bloodbraid Elf"
+  assert battlefield A lacks "Plains"
+}
+
+scenario "R84 722.4 in the library it isn't an instant or sorcery card" {
+  battlefield A: 3 "Island"
+  hand A: "Solve the Equation"
+  library A: "Forest", "Encouraging Aviator", "Shock", "Forest"
+  illegal turn 1 A: choose "Encouraging Aviator"
+  turn 1 A: cast "Solve the Equation"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert library A contains "Encouraging Aviator"
+}
+
+scenario "R84 722.4 in the graveyard it isn't an instant or sorcery card: no flashback" {
+  battlefield A: 2 "Island", 2 "Forest"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Studious First-Year", "Shock"
+  illegal turn 1 A: trigger "Snapcaster Mage" targeting "Studious First-Year"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Studious First-Year"
+}
+
+scenario "R84 722.4 Tarmogoyf counts it as a creature card only" {
+  battlefield A: "Tarmogoyf"
+  graveyard A: "Studious First-Year"
+  run_to turn 1 precombat_main
+  assert pt "Tarmogoyf" 1 2
+}
+
+scenario "R84 722.4 a creature card in the graveyard for Raise Dead" {
+  battlefield A: "Swamp"
+  hand A: "Raise Dead"
+  graveyard A: "Encouraging Aviator"
+  turn 1 A: cast "Raise Dead" targeting "Encouraging Aviator"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Encouraging Aviator"
+}
+
+scenario "R84 722.4 Unmoored Ego naming the prepare spell finds no card" {
+  battlefield A: "Swamp", 2 "Island"
+  hand A: "Unmoored Ego"
+  hand B: "Studious First-Year", "Rampant Growth"
+  library B: "Forest", "Studious First-Year", 8 "Forest"
+  turn 1 A: cast "Unmoored Ego" targeting player B
+  turn 1 A: choose "Rampant Growth"
+  turn 1 A: choose "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Rampant Growth"
+  assert exile B lacks "Studious First-Year"
+  assert hand B contains "Studious First-Year"
+}
+
+scenario "R84 722.2c discarded, it is one card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Studious First-Year", "Encouraging Aviator", "Shock"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 precombat_main B: discard "Studious First-Year"
+  turn 1 precombat_main B: discard "Encouraging Aviator"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard B count 2
+}
+
+scenario "R84 722.5 Nevermore naming the prepare spell: the copy can't be cast, the creature can" {
+  # CR 722.5: "the player may do so."
+  battlefield A: 3 "Plains"
+  battlefield B: 5 "Forest"
+  hand A: "Nevermore"
+  hand B: "Studious First-Year"
+  turn 1 A: cast "Nevermore"
+  turn 1 A: choose "Rampant Growth"
+  turn 2 B: cast "Studious First-Year"
+  turn 2 B: wait
+  illegal turn 2 B: cast "Rampant Growth"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Studious First-Year"
+}
+
+scenario "R84 722.5 Nevermore naming the creature: its prepare spell may still be cast" {
+  # CR 722.3c: the copy has only the prepare spell's characteristics.
+  battlefield A: 3 "Plains"
+  battlefield B: 5 "Forest", "Skycoach Waypoint", "Studious First-Year"
+  hand A: "Nevermore"
+  turn 1 A: cast "Nevermore"
+  turn 1 A: choose "Studious First-Year"
+  turn 2 B: activate "Skycoach Waypoint" targeting "Studious First-Year"
+  turn 2 B: wait
+  turn 2 B: cast "Rampant Growth"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Plains"
+}
+
+scenario "R84 722.3c Drannith Magistrate: the copy is cast from exile, so it can't be" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Studious First-Year"
+}
+
+scenario "R84 722.3c Bilbo: the copy isn't cast from the hand and costs {1} less" {
+  battlefield A: "Bilbo, Thief in the Night", 2 "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c Savvy Trader: the same reduction, the copy alone" {
+  battlefield A: "Savvy Trader", 2 "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c Aven Interrupter: with {3}{G} it can be cast" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Aven Interrupter"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+  assert tapped_count "Forest" 5
+}
+
+scenario "R84 722.3c Goblin Electromancer: the copy is a sorcery and costs {1} less" {
+  battlefield A: "Goblin Electromancer", 2 "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c Thalia: the creature costs {G}, the noncreature copy {1} more" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Forest" 1
+}
+
+scenario "R84 722.3c Keeper of Secrets: the copy's own mana value, 2" {
+  battlefield A: "Keeper of Secrets", 3 "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R84 722.3c Quintorius Kand: casting the copy is casting a spell from exile" {
+  battlefield A: "Quintorius Kand", 3 "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: check life B 20
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R84 722.3c Cast Through Time: not cast from the hand, no rebound" {
+  battlefield A: "Cast Through Time", 3 "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 3 draw
+  assert battlefield A contains 1 "Plains"
+  assert exile A count 0
+}
+
+scenario "R84 722.3c Void Winnower: the creature's mana value is odd, the copy's even" {
+  battlefield A: 5 "Forest"
+  battlefield B: "Void Winnower"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Studious First-Year"
+}
+
+scenario "R84 722.3c Chalice with two counters counters the copy, and it's spent" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Chalice of the Void" with 2 charge
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Studious First-Year"
+  assert battlefield A lacks "Plains"
+  assert tapped_count "Forest" 3
+  assert graveyard A count 0
+  assert exile A count 0
+}
+
+scenario "R84 722.3c Chalice with one counter lets the copy resolve" {
+  battlefield A: 3 "Forest", "Skycoach Waypoint", 3 "Mountain", "Studious First-Year"
+  battlefield B: "Chalice of the Void" with 1 charge
+  turn 1 A: activate "Skycoach Waypoint" targeting "Studious First-Year"
+  turn 1 A: wait
+  turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c Essence Scatter can't target the copy" {
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Studious First-Year"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  illegal turn 1 precombat_main B: cast "Essence Scatter" targeting "Rampant Growth" in response to "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c Rule of Law: the copy would be a second spell" {
+  battlefield A: 3 "Forest", "Rule of Law"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c storm counts the copy as a spell cast" {
+  battlefield A: 3 "Forest", 2 "Mountain"
+  hand A: "Studious First-Year", "Grapeshot"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  turn 1 A: cast "Grapeshot" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R84 722.3c Vedalken Orrery: the sorcery copy cast in the opponent's turn" {
+  battlefield A: 3 "Forest", "Vedalken Orrery"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 2 upkeep A: cast "Rampant Growth"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c Spell Queller exiles the copy, which ceases to exist" {
+  battlefield A: 3 "Forest", 2 "Swamp"
+  battlefield B: "Plains", 2 "Island"
+  hand A: "Studious First-Year", "Doom Blade"
+  hand B: "Spell Queller"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 precombat_main B: cast "Spell Queller" in response to "Rampant Growth"
+  turn 1 precombat_main B: trigger "Spell Queller" targeting "Rampant Growth"
+  turn 1 postcombat_main A: cast "Doom Blade" targeting "Spell Queller"
+  run_to turn 1 end
+  assert graveyard B contains "Spell Queller"
+  assert battlefield A lacks "Plains"
+  assert exile A count 0
+}
+
+scenario "R84 722.3d Twincast on the prepare spell" {
+  battlefield A: 3 "Forest", 2 "Island"
+  hand A: "Studious First-Year", "Twincast"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: cast "Twincast" targeting "Rampant Growth" in response to "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Plains"
+}
+
+scenario "R84 722.3c two prepared creatures each have a copy, one cast unprepares one" {
+  battlefield A: 9 "Forest"
+  hand A: 2 "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Plains"
+}
+
+scenario "R84 722.3c unprepared as the spell is cast: prepared again while it's on the stack" {
+  # CR 601.2i: the designation goes as the spell becomes cast.
+  battlefield A: 6 "Island", "Skycoach Waypoint", "Encouraging Aviator", "Young Pyromancer", "Hill Giant"
+  turn 1 A: attack "Encouraging Aviator"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Jump" targeting "Hill Giant"
+  turn 1 declare_attackers A: activate "Skycoach Waypoint" targeting "Encouraging Aviator" in response to "Jump"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Jump" targeting "Young Pyromancer"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" flying
+  assert has "Young Pyromancer" flying
+  assert battlefield A contains 2 "Elemental"
+}
+
+scenario "R84 722.3c the creature sacrificed with its spell on the stack: the spell resolves" {
+  battlefield A: 3 "Forest", "Ashnod's Altar"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: activate "Ashnod's Altar" sacrificing "Studious First-Year" in response to "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Studious First-Year"
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c Cosmogoyf: the copy in exile isn't a card" {
+  battlefield A: 3 "Forest", "Cosmogoyf"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  run_to turn 1 postcombat_main
+  assert pt "Cosmogoyf" 0 1
+}
+
+scenario "R84 722.3c phased out, its spell can't be cast; phased in prepared, it can" {
+  battlefield A: 5 "Forest", 2 "Island"
+  hand A: "Studious First-Year", "Reality Ripple"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Studious First-Year"
+  turn 1 A: check cannot_cast "Rampant Growth"
+  turn 3 A: cast "Rampant Growth"
+  turn 3 A: wait
+  illegal turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Plains"
+}
+
+scenario "R84 722.3c phased out in response to its spell: it phases in unprepared" {
+  battlefield A: 6 "Forest", 2 "Island"
+  hand A: "Studious First-Year", "Reality Ripple"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: cast "Reality Ripple" targeting "Studious First-Year" in response to "Rampant Growth"
+  illegal turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Plains"
+  assert battlefield A contains "Studious First-Year"
+}
+
+scenario "R84 722.3c become a copy of another preparation card: the first spell until it phases" {
+  battlefield A: 5 "Forest", 8 "Island", "Encouraging Aviator"
+  hand A: "Studious First-Year", "Infinite Reflection"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Infinite Reflection" targeting "Encouraging Aviator"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Jump"
+  turn 3 A: cast "Rampant Growth"
+  run_to turn 3 end
+  assert battlefield A contains 2 "Encouraging Aviator"
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c become a copy of another preparation card, phased in it has that one's spell" {
+  battlefield A: 5 "Forest", 8 "Island", "Encouraging Aviator"
+  hand A: "Studious First-Year", "Reality Ripple", "Infinite Reflection"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Infinite Reflection" targeting "Encouraging Aviator"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting newest A "Encouraging Aviator"
+  turn 3 A: check cannot_cast "Rampant Growth"
+  turn 3 postcombat_main A: cast "Jump" targeting oldest A "Encouraging Aviator"
+  run_to turn 3 end
+  assert battlefield A contains 2 "Encouraging Aviator"
+  assert battlefield A lacks "Plains"
+}
+
+scenario "R84 722.3c stolen, phased out, phased in under its owner's control: the owner casts" {
+  # CR 702.26: it phases in during the untap step of the player who controlled
+  # it as it phased out; Act of Treason has ended by then.
+  battlefield A: 5 "Forest"
+  battlefield B: 3 "Mountain", 2 "Island", 2 "Forest"
+  hand A: "Studious First-Year"
+  hand B: "Act of Treason", "Reality Ripple"
+  turn 1 A: cast "Studious First-Year"
+  turn 2 B: cast "Act of Treason" targeting "Studious First-Year"
+  turn 2 B: wait
+  turn 2 B: cast "Reality Ripple" targeting "Studious First-Year"
+  turn 3 A: check cannot_cast "Rampant Growth"
+  turn 4 B: check cannot_cast "Rampant Growth"
+  turn 5 A: cast "Rampant Growth"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c turned face down by Ixidron, still prepared" {
+  battlefield A: 5 "Forest", 3 "Island"
+  hand A: "Studious First-Year", "Ixidron"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "face-down creature"
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3a a manifested preparation card has no prepare spell, so it can't become prepared" {
+  battlefield A: 2 "Plains", 5 "Forest", "Skycoach Waypoint"
+  hand A: "Soul Summons"
+  library A: "Studious First-Year", 8 "Swamp"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Skycoach Waypoint" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 postcombat_main A: unmorph "Studious First-Year"
+  turn 3 A: check battlefield A contains "Studious First-Year"
+  turn 3 A: check cannot_cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Swamp"
+}
+
+scenario "R84 722.3c mutated under Gemrazer, it is still prepared" {
+  battlefield A: 8 "Forest"
+  hand A: "Studious First-Year", "Gemrazer"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Gemrazer" mutated targeting "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Studious First-Year"
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3a merged with Gemrazer on top, it has no prepare spell and can't become prepared" {
+  # CR 729.2a: the merged permanent has only the topmost component's
+  # characteristics.
+  battlefield A: 9 "Forest", "Skycoach Waypoint", "Studious First-Year"
+  hand A: "Gemrazer"
+  turn 1 A: cast "Gemrazer" mutated targeting "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: activate "Skycoach Waypoint" targeting "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert tapped "Skycoach Waypoint"
+}
+
+scenario "R84 722.3a merged with the preparation card on top, it can become prepared" {
+  battlefield A: 9 "Forest", "Skycoach Waypoint", "Studious First-Year"
+  hand A: "Gemrazer"
+  turn 1 A: cast "Gemrazer" mutated targeting "Studious First-Year"
+  turn 1 A: decline "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: activate "Skycoach Waypoint" targeting "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.2b a Clone has the prepare spell: attacking, it becomes prepared" {
+  battlefield A: 5 "Island", "Hill Giant"
+  battlefield B: "Encouraging Aviator"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Encouraging Aviator"
+  turn 3 A: attack "Encouraging Aviator"
+  turn 3 declare_attackers A: wait
+  turn 3 declare_attackers A: cast "Jump" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert has "Hill Giant" flying
+}
+
+scenario "R84 722.3c becoming a copy for a turn, it is prepared with the copied spell and keeps it" {
+  # The copy was made of what the permanent was then; it stays while the
+  # permanent stays prepared.
+  battlefield A: 4 "Island", 4 "Forest", 3 "Swamp", "Skycoach Waypoint", "Hill Giant", "Studious First-Year"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: choose "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: activate "Skycoach Waypoint" targeting newest "Studious First-Year"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+  turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Plains"
+}
+
+scenario "R84 722.3c a card of the prepare spell's own name in the hand of its caster: two different spells" {
+  battlefield A: 5 "Forest"
+  hand A: "Studious First-Year", "Rampant Growth"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Plains"
+  assert graveyard A contains 1 "Rampant Growth"
+}
+
+scenario "R84 722.3c K'rrik: the {B} of a prepare spell paid with 2 life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", "Scathing Shadelock"
+  start turn 2 B upkeep
+  turn 3 A: cast "Venomous Words" targeting "Scathing Shadelock"
+  run_to turn 3 begin_combat
+  assert life A 18
+  assert pt "Scathing Shadelock" 6 6
+}
+
+scenario "R84 722.3c Lavinia: the copy's mana value against its caster's lands" {
+  battlefield A: 1 "Forest", "Llanowar Elves", "Elvish Mystic"
+  battlefield B: "Lavinia, Azorius Renegade"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Studious First-Year"
+}
+
+scenario "R84 722.3c mana for instants and sorceries pays for the copy, not for the creature" {
+  battlefield A: "Vodalian Arcanist", "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Plains"
+  assert tapped "Vodalian Arcanist"
+}
+
+scenario "R84 722.3c mana for creature spells doesn't pay for the copy" {
+  battlefield A: 2 "Ancient Ziggurat", "Forest"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  illegal turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Studious First-Year"
+}
+
+scenario "R84 722.3c Trinisphere: the copy costs three" {
+  battlefield A: 3 "Forest", "Skycoach Waypoint", "Studious First-Year"
+  battlefield B: "Trinisphere"
+  turn 1 A: activate "Skycoach Waypoint" targeting "Studious First-Year"
+  turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Plains"
+  assert tapped_count "Forest" 3
+}
+
+scenario "R84 722.3c Heartless Summoning: the copy isn't a creature spell, no reduction" {
+  battlefield A: 2 "Forest", "Heartless Summoning", "Glorious Anthem"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Studious First-Year"
+}
+
+scenario "R84 722.3c Serpopard: the copy can be countered though the creature spell can't" {
+  battlefield A: 3 "Forest", "Prowling Serpopard"
+  battlefield B: "Island"
+  hand A: "Studious First-Year"
+  hand B: "Swan Song"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  turn 1 precombat_main B: cast "Swan Song" targeting "Rampant Growth" in response to "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bird"
+  assert battlefield A lacks "Plains"
+}
+
+scenario "R84 722.3c Swarm Intelligence copies it; X is copied too" {
+  battlefield A: "Swarm Intelligence", 6 "Forest"
+  hand A: "Infirmary Healer"
+  turn 1 A: cast "Infirmary Healer"
+  turn 1 A: wait
+  turn 1 A: cast "Stream of Life" x 3 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 26
+}
+
+scenario "R84 722.3c Defense Grid: a prepared instant cast in the opponent's turn costs {3} more" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Defense Grid"
+  hand A: "Blazing Firesinger"
+  turn 1 A: cast "Blazing Firesinger"
+  illegal turn 4 upkeep A: cast "Seething Song"
+  run_to turn 4 precombat_main
+  assert untapped_count "Mountain" 5
+}
+
+scenario "R84 722.3c Ghostly Pilferer: the opponent's copy isn't cast from a hand" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Ghostly Pilferer"
+  hand A: "Studious First-Year"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  turn 1 A: check hand B count 0
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+}
+
+scenario "R84 722.3c prepared but unpayable, it stays prepared until later turns" {
+  battlefield A: "Forest"
+  hand A: "Studious First-Year", "Forest"
+  library A: "Swamp", "Swamp", "Swamp", 5 "Plains"
+  turn 1 A: cast "Studious First-Year"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Rampant Growth"
+  turn 3 A: play "Forest"
+  turn 3 A: cast "Rampant Growth"
+  run_to turn 3 postcombat_main
+  assert tapped_count "Forest" 2
+}
+
+# CR 723, controlling another player. A activates Mindslaver on turn 3; turn
+# 4 is B's, controlled by A, whose lines answer B's decisions.
+
+scenario "R84 723.1 the control lasts through the cleanup step: A chooses B's discard" {
+  battlefield A: 4 "Island", "Mindslaver"
+  hand B: 7 "Plains", "Shivan Dragon"
+  library B: 5 "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: discard "Shivan Dragon"
+  turn 4 A: discard "Swamp"
+  run_to turn 5 upkeep
+  assert graveyard B contains "Shivan Dragon"
+  assert hand B count 7
+}
+
+scenario "R84 723.1 the control starts with the turn: B's upkeep payment is A's to refuse" {
+  battlefield A: 4 "Island", "Mindslaver", "Mountain"
+  battlefield B: 5 "Island"
+  hand A: "Shock"
+  hand B: "Pact of Negation"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 3 postcombat_main A: cast "Shock" targeting player B
+  turn 3 postcombat_main B: cast "Pact of Negation" targeting "Shock" in response to "Shock"
+  turn 4 upkeep A: decline "Pact of Negation"
+  run_to end
+  assert winner A
+}
+
+scenario "R84 723.1 the control effect made in the controlled turn is for the turn after" {
+  # A controls B's turn 4 and has B activate B's own Mindslaver on A: B
+  # controls A's turn 5; it is B's ability.
+  battlefield A: 4 "Island", "Mindslaver", "Grizzly Bears"
+  battlefield B: 4 "Swamp", "Mindslaver"
+  start turn 3 A precombat_main
+  turn 3 A: activate A "Mindslaver" targeting player B
+  turn 4 A: activate B "Mindslaver" targeting player A
+  turn 5 B: attack "Grizzly Bears"
+  run_to turn 5 end
+  assert life B 18
+}
+
+scenario "R84 723.1a the later effect gives A back a turn that B would have controlled" {
+  battlefield A: 4 "Island", "Mindslaver", "Hill Giant"
+  battlefield B: 4 "Swamp", "Mindslaver"
+  start turn 2 B precombat_main
+  turn 2 B: activate B "Mindslaver" targeting player A
+  turn 2 postcombat_main A: activate A "Mindslaver" targeting player A
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 end
+  assert life B 17
+}
+
+scenario "R84 723.1a control of different players doesn't overwrite" {
+  battlefield A: 4 "Island", "Mindslaver", "Grizzly Bears"
+  battlefield B: 4 "Swamp", "Mindslaver", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate A "Mindslaver" targeting player B
+  turn 3 end B: activate B "Mindslaver" targeting player A
+  turn 4 A: attack "Hill Giant"
+  turn 5 B: attack "Grizzly Bears"
+  run_to turn 5 end
+  assert life A 17
+  assert life B 18
+}
+
+scenario "R84 723.1 the next turn the player takes: the extra turn is the controlled one" {
+  # Final Fortune in A's turn 3: B's turn 4 is the extra turn, turn 5 B's own.
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 2 "Mountain", "Grizzly Bears", "Platinum Angel"
+  hand B: "Final Fortune"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 3 end B: cast "Final Fortune"
+  turn 4 A: attack "Grizzly Bears"
+  turn 5 B: attack "Grizzly Bears", "Platinum Angel"
+  run_to turn 5 postcombat_main
+  assert life A 12
+}
+
+scenario "R84 723.1 the turn ended early ends the control with it" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Sundial of the Infinite", "Plains", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: activate "Sundial of the Infinite"
+  turn 6 B: attack "Grizzly Bears"
+  run_to turn 6 postcombat_main
+  assert life A 18
+}
+
+scenario "R84 723.1 copied with Rings of Brighthearth: one control for each player" {
+  battlefield A: 6 "Island", "Mindslaver", "Rings of Brighthearth", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 3 A: accept "Rings of Brighthearth"
+  target A: player A
+  turn 4 A: attack "Grizzly Bears"
+  turn 5 A: attack "Hill Giant"
+  run_to turn 5 end
+  assert life A 18
+  assert life B 17
+}
+
+scenario "R84 723.3 the permanent the controlled player's spell becomes is theirs" {
+  battlefield A: 4 "Island", "Mindslaver", "Glorious Anthem"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Grizzly Bears"
+  run_to turn 5 precombat_main
+  assert pt B "Grizzly Bears" 2 2
+}
+
+scenario "R84 723.3 the active player's triggers: B's upkeep is still B's" {
+  battlefield A: 4 "Island", "Mindslaver", "Phyrexian Arena"
+  battlefield B: "Bitterblossom"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 4 precombat_main
+  assert life A 20
+  assert life B 19
+  assert battlefield B contains "Faerie Rogue"
+}
+
+scenario "R84 723.3 an opponent of the controlled player is still the controller" {
+  # Rhystic Study triggers for A when A has B
+  # cast, and A decides that B doesn't pay.
+  battlefield A: 4 "Island", "Mindslaver", "Rhystic Study"
+  battlefield B: 3 "Forest"
+  hand B: "Grizzly Bears"
+  library A: 3 "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Grizzly Bears"
+  turn 4 A: accept "Rhystic Study"
+  turn 4 A: decline "Rhystic Study"
+  run_to turn 4 postcombat_main
+  assert hand A contains "Swamp"
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped_count "Forest" 2
+}
+
+scenario "R84 723.4 A sees the top card B may look at" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Vizier of the Menagerie"
+  library B: "Hill Giant", "Shivan Dragon", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 3 end
+  assert unknown A "Hill Giant"
+  run_to turn 4 precombat_main
+  assert known A "Hill Giant"
+  assert known A "Shivan Dragon"
+  assert unknown A "Serra Angel"
+}
+
+scenario "R84 723.5a an additional discard comes from the controlled player's hand" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 2 "Mountain"
+  hand A: "Serra Angel"
+  hand B: "Tormenting Voice", "Shivan Dragon", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Tormenting Voice" discarding "Shivan Dragon"
+  run_to turn 4 postcombat_main
+  assert graveyard B contains "Shivan Dragon"
+  assert hand A contains "Serra Angel"
+}
+
+scenario "R84 723.5a a sacrifice comes from the controlled player's creatures" {
+  battlefield A: 4 "Island", "Mindslaver", "Llanowar Elves"
+  battlefield B: "Swamp", "Shivan Dragon", "Grizzly Bears"
+  hand B: "Bone Splinters"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Bone Splinters" sacrificing "Shivan Dragon" targeting "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert graveyard B contains "Shivan Dragon"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "R84 723.5a Phyrexian mana is paid with the controlled player's life" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Swamp", "Shivan Dragon"
+  hand B: "Dismember"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Dismember" targeting "Shivan Dragon"
+  run_to turn 4 postcombat_main
+  assert life B 16
+  assert life A 20
+  assert graveyard B contains "Shivan Dragon"
+}
+
+scenario "R84 723.5 the legend rule: A picks which of B's stays" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Isamaru, Hound of Konda" with 3 +1/+1, "Plains"
+  hand B: "Isamaru, Hound of Konda"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Isamaru, Hound of Konda"
+  turn 4 A: keep newest "Isamaru, Hound of Konda"
+  run_to turn 4 postcombat_main
+  assert pt "Isamaru, Hound of Konda" 2 2
+}
+
+scenario "R84 723.5 an Edict in the controlled turn: A chooses B's sacrifice" {
+  battlefield A: 6 "Swamp", "Mindslaver"
+  battlefield B: "Shivan Dragon", "Grizzly Bears"
+  hand A: "Diabolic Edict"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Diabolic Edict" targeting player B
+  turn 4 A: choose "Shivan Dragon"
+  run_to turn 4 postcombat_main
+  assert graveyard B contains "Shivan Dragon"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "R84 723.5 before the controlled turn B still makes the choice" {
+  battlefield A: 6 "Swamp", "Mindslaver"
+  battlefield B: "Shivan Dragon", "Grizzly Bears"
+  hand A: "Diabolic Edict"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Diabolic Edict" targeting player B
+  turn 3 B: choose "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Shivan Dragon"
+}
+
+scenario "R84 723.8 each player sacrifices: A chooses for both" {
+  battlefield A: 4 "Swamp", "Mindslaver", "Llanowar Elves", "Hill Giant"
+  battlefield B: "Swamp", "Shivan Dragon", "Grizzly Bears"
+  hand B: "Innocent Blood"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Innocent Blood"
+  turn 4 A: choose "Shivan Dragon"
+  turn 4 A: choose "Llanowar Elves"
+  run_to turn 4 postcombat_main
+  assert graveyard B contains "Shivan Dragon"
+  assert graveyard A contains "Llanowar Elves"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R84 723.5 dredge: A decides that B dredges instead of drawing" {
+  battlefield A: 4 "Island", "Mindslaver"
+  graveyard B: "Greater Mossdog"
+  library B: 10 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 upkeep A: choose "Greater Mossdog"
+  run_to turn 4 precombat_main
+  assert hand B contains "Greater Mossdog"
+  assert graveyard B contains 3 "Forest"
+}
+
+scenario "R84 723.5 miracle: A has B cast the card drawn, with B's mana" {
+  battlefield A: 4 "Island", "Mindslaver", "Hill Giant"
+  battlefield B: "Plains", "Grizzly Bears"
+  library B: "Terminus", 5 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 4 precombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  assert tapped "Plains"
+}
+
+scenario "R84 723.5 a mode and a name as a permanent enters are A's choices" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 3 "Plains", "Mountain"
+  hand B: "Nevermore", "Hill Giant", "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Nevermore"
+  turn 4 A: choose "Shock"
+  illegal turn 6 B: cast "Shock" targeting player A
+  run_to turn 6 postcombat_main
+  assert battlefield B contains "Nevermore"
+  assert life A 20
+}
+
+scenario "R84 723.5 Fact or Fiction cast for B: A, the opponent, makes the piles and A picks for B" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 4 "Island"
+  hand B: "Fact or Fiction"
+  library B: "Forest", "Shivan Dragon", "Swamp", "Mountain", "Plains", "Island", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Fact or Fiction"
+  turn 4 A: choose "Shivan Dragon"
+  turn 4 A: choose done
+  turn 4 A: choose "2"
+  run_to turn 4 postcombat_main
+  assert graveyard B contains "Shivan Dragon"
+  assert hand B contains "Island"
+}
+
+scenario "R84 723.5 A attacks A's planeswalker or nobody with B's creatures: the attack is A's choice" {
+  battlefield A: 4 "Island", "Mindslaver", "Jace Beleren" with 3 loyalty
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 4 postcombat_main
+  assert untapped "Hill Giant"
+  assert counters "Jace Beleren" loyalty 3
+  assert life A 20
+}
+
+scenario "R84 723.5 a creature that must attack still does" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Juggernaut"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: attack "Juggernaut"
+  run_to turn 4 postcombat_main
+  assert life A 15
+}
+
+scenario "R84 723.5 Ghostly Prison: A decides that B pays, from B's lands" {
+  battlefield A: 4 "Island", "Mindslaver", "Ghostly Prison"
+  battlefield B: 2 "Forest", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: attack "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert life A 18
+  assert tapped_count "Forest" 2
+}
+
+scenario "R84 723.5 B can't act for itself in the controlled turn, A's lines do" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Mountain", "Prodigal Sorcerer"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Lightning Bolt" targeting player B
+  turn 4 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 4 postcombat_main
+  assert life B 16
+  assert life A 20
+}
+
+scenario "R84 723.5 a target opponent of B's spell is A" {
+  battlefield A: 4 "Island", "Mindslaver", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Swamp", "Serra Angel"
+  hand B: "Cruel Edict"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  illegal turn 4 A: cast "Cruel Edict" targeting player B
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "R84 723.5 replacement effects on B's damage: A, for B, orders them" {
+  # CR 616.1: the affected player chooses; Furnace of Rath first, then
+  # prevention of 1 (Sphere of Law: 2 of a red source).
+  battlefield A: 4 "Island", "Mindslaver", "Mountain", "Furnace of Rath"
+  battlefield B: "Sphere of Law"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Lightning Bolt" targeting player B
+  turn 4 A: apply "Furnace of Rath"
+  run_to turn 4 postcombat_main
+  assert life B 16
+}
+
+scenario "R84 723.5 replacement effects on B's damage: with B in control of itself, B's order" {
+  battlefield A: "Mountain", "Furnace of Rath"
+  battlefield B: "Sphere of Law"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main B: apply "Sphere of Law"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R84 723.5 a madness card discarded: A casts it for B" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Wild Mongrel", "Mountain"
+  hand B: "Fiery Temper"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: activate "Wild Mongrel" discarding "Fiery Temper"
+  turn 4 A: cast "Fiery Temper" targeting player B
+  run_to turn 4 postcombat_main
+  assert life B 17
+  assert tapped "Mountain"
+}
+
+scenario "R84 723.5 a loyalty ability of B's planeswalker on B's own creature" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Jace, the Mind Sculptor" with 3 loyalty, "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: activate "Jace, the Mind Sculptor" ability 3 targeting "Serra Angel"
+  run_to turn 4 postcombat_main
+  assert hand B contains "Serra Angel"
+  assert counters "Jace, the Mind Sculptor" loyalty 2
+}
+
+scenario "R84 723.1 the affected player's life or library doesn't matter to who draws: B draws for the turn" {
+  battlefield A: 4 "Island", "Mindslaver"
+  library B: "Hill Giant", "Forest"
+  library A: "Serra Angel", "Swamp"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 4 precombat_main
+  assert hand B contains "Hill Giant"
+  assert library A contains "Serra Angel"
+}
+
+scenario "R84 723.1 a combat-phase control over a whole-turn one by the other player" {
+  # CR 723.1a: B's Mindslaver on itself, created later, overwrites the
+  # Secret of Bloodbending: B's combat is B's.
+  battlefield A: 4 "Island"
+  battlefield B: 4 "Swamp", "Mindslaver", "Hill Giant"
+  hand A: "Secret of Bloodbending"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Secret of Bloodbending" targeting player B
+  turn 3 end B: activate "Mindslaver" targeting player B
+  turn 4 B: attack "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert life A 17
+}
+
+scenario "R84 723.1 a player who can't be targeted by it: hexproof" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: "Leyline of Sanctity"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Mindslaver" targeting player B
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Mindslaver"
+}
+
+scenario "R84 722.3c/723.5 A casts the copy of B's prepared creature, with B's mana" {
+  battlefield A: 4 "Island", "Mindslaver"
+  battlefield B: 4 "Forest"
+  hand B: "Studious First-Year"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Studious First-Year"
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: cast "Rampant Growth"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Plains"
+  assert tapped_count "Forest" 2
+}
+
+scenario "R84 702.184a/723.5 A stations B's Spacecraft with B's creature" {
+  battlefield A: 4 "Island", "Mindslaver", "Craw Wurm"
+  battlefield B: "Wurmwall Sweeper", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Mindslaver" targeting player B
+  turn 4 A: activate "Wurmwall Sweeper"
+  run_to turn 4 postcombat_main
+  assert counters "Wurmwall Sweeper" charge 2
+  assert tapped "Grizzly Bears"
+  assert untapped "Craw Wurm"
+}

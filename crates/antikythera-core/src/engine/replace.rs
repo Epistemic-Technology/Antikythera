@@ -160,6 +160,9 @@ pub(crate) struct Enter {
 /// the move (CR 616.1). In the order offered.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub(crate) enum OwnWay {
+    /// Cast as an Adventure, to exile (CR 715.3d), or as an Omen, shuffled
+    /// into its owner's library (CR 720.3d).
+    Adventure,
     /// To its owner's hand (CR 702.27a).
     Buyback,
     /// "Exile that card with a dream counter on it"
@@ -177,7 +180,8 @@ pub(crate) enum OwnWay {
 }
 
 impl OwnWay {
-    pub(crate) const ALL: [OwnWay; 6] = [
+    pub(crate) const ALL: [OwnWay; 7] = [
+        OwnWay::Adventure,
         OwnWay::Buyback,
         OwnWay::Counter,
         OwnWay::Later,
@@ -192,6 +196,7 @@ impl OwnWay {
 
     const fn label(self) -> &'static str {
         match self {
+            OwnWay::Adventure => "adventure or omen",
             OwnWay::Buyback => "buyback",
             OwnWay::Counter => "exile with a counter",
             OwnWay::Later => "exile and return later",
@@ -394,7 +399,7 @@ impl Proposed {
 /// Identity of a replacement effect, so that each applies once per event
 /// (CR 614.5).
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
-enum Key {
+pub(crate) enum Key {
     Ability {
         source: ObjId,
         ability: AbilityId,
@@ -612,6 +617,7 @@ impl GameState {
             }
             let mut candidates = self.candidates_in_order(&ev, applied);
             self.add_departed(&mut candidates, &mut others, applied);
+            let redirects = candidates.len() > 1 && self.keep_one_redirect(&ev, &mut candidates);
             if candidates.is_empty() {
                 let new = self.perform(ev);
                 if let (Some(src), Some(new)) = (link, new)
@@ -636,6 +642,12 @@ impl GameState {
             };
             self.note_others(&ev, &candidates, i, &mut others);
             let chosen = &candidates[i];
+            if redirects
+                && Self::redirects_all(chosen)
+                && let Proposed::Damage { target, .. } = ev
+            {
+                self.combat_redirects.push((target, chosen.key));
+            }
             applied.push(chosen.key);
             // "you may ... instead": declined, the effect doesn't apply to
             // this event (it has had its chance, CR 614.5).
@@ -709,6 +721,43 @@ impl GameState {
 }
 
 impl GameState {
+    /// Whether `c` moves all of the damage to another recipient.
+    fn redirects_all(c: &Candidate) -> bool {
+        matches!(
+            c.ability.replacement,
+            Replacement::RedirectToAttached | Replacement::Redirect { next: None, .. }
+        )
+    }
+
+    /// CR 510.2, 616.1: combat damage dealt to a player or permanent is
+    /// dealt at once, and one redirection takes all of it: "You can't divide
+    /// ... combat damage dealt by multiple creatures simultaneously"
+    /// (Pariah's ruling). Leaves out of `candidates` the redirections not
+    /// chosen for the damage before; whether one is still to be chosen.
+    fn keep_one_redirect(&self, ev: &Proposed, candidates: &mut Vec<Candidate>) -> bool {
+        let Proposed::Damage {
+            target,
+            combat: true,
+            ..
+        } = *ev
+        else {
+            return false;
+        };
+        if candidates.iter().filter(|c| Self::redirects_all(c)).count() < 2 {
+            return false;
+        }
+        let Some(key) = self
+            .combat_redirects
+            .iter()
+            .find(|(t, k)| *t == target && candidates.iter().any(|c| c.key == *k))
+            .map(|(_, k)| *k)
+        else {
+            return true;
+        };
+        candidates.retain(|c| c.key == key || !Self::redirects_all(c));
+        false
+    }
+
     /// The `candidates` besides the `i`th, chosen to apply to a permanent
     /// entering, that are abilities of other permanents: applying it may
     /// take them off the battlefield (`add_departed`).
@@ -1358,6 +1407,30 @@ impl GameState {
             .any(|c| matches!(c.ability.replacement, Replacement::Prevent))
     }
 
+    /// Whether `obj`, sacrificed or discarded by its owner `p`, would be a
+    /// card in `p`'s graveyard: no token, another player's card, or one a
+    /// replacement effect may send elsewhere (madness, Rest in Peace).
+    pub(super) fn reaches_graveyard(&self, p: PlayerId, obj: ObjId) -> bool {
+        let Some(o) = self.objects.get(obj) else {
+            return false;
+        };
+        let ev = Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            to_top: true,
+            controller: p,
+            enter: Enter::default(),
+        };
+        o.kind == crate::state::ObjKind::Card
+            && o.owner == p
+            && !self.pool.get(o.def).graveyard_exile
+            && !(o.zone == Zone::Battlefield
+                && (o.exile_on_leave() || o.counters(CounterKind::Finality) > 0))
+            && !(o.zone == Zone::Hand
+                && (self.pool.get(o.def).madness.is_some() || self.granted_madness(obj)))
+            && self.candidates(&ev, &Applied::default()).is_empty()
+    }
+
     /// Whether another permanent's replacement effect (umbra armor) would
     /// apply to an effect, or a state-based action (`by_rule`), destroying
     /// `id`.
@@ -1836,10 +1909,14 @@ impl GameState {
                     controller: o.controller,
                     ability: ReplacementAbility {
                         replaces: Replaces::ThisToGraveyard,
-                        replacement: Replacement::Instead(if w == OwnWay::Buyback {
-                            Zone::Hand
-                        } else {
-                            Zone::Exile
+                        replacement: Replacement::Instead(match w {
+                            OwnWay::Buyback => Zone::Hand,
+                            OwnWay::Adventure
+                                if self.pool.get(o.card).layout == crate::card::Layout::Omen =>
+                            {
+                                Zone::Library
+                            }
+                            _ => Zone::Exile,
                         }),
                         then: Vec::new(),
                         condition: None,
@@ -2223,6 +2300,17 @@ impl GameState {
                     &chosen
                 };
                 *obj != source
+                    // "Nontoken creatures you control have riot.": lost to
+                    // a later "Creatures lose all abilities." (Dress Down;
+                    // CR 613.7, 614.12), as the creature would exist on
+                    // the battlefield.
+                    && !(matches!(
+                        r.replacement,
+                        Replacement::EnterWithCountersMay { haste: true, .. }
+                    ) && {
+                        let granted = self.effect_timestamp(source);
+                        crate::layers::entering_loses_granted(self, *obj, *ctl, granted)
+                    })
                     && self.objects.get(*obj).is_some_and(|o| {
                         if o.zone == Zone::Battlefield {
                             return false;
@@ -2741,18 +2829,9 @@ impl GameState {
         if !f.chosen {
             return std::borrow::Cow::Borrowed(f);
         }
-        let chosen = self
-            .objects
-            .get(source)
-            .map(|o| o.chosen)
-            .or_else(|| self.lki.get(&source).map(|l| l.object.chosen))
-            .unwrap_or_default();
         // A delayed trigger being matched: what its creator chose as it
         // resolved, when the source chose nothing itself (The Clone Saga).
-        let chosen = match self.watch_chosen {
-            Some((s, c)) if s == source && chosen == crate::state::Chosen::None => c,
-            _ => chosen,
-        };
+        let chosen = self.source_choice(source);
         std::borrow::Cow::Owned(f.with_chosen(chosen, &self.pool))
     }
 
@@ -4277,9 +4356,10 @@ impl GameState {
                 },
             ) => {
                 let def = self.objects[obj].def;
-                let denied = self.counter_deniers > 0
-                    && crate::layers::compute_entering(self, obj, controller)
-                        .has(Keyword::CantHaveCounters);
+                // Asked of the layers whatever is on the battlefield: the
+                // entering creature may say so of itself (Tatterkite).
+                let denied = crate::layers::compute_entering(self, obj, controller)
+                    .has(Keyword::CantHaveCounters);
                 let take = !denied
                     && self.choose_mid(
                         controller,
@@ -4657,12 +4737,13 @@ impl GameState {
                     && of != obj
                 {
                     let (def, except, sized) = (t.def, t.except, t.sized);
-                    let def = self.undesignated_def(def, Some(self.objects[obj].def));
+                    let def = self.undesignated_def(def, Some(obj));
                     self.emit(Event::Replaced { by: c.def });
                     let s = &mut self.objects[obj];
                     s.def = def;
                     s.except = except;
                     s.sized = sized;
+                    self.mark_back_copy(obj);
                     self.bump();
                     self.emit(Event::BecameCopy { obj, of: def });
                 }
@@ -4750,9 +4831,10 @@ impl GameState {
                 let def = self.objects[obj].def;
                 // The opponent can't pay tribute for a creature that can't
                 // have counters put on it (Solemnity's ruling).
-                let denied = self.counter_deniers > 0
-                    && crate::layers::compute_entering(self, obj, controller)
-                        .has(Keyword::CantHaveCounters);
+                // Asked of the layers whatever is on the battlefield: the
+                // entering creature may say so of itself (Tatterkite).
+                let denied = crate::layers::compute_entering(self, obj, controller)
+                    .has(Keyword::CantHaveCounters);
                 let chosen = match opponents.as_slice() {
                     _ if denied => None,
                     [] => None,
@@ -5056,6 +5138,9 @@ impl GameState {
             effects,
             instead,
         } = after;
+        // These see what has changed, unlike the rest of the damage dealt at
+        // once (`GameState::damage_frozen`).
+        let judging = std::mem::replace(&mut self.damage_judging, false);
         let mut ctx = EffectCtx {
             targets,
             legal,
@@ -5105,6 +5190,7 @@ impl GameState {
         self.shield_counter_batch = counters;
         self.next_time_batch = next_time;
         self.damage_ahead = ahead;
+        self.damage_judging = judging;
         self.damage_riders = riders;
         // "instead put that many +1/+1 counters on Szadek" in the middle
         // of combat damage: what the effects changed is read afresh.
@@ -5133,19 +5219,13 @@ impl GameState {
         false
     }
 
-    /// Whether damage can be redirected to `t` (CR 614.9): a creature or
-    /// planeswalker on the battlefield, or a player still in the game.
+    /// Whether damage can be redirected to `t` (CR 614.9): a creature,
+    /// planeswalker or battle on the battlefield, or a player still in the
+    /// game.
     fn can_be_redirected_to(&self, t: Target) -> bool {
         match t {
             Target::Player(p) => self.player(p).lost.is_none(),
-            Target::Object(id) => {
-                self.objects
-                    .get(id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                    && self.characteristics(id).is_some_and(|c| {
-                        c.is_creature() || c.types.contains(crate::card::CardType::Planeswalker)
-                    })
-            }
+            Target::Object(id) => self.can_be_dealt_damage(id),
         }
     }
 

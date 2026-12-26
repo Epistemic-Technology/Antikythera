@@ -1,0 +1,1334 @@
+# Batch R21: CR 702.118 Skulk to 702.126 Improvise, from the rules side.
+
+# --- 702.118 Skulk
+scenario "R21 702.118b skulk: power is compared, not toughness: an 0/6 blocks a 2/1" {
+  battlefield A: "Furtive Homunculus"
+  battlefield B: "Giant Ox"
+  turn 1 A: attack "Furtive Homunculus"
+  turn 1 B: block "Furtive Homunculus" with "Giant Ox"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R21 702.118b skulk: the attacker pumped before blocks may be blocked by a bigger creature" {
+  # Power is compared as blockers are declared (509.1b).
+  battlefield A: "Furtive Homunculus", "Forest"
+  battlefield B: "Craw Wurm"
+  battlefield A: "Forest"
+  hand A: "Titanic Growth"
+  turn 1 declare_attackers A: cast "Titanic Growth" targeting "Furtive Homunculus"
+  turn 1 A: attack "Furtive Homunculus"
+  turn 1 B: block "Furtive Homunculus" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "R21 702.118b skulk: a blocker shrunk before blocks may block" {
+  battlefield A: "Furtive Homunculus"
+  battlefield B: "Craw Wurm", "Forest"
+  hand B: "Shrink"
+  turn 1 A: attack "Furtive Homunculus"
+  turn 1 declare_attackers B: cast "Shrink" targeting "Craw Wurm"
+  turn 1 B: block "Furtive Homunculus" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Furtive Homunculus"
+}
+
+scenario "R21 702.118b skulk with negative power: a creature with power 0 has greater power" {
+  # 107.1b: a negative power is used as such when compared.
+  battlefield A: "Furtive Homunculus", "Forest"
+  battlefield B: "Giant Ox"
+  hand A: "Shrink"
+  turn 1 A: attack "Furtive Homunculus"
+  turn 1 declare_attackers A: cast "Shrink" targeting "Furtive Homunculus"
+  illegal turn 1 B: block "Furtive Homunculus" with "Giant Ox"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R21 702.118b skulk with negative power: -2 is greater than -3, so it can't block" {
+  battlefield A: "Furtive Homunculus", "Forest"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Shrink"
+  hand B: "Shrink"
+  turn 1 A: attack "Furtive Homunculus"
+  turn 1 declare_attackers A: cast "Shrink" targeting "Furtive Homunculus"
+  turn 1 declare_attackers B: cast "Shrink" targeting "Hill Giant"
+  # Homunculus -3, Hill Giant -2: still greater
+  illegal turn 1 B: block "Furtive Homunculus" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" -2
+  assert power "Furtive Homunculus" -3
+}
+
+scenario "R21 702.118b skulk lost before blocks: anything may block" {
+  battlefield A: "Fogwalker"
+  battlefield B: "Craw Wurm", 2 "Plains"
+  hand B: "Humble"
+  turn 1 A: attack "Fogwalker"
+  turn 1 declare_attackers B: cast "Humble" targeting "Fogwalker"
+  turn 1 B: block "Fogwalker" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fogwalker"
+}
+
+scenario "R21 702.118b two blockers: each is judged alone, not their total power" {
+  battlefield A: "Pale Rider of Trostad"
+  battlefield B: 2 "Grizzly Bears"
+  turn 1 A: attack "Pale Rider of Trostad"
+  turn 1 B: block "Pale Rider of Trostad" with "Grizzly Bears"
+  turn 1 B: block "Pale Rider of Trostad" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Pale Rider of Trostad"
+}
+
+scenario "R21 702.118b skulk under Lure: a bigger creature isn't forced, a smaller one is" {
+  # 509.1c: a requirement can't make an illegal block legal.
+  battlefield A: "Pale Rider of Trostad", "Lure" on "Pale Rider of Trostad"
+  battlefield B: "Grizzly Bears", "Craw Wurm"
+  turn 1 A: attack "Pale Rider of Trostad"
+  turn 1 B: block "Pale Rider of Trostad" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Pale Rider of Trostad"
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "R21 702.118b skulk under Lure: the smaller creature may not stay home" {
+  battlefield A: "Pale Rider of Trostad", "Lure" on "Pale Rider of Trostad"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Pale Rider of Trostad"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R21 702.118b 'must be blocked if able' with skulk: only greater powers, so it isn't blocked" {
+  battlefield A: "Madame Vastra", "Skeleton Key" on "Madame Vastra"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Madame Vastra"
+  illegal turn 1 B: block "Madame Vastra" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R21 702.118c two instances of skulk: equal power may still block" {
+  battlefield A: "Furtive Homunculus", "Skeleton Key" on "Furtive Homunculus", "Behind the Scenes"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Furtive Homunculus"
+  turn 1 B: block "Furtive Homunculus" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Furtive Homunculus"
+}
+
+scenario "R21 702.118b Odric shares skulk: the whole team has it" {
+  battlefield A: "Odric, Lunarch Marshal", "Furtive Homunculus", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R21 702.118b a crewed Vehicle of greater power can't block a creature with skulk" {
+  battlefield A: "Furtive Homunculus"
+  battlefield B: "Sleek Schooner", "Memnite"
+  turn 1 A: attack "Furtive Homunculus"
+  turn 1 declare_attackers B: activate "Sleek Schooner"
+  illegal turn 1 B: block "Furtive Homunculus" with "Sleek Schooner"
+  run_to turn 1 postcombat_main
+  assert is "Sleek Schooner" creature
+  assert life B 18
+}
+
+# --- 702.119 Emerge
+scenario "R21 702.119a emerge: the reduction is the creature's mana value, a token copy's included" {
+  # 707.2: the token copies Hill Giant's mana cost, so its mana value is 4.
+  # Rite of Replication {2}{U}{U}; Gryff {5}{U} less 4 is {1}{U}.
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Rite of Replication", "Wretched Gryff"
+  turn 1 A: cast "Rite of Replication" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert battlefield A lacks "Hill Giant"
+  assert tapped all "Island"
+}
+
+scenario "R21 702.119a emerge: a Clone's mana value is that of what it copies" {
+  battlefield A: 5 "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Clone", "Wretched Gryff"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert graveyard A contains "Clone"
+}
+
+scenario "R21 702.119a emerge: a face-down creature has mana value 0" {
+  battlefield A: 9 "Island"
+  hand A: "Willbender", "Wretched Gryff"
+  turn 1 A: cast "Willbender" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "face-down creature"
+  run_to turn 1 postcombat_main
+  assert tapped all "Island"
+  assert battlefield A contains "Wretched Gryff"
+  assert graveyard A contains "Willbender"
+}
+
+scenario "R21 702.119a emerge: a face-down creature gives no reduction, eight lands aren't enough" {
+  battlefield A: 8 "Island"
+  hand A: "Willbender", "Wretched Gryff"
+  turn 1 A: cast "Willbender" face_down
+  turn 1 A: wait
+  illegal turn 1 A: cast "Wretched Gryff" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Wretched Gryff"
+}
+
+scenario "R21 702.119a emerge: the total cost is locked in before the sacrifice, a cost reducer still reduces" {
+  # 601.2f: Krosan Drover (mana value 4) takes {2} and then its mana value: {5}{U} becomes {U}.
+  battlefield A: "Island", "Krosan Drover"
+  hand A: "Wretched Gryff"
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Krosan Drover"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert graveyard A contains "Krosan Drover"
+}
+
+scenario "R21 702.119a emerge can't be used when creatures can't be sacrificed to cast spells" {
+  battlefield A: 6 "Island", "Craw Wurm"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Wretched Gryff"
+  illegal turn 1 A: cast "Wretched Gryff" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+}
+
+scenario "R21 702.119a emerge: a creature of the opponent's that you control pays, and goes to its owner's graveyard" {
+  battlefield A: 3 "Mountain", "Island"
+  battlefield B: "Craw Wurm"
+  hand A: "Act of Treason", "Wretched Gryff"
+  turn 1 A: cast "Act of Treason" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "R21 702.119a emerge is an alternative cost: cast free nothing is sacrificed" {
+  # 118.9a: only one alternative cost can be applied.
+  battlefield A: "Omniscience", "Grizzly Bears"
+  hand A: "Wretched Gryff"
+  turn 1 A: cast "Wretched Gryff" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "R21 702.119a emerge: a copy of the spell wasn't cast, so only the original draws" {
+  battlefield A: 2 "Island", "Forest", "Craw Wurm"
+  hand A: "Wretched Gryff", "Double Major"
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Craw Wurm"
+  turn 1 A: cast "Double Major" targeting "Wretched Gryff"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Wretched Gryff"
+  assert hand A count 1
+}
+
+scenario "R21 702.119a emerge from the top of the library" {
+  # Vizier of the Menagerie lets you cast it, and alternative costs may be paid (118.9).
+  battlefield A: "Vizier of the Menagerie", "Craw Wurm", "Island"
+  library A: "Wretched Gryff", "Forest", "Island"
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert hand A contains "Forest"
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R21 702.119c the sacrificed creature's dies trigger and the cast trigger wait together" {
+  # 603.3: both go on the stack before anyone has priority, so both resolve before the spell.
+  battlefield A: 6 "Island", "Doomed Traveler"
+  hand A: "Wretched Gryff"
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Doomed Traveler"
+  turn 1 A: check stack count 3
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Spirit"
+  assert hand A count 1
+}
+
+scenario "R21 702.119a emerge with Blood Artist: its own sacrifice drains" {
+  battlefield A: 5 "Island", "Blood Artist"
+  hand A: "Wretched Gryff"
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Blood Artist"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+  assert battlefield A contains "Wretched Gryff"
+}
+
+scenario "R21 702.119a emerge: Cresting Mosasaurus was cast, non-Dinosaurs go home" {
+  battlefield A: 3 "Island", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Cresting Mosasaurus"
+  turn 1 A: cast "Cresting Mosasaurus" alternative sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Cresting Mosasaurus"
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R21 702.119b emerge from artifact: a noncreature artifact, reduced by its mana value" {
+  # {5}{B}{B} less Gilded Lotus's 5 is {B}{B}.
+  battlefield A: 2 "Swamp", "Gilded Lotus" tapped
+  hand A: "Crabomination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crabomination" alternative sacrificing "Gilded Lotus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Crabomination"
+  assert graveyard A contains "Gilded Lotus"
+}
+
+scenario "R21 702.119b emerge from artifact: an artifact creature will do" {
+  battlefield A: 4 "Swamp", "Foundry Inspector"
+  hand A: "Crabomination"
+  turn 1 A: cast "Crabomination" alternative sacrificing "Foundry Inspector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Crabomination"
+  assert graveyard A contains "Foundry Inspector"
+}
+
+scenario "R21 702.119b emerge from artifact: the artifact is tapped for mana, then sacrificed" {
+  # {5}{B}{B} less 5; the Lotus's {B}{B}{B} pays it alone (601.2g before 601.2h).
+  battlefield A: "Gilded Lotus"
+  hand A: "Crabomination"
+  turn 1 A: activate "Gilded Lotus"
+  turn 1 A: choose black
+  turn 1 A: cast "Crabomination" alternative sacrificing "Gilded Lotus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Crabomination"
+  assert graveyard A contains "Gilded Lotus"
+}
+
+scenario "R21 702.119b emerge from artifact: a creature that became an artifact counts" {
+  battlefield A: 5 "Swamp", "Biotransference", "Grizzly Bears"
+  hand A: "Crabomination"
+  turn 1 A: cast "Crabomination" alternative sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Crabomination"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R21 702.119b emerge from artifact isn't barred when only creatures can't be sacrificed" {
+  battlefield A: 2 "Swamp", "Gilded Lotus"
+  battlefield B: "Angel of Jubilation"
+  hand A: "Crabomination"
+  turn 1 A: cast "Crabomination" alternative sacrificing "Gilded Lotus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Crabomination"
+}
+
+scenario "R21 702.119b emerge from artifact: with Yasharn no nonland permanent can be sacrificed" {
+  battlefield A: 7 "Swamp", "Gilded Lotus"
+  battlefield B: "Yasharn, Implacable Earth"
+  hand A: "Crabomination"
+  illegal turn 1 A: cast "Crabomination" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gilded Lotus"
+}
+
+scenario "R21 702.119a flash and emerge on the opponent's turn: Drownyard Behemoth is hexproof as it entered" {
+  battlefield A: 2 "Island", "Craw Wurm"
+  battlefield B: "Swamp", "Swamp", "Swamp"
+  hand A: "Drownyard Behemoth"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 begin_combat A: cast "Drownyard Behemoth" alternative sacrificing "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Drownyard Behemoth"
+  illegal turn 2 postcombat_main B: cast "Murder" targeting "Drownyard Behemoth"
+  run_to turn 2 end
+  assert battlefield A contains "Drownyard Behemoth"
+}
+
+# --- 702.120 Escalate
+scenario "R21 702.120a escalate: a copy has the modes without paying" {
+  # 707.10: the copy copies the modes chosen and the targets.
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  battlefield B: "Hill Giant", "Raging Goblin"
+  hand A: "Borrowed Malevolence", "Reverberate"
+  turn 1 A: cast "Borrowed Malevolence" mode 3 targeting "Hill Giant", "Raging Goblin"
+  turn 1 A: cast "Reverberate" targeting "Borrowed Malevolence"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 5 5
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "R21 702.120a escalate: one target gone, the other mode still works" {
+  # 608.2b
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", "Raging Goblin", "Island"
+  hand A: "Borrowed Malevolence"
+  hand B: "Unsummon"
+  turn 1 A: cast "Borrowed Malevolence" mode 3 targeting "Hill Giant", "Raging Goblin"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "R21 702.120a escalate: both modes may target the same creature" {
+  # 601.2c: each instance of "target" may have the same target.
+  battlefield A: 3 "Swamp"
+  battlefield B: "Raging Goblin"
+  hand A: "Borrowed Malevolence"
+  turn 1 A: cast "Borrowed Malevolence" mode 3 targeting "Raging Goblin", "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert pt "Raging Goblin" 1 1
+  assert tapped all "Swamp"
+}
+
+scenario "R21 702.120a escalate on a flashback cost: the additional cost is paid on top" {
+  # 118.9d: additional costs apply to an alternative cost. Borrowed Grace {2}{W} + {1}{W} = 5.
+  battlefield A: 7 "Island", "Grizzly Bears"
+  battlefield A: 2 "Tundra"
+  graveyard A: "Borrowed Grace"
+  hand A: "Snapcaster Mage"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Borrowed Grace"
+  turn 1 A: wait
+  turn 1 A: cast "Borrowed Grace" from graveyard mode 3
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert exile A contains "Borrowed Grace"
+  assert untapped_count "Island" 2
+}
+
+scenario "R21 702.120a escalate: the discard is a cost, and madness works with it" {
+  battlefield A: 2 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Collective Brutality", "Fiery Temper"
+  turn 1 A: cast "Collective Brutality" mode 6 discarding "Fiery Temper" targeting "Grizzly Bears", player B
+  turn 1 A: cast "Fiery Temper" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert life A 22
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "R21 702.120a escalate: countered, the discarded card is still gone" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Collective Brutality", "Hill Giant"
+  hand B: "Counterspell"
+  battlefield B: "Memnite"
+  turn 1 A: cast "Collective Brutality" mode 6 discarding "Hill Giant" targeting "Memnite", player B
+  turn 1 B: cast "Counterspell" targeting "Collective Brutality"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Memnite"
+}
+
+scenario "R21 702.120a escalate: a summoning-sick creature may be tapped for Collective Effort" {
+  # The cost has no {T} symbol (302.6).
+  battlefield A: 3 "Plains"
+  battlefield B: "Craw Wurm"
+  hand A: "Collective Effort", "Memnite"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Collective Effort" mode 5 targeting "Craw Wurm", player A
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert counters "Memnite" +1/+1 1
+  assert tapped "Memnite"
+}
+
+scenario "R21 702.120a escalate: three modes of Collective Effort need two untapped creatures" {
+  battlefield A: 3 "Plains", "Memnite", "Ornithopter" tapped
+  battlefield B: "Craw Wurm", "Glorious Anthem"
+  hand A: "Collective Effort"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Collective Effort" mode 7 targeting "Craw Wurm", "Glorious Anthem", player A
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "R21 702.120a escalate: three modes of Collective Effort tap two creatures" {
+  battlefield A: 3 "Plains", "Memnite", "Ornithopter"
+  battlefield B: "Craw Wurm", "Glorious Anthem"
+  hand A: "Collective Effort"
+  turn 1 A: cast "Collective Effort" mode 7 targeting "Craw Wurm", "Glorious Anthem", player A
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Glorious Anthem"
+  assert tapped "Memnite"
+  assert tapped "Ornithopter"
+  assert counters "Ornithopter" +1/+1 1
+}
+
+scenario "R21 702.120a escalate: Collective Resistance, all three modes for {G} each" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  battlefield B: "Trinisphere" tapped, "Glorious Anthem"
+  hand A: "Collective Resistance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Collective Resistance" mode 7 targeting "Trinisphere", "Glorious Anthem", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Trinisphere"
+  assert graveyard B contains "Glorious Anthem"
+  assert has "Grizzly Bears" hexproof
+  assert has "Grizzly Bears" indestructible
+  assert tapped all "Forest"
+}
+
+scenario "R21 702.120a escalate: a mode with no legal target can't be chosen" {
+  # 601.2b, 700.2a
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  battlefield B: "Glorious Anthem"
+  hand A: "Collective Resistance"
+  illegal turn 1 A: cast "Collective Resistance" mode 5 targeting "Glorious Anthem", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Glorious Anthem"
+}
+
+scenario "R21 702.120a escalate: a creature targeted by both modes is targeted by one spell" {
+  # Heroic: "Whenever you cast a spell that targets this creature" triggers once.
+  battlefield A: 4 "Mountain", "Favored Hoplite"
+  hand A: "Borrowed Hostility"
+  turn 1 A: cast "Borrowed Hostility" mode 3 targeting "Favored Hoplite", "Favored Hoplite"
+  run_to turn 1 postcombat_main
+  assert counters "Favored Hoplite" +1/+1 1
+  assert has "Favored Hoplite" first_strike
+  assert power "Favored Hoplite" 5
+}
+
+scenario "R21 702.120a escalate: the modes happen in printed order: hands first, then the damage" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant"
+  library B: "Forest", "Plains", "Swamp"
+  hand A: "Collective Defiance"
+  hand B: "Shock", "Island"
+  turn 1 A: cast "Collective Defiance" mode 7 targeting player B, "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert hand B contains "Plains"
+  assert hand B count 2
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Hill Giant"
+  assert life B 17
+}
+
+scenario "R21 702.120a escalate under Trinisphere: the escalate cost counts toward the three" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Trinisphere", "Hill Giant", "Raging Goblin"
+  hand A: "Borrowed Malevolence"
+  turn 1 A: cast "Borrowed Malevolence" mode 3 targeting "Hill Giant", "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 4 4
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "R21 702.120a escalate: the mana value doesn't include it" {
+  # 202.3b: Disdainful Stroke wants mana value 4 or greater; Collective Defiance for five mana is still 3.
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Collective Defiance"
+  hand B: "Disdainful Stroke"
+  turn 1 A: cast "Collective Defiance" mode 7 targeting player B, "Hill Giant", player B
+  illegal turn 1 precombat_main B: cast "Disdainful Stroke" targeting "Collective Defiance"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# --- 702.121 Melee
+scenario "R21 702.121b two instances of melee each trigger" {
+  battlefield A: "Adriana, Captain of the Guard", "Titania, Proud Pummeler", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R21 702.121b one of two melee triggers countered: only the other gives its bonus" {
+  battlefield A: "Adriana, Captain of the Guard", "Titania, Proud Pummeler", "Grizzly Bears"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Stifle" targeting "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R21 702.121a melee counts opponents, not creatures: three attackers give +1/+1" {
+  battlefield A: "Wings of the Guard", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Wings of the Guard", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_blockers
+  assert pt "Wings of the Guard" 2 2
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "R21 702.121a melee: the creature that attacked the player is gone when it resolves, you still attacked them" {
+  # "for each opponent you attacked with a creature this combat"
+  battlefield A: "Wings of the Guard", "Grizzly Bears"
+  battlefield B: "Jace Beleren", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Wings of the Guard" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at player B
+  turn 1 declare_attackers B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert graveyard A contains "Grizzly Bears"
+  assert pt "Wings of the Guard" 2 2
+}
+
+scenario "R21 702.121a melee lost with the trigger on the stack: the bonus still comes" {
+  # 113.7a
+  battlefield A: "Wings of the Guard"
+  battlefield B: 2 "Plains"
+  hand B: "Humble"
+  turn 1 A: attack "Wings of the Guard"
+  turn 1 declare_attackers B: cast "Humble" targeting "Wings of the Guard"
+  run_to turn 1 declare_blockers
+  assert pt "Wings of the Guard" 1 2
+  assert has not "Wings of the Guard" flying
+}
+
+scenario "R21 702.121a melee: two combats in a turn add up until end of turn" {
+  battlefield A: "Wings of the Guard", "Aggravated Assault", 5 "Mountain"
+  turn 1 A: attack "Wings of the Guard"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Wings of the Guard"
+  run_to turn 1 end
+  assert pt "Wings of the Guard" 3 3
+  assert life B 15
+  run_to turn 2 upkeep
+  assert pt "Wings of the Guard" 1 1
+}
+
+scenario "R21 702.121a melee: only this combat counts, a planeswalker attacked in the second gives nothing" {
+  battlefield A: "Wings of the Guard", "Aggravated Assault", 5 "Mountain"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Wings of the Guard" at player B
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  turn 1 declare_attackers combat 2 A: attack "Wings of the Guard" at "Jace Beleren"
+  run_to turn 1 end
+  assert pt "Wings of the Guard" 2 2
+  assert life B 18
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "R21 702.121a Custodi Soulcaller: one player attacked, a creature of mana value 1 returns" {
+  battlefield A: "Custodi Soulcaller"
+  graveyard A: "Grizzly Bears", "Llanowar Elves"
+  turn 1 A: attack "Custodi Soulcaller"
+  turn 1 declare_attackers A: trigger "Custodi Soulcaller" targeting "Llanowar Elves"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard A contains "Grizzly Bears"
+  assert pt "Custodi Soulcaller" 2 3
+}
+
+scenario "R21 702.121a a double striker with melee has the bonus for both strikes" {
+  battlefield A: "Ferocious Colonist"
+  turn 1 A: attack "Ferocious Colonist"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# --- 702.122 Crew
+scenario "R21 702.122a crew: an opponent's creatures can't be tapped for it" {
+  battlefield A: "Sleek Schooner"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Sleek Schooner"
+  run_to turn 1 postcombat_main
+  assert is not "Sleek Schooner" creature
+}
+
+scenario "R21 702.122a crew: a creature taken for the turn can crew" {
+  battlefield A: "Mobile Homestead", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Act of Treason"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Mobile Homestead"
+  run_to turn 1 begin_combat
+  assert is "Mobile Homestead" creature
+  assert tapped "Hill Giant"
+}
+
+scenario "R21 702.122a crew counts the power as it is now, an anthem included" {
+  battlefield A: "Mobile Homestead", "Memnite", "Glorious Anthem"
+  turn 1 A: activate "Mobile Homestead"
+  run_to turn 1 begin_combat
+  assert is "Mobile Homestead" creature
+  assert tapped "Memnite"
+}
+
+scenario "R21 702.122a crew: an animated land is a creature you control" {
+  battlefield A: "Mobile Homestead", "Mishra's Factory", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra's Factory"
+  turn 1 A: wait
+  turn 1 A: activate "Mobile Homestead"
+  run_to turn 1 begin_combat
+  assert is "Mobile Homestead" creature
+  assert tapped "Mishra's Factory"
+}
+
+scenario "R21 702.122a crew under Suppression Field with two lands" {
+  battlefield A: "Sleek Schooner", "Llanowar Elves", 2 "Wastes", "Suppression Field"
+  turn 1 A: activate "Sleek Schooner"
+  run_to turn 1 begin_combat
+  assert is "Sleek Schooner" creature
+  assert tapped all "Wastes"
+  assert tapped "Llanowar Elves"
+}
+
+scenario "R21 702.122a crew: Pithing Needle stops it, the ability isn't a mana ability" {
+  battlefield A: "Sleek Schooner", "Hill Giant", "Wastes"
+  hand A: "Pithing Needle"
+  turn 1 A: cast "Pithing Needle"
+  answer A: "Sleek Schooner"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Sleek Schooner"
+  run_to turn 1 postcombat_main
+  assert is not "Sleek Schooner" creature
+}
+
+scenario "R21 702.122a a crewed Vehicle that changes controller stays a creature, and ends as an artifact" {
+  battlefield A: "Sleek Schooner", "Memnite", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Switcheroo"
+  turn 1 A: activate "Sleek Schooner"
+  turn 1 A: wait
+  turn 1 A: cast "Switcheroo" targeting "Sleek Schooner", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Sleek Schooner"
+  assert is "Sleek Schooner" creature
+  assert battlefield A contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Sleek Schooner"
+  assert is not "Sleek Schooner" creature
+}
+
+scenario "R21 702.122a a crewed Vehicle under Humility is a 1/1 without abilities" {
+  # Layer 4 makes it a creature before layers 6 and 7b apply Humility.
+  battlefield A: "Aethersphere Harvester", "Memnite", "Humility"
+  turn 1 A: activate "Aethersphere Harvester"
+  turn 1 A: wait
+  turn 1 A: check pt "Aethersphere Harvester" 1 1
+  turn 1 A: check has not "Aethersphere Harvester" flying
+  illegal turn 1 A: activate "Aethersphere Harvester"
+  turn 3 A: activate "Aethersphere Harvester"
+  run_to turn 3 begin_combat
+  assert is "Aethersphere Harvester" creature
+  assert pt "Aethersphere Harvester" 1 1
+}
+
+scenario "R21 702.122a Equipment comes off a crewed Vehicle when the turn ends" {
+  # 301.5c
+  battlefield A: "Sleek Schooner", "Memnite", "Darksteel Axe", 2 "Wastes"
+  turn 1 A: activate "Sleek Schooner"
+  turn 1 A: wait
+  turn 1 A: activate "Darksteel Axe" targeting "Sleek Schooner"
+  turn 1 A: wait
+  turn 1 A: check pt "Sleek Schooner" 6 3
+  turn 3 A: activate "Sleek Schooner"
+  run_to turn 3 begin_combat
+  assert pt "Sleek Schooner" 4 3
+  assert battlefield A contains "Darksteel Axe"
+}
+
+scenario "R21 702.122b crewing is paying the cost: the crew ability countered, the creature still crewed" {
+  # Speedway Fanatic's trigger is independent of the crew ability.
+  battlefield A: "Sleek Schooner", "Speedway Fanatic"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: activate "Sleek Schooner"
+  turn 1 B: cast "Stifle" targeting "Sleek Schooner"
+  run_to turn 1 begin_combat
+  assert is not "Sleek Schooner" creature
+  assert has "Sleek Schooner" haste
+  assert tapped "Speedway Fanatic"
+}
+
+scenario "R21 702.122c crewed by: a creature whose crew ability was countered still counts" {
+  battlefield A: "Getaway Car", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Getaway Car"
+  answer A: "Grizzly Bears"
+  answer A: done
+  turn 1 B: cast "Stifle" targeting "Getaway Car"
+  turn 1 A: wait
+  turn 1 A: check is not "Getaway Car" creature
+  turn 1 A: activate "Getaway Car"
+  turn 1 A: attack "Getaway Car"
+  turn 1 declare_attackers A: trigger "Getaway Car" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert life B 16
+}
+
+scenario "R21 702.122b each creature tapped crews the Vehicle, though one would have been enough" {
+  battlefield A: "Sleek Schooner", "Speedway Fanatic", "Gearshift Ace"
+  turn 1 A: activate "Sleek Schooner"
+  answer A: "Speedway Fanatic"
+  answer A: "Gearshift Ace"
+  run_to turn 1 begin_combat
+  assert has "Sleek Schooner" haste
+  assert has "Sleek Schooner" first_strike
+}
+
+scenario "R21 702.122e 'becomes crewed' is the resolution: countered, there is no trigger" {
+  battlefield A: "Mobilizer Mech", "Sleek Schooner", "Hill Giant"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: activate "Mobilizer Mech"
+  turn 1 B: cast "Stifle" targeting "Mobilizer Mech"
+  run_to turn 1 begin_combat
+  assert is not "Mobilizer Mech" creature
+  assert is not "Sleek Schooner" creature
+  assert tapped "Hill Giant"
+}
+
+scenario "R21 702.122e a copied crew ability resolves too, so it becomes crewed twice" {
+  # "Whenever a crew ability of [this Vehicle] resolves."
+  battlefield A: "Mobilizer Mech", "Sleek Schooner", "Sky Skiff", "Hill Giant", "Rings of Brighthearth", 2 "Wastes"
+  turn 1 A: activate "Mobilizer Mech"
+  turn 1 A: accept "Rings of Brighthearth"
+  turn 1 A: trigger "Mobilizer Mech" targeting "Sleek Schooner"
+  turn 1 A: trigger "Mobilizer Mech" targeting "Sky Skiff"
+  run_to turn 1 begin_combat
+  assert is "Mobilizer Mech" creature
+  assert is "Sleek Schooner" creature
+  assert is "Sky Skiff" creature
+}
+
+scenario "R21 702.122a a crewed Vehicle keeps being an artifact and a Vehicle; its trigger animates another" {
+  battlefield A: "Mobilizer Mech", "Sleek Schooner", "Hill Giant"
+  turn 1 A: activate "Mobilizer Mech"
+  turn 1 A: trigger "Mobilizer Mech" targeting "Sleek Schooner"
+  turn 1 A: wait
+  turn 1 A: check is "Sleek Schooner" creature
+  run_to turn 1 begin_combat
+  assert is "Mobilizer Mech" artifact
+  assert is "Mobilizer Mech" vehicle
+}
+
+# --- 702.123 Fabricate
+scenario "R21 702.123b two instances of fabricate: a counter for one, a Servo for the other" {
+  battlefield A: "Cayth, Famed Mechanist", 3 "Plains"
+  hand A: "Glint-Sleeve Artisan"
+  turn 1 A: cast "Glint-Sleeve Artisan"
+  answer A: yes
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert counters "Glint-Sleeve Artisan" +1/+1 1
+  assert battlefield A contains 1 "Servo"
+}
+
+scenario "R21 702.123b two instances of fabricate: both as counters" {
+  battlefield A: "Cayth, Famed Mechanist", 3 "Plains"
+  hand A: "Glint-Sleeve Artisan"
+  turn 1 A: cast "Glint-Sleeve Artisan"
+  answer A: yes
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert counters "Glint-Sleeve Artisan" +1/+1 2
+  assert battlefield A lacks "Servo"
+}
+
+scenario "R21 702.123a fabricate under Doubling Season: four counters" {
+  battlefield A: "Doubling Season", 3 "Swamp"
+  hand A: "Weaponcraft Enthusiast"
+  turn 1 A: cast "Weaponcraft Enthusiast"
+  turn 1 A: accept "Weaponcraft Enthusiast"
+  run_to turn 1 postcombat_main
+  assert counters "Weaponcraft Enthusiast" +1/+1 4
+  assert battlefield A lacks "Servo"
+}
+
+scenario "R21 702.123a fabricate under Doubling Season: four Servos" {
+  battlefield A: "Doubling Season", 3 "Swamp"
+  hand A: "Weaponcraft Enthusiast"
+  turn 1 A: cast "Weaponcraft Enthusiast"
+  turn 1 A: decline "Weaponcraft Enthusiast"
+  run_to turn 1 postcombat_main
+  assert counters "Weaponcraft Enthusiast" +1/+1 0
+  assert battlefield A contains 4 "Servo"
+}
+
+scenario "R21 702.123a fabricate triggers an additional time with Yarok, a choice for each" {
+  battlefield A: "Yarok, the Desecrated", 3 "Swamp"
+  hand A: "Weaponcraft Enthusiast"
+  turn 1 A: cast "Weaponcraft Enthusiast"
+  answer A: no
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert counters "Weaponcraft Enthusiast" +1/+1 2
+  assert battlefield A contains 2 "Servo"
+}
+
+scenario "R21 702.123a fabricate copied by Strionic Resonator" {
+  battlefield A: "Strionic Resonator", 2 "Wastes", 3 "Swamp"
+  hand A: "Weaponcraft Enthusiast"
+  turn 1 A: cast "Weaponcraft Enthusiast"
+  turn 1 A: activate "Strionic Resonator" targeting "Weaponcraft Enthusiast"
+  answer A: yes
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert counters "Weaponcraft Enthusiast" +1/+1 2
+  assert battlefield A contains 2 "Servo"
+}
+
+scenario "R21 702.123a fabricate under Torpor Orb doesn't trigger" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Torpor Orb"
+  hand A: "Weaponcraft Enthusiast"
+  turn 1 A: cast "Weaponcraft Enthusiast"
+  run_to turn 1 postcombat_main
+  assert counters "Weaponcraft Enthusiast" +1/+1 0
+  assert battlefield A lacks "Servo"
+}
+
+scenario "R21 702.123a fabricate countered: neither counters nor Servos" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Island"
+  hand A: "Weaponcraft Enthusiast"
+  hand B: "Stifle"
+  turn 1 A: cast "Weaponcraft Enthusiast"
+  turn 1 B: cast "Stifle" targeting "Weaponcraft Enthusiast" in response to trigger "Weaponcraft Enthusiast"
+  run_to turn 1 postcombat_main
+  assert counters "Weaponcraft Enthusiast" +1/+1 0
+  assert battlefield A lacks "Servo"
+}
+
+scenario "R21 702.123a fabricate: blinked in response it is a new object; the first ability makes a Servo" {
+  # 400.7
+  battlefield A: 4 "Plains"
+  hand A: "Glint-Sleeve Artisan", "Cloudshift"
+  turn 1 A: cast "Glint-Sleeve Artisan"
+  turn 1 A: cast "Cloudshift" targeting "Glint-Sleeve Artisan" in response to trigger "Glint-Sleeve Artisan"
+  turn 1 A: accept "Glint-Sleeve Artisan"
+  run_to turn 1 postcombat_main
+  assert counters "Glint-Sleeve Artisan" +1/+1 1
+  assert battlefield A contains 1 "Servo"
+}
+
+scenario "R21 702.123a fabricate resolves though the creature lost it" {
+  # 113.7a
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Plains"
+  hand A: "Glint-Sleeve Artisan"
+  hand B: "Humble"
+  turn 1 A: cast "Glint-Sleeve Artisan"
+  turn 1 precombat_main B: cast "Humble" targeting "Glint-Sleeve Artisan" in response to trigger "Glint-Sleeve Artisan"
+  turn 1 A: accept "Glint-Sleeve Artisan"
+  run_to turn 1 postcombat_main
+  assert pt "Glint-Sleeve Artisan" 1 2
+  assert battlefield A lacks "Servo"
+}
+
+scenario "R21 702.123a fabricate: a token copy of a creature with fabricate triggers" {
+  battlefield A: 4 "Island"
+  battlefield B: "Weaponcraft Enthusiast"
+  hand A: "Rite of Replication"
+  turn 1 A: cast "Rite of Replication" targeting "Weaponcraft Enthusiast"
+  turn 1 A: decline "Weaponcraft Enthusiast"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Weaponcraft Enthusiast"
+  assert battlefield A contains 2 "Servo"
+  assert battlefield B lacks "Servo"
+}
+
+scenario "R21 702.123a fabricate: reanimated from an opponent's graveyard, you make the Servos" {
+  battlefield A: "Swamp"
+  graveyard B: "Weaponcraft Enthusiast"
+  hand A: "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Weaponcraft Enthusiast"
+  turn 1 A: decline "Weaponcraft Enthusiast"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Servo"
+  assert life A 17
+}
+
+scenario "R21 702.123a Angel of Invention: her Servos are 2/2" {
+  battlefield A: 5 "Plains"
+  hand A: "Angel of Invention"
+  turn 1 A: cast "Angel of Invention"
+  turn 1 A: decline "Angel of Invention"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Servo"
+  assert pt all "Servo" 2 2
+  assert pt "Angel of Invention" 2 1
+}
+
+# --- 702.124 Partner
+scenario "R21 702.124j partner with: the triggering permanent gone, the search still happens" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 3 "Swamp"
+  library A: "Island", "Blaring Recruiter", "Forest"
+  hand A: "Blaring Captain"
+  hand B: "Murder"
+  turn 1 A: cast "Blaring Captain"
+  turn 1 A: trigger "Blaring Captain" targeting player A
+  turn 1 precombat_main B: cast "Murder" targeting "Blaring Captain" in response to trigger "Blaring Captain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blaring Captain"
+  assert hand A contains "Blaring Recruiter"
+  assert known B "Blaring Recruiter"
+}
+
+scenario "R21 702.124j partner with: declined, the library isn't searched or shuffled" {
+  battlefield A: 4 "Swamp"
+  library A: "Island", "Blaring Recruiter", "Forest"
+  hand A: "Blaring Captain"
+  turn 1 A: cast "Blaring Captain"
+  turn 1 A: trigger "Blaring Captain" targeting player A
+  turn 1 A: decline "Blaring Captain"
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert hand A lacks "Blaring Recruiter"
+}
+
+scenario "R21 702.124j partner with: a player with hexproof isn't a legal target" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Leyline of Sanctity"
+  library A: "Island", "Blaring Recruiter", "Forest"
+  hand A: "Blaring Captain"
+  turn 1 A: cast "Blaring Captain"
+  illegal turn 1 A: trigger "Blaring Captain" targeting player B
+  turn 1 A: trigger "Blaring Captain" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Blaring Recruiter"
+}
+
+scenario "R21 702.124j partner with: a Clone of it searches for the same name" {
+  battlefield A: 4 "Island"
+  battlefield B: "Blaring Captain"
+  library A: "Island", "Blaring Recruiter", "Forest"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Blaring Captain"
+  turn 1 A: trigger "Blaring Captain" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A contains "Blaring Recruiter"
+}
+
+scenario "R21 702.124j partner with: no such card, nothing is found" {
+  battlefield A: 4 "Swamp"
+  library A: "Island", "Blaring Captain", "Forest"
+  hand A: "Blaring Captain"
+  turn 1 A: cast "Blaring Captain"
+  turn 1 A: trigger "Blaring Captain" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A contains "Blaring Captain"
+}
+
+scenario "R21 702.124j partner with under Torpor Orb: no search" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Torpor Orb"
+  library A: "Island", "Blaring Recruiter", "Forest"
+  hand A: "Blaring Captain"
+  turn 1 A: cast "Blaring Captain"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "R21 702.124j partner with copied: each targeted player finds a card" {
+  battlefield A: 4 "Swamp", 2 "Wastes", "Strionic Resonator"
+  library A: "Island", "Blaring Recruiter", "Forest"
+  library B: "Island", "Blaring Recruiter", "Forest"
+  hand A: "Blaring Captain"
+  turn 1 A: cast "Blaring Captain"
+  target A: player A
+  turn 1 A: activate "Strionic Resonator" targeting "Blaring Captain"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Blaring Recruiter"
+  assert hand B contains "Blaring Recruiter"
+}
+
+scenario "R21 702.124j partner with: the found partner cast, the pair's own search goes the other way" {
+  battlefield A: 4 "Swamp", 4 "Plains"
+  library A: "Island", "Blaring Recruiter", "Blaring Captain", "Forest"
+  hand A: "Blaring Captain"
+  turn 1 A: cast "Blaring Captain"
+  turn 1 A: trigger "Blaring Captain" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Blaring Recruiter"
+  turn 1 A: trigger "Blaring Recruiter" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Blaring Recruiter"
+  assert hand A contains "Blaring Captain"
+}
+
+# --- 702.126 Improvise
+scenario "R21 702.126b improvise under Trinisphere pays the generic mana it added, and may tap the Trinisphere" {
+  battlefield A: "Inspiring Statuary", "Trinisphere", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Trinisphere"
+  assert tapped "Inspiring Statuary"
+}
+
+scenario "R21 702.126a improvise pays a kicker's generic mana" {
+  battlefield A: "Inspiring Statuary", 3 "Memnite", "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped all "Memnite"
+}
+
+scenario "R21 702.126a improvise pays a flashback cost's generic mana" {
+  battlefield A: "Inspiring Statuary", "Memnite", "Mountain"
+  graveyard A: "Faithless Looting"
+  library A: "Island", "Forest", "Swamp"
+  turn 1 A: cast "Faithless Looting" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Faithless Looting"
+  assert tapped "Memnite"
+  assert graveyard A contains "Island"
+}
+
+scenario "R21 702.126c two instances of improvise: an artifact still pays for one mana" {
+  battlefield A: "Ironheart, Clever Champion", "Inspiring Statuary", 2 "Island"
+  hand A: "Reverse Engineer"
+  illegal turn 1 A: cast "Reverse Engineer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Reverse Engineer"
+}
+
+scenario "R21 702.126c two instances of improvise with one more artifact" {
+  battlefield A: "Ironheart, Clever Champion", "Inspiring Statuary", "Memnite", 2 "Island"
+  hand A: "Reverse Engineer"
+  turn 1 A: cast "Reverse Engineer"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert tapped "Ironheart, Clever Champion"
+  assert tapped "Memnite"
+}
+
+scenario "R21 702.126b improvise together with delve" {
+  # {7}{U}: two artifacts, five cards, one Island.
+  battlefield A: "Inspiring Statuary", "Memnite", "Island"
+  graveyard A: 5 "Forest"
+  hand A: "Treasure Cruise"
+  turn 1 A: cast "Treasure Cruise"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert exile A contains 5 "Forest"
+  assert tapped "Memnite"
+}
+
+scenario "R21 702.126b improvise together with delve: one card short" {
+  battlefield A: "Inspiring Statuary", "Memnite", "Island"
+  graveyard A: 4 "Forest"
+  hand A: "Treasure Cruise"
+  illegal turn 1 A: cast "Treasure Cruise"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Treasure Cruise"
+}
+
+scenario "R21 702.126b improvise together with convoke" {
+  # {2}{R}{R}: the Goblin and the Mountain pay red, the Statuary and the Memnite the rest.
+  battlefield A: "Inspiring Statuary", "Memnite", "Raging Goblin", "Mountain"
+  hand A: "Stoke the Flames"
+  turn 1 A: cast "Stoke the Flames" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert tapped "Raging Goblin"
+  assert tapped "Inspiring Statuary"
+}
+
+scenario "R21 702.126b improvise together with convoke: an artifact creature is tapped once only" {
+  battlefield A: "Inspiring Statuary", "Memnite", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Stoke the Flames"
+  turn 1 A: cast "Stoke the Flames" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert tapped all "Mountain"
+}
+
+scenario "R21 702.126b improvise together with convoke: three permanents don't pay four" {
+  battlefield A: "Inspiring Statuary", "Memnite", "Mountain"
+  hand A: "Stoke the Flames"
+  illegal turn 1 A: cast "Stoke the Flames" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "R21 702.126b improvise after affinity: the artifacts reduce the cost and then pay" {
+  # Thoughtcast {4}{U}, two artifacts: {2}{U}.
+  battlefield A: "Inspiring Statuary", "Memnite", "Island"
+  hand A: "Thoughtcast"
+  turn 1 A: cast "Thoughtcast"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert tapped "Memnite"
+  assert tapped "Inspiring Statuary"
+}
+
+scenario "R21 702.126b improvise after a reduction: Foundry Inspector leaves four generic" {
+  battlefield A: "Foundry Inspector", 3 "Memnite"
+  hand A: "Arc Reactor"
+  turn 1 A: cast "Arc Reactor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Arc Reactor"
+  assert tapped "Arc Reactor"
+  assert tapped "Foundry Inspector"
+  assert tapped all "Memnite"
+}
+
+scenario "R21 702.126a improvise taps only artifacts you control" {
+  battlefield A: 4 "Wastes"
+  battlefield B: 3 "Memnite"
+  hand A: "Arc Reactor"
+  illegal turn 1 A: cast "Arc Reactor"
+  run_to turn 1 postcombat_main
+  assert untapped all "Memnite"
+}
+
+scenario "R21 702.126a improvise: creatures that became artifacts can be tapped" {
+  battlefield A: "Biotransference", 5 "Grizzly Bears"
+  hand A: "Arc Reactor"
+  turn 1 A: cast "Arc Reactor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Arc Reactor"
+  assert tapped all "Grizzly Bears"
+}
+
+scenario "R21 702.126a improvise pays X in Battle at the Bridge" {
+  battlefield A: 3 "Memnite", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Battle at the Bridge"
+  turn 1 A: cast "Battle at the Bridge" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life A 23
+}
+
+scenario "R21 702.126b improvise isn't an alternative cost: a spell cast free uses it for a tax" {
+  battlefield A: "Omniscience", "Memnite"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Reverse Engineer"
+  turn 1 A: cast "Reverse Engineer" free
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert tapped "Memnite"
+}
+
+scenario "R21 702.126b improvise pays the rest of an emerge cost, with the creature about to be sacrificed" {
+  # {5}{U} less Foundry Inspector's 3 is {2}{U}: the Inspector is tapped (601.2g), then sacrificed (601.2h).
+  battlefield A: "Inspiring Statuary", "Foundry Inspector", "Island"
+  hand A: "Wretched Gryff"
+  turn 1 A: cast "Wretched Gryff" alternative sacrificing "Foundry Inspector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wretched Gryff"
+  assert graveyard A contains "Foundry Inspector"
+  assert tapped "Inspiring Statuary"
+}
+
+scenario "R21 702.126b improvise pays an escalate cost" {
+  battlefield A: "Inspiring Statuary", "Memnite", "Swamp"
+  battlefield B: "Hill Giant", "Raging Goblin"
+  hand A: "Borrowed Malevolence"
+  turn 1 A: cast "Borrowed Malevolence" mode 3 targeting "Hill Giant", "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 4 4
+  assert graveyard B contains "Raging Goblin"
+  assert tapped "Memnite"
+}
+
+scenario "R21 702.121a Custodi Soulcaller attacking only a planeswalker: X is 0" {
+  battlefield A: "Custodi Soulcaller"
+  battlefield B: "Jace Beleren"
+  graveyard A: "Llanowar Elves", "Memnite"
+  turn 1 A: attack "Custodi Soulcaller" at "Jace Beleren"
+  illegal turn 1 declare_attackers A: trigger "Custodi Soulcaller" targeting "Llanowar Elves"
+  turn 1 declare_attackers A: trigger "Custodi Soulcaller" targeting "Memnite"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Memnite"
+  assert graveyard A contains "Llanowar Elves"
+  assert pt "Custodi Soulcaller" 1 2
+}
+
+scenario "R21 702.122a an attacking creature with vigilance crews, and still deals its damage" {
+  # 508.1f, 510.1a: a tapped attacker deals combat damage.
+  battlefield A: "Sleek Schooner", "Serra Angel"
+  turn 1 A: attack "Serra Angel"
+  turn 1 declare_attackers A: activate "Sleek Schooner"
+  run_to turn 1 postcombat_main
+  assert tapped "Serra Angel"
+  assert is "Sleek Schooner" creature
+  assert life B 16
+}
+
+scenario "R21 702.122a a blocking creature crews, and still deals its damage" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Sleek Schooner", "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers B: activate "Sleek Schooner"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R21 702.122a a tapped attacker can't crew" {
+  battlefield A: "Sleek Schooner", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 declare_attackers A: activate "Sleek Schooner"
+  run_to turn 1 postcombat_main
+  assert is not "Sleek Schooner" creature
+}
+
+scenario "R21 702.123a fabricate: the creature taken in response still gets the counters" {
+  # The ability's controller chooses; "put N +1/+1 counters on it" asks nothing about who controls it.
+  battlefield A: 3 "Plains"
+  battlefield B: 5 "Mountain"
+  hand A: "Glint-Sleeve Artisan"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Glint-Sleeve Artisan"
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Glint-Sleeve Artisan" in response to trigger "Glint-Sleeve Artisan"
+  turn 1 A: accept "Glint-Sleeve Artisan"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Glint-Sleeve Artisan"
+  assert counters "Glint-Sleeve Artisan" +1/+1 1
+  assert battlefield A lacks "Servo"
+}
+
+scenario "R21 702.123a fabricate: the creature taken in response, the ability's controller makes the Servo" {
+  battlefield A: 3 "Plains"
+  battlefield B: 5 "Mountain"
+  hand A: "Glint-Sleeve Artisan"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Glint-Sleeve Artisan"
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Glint-Sleeve Artisan" in response to trigger "Glint-Sleeve Artisan"
+  turn 1 A: decline "Glint-Sleeve Artisan"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Servo"
+  assert battlefield B lacks "Servo"
+}

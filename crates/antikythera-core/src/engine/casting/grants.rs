@@ -128,7 +128,7 @@ impl GameState {
                     None => self.zone_characteristics(card, o),
                 };
                 let def = self.pool.get(face.unwrap_or(o.def));
-                let mv = def.mana_cost.mana_value();
+                let mv = self.pool.mana_value_cost(def).mana_value();
                 for (who, f, r) in &self.grave_turn_grants {
                     if *who == p
                         && GameState::card_covered(f, card, o.owner, &chars, mv, def, None, p)
@@ -496,7 +496,7 @@ impl GameState {
                         card,
                         o.owner,
                         c,
-                        def.mana_cost.mana_value(),
+                        self.pool.mana_value_cost(def).mana_value(),
                         def,
                         Some(*src),
                         *who,
@@ -575,6 +575,83 @@ impl GameState {
         }
     }
 
+    /// Whether the graveyard card `id` may be cast as its Adventure, its
+    /// Omen or its modal back face by a way given to the card (CR 715.3,
+    /// 720.3, 712.11b): "you choose how you wish to cast it, then pay the
+    /// appropriate cost" (Underworld Breach's ruling). An effect that lets
+    /// `p` play the card comes first.
+    pub(in crate::engine) fn face_way_given(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        def: &crate::card::CardDef,
+    ) -> bool {
+        self.grave_way_given(id, def)
+            && !self
+                .exile_casts
+                .as_ref()
+                .is_some_and(|e| e.playable.iter().any(|pe| pe.card == id && pe.player == p))
+    }
+
+    /// Whether `p`'s graveyard has `n` cards for escape besides `id`, cast
+    /// as `def`: those its additional cost puts there count (Underworld
+    /// Breach's ruling: "you may exile cards discarded or sacrificed this
+    /// way to pay that part of its escape cost").
+    fn escape_fodder(&self, p: PlayerId, id: ObjId, def: &crate::card::CardDef, n: u32) -> bool {
+        let have = self.player(p).graveyard.len();
+        have > n as usize
+            || (def.additional_or.is_none()
+                && have + self.cost_fills_graveyard(p, &def.additional, id) > n as usize)
+    }
+
+    /// How many cards paying `add`, the additional cost of `spell`, is
+    /// sure to put into `p`'s graveyard, whatever pays it; of one that
+    /// takes a single permanent or card, whether `p` has one that would go
+    /// there (then it must be chosen: `escape_picks`).
+    fn cost_fills_graveyard(&self, p: PlayerId, add: &Cost, spell: ObjId) -> usize {
+        let there = |c: &ObjId| self.reaches_graveyard(p, *c);
+        // `picked`: the player picks the one it takes.
+        let sure = |cands: &[ObjId], n: usize, picked: bool| {
+            let enough = if picked && n == 1 {
+                cands.iter().any(there)
+            } else {
+                cands.len() >= n && cands.iter().all(there)
+            };
+            if enough { n } else { 0 }
+        };
+        let mut cards = 0;
+        if let Some(crate::card::SacCost::Filter(f)) = &add.sacrifice
+            && add.sacrifice_any == 0
+            && let paid_for @ Some(_) = add.sacrifices_for(PaidFor::CastOrActivate)
+        {
+            let cands = self.sacrifice_candidates(p, f, spell, paid_for);
+            cards += sure(&cands, add.chosen_count(), true);
+        }
+        if add.discard > 0 {
+            let cands = self.discard_candidates(p, add.discard_filter.as_ref(), spell);
+            cards += sure(&cands, add.discard as usize, !add.discard_random);
+        }
+        cards
+    }
+
+    /// Leaves in `cands`, what could be sacrificed or discarded for the one
+    /// permanent or card an additional cost of the escaping `spell` takes,
+    /// only the cards that would go to the graveyard, while the escape cost
+    /// needs it there (CR 601.2h: otherwise it couldn't be paid).
+    #[cold]
+    pub(in crate::engine) fn escape_picks(&self, spell: ObjId, cands: &mut Vec<ObjId>) {
+        let o = &self.objects[spell];
+        let n = if self.pool.get(o.def).escape.is_none() || o.alt == AltCast::GrantedEscape {
+            self.granted_escape(spell)
+        } else {
+            None
+        };
+        let p = o.controller;
+        if n.is_some_and(|n| self.player(p).graveyard.len() < n as usize) {
+            cands.retain(|c| self.reaches_graveyard(p, *c));
+        }
+    }
+
     /// Whether `p` may cast the graveyard card `id` with the escape a
     /// permanent gives it (Underworld Breach): for its mana cost, with
     /// enough other cards to exile. A card with no mana cost can't be cast
@@ -591,7 +668,7 @@ impl GameState {
         !def.no_mana_cost
             && self
                 .granted_escape(id)
-                .is_some_and(|n| self.player(p).graveyard.len() > n as usize)
+                .is_some_and(|n| self.escape_fodder(p, id, def, n))
             && self.granted_castable(
                 p,
                 &self.offer_basis(p, id, def, Self::given_escape(def)),
@@ -641,6 +718,17 @@ impl GameState {
             _ => None,
         })
         .and_then(GrantCost::fixed)
+    }
+
+    /// The cost of the granted miracle ability the card or spell `id` is
+    /// being cast for (`ExileCasts::miracle_granted`).
+    pub(in crate::engine) fn miracle_granted(&self, id: ObjId) -> Option<&ManaCost> {
+        self.exile_casts
+            .as_ref()?
+            .miracle_granted
+            .iter()
+            .find(|m| m.0 == id && m.2)
+            .map(|m| &m.1)
     }
 
     /// The way to cast from a graveyard by discarding a card a grant gives
@@ -973,6 +1061,10 @@ impl GameState {
     #[cold]
     #[inline(never)]
     pub(in crate::engine) fn granted_way_cost(&self, b: &CostBasis) -> Option<&ManaCost> {
+        // Fixed as the miracle ability triggered: what gave it may have gone.
+        if b.alt == AltCast::Miracle {
+            return self.miracle_granted(b.id);
+        }
         if !self.card_grants_live() {
             return None;
         }
@@ -987,7 +1079,6 @@ impl GameState {
                 self.granted_mayhem(b.id).and_then(GrantCost::fixed)
             }
             AltCast::Warp if def.warp.is_none() => self.granted_warp(b.id),
-            AltCast::Miracle if def.miracle.is_none() => self.granted_miracle(b.id),
             AltCast::Sneak if def.sneak.is_none() => self.granted_sneak(b.id),
             _ => None,
         }
@@ -1097,6 +1188,18 @@ impl GameState {
                         options.push(way);
                     }
                 }
+            }
+            // CR 715.3, 720.3, 712.11b: the way given to the card is a way to
+            // cast it, so also as its Adventure, its Omen or its back face
+            // (retrace from Six, escape from Underworld Breach).
+            if matches!(
+                def.layout,
+                crate::card::Layout::Adventure
+                    | crate::card::Layout::Omen
+                    | crate::card::Layout::ModalDfc
+            ) && self.face_way_given(p, id, def)
+            {
+                self.split_grant_options(p, id, def, sorcery_timing, sources, changers, options);
             }
             // CR 601.2b, 601.3: a card with a way of its own from the
             // graveyard (escape, flashback) under a permission to cast it
@@ -1268,8 +1371,8 @@ impl GameState {
             {
                 options.push(Choice::Cast(id));
             }
-            // CR 715.3a, 720.3a, 709.3a: its Adventure, its Omen or one
-            // half, when the permission covers that spell (an aftermath
+            // CR 715.3a, 720.3a, 709.3a, 712.11c: its Adventure, its Omen,
+            // one half or its back face, when the permission covers that spell (an aftermath
             // half has its own way; fused halves only from a hand).
             if open
                 && matches!(
@@ -1277,11 +1380,13 @@ impl GameState {
                     crate::card::Layout::Adventure
                         | crate::card::Layout::Omen
                         | crate::card::Layout::Split
+                        | crate::card::Layout::ModalDfc
                 )
             {
                 for (i, f) in def.faces.iter().enumerate() {
                     let face = self.pool.get(*f);
-                    if face.keywords.contains(crate::card::Keyword::Aftermath)
+                    if face.is_land()
+                        || face.keywords.contains(crate::card::Keyword::Aftermath)
                         || (def.layout == crate::card::Layout::Split && i >= 2)
                     {
                         continue;
@@ -1304,9 +1409,10 @@ impl GameState {
         self.hand_grant_options(p, sorcery_timing, sources, changers, options);
     }
 
-    /// `card_grant_options` for a split card in `p`'s graveyard with a
-    /// way a grant gives it (CR 709.3, 113.6b): each half (fused halves
-    /// only from a hand, CR 702.102a) the way would cast, in the order
+    /// `card_grant_options` for a card in `p`'s graveyard with other faces
+    /// to be cast as and a way a grant gives it (CR 709.3, 113.6b): each
+    /// half (fused halves only from a hand, CR 702.102a), or the Adventure,
+    /// Omen or modal back face, that the way would cast, in the order
     /// `cast_way_of` takes them.
     #[allow(clippy::too_many_arguments)]
     fn split_grant_options(
@@ -1319,6 +1425,10 @@ impl GameState {
         changers: &[ObjId],
         options: &mut Vec<Choice>,
     ) {
+        // The plain cast is taken before any of these (`whole_way_of`).
+        if self.granted_graveyard_cast.contains(&id) {
+            return;
+        }
         let (alt, flashback) = if def.flashback.is_none()
             && let Some(cost) = self.granted_flashback(id)
         {
@@ -1343,10 +1453,7 @@ impl GameState {
             && self.granted_mayhem(id).is_some()
         {
             (AltCast::Mayhem, false)
-        } else if def.escape.is_none()
-            && let Some(n) = self.granted_escape(id)
-            && self.player(p).graveyard.len() > n as usize
-        {
+        } else if def.escape.is_none() && self.granted_escape(id).is_some() {
             (AltCast::Escape, false)
         } else {
             return;
@@ -1354,12 +1461,46 @@ impl GameState {
         for (i, f) in def.faces.iter().take(2).enumerate() {
             let face = self.pool.get(*f);
             // An aftermath half has its own way (CR 702.127a), at the
-            // same cost and exiled likewise.
-            if face.keywords.contains(crate::card::Keyword::Aftermath) {
+            // same cost and exiled likewise; with escape given to the card,
+            // the player chooses which permission to apply (Underworld
+            // Breach's ruling).
+            let aftermath = face.keywords.contains(crate::card::Keyword::Aftermath);
+            let way = if aftermath {
+                Choice::CastEscaped(id)
+            } else {
+                Choice::CastFace {
+                    card: id,
+                    face: u8::try_from(i).unwrap_or(0),
+                }
+            };
+            if face.is_land() || (aftermath && alt != AltCast::Escape) || options.contains(&way) {
+                continue;
+            }
+            // CR 702.34a, 702.133a: "if the resulting spell is an instant
+            // or sorcery spell".
+            if flashback && !face.is_instant() && !face.is_sorcery() {
                 continue;
             }
             // CR 118.6: a half with no mana cost can't be cast for it.
             if face.no_mana_cost && matches!(alt, AltCast::Escape | AltCast::JumpStart) {
+                continue;
+            }
+            if alt == AltCast::Escape
+                && !self
+                    .granted_escape(id)
+                    .is_some_and(|n| self.escape_fodder(p, id, face, n))
+            {
+                continue;
+            }
+            // CR 601.2f: the face's own additional cost is paid too.
+            if self.retraced_beside(id, face) {
+                if self
+                    .discard_way_rider(id)
+                    .is_some_and(|r| self.own_cost_beside(p, id, face, &r))
+                    && self.castable(p, face, id, sorcery_timing, sources, changers)
+                {
+                    options.push(way);
+                }
                 continue;
             }
             let basis = CostBasis {
@@ -1369,10 +1510,7 @@ impl GameState {
             if self.as_face(id, *f, || {
                 self.granted_castable(p, &basis, sorcery_timing, sources, changers)
             }) {
-                options.push(Choice::CastFace {
-                    card: id,
-                    face: u8::try_from(i).unwrap_or(0),
-                });
+                options.push(way);
             }
         }
     }
@@ -1437,7 +1575,7 @@ impl GameState {
                         card,
                         o.owner,
                         &chars,
-                        def.mana_cost.mana_value(),
+                        self.pool.mana_value_cost(def).mana_value(),
                         def,
                         Some(*src),
                         *who,
@@ -1827,7 +1965,7 @@ impl GameState {
         used_ok: bool,
     ) -> Option<(ObjId, AbilityId, &Cost, bool)> {
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && let Some(c) = g.alt.as_deref().or_else(|| g.emerge.then(emerge_cost))

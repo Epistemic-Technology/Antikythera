@@ -1,0 +1,28 @@
+# A card on an adventure is a spell cast from exile (CR 715.3d), so an
+# alternative cost a permanent gives such spells applies (CR 118.9).
+
+# "Once each turn, you may pay {0} rather than pay the mana cost for a creature
+# spell you cast from exile."
+scenario "Tlincalli Hunter: a second Hunter from its adventure for {0}" {
+  battlefield A: "Tlincalli Hunter", 2 "Forest"
+  hand A: "Tlincalli Hunter"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Retrieve Prey" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Tlincalli Hunter" from exile alternative
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Tlincalli Hunter"
+}
+
+# Warped Space says it of any spell.
+scenario "Warped Space: a card on an adventure for {0}" {
+  battlefield A: 6 "Mountain", 2 "Plains", "Grizzly Bears"
+  hand A: "Charred Foyer // Warped Space", "Pegasus Guardian"
+  turn 1 A: cast "Warped Space"
+  turn 1 A: wait
+  turn 1 A: cast "Rescue the Foal" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Pegasus Guardian" from exile alternative
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Pegasus Guardian"
+}

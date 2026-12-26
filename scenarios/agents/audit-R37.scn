@@ -1,0 +1,1052 @@
+# Rules audit R37: CR 120 Damage.
+
+# 120.1: "Objects can deal damage to battles, creatures, planeswalkers, and players."
+scenario "R37 120.1 one spell damages a battle, a creature and a planeswalker, each in its own way" {
+  battlefield A: "Invasion of Zendikar" with 3 defense, 3 "Mountain"
+  battlefield B: "Hill Giant", "Jace Beleren" with 3 loyalty
+  hand A: "Into the Fire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Fire" mode 1
+  run_to turn 1 begin_combat
+  assert counters "Invasion of Zendikar" defense 1
+  assert counters "Jace Beleren" loyalty 1
+  assert damage "Hill Giant" 2
+  assert life A 20
+  assert life B 20
+}
+
+# 120.1a: "Damage can't be dealt to an object that's not a battle, a creature, or a planeswalker."
+scenario "R37 120.1a Pestilence passes over a creature that has become a land" {
+  battlefield A: "Prodigal Pyromancer", "Pestilence", "Swamp"
+  battlefield B: "Hill Giant", 5 "Island"
+  hand B: "Imprisoned in the Moon"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 begin_combat A: activate "Pestilence"
+  run_to turn 2 postcombat_main
+  assert is not "Hill Giant" creature
+  assert damage "Hill Giant" 0
+  assert graveyard A contains "Prodigal Pyromancer"
+  assert life A 19
+  assert life B 19
+}
+
+scenario "R37 120.1a Stuffy Doll made a land in response deals itself no damage" {
+  battlefield A: "Stuffy Doll"
+  battlefield B: 3 "Island", "Vedalken Orrery"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stuffy Doll"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Stuffy Doll"
+  run_to turn 1 begin_combat
+  assert is "Stuffy Doll" land
+  assert damage "Stuffy Doll" 0
+}
+
+# 120.2a: "Each attacking and blocking creature deals combat damage equal to its power"; 107.1b,
+# 120.8: a negative power is 0, no damage, so nothing that depends on damage happens.
+scenario "R37 120.2a a creature with negative power deals no combat damage, no toxic poison either" {
+  battlefield A: "Crawling Chorus"
+  battlefield B: "Forest"
+  hand B: "Shrink"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Crawling Chorus"
+  turn 1 declare_blockers B: cast "Shrink" targeting "Crawling Chorus"
+  run_to turn 1 postcombat_main
+  assert power "Crawling Chorus" -4
+  assert life B 20
+  assert poison B 0
+}
+
+scenario "R37 120.8 a deathtouch blocker with no power destroys nothing" {
+  battlefield A: "Hill Giant", "Forest"
+  battlefield B: "Typhoid Rats"
+  hand A: "Shrink"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Typhoid Rats"
+  turn 1 declare_blockers A: cast "Shrink" targeting "Typhoid Rats"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Typhoid Rats"
+}
+
+# 120.2b: "The spell or ability will specify which object deals that damage."
+scenario "R37 120.2b Chandra's Ignition: the creature deals it, infect to creatures and players alike, lifelink once" {
+  battlefield A: "Hill Giant", "Phyresis" on "Hill Giant", "Lifelink" on "Hill Giant", "Ajani's Pridemate", 5 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Chandra's Ignition"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chandra's Ignition" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Craw Wurm" -1/-1 3
+  assert damage "Craw Wurm" 0
+  assert life B 20
+  assert poison B 3
+  # 3 to the Wurm, 3 to the Pridemate, 3 to player B: 9 life. The Pridemate is dead (2/2, three counters).
+  assert life A 29
+  assert graveyard A contains "Ajani's Pridemate"
+}
+
+scenario "R37 120.2b Warstorm Surge: the entering creature with infect is the source" {
+  battlefield A: "Warstorm Surge", 4 "Mountain"
+  hand A: "Fallen Ferromancer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fallen Ferromancer"
+  turn 1 A: trigger "Warstorm Surge" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert poison B 1
+}
+
+# 120.3g is about players only; 120.3f: lifelink in addition to the other results; 120.3h.
+scenario "R37 120.3h, 120.3f a toxic lifelink creature at a battle: defense counters and life, no poison" {
+  battlefield A: "Invasion of Tarkir" with 5 defense, "Crawling Chorus", "Lifelink" on "Crawling Chorus"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Crawling Chorus" at "Invasion of Tarkir"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Tarkir" defense 4
+  assert life A 21
+  assert life B 20
+  assert poison B 0
+}
+
+scenario "R37 120.3h an infect creature's damage to a battle removes defense counters" {
+  battlefield A: "Invasion of Tarkir" with 5 defense, "Hill Giant", "Phyresis" on "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Invasion of Tarkir"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Tarkir" defense 2
+  assert counters "Invasion of Tarkir" -1/-1 0
+  assert poison B 0
+}
+
+# 120.3c, 120.3h, 310.4c, 306.8: removing counters isn't putting them: Solemnity stops neither.
+scenario "R37 120.3c Solemnity doesn't stop damage from removing loyalty and defense counters" {
+  battlefield A: "Invasion of Zendikar" with 3 defense, 3 "Mountain", "Solemnity"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  hand A: "Into the Fire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Into the Fire" mode 1
+  run_to turn 1 begin_combat
+  assert counters "Invasion of Zendikar" defense 1
+  assert counters "Jace Beleren" loyalty 1
+}
+
+# 120.3d: "that source's controller" puts the counters.
+scenario "R37 120.3d under Everlasting Torment each source's controller puts the counters" {
+  battlefield A: "Hapatra, Vizier of Poisons", "Hill Giant", "Mountain"
+  battlefield B: "Everlasting Torment", "Hapatra, Vizier of Poisons", "Craw Wurm", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert counters "Craw Wurm" -1/-1 2
+  assert battlefield A contains 1 "Snake"
+  assert battlefield B lacks "Snake"
+}
+
+scenario "R37 120.3d the last controller of a sacrificed source puts the counters" {
+  battlefield A: "Everlasting Torment", "Nest of Scarabs", "Mogg Fanatic"
+  battlefield B: "Nest of Scarabs", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" -1/-1 1
+  assert battlefield A contains 1 "Insect"
+  assert battlefield B lacks "Insect"
+}
+
+scenario "R37 120.3d wither and infect together put the counters once" {
+  battlefield A: "Boggart Ram-Gang", "Phyresis" on "Boggart Ram-Gang"
+  battlefield B: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Ram-Gang"
+  turn 1 B: block "Boggart Ram-Gang" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" -1/-1 3
+}
+
+# 120.3c and 120.3d: a permanent that is a creature and a planeswalker takes both results.
+scenario "R37 120.3c, 120.3d wither damage to a planeswalker creature: -1/-1 counters and loyalty lost" {
+  battlefield A: "Gideon Blackblade" with 4 loyalty, "Everlasting Torment"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Shock" targeting "Gideon Blackblade"
+  run_to turn 1 begin_combat
+  assert counters "Gideon Blackblade" loyalty 2
+  assert counters "Gideon Blackblade" -1/-1 2
+  assert pt "Gideon Blackblade" 2 2
+  assert damage "Gideon Blackblade" 0
+}
+
+# 120.3e and 120.3h for a battle that is a creature (Liquimetal Coating, March of the Machines: 2/2).
+scenario "R37 120.3e, 120.3h damage to a battle that is a creature is marked and removes defense" {
+  battlefield A: "Invasion of New Capenna" with 4 defense, "Liquimetal Coating", "March of the Machines", "Prodigal Pyromancer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of New Capenna"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Invasion of New Capenna"
+  run_to turn 1 begin_combat
+  assert is "Invasion of New Capenna" creature
+  assert damage "Invasion of New Capenna" 1
+  assert counters "Invasion of New Capenna" defense 3
+}
+
+scenario "R37 120.5 lethal damage destroys a creature battle with defense counters left: it isn't defeated" {
+  battlefield A: "Invasion of New Capenna" with 4 defense, "Liquimetal Coating", "March of the Machines", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of New Capenna"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Invasion of New Capenna"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Invasion of New Capenna"
+  assert battlefield A lacks "Holy Frazzle-Cannon"
+}
+
+# 120.10: "the excess damage dealt to that permanent is the greatest of the calculated amounts for
+# each of the card types it has."
+scenario "R37 120.10 excess on a creature battle: more over its toughness than over its defense" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Invasion of New Capenna" with 4 defense, "Liquimetal Coating", "March of the Machines"
+  hand A: "Goblin Negotiation"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Liquimetal Coating" targeting "Invasion of New Capenna"
+  turn 1 postcombat_main A: cast "Goblin Negotiation" x 5 targeting "Invasion of New Capenna"
+  run_to turn 1 end
+  # 5 over toughness 2 is 3; 5 over 4 defense is 1.
+  assert battlefield A contains 3 "Goblin"
+}
+
+scenario "R37 120.10 excess on a creature battle: more over its defense than over its toughness" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Invasion of New Capenna" with 1 defense, "Liquimetal Coating", "March of the Machines"
+  hand A: "Goblin Negotiation"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Liquimetal Coating" targeting "Invasion of New Capenna"
+  turn 1 postcombat_main A: cast "Goblin Negotiation" x 5 targeting "Invasion of New Capenna"
+  run_to turn 1 end
+  # 5 over toughness 2 is 3; 5 over 1 defense is 4.
+  assert battlefield A contains 4 "Goblin"
+}
+
+# 120.4a: "If the first permanent has multiple card types ..., the excess damage is the greatest".
+scenario "R37 120.4a Flame Spill on a creature battle: the greatest excess goes to its controller" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Invasion of New Capenna" with 1 defense, "Liquimetal Coating", "March of the Machines"
+  hand A: "Flame Spill"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Liquimetal Coating" targeting "Invasion of New Capenna"
+  turn 1 postcombat_main A: cast "Flame Spill" targeting "Invasion of New Capenna"
+  run_to turn 1 end
+  # 4 over 1 defense is 3 (over toughness 2 only 2).
+  assert life B 17
+}
+
+# 120.4a with 120.3d: lethal damage is worked out the same for a source with wither.
+scenario "R37 120.4a Flame Spill under Everlasting Torment: lethal as counters, the excess as life" {
+  battlefield A: 3 "Mountain", "Everlasting Torment"
+  battlefield B: "Hill Giant", "Darksteel Plate" on "Hill Giant"
+  hand A: "Flame Spill"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flame Spill" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  # Three -1/-1 counters: toughness 0, indestructible doesn't help (704.5f).
+  assert graveyard B contains "Hill Giant"
+  assert life B 19
+}
+
+# 120.4d, first example (Boon Reflection), as printed.
+scenario "R37 120.4 example: Boon Reflection, a 3/3 with wither and lifelink, 2 of its damage prevented" {
+  battlefield A: "Boon Reflection", "Wildslayer Elves", "Lifelink" on "Wildslayer Elves"
+  battlefield B: "Grizzly Bears", "Master Apothecary"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Wildslayer Elves"
+  turn 1 B: block "Wildslayer Elves" with "Grizzly Bears"
+  turn 1 declare_blockers B: activate "Master Apothecary" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" -1/-1 1
+  assert damage "Grizzly Bears" 0
+  assert life A 22
+  assert damage "Wildslayer Elves" 2
+}
+
+# 120.4d, second example (Worship and Awe Strike), as printed.
+scenario "R37 120.4 example: Worship at 2 life, two unblocked 5/5s, Awe Strike on one" {
+  battlefield A: 2 "Gurmag Angler"
+  battlefield B: "Worship", "Grizzly Bears", "Plains"
+  hand B: "Awe Strike"
+  life B 2
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gurmag Angler", "Gurmag Angler"
+  turn 1 declare_blockers B: cast "Awe Strike" targeting any "Gurmag Angler"
+  run_to turn 1 postcombat_main
+  # The damage event is [loses 5 life, gains 5 life]: Worship's effect isn't applied.
+  assert life B 2
+}
+
+# 120.4c: the results are modified by replacement effects, then the event occurs as one.
+scenario "R37 120.4c a doubled life loss and a lifelink gain in one event: the player ends at 3" {
+  battlefield A: "Bloodletter of Aclazotz", "Hill Giant", "Craw Wurm"
+  battlefield B: "Serra Angel", "Lifelink" on "Serra Angel"
+  life B 5
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life B 3
+}
+
+# 120.4b before 120.4c: the doubled damage becomes counters, then Vizier takes one off.
+scenario "R37 120.4 damage is doubled first, then made counters, then one counter fewer" {
+  battlefield A: "Furnace of Rath", "Fallen Ferromancer", 2 "Mountain"
+  battlefield B: "Vizier of Remedies", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fallen Ferromancer" targeting "Craw Wurm"
+  run_to turn 1 begin_combat
+  assert counters "Craw Wurm" -1/-1 1
+}
+
+# 120.4b: "Abilities that trigger when damage is dealt trigger now", whatever becomes of the results.
+scenario "R37 120.4b damage whose only counter is replaced away was still dealt" {
+  battlefield A: "Fallen Ferromancer", "Lifelink" on "Fallen Ferromancer", 2 "Mountain"
+  battlefield B: "Vizier of Remedies", "Ripjaw Raptor"
+  library B: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fallen Ferromancer" targeting "Ripjaw Raptor"
+  run_to turn 1 begin_combat
+  assert counters "Ripjaw Raptor" -1/-1 0
+  assert damage "Ripjaw Raptor" 0
+  assert hand B contains "Forest"
+  assert life A 21
+}
+
+# 120.5: damage doesn't destroy; -1/-1 counters kill by toughness 0, which isn't destruction.
+scenario "R37 120.5 a regeneration shield doesn't save a creature from wither damage" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Albino Troll", 2 "Forest"
+  hand A: "Puncture Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Puncture Blast" targeting "Albino Troll"
+  turn 1 B: activate "Albino Troll" in response to "Puncture Blast"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Albino Troll"
+}
+
+# 120.6: "Damage marked on a creature remains until the cleanup step, even if that permanent stops
+# being a creature."
+scenario "R37 120.6 damage stays while the permanent isn't a creature and counts once it is one again" {
+  battlefield A: "Mountain", 3 "Island", 2 "Plains", "Mogg Fanatic"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Imprisoned in the Moon", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check is not "Hill Giant" creature
+  turn 1 A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  turn 1 A: wait
+  turn 1 A: check damage "Hill Giant" 2
+  turn 1 A: activate "Mogg Fanatic" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R37 120.6 cleanup removes the damage of a permanent that isn't a creature then" {
+  battlefield A: "Mountain", 3 "Island", 2 "Plains", "Mogg Fanatic"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Imprisoned in the Moon", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Imprisoned in the Moon" targeting "Hill Giant"
+  turn 2 upkeep A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  turn 2 A: activate "Mogg Fanatic" targeting "Hill Giant"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 1
+}
+
+scenario "R37 120.6 damage marked stays when the creature changes controller" {
+  battlefield A: 4 "Mountain", "Mogg Fanatic"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Act of Treason"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check damage A "Hill Giant" 2
+  turn 1 A: activate "Mogg Fanatic" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R37 120.6 damage marked stays through a transformation" {
+  battlefield A: "Ulvenwald Captive", 7 "Forest"
+  battlefield B: "Prodigal Pyromancer"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Prodigal Pyromancer" targeting "Ulvenwald Captive"
+  turn 1 postcombat_main A: activate "Ulvenwald Captive"
+  run_to turn 1 end
+  assert pt "Ulvenwald Abomination" 4 6
+  assert damage "Ulvenwald Abomination" 1
+}
+
+scenario "R37 120.6 a creature that mutates keeps the damage marked on it" {
+  battlefield A: "Craw Wurm", 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Dreamtail Heron"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Craw Wurm"
+  turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield A contains "Dreamtail Heron"
+  assert toughness "Dreamtail Heron" 4
+  assert damage "Dreamtail Heron" 3
+}
+
+# "All damage marked on a permanent is removed when it regenerates", from a destroy effect too.
+scenario "R37 120.6 regenerating from Doom Blade removes the damage marked earlier" {
+  battlefield A: 4 "Mountain", 2 "Swamp"
+  battlefield B: "Albino Troll", 2 "Forest"
+  hand A: 2 "Shock", "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Albino Troll"
+  turn 1 A: wait
+  turn 1 A: cast "Doom Blade" targeting "Albino Troll"
+  turn 1 B: activate "Albino Troll" in response to "Doom Blade"
+  turn 1 A: wait
+  turn 1 A: check damage "Albino Troll" 0
+  turn 1 A: cast "Shock" targeting "Albino Troll"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Albino Troll"
+  assert tapped "Albino Troll"
+  assert damage "Albino Troll" 2
+}
+
+# 120.7: "any object referred to by an object on the stack ... (even if that object is no longer in
+# the zone it used to be in)".
+scenario "R37 120.7 a sacrificed creature may be the source chosen while its ability is on the stack" {
+  battlefield A: "Mogg Fanatic", "Hill Giant"
+  battlefield B: "Circle of Protection: Red", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 B: activate "Circle of Protection: Red"
+  turn 1 B: choose "Mogg Fanatic"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert tapped "Plains"
+}
+
+# "... or by a delayed triggered ability that's waiting to trigger".
+scenario "R37 120.7 a spell gone to the graveyard may be chosen while its delayed trigger waits" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  battlefield B: "Circle of Protection: Red", "Plains", "Goblin Chieftain", "Craw Wurm"
+  hand A: "Searing Blood", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Searing Blood" targeting "Craw Wurm"
+  turn 1 begin_combat B: activate "Circle of Protection: Red"
+  turn 1 begin_combat B: choose "Searing Blood"
+  run_to turn 1 postcombat_main
+  assert tapped "Plains"
+}
+
+# 120.7, 114.4, 609.7a: "a face-up object in the command zone": an emblem.
+scenario "R37 120.7 an emblem may be the source chosen" {
+  battlefield A: "Chandra, Torch of Defiance" with 7 loyalty, "Mountain"
+  battlefield B: "Pentagram of the Ages", 4 "Plains"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 4
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player A
+  target A: player B
+  turn 1 B: activate "Pentagram of the Ages" in response to "Shock"
+  turn 1 B: choose "Chandra, Torch of Defiance emblem"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert life A 18
+}
+
+# "A source doesn't need to be capable of dealing damage to be a legal choice."
+scenario "R37 120.7 a land may be chosen, and the attacker's damage comes" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Pentagram of the Ages", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers B: activate "Pentagram of the Ages"
+  turn 1 declare_blockers B: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "R37 120.7 a card in a graveyard that nothing refers to can't be chosen" {
+  battlefield A: "Hill Giant"
+  graveyard A: "Shock"
+  battlefield B: "Pentagram of the Ages", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_blockers B: activate "Pentagram of the Ages"
+  illegal turn 1 declare_blockers B: choose "Shock"
+  run_to turn 1 postcombat_main
+}
+
+# 120.8: "replacement effects that would increase the damage dealt by that source ... have no event
+# to replace". The player dealt damage applies the halving first: 1 becomes 0, nothing to add to.
+scenario "R37 120.8 1 damage halved to 0 first: Torbran has nothing to add to" {
+  battlefield A: "Torbran, Thane of Red Fell", "Mogg Fanatic"
+  battlefield B: "Ghosts of the Innocent"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 B: apply "Ghosts of the Innocent"
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+scenario "R37 120.8 1 damage raised to 3 by Torbran first, then halved to 1" {
+  battlefield A: "Torbran, Thane of Red Fell", "Mogg Fanatic"
+  battlefield B: "Ghosts of the Innocent"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 B: apply "Torbran, Thane of Red Fell"
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+scenario "R37 120.8 X is 0: neither the creature nor the player is dealt damage" {
+  battlefield A: 2 "Mountain", "Wildfire Elemental"
+  battlefield B: "Fungusaur"
+  hand A: "Fireball"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fireball" x 0 targeting "Fungusaur", player B
+  run_to turn 1 begin_combat
+  assert counters "Fungusaur" +1/+1 0
+  assert power "Wildfire Elemental" 3
+}
+
+# A source that would deal 0 damage deals none, so "the next time it would deal damage" still waits.
+scenario "R37 120.8 0 combat damage doesn't use up a shield for the next damage" {
+  battlefield A: "Boros Swiftblade", 2 "Forest"
+  battlefield B: "Plains"
+  hand A: "Shrink", 2 "Giant Growth"
+  hand B: "Awe Strike"
+  battlefield A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shrink" targeting "Boros Swiftblade"
+  turn 1 A: attack "Boros Swiftblade"
+  turn 1 declare_blockers B: cast "Awe Strike" targeting "Boros Swiftblade"
+  turn 1 first_strike_damage A: cast "Giant Growth" targeting "Boros Swiftblade"
+  turn 1 first_strike_damage A: cast "Giant Growth" targeting "Boros Swiftblade"
+  run_to turn 1 postcombat_main
+  # 1 - 5 + 3 + 3 = 2, prevented; 2 life gained.
+  assert power "Boros Swiftblade" 2
+  assert life B 22
+}
+
+# 120.9: "damage dealt" is only what the specified source dealt.
+scenario "R37 120.9 Flayed Nim blocking beside another creature: only its own 2 count" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Flayed Nim", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Flayed Nim"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+# 120.10: "If those sources together dealt an amount of damage to a creature greater than lethal".
+scenario "R37 120.10 two sources at once, neither lethal alone, together 2 over" {
+  battlefield A: "Fall of Cair Andros", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Hill Giant", 2 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Graceful Takedown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Graceful Takedown" targeting B "Craw Wurm", "Hill Giant", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  # 3 (with Holy Strength) + 3 = 6 on toughness 4.
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains 1 "Orc Army"
+  assert counters "Orc Army" +1/+1 2
+}
+
+scenario "R37 120.10 two sources at once on a planeswalker: together over its loyalty" {
+  battlefield A: "Toralf, God of Fury", 2 "Grizzly Bears", 3 "Forest"
+  battlefield B: "Jace Beleren" with 4 loyalty
+  hand A: "Tandem Takedown"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tandem Takedown" targeting oldest A "Grizzly Bears", newest A "Grizzly Bears", "Jace Beleren"
+  turn 1 A: trigger "Toralf, God of Fury" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Jace Beleren"
+  # 3 + 3 against 4 loyalty.
+  assert life B 18
+}
+
+scenario "R37 120.10 Rith: excess dealt on the opponent's turn makes no Dragon at your end step" {
+  battlefield A: "Rith, Liberated Primeval", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 3 upkeep
+  # Dealt on B's turn, and Rith looks at "this turn" at A's own end step.
+  assert battlefield A lacks "Dragon"
+}
+
+scenario "R37 120.10 Rith: a spell's damage and then combat damage add up to excess" {
+  battlefield A: "Rith, Liberated Primeval", "Hill Giant", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Hill Giant"
+  turn 1 declare_blockers A: cast "Shock" targeting B "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Dragon"
+}
+
+# 120.4b: prevented damage isn't dealt, so it makes no excess (120.10).
+scenario "R37 120.10 prevented damage counts for no excess" {
+  battlefield A: "Fall of Cair Andros", "Mountain"
+  battlefield B: "Grizzly Bears", "Samite Healer"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 B: activate "Samite Healer" targeting "Grizzly Bears" in response to "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Orc Army"
+}
+
+scenario "R37 120.3b Phyrexian Unlife at 1 life: a double striker's second hit is poison" {
+  battlefield A: "Boros Swiftblade"
+  battlefield B: "Phyrexian Unlife"
+  life B 1
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boros Swiftblade"
+  run_to turn 1 postcombat_main
+  assert life B 0
+  assert poison B 1
+}
+
+# 616.1: whichever of the two is applied first, the Wurm's floor of 7 is what is left.
+scenario "R37 120.4c Worship and Elderscale Wurm: the higher floor holds" {
+  battlefield A: 13 "Mountain"
+  battlefield B: "Worship", "Elderscale Wurm"
+  life B 10
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 12 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 7
+}
+
+# 120.3c: only as many counters as there are can be removed.
+scenario "R37 120.3c Chandra, Fire Artisan: 3 damage on 2 loyalty removes 2 counters" {
+  battlefield A: "Mountain"
+  battlefield B: "Chandra, Fire Artisan" with 2 loyalty
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Chandra, Fire Artisan"
+  turn 1 B: trigger "Chandra, Fire Artisan" targeting player A
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Chandra, Fire Artisan"
+  assert life A 18
+}
+
+scenario "R37 120.10 the same two attackers without wither" {
+  battlefield A: "Rith, Liberated Primeval", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Palace Guard"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Palace Guard"
+  turn 1 B: block "Hill Giant" with "Palace Guard"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Palace Guard"
+  assert battlefield A contains 1 "Dragon"
+}
+
+scenario "R37 120.10 one wither attacker over a toughness already reduced by counters" {
+  battlefield A: "Rith, Liberated Primeval", "Boggart Ram-Gang"
+  battlefield B: "Hill Giant" with 1 -1/-1
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Ram-Gang"
+  turn 1 B: block "Boggart Ram-Gang" with "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Dragon"
+}
+
+# 120.2b: "Each creature deals 1 damage to its controller": the results follow each source.
+scenario "R37 120.2b Rakdos Charm: infect gives poison, lifelink gains, the rest is life" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Glistener Elf", "Child of Night", 2 "Grizzly Bears"
+  hand A: "Rakdos Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos Charm" mode 3
+  run_to turn 1 begin_combat
+  assert poison B 1
+  assert life B 18
+  assert life A 20
+}
+
+scenario "R37 120.2b Wave of Reckoning: each creature hits itself, by its own rules" {
+  battlefield A: "Boggart Ram-Gang" with 1 +1/+1, "Darksteel Myr", "Blood Artist", 5 "Plains"
+  battlefield B: "Serra Angel", "Lifelink" on "Serra Angel", "Elvish Warrior", "Ripjaw Raptor"
+  hand A: "Wave of Reckoning"
+  target A: player B
+  target A: player B
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wave of Reckoning"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Boggart Ram-Gang"
+  assert graveyard B contains "Serra Angel"
+  # Two deaths for Blood Artist: B 20 + 4 - 2.
+  assert life B 22
+  assert life A 22
+  assert damage "Elvish Warrior" 2
+  assert damage "Ripjaw Raptor" 4
+  assert damage "Darksteel Myr" 0
+  assert hand B count 1
+  # Blood Artist and the Myr have no power: no damage.
+  assert battlefield A contains "Blood Artist"
+}
+
+# 120.9
+scenario "R37 120.9 Spirit Link counts only the enchanted attacker's damage" {
+  battlefield A: "Grizzly Bears", "Spirit Link" on "Grizzly Bears", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert life A 22
+}
+
+# 120.4b: "damage is dealt, as modified by replacement effects": the trigger sees the doubled amount.
+scenario "R37 120.4b Brash Taunter under Furnace of Rath: 2 is dealt as 4, and its 4 as 8" {
+  battlefield A: "Brash Taunter", "Furnace of Rath", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Brash Taunter"
+  turn 1 A: trigger "Brash Taunter" targeting player B
+  run_to turn 1 begin_combat
+  assert damage "Brash Taunter" 4
+  assert life B 12
+}
+
+# 120.8 with a replacement by counters: halved to 0 first there is nothing to replace.
+scenario "R37 120.8 Soul-Scar Mage: 1 damage halved to 0 puts no counter" {
+  battlefield A: "Soul-Scar Mage", "Mogg Fanatic"
+  battlefield B: "Ghosts of the Innocent", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mogg Fanatic" targeting "Hill Giant"
+  turn 1 B: apply "Ghosts of the Innocent"
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" -1/-1 0
+}
+
+scenario "R37 120.8 a player dealt 0 damage wasn't dealt damage: no bloodthirst" {
+  battlefield A: 3 "Mountain"
+  hand A: "Blaze", "Stormblood Berserker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 0 targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Stormblood Berserker"
+  run_to turn 1 begin_combat
+  assert pt "Stormblood Berserker" 1 1
+}
+
+# 120.10 for a battle: "greater than that battle's defense before the damage was dealt".
+scenario "R37 120.10 Nahiri's Warcrafting on a battle: 5 against 3 defense is 2 excess" {
+  battlefield A: "Invasion of Zendikar" with 3 defense, 3 "Mountain"
+  library A: "Island", "Swamp", "Forest", "Plains"
+  hand A: "Nahiri's Warcrafting"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nahiri's Warcrafting" targeting "Invasion of Zendikar"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert exile A contains "Swamp"
+  assert battlefield A contains "Awakened Skyclave"
+}
+
+scenario "R37 120.10 Nahiri's Warcrafting on a battle: the third card isn't looked at" {
+  battlefield A: "Invasion of Zendikar" with 3 defense, 3 "Mountain"
+  library A: "Island", "Swamp", "Forest", "Plains"
+  hand A: "Nahiri's Warcrafting"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nahiri's Warcrafting" targeting "Invasion of Zendikar"
+  illegal turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+}
+
+# 120.5, 120.6, 702.89a: deathtouch damage, then umbra armor removes all damage.
+scenario "R37 120.6 umbra armor removes the deathtouch damage: the creature isn't destroyed again" {
+  battlefield A: "Grizzly Bears", "Drake Umbra" on "Grizzly Bears"
+  battlefield B: "Prodigal Pyromancer", "Basilisk Collar" on "Prodigal Pyromancer"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Prodigal Pyromancer" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Drake Umbra"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "R37 120.5 umbra armor doesn't save a creature from wither damage: it isn't destroyed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Hyena Umbra" on "Grizzly Bears"
+  hand A: "Puncture Blast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Puncture Blast" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# 120.6: damage from two times in a turn adds up; the cleanup step takes it all away.
+scenario "R37 120.6 damage in combat and at the end step add up, but not over two turns" {
+  battlefield A: 2 "Prodigal Pyromancer"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Craw Wurm"
+  turn 1 end A: activate "Prodigal Pyromancer" targeting "Craw Wurm"
+  run_through turn 1 end
+  assert damage "Craw Wurm" 2
+  run_to turn 2 upkeep
+  assert damage "Craw Wurm" 0
+}
+
+# 120.3f: "in addition to the damage's other results", for a permanent with two card types once.
+scenario "R37 120.3f lifelink damage to a creature battle: marked, defense removed, life gained once" {
+  battlefield A: "Invasion of New Capenna" with 4 defense, "Liquimetal Coating", "March of the Machines", "Prodigal Pyromancer", "Lifelink" on "Prodigal Pyromancer"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of New Capenna"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Invasion of New Capenna"
+  run_to turn 1 begin_combat
+  assert damage "Invasion of New Capenna" 1
+  assert counters "Invasion of New Capenna" defense 3
+  assert life A 21
+}
+
+scenario "R37 120.3d, 120.3h wither damage to a creature battle: a -1/-1 counter and defense removed" {
+  battlefield A: "Invasion of New Capenna" with 4 defense, "Liquimetal Coating", "March of the Machines", "Prodigal Pyromancer", "Everlasting Torment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of New Capenna"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Pyromancer" targeting "Invasion of New Capenna"
+  run_to turn 1 begin_combat
+  assert damage "Invasion of New Capenna" 0
+  assert counters "Invasion of New Capenna" -1/-1 1
+  assert counters "Invasion of New Capenna" defense 3
+}
+
+scenario "R37 120.3f Bonepicker Skirge with the third counter from the first-strike step has lifelink" {
+  battlefield A: "Razor Swine", "Bonepicker Skirge"
+  poison B: 2
+  start turn 1 A precombat_main
+  turn 1 A: attack "Razor Swine", "Bonepicker Skirge"
+  run_to turn 1 postcombat_main
+  assert poison B 4
+  assert life B 18
+  assert life A 22
+}
+
+# 120.4a: both parts are one event (Ram Through's ruling: "simultaneously"): lifelink gains once.
+scenario "R37 120.4a Ram Through: the creature's lethal part and the player's excess are one lifelink event" {
+  battlefield A: "Craw Wurm", "Lifelink" on "Craw Wurm", "Rancor" on "Craw Wurm", "Ajani's Pridemate", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Ram Through"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ram Through" targeting "Craw Wurm", "Hill Giant"
+  run_to turn 1 begin_combat
+  # 8 damage: 3 to the Giant, 5 to its controller.
+  assert life B 15
+  assert life A 28
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+# Same with infect: -1/-1 counters on the creature, poison for the player.
+scenario "R37 120.4a Ram Through with infect: the excess is poison" {
+  battlefield A: "Craw Wurm", "Phyresis" on "Craw Wurm", "Rancor" on "Craw Wurm", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Ram Through"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ram Through" targeting "Craw Wurm", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+  assert poison B 5
+}
+
+# 120.4a uses "damage already marked on the creature"; a lethal amount already there makes all excess.
+scenario "R37 120.4a Flame Spill on an indestructible creature with lethal damage marked: all of it is excess" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Darksteel Myr"
+  hand A: 2 "Flame Spill"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flame Spill" targeting "Darksteel Myr"
+  turn 1 A: wait
+  turn 1 A: check life B 17
+  turn 1 A: cast "Flame Spill" targeting "Darksteel Myr"
+  run_to turn 1 begin_combat
+  assert life B 13
+  assert damage "Darksteel Myr" 1
+}
+
+# 120.3a and 120.3b in one event: neither total sees the other.
+scenario "R37 120.3 combat damage of an infect and an ordinary creature: life and poison side by side" {
+  battlefield A: "Hill Giant", "Phyresis" on "Hill Giant", "Grizzly Bears", "Crawling Chorus"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant", "Grizzly Bears", "Crawling Chorus"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert poison B 4
+}
+
+# 120.6: a new object has none of the damage dealt to the old one.
+scenario "R37 120.6 a blinked creature comes back undamaged" {
+  battlefield A: 2 "Mountain", "Plains", "Mountain"
+  battlefield B: "Hill Giant", "Plains"
+  hand A: 2 "Shock"
+  hand B: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Shock" targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Cloudshift" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+}
+
+# 120.4b then 120.4c: the damage is redirected first, then processed into results for its new recipient.
+scenario "R37 120.4 wither damage redirected from a creature to a player is life lost" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears", 3 "Plains"
+  hand A: "Puncture Blast"
+  hand B: "Sivvi's Valor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Puncture Blast" targeting "Grizzly Bears"
+  turn 1 B: cast "Sivvi's Valor" targeting "Grizzly Bears" in response to "Puncture Blast"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" -1/-1 0
+  assert life B 17
+}
+
+scenario "R37 120.4 infect damage redirected from a creature to a player is poison" {
+  battlefield A: "Fallen Ferromancer", 2 "Mountain"
+  battlefield B: "Grizzly Bears", 3 "Plains"
+  hand B: "Sivvi's Valor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fallen Ferromancer" targeting "Grizzly Bears"
+  turn 1 B: cast "Sivvi's Valor" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" -1/-1 0
+  assert life B 20
+  assert poison B 1
+}
+
+scenario "R37 120.4 infect damage redirected from a player to a creature is -1/-1 counters" {
+  battlefield A: "Fallen Ferromancer", 2 "Mountain"
+  battlefield B: "Craw Wurm", "Pariah" on "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fallen Ferromancer" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Craw Wurm" -1/-1 1
+  assert poison B 0
+  assert life B 20
+}
+
+# Damage replaced by something else isn't dealt: no excess (120.10), no damage trigger (120.4b).
+scenario "R37 120.10 damage replaced by counters (Soul-Scar Mage) is no excess damage" {
+  battlefield A: "Fall of Cair Andros", "Soul-Scar Mage", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Orc Army"
+}
+
+scenario "R37 120.10 damage replaced by +1/+1 counters (Phytohydra) is no excess damage" {
+  battlefield A: "Fall of Cair Andros", "Mountain"
+  battlefield B: "Phytohydra"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Phytohydra"
+  run_to turn 1 begin_combat
+  assert pt "Phytohydra" 4 4
+  assert battlefield A lacks "Orc Army"
+}
+
+# 120.6: marked damage and a toughness lowered by later -1/-1 counters.
+scenario "R37 120.6 2 damage marked, then a -1/-1 counter from wither damage: lethal" {
+  battlefield A: 5 "Swamp", "Mountain", "Mogg Fanatic"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Everlasting Torment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Everlasting Torment"
+  turn 1 A: wait
+  turn 1 A: check damage "Hill Giant" 2
+  turn 1 A: activate "Mogg Fanatic" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+}
+
+# 120.8: a source dealing 0 damage to an opponent doesn't "deal damage to an opponent".
+scenario "R37 120.8 Quest for Pure Flame gets no counter from a spell with X 0" {
+  battlefield A: "Quest for Pure Flame", "Furnace of Rath", "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 0 targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Blaze"
+  assert counters "Quest for Pure Flame" quest 0
+  assert life B 20
+}
+
+# 120.3f: a source's controller gains the life, and the player dealt damage may be the same one.
+scenario "R37 120.3a, 120.3f at 1 life, damage from your own lifelinker is no loss of the game" {
+  battlefield A: "Swamp", "Mountain"
+  battlefield B: "Child of Night", "Glistener Elf"
+  life B 1
+  hand A: "Rakdos Charm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rakdos Charm" mode 3
+  run_to turn 1 begin_combat
+  assert not game_over
+  assert life B 1
+  assert poison B 1
+}
+
+# 120.10 for a planeswalker by combat damage, two attackers: 3 + 2 against 4 loyalty.
+scenario "R37 120.10 Rith: two attackers together over a planeswalker's loyalty" {
+  battlefield A: "Rith, Liberated Primeval", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 4 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Jace Beleren"
+  assert battlefield A contains 1 "Dragon"
+}
+
+scenario "R37 120.10 Rith: two attackers dealing exactly a planeswalker's loyalty make no Dragon" {
+  battlefield A: "Rith, Liberated Primeval", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Jace Beleren" with 5 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Jace Beleren"
+  assert battlefield A lacks "Dragon"
+}

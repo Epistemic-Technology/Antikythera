@@ -1,0 +1,14 @@
+# A copy of a spell isn't cast (CR 707.10).
+
+# For the copy, "each other instant and sorcery spell you've cast this turn" is
+# Lock and Load itself and Reverberate: 1 + 2 cards. For the original only
+# Reverberate: 1 + 1.
+scenario "Lock and Load: the copy counts the original as another spell" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  hand A: "Lock and Load", "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lock and Load"
+  turn 1 A: cast "Reverberate" targeting "Lock and Load" in response to "Lock and Load"
+  run_to turn 1 postcombat_main
+  assert hand A count 5
+}
