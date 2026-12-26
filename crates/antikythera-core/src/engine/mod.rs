@@ -6905,8 +6905,11 @@ impl GameState {
                                 }
                                 true
                             }
+                            // (`RogueTurns`: whatever becomes of its source,
+                            // Robber of the Rich's ruling.)
                             crate::card::PlayUntil::YourNextEndStep
                             | crate::card::PlayUntil::UntilYourNextTurn
+                            | crate::card::PlayUntil::RogueTurns
                             | crate::card::PlayUntil::UntilAnotherExiled => true,
                             // Ends when its source leaves or changes
                             // control (CR 400.7).
@@ -6923,8 +6926,6 @@ impl GameState {
                             crate::card::PlayUntil::LoreCounterTurns => objects
                                 .get(pe.source)
                                 .is_some_and(|s| s.zone == Zone::Battlefield),
-                            // Whatever becomes of its source (the ruling).
-                            crate::card::PlayUntil::RogueTurns => true,
                         }
                     });
                 }

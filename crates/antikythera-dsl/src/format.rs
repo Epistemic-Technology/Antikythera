@@ -6957,16 +6957,24 @@ impl Fmt {
                         },
                         // `if that target 1 isnt legendary`: a negated
                         // supertype (Coiling Rebirth).
-                        // `isnt creature or Vehicle` (Lifecraft Awakening).
+                        // `isnt creature or Vehicle` (Lifecraft Awakening),
+                        // `isnt Vehicle` (Tezzeret, Betrayer of Flesh).
                         &Filter {
                             types: f.not_types.clone(),
                             supertypes: f.not_supertypes.clone(),
-                            or: (!f.not_subtypes.is_empty()).then(|| {
-                                Box::new(Filter {
-                                    subtypes: f.not_subtypes.clone(),
-                                    ..Filter::default()
-                                })
-                            }),
+                            subtypes: if f.not_types.is_empty() {
+                                f.not_subtypes.clone()
+                            } else {
+                                Vec::new()
+                            },
+                            or: (!f.not_types.is_empty() && !f.not_subtypes.is_empty()).then(
+                                || {
+                                    Box::new(Filter {
+                                        subtypes: f.not_subtypes.clone(),
+                                        ..Filter::default()
+                                    })
+                                },
+                            ),
                             ..Filter::default()
                         },
                     ),

@@ -32,8 +32,6 @@ impl GameState {
         let n = times as usize;
         match part {
             C::PlusOrCharge => !self.plus_or_charge_holders(p).is_empty(),
-            // "Remove all": none is payable too.
-            C::AimCounters => true,
             C::LifePerHandCard => {
                 let life = self.hand_life(p);
                 life == 0 || self.payable_cost_life(p) >= life
@@ -75,7 +73,8 @@ impl GameState {
             }
             C::ExileMechtitan => self.mechtitan_parts(p, this).len() >= 4,
             C::SacrificeNonEldrazi => self.may_sacrifice_for(this, PaidFor::CastOrActivate),
-            C::SacrificeUpToThree => true,
+            // "Remove all", "up to three": none is payable too.
+            C::AimCounters | C::SacrificeUpToThree => true,
             // Their own land creatures under Angel of Jubilation: enough of
             // the others.
             C::SacrificeHalfLands => {
@@ -125,7 +124,7 @@ impl GameState {
             C::ExileAndPay => {
                 let cands = self.graveyard_creatures_payable(p, this);
                 for c in self.choose_cost_picks(p, cands, 1, None, false) {
-                    let req = self.pool.get(self.objects[c].card).mana_req.clone();
+                    let req = self.pool.get(self.objects[c].card).mana_req;
                     self.move_object(c, Zone::Exile, false);
                     self.pay(p, &req);
                 }

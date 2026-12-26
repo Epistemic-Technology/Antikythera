@@ -1942,6 +1942,7 @@ fn named_x(mv: Option<Num>, ctx: &Ctx) -> bool {
         .is_some_and(|c| c.style == crate::ast::CountStyle::Where))
 }
 
+#[allow(clippy::too_many_lines)] // one clause per rider
 fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
     use crate::ast::SpendWording;
     use antikythera_core::card::SpendAs;
