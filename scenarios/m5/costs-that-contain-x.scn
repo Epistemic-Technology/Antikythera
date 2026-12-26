@@ -197,6 +197,8 @@ scenario "Titans' Nest: a spell with {X} in its kicker cost only" {
   graveyard A: 2 "Shock"
   hand A: "Thieving Skydiver"
   start turn 1 A precombat_main
+  turn 1 A: activate "Titans' Nest"
+  turn 1 A: activate "Titans' Nest"
   turn 1 A: cast "Thieving Skydiver" kicked x 1
   turn 1 A: trigger "Thieving Skydiver" targeting "Bonesplitter"
   run_to turn 1 postcombat_main

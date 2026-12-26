@@ -51,8 +51,10 @@ scenario "Virtue of Strength: an unrestricted basic land's extra mana is free" {
 
 scenario "Nyxbloom Ancient: Vedalken Engineer's extra mana is for artifacts too" {
   battlefield A: "Nyxbloom Ancient", "Vedalken Engineer"
-  hand A: "Memnite", "Bonesplitter", "Juggernaut", "Unsummon"
+  hand A: "Bonesplitter", "Juggernaut", "Unsummon"
   start turn 1 A precombat_main
+  turn 1 A: activate "Vedalken Engineer"
+  turn 1 A: choose blue
   turn 1 A: cast "Bonesplitter"
   turn 1 A: check cannot_cast "Unsummon"
   turn 1 A: cast "Juggernaut"
