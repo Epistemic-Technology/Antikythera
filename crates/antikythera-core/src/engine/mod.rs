@@ -5836,6 +5836,11 @@ impl GameState {
     /// skips straight to the cleanup step, creatures leaving combat; the
     /// end step (and its triggers, CR 724.1e) is skipped.
     fn skip_to_cleanup(&mut self) {
+        // CR 724.1c: state-based actions are checked first (tokens returned
+        // to a hand cease to exist before the discard); no player gets
+        // priority, and no triggered ability goes on the stack until the
+        // cleanup step.
+        self.sba_loop();
         for p in &mut self.players {
             p.mana_pool.empty();
             p.combat_mana = 0;

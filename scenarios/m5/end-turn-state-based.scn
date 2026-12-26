@@ -1,0 +1,16 @@
+# CR 724.1c: state-based actions are checked before the cleanup step.
+
+scenario "Hurkyl's Final Meditation: a token returned to the hand is gone before the discard" {
+  # CR 724.1c: after the stack is exiled, state-based actions are checked, and only then (724.1d) does the
+  # cleanup step come. The three Soldiers returned to B's hand cease to exist (704.5d), leaving seven cards:
+  # nothing to discard. The engine goes to cleanup without that check, counts ten and discards three Forests.
+  battlefield A: 10 "Island"
+  battlefield B: 3 "Soldier"
+  hand A: "Hurkyl's Final Meditation"
+  hand B: 7 "Forest"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Hurkyl's Final Meditation"
+  run_to turn 3 upkeep
+  assert graveyard B count 0
+  assert hand B count 7
+}
