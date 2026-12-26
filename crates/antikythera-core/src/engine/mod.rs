@@ -2305,15 +2305,44 @@ impl GameState {
                                 && chosen.get(i).is_some_and(|t| !t.is_none())
                         }),
                     };
-                    if let Some(first) = first_of_group
-                        && matches!(
-                            self.pool.base_spec(spec),
-                            TargetSpec::GraveyardCard {
-                                who: crate::card::Who::Any,
-                                graveyards: false,
-                                ..
+                    let single_graveyard = matches!(
+                        self.pool.base_spec(spec),
+                        TargetSpec::GraveyardCard {
+                            who: crate::card::Who::Any,
+                            graveyards: false,
+                            ..
+                        }
+                    );
+                    // "Exile four target cards from a single graveyard"
+                    // (Pestilent Cauldron): the first only from a
+                    // graveyard with enough for them all (CR 601.2c: its
+                    // ruling, "you must be able to target four cards in a
+                    // single graveyard").
+                    let group = specs[next_target..]
+                        .iter()
+                        .take_while(|s| **s == spec)
+                        .count();
+                    if single_graveyard
+                        && first_of_group.is_none()
+                        && many.is_none()
+                        && !optional
+                        && group > 1
+                        && !free(next_target)
+                    {
+                        let owner = |c: &Choice| match c {
+                            Choice::Target(Target::Object(id)) => {
+                                self.objects.get(*id).map(|o| o.owner)
                             }
-                        )
+                            _ => None,
+                        };
+                        let owners: Vec<_> = options.iter().map(owner).collect();
+                        options.retain(|c| {
+                            let o = owner(c);
+                            owners.iter().filter(|x| **x == o).count() >= group
+                        });
+                    }
+                    if let Some(first) = first_of_group
+                        && single_graveyard
                         && let Some(Target::Object(first)) =
                             self.objects[spell].targets.get(first).copied()
                     {
@@ -2608,7 +2637,13 @@ impl GameState {
                         }
                         options.push(Choice::Done);
                     }
-                    if options.is_empty() && many.is_none() && !cost_checked {
+                    // (Not a card from another graveyard for a "single
+                    // graveyard" group: the activation is undone.)
+                    if options.is_empty()
+                        && many.is_none()
+                        && !cost_checked
+                        && !(single_graveyard && (group > 1 || first_of_group.is_some()))
+                    {
                         // Checked when offered (`targets_available`); keep
                         // going rather than stall if that ever falls short.
                         options = self
