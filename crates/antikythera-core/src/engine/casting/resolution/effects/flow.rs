@@ -385,13 +385,18 @@ impl GameState {
         let n = self.eval_num(count, ctx) as usize;
         let did = self.choose_act(ctx, act, filter, n, up_to);
         // "Reveal any number of Dragon cards from your hand. When
-        // you do, ..." (Invasion of Tarkir): revealing none is still
-        // revealing (X can be 0).
-        let any_reveal =
-            act == crate::card::ChooseAct::RevealFromHand && up_to && n == u32::MAX as usize;
+        // you do, ..." (Invasion of Tarkir), "Tap any number of untapped
+        // artifacts you control. When you do, ..." (Yotia Declares War):
+        // none is a number too, and the reflexive ability still triggers
+        // (their rulings).
+        let any_number = matches!(
+            act,
+            crate::card::ChooseAct::RevealFromHand | crate::card::ChooseAct::Tap
+        ) && up_to
+            && n == u32::MAX as usize;
         // Only some of them: not done, for "if you do".
         let short = !up_to && n != u32::MAX as usize && did < n;
-        if short || did == 0 && !any_reveal {
+        if short || did == 0 && !any_number {
             ctx.did = false;
         } else if matches!(
             act,
@@ -621,6 +626,19 @@ impl GameState {
                 .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
                 .expect("a resolving spell or its last known information exists");
             let timestamp = self.tick();
+            // "When you do, shuffle target nonland permanent ... with mana
+            // value X or less ..., where X is the number of creatures
+            // tapped this way" (Teferi Akosa of Zhalfir): the number is
+            // known as the ability triggers and its target is chosen
+            // after (CR 603.12, 603.3d), so the ability carries it as its
+            // amount (`trigger_rel_ok`).
+            let bound = self
+                .pool
+                .ability(ability)
+                .targets()
+                .iter()
+                .find_map(|s| self.this_way_bound(*s, ctx.source));
+            let trigger_amount = bound.map_or(ctx.trigger_amount, |n| self.eval_num(n, ctx));
             // "You may pay {X}. When you do, put X +1/+1 counters
             // on this creature": the reflexive ability's X is the
             // resolution's.
@@ -668,7 +686,7 @@ impl GameState {
                     // just created as its object ("that token").
                     trigger_obj: about.or(ctx.created).or(host).or(ctx.trigger_obj),
                     trigger_player: ctx.trigger_player,
-                    trigger_amount: ctx.trigger_amount,
+                    trigger_amount,
                 },
                 timestamp,
             });

@@ -11719,8 +11719,46 @@ impl GameState {
                     | CountExpr::ThatSpellChosenColors
                     | CountExpr::TriggerCounters(_)
                     | CountExpr::TriggerAmount
+                    // Carried as the reflexive ability's amount.
+                    | CountExpr::ThisWay(..)
             )
         )
+    }
+
+    /// The count that bounds a target of a reflexive ability of `source`
+    /// and is of what the resolution that made it trigger did ("with mana
+    /// value X or less, where X is the number of creatures tapped this
+    /// way").
+    pub(crate) fn this_way_bound(
+        &self,
+        spec: crate::card::TargetSpec,
+        source: ObjId,
+    ) -> Option<crate::card::Num> {
+        use crate::card::TargetSpec;
+        let (TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. }) =
+            self.pool.base_spec(spec)
+        else {
+            return None;
+        };
+        let n = self.pool.filter(f).status.bound?.n;
+        self.count_is_this_way(n, source).then_some(n)
+    }
+
+    /// Whether count `n` of `source`'s card is of what a resolution did
+    /// "this way" (`CountExpr::ThisWay`).
+    fn count_is_this_way(&self, n: crate::card::Num, source: ObjId) -> bool {
+        let crate::card::Num::Count(i) = n else {
+            return false;
+        };
+        self.objects
+            .get(source)
+            .or_else(|| self.lki.get(&source).map(|l| &l.object))
+            .is_some_and(|o| {
+                matches!(
+                    self.pool.get(o.def).counts.get(usize::from(i)),
+                    Some(crate::card::CountExpr::ThisWay(..))
+                )
+            })
     }
 
     /// Whether count `n` of `source`'s card is its triggering event's
@@ -12174,20 +12212,22 @@ impl GameState {
         if let Some(b) = self.pool.filter(f).status.bound
             && let (Some(s), Target::Object(id)) = (source, t)
             && self.count_reads_trigger(b.n, s)
-            && (trigger_obj.is_some() || self.count_reads_amount(b.n, s))
+            && (trigger_obj.is_some()
+                || self.count_reads_amount(b.n, s)
+                || self.count_is_this_way(b.n, s))
             && let Some(controller) = self
                 .objects
                 .get(s)
                 .map(|o| o.controller)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
         {
-            let v = b.threshold(self.eval_num_trigger_amount(
-                b.n,
-                s,
-                controller,
-                trigger_obj,
-                trigger_amount,
-            ));
+            // What was done "this way" was counted as the reflexive ability
+            // triggered (`reflexive_effect`).
+            let v = b.threshold(if self.count_is_this_way(b.n, s) {
+                trigger_amount
+            } else {
+                self.eval_num_trigger_amount(b.n, s, controller, trigger_obj, trigger_amount)
+            });
             let have = match b.stat {
                 crate::card::Stat::ManaValue => {
                     self.objects.get(id).map(|o| i64::from(self.mana_value(o)))
