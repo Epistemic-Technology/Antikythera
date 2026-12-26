@@ -546,12 +546,19 @@ impl Choice {
                 format!("turn {card} face up")
             }
             Choice::Unlock { obj, door } => {
-                let half = state
-                    .objects
-                    .get(*obj)
-                    .and_then(|o| state.pool.get(o.def).doors.as_deref())
-                    .map_or("?", |d| state.pool.get(d.half(*door)).name.as_str());
-                format!("unlock {half}")
+                let doors = state.objects.get(*obj).and_then(|o| {
+                    let d = state.pool.get(o.def).doors.as_deref()?;
+                    Some((d, d.unlocked(o.def)[usize::from(*door)]))
+                });
+                let half = doors.map_or("?", |(d, _)| state.pool.get(d.half(*door)).name.as_str());
+                // "Lock or unlock a door": an open one is offered to be
+                // locked.
+                let verb = if doors.is_some_and(|(_, open)| open) {
+                    "lock"
+                } else {
+                    "unlock"
+                };
+                format!("{verb} {half}")
             }
             Choice::IgnoreSearchBan(id) => {
                 let card = state
