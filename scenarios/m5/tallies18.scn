@@ -459,7 +459,10 @@ scenario "Kaito, Bane of Nightmares: a 3/4 Ninja creature with hexproof during y
   battlefield A: "Kaito, Bane of Nightmares"
   start turn 1 A precombat_main
   assert is "Kaito, Bane of Nightmares" creature
-  assert is "Kaito, Bane of Nightmares" planeswalker
+  # Ruling 2024-09-20: "Kaito's second ability causes him to stop being a
+  # planeswalker during your turn as long as he has at least one loyalty
+  # counter on him."
+  assert is not "Kaito, Bane of Nightmares" planeswalker
   assert is "Kaito, Bane of Nightmares" Ninja
   assert power "Kaito, Bane of Nightmares" 3
   assert toughness "Kaito, Bane of Nightmares" 4

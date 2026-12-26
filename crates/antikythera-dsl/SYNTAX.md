@@ -3987,10 +3987,10 @@ noun phrase ("This artifact is a 5/5 Golem artifact creature as long as
 ..."); with keywords after it, `this: base 4/4, add subtype Gorgon, add
 type creature, has deathtouch, lifelink` prints "This Case is a 4/4 Gorgon
 creature with deathtouch and lifelink in addition to its other types."
-(Case of the Gorgon's Kiss). On a planeswalker it prints "is a 3/4 Ninja creature and
-has hexproof" (no "in addition"), and `static during your turn, as long
-as this has one or more loyalty counters, this: base 3/4, add subtype
-Ninja, add type creature, has hexproof` with `pronoun he` prints "During
+(Case of the Gorgon's Kiss). Types that replace its own (CR 205.1a) print "is
+a 3/4 Ninja creature and has hexproof" (no "in addition"): `static during
+your turn, as long as this has one or more loyalty counters, this: base 3/4,
+set subtype Ninja, set type creature, has hexproof` with `pronoun he` prints "During
 your turn, as long as Kaito has one or more loyalty counters on him, he's
 a 3/4 Ninja creature and has hexproof." (both conditions hold). `as long as attached
 is creature, enchanted: +2/+1` prints "As long as enchanted permanent is a
