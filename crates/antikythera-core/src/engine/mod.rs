@@ -2071,14 +2071,15 @@ impl GameState {
                             } else {
                                 None
                             };
-                        let add = match &d.alt_cost {
+                        let whole_alt = d
+                            .alt_cost
+                            .as_ref()
+                            .filter(|_| self.objects[spell].alt == crate::state::AltCast::AltCost)
+                            .map(|alt| alt.whole_cost());
+                        let add = match &whole_alt {
                             _ if granted_rest.is_some() => granted_rest.as_ref().expect("checked"),
-                            Some(alt)
-                                if self.objects[spell].alt == crate::state::AltCast::AltCost =>
-                            {
-                                &alt.cost
-                            }
-                            _ => self.additional_of(spell),
+                            Some(alt) => alt,
+                            None => self.additional_of(spell),
                         };
                         if sacrifice.is_none()
                             && let Some(SacCost::Filter(f)) = &add.sacrifice

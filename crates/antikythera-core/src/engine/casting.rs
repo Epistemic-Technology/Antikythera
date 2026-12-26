@@ -9412,7 +9412,7 @@ impl GameState {
             return c;
         }
         match &self.pool.get(o.def).alt_cost {
-            Some(alt) if o.alt == AltCast::AltCost => alt.cost.clone(),
+            Some(alt) if o.alt == AltCast::AltCost => alt.whole_cost(),
             _ => self.additional_of(spell).clone(),
         }
     }

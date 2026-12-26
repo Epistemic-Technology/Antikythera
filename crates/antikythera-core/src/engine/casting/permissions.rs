@@ -2063,6 +2063,21 @@ impl GameState {
         if !self.alt_payable(p, id, face, AltCast::AltCost, sources, changers) {
             return false;
         }
+        // CR 601.2h: a tax paid beside it leaves the permanents it gives up
+        // to be given up (Hand of Emrakul's four Spawn).
+        // (An emerge or offering sacrifice changes the mana, and is judged
+        // with it above.)
+        if alt.cost.gives_up_chosen() && !def.emerge && !def.offering {
+            let basis = self.offer_basis(p, id, face, AltCast::AltCost);
+            let req = self.cost_of(&basis, changers);
+            let own = self.basis_sources(&basis, sources);
+            let srcs = own.as_ref().unwrap_or(sources);
+            if req.total() > 0
+                && !self.chosen_cost_leaves_mana(p, &alt.whole_cost(), id, srcs, &req, None)
+            {
+                return false;
+            }
+        }
         // CR 702.148a: cleaved, the spell's targets are its cleave face's.
         let def = def.cleave_face.map_or(def, |f| self.pool.get(f));
         self.way_targets_available(&self.offer_basis(p, id, def, AltCast::AltCost))

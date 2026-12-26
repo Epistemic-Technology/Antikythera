@@ -1,0 +1,98 @@
+# A permanent is sacrificed once: for its mana ability's cost or for the
+# spell's, not both (CR 118.3, 601.2h). Mana a tapped permanent made leaves it
+# there to be sacrificed, since costs are paid in any order.
+
+# Ruling: "Effects that increase or reduce the cost to cast Hand of Emrakul will
+# apply to it even if you choose to pay its alternative cost."
+scenario "Hand of Emrakul: four Spawn don't pay Sphere of Resistance's tax too" {
+  battlefield A: 4 "Eldrazi Spawn"
+  battlefield B: "Sphere of Resistance"
+  hand A: "Hand of Emrakul"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hand of Emrakul" alternative
+  run_to turn 1 end
+  assert hand A contains "Hand of Emrakul"
+}
+
+scenario "Hand of Emrakul: four Spawn without a tax" {
+  battlefield A: 4 "Eldrazi Spawn"
+  hand A: "Hand of Emrakul"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hand of Emrakul" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Hand of Emrakul"
+}
+
+scenario "Hand of Emrakul: a fifth Spawn pays the tax" {
+  battlefield A: 5 "Eldrazi Spawn"
+  battlefield B: "Sphere of Resistance"
+  hand A: "Hand of Emrakul"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hand of Emrakul" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Hand of Emrakul"
+  assert battlefield A contains 0 "Eldrazi Spawn"
+}
+
+scenario "Hand of Emrakul: a land pays the tax, and four Spawn the cost" {
+  battlefield A: 4 "Eldrazi Spawn", "Swamp"
+  battlefield B: "Sphere of Resistance"
+  hand A: "Hand of Emrakul"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hand of Emrakul" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Hand of Emrakul"
+  assert tapped "Swamp"
+}
+
+scenario "Hand of Emrakul: five Spawn don't pay two taxes" {
+  battlefield A: 5 "Eldrazi Spawn"
+  battlefield B: 2 "Sphere of Resistance"
+  hand A: "Hand of Emrakul"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hand of Emrakul" alternative
+  run_to turn 1 end
+  assert hand A contains "Hand of Emrakul"
+}
+
+scenario "Salvage Titan: three Treasures don't pay a tax too" {
+  battlefield A: 3 "Treasure"
+  battlefield B: "Sphere of Resistance"
+  hand A: "Salvage Titan"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Salvage Titan" alternative
+  run_to turn 1 end
+  assert hand A contains "Salvage Titan"
+}
+
+scenario "Salvage Titan: a fourth Treasure pays the tax" {
+  battlefield A: 4 "Treasure"
+  battlefield B: "Sphere of Resistance"
+  hand A: "Salvage Titan"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Salvage Titan" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Salvage Titan"
+  assert battlefield A contains 0 "Treasure"
+}
+
+scenario "Deadly Dispute: the one Treasure pays for mana or is the sacrifice" {
+  battlefield A: "Swamp", "Treasure"
+  hand A: "Deadly Dispute"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Deadly Dispute" sacrificing "Treasure"
+  run_to turn 1 end
+  assert hand A contains "Deadly Dispute"
+}
+
+# Tapped for convoke, then sacrificed (CR 702.51a, 601.2h).
+scenario "Deadly Dispute with convoke: the creature that is tapped is sacrificed" {
+  battlefield A: "Caetus, Sea Tyrant of Segovia" tapped, "Swamp", "Grizzly Bears"
+  hand A: "Deadly Dispute"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Deadly Dispute" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Deadly Dispute"
+}
