@@ -5831,6 +5831,14 @@ impl Compiler<'_> {
                 }
             }
         }
+        if self.many.is_none()
+            && let Some((from, to)) = effects
+                .iter()
+                .flat_map(|s| &s.effects)
+                .find_map(moves_between_targets)
+        {
+            specs[to] = self.second_target(specs[from], specs[to]);
+        }
         if let Some((m, _)) = self.tmap.group {
             let u = self.tmap.ups;
             let block: Vec<TargetSpec> = specs.drain(m..=m + u).collect();
@@ -5838,6 +5846,32 @@ impl Compiler<'_> {
             specs.push(block[0]);
         }
         specs
+    }
+
+    /// "Move a counter from target permanent you control onto a second target
+    /// permanent." (Nesting Grounds): `later`, named as the `first` target
+    /// is but for whose it is, as other than that target. (The same words
+    /// twice name two targets as it is, CR 115.3.)
+    fn second_target(&mut self, first: TargetSpec, later: TargetSpec) -> TargetSpec {
+        use antikythera_core::card::ObjFilter;
+        let whose_only = |s: TargetSpec| match s {
+            TargetSpec::Filtered(f) => {
+                let f = self.pool.filter(f);
+                f.who.is_some()
+                    && *f
+                        == ObjFilter {
+                            who: f.who,
+                            ..ObjFilter::default()
+                        }
+            }
+            _ => false,
+        };
+        let other = match (first, later) {
+            (first, TargetSpec::Permanent) if whose_only(first) => TargetSpec::OtherPermanent,
+            (TargetSpec::CreatureYouControl, TargetSpec::Creature) => TargetSpec::OtherCreature,
+            _ => return later,
+        };
+        self.other_than_first(other)
     }
 
     /// "Destroy target artifact or land. Distribute three +1/+1 counters
@@ -18911,6 +18945,20 @@ struct TargetMap {
     /// Bit `i`: the `i`th target as written isn't said to be a land
     /// (`Compiler::still_a_land`).
     nonland: u32,
+}
+
+/// The targets counters are moved from and onto, in the order they are
+/// named: "move a counter from target ... onto a second target ...".
+fn moves_between_targets(e: &Effect) -> Option<(usize, usize)> {
+    match e {
+        Effect::Counters(CounterEffect::MoveCounters {
+            from: Recipient::Target(from),
+            to: Recipient::Target(to),
+            count: Some(_),
+            ..
+        }) if from < to => Some((*from, *to)),
+        _ => None,
+    }
 }
 
 /// Whether a target's own words make it a land: "target land you control",
