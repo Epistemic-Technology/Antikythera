@@ -1,0 +1,26 @@
+# One copy foretold in exile and one in the hand: `cast` is the one in the
+# hand, `cast ... from exile` the foretold one.
+
+scenario "Starnheim Unleashed: the copy in the hand, for its mana cost" {
+  battlefield A: 4 "Plains"
+  hand A: 2 "Starnheim Unleashed"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Starnheim Unleashed"
+  turn 3 A: cast "Starnheim Unleashed"
+  run_to turn 3 begin_combat
+  assert exile A contains "Starnheim Unleashed"
+  assert graveyard A contains "Starnheim Unleashed"
+  assert battlefield A contains 1 "Angel Warrior"
+}
+
+scenario "Starnheim Unleashed: the foretold copy, for its foretell cost" {
+  battlefield A: 5 "Plains"
+  hand A: 2 "Starnheim Unleashed"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Starnheim Unleashed"
+  turn 3 A: cast "Starnheim Unleashed" from exile x 2
+  run_to turn 3 begin_combat
+  assert exile A count 0
+  assert hand A contains "Starnheim Unleashed"
+  assert battlefield A contains 2 "Angel Warrior"
+}
