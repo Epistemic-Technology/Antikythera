@@ -8529,6 +8529,24 @@ impl GameState {
             }
             q.has_level_up = false;
         }
+        // "If it has unearth", "each creature you control with modular": an
+        // ability a permanent has only while it hasn't lost its abilities
+        // (CR 113.10, 613.1f); a card elsewhere has those printed on it.
+        // Cycling is judged below, level up above.
+        if (q.has_warp
+            || q.has_flashback
+            || q.has_kicker
+            || q.has_modular
+            || q.has_mutate
+            || q.has_unearth
+            || q.has_disturb
+            || q.has_awaken
+            || q.has_foretell
+            || q.has_embalm)
+            && self.printed_abilities_lost(id)
+        {
+            return false;
+        }
         if (q.x_in_cost
             || q.cost_symbol.is_some()
             || q.adventure

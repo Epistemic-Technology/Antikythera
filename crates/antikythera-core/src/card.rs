@@ -2904,7 +2904,8 @@ pub struct StatusQuals {
     #[serde(default)]
     pub has_mutate: bool,
     /// "If it has unearth" (CR 702.84; Meticulous Excavation): the card
-    /// has an unearth ability (`CardDef::unearth`). Judged on the card.
+    /// has an unearth ability (`CardDef::unearth`), which a permanent may
+    /// have lost.
     #[serde(default)]
     pub has_unearth: bool,
     /// "if it has the same name as a spell that was cast this turn"

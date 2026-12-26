@@ -1,0 +1,58 @@
+# "If it has unearth", "each creature you control with modular", "creature
+# with disturb": a permanent that lost all its abilities has none of them (CR
+# 613.1f), whatever its card prints.
+
+# Ruling on unearth: "If that permanent loses all its abilities, ... if it
+# would leave the battlefield, it is still exiled instead." With no unearth,
+# Excavation returns it to hand plainly, so it is exiled and stays there.
+scenario "Meticulous Excavation: an unearthed creature that lost unearth stays exiled" {
+  battlefield A: "Meticulous Excavation", 3 "Plains", 2 "Badlands", "Humility"
+  graveyard A: "Shambling Remains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Shambling Remains"
+  turn 3 A: wait
+  turn 3 A: activate "Meticulous Excavation" targeting "Shambling Remains"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Shambling Remains"
+  assert hand A lacks "Shambling Remains"
+}
+
+scenario "Meticulous Excavation: with unearth it returns to hand" {
+  battlefield A: "Meticulous Excavation", 3 "Plains", 2 "Badlands"
+  graveyard A: "Shambling Remains"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Shambling Remains"
+  turn 3 A: wait
+  turn 3 A: activate "Meticulous Excavation" targeting "Shambling Remains"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Shambling Remains"
+}
+
+scenario "Arcbound Overseer: no counter on a creature that lost modular" {
+  battlefield A: "Arcbound Overseer" with 6 +1/+1, "Arcbound Worker" with 1 +1/+1, "Arcbound Stinger" with 1 +1/+1, "Darksteel Mutation" on "Arcbound Worker"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert counters "Arcbound Overseer" +1/+1 7
+  assert counters "Arcbound Stinger" +1/+1 2
+  assert counters "Arcbound Worker" +1/+1 1
+}
+
+scenario "Thraben Exorcism: a creature that lost disturb isn't a creature with disturb" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Baithook Angler", "Darksteel Mutation" on "Baithook Angler"
+  hand A: "Thraben Exorcism"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Thraben Exorcism" targeting "Baithook Angler"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Baithook Angler"
+}
+
+scenario "Thraben Exorcism: a creature with disturb" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Baithook Angler"
+  hand A: "Thraben Exorcism"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thraben Exorcism" targeting "Baithook Angler"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Baithook Angler"
+}
