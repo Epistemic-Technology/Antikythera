@@ -680,7 +680,7 @@ impl GameState {
         }
         // "a permanent spell of each permanent type": that type is used.
         if rider.as_ref().is_some_and(|r| r.each_type) {
-            self.use_grave_type(player, way.card);
+            self.use_grave_type(player, way.card, way.face);
         }
         let remove = if from == Zone::Exile
             && linked

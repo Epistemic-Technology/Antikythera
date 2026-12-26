@@ -4805,7 +4805,7 @@ impl GameState {
             && self.player_static_sources > 0
             && !self.lands_from_graveyard(player)
         {
-            self.use_grave_type(player, id);
+            self.use_grave_type(player, id, None);
             // "Once during each of your turns, you may play a
             // permanent card ... from your graveyard" (The
             // Holodeck): that permission is used.

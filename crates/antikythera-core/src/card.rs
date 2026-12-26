@@ -17862,6 +17862,12 @@ pub struct CardDef {
     /// 702.8): the pool condition under which the card may be cast as
     /// though it had flash.
     pub flash_if: Option<u16>,
+    /// `flash_if` is a static ability of the card, "This spell has flash as
+    /// long as ...", rather than "you may cast this spell as though it had
+    /// flash if ...": cast from the graveyard, the card counts itself there
+    /// (Graveyard Shift's ruling, CR 601.3d).
+    #[serde(default)]
+    pub flash_if_has: bool,
     /// "If this spell was kicked, it has split second." (Molten
     /// Disaster), "This spell has cascade as long as there are four or
     /// more card types among cards in your graveyard." (Bloodbraid
@@ -20863,6 +20869,7 @@ impl Builder {
             alt_cost: None,
             additional_or: None,
             flash_if: None,
+            flash_if_has: false,
             keywords_if: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
@@ -21655,6 +21662,13 @@ impl Builder {
     #[must_use]
     pub fn flash_if(mut self, condition: u16) -> Self {
         self.0.flash_if = Some(condition);
+        self
+    }
+
+    /// `flash_if` is worded "has flash as long as ...".
+    #[must_use]
+    pub fn flash_if_has(mut self) -> Self {
+        self.0.flash_if_has = true;
         self
     }
 

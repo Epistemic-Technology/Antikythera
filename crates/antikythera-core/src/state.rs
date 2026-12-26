@@ -6552,11 +6552,6 @@ impl GameState {
                 .objects
                 .get(*id)
                 .is_some_and(|o| self.pool.get(o.card).choose_face_up),
-            Some(
-                crate::decision::Choice::Cast(id) | crate::decision::Choice::CastPermitted(id),
-            ) if self.pool.each_type_grants && self.player_static_sources > 0 => {
-                self.grave_type_may_ask(*id)
-            }
             // A mana ability resolves as it is activated and may ask for a
             // color (CR 605.3).
             // Or its cost takes several permanents of the player's choice
@@ -6569,6 +6564,13 @@ impl GameState {
             _ => false,
         };
         land_play
+            // Muldrotha asks however the card is cast: prototyped, for
+            // impending, as a face.
+            || (self.pool.each_type_grants
+                && self.player_static_sources > 0
+                && action
+                    .and_then(crate::decision::Choice::card)
+                    .is_some_and(|id| self.grave_type_may_ask(id)))
             // A card begun on the battlefield from the opening hand (CR
             // 103.6a) enters like any permanent: "As this enchantment
             // enters, choose a creature type" (Leyline of Transformation,
@@ -6877,10 +6879,8 @@ impl GameState {
     #[inline(never)]
     fn grave_type_may_ask(&self, card: ObjId) -> bool {
         use crate::card::{CardType, TypeSet};
-        self.objects.get(card).is_some_and(|o| {
-            let d = self.pool.get(o.def);
-            o.zone == Zone::Graveyard
-                && !d.is_land()
+        let several = |d: &crate::card::CardDef| {
+            !d.is_land()
                 && d.types
                     .intersection(TypeSet::of([
                         CardType::Artifact,
@@ -6891,6 +6891,11 @@ impl GameState {
                     ]))
                     .len()
                     > 1
+        };
+        self.objects.get(card).is_some_and(|o| {
+            let d = self.pool.get(o.def);
+            o.zone == Zone::Graveyard
+                && (several(d) || d.faces.iter().any(|f| several(self.pool.get(*f))))
         })
     }
 
