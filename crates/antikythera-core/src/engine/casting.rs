@@ -7648,18 +7648,18 @@ impl GameState {
                 {
                     continue;
                 }
-                // CR 606.5: a −N cost needs N loyalty.
+                // CR 606.5: a −N cost needs N loyalty; a +N cost can't be
+                // paid where the counters can't be put (CR 118.3;
+                // Solemnity's ruling, a planeswalker that is a creature).
                 if ab.is_loyalty() {
-                    let need = u32::try_from(
-                        -ab.cost.loyalty
-                            - if self.player_static_sources > 0 {
-                                i32::from(self.loyalty_cost_add(p))
-                            } else {
-                                0
-                            },
-                    )
-                    .unwrap_or(0);
-                    if o.counters(CounterKind::Loyalty) < need {
+                    let mut net = ab.cost.loyalty;
+                    if self.player_static_sources > 0 {
+                        net += i32::from(self.loyalty_cost_add(p));
+                    }
+                    let need = u32::try_from(-net).unwrap_or(0);
+                    if o.counters(CounterKind::Loyalty) < need
+                        || (net > 0 && self.counters_denied(id, CounterKind::Loyalty))
+                    {
                         continue;
                     }
                 }
