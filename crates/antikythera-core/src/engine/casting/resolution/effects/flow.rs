@@ -974,17 +974,18 @@ impl GameState {
         leaving: &[ObjId],
     ) {
         use crate::card::ChooseAct;
-        // CR 610.3a: the source has already left: nothing is exiled.
-        if matches!(act, ChooseAct::ExileUntil { .. })
-            && on_battlefield(self, Target::Object(ctx.source)).is_none()
-        {
+        // CR 610.3b: the source has already left: nothing is exiled.
+        if matches!(act, ChooseAct::ExileUntil { .. }) && !self.not_left(ctx.source) {
             return;
         }
         if act == ChooseAct::Destroy {
             self.destroy_together(leaving.iter().copied(), true);
             return;
         }
-        let together = self.begin_together(leaving.len());
+        // The source alone too: its link is made once it has left
+        // (`end_untils`).
+        let itself = matches!(act, ChooseAct::ExileUntil { .. }) && leaving.contains(&ctx.source);
+        let together = self.begin_together(if itself { 2 } else { leaving.len() });
         for &id in leaving {
             if on_battlefield(self, Target::Object(id)).is_none() {
                 continue;

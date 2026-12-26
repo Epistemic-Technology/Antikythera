@@ -16052,6 +16052,8 @@ impl GameState {
     pub(super) fn end_together(&mut self, started: bool) {
         if started {
             self.lookback = None;
+            // "Until this leaves the battlefield" (CR 610.3): now.
+            self.end_untils();
         }
     }
 

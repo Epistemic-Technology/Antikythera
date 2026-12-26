@@ -268,6 +268,9 @@ impl GameState {
             if self.linked_durations > 0 && self.expire_linked() {
                 self.sync_control();
             }
+            if !self.phased_out.is_empty() {
+                self.expire_phase_locks();
+            }
             // Copy effects lasting while their source is there or attached
             // (Secret Invasion, Assimilation Aegis).
             if !self.temp_copies.is_empty() && self.expire_linked_copies() {
@@ -649,6 +652,8 @@ impl GameState {
             if self.desig.dungeon != [None; 4] && self.dungeon_sba() {
                 acted = true;
             }
+            // CR 610.3: what lasted until one of those left ends now.
+            self.end_untils();
             if !acted {
                 break;
             }

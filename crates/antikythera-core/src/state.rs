@@ -3550,6 +3550,10 @@ pub struct GameState {
     /// rule (CR 704.5k), until state-based actions are checked. Kept only
     /// with a world card in the game (`CardPool::worlds`).
     pub worlds_at_once: Vec<ObjId>,
+    /// The permanents that have left the battlefield in the event now being
+    /// carried out, for what lasts "until this leaves the battlefield"
+    /// (`Engine::end_untils`). Empty between events.
+    pub left_until: Vec<ObjId>,
     /// Set while each player does one thing (Show and Tell): the players
     /// act at once (CR 101.4), so the instructions inside go on
     /// holding what the others put onto the battlefield.
