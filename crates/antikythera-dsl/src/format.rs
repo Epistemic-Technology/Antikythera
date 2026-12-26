@@ -5235,6 +5235,14 @@ impl Fmt {
                 let second = self.recipient(Recipient::Target(a + 1), t);
                 format!("choose {first} and {second}")
             }
+            // `choose up to 1 target artifact, up to 1 target creature, and
+            // up to 1 target land`.
+            Effect::ChooseTarget(Recipient::Targets(a, 3))
+                if t.get(*a) != t.get(a + 1) && t.get(a + 1) != t.get(a + 2) =>
+            {
+                let [x, y, z] = [*a, a + 1, a + 2].map(|i| self.recipient(Recipient::Target(i), t));
+                format!("choose {x}, {y}, and {z}")
+            }
             // `choose target nonland permanent you control and up to 2
             // target nonland permanent you don't control`.
             Effect::ChooseTarget(Recipient::Targets(a, n))
@@ -8702,6 +8710,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
                         crate::ast::SameRef::ExiledName(_)
                             | crate::ast::SameRef::ExiledType(_)
                             | crate::ast::SameRef::ExiledColor(_)
+                            | crate::ast::SameRef::ExiledColorOrValue(_)
                     )
                 ) =>
         {
@@ -9133,6 +9142,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             antikythera_core::card::PlayerCount::LifeLostThisTurn => {
                 "life that player lost this turn"
             }
+            antikythera_core::card::PlayerCount::LifePaidThisWay => "their life paid this way",
             antikythera_core::card::PlayerCount::Poison => "their poison",
             antikythera_core::card::PlayerCount::Drawn => "their drawn this turn",
             antikythera_core::card::PlayerCount::DrawnThisWay => "their drawn this way",
@@ -9673,6 +9683,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::ExiledName(_)
                 | crate::ast::SameRef::ExiledType(_)
                 | crate::ast::SameRef::ExiledColor(_)
+                | crate::ast::SameRef::ExiledColorOrValue(_)
                 | crate::ast::SameRef::SacrificedType
                 | crate::ast::SameRef::Shares(..)
                 | crate::ast::SameRef::TriggeringName
@@ -10889,6 +10900,9 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::ExiledName(a) => format!("with same name as {}", exiled_card(a)),
         SameRef::ExiledType(a) => format!("that shares card type with {}", exiled_card(a)),
         SameRef::ExiledColor(a) => format!("that shares color with {}", exiled_card(a)),
+        SameRef::ExiledColorOrValue(a) => {
+            format!("that shares color or mana value with {}", exiled_card(a))
+        }
         SameRef::SacrificedType => {
             "that shares card type with the sacrificed permanent".to_string()
         }
@@ -11359,6 +11373,11 @@ fn trigger_obj(o: &TriggerObj) -> String {
             format!("{a} {s}")
         }
         TriggerObj::Filter(f) => filter(f),
+        TriggerObj::ThisOr(f) if f.alt_article => {
+            let mut f = f.clone();
+            f.alt_article = false;
+            format!("this or a {}", filter(&f))
+        }
         TriggerObj::ThisOr(f) => format!("this or {}", filter(f)),
     }
 }
@@ -12942,6 +12961,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             from: antikythera_core::card::SpellFrom::Exile,
             ..
         } => "whenever you play a card from exile".to_string(),
+        Trigger::PlaysNamesake => {
+            "whenever you play a card with same name as one of the exiled cards".to_string()
+        }
         Trigger::PlaysLand {
             play_card: true, ..
         } => "whenever you play a card".to_string(),
@@ -17309,6 +17331,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             if more.not_owned {
                 s.push_str(" not owned");
             }
+            if more.by_you {
+                s.push_str(" by you");
+            }
             if let Some(k) = more.counter {
                 let _ = write!(s, " with {} counter", k.name());
             }
@@ -17983,6 +18008,13 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 }
                 K::OpponentsNoGraveyardLands => {
                     "opponents can't play land cards from graveyards".to_string()
+                }
+                K::DrawInOpponentsDrawSteps => {
+                    "you draw during each opponent's draw step".to_string()
+                }
+                K::CastersCantAttack => "opponents who cast spell this turn can't attack".to_string(),
+                K::AttackersCantCast => {
+                    "opponents who attacked this turn can't cast spells".to_string()
                 }
                 K::OwnTurnTwoSpells => {
                     "you cast spells only your turn and at most two each turn".to_string()

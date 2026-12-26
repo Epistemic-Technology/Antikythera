@@ -277,6 +277,14 @@ impl GameState {
         id: ObjId,
     ) -> Option<(ObjId, crate::card::AbilityId)> {
         let mut once = None;
+        for (src, a, more, _, spells) in self.counter_plays(p, id) {
+            if spells {
+                if !more.once {
+                    return None;
+                }
+                once = once.or(Some((src, a)));
+            }
+        }
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
             for a in &self.linked_play_abilities(p, l.source) {
                 // A lands-only permission ("You may play lands from among
@@ -308,6 +316,14 @@ impl GameState {
         id: ObjId,
     ) -> Option<(ObjId, crate::card::AbilityId)> {
         let mut once = None;
+        for (src, a, more, lands, _) in self.counter_plays(p, id) {
+            if lands {
+                if !more.once {
+                    return None;
+                }
+                once = once.or(Some((src, a)));
+            }
+        }
         for l in self.linked_exiles.iter().filter(|l| l.card == id) {
             for a in &self.linked_play_abilities(p, l.source) {
                 if let AbilityDef::PlayExiled {

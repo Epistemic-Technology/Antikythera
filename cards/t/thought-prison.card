@@ -1,0 +1,7 @@
+card "Thought Prison" {
+  oracle_id da1ea03f-747f-46c9-8ff5-7e85996df804
+  cost {5}
+  type Artifact
+  label "Imprint" triggered when this enters: target player procedure reveal hand imprint nonland
+  triggered whenever a player casts spell that shares color or mana value with exiled card: this deals 2 damage to that player
+}

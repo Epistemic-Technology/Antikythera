@@ -1,0 +1,8 @@
+card "Nashi, Moon Sage's Scion" {
+  oracle_id d04b6c2c-50fc-464d-9991-230efec70d2b
+  cost {1}{B}{B}
+  type Legendary Creature — Rat Ninja
+  pt 3/2
+  ninjutsu {3}{B}
+  triggered whenever this deals combat damage to a player: procedure exile tops play one for life
+}

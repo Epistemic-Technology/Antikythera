@@ -2812,6 +2812,9 @@ pub enum SameRef {
     /// `that shares color with exiled card`: "that shares a color with the
     /// exiled card".
     ExiledColor(bool),
+    /// `that shares color or mana value with exiled card`: "that shares a
+    /// color or mana value with the exiled card" (Thought Prison).
+    ExiledColorOrValue(bool),
     /// `that shares card type with the sacrificed permanent`: "that shares
     /// a card type with the sacrificed permanent" (Fatal Grudge: the
     /// permanent the cost sacrificed).
@@ -4782,6 +4785,9 @@ pub struct PlayExiledMore {
     /// (`PlayExiledMore::counter`); `not owned`: "cards you don't own".
     pub counter: Option<antikythera_core::card::CounterKind>,
     pub not_owned: bool,
+    /// `by you`: "exiled by an ability you controlled" (Evelyn, the
+    /// Covetous).
+    pub by_you: bool,
     /// `among` with a counter: "You may play lands and cast spells from
     /// among cards you own in exile with croak counters on them."
     /// (Grolnok, the Omnivore; wording only).
@@ -6386,6 +6392,9 @@ pub enum Trigger {
         /// ruling).
         play_card: bool,
     },
+    /// `whenever you play a card with same name as one of the exiled
+    /// cards` (Search the City): a land played or a spell cast.
+    PlaysNamesake,
     /// `whenever you play Island` (Jokulmorder), `whenever an opponent
     /// plays nonbasic land`: "Whenever you play an Island" (CR 305.1), a
     /// land matching the filter.

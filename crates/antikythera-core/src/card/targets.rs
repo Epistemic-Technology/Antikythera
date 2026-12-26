@@ -242,6 +242,12 @@ pub enum TargetSpec {
     /// "any target of an opponent's choice" (Karplusan Minotaur): as
     /// `Any`, chosen by the next opponent in turn order (CR 601.2c).
     AnyOpponentChooses,
+    /// "any target of their choice" (Pandemonium): as `Any`, chosen by the
+    /// controller of the object that triggered the ability (CR 603.3d).
+    AnyTheirChoice,
+    /// "target artifact, creature, planeswalker, or opponent" (Price of
+    /// Betrayal).
+    ArtifactCreaturePlaneswalkerOrOpponent,
     /// "another target player" (Biomantic Mastery): a player no other
     /// "target" word of the spell or ability chose (CR 115.3).
     OtherPlayer,

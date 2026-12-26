@@ -112,6 +112,7 @@ impl Compiler<'_> {
                 count,
                 plus_one,
                 short: _,
+                among: _,
             } => {
                 // "on an artifact you control": chosen as it resolves.
                 if let Recipient::ChosenOne(i) = to {

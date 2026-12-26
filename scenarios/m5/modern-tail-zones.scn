@@ -1,0 +1,491 @@
+# Modern cards that dig, search the exile zone, or work with piles of
+# exiled cards.
+
+# Auspicious Starrix: "exile cards from the top of your library until you
+# exile X permanent cards, where X is the number of times this creature has
+# mutated."
+
+scenario "Auspicious Starrix: mutated twice, the second trigger finds two permanent cards" {
+  battlefield A: 6 "Forest", 4 "Island", "Grizzly Bears"
+  hand A: "Auspicious Starrix", "Dreamtail Heron"
+  library A: "Hill Giant", "Forest", "Lightning Bolt", "Serra Angel", "Shock", "Island", "Swamp"
+  turn 1 A: cast "Auspicious Starrix" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  # Under the Starrix, which stays on top; its own trigger draws the Forest.
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Auspicious Starrix"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: trigger "Auspicious Starrix"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  # Lands are permanent cards too, and an exiled instant stays in exile.
+  assert battlefield A contains "Island"
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+  assert library A count 1
+}
+
+scenario "Auspicious Starrix: with too few permanent cards the whole library is exiled" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  hand A: "Auspicious Starrix"
+  library A: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Auspicious Starrix" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A count 0
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Shock"
+}
+
+scenario "Auspicious Starrix: an Aura that can enchant nothing remains in exile" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  hand A: "Auspicious Starrix"
+  library A: "Curiosity", "Island"
+  turn 1 A: cast "Auspicious Starrix" mutated targeting "Grizzly Bears"
+  turn 1 A: choose "Auspicious Starrix"
+  run_to turn 1 postcombat_main
+  assert attached "Curiosity" to "Auspicious Starrix"
+  assert library A count 1
+}
+
+# Illuna, Apex of Wishes
+
+scenario "Illuna: lands and instants are passed over, the card enters" {
+  battlefield A: 3 "Forest", 3 "Island", 3 "Mountain", "Grizzly Bears"
+  hand A: "Illuna, Apex of Wishes"
+  library A: "Island", "Shock", "Serra Angel", "Swamp"
+  turn 1 A: cast "Illuna, Apex of Wishes" mutated targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert exile A contains "Island"
+  assert exile A contains "Shock"
+  assert library A count 1
+}
+
+scenario "Illuna: or it goes to the hand" {
+  battlefield A: 3 "Forest", 3 "Island", 3 "Mountain", "Grizzly Bears"
+  hand A: "Illuna, Apex of Wishes"
+  library A: "Island", "Serra Angel", "Swamp"
+  turn 1 A: cast "Illuna, Apex of Wishes" mutated targeting "Grizzly Bears"
+  # Over the creature; then the card not onto the battlefield.
+  turn 1 A: accept "Illuna, Apex of Wishes"
+  turn 1 A: decline "Illuna, Apex of Wishes"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert battlefield A lacks "Serra Angel"
+}
+
+# Guild Feud
+
+scenario "Guild Feud: a creature each, and they fight" {
+  battlefield A: "Guild Feud"
+  library A: "Hill Giant", "Shock", "Island", "Swamp"
+  library B: "Lightning Bolt", "Grizzly Bears", "Forest", "Plains"
+  start turn 3 A
+  run_to turn 3 draw
+  # Hill Giant (3/3) and Grizzly Bears (2/2) fight.
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 2
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard B contains "Forest"
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Island"
+  assert library B count 1
+}
+
+scenario "Guild Feud: the opponent may put none, and nothing fights" {
+  battlefield A: "Guild Feud"
+  library A: "Hill Giant", "Shock", "Island", "Swamp"
+  library B: "Lightning Bolt", "Grizzly Bears", "Forest", "Plains"
+  start turn 3 A
+  answer B: done
+  run_to turn 3 draw
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 0
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+# Mirror-Mad Phantasm
+
+scenario "Mirror-Mad Phantasm: it finds itself, the cards above it milled" {
+  battlefield A: 2 "Island", "Mirror-Mad Phantasm"
+  library A: "Shock", "Lightning Bolt", "Hill Giant"
+  turn 1 A: activate "Mirror-Mad Phantasm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mirror-Mad Phantasm"
+  assert library A lacks "Mirror-Mad Phantasm"
+}
+
+scenario "Mirror-Mad Phantasm: a copy finds nothing by that name and reveals the whole library" {
+  battlefield A: 2 "Island"
+  battlefield B: "Mirror-Mad Phantasm"
+  battlefield A: 4 "Island"
+  hand A: "Clone"
+  library A: "Shock", "Lightning Bolt"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy B "Mirror-Mad Phantasm"
+  turn 1 A: wait
+  turn 1 A: activate A "Mirror-Mad Phantasm"
+  run_to turn 1 postcombat_main
+  assert library A count 0
+  assert graveyard A contains "Clone"
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# Nashi, Moon Sage's Scion
+
+scenario "Nashi: one of the exiled cards may be cast by paying life" {
+  battlefield A: "Nashi, Moon Sage's Scion"
+  library A: "Hill Giant", "Island"
+  library B: "Grizzly Bears", "Forest"
+  turn 1 A: attack "Nashi, Moon Sage's Scion"
+  turn 1 postcombat_main A: cast "Grizzly Bears" from exile
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check cannot_cast "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+  assert life A 18
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Nashi: a land is played, and then no spell may be cast" {
+  battlefield A: "Nashi, Moon Sage's Scion"
+  library A: "Hill Giant", "Island"
+  library B: "Forest", "Forest"
+  turn 1 A: attack "Nashi, Moon Sage's Scion"
+  turn 1 postcombat_main A: play "Forest"
+  turn 1 postcombat_main A: check cannot_cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert life A 20
+}
+
+# Evelyn, the Covetous
+
+scenario "Evelyn: another Vampire triggers her too, one card a turn with any mana" {
+  battlefield A: 2 "Island", 3 "Swamp"
+  hand A: "Evelyn, the Covetous"
+  library A: "Hill Giant", "Island", "Plains", "Plains"
+  library B: "Grizzly Bears", "Shock", "Forest"
+  turn 1 A: cast "Evelyn, the Covetous"
+  turn 3 A: check can_cast "Hill Giant"
+  turn 3 A: cast "Grizzly Bears" from exile
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert counters "Hill Giant" collection 1
+}
+
+scenario "Evelyn: a land is a card played, and uses up the turn" {
+  battlefield A: 2 "Island", 3 "Swamp"
+  hand A: "Evelyn, the Covetous"
+  library A: "Forest", "Plains", "Plains"
+  library B: "Grizzly Bears", "Swamp", "Forest"
+  turn 1 A: cast "Evelyn, the Covetous"
+  turn 3 A: play "Forest"
+  turn 3 A: check cannot_cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+scenario "Evelyn: a card exiled by an ability the opponent controlled can't be played" {
+  battlefield A: 2 "Island", 3 "Swamp"
+  hand A: "Evelyn, the Covetous"
+  battlefield B: 5 "Swamp"
+  hand B: "Act of Treason"
+  library A: "Hill Giant", "Plains", "Plains"
+  library B: "Grizzly Bears", "Swamp", "Forest"
+  battlefield B: 3 "Mountain"
+  turn 1 A: cast "Evelyn, the Covetous"
+  turn 2 B: cast "Act of Treason" targeting "Evelyn, the Covetous"
+  turn 2 B: wait
+  turn 2 B: check cannot_cast "Hill Giant"
+  run_to turn 2 postcombat_main
+}
+
+# Idol of Endurance
+
+scenario "Idol of Endurance: cheap creature cards are exiled until it leaves" {
+  battlefield A: 3 "Plains", "Mountain", "Mountain"
+  hand A: "Idol of Endurance", "Shatter"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock", "Elite Vanguard"
+  turn 1 A: cast "Idol of Endurance"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Elite Vanguard"
+  # Mana value 4, and not a creature.
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  turn 1 postcombat_main A: cast "Shatter" targeting "Idol of Endurance"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Elite Vanguard"
+  assert exile A count 0
+}
+
+scenario "Idol of Endurance: one creature spell free for each activation" {
+  battlefield A: 5 "Plains"
+  hand A: "Idol of Endurance"
+  graveyard A: "Grizzly Bears", "Elite Vanguard"
+  turn 1 A: cast "Idol of Endurance"
+  turn 3 A: activate "Idol of Endurance"
+  turn 3 A: wait
+  turn 3 A: cast "Grizzly Bears" from exile
+  turn 3 A: wait
+  turn 3 A: check cannot_cast "Elite Vanguard"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Elite Vanguard"
+}
+
+# Resplendent Marshal
+
+scenario "Resplendent Marshal: those sharing a type with the exiled card, not itself" {
+  battlefield A: 3 "Plains", "Elite Vanguard", "Grizzly Bears"
+  hand A: "Resplendent Marshal"
+  graveyard A: "Hill Giant", "Savannah Lions", "Blade of the Sixth Pride"
+  graveyard B: "Elite Vanguard"
+  turn 1 A: cast "Resplendent Marshal"
+  turn 1 A: choose "Blade of the Sixth Pride"
+  run_to turn 1 postcombat_main
+  # Cat Rebel: no Cat here but the graveyard's.
+  assert exile A contains "Blade of the Sixth Pride"
+  assert counters "Elite Vanguard" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Resplendent Marshal: it dies, exiling another card" {
+  battlefield A: "Resplendent Marshal", "Elite Vanguard", "Grizzly Bears"
+  battlefield B: "Swamp", 2 "Swamp"
+  hand B: "Murder"
+  graveyard A: "Veteran Armorer"
+  turn 1 B: cast "Murder" targeting "Resplendent Marshal"
+  run_to turn 1 postcombat_main
+  # Human Soldier, and Human Soldier: a counter; the Bear has none.
+  assert exile A contains "Veteran Armorer"
+  assert graveyard A contains "Resplendent Marshal"
+  assert counters "Elite Vanguard" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Resplendent Marshal: declined, nothing is exiled and no counters" {
+  battlefield A: 3 "Plains", "Elite Vanguard"
+  hand A: "Resplendent Marshal"
+  graveyard A: "Veteran Armorer"
+  turn 1 A: cast "Resplendent Marshal"
+  turn 1 A: decline "Resplendent Marshal"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Veteran Armorer"
+  assert counters "Elite Vanguard" +1/+1 0
+}
+
+# Search the City
+
+scenario "Search the City: a card played takes its namesake to hand" {
+  battlefield A: 5 "Island", 2 "Forest"
+  hand A: "Search the City", "Grizzly Bears", "Forest"
+  library A: "Grizzly Bears", "Forest", "Shock", "Hill Giant", "Swamp", "Plains", "Plains"
+  turn 1 A: cast "Search the City"
+  turn 1 A: wait
+  # Playing a land counts (CR 305.1), and so does a spell.
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+  assert exile A count 3
+  assert battlefield A contains "Search the City"
+}
+
+scenario "Search the City: only one card a time, and the last one gives an extra turn" {
+  battlefield A: 5 "Island", 2 "Mountain"
+  hand A: "Search the City", "Shock", "Shock"
+  library A: "Shock", "Shock"
+  turn 1 A: cast "Search the City"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check hand A contains 2 "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Search the City"
+  assert exile A count 0
+  # The turn after is A's too.
+  turn 2 upkeep A: cast "Shock" targeting player B
+  run_to turn 2 draw
+  assert life B 14
+}
+
+scenario "Search the City: a card with another name does nothing" {
+  battlefield A: 5 "Island", 2 "Mountain"
+  hand A: "Search the City", "Shock"
+  library A: "Hill Giant", "Forest", "Swamp", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Search the City"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile A count 5
+  assert battlefield A contains "Search the City"
+}
+
+# The Dragon-Kami Reborn // Dragon-Kami's Egg
+
+scenario "The Dragon-Kami Reborn: two eggs hatch when the Egg dies" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Mountain"
+  hand A: "The Dragon-Kami Reborn"
+  hand B: "Shock"
+  library A: "Hill Giant", "Shivan Dragon", "Island", "Plains", "Serra Angel", "Swamp", "Mountain", "Plains", "Plains", "Plains"
+  turn 1 A: cast "The Dragon-Kami Reborn"
+  turn 1 A: choose "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert face_down "Shivan Dragon"
+  assert known A "Shivan Dragon"
+  assert unknown B "Shivan Dragon"
+  assert counters "Shivan Dragon" hatching 1
+  run_to turn 5 postcombat_main
+  assert life A 24
+  assert battlefield A contains "Dragon-Kami's Egg"
+  turn 6 B: cast "Shock" targeting "Dragon-Kami's Egg"
+  turn 6 A: choose "Shivan Dragon"
+  run_to turn 6 postcombat_main
+  assert battlefield A contains "Shivan Dragon"
+}
+
+# Thought Prison
+
+scenario "Thought Prison: a spell sharing a color with the exiled card" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain", "Forest", "Plains"
+  hand A: "Thought Prison"
+  hand B: "Lightning Bolt", "Shock", "Island"
+  turn 1 A: cast "Thought Prison" 
+  turn 1 A: trigger "Thought Prison" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  assert life A 18
+  assert life B 18
+}
+
+scenario "Thought Prison: a spell with its mana value, of another color" {
+  battlefield A: 5 "Island", "Island"
+  battlefield B: "Plains", "Forest", 2 "Forest"
+  hand A: "Thought Prison"
+  hand B: "Lightning Bolt", "Elite Vanguard", "Grizzly Bears"
+  turn 1 A: cast "Thought Prison"
+  turn 1 A: trigger "Thought Prison" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  turn 2 B: cast "Elite Vanguard"
+  turn 2 B: wait
+  # Green, mana value 2: neither.
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 18
+}
+
+scenario "Thought Prison: with no card exiled it does nothing" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain"
+  hand A: "Thought Prison"
+  hand B: "Lightning Bolt", "Shock"
+  turn 1 A: cast "Thought Prison"
+  turn 1 A: trigger "Thought Prison" targeting player B
+  turn 1 A: decline "Thought Prison"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert hand B contains "Lightning Bolt"
+  assert life B 20
+}
+
+# Cemetery Illuminator
+
+scenario "Cemetery Illuminator: once a turn, a spell sharing a type with the exiled card" {
+  battlefield A: 3 "Island", 4 "Forest"
+  hand A: "Cemetery Illuminator"
+  graveyard B: "Hill Giant", "Shock"
+  library A: "Grizzly Bears", "Elvish Mystic", "Plains"
+  turn 1 A: cast "Cemetery Illuminator"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Elvish Mystic"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert known A "Elvish Mystic"
+}
+
+scenario "Cemetery Illuminator: a card sharing no type can't be cast" {
+  battlefield A: 3 "Island", 4 "Forest"
+  hand A: "Cemetery Illuminator"
+  graveyard B: "Shock"
+  library A: "Grizzly Bears", "Plains"
+  turn 1 A: cast "Cemetery Illuminator"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+}
+
+scenario "Cemetery Illuminator: the back face of a modal double-faced card is judged by itself" {
+  battlefield A: 3 "Island", 2 "Plains"
+  hand A: "Cemetery Illuminator"
+  graveyard B: "Sol Ring"
+  library A: "Halvar, God of Battle", "Plains"
+  turn 1 A: cast "Cemetery Illuminator"
+  turn 1 A: wait
+  turn 1 A: cast "Sword of the Realms"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sword of the Realms"
+}
+
+# Rescue from the Underworld
+
+scenario "Rescue from the Underworld: both creatures return at the next upkeep" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  hand A: "Rescue from the Underworld"
+  turn 1 A: cast "Rescue from the Underworld" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  # Exiled as it resolves.
+  assert exile A contains "Rescue from the Underworld"
+  assert graveyard A contains "Grizzly Bears"
+  run_to turn 3 draw
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Rescue from the Underworld: a sacrificed token doesn't return" {
+  battlefield A: 5 "Swamp", 2 "Mountain"
+  graveyard A: "Hill Giant"
+  hand A: "Rescue from the Underworld", "Dragon Fodder"
+  turn 1 A: cast "Dragon Fodder"
+  turn 3 A: cast "Rescue from the Underworld" sacrificing "Goblin" targeting "Hill Giant"
+  run_to turn 5 draw
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains 1 "Goblin"
+}
+
+scenario "Rescue from the Underworld: a card gone from the graveyard doesn't return" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  battlefield B: "Relic of Progenitus", "Forest"
+  hand A: "Rescue from the Underworld"
+  turn 1 A: cast "Rescue from the Underworld" sacrificing "Grizzly Bears" targeting "Hill Giant"
+  turn 2 B: activate "Relic of Progenitus" ability 1 targeting player A
+  turn 2 A: choose "Grizzly Bears"
+  run_to turn 3 draw
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Grizzly Bears"
+}

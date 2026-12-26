@@ -518,6 +518,24 @@ pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
                 ctx.obj(*to)
             ))
         }
+        CounterEffect::ChosenCounterKind {
+            kinds,
+            to,
+            among: true,
+            ..
+        } => {
+            let names: Vec<String> = kinds.iter().map(|k| counter_name(*k).to_string()).collect();
+            // "... as your Ring-bearer, put your choice of a counter from
+            // among ... on Aragorn": the source by name again.
+            if *to == Recipient::This {
+                ctx.source_mentioned = false;
+            }
+            Clause::imperative(format!(
+                "put your choice of a counter from among {} on {}",
+                list(&names),
+                ctx.obj(*to)
+            ))
+        }
         CounterEffect::ChosenCounterKind { kinds, to, .. } => {
             let names: Vec<String> = kinds
                 .iter()

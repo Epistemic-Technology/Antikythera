@@ -1,0 +1,8 @@
+card "Aragorn, Company Leader" {
+  oracle_id 1b841e8f-9484-4737-bd37-dfa11bd06883
+  cost {1}{G}{W}
+  type Legendary Creature — Human Ranger
+  pt 3/3
+  triggered whenever the ring tempts you if you chose another ringbearer: put choice among first strike, vigilance, deathtouch, lifelink counter on this
+  triggered whenever you put one or more counters on this: up to 1 target other creature procedure each of those counter kinds
+}

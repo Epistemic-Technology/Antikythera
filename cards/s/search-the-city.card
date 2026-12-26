@@ -1,0 +1,7 @@
+card "Search the City" {
+  oracle_id fe1b0b19-0994-4bc7-ab6c-d1419d274f40
+  cost {4}{U}
+  type Enchantment
+  triggered when this enters: exile top 5 cards
+  triggered whenever you play a card with same name as one of the exiled cards: procedure take namesake from the city
+}

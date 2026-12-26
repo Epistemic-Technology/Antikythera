@@ -2177,6 +2177,7 @@ impl GameState {
                 card,
                 until,
                 to_hand: false,
+                to_graveyard: false,
                 chosen: false,
                 turn: self.turn_number,
                 on_return: None,
@@ -2540,23 +2541,31 @@ impl GameState {
     #[cold]
     #[inline(never)]
     pub(in crate::engine) fn return_exiled_until(&mut self, left: ObjId) {
-        type Back = (ObjId, bool, Option<(AbilityId, PlayerId, CardRef)>);
+        type Back = (ObjId, Option<Zone>, Option<(AbilityId, PlayerId, CardRef)>);
         let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
             let mine = (l.until && l.source == left) || l.host == Some(left);
             if mine {
-                back.push((l.card, l.to_hand, l.on_return));
+                let to = if l.to_hand {
+                    Some(Zone::Hand)
+                } else if l.to_graveyard {
+                    Some(Zone::Graveyard)
+                } else {
+                    None
+                };
+                back.push((l.card, to, l.on_return));
             }
             !mine
         });
-        for (card, to_hand, on_return) in back {
+        for (card, to, on_return) in back {
             if let Some(o) = self.objects.get(card)
                 && o.zone == Zone::Exile
             {
                 let owner = o.owner;
-                if to_hand {
-                    // CR 610.3: to its owner's hand, where it was.
-                    self.move_object(card, Zone::Hand, false);
+                if let Some(to) = to {
+                    // CR 610.3: to its owner's hand or graveyard, where it
+                    // was.
+                    self.move_object(card, to, false);
                 } else {
                     let new = self.put_onto_battlefield_with(card, owner, Enter::default());
                     // "When an exiled card enters under your control this

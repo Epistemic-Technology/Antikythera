@@ -1857,6 +1857,9 @@ pub struct LinkedExile {
     /// Exiled from a hand "until": it returns there (CR 610.3), not to
     /// the battlefield.
     pub to_hand: bool,
+    /// Exiled from a graveyard "until": it returns there (Idol of
+    /// Endurance).
+    pub to_graveyard: bool,
     /// The card last chosen by the source's "Choose a creature card
     /// exiled with Koh" (`Effect::ChooseLinked`), whose abilities "the
     /// last chosen card" names (`CountExpr::LastChosen`).
@@ -2336,6 +2339,19 @@ pub struct GameState {
     /// `CountExpr::ThoseStillExiled`): the delayed ability's
     /// `trigger_amount` is its group's index plus one.
     pub remembered_exiles: Vec<SmallVec<[ObjId; 4]>>,
+    /// Cards exiled "by an ability you controlled" (Evelyn, the Covetous),
+    /// each with that player: the id is the card's in exile, so an entry
+    /// says nothing once it has moved (CR 400.7).
+    pub exiled_by: Vec<(ObjId, PlayerId)>,
+    /// The creature types noted for each Saga (Long List of the Ents).
+    pub noted_types: Vec<(ObjId, crate::card::Subtype)>,
+    /// The kinds of counters put on the source of a "put one of each of
+    /// those kinds" ability (Aragorn, Company Leader): a trigger's amount
+    /// is a set of them, by index.
+    pub counter_kinds: Vec<crate::card::CounterKind>,
+    /// The life each player paid in the last round of payments (Plague of
+    /// Vermin), for "each 1 life they paid this way".
+    pub life_paid_round: Vec<(PlayerId, u32)>,
     /// "Return those cards to the battlefield at the beginning of the next
     /// end step" (Sudden Disappearance): one delayed triggered ability
     /// about several objects (CR 603.7), by the first, which it carries as
@@ -4810,7 +4826,12 @@ impl GameState {
                             && kind == crate::card::PlayerStaticKind::OwnTurnTwoSpells
                             && (self.active_player != p
                                 || self.tallied(crate::card::TurnEvent::Cast, p) >= 2)
-                    }))
+                    })
+                    // Angelic Arbiter.
+                    || self.tallied(crate::card::TurnEvent::Attacked, p) >= 1
+                        && self.player_statics_of().any(|(who, kind, _)| {
+                            who != p && kind == crate::card::PlayerStaticKind::AttackersCantCast
+                        }))
     }
 
     /// Who makes `p`'s choices and decisions now (CR 723.5): the player
@@ -4991,6 +5012,17 @@ impl GameState {
     /// "Creatures with flying can't attack you [or planeswalkers you
     /// control]." (CR 508.1c).
     pub fn attack_banned(&self, attacker: ObjId, at: Target) -> bool {
+        // "Each opponent who cast a spell this turn can't attack with
+        // creatures." (Angelic Arbiter).
+        if self.player_static_sources > 0
+            && let Some(a) = self.objects.get(attacker)
+            && self.tallied(crate::card::TurnEvent::Cast, a.controller) >= 1
+            && self.player_statics_of().any(|(who, kind, _)| {
+                who != a.controller && kind == crate::card::PlayerStaticKind::CastersCantAttack
+            })
+        {
+            return true;
+        }
         // "Until your next turn, creatures can't attack you."
         if !self.attack_you_bans.is_empty()
             && let Target::Player(p) = at
@@ -6741,6 +6773,7 @@ impl GameState {
         self.linked_exiles.iter().any(|le| {
             (le.until || le.host.is_some())
                 && !le.to_hand
+                && !le.to_graveyard
                 && (replacers >= 1
                     || self.objects.get(le.card).is_some_and(|o| {
                         [o.def, o.card].into_iter().any(|r| {
@@ -9372,6 +9405,7 @@ impl GameState {
             | TargetSpec::AnyDamaged
             | TargetSpec::AnyNotTriggering
             | TargetSpec::AnyOpponentChooses
+            | TargetSpec::AnyTheirChoice
             | TargetSpec::Creature
             | TargetSpec::CreatureOrPlayer
             | TargetSpec::CreatureYouControl
@@ -9419,6 +9453,7 @@ impl GameState {
             | TargetSpec::OtherBattleOrOpponent
             | TargetSpec::PermanentOrPlayer
             | TargetSpec::OpponentOrPlaneswalker
+            | TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent
             | TargetSpec::OpponentOrTheirs
             | TargetSpec::SpellFiltered(_)
             | TargetSpec::SpellOr(_)
@@ -11891,6 +11926,29 @@ impl GameState {
                 base.colors = Some(colors);
                 base
             }
+            // Sharing a color or having the mana value of any of them (X is
+            // 0 in exile, CR 202.3e): one alternative each.
+            SameWhat::ColorOrManaValue => {
+                let mut colors = crate::mana::ColorSet::default();
+                let mut out: Option<crate::card::ObjFilter> = None;
+                for id in &exiled {
+                    let o = &self.objects[*id];
+                    colors = colors.union(self.base_characteristics(o).colors);
+                    let mut g = base.clone();
+                    g.mana_value = Some((
+                        crate::card::Cmp::Exactly,
+                        u8::try_from(self.mana_value(o)).unwrap_or(u8::MAX),
+                    ));
+                    g.or = out.take().map(Box::new);
+                    out = Some(g);
+                }
+                let Some(by_value) = out else {
+                    return nothing(base);
+                };
+                base.colors = Some(colors);
+                base.or = Some(Box::new(by_value));
+                base
+            }
             _ => nothing(base),
         }
     }
@@ -12165,8 +12223,17 @@ impl GameState {
                 .map(|o| o.chosen)
                 .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
                 .unwrap_or_default();
-            let g = out.to_mut().with_chosen(chosen, &self.pool);
-            *out.to_mut() = g;
+            if chosen == crate::state::Chosen::None
+                && self
+                    .objects
+                    .get(s)
+                    .is_some_and(|o| self.pool.get(o.def).type_on_cast)
+            {
+                out.to_mut().chosen = false;
+            } else {
+                let g = out.to_mut().with_chosen(chosen, &self.pool);
+                *out.to_mut() = g;
+            }
         }
         // "target creature with power less than or equal to the number of
         // creatures you control": counted for the source's controller.
@@ -13214,6 +13281,7 @@ impl GameState {
                         | TargetSpec::AnyOtherHost
                         | TargetSpec::AnyNotTriggering
                         | TargetSpec::AnyOpponentChooses
+                        | TargetSpec::AnyTheirChoice
                         | TargetSpec::Player
                         | TargetSpec::OtherPlayer
                         | TargetSpec::PlayerOrPlaneswalker
@@ -13237,6 +13305,7 @@ impl GameState {
                         }),
                         TargetSpec::Opponent
                         | TargetSpec::OpponentOrPlaneswalker
+                        | TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent
                         | TargetSpec::OpponentOrTheirs
                         | TargetSpec::OpponentOrBattle
                         | TargetSpec::OtherBattleOrOpponent => p != caster,
@@ -13322,7 +13391,21 @@ impl GameState {
                             .map(|o| o.chosen)
                             .or_else(|| self.lki.get(&s).map(|l| l.object.chosen))
                             .unwrap_or_default();
-                        filled_chosen = filter.with_chosen(chosen, &self.pool);
+                        // "of the creature type of your choice" (Selective
+                        // Snare), not chosen yet: a target of any type.
+                        filled_chosen = if chosen == crate::state::Chosen::None
+                            && self
+                                .objects
+                                .get(s)
+                                .is_some_and(|o| self.pool.get(o.def).type_on_cast)
+                        {
+                            crate::card::ObjFilter {
+                                chosen: false,
+                                ..filter.clone()
+                            }
+                        } else {
+                            filter.with_chosen(chosen, &self.pool)
+                        };
                         &filled_chosen
                     } else {
                         filter
@@ -13597,7 +13680,8 @@ impl GameState {
                     TargetSpec::Any
                     | TargetSpec::AnyOtherTarget
                     | TargetSpec::AnyNotTriggering
-                    | TargetSpec::AnyOpponentChooses => {
+                    | TargetSpec::AnyOpponentChooses
+                    | TargetSpec::AnyTheirChoice => {
                         c.is_creature() || c.is_planeswalker() || c.is_battle()
                     }
                     TargetSpec::AnyOther => {
@@ -13622,6 +13706,11 @@ impl GameState {
                     TargetSpec::PermanentOrPlayer | TargetSpec::Permanent => true,
                     TargetSpec::PlayerOrPlaneswalker | TargetSpec::OpponentOrPlaneswalker => {
                         c.is_planeswalker()
+                    }
+                    TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent => {
+                        c.types.contains(crate::card::CardType::Artifact)
+                            || c.is_creature()
+                            || c.is_planeswalker()
                     }
                     TargetSpec::OpponentOrTheirs => {
                         obj.controller != caster && (c.is_creature() || c.is_planeswalker())

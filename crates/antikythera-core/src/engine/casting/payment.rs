@@ -4771,6 +4771,7 @@ impl GameState {
                     card,
                     until: false,
                     to_hand: false,
+                    to_graveyard: false,
                     chosen: false,
                     turn: self.turn_number,
                     on_return: None,

@@ -1,0 +1,14 @@
+card "The Dragon-Kami Reborn" {
+  oracle_id c3a46eb3-38d9-4f47-9b71-26c9ea7ef1ce
+  cost {2}{G}
+  layout transform
+  type Enchantment — Saga
+  triggered chapter 1, 2: you gain 2 life; procedure hatch one of top three
+  triggered chapter 3: exile this then return this to battlefield transformed under your control
+  face "Dragon-Kami's Egg" {
+    type Enchantment Creature — Egg
+    pt 0/1
+    color green
+    triggered whenever this or a Dragon you control dies: cast free creature spell from exile owned with hatching counter
+  }
+}

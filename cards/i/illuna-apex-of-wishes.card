@@ -1,0 +1,9 @@
+card "Illuna, Apex of Wishes" {
+  oracle_id 08daa30f-7ce0-4a72-b539-fbb0c585fd73
+  cost {2}{G}{U}{R}
+  type Legendary Creature — Beast Elemental Dinosaur
+  pt 6/6
+  mutate {3}{R/G}{U}{U}
+  keywords flying, trample
+  triggered whenever this mutates: procedure exile until nonland permanent
+}

@@ -1,0 +1,8 @@
+card "Mirror-Mad Phantasm" {
+  oracle_id fd26127d-6807-41e3-9dcf-20ef257d71d3
+  cost {3}{U}{U}
+  type Creature — Spirit
+  pt 5/1
+  keywords flying
+  activated {1}{U}: procedure owner shuffles and finds its name
+}

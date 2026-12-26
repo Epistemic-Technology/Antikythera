@@ -3327,6 +3327,10 @@ pub enum SameWhat {
     /// Shares a card type (CR 205.2a: "two target permanents that share a
     /// card type").
     SharesType,
+    /// Shares a color, or has the same mana value (Thought Prison: "that
+    /// shares a color or mana value with the exiled card"). Only a relation
+    /// to exiled cards (`GameState::with_same_exiled`).
+    ColorOrManaValue,
     /// Shares a permanent type (CR 110.4a: artifact, battle, creature,
     /// enchantment, land, planeswalker; not kindred): "two target
     /// permanents that share a permanent type" (Role Reversal).
@@ -3657,6 +3661,7 @@ impl ObjFilter {
             | SameWhat::ManaValueAtMost
             | SameWhat::NotIt
             | SameWhat::TotalPowerToughness
+            | SameWhat::ColorOrManaValue
             | SameWhat::SharesTypeOtherController => {}
         }
         f
@@ -4975,6 +4980,9 @@ pub enum PlayerCount {
     /// cards they drew this way", Malignant Growth): not those another
     /// player drew instead of them (CR 614.11, Notion Thief).
     DrawnThisWay,
+    /// The life they paid in this resolution's rounds ("for each 1 life
+    /// they paid this way", Plague of Vermin; `GameState::life_paid_round`).
+    LifePaidThisWay,
 }
 
 impl CountExpr {
@@ -5721,6 +5729,10 @@ pub struct PlayExiledMore {
     /// "cards you don't own": only cards another player owns.
     #[serde(default)]
     pub not_owned: bool,
+    /// "A card ... exiled by an ability you controlled" (Evelyn, the
+    /// Covetous; `GameState::exiled_by`), with `counter`.
+    #[serde(default)]
+    pub by_you: bool,
 }
 
 impl PlayExiledMore {
@@ -12614,6 +12626,16 @@ pub enum PlayerStaticKind {
     /// controller casts nothing during another player's turn, nor a third
     /// spell in a turn.
     OwnTurnTwoSpells,
+    /// "Each opponent who cast a spell this turn can't attack with
+    /// creatures." (Angelic Arbiter; CR 508.1c).
+    CastersCantAttack,
+    /// "You draw a card during each opponent's draw step." (Teferi, Who
+    /// Slows the Sunset's emblem): after that player's draw, with no
+    /// priority between (its ruling).
+    DrawInOpponentsDrawSteps,
+    /// "Each opponent who attacked with a creature this turn can't cast
+    /// spells." (Angelic Arbiter; CR 101.2).
+    AttackersCantCast,
     /// "Your opponents can't play land cards from graveyards." (Tomik):
     /// no permission lets them play a land from any graveyard (CR 305.1).
     OpponentsNoGraveyardLands,
@@ -17623,6 +17645,10 @@ pub struct CardDef {
     /// chooses X of 1 or more.
     #[serde(default)]
     pub x_nonzero: bool,
+    /// "X target creatures of the creature type of your choice" (Selective
+    /// Snare): its caster chooses the type before the targets.
+    #[serde(default)]
+    pub type_on_cast: bool,
     /// A kicker cost that isn't mana ("Kicker—Sacrifice two lands.", CR
     /// 702.33a): paid with the other costs when the spell is kicked, a
     /// permanent it chooses settled after targets like an additional
@@ -21151,6 +21177,7 @@ impl Builder {
             kicker2: None,
             kicker_x_nonzero: false,
             x_nonzero: false,
+            type_on_cast: false,
             kicker_cost: None,
             kicker_targets: None,
             self_cost: None,
@@ -21436,6 +21463,14 @@ impl Builder {
     #[must_use]
     pub fn x_nonzero(mut self) -> Self {
         self.0.x_nonzero = true;
+        self
+    }
+
+    /// The creature type of its targets is chosen as it is cast
+    /// (`CardDef::type_on_cast`).
+    #[must_use]
+    pub fn type_on_cast(mut self) -> Self {
+        self.0.type_on_cast = true;
         self
     }
 
