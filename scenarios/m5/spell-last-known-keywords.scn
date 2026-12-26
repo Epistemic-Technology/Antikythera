@@ -1,0 +1,20 @@
+# A spell that has left the stack keeps the keywords it was given there, as
+# last known information (CR 608.2h; Sorcerer Class's ruling).
+
+scenario "Sorcerer Class: the countered spell's lifelink counts too" {
+  battlefield A: "Sorcerer Class", 8 "Island", 2 "Mountain", "Radiant Scrollwielder"
+  battlefield B: 2 "Island"
+  hand A: "Divination"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorcerer Class"
+  turn 1 A: wait
+  turn 1 A: activate "Sorcerer Class"
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Counterspell" targeting "Divination" in response to "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert life B 19
+  assert life A 21
+}

@@ -329,7 +329,10 @@ impl GameState {
     /// Likewise a countered copy of a spell, for its name (Test of Talents,
     /// CR 608.2h).
     fn remember_countered(&mut self, id: ObjId) {
-        if let Some(characteristics) = self.characteristics(id) {
+        if let Some(mut characteristics) = self.characteristics(id) {
+            characteristics.keywords = characteristics
+                .keywords
+                .union(self.stack_spell_keywords(id));
             let object = self.objects[id].clone();
             let x = self.x_of(id);
             let spliced = self.splices.iter().find(|s| s.spell == id);

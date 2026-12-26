@@ -919,6 +919,16 @@ impl GameState {
             && self.top_hidden != Some(id)
             && self.player(self.objects[id].owner).library.last() == Some(&id)
             && self.top_revealed(self.objects[id].owner);
+        // A spell's keywords from a static ability or an effect, too: a
+        // countered spell with lifelink given so still has it for "that
+        // spell deals damage" (Sorcerer Class's ruling, CR 608.2h).
+        let mut last = characteristics;
+        if self.objects[id].zone == Zone::Stack
+            && ((self.pool.stack_grants && self.cost_change_sources > 0)
+                || !self.spell_gains.is_empty())
+        {
+            last.keywords = last.keywords.union(self.stack_spell_keywords(id));
+        }
         self.remove_from_zone_list(id);
         let old = self.objects.remove(id).expect("object exists");
         if old.zone == Zone::Battlefield && self.pool.is_face_down(old.def) {
@@ -1020,7 +1030,7 @@ impl GameState {
             id,
             LastKnown {
                 object: old.clone(),
-                characteristics,
+                characteristics: last,
                 moved_to: None,
                 attacking,
                 blocking,
