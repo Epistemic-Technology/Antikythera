@@ -1605,10 +1605,12 @@ impl GameState {
             .is_none_or(|c| self.condition_to_cast(self.pool.condition(c), p, id))
     }
 
-    /// Whether `cond`, a condition on casting the card `id`, holds for `p`.
-    /// The spell is on the stack by the time it is checked (CR 601.2a,
-    /// 601.2e), so a card cast from the graveyard doesn't count itself there
-    /// (Proft, Sinister Mastermind's and Swift Reckoning's rulings).
+    /// Whether `cond`, a condition on casting the card `id` ("you can't cast
+    /// this spell unless ...", "you may cast this spell as though it had
+    /// flash if ..."), holds for `p`. The spell is on the stack by the time
+    /// it is checked (CR 601.2a, 601.2e), so a card cast from the graveyard
+    /// doesn't count itself there (Proft, Sinister Mastermind's and Swift
+    /// Reckoning's rulings; not "has flash as long as", `flash_if_has`).
     fn condition_to_cast(
         &self,
         cond: &crate::card::StaticCondition,
@@ -1714,9 +1716,17 @@ impl GameState {
     /// as long as ...", and a static ability granting it.
     #[inline(never)]
     fn flash_conditional(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
-        def.flash_if
-            .is_some_and(|c| self.condition_to_cast(self.pool.condition(c), p, id))
-            || (self.cost_change_sources > 0 && self.flash_granted(p, def, id))
+        def.flash_if.is_some_and(|c| {
+            let cond = self.pool.condition(c);
+            // "This spell has flash as long as ..." is judged immediately
+            // before the cast begins, the card still where it is (CR
+            // 601.3d; Graveyard Shift's ruling).
+            if def.flash_if_has {
+                self.condition_now(cond, p, id)
+            } else {
+                self.condition_to_cast(cond, p, id)
+            }
+        }) || (self.cost_change_sources > 0 && self.flash_granted(p, def, id))
     }
 
     /// "Until end of turn, you may activate loyalty abilities of Jace
