@@ -1,0 +1,133 @@
+# "Creatures your opponents control lose flying and can't have or gain
+# flying." The Archetypes' rulings: an effect of a resolving spell or
+# ability that would give the keyword isn't created, so it doesn't show
+# once the Archetype has left ("If the spell has additional effects, such
+# as raising the power of the creatures, those effects will apply as
+# normal."); a static ability's effect resumes then. A keyword counter
+# (CR 122.1b) stays on the creature and gives its keyword again likewise.
+
+scenario "Archetype of Imagination: a spell's flying is never created, an attachment's and a counter's resume" {
+  battlefield A: "Archetype of Imagination", 3 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Flight" on "Grizzly Bears", "Craw Wurm" with 1 flying, "Island"
+  hand A: "Murder"
+  hand B: "Jump"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Jump" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: check has not "Hill Giant" flying
+  turn 2 B: check has not "Grizzly Bears" flying
+  turn 2 B: check has not "Craw Wurm" flying
+  turn 2 end_combat A: cast "Murder" targeting "Archetype of Imagination"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Archetype of Imagination"
+  assert pt "Hill Giant" 3 3
+  assert has not "Hill Giant" flying
+  assert has "Grizzly Bears" flying
+  assert has "Craw Wurm" flying
+}
+
+scenario "Archetype of Courage: a spell's first strike is never created, an attachment's and a counter's resume" {
+  battlefield A: "Archetype of Courage", 3 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Asha's Favor" on "Grizzly Bears", "Craw Wurm" with 1 first_strike, "Mountain"
+  hand A: "Murder"
+  hand B: "Kindled Fury"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kindled Fury" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: check has not "Hill Giant" first_strike
+  turn 2 B: check has not "Grizzly Bears" first_strike
+  turn 2 B: check has not "Craw Wurm" first_strike
+  turn 2 end_combat A: cast "Murder" targeting "Archetype of Courage"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Archetype of Courage"
+  assert pt "Hill Giant" 4 3
+  assert has not "Hill Giant" first_strike
+  assert has "Grizzly Bears" first_strike
+  assert has "Craw Wurm" first_strike
+}
+
+scenario "Archetype of Aggression: a spell's trample is never created, an attachment's and a counter's resume" {
+  battlefield A: "Archetype of Aggression", 3 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Rancor" on "Grizzly Bears", "Craw Wurm" with 1 trample, 2 "Mountain"
+  hand A: "Murder"
+  hand B: "Brute Strength"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Brute Strength" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: check has not "Hill Giant" trample
+  turn 2 B: check has not "Grizzly Bears" trample
+  turn 2 B: check has not "Craw Wurm" trample
+  turn 2 end_combat A: cast "Murder" targeting "Archetype of Aggression"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Archetype of Aggression"
+  assert pt "Hill Giant" 6 4
+  assert has not "Hill Giant" trample
+  assert has "Grizzly Bears" trample
+  assert has "Craw Wurm" trample
+}
+
+scenario "Archetype of Endurance: a spell's hexproof is never created, an attachment's and a counter's resume" {
+  battlefield A: "Archetype of Endurance", 3 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Alpha Authority" on "Grizzly Bears", "Craw Wurm" with 1 hexproof, "Forest"
+  hand A: "Murder"
+  hand B: "Ranger's Guile"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ranger's Guile" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: check has not "Hill Giant" hexproof
+  turn 2 B: check has not "Grizzly Bears" hexproof
+  turn 2 B: check has not "Craw Wurm" hexproof
+  turn 2 end_combat A: cast "Murder" targeting "Archetype of Endurance"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Archetype of Endurance"
+  assert pt "Hill Giant" 4 4
+  assert has not "Hill Giant" hexproof
+  assert has "Grizzly Bears" hexproof
+  assert has "Craw Wurm" hexproof
+}
+
+scenario "Archetype of Finality: a spell's deathtouch is never created, an attachment's and a counter's resume" {
+  battlefield A: "Archetype of Finality", 3 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Gorgon Flail" on "Grizzly Bears", "Craw Wurm" with 1 deathtouch, 3 "Forest"
+  hand A: "Murder"
+  hand B: "Lace with Moonglove"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lace with Moonglove" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: check has not "Hill Giant" deathtouch
+  turn 2 B: check has not "Grizzly Bears" deathtouch
+  turn 2 B: check has not "Craw Wurm" deathtouch
+  turn 2 end_combat A: cast "Murder" targeting "Archetype of Finality"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Archetype of Finality"
+  assert pt "Hill Giant" 3 3
+  assert has not "Hill Giant" deathtouch
+  assert has "Grizzly Bears" deathtouch
+  assert has "Craw Wurm" deathtouch
+}
+
+scenario "Archetype of Imagination: a land that becomes a creature with flying never gains it" {
+  battlefield A: "Archetype of Imagination", 3 "Swamp"
+  battlefield B: "Faerie Conclave", 2 "Island"
+  hand A: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Faerie Conclave"
+  turn 2 end_combat A: cast "Murder" targeting "Archetype of Imagination"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Archetype of Imagination"
+  assert pt "Faerie Conclave" 2 1
+  assert has not "Faerie Conclave" flying
+}
+
+scenario "Archetype of Imagination: its controller's creatures may gain flying" {
+  # The ban is on the opponents' creatures only; what Jump gives stays.
+  battlefield A: "Archetype of Imagination", 3 "Swamp", "Island", "Hill Giant"
+  hand A: "Jump", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jump" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Archetype of Imagination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Archetype of Imagination"
+  assert has "Hill Giant" flying
+}

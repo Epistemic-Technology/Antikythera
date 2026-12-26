@@ -15698,6 +15698,7 @@ impl GameState {
                 parts,
             });
             self.cbump();
+            self.deny_keywords(new);
         }
     }
 
@@ -15750,6 +15751,53 @@ impl GameState {
             affected: Affected::Objects(smallvec::smallvec![id]),
             parts,
         });
+        self.cbump();
+        self.deny_keywords(id);
+    }
+
+    /// The effect just stored on `id` doesn't give it a keyword it "can't
+    /// have or gain": that part isn't created, so `id` doesn't have it once
+    /// the Archetype has left either (the Archetypes' ruling). Static
+    /// abilities' effects and keyword counters are only held back, in the
+    /// layers. Asked with the effect in place: it may have made `id` a
+    /// creature.
+    fn deny_keywords(&mut self, id: ObjId) {
+        let gives = |m: &Modification| match m {
+            Modification::AddKeywords(_) => true,
+            Modification::AddAbility(a) => {
+                matches!(self.pool.ability(*a), AbilityDef::HexproofFrom(_))
+            }
+            _ => false,
+        };
+        if !self
+            .effects
+            .last()
+            .is_some_and(|e| e.parts.iter().any(gives))
+        {
+            return;
+        }
+        let denied = self.keywords_denied(id);
+        if denied.is_empty() {
+            return;
+        }
+        let pool = &self.pool;
+        if let Some(e) = self.effects.last_mut() {
+            e.parts.retain(|m| match m {
+                Modification::AddKeywords(ks) => {
+                    *ks = ks.difference(denied);
+                    !ks.is_empty()
+                }
+                // CR 702.11e: "hexproof from" is hexproof.
+                Modification::AddAbility(a) => {
+                    !(denied.contains(Keyword::Hexproof)
+                        && matches!(pool.ability(*a), AbilityDef::HexproofFrom(_)))
+                }
+                _ => true,
+            });
+            if e.parts.is_empty() {
+                self.effects.pop();
+            }
+        }
         self.cbump();
     }
 

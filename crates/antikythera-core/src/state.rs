@@ -8182,6 +8182,49 @@ impl GameState {
         }) && self.status_ok(f, id)
     }
 
+    /// The keywords that permanent `id` "can't have or gain" now (the
+    /// Archetypes).
+    pub(crate) fn keywords_denied(&self, id: ObjId) -> crate::card::KeywordSet {
+        use crate::card::{AbilityDef, KeywordSet, Modification};
+        let denies = |a: crate::card::AbilityId| match self.pool.ability(a) {
+            AbilityDef::Static(sa) => sa
+                .parts
+                .iter()
+                .any(|p| matches!(p, Modification::CantHaveKeywords(_)))
+                .then_some(sa),
+            _ => None,
+        };
+        let mut out = KeywordSet::NONE;
+        for b in &self.battlefield {
+            let o = &self.objects[*b];
+            // A merged permanent has the abilities of all its cards.
+            let may = o.marks & OBJ_MERGED != 0
+                || self
+                    .pool
+                    .get(o.def)
+                    .ability_ids
+                    .iter()
+                    .any(|a| denies(*a).is_some());
+            if !may {
+                continue;
+            }
+            let Some(c) = self.characteristics(*b) else {
+                continue;
+            };
+            for sa in c.abilities.iter().filter_map(|a| denies(*a)) {
+                if !self.fits_now(&sa.affected, *b, o.controller, id) {
+                    continue;
+                }
+                for p in &sa.parts {
+                    if let Modification::CantHaveKeywords(k) = p {
+                        out = out.union(*k);
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// Whether an Aura with enchant `spec`, or an Equipment (CR 301.5c,
     /// `TargetSpec::Creature`), may be attached to `target` (CR 303.4c,
     /// 704.5n). Unlike targeting, hexproof and the "you control" of equip
