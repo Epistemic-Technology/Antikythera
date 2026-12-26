@@ -482,6 +482,12 @@ pub struct ManaRequirement {
     /// The same, one generic mana where no symbol is paid with the color
     /// (CR 118.7c).
     pub less_any: [u8; 5],
+    /// Generic mana a reduction takes off `{2/c}` symbols once it is known
+    /// which of them are paid with generic mana (CR 107.4e, 118.7a; "only
+    /// if you've chosen a method of paying for it that includes generic
+    /// mana", Reaper King's ruling). Set by `reduce_generic`, applied by
+    /// `expansions`.
+    pub less_two: u8,
 }
 
 /// Most expansions a requirement offers; beyond it the rest are dropped
@@ -514,6 +520,7 @@ impl ManaRequirement {
             self.two_hybrid = [0; 5];
             self.less_colored = [0; 5];
             self.less_any = [0; 5];
+            self.less_two = 0;
         }
         let hybrid: u32 = self.hybrid.iter().map(|n| u32::from(*n)).sum::<u32>()
             + self.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
@@ -527,12 +534,13 @@ impl ManaRequirement {
         }
     }
 
-    /// How much colored mana reductions still take off, at most
-    /// (`less_colored`, `less_any`).
+    /// How much mana reductions still take off, at most (`less_colored`,
+    /// `less_any`, `less_two`).
     pub fn symbols_less(&self) -> u32 {
         self.less_colored
             .iter()
             .chain(&self.less_any)
+            .chain(std::iter::once(&self.less_two))
             .map(|n| u32::from(*n))
             .sum()
     }
@@ -692,21 +700,15 @@ impl ManaRequirement {
         self.reduce_generic(generic);
     }
 
-    /// Reduce the generic mana by `n`. What is left over reduces the
-    /// generic half of `{2/c}` symbols (CR 107.4e, 118.7a): one off makes
-    /// the symbol one generic mana, which its color pays too, and two off
-    /// removes it.
+    /// Reduce the generic mana by `n`. What is left over waits for the
+    /// `{2/c}` symbols paid with generic mana (`less_two`).
     pub fn reduce_generic(&mut self, n: u32) {
-        let mut left = n.saturating_sub(self.generic);
+        let left = n.saturating_sub(self.generic);
         self.generic = self.generic.saturating_sub(n);
-        for i in 0..self.two_hybrid.len() {
-            while left > 0 && self.two_hybrid[i] > 0 {
-                self.two_hybrid[i] -= 1;
-                if left == 1 {
-                    self.generic += 1;
-                }
-                left = left.saturating_sub(2);
-            }
+        if left > 0 && self.two_hybrid != [0; 5] {
+            let most = 2 * self.two_hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
+            let less = (u32::from(self.less_two) + left).min(most);
+            self.less_two = u8::try_from(less).unwrap_or(u8::MAX);
         }
     }
 
@@ -720,6 +722,7 @@ impl ManaRequirement {
         self.snow += other.snow;
         self.has_x |= other.has_x;
         self.has_c |= other.has_c;
+        self.less_two = self.less_two.saturating_add(other.less_two);
         for (a, b) in self.hybrid.iter_mut().zip(other.hybrid) {
             *a += b;
         }
@@ -755,6 +758,7 @@ impl ManaRequirement {
         base.floor = 0;
         base.less_colored = [0; 5];
         base.less_any = [0; 5];
+        base.less_two = 0;
         let mut out: SmallVec<[(ManaRequirement, u32); 8]> = SmallVec::new();
         out.push((base, 0));
         let branch = |out: &mut SmallVec<[(ManaRequirement, u32); 8]>, ways: &[Way]| {
@@ -790,6 +794,13 @@ impl ManaRequirement {
                     &mut out,
                     &[&|r, _| r.colored[i] += 1, &|r, _| r.generic += 2],
                 );
+            }
+        }
+        // A generic reduction comes off the symbols just paid so.
+        if self.less_two > 0 {
+            for (r, _) in &mut out {
+                let twos = r.generic - base.generic;
+                r.generic -= twos.min(u32::from(self.less_two));
             }
         }
         for (i, n) in self.phyrexian.iter().enumerate() {
