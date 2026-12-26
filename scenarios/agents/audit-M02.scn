@@ -3962,18 +3962,18 @@ scenario "M02 Toralf: destroyed in response to its trigger" {
   assert life B 19
 }
 
-# Ruling: "If a permanent is both a creature and a planeswalker, the minimum amount of damage to be considered lethal ...
-# is used": Kaito, a 3/4 creature with 1 loyalty on his controller's turn, dealt 2: 1 excess.
-scenario "M02 Toralf: a planeswalker creature's excess is over the lesser" {
+# Kaito's ruling (2024-09-20): "Kaito's second ability causes him to stop being a planeswalker during your turn":
+# a 3/4 creature on his controller's turn, dealt 2, is dealt no excess damage and keeps his loyalty counter.
+scenario "M02 Toralf: Kaito on his controller's turn is only a creature, so 2 damage is no excess" {
   battlefield A: "Toralf, God of Fury", 3 "Mountain"
   battlefield B: "Kaito, Bane of Nightmares" with 1 loyalty
   hand A: "Volcanic Fallout"
   start turn 2 B precombat_main
   turn 2 A: cast "Volcanic Fallout"
-  turn 2 A: trigger "Toralf, God of Fury" targeting player B
   run_to turn 2 postcombat_main
-  assert life B 17
-  assert graveyard B contains "Kaito, Bane of Nightmares"
+  assert life B 18
+  assert battlefield B contains "Kaito, Bane of Nightmares"
+  assert counters "Kaito, Bane of Nightmares" loyalty 1
 }
 
 # The First Sliver (5) passes over Lonesome Unicorn (5): the card's own mana value is judged, not Rider in Need's 3.
