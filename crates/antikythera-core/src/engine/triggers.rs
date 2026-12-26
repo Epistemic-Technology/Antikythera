@@ -4101,7 +4101,8 @@ impl GameState {
                 let o = self.objects.get(*spell)?;
                 let from = o.cast.cast_from();
                 let ok = if *nth == crate::card::SpellOrdinal::NotFromHand {
-                    from != Some(Zone::Hand)
+                    // Not another player's hand either.
+                    from != Some(Zone::Hand) || o.owner != *player
                 } else {
                     from == Some(Zone::Graveyard) && o.owner == *player
                 };

@@ -5855,7 +5855,7 @@ impl GameState {
             for tc in &self.turn_spell_changes {
                 if let Some(g) = &tc.grant
                     && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
-                    && self.grant_from_ok(g, id)
+                    && self.grant_from_ok(g, p, id)
                 {
                     kw = kw.union(g.keywords);
                     storms += usize::from(g.storm);
@@ -5980,7 +5980,7 @@ impl GameState {
         for tc in &self.turn_spell_changes {
             if let Some(g) = &tc.grant
                 && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
-                && self.grant_from_ok(g, id)
+                && self.grant_from_ok(g, p, id)
             {
                 n += has(g.keywords);
             }
@@ -5991,13 +5991,16 @@ impl GameState {
         n
     }
 
-    /// `SpellGrant::from_hand`: the spell `id` was cast from a hand, or is
-    /// a card in one.
-    fn grant_from_ok(&self, g: &crate::card::SpellGrant, id: ObjId) -> bool {
+    /// `SpellGrant::from_hand`: the spell `id` was cast from `p`'s hand, or
+    /// is a card in it.
+    fn grant_from_ok(&self, g: &crate::card::SpellGrant, p: PlayerId, id: ObjId) -> bool {
         !g.from_hand
-            || self.objects.get(id).is_some_and(|o| match o.zone {
-                Zone::Stack => o.cast.cast_from() == Some(Zone::Hand),
-                z => z == Zone::Hand,
+            || self.objects.get(id).is_some_and(|o| {
+                o.owner == p
+                    && match o.zone {
+                        Zone::Stack => o.cast.cast_from() == Some(Zone::Hand),
+                        z => z == Zone::Hand,
+                    }
             })
     }
 
@@ -7262,7 +7265,10 @@ impl GameState {
         let plot = o.marks & crate::state::OBJ_PLOT_ON_RESOLVE != 0;
         // CR 702.88a: cast from the hand, however it was paid for (free,
         // Omniscience; an alternative cost).
+        // Its controller's hand: not an opponent's (Silent-Blade Oni), nor
+        // for a player who took the spell (Commandeer).
         let rebound = (o.alt == AltCast::Hand || o.cast.cast_from() == Some(Zone::Hand))
+            && o.owner == o.controller
             && (def.keywords.contains(Keyword::Rebound)
                 || o.marks & crate::state::OBJ_REBOUND != 0
                 // "Instant and sorcery spells you control have rebound."
@@ -10730,7 +10736,9 @@ impl GameState {
                 self.note_bend(caster, crate::card::KeywordAction::Waterbend);
             }
         }
-        if self.objects[spell].cast.cast_from() == Some(Zone::Hand) {
+        if self.objects[spell].cast.cast_from() == Some(Zone::Hand)
+            && self.objects[spell].owner == caster
+        {
             self.log_event(crate::card::TurnEvent::CastFromHand, caster, 1);
         } else {
             self.log_event(crate::card::TurnEvent::PlayedNotFromHand, caster, 1);

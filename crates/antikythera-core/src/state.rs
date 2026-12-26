@@ -11405,11 +11405,12 @@ impl GameState {
                     .count()
                     >= 2
             }
-            // "from your hand": only the player whose hand it is casts it.
+            // "from your hand": cast by that player, and not from an
+            // opponent's hand (Silent-Blade Oni).
             C::CastFrom(zone) => {
-                self.object_or_lki(source)
-                    .is_some_and(|o| o.cast.cast_from() == Some(*zone))
-                    && (*zone != Zone::Hand || self.cast_by(source) == Some(you))
+                self.object_or_lki(source).is_some_and(|o| {
+                    o.cast.cast_from() == Some(*zone) && (*zone != Zone::Hand || o.owner == you)
+                }) && (*zone != Zone::Hand || self.cast_by(source) == Some(you))
             }
             C::Happened { count, cmp, n } => self.turn_count_holds(count, *cmp, *n, you, source),
             C::CountAtLeast(c, n) => self.eval_count_of(c, source, you) >= *n,
