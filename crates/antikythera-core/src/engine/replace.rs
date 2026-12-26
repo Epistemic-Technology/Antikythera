@@ -4349,6 +4349,8 @@ impl GameState {
                     .filter(|id| {
                         *id != obj
                             && self.objects[*id].controller == controller
+                            // CR 701.21a: "This token can't be sacrificed."
+                            && self.can_be_sacrificed(*id)
                             && self.characteristics(*id).is_some_and(|c| {
                                 c.types.contains(kind) || also.is_some_and(|a| c.types.contains(a))
                             })
