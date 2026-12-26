@@ -3918,6 +3918,23 @@ impl GameState {
         self.sba_touch();
     }
 
+    /// `source` dealt combat damage to `p`: counted once if it is a Pirate
+    /// (`pirate_hits_this_turn`).
+    #[cold]
+    fn note_pirate_hit(
+        &mut self,
+        source: ObjId,
+        p: PlayerId,
+        c: Option<&crate::state::Characteristics>,
+    ) {
+        let pirate = self.pool.subtype_lookup("Pirate");
+        if pirate.is_some_and(|s| c.is_some_and(|c| c.has_subtype(s)))
+            && !self.pirate_hits_this_turn.contains(&(source, p))
+        {
+            self.pirate_hits_this_turn.push((source, p));
+        }
+    }
+
     /// Energy `p` paid or lost (CR 107.14): taken away and counted for the
     /// turn ("if you've paid or lost four or more {E} this turn").
     pub(super) fn spend_energy(&mut self, p: PlayerId, n: u32) {
@@ -4262,6 +4279,12 @@ impl GameState {
                 }
                 if combat {
                     self.combat_hits_this_turn.push(source);
+                    if self
+                        .pool
+                        .history(crate::card::CardPool::HISTORY_PIRATE_HITS)
+                    {
+                        self.note_pirate_hit(source, p, src.as_ref());
+                    }
                 }
                 if combat {
                     self.log_event(TurnEvent::CombatDamageTaken, p, amount);

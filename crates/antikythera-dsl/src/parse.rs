@@ -347,6 +347,43 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
 /// Target specifications by their text, longest first. `,` stands for a
 /// comma token.
 pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
+    // Admiral Beckett Brass.
+    (
+        &["nonland", "permanent", "of", "pirated", "player"],
+        TargetSpec::NonlandOfPirated,
+    ),
+    // Cautery Sliver.
+    (
+        &[
+            "player",
+            ",",
+            "planeswalker",
+            ",",
+            "or",
+            "sliver",
+            "creature",
+        ],
+        TargetSpec::PlayerPlaneswalkerOrSliver,
+    ),
+    // Etched Slith.
+    (
+        &["other", "permanent", "or", "opponent"],
+        TargetSpec::OtherPermanentOrOpponent,
+    ),
+    // Endless Detour.
+    (
+        &[
+            "spell",
+            ",",
+            "nonland",
+            "permanent",
+            ",",
+            "or",
+            "graveyard",
+            "card",
+        ],
+        TargetSpec::SpellNonlandOrGraveyard,
+    ),
     (&["opponent", "or", "battle"], TargetSpec::OpponentOrBattle),
     // Chef's Kiss.
     (
@@ -6572,6 +6609,20 @@ impl P {
                 let f = self.filter()?;
                 self.end_stmt()?;
                 Ok(Ability::YouCantSacrifice(f))
+            }
+            "attacks"
+                if self.at_words(&["attacks", "if", "able"])
+                    && self.word_at(4).as_deref() == Some("cant") =>
+            {
+                self.pos += 4;
+                self.expect_words(&["cant", "be", "sacrificed", "or", "attack", "owner"])?;
+                self.end_stmt()?;
+                Ok(Ability::AttacksButNotOwner)
+            }
+            "cant" if self.at_words(&["cant", "attack", "owner"]) => {
+                self.pos += 3;
+                self.end_stmt()?;
+                Ok(Ability::CantAttackOwner)
             }
             "cant" if self.at_words(&["cant", "be", "sacrificed"]) => {
                 self.pos += 3;
@@ -16188,13 +16239,14 @@ impl P {
     /// one for each player (Kitesail Larcenist), not a choice as it
     /// resolves.
     fn targeted_choose_ahead(&self) -> bool {
-        self.word_at(4).as_deref() == Some("choose")
-            && self.word_at(5).as_deref() == Some("up")
-            && self.word_at(6).as_deref() == Some("to")
-            && matches!(self.peek_at(7), Some(Tok::Num(1)))
-            && (self.word_at(8).as_deref() == Some("target")
-                || (self.word_at(8).as_deref() == Some("another")
-                    && self.word_at(9).as_deref() == Some("target")))
+        self.word_at(4).as_deref() == Some("choose") && self.word_at(5).as_deref() == Some("target")
+            || self.word_at(4).as_deref() == Some("choose")
+                && self.word_at(5).as_deref() == Some("up")
+                && self.word_at(6).as_deref() == Some("to")
+                && matches!(self.peek_at(7), Some(Tok::Num(1)))
+                && (self.word_at(8).as_deref() == Some("target")
+                    || (self.word_at(8).as_deref() == Some("another")
+                        && self.word_at(9).as_deref() == Some("target")))
     }
 
     fn untargeted_destroy_ahead(&self) -> bool {
@@ -18203,7 +18255,7 @@ impl P {
                 _ => None,
             };
             if pair.is_some() {
-                self.subject_each = self.eat_word("each");
+                self.subject_each = self.just_took_each() || self.eat_word("each");
             }
             let subject = if let Some(g) = group.or(pair) {
                 g
@@ -27141,6 +27193,8 @@ impl P {
                     DemandAim::Source
                 } else if self.eat_words(&["chosen", "player"]) {
                     DemandAim::Chosen
+                } else if self.eat_words(&["a", "player"]) {
+                    DemandAim::Player
                 } else {
                     self.expect_word("any")?;
                     DemandAim::Any
@@ -31100,6 +31154,9 @@ impl P {
         if self.eat_words(&["its", "colors"]) {
             return Ok(CountExpr::ItsColors);
         }
+        if self.eat_words(&["its", "attacks", "this", "turn"]) {
+            return Ok(CountExpr::ItsAttacks);
+        }
         if self.eat_words(&["its", "bushido"]) {
             return Ok(CountExpr::ItsBushido);
         }
@@ -31618,7 +31675,17 @@ impl P {
         if probe.recipient_group().is_err() {
             return false;
         }
-        !probe.at_subject_verb()
+        // `this and target Frog you control each gain ...`: the filter took
+        // the `each`.
+        !probe.at_subject_verb() || probe.just_took_each()
+    }
+
+    /// Whether the last word read was `each`.
+    fn just_took_each(&self) -> bool {
+        self.pos
+            .checked_sub(1)
+            .and_then(|i| self.toks.get(i))
+            .is_some_and(|t| matches!(t, Tok::Word(w) if w == "each"))
     }
 
     /// Whether a variable target group starts here: `X target`, `1 to 2
@@ -31733,7 +31800,7 @@ impl P {
                 spec
             }
         };
-        let total = self.total_mana_value()?;
+        let (total, by_power) = self.group_total()?;
         let different = self.eat_words(&["with", "different", "names"]);
         let i = self.targets.len();
         self.targets.push(Target::Many {
@@ -31741,6 +31808,7 @@ impl P {
             min,
             max,
             total,
+            by_power,
             different,
             each_type: false,
             each_color: false,
@@ -31750,13 +31818,15 @@ impl P {
 
     /// After a group's target: `with total mana value 3 or less` (CR
     /// 601.2c), or nothing.
-    fn total_mana_value(&mut self) -> R<Option<Num>> {
-        if !self.eat_words(&["with", "total", "mana", "value"]) {
-            return Ok(None);
+    /// `with total power 10 or less`: the powers, and `true`.
+    fn group_total(&mut self) -> R<(Option<Num>, bool)> {
+        let power = self.eat_words(&["with", "total", "power"]);
+        if !power && !self.eat_words(&["with", "total", "mana", "value"]) {
+            return Ok((None, false));
         }
         let n = self.num()?;
         self.expect_words(&["or", "less"])?;
-        Ok(Some(n))
+        Ok((Some(n), power))
     }
 
     /// A recipient, or `N target <spec>` declaring several.
@@ -31830,10 +31900,10 @@ impl P {
             // "up to three target creature cards with total mana value 3
             // or less": one variable group (CR 601.2c).
             // "up to six target creature cards with different names".
-            let total = if up_to {
-                self.total_mana_value()?
+            let (total, by_power) = if up_to {
+                self.group_total()?
             } else {
-                None
+                (None, false)
             };
             let different = up_to && self.eat_words(&["with", "different", "names"]);
             // "up to one target nonland card of each card type from your
@@ -31849,6 +31919,7 @@ impl P {
                     min: Num::N(0),
                     max: Some(Num::N(count)),
                     total,
+                    by_power,
                     different,
                     each_type,
                     each_color,
@@ -31882,7 +31953,20 @@ impl P {
             }
             return Ok(out);
         }
-        Ok(vec![self.recipient()?])
+        let before = self.targets.len();
+        let r = self.recipient()?;
+        // "for each player, choose target permanent that player controls"
+        // (Vaevictis Asmadi, the Dire): one for each player, not optional.
+        if r == Recipient::Target(before)
+            && let Some(Target::Filter(f)) = self.targets.get(before)
+            && f.per_player
+        {
+            let second = self.targets[before].clone();
+            self.targets.push(second);
+            self.those_targets = Some((before, 2));
+            return Ok(vec![r, Recipient::Target(before + 1)]);
+        }
+        Ok(vec![r])
     }
 
     /// `them`, `they`, `those creatures`, `those permanents`: a group
@@ -34158,6 +34242,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     if a.mana_value.is_none() {
                         a.mana_value = g.mana_value;
                         a.status.mana_value_x = g.status.mana_value_x;
+                    }
+                    if a.status.bound.is_none() {
+                        a.status.bound = g.status.bound;
                     }
                     alt = a.or.as_deref_mut();
                 }

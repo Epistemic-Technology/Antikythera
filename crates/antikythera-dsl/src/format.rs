@@ -457,6 +457,7 @@ impl Fmt {
                         min,
                         max,
                         total,
+                        by_power,
                         different,
                         each_type,
                         each_color,
@@ -482,7 +483,8 @@ impl Fmt {
                         };
                         // `... with total mana value 3 or less`.
                         let mut total = total.map_or(String::new(), |n| {
-                            format!(" with total mana value {} or less", num(n))
+                            let stat = if *by_power { "power" } else { "mana value" };
+                            format!(" with total {stat} {} or less", num(n))
                         });
                         if *different {
                             total.push_str(" with different names");
@@ -4269,6 +4271,7 @@ impl Fmt {
                     DemandAim::You => "you",
                     DemandAim::Source => "this",
                     DemandAim::Any => "any",
+                    DemandAim::Player => "a player",
                     DemandAim::Chosen => "chosen player",
                 };
                 let span = match span {
@@ -8979,6 +8982,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ItsCounters(kind) => format!("{} counters on them", kind.name()),
         CountExpr::ItsCountersIt(kind) => format!("{} counters on affected", kind.name()),
         CountExpr::ItsBushido => "its bushido".to_string(),
+        CountExpr::ItsAttacks => "its attacks this turn".to_string(),
         CountExpr::ItsAllCounters => "counters on affected".to_string(),
         CountExpr::ItsSymbols(c) => {
             format!("its {} mana symbols", crate::render::color_name(*c))
@@ -17472,6 +17476,15 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
         Ability::ExhaustAgain => {
             let _ = writeln!(out, "{indent}exhaust again");
         }
+        Ability::CantAttackOwner => {
+            let _ = writeln!(out, "{indent}cant attack owner");
+        }
+        Ability::AttacksButNotOwner => {
+            let _ = writeln!(
+                out,
+                "{indent}attacks if able, cant be sacrificed or attack owner"
+            );
+        }
         Ability::CantBeSacrificed { token } => {
             let _ = writeln!(
                 out,
@@ -18475,6 +18488,7 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         | antikythera_core::card::PlayerRuleKind::CantGainLifeForGame
         | antikythera_core::card::PlayerRuleKind::GainsNoLife => "gain life",
         antikythera_core::card::PlayerRuleKind::LifeFloorOne => "have life floor",
+        antikythera_core::card::PlayerRuleKind::ExposeToYou => "keep hexproof from you",
         antikythera_core::card::PlayerRuleKind::CantLose => "lose the game",
         antikythera_core::card::PlayerRuleKind::LifeCantChange => "change life",
         antikythera_core::card::PlayerRuleKind::LifeCantChangeUntilYourTurn => {

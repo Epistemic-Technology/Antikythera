@@ -2733,6 +2733,7 @@ impl<'a> Ctx<'a> {
             min,
             max,
             total,
+            by_power,
             different,
             each_type,
             each_color,
@@ -2828,7 +2829,8 @@ impl<'a> Ctx<'a> {
             // "creature cards with total mana value 3 or less from your
             // graveyard".
             let mut with = total.map_or(String::new(), |n| {
-                format!(" with total mana value {} or less", digits(n))
+                let stat = if *by_power { "power" } else { "mana value" };
+                format!(" with total {stat} {} or less", digits(n))
             });
             // "creature cards with different names from your graveyard".
             if *different {
@@ -4925,6 +4927,10 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::OpponentOrPlaneswalker
             | TargetSpec::OpponentOrTheirs => "player".to_string(),
             TargetSpec::PermanentOrPlayer => "permanent or player".to_string(),
+            TargetSpec::PlayerPlaneswalkerOrSliver => "player".to_string(),
+            TargetSpec::NonlandOfPirated
+            | TargetSpec::OtherPermanentOrOpponent
+            | TargetSpec::SpellNonlandOrGraveyard => "permanent".to_string(),
             TargetSpec::CreatureOrPlayer => "creature or player".to_string(),
             TargetSpec::Land => "land".to_string(),
             TargetSpec::ArtifactCreatureOrLand
@@ -5074,6 +5080,14 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::OpponentOrBattle => "target opponent or battle",
         TargetSpec::OtherBattleOrOpponent => "another target battle or opponent",
         TargetSpec::PermanentOrPlayer => "target permanent or player",
+        TargetSpec::NonlandOfPirated => {
+            "target nonland permanent controlled by a player who was dealt combat damage by three or more Pirates this turn"
+        }
+        TargetSpec::PlayerPlaneswalkerOrSliver => "target player, planeswalker, or Sliver creature",
+        TargetSpec::OtherPermanentOrOpponent => "another target permanent or opponent",
+        TargetSpec::SpellNonlandOrGraveyard => {
+            "target spell, nonland permanent, or card in a graveyard"
+        }
         TargetSpec::CreatureOrPlaneswalker => "target creature or planeswalker",
         TargetSpec::Land => "target land",
         TargetSpec::Player => "target player",
@@ -7155,6 +7169,13 @@ fn bound_words(b: antikythera_core::card::StatBound, card: &Card, verb: &str) ->
     {
         return format!("the same {stat} as that card");
     }
+    // "with mana value less than or equal to the mana value of the
+    // discarded card" (Argentum Masticore).
+    let phrase = if phrase == "the discarded card's mana value" {
+        "the mana value of the discarded card".to_string()
+    } else {
+        phrase
+    };
     // `with mana value equal to count where mana value of that spell`:
     // "target creature with that spell's mana value" (Skyfire Kirin).
     if b.cmp == antikythera_core::card::Cmp::Exactly
@@ -7463,6 +7484,22 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 a.status.mana_value_x &= !x;
                 alt = a.or.as_deref_mut();
             }
+        }
+    }
+    // "creature or Equipment card with mana value less than Nahiri's
+    // loyalty" (Nahiri, the Unforgiving): the same for a counted bound.
+    if g.or.is_some()
+        && mv.is_empty()
+        && let Some(b) = g.status.bound
+        && std::iter::successors(g.or.as_deref(), |a| a.or.as_deref())
+            .all(|a| a.status.bound == Some(b))
+    {
+        mv = format!(" with {}", bound_phrase(b, card));
+        g.status.bound = None;
+        let mut alt = g.or.as_deref_mut();
+        while let Some(a) = alt {
+            a.status.bound = None;
+            alt = a.or.as_deref_mut();
         }
     }
     if g.or.is_none()
@@ -10911,6 +10948,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ItsColors => ("of its colors".to_string(), "its colors".to_string()),
         CountExpr::ItsManaValue => return "its mana value".to_string(),
         CountExpr::ItsAllCounters => ("counter on it".to_string(), "counters on it".to_string()),
+        CountExpr::ItsAttacks => (
+            "time it has attacked this turn".to_string(),
+            "times it has attacked this turn".to_string(),
+        ),
         CountExpr::ItsBushido => (
             "point of bushido it has".to_string(),
             "points of bushido it has".to_string(),
@@ -21244,6 +21285,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 DemandAim::Source => this_ref(ctx.card),
                 DemandAim::Any => String::new(),
                 DemandAim::Chosen => "that player".to_string(),
+                DemandAim::Player => "a player".to_string(),
             };
             let text = match (who, *of_player, span) {
                 // "until your next turn, creatures your opponents control
@@ -21277,6 +21319,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         format!(" {aim_text}")
                     };
                     format!("{s} attacks{at} during its controller's next combat phase if able")
+                }
+                // "Until your next turn, up to one target creature attacks
+                // a player each combat if able." (Nahiri).
+                (Some(c), false, DemandSpan::UntilYourNextTurn)
+                    if *aim == DemandAim::Player =>
+                {
+                    let s = ctx.subj(*c);
+                    format!("until your next turn, {s} attacks {aim_text} each combat if able")
                 }
                 (Some(c), false, DemandSpan::UntilEndOfYourNextTurn) => {
                     let s = ctx.subj(*c);
@@ -50543,6 +50593,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 None => capitalize(&text),
             }
         }
+        Ability::CantAttackOwner => format!("{} can't attack its owner.", capitalize(&this_ref(card))),
+        Ability::AttacksButNotOwner => format!(
+            "{} attacks each combat if able, can't be sacrificed, and can't attack its owner.",
+            capitalize(&this_ref(card))
+        ),
         Ability::CantBeSacrificed { token } => format!(
             "This {} can't be sacrificed.",
             if *token {

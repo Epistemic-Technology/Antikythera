@@ -757,6 +757,8 @@ pub struct AttackDemand {
     /// What it must attack if able: a player or a planeswalker; `None`,
     /// anything.
     pub aim: Option<Target>,
+    /// It must attack a player, whoever it can (`DemandAim::Player`).
+    pub a_player: bool,
     pub span: crate::card::DemandSpan,
     /// The player whose next turn ends an `UntilYourNextTurn` one.
     pub by: PlayerId,
@@ -2313,6 +2315,16 @@ pub struct GameState {
     /// whose controller was dealt combat damage by this creature this
     /// turn", Steel Hellkite), each once.
     pub combat_damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
+    /// (player, creature): the creature attacked or blocked since the
+    /// player's last upkeep (Shape of the Wiitigo), forgotten as that
+    /// player's upkeep ends. Kept only with such a card in the pool
+    /// (`CardPool::HISTORY_FOUGHT`).
+    pub fought_since_upkeep: Vec<(PlayerId, ObjId)>,
+    /// (creature, player) pairs: a Pirate then dealt combat damage to the
+    /// player this turn, each once (Admiral Beckett Brass, its ruling: what
+    /// it is now doesn't matter). Kept only with such a card in the pool
+    /// (`CardPool::HISTORY_PIRATE_HITS`).
+    pub pirate_hits_this_turn: Vec<(ObjId, PlayerId)>,
     /// The source of each combat damage dealt to a player this turn, once
     /// for each time (`CombatTrigger::FirstCombatDamage`).
     pub combat_hits_this_turn: Vec<ObjId>,
@@ -3618,6 +3630,14 @@ impl GameState {
     /// The single opponent in a two-player game.
     pub fn opponent(&self, p: PlayerId) -> PlayerId {
         self.next_player(p)
+    }
+
+    /// How many times `id` was declared as an attacker this turn.
+    pub(crate) fn times_attacked(&self, id: ObjId) -> usize {
+        self.attackers_this_turn
+            .iter()
+            .filter(|a| **a == id)
+            .count()
     }
 
     /// Whether `id`, the `i`th of `attackers_this_turn`, is there earlier
@@ -4991,6 +5011,23 @@ impl GameState {
     /// "Creatures with flying can't attack you [or planeswalkers you
     /// control]." (CR 508.1c).
     pub fn attack_banned(&self, attacker: ObjId, at: Target) -> bool {
+        // "can't attack its owner": only under another's control.
+        if let Target::Player(p) = at
+            && self
+                .objects
+                .get(attacker)
+                .is_some_and(|o| o.owner == p && o.controller != p)
+            && self.characteristics(attacker).is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(
+                        self.pool.ability(*a),
+                        crate::card::AbilityDef::CantAttackOwner
+                    )
+                })
+            })
+        {
+            return true;
+        }
         // "Until your next turn, creatures can't attack you."
         if !self.attack_you_bans.is_empty()
             && let Target::Player(p) = at
@@ -5819,6 +5856,10 @@ impl GameState {
                     && matches!(kind, crate::card::PlayerStaticKind::ExposeToYou { permanents }
                         if permanents || (creature && !player))
             })
+            || !self.player_rules.is_empty()
+                && owner_side != caster
+                && (creature || player)
+                && self.player_rule(caster, crate::card::PlayerRuleKind::ExposeToYou)
     }
 
     /// Whether `id` may be sacrificed: not if it has "This token can't be
@@ -9427,6 +9468,10 @@ impl GameState {
             | TargetSpec::PermanentOrSuspended(_)
             | TargetSpec::PermanentOrGraveyard(_)
             | TargetSpec::GraveyardOrExile { .. }
+            | TargetSpec::NonlandOfPirated
+            | TargetSpec::PlayerPlaneswalkerOrSliver
+            | TargetSpec::OtherPermanentOrOpponent
+            | TargetSpec::SpellNonlandOrGraveyard
             | TargetSpec::UpTo(_)
             | TargetSpec::Random(_)
             | TargetSpec::Many(_)
@@ -12298,6 +12343,15 @@ impl GameState {
                     | CountExpr::TriggerAmount
                     // Carried as the reflexive ability's amount.
                     | CountExpr::ThisWay(..)
+                    // "the mana value of the discarded card" (Argentum
+                    // Masticore), carried so too.
+                    | CountExpr::MovedStat {
+                        verb: crate::card::ThisWay::Discarded,
+                        ..
+                    }
+                    // "the amassed Army's power" (Grishnákh, Brash
+                    // Instigator): the reflexive ability's object.
+                    | CountExpr::CreatedStat(_)
             )
         )
     }
@@ -12322,7 +12376,8 @@ impl GameState {
     }
 
     /// Whether the count of `b` in a target of `source`'s ability is of
-    /// what a resolution did "this way" (`CountExpr::ThisWay`).
+    /// what a resolution did "this way" (`CountExpr::ThisWay`), or of the
+    /// card it discarded.
     fn count_is_this_way(&self, b: crate::card::StatBound, source: ObjId) -> bool {
         let crate::card::Num::Count(i) = b.n else {
             return false;
@@ -12330,7 +12385,13 @@ impl GameState {
         self.bound_def(b, source).is_some_and(|d| {
             matches!(
                 self.pool.get(d).counts.get(usize::from(i)),
-                Some(crate::card::CountExpr::ThisWay(..))
+                Some(
+                    crate::card::CountExpr::ThisWay(..)
+                        | crate::card::CountExpr::MovedStat {
+                            verb: crate::card::ThisWay::Discarded,
+                            ..
+                        }
+                )
             )
         })
     }
@@ -12522,6 +12583,10 @@ impl GameState {
                 },
             };
             if !now || !whose {
+                continue;
+            }
+            if d.a_player {
+                out = Some(Some(Target::Player(defender)));
                 continue;
             }
             let aim_ok = match d.aim {
@@ -13219,6 +13284,7 @@ impl GameState {
                         | TargetSpec::PlayerOrPlaneswalker
                         | TargetSpec::PlayerOrBattle
                         | TargetSpec::CreatureOrPlayer
+                        | TargetSpec::PlayerPlaneswalkerOrSliver
                         | TargetSpec::PermanentOrPlayer => true,
                         TargetSpec::AnyDamaged => {
                             self.tallied(crate::card::TurnEvent::Damaged, p) > 0
@@ -13239,6 +13305,7 @@ impl GameState {
                         | TargetSpec::OpponentOrPlaneswalker
                         | TargetSpec::OpponentOrTheirs
                         | TargetSpec::OpponentOrBattle
+                        | TargetSpec::OtherPermanentOrOpponent
                         | TargetSpec::OtherBattleOrOpponent => p != caster,
                         _ => false,
                     }
@@ -13381,6 +13448,15 @@ impl GameState {
                         _ => return false,
                     };
                     return self.spec_matches(caster, as_spec, target, source, x, targeting);
+                }
+                // "target spell, nonland permanent, or card in a graveyard":
+                // the permanent is judged below.
+                if matches!(spec, TargetSpec::SpellNonlandOrGraveyard) {
+                    match obj.zone {
+                        Zone::Stack => return obj.kind != ObjKind::Ability,
+                        Zone::Graveyard => return true,
+                        _ => {}
+                    }
                 }
                 if let TargetSpec::PermanentOrSuspended(f) = spec {
                     if obj.zone == Zone::Exile {
@@ -13620,6 +13696,25 @@ impl GameState {
                     TargetSpec::PlayerOrBattle | TargetSpec::OpponentOrBattle => c.is_battle(),
                     TargetSpec::OtherBattleOrOpponent => c.is_battle() && Some(id) != source,
                     TargetSpec::PermanentOrPlayer | TargetSpec::Permanent => true,
+                    TargetSpec::OtherPermanentOrOpponent => Some(id) != source,
+                    TargetSpec::SpellNonlandOrGraveyard => !c.is_land(),
+                    TargetSpec::NonlandOfPirated => {
+                        !c.is_land()
+                            && self
+                                .pirate_hits_this_turn
+                                .iter()
+                                .filter(|(_, p)| *p == obj.controller)
+                                .count()
+                                >= 3
+                    }
+                    TargetSpec::PlayerPlaneswalkerOrSliver => {
+                        c.is_planeswalker()
+                            || c.is_creature()
+                                && self
+                                    .pool
+                                    .subtype_lookup("Sliver")
+                                    .is_some_and(|s| c.has_subtype(s))
+                    }
                     TargetSpec::PlayerOrPlaneswalker | TargetSpec::OpponentOrPlaneswalker => {
                         c.is_planeswalker()
                     }

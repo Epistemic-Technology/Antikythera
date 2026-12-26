@@ -1546,6 +1546,11 @@ impl CardPool {
             || sa.affected.status.attacking_enchanted_player
             || sa.affected.blocking
             || sa.affected.combat_with.is_some()
+            // "+1/+0 for each time it has attacked this turn" (Moraug).
+            || sa.parts.iter().any(|m| matches!(
+                m,
+                Modification::ModifyPtPer { count: crate::card::CountExpr::ItsAttacks, .. }
+            ))
             || matches!(sa.condition, Some(
                 StaticCondition::SourceAttacking
                     | StaticCondition::SourceNotInCombat
