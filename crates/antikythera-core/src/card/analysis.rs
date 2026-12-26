@@ -1265,7 +1265,9 @@ impl DefFlags {
             abilities.iter().any(|a| {
                 matches!(
                     a,
-                    AbilityDef::PlayFromTop { .. } | AbilityDef::TopRevealed { .. }
+                    AbilityDef::PlayFromTop { .. }
+                        | AbilityDef::TopRevealed { .. }
+                        | AbilityDef::MayLook { top: true, .. }
                 )
             }),
         );

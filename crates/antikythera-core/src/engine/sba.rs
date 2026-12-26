@@ -268,6 +268,9 @@ impl GameState {
             if self.linked_durations > 0 && self.expire_linked() {
                 self.sync_control();
             }
+            if self.top_play_sources > 0 || !self.top_grants.is_empty() {
+                self.note_seen_tops();
+            }
             // Copy effects lasting while their source is there or attached
             // (Secret Invasion, Assimilation Aegis).
             if !self.temp_copies.is_empty() && self.expire_linked_copies() {
