@@ -1,0 +1,57 @@
+# A kicker's {X} is chosen and paid though the mana cost isn't (CR 118.9d);
+# only an X in the mana cost is 0 (CR 107.3b).
+
+scenario "kicker {X} free: Leaf-Crowned Elder plays Verdeloth" {
+  # Ruling: "You choose modes, pay additional costs, choose targets, etc. for the card as normal when playing it."
+  battlefield A: "Leaf-Crowned Elder", 2 "Forest"
+  library A: "Verdeloth the Ancient", "Forest"
+  start turn 2 A
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: yes
+  answer A: x 2
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Verdeloth the Ancient"
+  assert battlefield A contains 2 "Saproling"
+  assert pt "Leaf-Crowned Elder" 4 6
+}
+
+scenario "kicker {X} free: Verdeloth under Omniscience" {
+  # CR 118.9d, 107.3b: additional costs can still be paid; the kicker's {X} isn't in the mana cost.
+  battlefield A: "Omniscience", 4 "Forest"
+  hand A: "Verdeloth the Ancient"
+  turn 1 A: cast "Verdeloth the Ancient" free kicked x 2
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Saproling"
+}
+
+scenario "kicker {X} free: Thieving Skydiver under Omniscience" {
+  # The same fault: with "X can't be 0" no X is left at all.
+  battlefield A: "Omniscience", 4 "Island"
+  battlefield B: "Millstone", "Ornithopter"
+  hand A: "Thieving Skydiver"
+  turn 1 A: cast "Thieving Skydiver" free kicked x 2
+  turn 1 A: trigger "Thieving Skydiver" targeting "Millstone"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Millstone"
+}
+
+scenario "kicker {X} free: Kangee, Aerie Keeper under Omniscience" {
+  battlefield A: "Omniscience", 5 "Island"
+  hand A: "Kangee, Aerie Keeper"
+  turn 1 A: cast "Kangee, Aerie Keeper" free kicked x 3
+  run_to turn 1 begin_combat
+  assert counters "Kangee, Aerie Keeper" feather 3
+}
+
+scenario "waterbend {X} free: Foggy Swamp Visions under Omniscience" {
+  battlefield A: "Omniscience", 3 "Island"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Craw Wurm"
+  hand A: "Foggy Swamp Visions"
+  turn 1 A: cast "Foggy Swamp Visions" free x 2 targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped_count "Island" 2
+}
