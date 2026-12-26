@@ -9919,21 +9919,9 @@ impl GameState {
                 .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == you);
         }
         // "if you're the defending player": the triggering attacker's
-        // (CR 506.2).
+        // (CR 506.2), also once it has left combat (CR 508.5, 603.4).
         if *cond == crate::card::StaticCondition::YouDefending {
-            return trigger_obj.is_some_and(|t| {
-                self.combat
-                    .as_ref()
-                    .and_then(|c| c.attacker(t))
-                    .is_some_and(|a| match a.attacking {
-                        Target::Player(p) => p == you,
-                        Target::Object(o) => {
-                            self.protector(o)
-                                .or_else(|| self.objects.get(o).map(|x| x.controller))
-                                == Some(you)
-                        }
-                    })
-            });
+            return trigger_obj.and_then(|t| self.attacked_player_of(t)) == Some(you);
         }
         // "if its toughness was less than 1": the triggering object, as it
         // last existed once it has left (CR 603.10a).
@@ -10199,26 +10187,62 @@ impl GameState {
         self.combat
             .as_ref()
             .and_then(|c| c.attacker(source))
-            .and_then(|a| match a.attacking {
-                Target::Player(p) => Some(p),
-                Target::Object(o) => self
-                    .protector(o)
-                    .or_else(|| self.objects.get(o).map(|x| x.controller)),
-            })
+            .and_then(|a| self.defender_at(a.attacking))
+    }
+
+    /// The defending player of a creature attacking `at` (CR 508.5): that
+    /// player, the controller of that planeswalker or the protector of that
+    /// battle, as it last existed if it has left the battlefield.
+    fn defender_at(&self, at: Target) -> Option<PlayerId> {
+        let o = match at {
+            Target::Player(p) => return Some(p),
+            Target::Object(o) => o,
+        };
+        if self
+            .objects
+            .get(o)
+            .is_some_and(|x| x.zone == Zone::Battlefield)
+        {
+            return self
+                .protector(o)
+                .or_else(|| self.objects.get(o).map(|x| x.controller));
+        }
+        let l = self.lki.get(&o)?;
+        let by = l.object.controller;
+        // A Siege's protector is its controller's opponent (CR 310.12a).
+        Some(
+            if l.characteristics.is_battle()
+                && l.characteristics.has_subtype(crate::card::Subtype::SIEGE)
+            {
+                self.opponent(by)
+            } else {
+                by
+            },
+        )
+    }
+
+    /// `defending_player_of`, or if `source` is no longer attacking, the
+    /// defending player before it was removed from this combat (CR 508.5).
+    pub fn attacked_player_of(&self, source: ObjId) -> Option<PlayerId> {
+        self.defending_player_of(source).or_else(|| {
+            let c = self.combat.as_ref()?;
+            let a = c.left_attackers.iter().rev().find(|a| a.id == source)?;
+            self.defender_at(a.attacking)
+        })
     }
 
     /// The defending player an ability of `source` or a spell refers to
     /// (CR 508.5): the one attacked by `attacker` (the triggering
-    /// creature), by the source, or by what the source is attached to. If
-    /// none of them is attacking (one that left combat, a spell about no
-    /// attacker), the nonactive player, who is the defending player of a
+    /// creature), by the source, or by what the source is attached to,
+    /// before it left combat if it has. If none of them attacked (a spell
+    /// about no attacker), the nonactive player, the defending player of a
     /// two-player game's combat (CR 506.2). Never judged from who controls
     /// the ability: an Aura's controller may be the one attacked.
     pub fn defending_player(&self, attacker: Option<ObjId>, source: Option<ObjId>) -> PlayerId {
         attacker
-            .and_then(|a| self.defending_player_of(a))
-            .or_else(|| self.defending_player_of(source?))
-            .or_else(|| self.defending_player_of(self.objects.get(source?)?.attached_to?))
+            .and_then(|a| self.attacked_player_of(a))
+            .or_else(|| self.attacked_player_of(source?))
+            .or_else(|| self.attacked_player_of(self.objects.get(source?)?.attached_to?))
             .unwrap_or_else(|| self.opponent(self.active_player))
     }
 
@@ -10237,8 +10261,8 @@ impl GameState {
     }
 
     /// Whether a player a `HandPlayer` names passes the test: "that
-    /// player" as given; the defending player of the attacking source (CR
-    /// 506.2; a planeswalker's controller, a battle's protector); any
+    /// player" as given; the defending player of the source, attacking or
+    /// removed from combat since (CR 506.2, 508.5); any
     /// opponent; any player.
     fn hand_player_any(
         &self,
@@ -10251,7 +10275,7 @@ impl GameState {
         use crate::card::HandPlayer as H;
         match who {
             H::That => that.is_some_and(test),
-            H::Defending => self.defending_player_of(source).is_some_and(test),
+            H::Defending => self.attacked_player_of(source).is_some_and(test),
             H::Opponent => self.players_in_game().any(|p| p != you && test(p)),
             H::Anyone => self.players_in_game().any(test),
         }

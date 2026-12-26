@@ -1,0 +1,55 @@
+# "Defending player" once the attacker has left combat (CR 508.5).
+
+# CR 508.5, 603.4: the attacker is gone as the ability resolves; the defending
+# player is the one it was attacking. CR 608.2h: its last controller may pay.
+scenario "Kazuul: the attacker is gone, its last controller may still pay" {
+  battlefield A: "Kazuul, Tyrant of the Cliffs", "Mountain"
+  battlefield B: "Grizzly Bears", 3 "Forest"
+  hand A: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Lightning Bolt" targeting "Grizzly Bears" in response to trigger "Kazuul, Tyrant of the Cliffs"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert tapped_count "Forest" 3
+  assert battlefield A lacks "Ogre"
+}
+
+scenario "Kazuul: the attacker is gone and its controller can't pay, an Ogre" {
+  battlefield A: "Kazuul, Tyrant of the Cliffs", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Lightning Bolt" targeting "Grizzly Bears" in response to trigger "Kazuul, Tyrant of the Cliffs"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 1 "Ogre"
+}
+
+# The same for "if defending player has two or fewer cards in hand".
+scenario "Reaper of Night: removed from combat before its ability resolves, it still gains flying" {
+  battlefield A: "Reaper of Night", "Reconnaissance"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Reaper of Night"
+  turn 1 declare_attackers A: check stack count 1
+  turn 1 declare_attackers A: activate "Reconnaissance" targeting "Reaper of Night"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert has "Reaper of Night" flying
+}
+
+# CR 508.5: the attacker and the planeswalker it attacked are both gone.
+scenario "Kazuul: the attacker of a planeswalker is gone, and so is the planeswalker" {
+  battlefield A: "Kazuul, Tyrant of the Cliffs", 4 "Mountain", "Jace Beleren" with 3 loyalty
+  battlefield B: "Grizzly Bears"
+  hand A: 2 "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  turn 2 declare_attackers A: cast "Lightning Bolt" targeting "Jace Beleren" in response to trigger "Kazuul, Tyrant of the Cliffs"
+  turn 2 declare_attackers A: cast "Lightning Bolt" targeting "Grizzly Bears" in response to trigger "Kazuul, Tyrant of the Cliffs"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 1 "Ogre"
+}
