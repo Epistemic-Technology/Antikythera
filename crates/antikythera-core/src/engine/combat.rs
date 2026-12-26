@@ -1483,6 +1483,7 @@ impl GameState {
         }
     }
 
+    #[allow(clippy::too_many_lines)]
     pub(super) fn finish_attackers_with(&mut self, mut set: Vec<(ObjId, Target)>) {
         // CR 508.1d, 508.1h: a declaration whose taxes can't be paid isn't
         // legal; the last-declared attackers stay home until they can.
@@ -1760,6 +1761,7 @@ impl GameState {
         ) == 0
     }
 
+    #[allow(clippy::too_many_lines)]
     pub(super) fn finish_blocks(&mut self, mut blocks: Vec<(ObjId, ObjId)>) {
         let defender = self.opponent(self.active_player);
         let proposed = (self.attack_rule_sources > 0
