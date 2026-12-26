@@ -51,7 +51,7 @@ impl GameState {
             let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
             let ex = self.except_over(x, was);
             for id in copiers {
-                let def = self.undesignated_def(def, Some(self.objects[id].def));
+                let def = self.undesignated_def(def, Some(id));
                 self.set_copy_def(id, def, ex, sized);
                 self.renew_abilities(id);
                 self.emit(Event::BecameCopy { obj: id, of: def });
@@ -128,7 +128,7 @@ impl GameState {
             match (of_obj, left) {
                 (Some(of_obj), _) => self.become_copy(id, of_obj, x),
                 (None, Some((d, ex, sz))) => {
-                    let d = self.undesignated_def(d, Some(def));
+                    let d = self.undesignated_def(d, Some(id));
                     let ex = self.except_over(x, ex);
                     self.set_copy_def(id, d, ex, sz);
                     self.renew_abilities(id);

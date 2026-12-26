@@ -4663,7 +4663,7 @@ impl GameState {
                     && of != obj
                 {
                     let (def, except, sized) = (t.def, t.except, t.sized);
-                    let def = self.undesignated_def(def, Some(self.objects[obj].def));
+                    let def = self.undesignated_def(def, Some(obj));
                     self.emit(Event::Replaced { by: c.def });
                     let s = &mut self.objects[obj];
                     s.def = def;

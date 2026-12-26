@@ -768,6 +768,7 @@ impl GameState {
             aura_hosted: false,
             shield_batch: Vec::new(),
             combat_redirects: Vec::new(),
+            flipped: Vec::new(),
             shield_counter_batch: Vec::new(),
             after_damage_depth: 0,
             after_damage_waiting: std::collections::VecDeque::new(),

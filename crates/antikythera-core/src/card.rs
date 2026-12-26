@@ -19144,6 +19144,8 @@ pub struct CardPool {
     /// (`CardDef::bestow_face`, `aura_face`), with that card
     /// (`aura_card`).
     aura_cards: Vec<(CardRef, CardRef)>,
+    /// Each flip card's flipped half, with that card (`flip_card`).
+    flip_cards: Vec<(CardRef, CardRef)>,
     /// The cards whose names may be chosen (`nameable`), worked out at the
     /// first such choice and dropped when a definition is added.
     nameable: OnceLock<Vec<NameableCard>>,
@@ -19411,6 +19413,7 @@ impl CardPool {
             by_name: HashMap::new(),
             reserved: HashMap::new(),
             aura_cards: Vec::new(),
+            flip_cards: Vec::new(),
             nameable: OnceLock::new(),
             subtypes: Vec::new(),
             subtype_ids: HashMap::new(),
@@ -20572,6 +20575,11 @@ impl CardPool {
         for face in [def.bestow_face, def.aura_face].into_iter().flatten() {
             self.aura_cards.push((face, r));
         }
+        if def.layout == Layout::Flip
+            && let Some(half) = def.faces.first()
+        {
+            self.flip_cards.push((*half, r));
+        }
         if slot.is_some() {
             self.defs[r.0 as usize] = def;
         } else {
@@ -20589,6 +20597,14 @@ impl CardPool {
             .iter()
             .rev()
             .find(|(face, _)| *face == def)
+            .map(|(_, card)| *card)
+    }
+
+    /// The flip card whose flipped half `def` is (CR 710).
+    pub fn flip_card(&self, def: CardRef) -> Option<CardRef> {
+        self.flip_cards
+            .iter()
+            .find(|(half, _)| *half == def)
             .map(|(_, card)| *card)
     }
 

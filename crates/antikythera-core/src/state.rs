@@ -2551,6 +2551,9 @@ pub struct GameState {
     /// be dealt to each of these: it takes all of the damage dealt at once
     /// (Pariah's ruling). Empty except while combat damage is dealt.
     pub(crate) combat_redirects: Vec<(Target, crate::engine::ReplacementKey)>,
+    /// Flipped permanents that became a copy of something else since: still
+    /// flipped, should they copy a flip card (CR 707.2, 710.4).
+    pub flipped: Vec<ObjId>,
     /// The permanents a shield counter has protected from the damage being
     /// dealt at once: the rest of it is prevented as well, for the one
     /// counter (CR 122.1c, 615.13).
