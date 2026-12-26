@@ -14827,6 +14827,33 @@ impl GameState {
         self.emit(Event::Attached { obj, to: host });
     }
 
+    /// Attach the permanent `obj` to player `p`: an Aura that can enchant
+    /// them (CR 303.4, 701.3a), moving from another player. Anything else
+    /// stays where it is (CR 701.3b).
+    pub(crate) fn attach_to_player(&mut self, obj: ObjId, p: PlayerId) {
+        let o = &self.objects[obj];
+        let by = o.controller;
+        let can = match self.pool.get(o.def).enchant() {
+            Some(TargetSpec::Player) => true,
+            Some(TargetSpec::Opponent) => p != by,
+            _ => false,
+        };
+        if !can
+            || o.attached_player() == Some(p)
+            || !self
+                .characteristics(obj)
+                .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+            || self.player_shielded_from_aura(p, obj, by)
+        {
+            return;
+        }
+        self.objects[obj].targets = SmallVec::from_slice(&[Target::Player(p)]);
+        // CR 613.7e.
+        let t = self.tick();
+        self.set_effect_timestamp(obj, t);
+        self.cbump();
+    }
+
     /// What a filter's "attached to" names as `ctx`'s effects resolve: the
     /// source, what it's attached to, or a target still legal.
     /// `ObjFilter::blocked_with` against a particular creature
