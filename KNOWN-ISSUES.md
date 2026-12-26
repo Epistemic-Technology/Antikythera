@@ -31,7 +31,7 @@ it happens, the cards, and the rule or code it concerns.
 | 2. Wrong in a specific interaction | 106 |
 | 3. The engine chooses for the player | 20 |
 | 4. Multiplayer only | 17 |
-| 5. Unconfirmed | 3 |
+| 5. Unconfirmed | 5 |
 | 6. Card-language traps | 159 |
 | 7. Tools and performance | 62 |
 
@@ -903,6 +903,18 @@ an entry that can't be reproduced should be deleted.
 - **`aky-cards ingest` drops the XMage commit from `data/sources.lock`.**
   Without `--locked`, `ingest_latest` writes a new `Lockfile` holding only the
   Scryfall and MTGJSON files, so the `xmage` entry (`Lockfile::xmage`, which
+- **Needs a decision: Ghost Council of Orzhova sacrificed to its own ability.**
+  Its ruling of 2006-02-01 says "it will wind up in the graveyard, not
+  exiled". The engine exiles it from the graveyard and returns it, as CR
+  400.7j now reads (an ability's effects can find an object its cost moved to
+  a public zone; `moved_source_known`). Rule and ruling disagree.
+- **Needs a decision: "attacks this turn if able" with two combat phases.**
+  Goblin Diplomats' creatures must attack again in a second combat phase of
+  the turn if they can, as CR 508.1d says ("during each declare attackers
+  step in that turn"). No ruling on a card with these words says that
+  attacking once is enough, but one on Relentless Assault says so of a
+  creature that "attacks each turn if able" (2025-09-19), a different
+  wording. Nothing was changed.
   is filled in by hand) is lost each time. The commit the converted tests came
   from is then no longer pinned, and `aky-cards convert-xmage` writes "commit
   unknown" at the top of each file, as every file in `scenarios/xmage/` now
