@@ -1,0 +1,51 @@
+# CR 701.14b-c.
+
+# 701.14c: "If a creature fights itself, it deals damage to itself equal to twice its power." The Regent's trigger (A's) gets the Regent
+# as its target once B controls it: Bolt Bend. 4/5: eight damage kills it, four wouldn't.
+scenario "a creature that fights itself deals itself twice its power" {
+  battlefield A: 7 "Forest", 4 "Mountain"
+  battlefield B: "Grizzly Bears", 5 "Mountain"
+  hand A: "Foe-Razer Regent", "Bolt Bend"
+  hand B: "Turn Against"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foe-Razer Regent"
+  turn 1 A: trigger "Foe-Razer Regent" targeting "Grizzly Bears"
+  turn 1 B: cast "Turn Against" targeting "Foe-Razer Regent" in response to trigger "Foe-Razer Regent"
+  turn 1 A: wait one
+  turn 1 A: cast "Bolt Bend" targeting "Foe-Razer Regent"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Foe-Razer Regent"
+  assert graveyard A contains "Bolt Bend"
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Meltstrider's Resolve: the enchanted permanent made a land in response, nothing fights" {
+  # CR 701.14b: if a creature instructed to fight is no longer a creature, no damage is dealt.
+  battlefield A: "Forest", "Hill Giant"
+  battlefield B: "Serra Angel", 3 "Island", "Vedalken Orrery"
+  hand A: "Meltstrider's Resolve"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Meltstrider's Resolve" targeting "Hill Giant"
+  turn 1 A: trigger "Meltstrider's Resolve" targeting "Serra Angel"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Hill Giant" in response to trigger "Meltstrider's Resolve"
+  run_to turn 1 postcombat_main
+  assert is not "Hill Giant" creature
+  assert graveyard A contains "Meltstrider's Resolve"
+  assert damage "Serra Angel" 0
+}
+
+scenario "Somberwald Stag: made a land in response, it doesn't fight" {
+  # CR 701.14b. The engine has the Stag, a land by then, deal 4 damage and kill the Angel.
+  battlefield A: 5 "Forest"
+  battlefield B: "Serra Angel", 3 "Island", "Vedalken Orrery"
+  hand A: "Somberwald Stag"
+  hand B: "Imprisoned in the Moon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Somberwald Stag"
+  turn 1 A: trigger "Somberwald Stag" targeting "Serra Angel"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Somberwald Stag" in response to trigger "Somberwald Stag"
+  run_to turn 1 postcombat_main
+  assert is not "Somberwald Stag" creature
+  assert battlefield B contains "Serra Angel"
+}
