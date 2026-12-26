@@ -72,7 +72,10 @@ pub const fn decision_kind_index(k: DecisionKind) -> usize {
         DecisionKind::ChooseX { .. }
         | DecisionKind::Replicate { .. }
         | DecisionKind::Multikicker { .. }
-        | DecisionKind::PhyrexianLife { .. } => 14,
+        | DecisionKind::PhyrexianLife { .. }
+        // And a loop's repetitions.
+        | DecisionKind::LoopCount
+        | DecisionKind::LoopResponse { .. } => 14,
         DecisionKind::ChooseSacrifice { .. } => 15,
         DecisionKind::ChooseDiscardCost { .. } => 16,
         DecisionKind::ChooseAttackTarget { .. } => 17,
@@ -90,7 +93,7 @@ pub const fn decision_kind_index(k: DecisionKind) -> usize {
         DecisionKind::ChooseType => 28,
         DecisionKind::Divide { .. } => 29,
         DecisionKind::ChooseCard => 30,
-        DecisionKind::ChooseOption { .. } => 31,
+        DecisionKind::ChooseOption { .. } | DecisionKind::LoopPlace { .. } => 31,
         DecisionKind::Offspring { .. } => 32,
         // The one-hot slots are full: casualty shares bargain's (both
         // sacrifice a permanent as the spell is cast, or decline).

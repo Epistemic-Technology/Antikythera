@@ -512,6 +512,12 @@ pub enum Event {
     EnduringStory {
         player: PlayerId,
     },
+    /// A loop is about to be repeated `times` more times (CR 732.2c), if
+    /// nothing stops it first.
+    LoopRepeated {
+        player: PlayerId,
+        times: u32,
+    },
     GameOver {
         result: GameResult,
     },

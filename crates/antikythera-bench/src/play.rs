@@ -166,6 +166,23 @@ impl ModelSeat {
                 out.push((text, Shown::Option(u32::try_from(i).unwrap_or(0))));
             }
         }
+        // Of a loop's numbers, some larger than those listed: the model can
+        // only answer with what it is shown.
+        if d.listed() < d.options.len()
+            && matches!(
+                d.kind,
+                DecisionKind::LoopCount | DecisionKind::LoopResponse { .. }
+            )
+        {
+            for n in [20, 30, 50, 100, 200, 500, d.options.len() - 1] {
+                if n >= d.listed() && n < d.options.len() {
+                    out.push((
+                        d.describe_option(n, state),
+                        Shown::Option(u32::try_from(n).unwrap_or(0)),
+                    ));
+                }
+            }
+        }
         if d.kind == DecisionKind::PriorityAction
             && state.stack.is_empty()
             && let Some(pass) = d.options.iter().position(|c| *c == Choice::Pass)

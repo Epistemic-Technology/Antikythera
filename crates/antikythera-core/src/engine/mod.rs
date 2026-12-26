@@ -10,6 +10,7 @@ mod combat;
 mod control;
 mod designations;
 pub mod legality;
+mod loops;
 mod mutate;
 mod objects;
 mod replace;
@@ -18,6 +19,7 @@ mod seats;
 mod triggers;
 
 use combat::{block_assignments, block_choices, subsets};
+pub use loops::MAX_REPETITIONS;
 
 use std::sync::Arc;
 
@@ -152,6 +154,8 @@ pub struct Engine {
     /// State copies taken before an action, and how many of them met a
     /// question (`snapshot_counts`).
     snapshots: (u32, u32),
+    /// The turn's decisions, once they may be a loop (CR 732).
+    loops: loops::LoopWatch,
 }
 
 impl Engine {
@@ -213,6 +217,7 @@ impl Engine {
             snapshot: None,
             controlled: None,
             snapshots: (0, 0),
+            loops: loops::LoopWatch::default(),
         };
         engine.advance(None, Vec::new());
         engine
@@ -437,6 +442,7 @@ impl Engine {
             snapshot: None,
             controlled: None,
             snapshots: (0, 0),
+            loops: loops::LoopWatch::default(),
         };
         engine.advance(None, Vec::new());
         engine
@@ -486,8 +492,10 @@ impl Engine {
         self.snapshot = None;
         self.state.determinize(viewer, seed);
         if self.state.mid.pending.is_none() {
+            let asked = std::mem::replace(&mut self.current, StepResult::Over(GameResult::Draw));
             self.current = self.state.run();
             self.redirect();
+            self.loop_after_determinize(asked);
         }
     }
 
@@ -533,19 +541,41 @@ impl Engine {
 
     /// Apply the chosen option of the current decision and run to the next.
     pub fn step(&mut self, choice: ChoiceId) -> Result<&StepResult, EngineError> {
-        let options = match &self.current {
-            StepResult::Decision(d) => d.options.len(),
-            StepResult::Over(_) => return Err(EngineError::GameOver),
+        let StepResult::Decision(d) = &self.current else {
+            return Err(EngineError::GameOver);
         };
-        if choice as usize >= options {
-            return Err(EngineError::BadChoice { choice, options });
+        let Some(option) = d.options.get(choice as usize) else {
+            return Err(EngineError::BadChoice {
+                choice,
+                options: d.options.len(),
+            });
+        };
+        let may_loop = self.may_loop(d.kind, option);
+        self.history.push(choice);
+        if may_loop && self.loop_question() {
+            self.answer_loop(choice as usize);
+            return Ok(&self.current);
         }
+        if may_loop {
+            self.note_for_loops(choice as usize);
+        }
+        self.take(choice);
+        if may_loop {
+            self.look_for_loop();
+        }
+        Ok(&self.current)
+    }
+
+    /// Take option `choice`, which the current decision has.
+    #[inline(always)]
+    #[allow(clippy::inline_always)] // every step
+    fn take(&mut self, choice: ChoiceId) {
         // The decision is taken, not its option cloned: `advance` always
         // sets `current` anew.
         let StepResult::Decision(decision) =
             std::mem::replace(&mut self.current, StepResult::Over(GameResult::Draw))
         else {
-            unreachable!("checked above");
+            return;
         };
         let player = self.controlled.take().unwrap_or(decision.player);
         let mut options = decision.options;
@@ -556,7 +586,6 @@ impl Engine {
         if options.capacity() <= 64 {
             self.state.spare_options = options;
         }
-        self.history.push(choice);
         if let Some(snap) = self.snapshot.take() {
             // Answering a question met in the middle of an event: replay the
             // action that raised it from the state before it (the current
@@ -568,7 +597,6 @@ impl Engine {
         } else {
             self.advance(Some((player, option)), Vec::new());
         }
-        Ok(&self.current)
     }
 
     /// Apply `action` (if any) and run to the next decision. If a decision

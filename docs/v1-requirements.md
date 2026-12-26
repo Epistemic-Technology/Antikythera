@@ -27,7 +27,7 @@ Oracle-text gate.
       between games as a decision, play/draw chosen by the loser of the
       previous game, drawn games, and a cap that ends a game that would not
       end
-- [ ] Loop shortcuts (CR 732): the engine detects a loop within a turn. A
+- [x] Loop shortcuts (CR 732): the engine detects a loop within a turn. A
       loop no player chose anything in is a draw. In an optional loop the
       player driving it names a number of repetitions, up to 1,000, and the
       engine carries them out; each opponent may accept or name a smaller

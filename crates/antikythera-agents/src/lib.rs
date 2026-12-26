@@ -57,6 +57,8 @@ impl<T: Agent + ?Sized> Agent for Box<T> {
 pub struct ActivationGuard {
     turn: u32,
     counts: HashMap<(ObjId, AbilityId), u32>,
+    /// A loop was repeated this turn.
+    looped: bool,
 }
 
 impl ActivationGuard {
@@ -66,12 +68,33 @@ impl ActivationGuard {
     /// maker), so every ability has a ceiling.
     pub const PAID_LIMIT: u32 = 50;
 
-    /// Whether the agent may still pick this option.
-    pub fn allows(&mut self, state: &GameState, choice: &Choice) -> bool {
+    fn begin(&mut self, state: &GameState) {
         if state.turn_number != self.turn {
             self.turn = state.turn_number;
             self.counts.clear();
+            self.looped = false;
         }
+    }
+
+    /// The answer to `DecisionKind::LoopCount`: enough repetitions to get
+    /// past an opponent's life and creatures, the first time in a turn;
+    /// none after that.
+    pub fn repetitions(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
+        self.begin(state);
+        if std::mem::replace(&mut self.looped, true) {
+            return 0;
+        }
+        let them = state.opponent(d.player);
+        let life = u32::try_from(state.player(them).life).unwrap_or(0);
+        let creatures = u32::try_from(state.creatures_of(them).count()).unwrap_or(0);
+        let most = u32::try_from(d.options.len() - 1).unwrap_or(0);
+        // Option `n` is `n` times.
+        (life.saturating_add(creatures) + 20).min(most)
+    }
+
+    /// Whether the agent may still pick this option.
+    pub fn allows(&mut self, state: &GameState, choice: &Choice) -> bool {
+        self.begin(state);
         match choice {
             Choice::Activate {
                 source, ability, ..

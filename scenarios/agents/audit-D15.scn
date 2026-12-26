@@ -588,7 +588,7 @@ scenario "Suncleanser: a cost that puts a -1/-1 counter can't be paid" {
   start turn 1 A precombat_main
   turn 1 A: cast "Suncleanser"
   turn 1 A: trigger "Suncleanser" mode 1 targeting "Devoted Druid"
-  illegal turn 2 B: activate "Devoted Druid"
+  illegal turn 2 B: activate "Devoted Druid" ability 2
   run_to turn 2 postcombat_main
   assert counters "Devoted Druid" -1/-1 0
   assert pt "Devoted Druid" 0 2

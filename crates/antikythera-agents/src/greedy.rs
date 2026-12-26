@@ -361,9 +361,14 @@ impl GreedyAgent {
             // Phyrexian symbols paid with mana where it can.
             | DecisionKind::PhyrexianLife { .. }
             | DecisionKind::PutFromHand
+            // Whatever a player would respond with, they had their chance.
+            | DecisionKind::LoopResponse { .. }
+            | DecisionKind::LoopPlace { .. }
             | DecisionKind::RevealHandOrTop => 0,
             // Keep the newest (the engine lists them oldest first).
             // The newest legend, and the largest X the mana allows.
+            // Enough of a loop to win by, once a turn.
+            DecisionKind::LoopCount => self.guard.repetitions(state, d),
             DecisionKind::LegendRule
             | DecisionKind::ChooseX { .. }
             | DecisionKind::Replicate { .. }

@@ -590,6 +590,11 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
             target(state, *from, viewer),
             target(state, *to, viewer)
         ),
+        Event::LoopRepeated { player, times } => format!(
+            "{} a loop {times} more time{}.",
+            verb(*player, viewer, "repeat", "repeats"),
+            if *times == 1 { "" } else { "s" }
+        ),
         Event::GameOver { result } => format!("Game over: {result:?}."),
     };
     Some(s)

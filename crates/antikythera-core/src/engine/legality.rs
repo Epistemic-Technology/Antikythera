@@ -158,7 +158,8 @@ impl Engine {
             let n = match &self.current {
                 StepResult::Over(_) => return End::Done,
                 StepResult::Decision(d) => {
-                    if matches!(d.kind, DecisionKind::PriorityAction) {
+                    // A loop is asked about once the action is done.
+                    if matches!(d.kind, DecisionKind::PriorityAction) || self.loop_question() {
                         return End::Done;
                     }
                     d.options.len() as u64

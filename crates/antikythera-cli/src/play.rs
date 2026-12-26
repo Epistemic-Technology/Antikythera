@@ -78,7 +78,7 @@ pub fn run(deck: &str, opponent: &str, agent: &str, seed: u64) -> Result<()> {
                     break u32::try_from(n - 1).unwrap_or(0);
                 }
                 _ => {
-                    // A long list (every card name) also takes a name.
+                    // A long list (every card name) also takes an option's text.
                     if decision.listed() < decision.options.len()
                         && let Some(i) = decision.option_by_text(line, engine.state())
                     {
@@ -220,8 +220,7 @@ fn print_decision(state: &GameState, d: &Decision) {
     for (i, text) in d.describe_listed(state).iter().enumerate() {
         println!("  {:>3}. {text}", i + 1);
     }
-    let more = d.options.len() - d.listed();
-    if more > 0 {
-        println!("  ... and {more} more: type any other card name");
+    if let Some(note) = d.unlisted_note() {
+        println!("  {note}");
     }
 }
