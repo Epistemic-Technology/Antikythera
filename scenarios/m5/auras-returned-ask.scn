@@ -1,0 +1,112 @@
+# An Aura put onto the battlefield without being cast is attached to an object
+# or player its controller-to-be chooses as it enters (CR 303.4f), whatever
+# returns it: a spell, a delayed or leaves-the-battlefield trigger, or the end
+# of an "until ... leaves the battlefield" (CR 610.3), with nothing on the
+# stack.
+
+# Calix's ruling: "the Aura's controller-to-be chooses what it will enchant as
+# it comes back onto the battlefield." The enchantment leaving is not Calix.
+scenario "Calix: an exiled Aura returns onto a creature its owner chooses" {
+  battlefield A: "Calix, Destiny's Hand", "Glorious Anthem", "Grizzly Bears", "Craw Wurm", 2 "Plains"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Calix, Destiny's Hand" ability 2 targeting "Pacifism", "Glorious Anthem"
+  turn 1 postcombat_main A: cast "Disenchant" targeting "Glorious Anthem"
+  turn 1 postcombat_main B: choose "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield B contains "Pacifism"
+  assert attached "Pacifism" to "Craw Wurm"
+}
+
+# The other questions of a returning card are asked too (CR 614.12).
+scenario "Calix: an exiled Adaptive Automaton returns and its owner chooses a type" {
+  battlefield A: "Calix, Destiny's Hand", "Glorious Anthem", 2 "Plains"
+  battlefield B: "Adaptive Automaton", "Llanowar Elves"
+  hand A: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Calix, Destiny's Hand" ability 2 targeting "Adaptive Automaton", "Glorious Anthem"
+  turn 1 postcombat_main A: cast "Disenchant" targeting "Glorious Anthem"
+  turn 1 postcombat_main B: choose Elf
+  run_to turn 1 end
+  assert battlefield B contains "Adaptive Automaton"
+  assert pt "Llanowar Elves" 2 2
+}
+
+scenario "Banishing Light: an exiled Aura returns onto a creature its owner chooses" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", 5 "Plains"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  hand A: "Banishing Light", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Banishing Light"
+  turn 1 postcombat_main A: cast "Disenchant" targeting "Banishing Light"
+  turn 1 postcombat_main B: choose "Craw Wurm"
+  run_to turn 1 end
+  assert attached "Pacifism" to "Craw Wurm"
+}
+
+scenario "Oblivion Ring: an exiled Aura returns onto a creature its owner chooses" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", 5 "Plains"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  hand A: "Oblivion Ring", "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting "Pacifism"
+  turn 1 postcombat_main A: cast "Disenchant" targeting "Oblivion Ring"
+  turn 1 postcombat_main B: choose "Craw Wurm"
+  run_to turn 1 end
+  assert attached "Pacifism" to "Craw Wurm"
+}
+
+scenario "Flickerwisp: an Aura returns onto a creature its owner chooses" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", 3 "Plains"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  hand A: "Flickerwisp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flickerwisp"
+  turn 1 A: trigger "Flickerwisp" targeting "Pacifism"
+  turn 1 end B: choose "Craw Wurm"
+  run_to turn 1 cleanup
+  assert attached "Pacifism" to "Craw Wurm"
+}
+
+scenario "Replenish: its controller chooses what a returned Aura enchants" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", 4 "Plains"
+  graveyard A: "Holy Strength", "Glorious Anthem"
+  hand A: "Replenish"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Replenish"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield A contains "Glorious Anthem"
+  assert attached "Holy Strength" to "Craw Wurm"
+}
+
+scenario "Brilliant Restoration: its controller chooses what a returned Aura enchants" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", 7 "Plains"
+  graveyard A: "Holy Strength", "Sol Ring"
+  hand A: "Brilliant Restoration"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brilliant Restoration"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield A contains "Sol Ring"
+  assert attached "Holy Strength" to "Craw Wurm"
+}
+
+# Ruling: "the player whose turn it is announces what their Auras will
+# enchant, then each other player in turn order does the same".
+scenario "Open the Vaults: each player chooses what their own Aura enchants" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", "Hill Giant", 6 "Plains"
+  graveyard A: "Holy Strength"
+  graveyard B: "Pacifism"
+  hand A: "Open the Vaults"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Open the Vaults"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Pacifism"
+  assert attached "Holy Strength" to "Craw Wurm"
+  assert attached "Pacifism" to "Hill Giant"
+}
