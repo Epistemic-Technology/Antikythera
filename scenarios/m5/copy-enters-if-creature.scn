@@ -1,0 +1,39 @@
+# "if it's a creature" of a copy's exceptions is judged as the copy would exist
+# on the battlefield, its own static abilities applied (CR 614.12).
+
+scenario "Spark Double: Gideon Blackblade in your turn gets both counters" {
+  # "if Spark Double copies Gideon Blackblade during your turn, Spark Double enters as a
+  # planeswalker creature and gets both kinds of counters."
+  battlefield A: 4 "Island", "Gideon Blackblade" with 4 loyalty
+  hand A: "Spark Double"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Gideon Blackblade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Gideon Blackblade"
+  assert counters newest A "Gideon Blackblade" loyalty 5
+  assert counters newest A "Gideon Blackblade" +1/+1 1
+}
+
+scenario "Moritte of the Frost: Gideon Blackblade in your turn gets two +1/+1 counters" {
+  battlefield A: 3 "Island", 2 "Forest", "Gideon Blackblade" with 4 loyalty
+  hand A: "Moritte of the Frost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moritte of the Frost"
+  turn 1 A: copy "Gideon Blackblade"
+  turn 1 A: keep newest "Gideon Blackblade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Gideon Blackblade"
+  assert counters "Gideon Blackblade" +1/+1 2
+}
+
+scenario "Spark Double: a planeswalker that isn't a creature gets the loyalty counter only" {
+  battlefield A: 4 "Island", "Jace, Cunning Castaway" with 3 loyalty
+  hand A: "Spark Double"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy "Jace, Cunning Castaway"
+  run_to turn 1 postcombat_main
+  assert counters newest A "Jace, Cunning Castaway" loyalty 4
+  assert counters newest A "Jace, Cunning Castaway" +1/+1 0
+}
