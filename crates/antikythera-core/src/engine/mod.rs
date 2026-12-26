@@ -1404,6 +1404,14 @@ impl GameState {
                         }
                         continue;
                     }
+                    if let Some(e) = self.exile_casts.as_mut()
+                        && !e.then_graveyard.is_empty()
+                    {
+                        let mut rest = std::mem::take(&mut e.then_graveyard);
+                        rest.retain(|c| self.is_in(*c, Zone::Library));
+                        self.move_all(rest, Zone::Graveyard);
+                        continue;
+                    }
                     if self.sba_loop() {
                         continue; // game-over check first, then re-enter
                     }

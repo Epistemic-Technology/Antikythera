@@ -293,12 +293,17 @@ impl GameState {
                     >= 2;
                 let most = if mastery { 2 } else { 1 };
                 let cast = self.cast_some_free(me, &seen, most, instant_or_sorcery);
-                let rest: Vec<ObjId> = self
-                    .still_in(&seen, Zone::Library)
-                    .into_iter()
-                    .filter(|c| !cast.contains(c))
-                    .collect();
-                self.move_all(rest, Zone::Graveyard);
+                let rest = self.still_in(&seen, Zone::Library);
+                if cast.is_empty() {
+                    self.move_all(rest, Zone::Graveyard);
+                } else {
+                    // "Then that player puts the rest into their
+                    // graveyard": once the spells are cast (CR 608.2c), a
+                    // card that couldn't be after all with them.
+                    self.exile_casts
+                        .get_or_insert_with(Box::default)
+                        .then_graveyard = rest;
+                }
             }
             P::TwoFromTheirSeven => {}
             P::ExileOneFromEach => {

@@ -406,6 +406,10 @@ pub struct ExileCasts {
     /// Cards to be cast as the current resolution finishes ("you may cast
     /// it without paying its mana cost"): the caster, the card, how.
     pub pending: Vec<(PlayerId, ObjId, AltCast)>,
+    /// Library cards put into their owner's graveyard once nothing is
+    /// pending ("You may cast ... from among them. Then that player puts
+    /// the rest into their graveyard.", Talent of the Telepath).
+    pub then_graveyard: Vec<ObjId>,
     /// Pending cards ripple revealed, still in the library.
     pub rippled: Vec<ObjId>,
     /// Pending cards to be cast transformed, with the face they are cast
