@@ -51,10 +51,6 @@ pub(crate) struct VerifyMark {
     filled_version: u64,
     /// The length of the event log then.
     filled_log: usize,
-    /// `GameState::version` at the last check that passed.
-    verified_version: u64,
-    /// Lookups since the cache was filled.
-    hits: u32,
 }
 
 thread_local! {
@@ -63,16 +59,11 @@ thread_local! {
     static CHECKING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// One lookup in this many is checked even though the state's `version`
-/// has not moved since the last check, to catch a change that bumped
-/// nothing at all.
-const SAME_VERSION_SAMPLE: u32 = 64;
-
 impl GameState {
     /// With verification on: makes the characteristics cache current (under
-    /// its verification key) and checks it against a fresh layer pass,
-    /// once for each `version` of the state it is read at and for a sample
-    /// of the other reads.
+    /// its verification key) and checks it against a fresh layer pass, at
+    /// every read: one at the `version` of the last check too, since a
+    /// change that should have bumped may have bumped nothing at all.
     ///
     /// # Panics
     /// With a report of the first difference, if the cache is stale.
@@ -92,24 +83,15 @@ impl GameState {
             self.cache.6.set(VerifyMark {
                 filled_version: self.version,
                 filled_log: self.log.len(),
-                verified_version: self.version,
-                hits: 0,
             });
             self.check_side_caches();
             return;
         }
-        let mut mark = self.cache.6.get();
-        mark.hits = mark.hits.wrapping_add(1);
-        let due =
-            mark.verified_version != self.version || mark.hits.is_multiple_of(SAME_VERSION_SAMPLE);
         // A pass under way (an entering permanent's, a card's off the
         // battlefield) may read the cache; a check would start another.
-        if !due || crate::layers::in_pass() || CHECKING.with(std::cell::Cell::get) {
-            self.cache.6.set(mark);
+        if crate::layers::in_pass() || CHECKING.with(std::cell::Cell::get) {
             return;
         }
-        mark.verified_version = self.version;
-        self.cache.6.set(mark);
         let fresh = crate::layers::compute_battlefield(self);
         if let Some(report) = self.cache_difference(&fresh) {
             panic!("{report}");
