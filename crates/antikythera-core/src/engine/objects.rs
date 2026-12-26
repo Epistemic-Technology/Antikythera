@@ -2135,6 +2135,7 @@ impl GameState {
         };
         if !components.is_empty() {
             let mut siblings: SmallVec<[ObjId; 3]> = SmallVec::new();
+            let token = old.kind == crate::state::ObjKind::Token;
             for c in components {
                 if self
                     .objects
@@ -2142,7 +2143,22 @@ impl GameState {
                     .is_some_and(|o| o.zone == Zone::PhasedOut)
                 {
                     let owner = self.objects[c].owner;
-                    siblings.push(self.move_object_now(c, to, to_top, owner, part));
+                    // CR 730.3e: what replaces a "card" being put into the
+                    // zone (Leyline of the Void) passed over the permanent,
+                    // a token, and moves its components that are cards.
+                    let moved = if token && self.objects[c].kind == crate::state::ObjKind::Card {
+                        self.propose(super::replace::Proposed::ZoneChange {
+                            obj: c,
+                            to,
+                            to_top,
+                            controller: owner,
+                            enter: part,
+                        })
+                        .unwrap_or(c)
+                    } else {
+                        self.move_object_now(c, to, to_top, owner, part)
+                    };
+                    siblings.push(moved);
                 }
             }
             if matches!(to, Zone::Library | Zone::Graveyard) && !siblings.is_empty() {

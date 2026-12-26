@@ -6551,7 +6551,7 @@ impl GameState {
     /// those abilities (CR 702.145b, e).
     fn transform_by_effect(&mut self, id: ObjId) {
         if self.objects.get(id).is_some_and(|o| {
-            let m = self.pool.get(o.def).marks;
+            let m = self.marks_of(o);
             m.has(crate::card::Marks::DAYBOUND) || m.has(crate::card::Marks::NIGHTBOUND)
         }) {
             return;

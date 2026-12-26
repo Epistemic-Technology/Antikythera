@@ -18432,6 +18432,11 @@ impl Marks {
         self.0 & m.0 != 0
     }
 
+    #[must_use]
+    pub const fn union(self, m: Marks) -> Marks {
+        Marks(self.0 | m.0)
+    }
+
     pub const fn is_empty(self) -> bool {
         self.0 == 0
     }

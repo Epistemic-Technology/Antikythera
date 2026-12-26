@@ -4647,6 +4647,25 @@ impl GameState {
             .map_or_else(crate::card::DefFlags::default, |m| m.flags)
     }
 
+    /// The rules marks (ascend, daybound) of permanent `o`: its
+    /// definition's, and those of a merged permanent's components (CR
+    /// 702.140e).
+    pub(crate) fn marks_of(&self, o: &GameObject) -> crate::card::Marks {
+        let marks = self.pool.get(o.def).marks;
+        if o.marks & OBJ_MERGED == 0 {
+            return marks;
+        }
+        self.merged
+            .iter()
+            .find(|m| self.objects.get(m.perm).is_some_and(|x| std::ptr::eq(x, o)))
+            .filter(|m| m.top == o.def)
+            .map_or(marks, |m| {
+                m.defs
+                    .iter()
+                    .fold(marks, |k, d| k.union(self.pool.get(*d).marks))
+            })
+    }
+
     /// `merged_flags_of` by id: an object just taken out of `objects` as
     /// it moves (its entry not yet gone).
     pub fn merged_flags(&self, id: ObjId) -> crate::card::DefFlags {
