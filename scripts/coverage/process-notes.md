@@ -37,7 +37,9 @@ already hold.
   10 s after a core change against 389 s) and build release once, at
   the end. On 2026-12-25 about a dozen agents shared the two slots
   (`xcargo` for cargo, `xrun` for the full gate and corpus, in the
-  wave's state directory), and the lock, not usage, set the pace.
+  wave's state directory), and the lock, not usage, set the pace. Have
+  agents batch all their edits before building, and fold the branches
+  that are ready into one integration run.
 - Known-issue agents split by section work well in parallel with card
   agents. Two of them still fixed the same fault under different
   function names; give each a list of entries, not a section, when two
@@ -77,6 +79,24 @@ already hold.
   scenarios and builds nothing; 63 such lists found about 115 engine
   faults. The code locations they report come from reading, and several
   were wrong: the fix agent must verify each before changing it.
+- Four rounds of twelve auditors on 2026-12-25 wrote about 10,500
+  passing scenarios on about 2,000 cards and found roughly 100 distinct
+  engine or runner faults, with no build. Yield rose when they were told
+  to test interactions the rules imply but no ruling states: the source
+  gone, doubled, the cost increased, copied, two instances.
+- Audit new cards after they land. One audit found 12 faults in 114 new
+  cards that had all passed the gate and their own scenarios.
+- An auditor's reading of a rule can be wrong as well as its code
+  location. The fix agent checks the rule and the ruling before it
+  changes the engine.
+- Audit scenarios can assert a fault as correct. Every assertion must
+  follow the Oracle text or a ruling quoted beside it. A fix agent may
+  correct a scenario whose setup or result contradicts a rule, in a
+  commit of its own that cites the rule.
+- A row that replaces the rendered text with the printed text hides
+  faults from the gate: about one in fourteen did, and one hid a
+  regression. The three tables (`wording.rs`, `printed.rs`,
+  `render/phrases.rs`) are closed to new rows.
 - Partition agents come first when every card has been tried once: one
   for the `RENDER:` near-misses by kind of difference (about twelve
   lists for 700 lines), one for the other reports by missing rule (ten
@@ -125,8 +145,9 @@ already hold.
   "... tokens for the first time each turn".
 - Check the counts by hand after merging branches that add a turn
   event, keyword or named counter kind. Three branches each added one
-  event and each set `TurnEvent::COUNT` to the same value; only
-  `CastInfo` is checked automatically.
+  event and each set `TurnEvent::COUNT` to the same value, which merges
+  cleanly and is wrong. `crates/antikythera-core/tests/tables.rs` now
+  checks that one; derive a new count, or add it there.
 - A branch that changes a shared signature or walk breaks the others
   silently: a new effect that nests effects must be added to the
   shared nested-effects walk, and a new life cost must go through
@@ -140,12 +161,26 @@ already hold.
   bare name picks the first definition in file order, so a new token
   named like an old one changes what four earlier scenarios set up.
 
+- A merge can bring back a `KNOWN-ISSUES.md` entry that a fix deleted.
+  Three came back on 2026-12-25. After the last merge, look for titles
+  that a commit removed and the file still has.
+
 ## Final verification
 
 - CI tests the debug profile, whose assertions `iter` and release builds
   leave out. The debug run of `cargo test -p antikythera-scenario --test
   cache_equivalence` is part of every build agent's finish checks, not
-  only the lead's.
+  only the lead's. CI also tests the whole workspace: run the simulator
+  crate's tests (`antikythera-sim`) too.
+- A verify script must stop when its build fails or times out waiting
+  for a slot. The old binaries are still there, and every later check
+  passes on them.
+- A scenario can pass without testing anything when the runner ignores
+  part of its script. Unused answers, unoffered modifiers and
+  out-of-order `illegal` lines all did, and several such faults were
+  fixed on 2026-12-25. `kicked`, `gift` or `sacrificing` on a legal cast
+  that doesn't offer it is still ignored (`SYNTAX.md` of the scenario
+  crate): assert something only the modifier could cause.
 - Run `aky-cards report --readme` with a binary built in the tree whose
   README it should change: it reads the scenarios from, and writes the
   README to, the checkout it was compiled in, not the current directory.

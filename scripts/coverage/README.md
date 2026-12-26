@@ -6,8 +6,9 @@ pass. Everything here is about reaching that at less cost.
 
 ## Files
 
-- `feature-brief.md`: the brief for a feature agent (one rules feature,
-  in its own worktree, on a branch).
+- `feature-brief.md`: the brief for an agent that changes the engine or
+  the card language (a feature group or a list of faults, in its own
+  worktree, on a branch).
 - `card-brief.md`: the brief for a card agent (a list of card names,
   written against frozen binaries; no Rust changes).
 - `census/`: scripts that bucket uncovered cards by the feature they are
@@ -23,9 +24,8 @@ pass. Everything here is about reaching that at less cost.
   A systemd user timer (`coverage-wave.timer`, every hour on Thursday,
   America/New_York) runs `auto-wave.sh run`, which reads the weekly
   usage meter and starts the wave at the first firing close enough to
-  the reset to spend everything left (about two points an hour with one
-  build agent at a time and non-building agents beside it; between 5
-  and 17 hours ahead). The headless lead
+  the reset to spend everything left (it reckons about two points an
+  hour; between 5 and 17 hours ahead). The headless lead
   runs in the worktree `.claude/worktrees/auto-wave` on a branch
   `wave-auto-<date>` and is told to use the budget up: Opus feature,
   wording and bug agents merged as they report, and Sonnet batches
@@ -49,28 +49,42 @@ pass. Everything here is about reaching that at less cost.
    agent. Where two buckets need the same primitive, land it first (or
    give both buckets to one agent). Put the full assignment list in every
    agent's instructions so nobody builds a second version.
-4. **Launch with an explicit model per agent.** Subagents inherit the
-   session model unless told otherwise. Feature agents run on Opus; card
-   agents run on Sonnet. Two matched trials: on 2026-11-20 (40 Standard
-   cards each) Opus accepted 18 for 192k tokens and Sonnet 11 for 200k;
-   on 2026-11-22 (two batches each, a random split of 138 never-tried
-   Standard cards) Opus accepted 26 of 70 for 415k and Sonnet 24 of 68
-   for 374k, with scenarios of similar depth. A Sonnet token costs about
-   half an Opus token. Tell each agent which `Co-Authored-By` line to
-   use. About six feature agents is enough: launch one for cards only
-   when the lists show about 30 or more it could unlock.
-5. **Merge all branches, then verify once.** Merge each branch on main
-   in turn with a release build, the gate and the scenario corpus
-   (about two minutes); run clippy, `cargo test --workspace --release`
-   and the debug-build scenarios once, after the last merge. Feature
-   agents do not edit `KNOWN-ISSUES.md` (see `feature-brief.md`): fold
-   their notes files in after merging. Run the random-deck fuzz and the
-   bench once per wave, with no agents running. Run the fuzz with a
-   debug build as well (`cargo build -p antikythera-cli`, then
-   `scripts/fuzz-random.sh target/debug/aky 150`): only a debug build
-   checks the characteristics cache against a fresh pass, the board
-   counts against the battlefield, and re-entry into the layer pass.
-6. **Card batches.** `wave-lists.py` builds them from never-tried cards
+4. **Set up the build lock** (see "Building on this machine") and give
+   every agent that builds the wrappers' path.
+5. **Launch with an explicit model, worktree and scratch directory per
+   agent.** Subagents inherit the session model unless told otherwise.
+   Agents that change code run on Opus; card agents run on Sonnet. Two
+   matched trials: on 2026-11-20 (40 Standard cards each) Opus accepted
+   18 for 192k tokens and Sonnet 11 for 200k; on 2026-11-22 (two batches
+   each, a random split of 138 never-tried Standard cards) Opus accepted
+   26 of 70 for 415k and Sonnet 24 of 68 for 374k, with scenarios of
+   similar depth. A Sonnet token costs about half an Opus token. Tell
+   each agent which `Co-Authored-By` line to use.
+   - Name the worktree by absolute path and have the agent create it
+     (`git worktree add .claude/worktrees/NAME -b NAME main`, the one
+     command it runs in the main checkout). It never works in the
+     directory it was started in, which is the lead's.
+   - Name a scratch directory of its own under the wave's state
+     directory. The session scratchpad is shared by every agent.
+6. **Merge the branches yourself.** Feature branches collide in the
+   procedures tables (`card/procedures.rs`, `effects/procedures.rs`) and
+   in `SYNTAX.md`; the lead merges them, keeping both sides. Build slots
+   are scarce, so fold the branches that are ready into one integration
+   branch and check them in one run. If that run fails, look at the
+   merge before the branches: a form added twice, a parser branch that
+   swallows the opening of a longer form, a count both sides raised.
+7. **Verify before anything reaches main** (see "Verifying a branch").
+   Run the random-deck fuzz and the bench once a wave, with no agents
+   running. Run the fuzz with a debug build as well (`cargo build -p
+   antikythera-cli`, then `scripts/fuzz-random.sh target/debug/aky 150`):
+   only a debug build checks the characteristics cache against a fresh
+   pass, the board counts against the battlefield, and re-entry into the
+   layer pass.
+8. **Audit what landed.** Give the new cards to an agent that didn't
+   write them (see "Audits"). An audit of 114 new cards on 2026-12-25
+   found 12 faults, though every card had passed the gate and its
+   author's scenarios.
+9. **Card batches.** `wave-lists.py` builds them from never-tried cards
    of one format, leaving out cards a feature agent owns and cards whose
    Oracle text names a feature known to be missing. Stop batches for a
    format when yield falls below about 15% (Pauper reached 14.5% in the
@@ -86,20 +100,96 @@ pass. Everything here is about reaching that at less cost.
    those cards to feature agents. The template
    author is the cheapest source of all; give one feature agent the
    template author itself every wave.
-7. **Clean up.** Delete `target/` in finished worktrees before the next
-   wave, and kill wait loops finished agents left behind (`until !
-   pgrep -f "<command>"` matches its own shell and never ends).
-8. **Keep `KNOWN-ISSUES.md` and `docs/coverage-backlog.md` current.**
-   `KNOWN-ISSUES.md` is the open-issue list, ordered by how much an
-   issue matters in play. Read it when partitioning (its sections 1 and
-   2, wrong behaviour in accepted cards, go to an agent before new
-   features do). After merging, delete the entries the agents' notes
-   list as fixed and add the engine bugs and wrong-meaning forms the
-   notes and reports name, each in the section and rules area it
-   belongs to, without saying which wave found it. Missing features go
-   in `docs/coverage-backlog.md`, the card under the feature it waits
-   for; delete from it the cards that now have files. Lessons about
-   running a wave go in `process-notes.md` here.
+10. **Clean up.** Delete `target/` in finished worktrees before the next
+    wave, and kill wait loops finished agents left behind (`until !
+    pgrep -f "<command>"` matches its own shell and never ends).
+11. **Keep `KNOWN-ISSUES.md` and `docs/coverage-backlog.md` current.**
+    `KNOWN-ISSUES.md` is the open-issue list, ordered by how much an
+    issue matters in play. Read it when partitioning (its sections 1 and
+    2, wrong behaviour in accepted cards, go to an agent before new
+    features do). Agents make small edits for what they add, close or
+    find. A card goes in the backlog under the feature it waits for, and
+    neither file says which wave found an entry. After the last merge,
+    recompute both files' counts from their entries, take out of the
+    backlog every card that has a file, and look for entries a merge
+    brought back. Lessons about running a wave go in `process-notes.md`
+    here.
+
+## Building on this machine
+
+Build slots, not usage, limit how fast a wave goes.
+
+- Every cargo command except `cargo fmt`, every full gate and every full
+  corpus run goes through a machine-wide two-slot lock that also waits
+  while less than 9 GB of memory is free. It is one script under two
+  names: `xcargo <cargo args>` and `xrun <command>`. Copy both, and
+  `verify.sh`, from `~/.local/state/coverage-wave/wave-2026-12-25/` to
+  the new wave's state directory and change the directory they name.
+  (`CLAUDE.md` says one cargo job at a time; two, through this lock
+  only, is on trial.)
+- Agents build the `iter` profile (`xcargo build --profile iter -p
+  antikythera-cli -p antikythera-cards`, binaries in `target/iter/`). Not
+  `--release`, and debug only for the test CI needs.
+- Batch all edits before building, and wrap each command in `timeout`
+  long enough to wait for a slot (90 minutes for a build). Never start a
+  second one while the first waits.
+- Gating one card (`aky-cards gate "Name"`) or running one scenario file
+  needs no slot. Card agents and auditors use frozen binaries and never
+  build, so they run beside the build agents.
+- Pass `MTG_CARDS_DIR=cards` to the binaries, and unset it for `cargo
+  test`.
+
+## Verifying a branch
+
+`verify.sh <log directory>` in the same state directory runs the checks
+in order, on the branch with main merged in: `iter` build, full gate,
+full corpus, the core, card-language, scenario and simulator tests,
+clippy and `cargo fmt --check`. Two rules:
+
+- It stops with `ABORT` when the build fails or times out waiting for a
+  slot. The binaries left from an earlier build would otherwise pass the
+  later checks and mean nothing. Keep that if you change it.
+- It is not enough by itself. CI runs `cargo test --workspace` in the
+  debug profile, whose assertions `iter` leaves out, and that includes
+  the simulator crate (`antikythera-sim`). A branch is not verified
+  until the simulator tests and the debug run have passed: `xcargo test
+  -p antikythera-scenario --test cache_equivalence`, with `timeout 5400`.
+  Delete `target/debug` afterwards.
+
+A merge with no conflict can still be wrong. Two branches that each
+raise a hand-written count by one (the variants of an enum, the length
+of a table) merge into a count that is one short. Derive such a count
+from the thing counted, or have a test compare them
+(`crates/antikythera-core/tests/tables.rs`).
+
+## Wording that hides a fault
+
+The gate compares text, so anything that replaces the rendered text with
+the printed text switches it off for that card. About one override row
+in fourteen hid a real difference in behaviour.
+
+- `wording.rs`, `printed.rs` and `render/phrases.rs` are closed: no new
+  rows, and no new table like them. A card that behaves correctly but
+  prints differently gets a renderer form, if the wording is shared or
+  regular, or is left out as "wording only".
+- `whole` and one-card `procedure` lines are allowed. Each must do every
+  word it prints, with a scenario for each clause and ruling.
+
+## Audits
+
+An auditor takes about 40 cards, reads the Oracle text and rulings, and
+writes a scenario for each thing no scenario shows yet. It builds
+nothing. `deep-audit4.md` in `~/.local/state/coverage-wave/wave-2026-12-25/`
+is the latest brief.
+
+- Audit new cards after they land, and not by their author.
+- Every assertion follows the Oracle text or a ruling the auditor can
+  quote, never what the engine happened to do.
+- Ask for the interactions the rules imply as well as the ones a ruling
+  states: the source gone, a doubling effect, an increased cost, a copy,
+  two instances.
+- Faults go to a fix agent with their failing scenarios. It checks the
+  rule, the ruling and the code location before changing the engine.
 
 ## When a format's tail is one rule a card (thirteenth wave)
 
@@ -142,8 +232,8 @@ card, and their reports are the partition for what follows.
   percent as `MEANING:`. Start wording agents (about 55 lines each)
   and one bug-fix agent on those lines as soon as the first twenty
   batches are in; they yielded 25 to 34 cards each.
-- Integration: build, gate, scenarios and `cargo test` on the main
-  checkout before committing. Expect leftovers: scenario files for
+- Integration: build, gate, scenarios and `cargo test` in the
+  integration worktree before committing. Expect leftovers: scenario files for
   rejected cards, a card that no longer gates, a card that fails the
   format round trip (list them all at once with a throwaway test, not
   one failure a run), a file name that breaks the slug rule (accents
@@ -199,21 +289,19 @@ The partition worked; the scale did not.
 - The machine has 28 GB. Twenty worktrees building and running debug
   test binaries (one held 9.3 GB) brought the kernel's OOM killer,
   which took the lead's process twice (`journalctl -k | grep -i
-  "killed process"`). Six at once did the same on 2026-12-17. Since
-  then the rule is `CLAUDE.md`'s: one cargo job at a time across the
-  repo, its worktrees and every agent. Run one build agent at a time;
-  agents that only run the frozen binaries may run beside it.
+  "killed process"`). Six at once did the same on 2026-12-17. What has
+  to be limited is the number of builds, not of agents: about a dozen
+  build agents shared the two-slot lock on 2026-12-25
+  ("Building on this machine").
 - A killed lead stops every agent. Their worktrees survive, and
   `SendMessage` to an agent's id resumes it from its transcript, but
   nine of twenty had committed nothing after hours of work: tell
   agents to commit after every card group, not at the end.
 - Resume few at a time, and for wrap-up only (commit what works, write
   the notes, stop): a resumed agent re-reads its whole transcript.
-- Agents do not run the debug `cargo test` (the lead runs it once
-  after the merges), but they must run `cargo test --release -p
-  antikythera-dsl`: with no test run at all, twelve cards failed the format
-  round trip after the merges. A throwaway test that formats and
-  parses every card and prints each failure lists them in one run.
+- With no test run by the agents, twelve cards failed the format round
+  trip after the merges. A throwaway test that formats and parses every
+  card and prints each failure lists them in one run.
 - The stale notes on the lists cost little: agents told to try each
   card before believing its note found the three forms the transform
   list was built around already in the language.
@@ -240,7 +328,9 @@ reason per card, so a count is an upper bound on what one feature
 unlocks. `wave-lists.py <dir> <reports-dir>` holds the assignment of
 skip reasons and report patterns to agents (edit the tables at its top
 per wave) and writes one card list per agent and the card batches.
-`wave-prompts.py <dir> <suffix>` writes the feature agents' prompts.
+`wave-prompts.py <dir> <suffix>` writes the feature agents' prompts; its
+text still has agents work in the directory they start in and keep notes
+files, so bring it into line with `feature-brief.md` before using it.
 
 ## Caches for the authoring tools
 
