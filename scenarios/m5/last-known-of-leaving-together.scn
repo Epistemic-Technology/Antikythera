@@ -1,0 +1,46 @@
+# A creature that left the battlefield is as it last existed there (CR
+# 608.2h, 603.10a). Of several leaving in one event that is before any of
+# them left: with what one the engine moves first gave it.
+
+# 1/1, and +1/+1 from Mikaeus: X is 2.
+scenario "Elenda dying with Mikaeus: her last power counts his bonus" {
+  battlefield A: "Mikaeus, the Unhallowed", "Elenda, the Dusk Rose", 4 "Swamp"
+  hand A: "Damnation"
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Vampire"
+  assert battlefield A contains "Elenda, the Dusk Rose"
+}
+
+scenario "Elenda dying with Mikaeus, moved first" {
+  battlefield A: "Elenda, the Dusk Rose", "Mikaeus, the Unhallowed", 4 "Swamp"
+  hand A: "Damnation"
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Vampire"
+}
+
+# The bonus went with him before.
+scenario "Elenda dying after Mikaeus" {
+  battlefield A: "Mikaeus, the Unhallowed", "Elenda, the Dusk Rose", 7 "Swamp"
+  hand A: "Murder", "Murder"
+  turn 1 A: cast "Murder" targeting "Mikaeus, the Unhallowed"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Elenda, the Dusk Rose"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Vampire"
+  assert graveyard A contains "Elenda, the Dusk Rose"
+}
+
+# Mind Stone, the Disk and Blood Artist all were creatures.
+scenario "March of the Machines destroyed with the artifacts it animates" {
+  battlefield A: "March of the Machines", "Mind Stone", "Blood Artist", "Nevinyrral's Disk", "Island"
+  turn 1 A: activate "Nevinyrral's Disk"
+  target A: player B
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "March of the Machines"
+  assert life B 17
+  assert life A 23
+}

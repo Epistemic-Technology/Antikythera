@@ -16,25 +16,6 @@ scenario "nowhere to run does not stop frost titan's counter-unless-pays trigger
   assert graveyard A contains "Lightning Bolt"
 }
 
-# Vampiric Sliver ruling: dying at the same time as a creature another Sliver
-# damaged, its ability still triggers for that Sliver (CR 603.10a). The engine
-# gives no counter.
-scenario "vampiric sliver dying with the damaged creature: the other sliver still gets a counter" {
-  skip "A leaves-the-battlefield trigger granted by a permanent that leaves at the same time is missed. (KNOWN-ISSUES.md)"
-  battlefield A: "Synchronous Sliver", "Vampiric Sliver", 3 "Mountain"
-  battlefield B: "Steel Wall"
-  hand A: "Shock", "Pyroclasm"
-  turn 1 A: attack "Synchronous Sliver"
-  turn 1 B: block "Synchronous Sliver" with "Steel Wall"
-  turn 1 postcombat_main A: cast "Shock" targeting "Vampiric Sliver"
-  turn 1 postcombat_main A: wait
-  turn 1 postcombat_main A: cast "Pyroclasm"
-  run_to turn 1 end
-  assert graveyard B contains "Steel Wall"
-  assert graveyard A contains "Vampiric Sliver"
-  assert counters "Synchronous Sliver" +1/+1 1
-}
-
 # CR 614.12, 616.1: Roaming Throne's "As this enters, choose a creature type"
 # modifies how it enters; applied first, the Throne enters as a Bear, so
 # Metallic Mimic (Bear) gives it a +1/+1 counter. The engine gives none and

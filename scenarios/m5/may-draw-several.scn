@@ -1,0 +1,34 @@
+# CR 121.3: a player who can't draw cards can't choose to. Narset's ruling:
+# "If an opponent hasn't drawn any cards in a turn and a spell or ability
+# instructs that player to draw multiple cards, that player will just draw
+# one card. However, if the draws are optional, the player can't choose to
+# draw, even if they could draw one card this way."
+
+scenario "Mask of Memory: two draws can be chosen" {
+  battlefield A: "Grizzly Bears", "Mask of Memory" on "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+  assert graveyard A count 1
+}
+
+scenario "Mask of Memory under Narset: two draws can't be chosen" {
+  battlefield A: "Grizzly Bears", "Mask of Memory" on "Grizzly Bears"
+  battlefield B: "Narset, Parter of Veils"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 0
+  assert graveyard A count 0
+}
+
+scenario "Skyswimmer Koi under Narset: the turn's first draw can be chosen" {
+  battlefield A: "Skyswimmer Koi"
+  battlefield B: "Narset, Parter of Veils"
+  hand A: "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert graveyard A count 1
+}

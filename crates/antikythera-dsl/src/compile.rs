@@ -11642,15 +11642,25 @@ impl Compiler<'_> {
             // chosen action before it set whether it happened (CR 608.2c).
             // "If you don't put a card into your hand this way": no card
             // was (a search that found nothing, a dig that took nothing).
+            // "If you don't draw a card this way" (Trade Route Envoy):
+            // likewise, also when the draw couldn't be made.
             Effect::IfYouDont {
                 then,
-                words: crate::ast::DontWords::PutHand | crate::ast::DontWords::DidntPutHand,
+                words:
+                    words @ (crate::ast::DontWords::PutHand
+                    | crate::ast::DontWords::DidntPutHand
+                    | crate::ast::DontWords::Draw),
                 ..
             } => {
+                let verb = if *words == crate::ast::DontWords::Draw {
+                    antikythera_core::card::ThisWay::Drawn
+                } else {
+                    antikythera_core::card::ThisWay::PutInHand
+                };
                 let then = self.sentences(then)?;
                 out.push(CoreEffect::IfThisWay {
                     cond: antikythera_core::card::ThisWayCond {
-                        verb: antikythera_core::card::ThisWay::PutInHand,
+                        verb,
                         filter: None,
                         negated: true,
                         by_you: true,

@@ -1802,7 +1802,8 @@ impl GameState {
         }
         if let Some(lb) = &self.lookback
             && lb.iter().any(|l| {
-                self.pool.get(l.characteristics.def).has_triggers()
+                l.granted
+                    || self.pool.get(l.characteristics.def).has_triggers()
                     || self
                         .excepts(l.except)
                         .any(|x| self.pool.get(x).except_flags.has_triggers())
@@ -1853,7 +1854,11 @@ impl GameState {
             out.extend(
                 lb.iter()
                     .filter(|l| {
+                        // What granted an ability may have left already,
+                        // in the same event ("a creature that dies at the
+                        // same time as Mikaeus" has undying, its ruling).
                         grants
+                            || l.granted
                             || self.may_watch_bit(l.characteristics.def, l.except, bit)
                             || self
                                 .pool

@@ -860,6 +860,7 @@ impl GameState {
     pub(super) fn snapshot_battlefield(&self) -> Vec<Lookback> {
         // Sized up front: a filtered iterator would grow it push by push.
         let mut out = Vec::with_capacity(self.battlefield.len());
+        let granted = self.trigger_grants_exist();
         out.extend(self.battlefield.iter().filter_map(|id| {
             let o = &self.objects[*id];
             Some(Lookback {
@@ -868,6 +869,7 @@ impl GameState {
                 tapped: o.tapped,
                 characteristics: self.characteristics(*id)?,
                 except: o.except,
+                granted,
             })
         }));
         out

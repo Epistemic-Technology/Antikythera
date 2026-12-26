@@ -280,11 +280,6 @@ touch the most played cards come first.
   and a Lightning Bolt at it resolves. `scenarios/unconfirmed/triggers-open.scn`.
   A fix needs a ward marker on the compiled trigger (a `TriggerSpec`
   variant or a field).
-- **A leaves-the-battlefield trigger granted by a permanent that leaves at the
-  same time is missed.** The pre-check looks at the departing object's own
-  grants, not at grants that left with it: Vampiric Sliver dying together with
-  a creature another Sliver damaged gives no counter. Two Expedition Diviners
-  dying together work. `scenarios/unconfirmed/triggers-open.scn`.
 - **Which instructions are one event is judged by their kind, not by the
   card's wording.** Two instructions in a row that both create tokens, both
   exile or both return cards to hand are one event for "one or more" triggers,

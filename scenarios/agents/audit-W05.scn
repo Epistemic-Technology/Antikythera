@@ -534,18 +534,20 @@ scenario "W05 Snort: discarding an empty hand counts" {
   assert hand B count 5
 }
 
-# "Who discarded their hand this way", not who drew: Leovold allows B one card.
-scenario "W05 Snort: an opponent who can't draw five is burned all the same" {
+# Leovold's ruling: "if the draws are optional, the player can't choose to
+# draw, even if they could draw one card this way" (CR 121.3, 608.2d). So B
+# can't discard their hand and draw five, and isn't burned.
+scenario "W05 Snort: an opponent who can't draw five can't choose to" {
   battlefield A: 4 "Mountain", "Leovold, Emissary of Trest"
   hand A: "Snort"
   hand B: 2 "Forest"
   turn 1 A: cast "Snort"
   turn 1 A: decline "Snort"
-  turn 1 B: accept "Snort"
   run_to turn 1 begin_combat
-  assert life B 15
-  assert hand B count 1
-  assert graveyard B contains 2 "Forest"
+  assert graveyard A contains "Snort"
+  assert life B 20
+  assert hand B contains 2 "Forest"
+  assert hand B count 2
 }
 
 # "Each opponent": the controller who discarded takes nothing.

@@ -987,8 +987,15 @@ impl GameState {
         if look {
             self.lookback = Some(self.snapshot_battlefield());
         }
+        // One of several leaving at once last existed as it was before any
+        // left (CR 608.2h, 603.10a): with what those moved first gave it.
         let characteristics = self
-            .characteristics(id)
+            .lookback
+            .as_ref()
+            .filter(|_| self.objects[id].zone == Zone::Battlefield)
+            .and_then(|lb| lb.iter().find(|l| l.id == id))
+            .map(|l| l.characteristics)
+            .or_else(|| self.characteristics(id))
             .expect("moving an object that exists");
         // A spell cast this turn, as it last existed on the stack (CR
         // 608.2h): a type Leyline of Transformation gave it or took away

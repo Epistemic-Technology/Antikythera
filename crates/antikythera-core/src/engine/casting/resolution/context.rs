@@ -106,6 +106,11 @@ pub(in crate::engine) struct EffectCtx {
     /// draw X cards and lose X life" fixes X once (CR 608.2h), whatever
     /// the draws change (a dredge, a replacement that makes a token).
     pub drew: Option<(crate::ids::PlayerId, crate::card::Num, u32)>,
+    /// The instruction just carried out was to draw cards, and fewer were
+    /// drawn (none left, "can't draw", a draw replaced): "when you do"
+    /// right after it doesn't trigger (The Royal Scions' ruling), though
+    /// "if you do" holds (CR 118.12; The Celestus' ruling).
+    pub drew_short: bool,
 }
 
 /// Whether an instruction that could do nothing (a counter for a permanent
@@ -155,6 +160,7 @@ impl EffectCtx {
             idle: Idle::No,
             mill_short: false,
             drew: None,
+            drew_short: false,
         }
     }
 
