@@ -1262,6 +1262,14 @@ impl GameState {
                 | ChooseAct::ExileWithThisSpell
                 | ChooseAct::DiscardedToExile => {
                     ctx.created = Some(self.move_object(id, Zone::Exile, false));
+                    // "You may exile a creature card from your graveyard. If
+                    // you do, return target artifact or enchantment card
+                    // from your graveyard to your hand." (Master Skald) with
+                    // the target exiled: the card in exile isn't the card
+                    // targeted (its ruling, CR 400.7).
+                    for (t, l) in ctx.targets.iter().zip(ctx.legal.iter_mut()) {
+                        *l = *l && *t != Target::Object(id);
+                    }
                 }
                 ChooseAct::ExileToHand
                 | ChooseAct::ReturnFromGraveyard
