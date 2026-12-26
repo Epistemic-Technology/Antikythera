@@ -34,8 +34,8 @@ pub enum TrigCond {
     /// Forebear). Wording only: such an ability works only from there.
     InGraveyard,
     /// `if in graveyard`: ", if this card is in your graveyard, you may
-    /// return this card to your hand" (Auntie's Snitch). Wording only, as
-    /// `InGraveyard`.
+    /// return this card to your hand" (Auntie's Snitch). An intervening
+    /// "if", checked again as the ability resolves (CR 603.4).
     InGraveyardIf,
     /// `if this creature in graveyard`: the same, printed ", if this
     /// creature is in your graveyard" (Genesis's older wording).

@@ -1496,35 +1496,30 @@ impl GameState {
                 ) =>
             {
                 // "if an Assassin crewed it this turn" (Adrestia): the
-                // filter's other qualities judge each crew member, as it
-                // is or last existed.
+                // filter's other qualities judge each crew member as it
+                // was when tapped for the cost (Adrestia's rulings).
                 let mut g = crate::card::ObjFilter::clone(f);
                 g.combat_with = None;
                 let any = g == crate::card::ObjFilter::default();
-                self.crewed
-                    .iter()
-                    .filter(|(v, c)| {
-                        *v == ctx.source
-                            && (any || {
-                                let controller = self
-                                    .objects
-                                    .get(*c)
-                                    .map(|o| o.controller)
-                                    .or_else(|| self.lki.get(c).map(|l| l.object.controller));
-                                controller.is_some_and(|p| {
-                                    self.characteristics_or_lki(*c).is_some_and(|ch| {
-                                        g.matches(
-                                            *c,
-                                            p,
-                                            &ch,
-                                            Some(ctx.source),
-                                            Some(ctx.controller),
-                                        )
-                                    })
-                                })
-                            })
-                    })
-                    .count()
+                let fits = |w: &&crate::state::Crewing| {
+                    w.vehicle == ctx.source
+                        && (any
+                            || g.matches(
+                                w.crew,
+                                w.controller,
+                                &w.was,
+                                Some(ctx.source),
+                                Some(ctx.controller),
+                            ))
+                };
+                // One that crewed it twice is still one creature.
+                let mut crew: SmallVec<[ObjId; 4]> = SmallVec::new();
+                for w in self.crewed.iter().filter(fits) {
+                    if !crew.contains(&w.crew) {
+                        crew.push(w.crew);
+                    }
+                }
+                crew.len()
             }
             CountExpr::Permanents(f) => {
                 let f = &*self.chosen_filter(f, ctx);
@@ -8629,6 +8624,11 @@ impl GameState {
     /// group (CR 601.2d), as it is being cast; `None` if it divides
     /// nothing.
     pub(super) fn divided_total(&self, spell: ObjId) -> Option<u32> {
+        self.divided_total_of(spell, self.effects_of(spell), self.x_of(spell))
+    }
+
+    /// `divided_total` with `effects` as `spell`'s and X as `x`.
+    pub(super) fn divided_total_of(&self, spell: ObjId, effects: &[Effect], x: u32) -> Option<u32> {
         // "you may sacrifice an artifact. If you do, this creature deals 4
         // damage divided as you choose among any number of targets"
         // (Kuldotha Flamefiend): the division is announced with the
@@ -8689,10 +8689,10 @@ impl GameState {
             trigger_obj: o.ability.and_then(|a| a.trigger_obj),
             trigger_player: o.ability.and_then(|a| a.trigger_player),
             trigger_amount: o.ability.map_or(0, |a| a.trigger_amount),
-            x: self.x_of(spell),
+            x,
             ..EffectCtx::new(o.ability.map_or(spell, |a| a.source), o.controller)
         };
-        let amount = find(self, &ctx, self.effects_of(spell))?;
+        let amount = find(self, &ctx, effects)?;
         Some(self.eval_num(amount, &ctx))
     }
 
@@ -9414,9 +9414,20 @@ impl GameState {
                 self.tap(c);
             }
         } else if ab.cost.crew > 0 {
-            for c in self.choose_crew(controller, sa.source, ab.cost.crew, CrewWay::of(ab)) {
+            let crew = self.choose_crew(controller, sa.source, ab.cost.crew, CrewWay::of(ab));
+            // As they are before any of them is tapped.
+            for c in &crew {
+                if let Some(was) = self.characteristics(*c) {
+                    self.crewed.push(crate::state::Crewing {
+                        vehicle: sa.source,
+                        crew: *c,
+                        controller,
+                        was: std::sync::Arc::new(was),
+                    });
+                }
+            }
+            for c in crew {
                 self.tap(c);
-                self.crewed.push((sa.source, c));
                 self.emit(Event::Crewed {
                     crew: c,
                     vehicle: sa.source,
