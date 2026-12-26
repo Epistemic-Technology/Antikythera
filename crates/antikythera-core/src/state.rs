@@ -8929,17 +8929,20 @@ impl GameState {
         you: PlayerId,
         source: Option<ObjId>,
     ) -> bool {
-        // "with a single target", "that targets only a single creature
-        // you control": one target, however many times it was chosen.
         if t.single {
-            let Some(first) = obj.targets.first() else {
+            let mut chosen = obj.targets.iter().filter(|x| !x.is_none());
+            let Some(first) = chosen.next() else {
                 return false;
             };
-            if obj.targets.iter().any(|x| x != first) {
-                return false;
-            }
+            // "with a single target": one target chosen, the same object
+            // chosen twice being two (CR 115.9a).
             if !t.player && !t.you && !t.opponent && t.filter.is_none() {
-                return true;
+                return chosen.next().is_none();
+            }
+            // "that targets only a single creature you control": one
+            // object, however many times it was chosen (CR 115.9c).
+            if chosen.any(|x| x != first) {
+                return false;
             }
         }
         obj.targets.iter().any(|x| match *x {
