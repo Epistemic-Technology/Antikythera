@@ -5375,6 +5375,16 @@ impl GameState {
                     .and_then(|l| self.objects.get(l.moved_to?))
                     .is_none_or(|new| new.timestamp < t.timestamp)
         };
+        // An effect's delayed trigger about another object, waiting for a
+        // step: "return it and this Aura to their owners' hands at end of
+        // combat" (Contempt) doesn't find an Aura that has left since, only
+        // a source gone before the trigger was made (Shifty Doppelganger).
+        if sa.trigger_obj.is_some_and(|o| o != sa.source)
+            && tr.trigger.watch_mask() == crate::card::WATCH_STEP_BEGIN
+            && !self.pool.get(sa.def).ability_ids.contains(&sa.ability)
+        {
+            return self.delayed_after_move.contains(&(sa.source, sa.ability));
+        }
         // An Aura put into the graveyard for having nothing to enchant left
         // after the ability triggered; what it enchanted, before.
         let aura = sa.trigger_obj.is_some_and(|host| {
