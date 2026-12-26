@@ -1,0 +1,19 @@
+# Multikicker and replicate have no upper limit (CR 702.33c, 702.56a).
+
+scenario "702.56a any number of times: sixteen" {
+  # "you may pay [cost] any number of times"
+  life B 60
+  battlefield A: "Djinn Illuminatus", 17 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" replicated 16 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 9
+}
+
+scenario "Everflowing Chalice: kicked sixteen times" {
+  battlefield A: 32 "Island"
+  hand A: "Everflowing Chalice"
+  turn 1 A: cast "Everflowing Chalice" multikicked 16
+  run_to turn 1 postcombat_main
+  assert counters "Everflowing Chalice" charge 16
+}
