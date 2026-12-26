@@ -16828,7 +16828,7 @@ impl GameState {
             Effect::CastAmong { .. } => self.cast_among_effect(ctx, effect),
             Effect::ExileUntilTotal { who, total } => self.exile_until_total(ctx, *who, *total),
             Effect::CastFree { .. } => self.cast_free_effect(ctx, effect),
-            Effect::Hideaway { count } => self.hideaway(ctx, *count),
+            Effect::Hideaway { count, .. } => self.hideaway(ctx, *count),
             Effect::RevealPutCreature { count, counters } => {
                 self.reveal_put_creature(ctx, *count, *counters);
             }
@@ -17620,7 +17620,11 @@ impl GameState {
             // their library.
             if !matches!(
                 what,
-                CardSet::It | CardSet::ItUnlessCast | CardSet::RestOfExiled | CardSet::OtherExiled
+                CardSet::It
+                    | CardSet::ItUnlessCast
+                    | CardSet::RestOfExiled
+                    | CardSet::OtherExiled
+                    | CardSet::LinkedCreatures
             ) && o.zone != Zone::Library
             {
                 continue;
@@ -17648,6 +17652,17 @@ impl GameState {
                         // "If it isn't a land card, discard it" (CR 701.9).
                         self.discard_card(owner, id);
                         self.current_object(id).unwrap_or(id)
+            CardSet::LinkedCreatures => self
+                .linked_exiles
+                .iter()
+                .filter(|l| l.source == ctx.source)
+                .map(|l| l.card)
+                .filter(|id| {
+                    self.objects.get(*id).is_some_and(|o| {
+                        o.zone == Zone::Exile && self.pool.get(o.card).is_creature()
+                    })
+                })
+                .collect(),
                     } else {
                         self.move_object(id, Zone::Graveyard, false)
                     }

@@ -4512,9 +4512,11 @@ chooses, scenarios `choose "Shock"`, and may look at it; it is "the
 exiled card", linked to the source); `dig face down 4 then any order`
 prints "look at the top four cards of your library, exile one face down,
 then put the rest on the bottom of your library in any order" (Clone
-Shell; a random order is one of its orders). `turn face up exiled card
+Shell; a random order is one of its orders). Unlike the keyword, it lets
+no later controller of the source look at the card. `turn face up exiled card
 put creature onto battlefield` is "turn the exiled card face up. If it's
-a creature card, put it onto the battlefield under your control." (a
+a creature card, put it onto the battlefield under your control." (each
+card, if the linked ability exiled several, CR 607.3; a
 face-down exiled card turned face up stays in exile, known to every
 player, CR 406.3).
 

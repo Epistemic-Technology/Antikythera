@@ -5375,6 +5375,11 @@ pub enum CardSet {
     /// bottom of your library in a random order.", Jodah, the Unifier):
     /// the card stopped at stays in exile whether or not it is cast.
     OtherExiled,
+    /// The creature cards among "the exiled card" of the source's linked
+    /// ability, each of them if it exiled several (CR 607.3): "Turn the
+    /// exiled card face up. If it's a creature card, put it onto the
+    /// battlefield" (Clone Shell).
+    LinkedCreatures,
 }
 
 /// Where an `Effect::PutCard` moves cards.
@@ -9906,6 +9911,11 @@ pub enum Effect {
     /// (`LinkedExile::face_down`, CR 607.2a) for its "the exiled card".
     Hideaway {
         count: u32,
+        /// The keyword's, so the controller of the permanent, whoever that
+        /// becomes, may look at the exiled card; an effect worded so
+        /// (Clone Shell) lets only the player who looked know it.
+        #[serde(default)]
+        keyword: bool,
     },
     /// "Reveal the top ten cards of your library. Put a creature card from
     /// among them onto the battlefield with three +1/+1 counters on it.

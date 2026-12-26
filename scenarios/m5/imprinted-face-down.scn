@@ -1,0 +1,101 @@
+# "Look at the top four cards of your library, exile one face down" (Clone
+# Shell) and "you may exile a card from your hand face down" (Summoner's Egg):
+# only a player an effect lets look at the card may (CR 406.3), and "the
+# exiled card" is each card the linked ability exiled (CR 607.3).
+
+scenario "Clone Shell: under another player's control when it dies" {
+  # Ruling: "you can't look at the face-down exiled card. However, if Clone Shell dies, ... you put it onto the battlefield under your control."
+  battlefield A: 5 "Island"
+  battlefield B: 4 "Island", "Mountain"
+  hand A: "Clone Shell"
+  hand B: "Control Magic", "Shock"
+  library A: "Serra Angel", "Swamp", "Mountain", "Plains", "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone Shell"
+  turn 1 A: choose "Serra Angel"
+  turn 2 B: cast "Control Magic" targeting "Clone Shell"
+  turn 2 B: wait
+  turn 2 B: check unknown B "Serra Angel"
+  turn 2 B: cast "Shock" targeting "Clone Shell"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Clone Shell"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Clone Shell: with Panharmonicon both cards are the exiled card" {
+  # CR 607.3: "the exiled card" refers to each card the linked ability exiled.
+  battlefield A: 5 "Island", "Panharmonicon"
+  battlefield B: "Mountain"
+  hand A: "Clone Shell"
+  hand B: "Shock"
+  library A: "Serra Angel", "Swamp", "Mountain", "Plains", "Hill Giant", "Island", "Swamp", "Swamp", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone Shell"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 begin_combat B: cast "Shock" targeting "Clone Shell"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Summoner's Egg: a new controller doesn't see the card" {
+  battlefield A: 4 "Island"
+  battlefield B: 4 "Island"
+  hand A: "Summoner's Egg", "Serra Angel"
+  hand B: "Control Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Egg"
+  turn 1 A: choose "Serra Angel"
+  turn 2 B: cast "Control Magic" targeting "Summoner's Egg"
+  run_to turn 2 begin_combat
+  assert unknown B "Serra Angel"
+}
+
+scenario "Summoner's Egg: with Panharmonicon both cards are turned up, the creatures enter" {
+  battlefield A: 4 "Island", "Panharmonicon"
+  battlefield B: 2 "Mountain"
+  hand A: "Summoner's Egg", "Serra Angel", "Hill Giant"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Egg"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 2 B: cast "Lightning Bolt" targeting "Summoner's Egg"
+  turn 2 B: cast "Lightning Bolt" targeting "Summoner's Egg"
+  run_to turn 2 end
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Summoner's Egg: of two cards the noncreature stays exiled face up" {
+  battlefield A: 4 "Island", "Panharmonicon"
+  battlefield B: 2 "Mountain"
+  hand A: "Summoner's Egg", "Serra Angel", "Opt"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Summoner's Egg"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Opt"
+  turn 2 B: cast "Lightning Bolt" targeting "Summoner's Egg"
+  turn 2 B: cast "Lightning Bolt" targeting "Summoner's Egg"
+  run_to turn 2 end
+  assert battlefield A contains "Serra Angel"
+  assert exile A contains "Opt"
+  assert known B "Opt"
+}
+
+scenario "Mosswort Bridge: hideaway lets a new controller look" {
+  # CR 702.75a: "The player who controls the permanent that exiled this card may look at this card".
+  battlefield A: "Island"
+  battlefield B: 5 "Island"
+  hand A: "Mosswort Bridge"
+  hand B: "Annex"
+  library A: "Serra Angel", "Swamp", "Mountain", "Plains", "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Serra Angel"
+  turn 2 B: cast "Annex" targeting "Mosswort Bridge"
+  run_to turn 2 begin_combat
+  assert known B "Serra Angel"
+}

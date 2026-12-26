@@ -2975,7 +2975,10 @@ impl GameState {
         self.pool.get(def).abilities.iter().any(|a| match a {
             crate::card::AbilityDef::PlayExiled { look, .. } => *look,
             crate::card::AbilityDef::Triggered(t) => {
-                matches!(t.effects.as_slice(), [crate::card::Effect::Hideaway { .. }])
+                matches!(
+                    t.effects.as_slice(),
+                    [crate::card::Effect::Hideaway { keyword: true, .. }]
+                )
             }
             _ => false,
         })

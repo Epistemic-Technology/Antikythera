@@ -11389,25 +11389,19 @@ impl Compiler<'_> {
                 out.push(CoreEffect::TurnFaceUp {
                     what: CoreRecipient::ExiledCard,
                 });
-                out.push(CoreEffect::IfCard {
-                    filter: antikythera_core::card::ObjFilter {
-                        types: TypeSet::of([antikythera_core::card::CardType::Creature]),
-                        ..antikythera_core::card::ObjFilter::default()
-                    },
-                    negated: false,
-                    shares_type: false,
-                    revealed: false,
-                    then: vec![CoreEffect::PutCard {
-                        what: antikythera_core::card::CardSet::It,
-                        to: antikythera_core::card::CardDest::Battlefield { tapped: false },
-                        random: false,
-                    }],
+                out.push(CoreEffect::PutCard {
+                    what: antikythera_core::card::CardSet::LinkedCreatures,
+                    to: antikythera_core::card::CardDest::Battlefield { tapped: false },
+                    random: false,
                 });
             }
             Effect::ReturnThoseExiled => out.push(CoreEffect::ReturnToHand {
                 what: CoreRecipient::ExiledCard,
             }),
-            Effect::DigFaceDown { count, .. } => out.push(CoreEffect::Hideaway { count: *count }),
+            Effect::DigFaceDown { count, .. } => out.push(CoreEffect::Hideaway {
+                count: *count,
+                keyword: false,
+            }),
             Effect::EndTurn => out.push(CoreEffect::EndTurn),
             // CR 701.41a: one counter on each target.
             Effect::Support(to) => {
@@ -16163,7 +16157,10 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     trigger: TriggerSpec::Enters(CoreTriggerObj::This),
                     condition: None,
                     targets: Vec::new(),
-                    effects: vec![CoreEffect::Hideaway { count: *n }],
+                    effects: vec![CoreEffect::Hideaway {
+                        count: *n,
+                        keyword: true,
+                    }],
                 }),
                 // CR 702.112a: "When this creature deals combat damage to a
                 // player, if it isn't renowned, put N +1/+1 counters on it
