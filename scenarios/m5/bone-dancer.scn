@@ -1,0 +1,14 @@
+# "The top creature card of defending player's graveyard", also with Bone
+# Dancer gone from combat (CR 508.5).
+
+scenario "Bone Dancer: killed in response, the creature card still comes" {
+  battlefield A: "Bone Dancer"
+  battlefield B: "Mountain"
+  graveyard B: "Serra Angel"
+  hand B: "Shock"
+  turn 1 A: attack "Bone Dancer"
+  turn 1 declare_blockers B: cast "Shock" targeting "Bone Dancer" in response to trigger "Bone Dancer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Bone Dancer"
+  assert battlefield A contains "Serra Angel"
+}

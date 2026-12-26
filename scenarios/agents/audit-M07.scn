@@ -1,0 +1,3770 @@
+# Audit batch M07: forty Modern-legal cards with many rulings, ruling by ruling.
+
+# ----- Dusk // Dawn -----
+
+scenario "M07 Dusk destroys every creature with power 3 or greater, whoever controls it" {
+  battlefield A: 4 "Plains", "Grizzly Bears" with 1 +1/+1, "Savannah Lions"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Darksteel Colossus"
+  hand A: "Dusk // Dawn"
+  turn 1 A: cast "Dusk"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Savannah Lions"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Darksteel Colossus"
+  assert graveyard A contains "Dusk // Dawn"
+}
+
+scenario "M07 Dusk then Dawn: the creature that died with power 3 is a card with power 2" {
+  # Ruling: "you'll have priority immediately after it resolves. You can cast
+  # the half with aftermath from your graveyard".
+  battlefield A: 9 "Plains", "Grizzly Bears" with 1 +1/+1
+  hand A: "Dusk // Dawn"
+  turn 1 A: cast "Dusk"
+  turn 1 A: wait
+  turn 1 A: cast "Dawn" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert exile A contains "Dusk // Dawn"
+}
+
+scenario "M07 Dawn looks at only your graveyard" {
+  battlefield A: 5 "Plains"
+  graveyard A: "Dusk // Dawn", "Savannah Lions"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: cast "Dawn" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A contains "Savannah Lions"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "M07 Dawn: a Tarmogoyf card's power is what its ability makes it (CR 208.2a, 604.3)" {
+  # Graveyards hold a creature, an instant and a land card: power 3. The
+  # sorcery is on the stack.
+  battlefield A: 5 "Plains"
+  graveyard A: "Dusk // Dawn", "Tarmogoyf", "Shock", "Forest"
+  turn 1 A: cast "Dawn" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tarmogoyf"
+}
+
+scenario "M07 Dawn: a Tarmogoyf card with power 2 is returned" {
+  battlefield A: 5 "Plains"
+  graveyard A: "Dusk // Dawn", "Tarmogoyf", "Shock"
+  turn 1 A: cast "Dawn" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A contains "Tarmogoyf"
+}
+
+scenario "M07 Dawn put into its owner's hand from the stack is exiled instead" {
+  # Ruling: "will always be exiled afterward, whether it resolves, it's
+  # countered, or it leaves the stack in some other way."
+  battlefield A: 5 "Plains"
+  battlefield B: 2 "Island"
+  graveyard A: "Dusk // Dawn", "Grizzly Bears"
+  hand B: "Remand"
+  turn 1 A: cast "Dawn" from graveyard
+  turn 1 B: cast "Remand" targeting "Dawn"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Dusk // Dawn"
+  assert hand A count 0
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "M07 Dusk countered is put into the graveyard, and Dawn may be cast" {
+  battlefield A: 9 "Plains"
+  battlefield B: 2 "Island", "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Dusk // Dawn"
+  hand B: "Counterspell"
+  turn 1 A: cast "Dusk"
+  turn 1 B: cast "Counterspell" targeting "Dusk"
+  turn 1 postcombat_main A: cast "Dawn" from graveyard
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "M07 Melek: the first half may be cast from the library" {
+  battlefield A: "Melek, Izzet Paragon", 4 "Plains"
+  battlefield B: "Hill Giant"
+  library A: "Dusk // Dawn", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dusk"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "M07 Melek: the aftermath half can't be cast from the library" {
+  # Ruling: "allows you to cast a split card with aftermath from any zone
+  # other than a graveyard, you can't cast the half with aftermath."
+  battlefield A: "Melek, Izzet Paragon", 5 "Plains"
+  library A: "Dusk // Dawn", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Dawn"
+  turn 1 A: check can_cast "Dusk"
+  run_to turn 1 postcombat_main
+}
+
+scenario "M07 a split card is one card in a graveyard" {
+  # Ruling: "counts once, not twice". Enigma Drake: the number of instant and
+  # sorcery cards in your graveyard.
+  battlefield A: "Enigma Drake"
+  graveyard A: "Dusk // Dawn", "Turn // Burn"
+  run_to turn 1 postcombat_main
+  assert power "Enigma Drake" 2
+}
+
+# ----- Cut // Ribbons -----
+
+scenario "M07 Cut deals 4: a 5-toughness creature lives" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Pillarfield Ox", "Sagu Archer"
+  hand A: "Cut // Ribbons"
+  turn 1 A: cast "Cut" targeting "Sagu Archer"
+  run_to turn 1 postcombat_main
+  assert damage "Sagu Archer" 4
+  assert life B 20
+}
+
+scenario "M07 Ribbons is loss of life, not damage, and only the opponent's" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Urza's Armor"
+  graveyard A: "Cut // Ribbons"
+  turn 1 A: cast "Ribbons" from graveyard x 3
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+}
+
+scenario "M07 Ribbons copied keeps X" {
+  battlefield A: 4 "Swamp", 2 "Mountain"
+  graveyard A: "Cut // Ribbons"
+  hand A: "Reverberate"
+  turn 1 A: cast "Ribbons" from graveyard x 2
+  turn 1 A: cast "Reverberate" targeting "Ribbons" in response to "Ribbons"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Cut // Ribbons"
+}
+
+scenario "M07 Cut whose target left goes to the graveyard, where Ribbons can be cast" {
+  battlefield A: 2 "Mountain", 3 "Swamp"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Cut // Ribbons"
+  hand B: "Unsummon"
+  turn 1 A: cast "Cut" targeting "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Ribbons" from graveyard x 1
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert life B 19
+}
+
+scenario "M07 Cut // Ribbons: a Goblin Electromancer reduces X's cost" {
+  battlefield A: "Goblin Electromancer", 3 "Swamp"
+  graveyard A: "Cut // Ribbons"
+  turn 1 A: cast "Ribbons" from graveyard x 2
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# ----- Surreal Memoir -----
+
+scenario "M07 Surreal Memoir with no instant card still rebounds" {
+  battlefield A: 4 "Mountain"
+  hand A: "Surreal Memoir"
+  graveyard A: "Divination", "Hill Giant"
+  turn 1 A: cast "Surreal Memoir"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 2
+  assert exile A contains "Surreal Memoir"
+}
+
+scenario "M07 Surreal Memoir countered: rebound has no effect" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Surreal Memoir"
+  hand B: "Counterspell"
+  graveyard A: "Shock"
+  library A: 5 "Forest"
+  turn 1 A: cast "Surreal Memoir"
+  turn 1 B: cast "Counterspell" targeting "Surreal Memoir"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Surreal Memoir"
+  run_to turn 3 draw
+  assert graveyard A contains "Surreal Memoir"
+  assert graveyard A contains "Shock"
+}
+
+scenario "M07 Surreal Memoir cast from the graveyard: no rebound" {
+  # Ruling: cast "from anywhere other than your hand ... rebound won't have
+  # any effect"; flashback exiles it.
+  battlefield A: 8 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Surreal Memoir", "Shock"
+  library A: 5 "Forest"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Surreal Memoir" from graveyard
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert exile A contains "Surreal Memoir"
+  run_to turn 3 draw
+  assert exile A contains "Surreal Memoir"
+  assert graveyard A lacks "Surreal Memoir"
+}
+
+scenario "M07 Surreal Memoir cast free from the hand rebounds all the same" {
+  # Ruling: "rebound will work regardless of whether you paid its mana cost".
+  battlefield A: "Omniscience"
+  hand A: "Surreal Memoir"
+  graveyard A: "Shock"
+  library A: 5 "Forest"
+  turn 1 A: cast "Surreal Memoir" free
+  turn 3 upkeep A: cast "Surreal Memoir"
+  run_to turn 3 draw
+  assert hand A contains "Shock"
+  assert graveyard A contains "Surreal Memoir"
+}
+
+scenario "M07 Surreal Memoir copied: the copy returns a card too and doesn't rebound" {
+  # Ruling: "Rebound will have no effect on copies of spells". The copy
+  # returns one of Shock and Reverberate, the original the other.
+  battlefield A: 6 "Mountain"
+  hand A: "Surreal Memoir", "Reverberate"
+  graveyard A: "Shock"
+  turn 1 A: cast "Surreal Memoir"
+  turn 1 A: cast "Reverberate" targeting "Surreal Memoir" in response to "Surreal Memoir"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert hand A contains "Reverberate"
+  assert exile A contains 1 "Surreal Memoir"
+}
+
+scenario "M07 Surreal Memoir's rebound cast declined: it stays exiled for good" {
+  # Ruling: "The card remains exiled for the rest of the game".
+  battlefield A: 4 "Mountain"
+  hand A: "Surreal Memoir"
+  library A: 5 "Forest"
+  turn 1 A: cast "Surreal Memoir"
+  turn 3 upkeep A: decline "Surreal Memoir"
+  run_to turn 3 draw
+  assert exile A contains "Surreal Memoir"
+  run_to turn 5 draw
+  assert exile A contains "Surreal Memoir"
+}
+
+scenario "M07 Surreal Memoir's rebound trigger countered: no second chance" {
+  # Ruling: "The same is true if the ability is countered (due to Stifle, perhaps)."
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  hand A: "Surreal Memoir"
+  hand B: "Stifle"
+  library A: 5 "Forest"
+  turn 1 A: cast "Surreal Memoir"
+  turn 3 upkeep B: cast "Stifle" targeting "Surreal Memoir"
+  run_to turn 5 draw
+  assert graveyard B contains "Stifle"
+  assert exile A contains "Surreal Memoir"
+}
+
+scenario "M07 Surreal Memoir and Leyline of the Void: the Leyline chosen, no rebound" {
+  # Ruling: "you choose whether to apply the rebound effect or the other effect".
+  battlefield A: 4 "Mountain"
+  battlefield B: "Leyline of the Void"
+  hand A: "Surreal Memoir"
+  library A: 5 "Forest"
+  turn 1 A: cast "Surreal Memoir"
+  turn 1 A: apply "Leyline of the Void"
+  run_to turn 3 draw
+  assert exile A contains "Surreal Memoir"
+  assert graveyard A lacks "Surreal Memoir"
+}
+
+scenario "M07 Surreal Memoir and Leyline of the Void: rebound chosen, cast at the next upkeep" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Leyline of the Void"
+  hand A: "Surreal Memoir"
+  graveyard A: "Shock"
+  library A: 5 "Forest"
+  turn 1 A: cast "Surreal Memoir"
+  turn 1 A: apply "rebound"
+  turn 1 postcombat_main A: check hand A contains "Shock"
+  turn 1 postcombat_main A: check exile A contains "Surreal Memoir"
+  turn 3 upkeep A: cast "Surreal Memoir"
+  run_to turn 3 draw
+  # Resolved a second time it is exiled by the Leyline.
+  assert exile A contains "Surreal Memoir"
+}
+
+scenario "M07 Surreal Memoir's rebound under Rule of Law: no cast after another spell" {
+  # Ruling: "Other restrictions are not (such as the one from Rule of Law)."
+  battlefield A: 5 "Mountain", "Rule of Law"
+  hand A: "Surreal Memoir", "Shock"
+  graveyard A: "Lightning Bolt"
+  library A: 5 "Forest"
+  turn 1 A: cast "Surreal Memoir"
+  turn 3 upkeep A: cast "Shock" targeting player B in response to trigger "Surreal Memoir"
+  run_to turn 3 draw
+  assert life B 18
+  assert exile A contains "Surreal Memoir"
+  assert graveyard A contains "Shock"
+}
+
+scenario "M07 Surreal Memoir doesn't target: the instant exiled in response, nothing returns" {
+  # Ruling: "You don't choose an instant card at random ... until it resolves."
+  battlefield A: 4 "Mountain"
+  battlefield B: "Tormod's Crypt"
+  hand A: "Surreal Memoir"
+  graveyard A: "Shock"
+  turn 1 A: cast "Surreal Memoir"
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert exile A contains "Shock"
+  assert exile A contains "Surreal Memoir"
+}
+
+scenario "M07 Surreal Memoir returns a split card with an instant half" {
+  battlefield A: 4 "Mountain"
+  hand A: "Surreal Memoir"
+  graveyard A: "Invert // Invent", "Dusk // Dawn", "Rimrock Knight"
+  turn 1 A: cast "Surreal Memoir"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Invert // Invent"
+  assert graveyard A contains "Dusk // Dawn"
+  # An adventurer card is only a creature card in the graveyard.
+  assert graveyard A contains "Rimrock Knight"
+}
+
+# ----- Melek, Izzet Paragon -----
+
+scenario "M07 Melek: a sorcery on top keeps its timing" {
+  battlefield A: "Melek, Izzet Paragon", 3 "Island"
+  library A: "Divination", "Forest", "Swamp", "Plains", "Mountain", "Mountain"
+  start turn 1 A
+  illegal turn 1 upkeep A: cast "Divination"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  # The spell and its copy: "not just one with targets".
+  assert hand A count 4
+}
+
+scenario "M07 Melek: only the controller plays with the top card revealed" {
+  battlefield A: "Melek, Izzet Paragon"
+  library A: "Divination", "Forest"
+  library B: "Shock", "Forest"
+  run_to turn 1 precombat_main
+  assert known B "Divination"
+  assert unknown A "Shock"
+}
+
+scenario "M07 Melek: a land on top can't be played" {
+  battlefield A: "Melek, Izzet Paragon"
+  library A: "Forest", "Forest"
+  turn 1 A: check cannot_play "Forest"
+  run_to turn 1 postcombat_main
+}
+
+scenario "M07 Melek: an overload cost may be paid, and the copy is overloaded too" {
+  # Ruling: "You may also pay alternative costs, such as overload costs."
+  battlefield A: "Melek, Izzet Paragon", 7 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  library A: "Cyclonic Rift", "Forest"
+  turn 1 A: cast "Cyclonic Rift" overloaded
+  run_to turn 1 postcombat_main
+  assert hand B count 2
+  assert battlefield A contains "Melek, Izzet Paragon"
+}
+
+scenario "M07 Melek: Fling copied deals the sacrificed creature's power again" {
+  # Its ruling's own example.
+  battlefield A: "Melek, Izzet Paragon", 2 "Mountain", "Hill Giant"
+  library A: "Fling", "Forest"
+  turn 1 A: cast "Fling" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "M07 Melek: the copy of a modal spell has the same mode" {
+  battlefield A: "Melek, Izzet Paragon", 2 "Mountain"
+  battlefield B: "Bonesplitter", "Darksteel Citadel", "Rod of Ruin"
+  library A: "Abrade", "Forest"
+  turn 1 A: cast "Abrade" mode 2 targeting "Bonesplitter"
+  turn 1 A: choose "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonesplitter"
+  assert graveyard B contains "Rod of Ruin"
+}
+
+scenario "M07 Melek: a miracle is cast from the hand, so not copied" {
+  battlefield A: "Melek, Izzet Paragon", "Mountain"
+  library A: "Thunderous Wrath", "Island"
+  start turn 2 B
+  turn 3 draw A: wait
+  turn 3 draw A: cast "Thunderous Wrath" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 15
+}
+
+scenario "M07 Melek: the copy isn't cast, so Guttersnipe triggers once" {
+  battlefield A: "Melek, Izzet Paragon", "Guttersnipe", "Mountain"
+  library A: "Lightning Bolt", "Island"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "M07 Melek: the spell countered with the trigger on the stack is copied all the same" {
+  battlefield A: "Melek, Izzet Paragon", "Mountain"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  library A: "Lightning Bolt", "Island"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Bolt" in response to trigger "Melek, Izzet Paragon"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Counterspell"
+  assert life B 17
+}
+
+scenario "M07 Melek: a card on top of the library can't be suspended" {
+  # Ruling: "The top card of your library isn't in your hand, so you can't suspend it".
+  battlefield A: "Melek, Izzet Paragon", "Mountain"
+  library A: "Rift Bolt", "Island"
+  illegal turn 1 A: suspend "Rift Bolt"
+  run_to turn 1 postcombat_main
+  assert library A contains "Rift Bolt"
+}
+
+scenario "M07 Melek: a fused spell can't be cast from the library, one half can" {
+  # Ruling (Turn // Burn): "from any zone other than your hand, you can't cast both halves."
+  battlefield A: "Melek, Izzet Paragon", 3 "Island", 2 "Mountain"
+  library A: "Turn // Burn", "Island"
+  turn 1 A: cast "Burn" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "M07 Melek: no fused spell from the library" {
+  battlefield A: "Melek, Izzet Paragon", 3 "Island", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  library A: "Turn // Burn", "Island"
+  illegal turn 1 A: cast "Turn // Burn"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# ----- Blessing of Frost -----
+
+scenario "M07 Blessing of Frost copied: no counters, but a card is drawn" {
+  # Ruling: "no mana was spent to cast the copy, so no +1/+1 counters will be
+  # distributed. You may still draw cards".
+  battlefield A: 4 "Snow-Covered Forest", 2 "Mountain", "Craw Wurm"
+  library A: "Opt", "Opt", "Opt"
+  hand A: "Blessing of Frost", "Reverberate"
+  turn 1 A: cast "Blessing of Frost"
+  turn 1 A: cast "Reverberate" targeting "Blessing of Frost" in response to "Blessing of Frost"
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" +1/+1 4
+  assert hand A count 2
+}
+
+scenario "M07 Blessing of Frost puts counters on a creature with protection from green" {
+  battlefield A: 4 "Snow-Covered Forest", "Mirran Crusader"
+  hand A: "Blessing of Frost"
+  turn 1 A: cast "Blessing of Frost"
+  run_to turn 1 postcombat_main
+  assert counters "Mirran Crusader" +1/+1 4
+  assert hand A count 1
+}
+
+scenario "M07 Blessing of Frost: snow mana from a creature counts, an opponent's big creature doesn't" {
+  battlefield A: "Boreal Druid", 3 "Forest"
+  battlefield B: "Craw Wurm"
+  hand A: "Blessing of Frost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessing of Frost"
+  run_to turn 1 postcombat_main
+  assert counters "Boreal Druid" +1/+1 1
+  assert hand A count 0
+}
+
+scenario "M07 Blessing of Frost with no creatures does nothing" {
+  battlefield A: 4 "Snow-Covered Forest"
+  hand A: "Blessing of Frost"
+  turn 1 A: cast "Blessing of Frost"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blessing of Frost"
+  assert hand A count 0
+}
+
+# ----- Down // Dirty, Turn // Burn: fuse -----
+
+scenario "M07 Down // Dirty fused: Down, then Dirty" {
+  battlefield A: 4 "Swamp", 3 "Forest"
+  hand A: "Down // Dirty"
+  graveyard A: "Grizzly Bears"
+  hand B: "Island", "Mountain", "Plains"
+  turn 1 A: cast "Down // Dirty"
+  target A: player B
+  target A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Down // Dirty"
+}
+
+scenario "M07 Down // Dirty aimed at yourself: the card returned was targeted before the discard" {
+  # Ruling: "follow the instructions of the left half first".
+  battlefield A: 4 "Swamp", 3 "Forest"
+  hand A: "Down // Dirty", "Island", "Mountain"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Down // Dirty"
+  target A: player A
+  target A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Mountain"
+}
+
+scenario "M07 Down // Dirty fused, Dirty's target gone: Down still happens" {
+  # Ruling: "If at least one target is still legal at that time, the spell resolves".
+  battlefield A: 4 "Swamp", 3 "Forest"
+  battlefield B: "Tormod's Crypt"
+  hand A: "Down // Dirty"
+  graveyard A: "Grizzly Bears"
+  hand B: "Island", "Mountain", "Plains"
+  turn 1 A: cast "Down // Dirty"
+  target A: player B
+  target A: "Grizzly Bears"
+  turn 1 B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert hand A count 0
+}
+
+scenario "M07 Dirty alone has mana value 3" {
+  # Ruling: "a split spell that hasn't been fused has only that half's
+  # characteristics and mana value."
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Down // Dirty"
+  hand B: "Disdainful Stroke"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Dirty" targeting "Grizzly Bears"
+  illegal turn 1 B: cast "Disdainful Stroke" targeting "Dirty"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "M07 Down // Dirty fused has mana value 7" {
+  battlefield A: 4 "Swamp", 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Down // Dirty"
+  hand B: "Disdainful Stroke", "Island"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Down // Dirty"
+  target A: player B
+  target A: "Grizzly Bears"
+  turn 1 B: cast "Disdainful Stroke" targeting "Down // Dirty"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Disdainful Stroke"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand B contains "Island"
+}
+
+scenario "M07 Down // Dirty from the graveyard: one half only" {
+  # Ruling: "from any zone other than your hand, you can't cast both halves."
+  battlefield A: 4 "Mountain", 4 "Swamp", 3 "Forest"
+  hand A: "Past in Flames"
+  graveyard A: "Down // Dirty", "Shock"
+  hand B: "Island", "Mountain", "Plains"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Down" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard A contains "Shock"
+  assert exile A contains "Down // Dirty"
+}
+
+scenario "M07 Turn // Burn fused on one creature kills it" {
+  # Ruling: "You can choose the same object as the target of each half".
+  battlefield A: 3 "Island", 2 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Turn // Burn"
+  turn 1 A: cast "Turn // Burn"
+  target A: "Craw Wurm"
+  target A: "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "M07 Turn: loses abilities, colors and creature types, keeps artifact" {
+  battlefield A: 3 "Island"
+  battlefield B: "Darksteel Colossus" with 1 +1/+1
+  hand A: "Turn // Burn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn" targeting "Darksteel Colossus"
+  run_to turn 1 postcombat_main
+  assert no_abilities "Darksteel Colossus"
+  assert pt "Darksteel Colossus" 1 2
+  assert is "Darksteel Colossus" artifact
+  assert is "Darksteel Colossus" red
+  assert is "Darksteel Colossus" weird
+  assert is not "Darksteel Colossus" golem
+  run_to turn 2 upkeep
+  assert pt "Darksteel Colossus" 12 12
+  assert has "Darksteel Colossus" trample
+  assert is not "Darksteel Colossus" red
+}
+
+scenario "M07 Turn: a pump before or after it counts, an ability gained later stays" {
+  # Rulings: "will apply to it no matter when they started to take effect";
+  # "If the affected creature gains an ability after Turn resolves, it will keep that ability."
+  battlefield A: 3 "Island", 2 "Forest", "Serra Angel"
+  hand A: "Turn // Burn", "Giant Growth", "Rancor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Turn" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Rancor" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert pt "Serra Angel" 5 4
+  assert has "Serra Angel" trample
+  assert has not "Serra Angel" flying
+}
+
+scenario "M07 Turn doesn't stop an enters trigger already on the stack" {
+  battlefield A: 3 "Island"
+  battlefield B: 5 "Plains", 5 "Island"
+  hand A: "Turn // Burn"
+  hand B: "Mulldrifter"
+  library B: "Forest", "Forest", "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mulldrifter"
+  turn 2 precombat_main A: cast "Turn" targeting "Mulldrifter" in response to trigger "Mulldrifter"
+  run_to turn 2 postcombat_main
+  assert hand B count 2
+  assert has not "Mulldrifter" flying
+}
+
+scenario "M07 Burn alone isn't blue: Gainsay can't target it" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Turn // Burn"
+  hand B: "Gainsay"
+  turn 1 A: cast "Burn" targeting player B
+  illegal turn 1 B: cast "Gainsay" targeting "Burn"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "M07 Turn // Burn fused is blue and red: Gainsay counters it" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand A: "Turn // Burn"
+  hand B: "Gainsay"
+  turn 1 A: cast "Turn // Burn"
+  target A: "Hill Giant"
+  target A: player B
+  turn 1 B: cast "Gainsay" targeting "Turn // Burn"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert has not "Hill Giant" flying
+  assert power "Hill Giant" 3
+}
+
+scenario "M07 Turn // Burn fused, the creature gone: Burn still deals its damage" {
+  battlefield A: 3 "Island", 2 "Mountain"
+  battlefield B: "Island", "Hill Giant"
+  hand A: "Turn // Burn"
+  hand B: "Unsummon"
+  turn 1 A: cast "Turn // Burn"
+  target A: "Hill Giant"
+  target A: player B
+  turn 1 B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# ----- Invert // Invent -----
+
+scenario "M07 Invert: a later +2/+0 is applied before the switch" {
+  # Ruling: "if you target a 1/2 creature then give it +2/+0 later in the
+  # turn, it's a 2/3 creature, not a 4/1 creature."
+  battlefield A: "Island", "Mountain"
+  battlefield B: "Flaxen Intruder"
+  hand A: "Invert // Invent", "Rimrock Knight"
+  turn 1 A: cast "Invert" targeting "Flaxen Intruder"
+  turn 1 A: wait
+  turn 1 A: cast "Boulder Rush" targeting "Flaxen Intruder"
+  run_to turn 1 postcombat_main
+  assert pt "Flaxen Intruder" 2 3
+}
+
+scenario "M07 Invert twice on one creature puts it back" {
+  battlefield A: 2 "Island"
+  battlefield B: "Pillarfield Ox"
+  hand A: 2 "Invert // Invent"
+  turn 1 A: cast "Invert" targeting "Pillarfield Ox"
+  turn 1 A: wait
+  turn 1 A: cast "Invert" targeting "Pillarfield Ox"
+  run_to turn 1 postcombat_main
+  assert pt "Pillarfield Ox" 2 4
+}
+
+scenario "M07 Invert: marked damage becomes lethal" {
+  # Ruling: "nonlethal damage dealt to a creature may become lethal if you switch".
+  battlefield A: "Island", "Mountain"
+  battlefield B: "Pillarfield Ox"
+  hand A: "Invert // Invent", "Shock"
+  turn 1 A: cast "Shock" targeting "Pillarfield Ox"
+  turn 1 A: wait
+  turn 1 A: cast "Invert" targeting "Pillarfield Ox"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Pillarfield Ox"
+}
+
+scenario "M07 Invert: one of two targets gone, the other is switched, until end of turn" {
+  battlefield A: "Island"
+  battlefield B: "Island", "Pillarfield Ox", "Hill Giant" with 1 +1/+0
+  hand A: "Invert // Invent"
+  hand B: "Unsummon"
+  turn 1 A: cast "Invert" targeting "Pillarfield Ox", "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Pillarfield Ox"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Pillarfield Ox"
+  assert pt "Hill Giant" 3 4
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 4 3
+}
+
+scenario "M07 Invent: only a sorcery card" {
+  # Ruling: "you could put no cards, an instant card, a sorcery card, or an
+  # instant card and a sorcery card into your hand."
+  battlefield A: 3 "Island", 3 "Mountain"
+  hand A: "Invert // Invent"
+  library A: "Plains", "Sleep", "Plains"
+  turn 1 A: cast "Invent"
+  run_to turn 1 begin_combat
+  assert hand A contains "Sleep"
+  assert hand A count 1
+  assert known B "Sleep"
+}
+
+scenario "M07 Invent: finding nothing" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  hand A: "Invert // Invent"
+  library A: "Plains", "Sleep", "Shock", "Plains"
+  turn 1 A: cast "Invent"
+  turn 1 A: choose done
+  turn 1 A: choose done
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert library A count 4
+}
+
+scenario "M07 Invert // Invent has no fuse" {
+  battlefield A: 7 "Island", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Invert // Invent"
+  illegal turn 1 A: cast "Invert // Invent" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Invert // Invent"
+}
+
+scenario "M07 Invert copied: the copy is Invert" {
+  # Ruling: "If you copy a spell that's half of a split card, the copy copies that same half."
+  battlefield A: "Island", 2 "Mountain"
+  battlefield B: "Pillarfield Ox"
+  hand A: "Invert // Invent", "Reverberate"
+  turn 1 A: cast "Invert" targeting "Pillarfield Ox"
+  turn 1 A: cast "Reverberate" targeting "Invert" in response to "Invert"
+  run_to turn 1 postcombat_main
+  assert pt "Pillarfield Ox" 2 4
+  assert hand A count 0
+}
+
+# ----- Simian Sling -----
+
+scenario "M07 Simian Sling itself becomes blocked: it deals the 1 damage" {
+  battlefield A: "Simian Sling"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Simian Sling"
+  turn 1 B: block "Simian Sling" with "Hill Giant"
+  turn 1 B: block "Simian Sling" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Simian Sling"
+}
+
+scenario "M07 Simian Sling: the equipped creature deals the damage, with its lifelink" {
+  # Ruling: "If the equipped creature becomes blocked, that creature deals
+  # the damage, not Simian Sling."
+  battlefield A: "Simian Sling", "Child of Night", 2 "Mountain"
+  battlefield B: "Wall of Stone"
+  turn 1 A: activate "Simian Sling" targeting "Child of Night"
+  turn 1 A: attack "Child of Night"
+  turn 1 B: block "Child of Night" with "Wall of Stone"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  # 1 by the trigger and 3 in combat.
+  assert life A 24
+}
+
+scenario "M07 Simian Sling: the blocked creature gone, it still deals the damage" {
+  # CR 608.2h, 113.7a: last known information.
+  battlefield A: "Simian Sling", "Child of Night", 2 "Mountain"
+  battlefield B: "Wall of Stone", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Simian Sling" targeting "Child of Night"
+  turn 1 A: attack "Child of Night"
+  turn 1 B: block "Child of Night" with "Wall of Stone"
+  turn 1 declare_blockers B: cast "Lightning Bolt" targeting "Child of Night" in response to trigger "Simian Sling"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Child of Night"
+  assert life B 19
+  assert life A 21
+  # The Equipment unattached is a creature again.
+  assert is "Simian Sling" creature
+}
+
+scenario "M07 Simian Sling attached isn't a creature and has no creature types" {
+  # Ruling: "causes that Equipment to stop being a creature until it becomes
+  # unattached. It also loses any creature subtypes it had."
+  battlefield A: "Simian Sling", "Grizzly Bears", 4 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Simian Sling" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check is not "Simian Sling" creature
+  turn 1 A: check is not "Simian Sling" monkey
+  turn 1 A: check is "Simian Sling" equipment
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 postcombat_main A: activate "Simian Sling" ability 2
+  run_to turn 1 end
+  assert is "Simian Sling" creature
+  assert is "Simian Sling" monkey
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Simian Sling" 1 1
+}
+
+scenario "M07 Simian Sling can't be attached to itself" {
+  battlefield A: "Simian Sling", "Grizzly Bears", 2 "Mountain"
+  illegal turn 1 A: activate "Simian Sling" targeting "Simian Sling"
+  run_to turn 1 postcombat_main
+}
+
+scenario "M07 Simian Sling attached: an Aura with enchant creature falls off" {
+  # Ruling: "any Equipment and Auras with enchant creature abilities become unattached."
+  battlefield A: "Simian Sling", "Holy Strength" on "Simian Sling", "Bonesplitter" on "Simian Sling", "Grizzly Bears", 2 "Mountain"
+  turn 1 A: activate "Simian Sling" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Holy Strength"
+  assert battlefield A contains "Bonesplitter"
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "M07 Simian Sling under March of the Machines becomes unattached" {
+  # Ruling: "somehow still a creature after it becomes attached (perhaps due
+  # to an effect like that of March of the Machines), it immediately becomes unattached".
+  battlefield A: "March of the Machines", "Simian Sling", "Grizzly Bears", 2 "Mountain"
+  turn 1 A: activate "Simian Sling" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Simian Sling" creature
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "M07 Simian Sling: reconfigure isn't an equip ability" {
+  # Ruling: "for the purpose of cards like Fighter Class and Leonin Shikari."
+  battlefield A: "Leonin Shikari", "Simian Sling", "Grizzly Bears", 2 "Mountain"
+  illegal turn 1 begin_combat A: activate "Simian Sling" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "M07 Simian Sling attached by Brass Squire" {
+  battlefield A: "Brass Squire", "Simian Sling", "Grizzly Bears"
+  turn 1 A: activate "Brass Squire" targeting "Simian Sling", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is not "Simian Sling" creature
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "M07 Simian Sling tapped may be reconfigured, and stays tapped" {
+  battlefield A: "Simian Sling" tapped, "Grizzly Bears", 4 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Simian Sling" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Simian Sling" ability 2
+  run_to turn 1 end
+  assert tapped "Simian Sling"
+  assert is "Simian Sling" creature
+}
+
+# ----- Rimrock Knight, Flaxen Intruder: Adventures -----
+
+scenario "M07 Rimrock Knight can't block" {
+  battlefield A: "Rimrock Knight"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Rimrock Knight"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "M07 Rimrock Knight from exile keeps a creature spell's timing" {
+  # Ruling: "you'll be able to cast it only during your main phase while the stack is empty."
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Rimrock Knight"
+  turn 1 upkeep A: cast "Boulder Rush" targeting "Grizzly Bears"
+  illegal turn 1 draw A: cast "Rimrock Knight"
+  turn 1 A: check pt "Grizzly Bears" 4 2
+  turn 1 A: cast "Rimrock Knight"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rimrock Knight"
+  assert exile A count 0
+}
+
+scenario "M07 Boulder Rush countered: the card isn't exiled" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Rimrock Knight"
+  hand B: "Counterspell"
+  turn 1 A: cast "Boulder Rush" targeting "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Boulder Rush"
+  turn 1 postcombat_main A: check cannot_cast "Rimrock Knight"
+  run_to turn 1 end
+  assert graveyard A contains "Rimrock Knight"
+}
+
+scenario "M07 Boulder Rush without a legal target goes to the graveyard" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: "Rimrock Knight"
+  hand B: "Unsummon"
+  turn 1 A: cast "Boulder Rush" targeting "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: check cannot_cast "Rimrock Knight"
+  run_to turn 1 end
+  assert graveyard A contains "Rimrock Knight"
+  assert exile A count 0
+}
+
+scenario "M07 Boulder Rush copied: the copy is no card to cast" {
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  hand A: "Rimrock Knight", "Reverberate"
+  turn 1 A: cast "Boulder Rush" targeting "Grizzly Bears"
+  turn 1 A: cast "Reverberate" targeting "Boulder Rush" in response to "Boulder Rush"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 6 2
+  turn 1 A: check exile A count 1
+  turn 1 A: cast "Rimrock Knight"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Rimrock Knight"
+}
+
+scenario "M07 Rimrock Knight exiled another way can't be cast" {
+  # Ruling: "ends up in exile for any other reason than by exiling itself
+  # while resolving, it won't give you permission to cast it".
+  battlefield A: 2 "Mountain", "Rimrock Knight"
+  battlefield B: "Plains"
+  hand B: "Swords to Plowshares"
+  start turn 1 A
+  turn 1 upkeep B: cast "Swords to Plowshares" targeting "Rimrock Knight"
+  turn 1 A: check cannot_cast "Rimrock Knight"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Rimrock Knight"
+}
+
+scenario "M07 Rimrock Knight in the graveyard is no instant card" {
+  battlefield A: 3 "Mountain", 3 "Island"
+  graveyard A: "Rimrock Knight", "Shock"
+  hand A: "Snapcaster Mage"
+  turn 1 A: cast "Snapcaster Mage"
+  illegal turn 1 A: trigger "Snapcaster Mage" targeting "Rimrock Knight"
+  run_to turn 1 postcombat_main
+}
+
+scenario "M07 Oracle of Bones casts Boulder Rush, then the Knight can be cast" {
+  # Ruling: "cast a spell ... without paying its mana cost may allow you to
+  # apply those to the Adventure." Boulder Rush is an instant spell (CR 715.3a).
+  battlefield A: 6 "Mountain"
+  hand A: "Oracle of Bones", "Rimrock Knight"
+  turn 1 B: decline "Oracle of Bones"
+  turn 1 A: cast "Oracle of Bones"
+  turn 1 A: choose "Rimrock Knight"
+  target A: "Oracle of Bones"
+  turn 1 A: wait
+  turn 1 A: check pt "Oracle of Bones" 5 1
+  turn 1 A: cast "Rimrock Knight"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rimrock Knight"
+}
+
+scenario "M07 Flaxen Intruder: sacrificed, it destroys an artifact" {
+  battlefield A: "Flaxen Intruder"
+  battlefield B: "Bonesplitter", "Glorious Anthem", "Forest"
+  turn 1 A: attack "Flaxen Intruder"
+  turn 1 A: accept "Flaxen Intruder"
+  turn 1 combat_damage A: trigger "Flaxen Intruder" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Flaxen Intruder"
+  assert graveyard B contains "Glorious Anthem"
+  assert battlefield B contains "Bonesplitter"
+}
+
+scenario "M07 Flaxen Intruder: not sacrificed, nothing is destroyed" {
+  battlefield A: "Flaxen Intruder"
+  battlefield B: "Bonesplitter"
+  turn 1 A: attack "Flaxen Intruder"
+  turn 1 A: decline "Flaxen Intruder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Flaxen Intruder"
+  assert battlefield B contains "Bonesplitter"
+}
+
+scenario "M07 Flaxen Intruder dead before its trigger resolves can't be sacrificed" {
+  # The reflexive trigger needs the sacrifice (CR 603.12).
+  battlefield A: "Flaxen Intruder"
+  battlefield B: "Bonesplitter", "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Flaxen Intruder"
+  turn 1 combat_damage B: cast "Shock" targeting "Flaxen Intruder" in response to trigger "Flaxen Intruder"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Flaxen Intruder"
+  assert battlefield B contains "Bonesplitter"
+}
+
+scenario "M07 Flaxen Intruder: players may respond after the sacrifice" {
+  # Ruling: "players may take actions after you've sacrificed Flaxen Intruder
+  # but before the artifact or enchantment is destroyed."
+  battlefield A: "Flaxen Intruder"
+  battlefield B: "Tormod's Crypt"
+  graveyard A: "Shock"
+  turn 1 A: attack "Flaxen Intruder"
+  turn 1 A: accept "Flaxen Intruder"
+  turn 1 combat_damage A: trigger "Flaxen Intruder" targeting "Tormod's Crypt"
+  turn 1 combat_damage B: wait one
+  turn 1 combat_damage B: activate "Tormod's Crypt" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert exile A contains "Flaxen Intruder"
+  assert graveyard B contains "Tormod's Crypt"
+}
+
+scenario "M07 Welcome Home: three Bears, then the Intruder from exile" {
+  battlefield A: 8 "Forest"
+  hand A: "Flaxen Intruder"
+  turn 1 A: cast "Welcome Home"
+  turn 1 A: wait
+  turn 1 A: cast "Flaxen Intruder"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Bear"
+  assert is any "Bear" green
+  assert pt any "Bear" 2 2
+  assert battlefield A contains "Flaxen Intruder"
+}
+
+# ----- Reality Shift, Temur War Shaman: manifest -----
+
+scenario "M07 Reality Shift: the controller manifests, not the owner" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant"
+  battlefield A: "Control Magic" on "Hill Giant"
+  library A: "Forest", "Island"
+  library B: "Swamp", "Swamp"
+  hand A: "Reality Shift"
+  turn 1 A: cast "Reality Shift" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains "face-down creature"
+  assert battlefield B lacks "face-down creature"
+  assert library B count 2
+}
+
+scenario "M07 Reality Shift on a token: its controller still manifests" {
+  battlefield A: 2 "Island"
+  battlefield B: "Soldier"
+  library B: "Forest", "Forest"
+  hand A: "Reality Shift"
+  turn 1 A: cast "Reality Shift" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Soldier"
+  assert battlefield B contains "face-down creature"
+}
+
+scenario "M07 Reality Shift with its target gone manifests nothing" {
+  battlefield A: 2 "Island"
+  battlefield B: "Island", "Hill Giant"
+  library B: "Forest", "Forest"
+  hand A: "Reality Shift"
+  hand B: "Unsummon"
+  turn 1 A: cast "Reality Shift" targeting "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "face-down creature"
+  assert library B count 2
+}
+
+scenario "M07 Reality Shift with an empty library just exiles" {
+  battlefield A: 2 "Island", "Hill Giant"
+  library A:
+  hand A: "Reality Shift"
+  turn 1 A: cast "Reality Shift" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert battlefield A count 2
+  assert not game_over
+}
+
+scenario "M07 Reality Shift: a manifested creature card turns up for its mana cost, entering nothing" {
+  # Rulings: "turning a permanent face up doesn't cause any
+  # enters-the-battlefield abilities to trigger"; "you can look at a
+  # face-down permanent you control".
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", 5 "Island"
+  library B: "Mulldrifter", "Forest", "Forest"
+  hand A: "Reality Shift"
+  turn 1 A: cast "Reality Shift" targeting "Hill Giant"
+  turn 1 postcombat_main A: check pt "face-down creature" 2 2
+  turn 1 postcombat_main A: check no_abilities "face-down creature"
+  turn 1 postcombat_main A: check known B "Mulldrifter"
+  turn 1 postcombat_main A: check unknown A "Mulldrifter"
+  turn 1 postcombat_main B: unmorph "Mulldrifter"
+  run_to turn 1 end
+  assert pt "Mulldrifter" 2 2
+  assert has "Mulldrifter" flying
+  assert hand B count 0
+}
+
+scenario "M07 Reality Shift: a manifested instant card can't be turned face up" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", 5 "Mountain"
+  library B: "Shock", "Forest"
+  hand A: "Reality Shift"
+  turn 1 A: cast "Reality Shift" targeting "Hill Giant"
+  illegal turn 1 postcombat_main B: unmorph "Shock"
+  run_to turn 1 end
+  assert battlefield B contains "face-down creature"
+}
+
+scenario "M07 Reality Shift: a manifested card with morph may use its morph cost" {
+  # Ruling: "If a manifested creature would have morph if it were face up,
+  # you may also turn it face up by paying its morph cost." No mana here.
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant"
+  library B: "Watcher of the Roost", "Forest"
+  hand A: "Reality Shift"
+  hand B: "Elite Vanguard"
+  turn 1 A: cast "Reality Shift" targeting "Hill Giant"
+  turn 1 postcombat_main B: unmorph "Watcher of the Roost"
+  run_to turn 1 end
+  assert battlefield B contains "Watcher of the Roost"
+  assert life B 22
+  assert known A "Elite Vanguard"
+}
+
+scenario "M07 a manifested creature that lost its abilities still turns face up" {
+  # Ruling: "a manifested creature may still be turned face up after it loses
+  # its abilities if it's a creature card."
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", 2 "Forest"
+  library B: "Grizzly Bears", "Forest"
+  hand A: "Reality Shift", "Turn // Burn"
+  turn 1 A: cast "Reality Shift" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Turn" targeting "face-down creature"
+  turn 1 postcombat_main B: unmorph "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 0 1
+}
+
+scenario "M07 a manifested double-faced card turns its front face up" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", "Island"
+  library B: "Delver of Secrets", "Forest"
+  hand A: "Reality Shift"
+  turn 1 A: cast "Reality Shift" targeting "Hill Giant"
+  turn 1 postcombat_main B: unmorph "Delver of Secrets"
+  run_to turn 1 end
+  assert battlefield B contains "Delver of Secrets"
+  assert pt "Delver of Secrets" 1 1
+}
+
+scenario "M07 turning face up keeps an Aura, damage and tapped status" {
+  # Rulings: "is otherwise the same permanent"; "doesn't change whether that
+  # permanent is tapped or untapped."
+  battlefield A: 2 "Island", 2 "Mountain"
+  battlefield B: "Hill Giant", 5 "Plains"
+  library B: "Serra Angel", 5 "Forest"
+  hand A: "Reality Shift", "Shock"
+  hand B: "Holy Strength"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Reality Shift" targeting "Hill Giant"
+  turn 2 B: cast "Holy Strength" targeting "face-down creature"
+  turn 2 postcombat_main A: cast "Shock" targeting "face-down creature"
+  turn 4 postcombat_main B: unmorph "Serra Angel"
+  run_to turn 4 end
+  assert pt "Serra Angel" 5 6
+  assert attached "Holy Strength" to "Serra Angel"
+}
+
+scenario "M07 Temur War Shaman: a morph creature turned up fights too" {
+  battlefield A: "Temur War Shaman", 8 "Forest"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Sagu Archer"
+  turn 1 A: cast "Sagu Archer" face_down
+  turn 1 postcombat_main A: unmorph "Sagu Archer"
+  turn 1 postcombat_main A: trigger "Temur War Shaman" targeting "Hill Giant"
+  run_to turn 1 end
+  assert damage "Hill Giant" 2
+  assert damage "Sagu Archer" 3
+}
+
+scenario "M07 Temur War Shaman: the fight declined" {
+  battlefield A: "Temur War Shaman", 8 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Sagu Archer"
+  turn 1 A: cast "Sagu Archer" face_down
+  turn 1 postcombat_main A: unmorph "Sagu Archer"
+  turn 1 postcombat_main A: decline "Temur War Shaman"
+  run_to turn 1 end
+  assert damage "Hill Giant" 0
+}
+
+scenario "M07 Temur War Shaman turned face up itself fights" {
+  # "Whenever a permanent you control is turned face up": it too, being on
+  # the battlefield face up as it happens (CR 708.8).
+  battlefield A: 2 "Island", 6 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  library A: "Temur War Shaman", "Forest", "Forest"
+  hand A: "Reality Shift"
+  turn 1 A: cast "Reality Shift" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: unmorph "Temur War Shaman"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert damage "Temur War Shaman" 3
+  # It didn't enter: no second manifest.
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "M07 Temur War Shaman: an opponent's creature turned up doesn't trigger it" {
+  battlefield A: "Temur War Shaman", 2 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm", 2 "Forest"
+  library B: "Grizzly Bears", "Forest"
+  hand A: "Reality Shift"
+  turn 1 A: cast "Reality Shift" targeting "Hill Giant"
+  turn 1 postcombat_main B: unmorph "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Craw Wurm" 0
+}
+
+scenario "M07 Temur War Shaman: a God that isn't a creature face up doesn't fight" {
+  # "if it's a creature" (CR 603.4).
+  battlefield A: 6 "Forest", 4 "Plains"
+  battlefield B: "Hill Giant"
+  library A: "Heliod, God of the Sun", "Forest"
+  hand A: "Temur War Shaman"
+  turn 1 A: cast "Temur War Shaman"
+  turn 1 postcombat_main A: unmorph "Heliod, God of the Sun"
+  run_to turn 1 end
+  assert is not "Heliod, God of the Sun" creature
+  assert damage "Hill Giant" 0
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "M07 Temur War Shaman: turned up in combat, gone before the fight, no damage" {
+  # CR 701.14b: if either creature isn't on the battlefield, no damage.
+  battlefield A: "Temur War Shaman", 8 "Forest"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Sagu Archer"
+  hand B: "Unsummon"
+  turn 1 A: cast "Sagu Archer" face_down
+  turn 1 postcombat_main A: unmorph "Sagu Archer"
+  turn 1 postcombat_main B: cast "Unsummon" targeting "Sagu Archer" in response to trigger "Temur War Shaman"
+  run_to turn 1 end
+  assert hand A contains "Sagu Archer"
+  assert damage "Hill Giant" 0
+}
+
+# ----- Sagu Archer, Watcher of the Roost, Bayek: morph and disguise -----
+
+scenario "M07 Sagu Archer face down: a nameless 2/2 without reach" {
+  battlefield A: "Island", 8 "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Sagu Archer"
+  turn 1 A: cast "Sagu Archer" face_down
+  turn 1 postcombat_main A: check pt "face-down creature" 2 2
+  turn 1 postcombat_main A: check no_abilities "face-down creature"
+  turn 1 postcombat_main A: check is not "face-down creature" green
+  turn 1 postcombat_main A: check is not "face-down creature" snake
+  turn 1 postcombat_main A: check unknown B "Sagu Archer"
+  turn 2 B: attack "Serra Angel"
+  illegal turn 2 A: block "Serra Angel" with "face-down creature"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+scenario "M07 Sagu Archer turned up as attackers are declared blocks a flier" {
+  battlefield A: 5 "Forest", 3 "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Sagu Archer"
+  turn 1 A: cast "Sagu Archer" face_down
+  turn 2 B: attack "Serra Angel"
+  turn 2 declare_attackers A: unmorph "Sagu Archer"
+  turn 2 A: block "Serra Angel" with "Sagu Archer"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert damage "Serra Angel" 2
+  assert damage "Sagu Archer" 4
+}
+
+scenario "M07 Sagu Archer that lost its abilities can't be turned face up" {
+  # CR 708.7, 702.37e: a face-down creature with no abilities would have no
+  # morph as it's turned face up (Turn's loss of abilities applies).
+  battlefield A: 8 "Forest"
+  battlefield B: 3 "Island"
+  hand A: "Sagu Archer"
+  hand B: "Turn // Burn"
+  turn 1 A: cast "Sagu Archer" face_down
+  turn 1 postcombat_main B: cast "Turn" targeting "face-down creature"
+  illegal turn 1 end A: unmorph "Sagu Archer"
+  run_to turn 2 upkeep
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "M07 Sagu Archer face-down spell has mana value 0 and no color" {
+  # Ruling: "The face-down spell has no mana cost and has a mana value of 0."
+  battlefield A: 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Sagu Archer"
+  hand B: "Disdainful Stroke", "Essence Scatter"
+  turn 1 A: cast "Sagu Archer" face_down
+  illegal turn 1 B: cast "Disdainful Stroke" targeting "face-down creature"
+  turn 1 B: cast "Essence Scatter" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  # Countered, it is revealed as it goes to the graveyard.
+  assert graveyard A contains "Sagu Archer"
+}
+
+scenario "M07 Sagu Archer dies face down: its card is put face up into the graveyard" {
+  battlefield A: 3 "Forest", "Mountain"
+  hand A: "Sagu Archer", "Shock"
+  turn 1 A: cast "Sagu Archer" face_down
+  turn 1 postcombat_main A: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Sagu Archer"
+}
+
+scenario "M07 Watcher of the Roost cast face up gains no life" {
+  battlefield A: 3 "Plains"
+  hand A: "Watcher of the Roost"
+  turn 1 A: cast "Watcher of the Roost"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert has "Watcher of the Roost" flying
+}
+
+scenario "M07 Watcher of the Roost: a gold card with white in it may be revealed, and is seen" {
+  battlefield A: 3 "Plains"
+  hand A: "Watcher of the Roost", "Watchwolf"
+  turn 1 A: cast "Watcher of the Roost" face_down
+  turn 1 postcombat_main A: unmorph "Watcher of the Roost"
+  run_to turn 1 end
+  assert life A 22
+  assert known B "Watchwolf"
+  assert hand A contains "Watchwolf"
+}
+
+scenario "M07 Watcher of the Roost: a face-down spell can't be turned face up" {
+  # Ruling: "Only a face-down permanent can be turned face up this way".
+  battlefield A: 3 "Plains", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Watcher of the Roost", "Elite Vanguard"
+  hand B: "Shock"
+  turn 1 A: cast "Watcher of the Roost" face_down
+  turn 1 B: cast "Shock" targeting player A in response to "face-down creature"
+  illegal turn 1 A: unmorph "Watcher of the Roost"
+  run_to turn 1 begin_combat
+}
+
+scenario "M07 Watcher of the Roost turned up while attacking: blockers see a 2/1 flier" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Watcher of the Roost", "Elite Vanguard"
+  turn 1 A: cast "Watcher of the Roost" face_down
+  turn 3 A: attack "face-down creature"
+  turn 3 declare_attackers A: unmorph "Watcher of the Roost"
+  illegal turn 3 B: block "Watcher of the Roost" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "M07 Bayek disguised: a 2/2 with ward {2}" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Bayek of Siwa"
+  hand B: "Shock"
+  turn 1 A: cast "Bayek of Siwa" face_down
+  turn 1 postcombat_main B: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard B contains "Shock"
+  assert pt "face-down creature" 2 2
+  assert has not "face-down creature" double_strike
+}
+
+scenario "M07 Bayek disguised, the ward paid" {
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Mountain"
+  hand A: "Bayek of Siwa"
+  hand B: "Shock"
+  turn 1 A: cast "Bayek of Siwa" face_down
+  turn 1 postcombat_main B: cast "Shock" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Bayek of Siwa"
+}
+
+scenario "M07 Bayek turned up in combat: he and an attacking artifact creature strike twice" {
+  battlefield A: 6 "Plains", 3 "Mountain", "Ornithopter" with 1 +1/+1, "Grizzly Bears"
+  hand A: "Bayek of Siwa"
+  turn 1 A: cast "Bayek of Siwa" face_down
+  turn 1 A: attack "Ornithopter", "Grizzly Bears"
+  turn 1 declare_blockers A: unmorph "Bayek of Siwa"
+  run_to turn 1 postcombat_main
+  # Ornithopter 1 and 1, Grizzly Bears 2.
+  assert life B 16
+}
+
+scenario "M07 Bayek: a face-down legendary creature isn't historic" {
+  battlefield A: "Bayek of Siwa", 3 "Plains"
+  hand A: "Bayek of Siwa"
+  turn 1 A: cast "Bayek of Siwa" face_down
+  run_to turn 1 postcombat_main
+  assert has not "face-down creature" double_strike
+}
+
+scenario "M07 Bayek: an opponent's historic creature gets nothing" {
+  battlefield A: "Bayek of Siwa"
+  battlefield B: "Ornithopter", "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert has not "Ornithopter" double_strike
+  assert has not "Isamaru, Hound of Konda" double_strike
+}
+
+scenario "M07 Bayek that lost his abilities face down can't use disguise" {
+  # Ruling: "it can't be turned face up with a disguise ability".
+  battlefield A: 6 "Plains", 3 "Mountain"
+  battlefield B: 5 "Island"
+  hand A: "Bayek of Siwa"
+  hand B: "Turn // Burn"
+  turn 1 A: cast "Bayek of Siwa" face_down
+  turn 1 postcombat_main B: cast "Turn" targeting "face-down creature"
+  illegal turn 1 end A: unmorph "Bayek of Siwa"
+  run_to turn 2 upkeep
+  assert battlefield A contains "face-down creature"
+}
+
+# ----- Heliod, God of the Sun -----
+
+scenario "M07 Heliod: hybrid and Phyrexian white symbols count, generic and other colors don't" {
+  # Heliod 1, Kitchen Finks {1}{G/W}{G/W} 2, Porcelain Legionnaire {2}{W/P} 1:
+  # four; Savannah Lions makes five.
+  battlefield A: "Heliod, God of the Sun", "Kitchen Finks", "Porcelain Legionnaire", "Grizzly Bears", "Plains"
+  hand A: "Savannah Lions"
+  turn 1 A: check is not "Heliod, God of the Sun" creature
+  turn 1 A: check is not "Heliod, God of the Sun" god
+  turn 1 A: check is "Heliod, God of the Sun" enchantment
+  turn 1 A: check has "Grizzly Bears" vigilance
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert is "Heliod, God of the Sun" creature
+  assert is "Heliod, God of the Sun" god
+  assert pt "Heliod, God of the Sun" 5 6
+  # "Other creatures you control".
+  assert has not "Heliod, God of the Sun" vigilance
+}
+
+scenario "M07 Heliod: an opponent's white permanents don't count" {
+  battlefield A: "Heliod, God of the Sun", "White Knight"
+  battlefield B: "White Knight", "Savannah Lions", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is not "Heliod, God of the Sun" creature
+  assert has not "Grizzly Bears" vigilance
+}
+
+scenario "M07 Heliod attacking stops being a creature: removed from combat" {
+  # Ruling: "If a God is attacking or blocking and it stops being a creature,
+  # it will be removed from combat."
+  battlefield A: "Heliod, God of the Sun", 2 "White Knight"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Heliod, God of the Sun"
+  turn 1 declare_attackers B: cast "Shock" targeting any "White Knight"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert is not "Heliod, God of the Sun" creature
+}
+
+scenario "M07 Heliod attacks as a creature at devotion five" {
+  battlefield A: "Heliod, God of the Sun", 2 "White Knight"
+  turn 1 A: attack "Heliod, God of the Sun"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert tapped "Heliod, God of the Sun"
+}
+
+scenario "M07 Heliod entering counts his own symbol for a creature-enters trigger" {
+  # Ruling: "(including the mana symbols in the mana cost of the God itself)
+  # will determine if a creature entered the battlefield or not".
+  battlefield A: 2 "White Knight", 4 "Plains"
+  battlefield B: "Soul Warden"
+  hand A: "Heliod, God of the Sun"
+  turn 1 A: cast "Heliod, God of the Sun"
+  run_to turn 1 postcombat_main
+  assert is "Heliod, God of the Sun" creature
+  assert life B 21
+}
+
+scenario "M07 Heliod entering with devotion four triggers no creature-enters ability" {
+  battlefield A: "White Knight", "Savannah Lions", 4 "Plains"
+  battlefield B: "Soul Warden"
+  hand A: "Heliod, God of the Sun"
+  turn 1 A: cast "Heliod, God of the Sun"
+  run_to turn 1 postcombat_main
+  assert is not "Heliod, God of the Sun" creature
+  assert life B 20
+}
+
+scenario "M07 Heliod entering: his own symbols don't count for replacement effects" {
+  # Ruling: "Because replacement effects are considered before the God is on
+  # the battlefield, the mana symbols in its mana cost won't be counted when
+  # determining this." Four without him: he isn't a creature as he enters.
+  battlefield A: 2 "White Knight", 4 "Plains"
+  battlefield B: "Blind Obedience"
+  hand A: "Heliod, God of the Sun"
+  turn 1 A: cast "Heliod, God of the Sun"
+  run_to turn 1 postcombat_main
+  assert is "Heliod, God of the Sun" creature
+  assert untapped "Heliod, God of the Sun"
+}
+
+scenario "M07 Heliod entering with devotion five without him enters tapped under Blind Obedience" {
+  battlefield A: 2 "White Knight", "Savannah Lions", 4 "Plains"
+  battlefield B: "Blind Obedience"
+  hand A: "Heliod, God of the Sun"
+  turn 1 A: cast "Heliod, God of the Sun"
+  run_to turn 1 postcombat_main
+  assert tapped "Heliod, God of the Sun"
+}
+
+scenario "M07 Heliod is a creature spell whatever the devotion" {
+  battlefield A: 4 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Heliod, God of the Sun"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Heliod, God of the Sun"
+  turn 1 B: cast "Essence Scatter" targeting "Heliod, God of the Sun"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Heliod, God of the Sun"
+}
+
+scenario "M07 Heliod without abilities still stops being a creature" {
+  # Ruling: "If an effect causes a God to lose all abilities, its ability
+  # that causes it to stop being a creature still applies if appropriate."
+  battlefield A: "Heliod, God of the Sun", 2 "White Knight"
+  battlefield B: 3 "Island", "Mountain"
+  hand B: "Turn // Burn", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "White Knight"
+  turn 1 begin_combat B: cast "Turn" targeting "Heliod, God of the Sun"
+  turn 1 postcombat_main B: check is "Heliod, God of the Sun" creature
+  turn 1 postcombat_main B: check has not newest A "White Knight" vigilance
+  turn 1 postcombat_main B: cast "Shock" targeting any "White Knight"
+  run_to turn 1 end
+  assert is not "Heliod, God of the Sun" creature
+}
+
+scenario "M07 Heliod keeps counters while he isn't a creature" {
+  battlefield A: "Heliod, God of the Sun" with 2 +1/+1, "White Knight", "Savannah Lions", "Plains"
+  hand A: "Savannah Lions"
+  turn 1 A: check is not "Heliod, God of the Sun" creature
+  turn 1 A: check counters "Heliod, God of the Sun" +1/+1 2
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert pt "Heliod, God of the Sun" 7 8
+}
+
+scenario "M07 Heliod: the Cleric token has no mana cost and the ability works at instant speed" {
+  battlefield A: "Heliod, God of the Sun", "White Knight", "Savannah Lions", 4 "Plains"
+  turn 2 end A: activate "Heliod, God of the Sun"
+  run_to turn 3 upkeep
+  assert battlefield A contains 1 "Cleric"
+  assert is "Cleric" creature
+  assert is "Cleric" white
+  assert has "Cleric" vigilance
+  assert is not "Heliod, God of the Sun" creature
+}
+
+# ----- Urza, Lord Protector -----
+
+scenario "M07 Urza doesn't reduce a creature spell, or a colored cost" {
+  # Ruling: "can't reduce the colored mana costs of spells you cast."
+  battlefield A: "Urza, Lord Protector", "Forest"
+  hand A: "Grizzly Bears", "Giant Growth", "Bonesplitter"
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: cast "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: check untapped "Forest"
+  turn 1 A: cast "Giant Growth" targeting "Urza, Lord Protector"
+  run_to turn 1 postcombat_main
+  assert tapped "Forest"
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "M07 Urza: an opponent's spells cost the same" {
+  battlefield A: "Urza, Lord Protector"
+  battlefield B: 2 "Island"
+  hand B: "Divination"
+  turn 2 B: check cannot_cast "Divination"
+  run_to turn 2 postcombat_main
+}
+
+scenario "M07 Urza's meld ability is only at sorcery speed" {
+  battlefield A: "Urza, Lord Protector", "The Mightstone and Weakstone", 7 "Island"
+  illegal turn 1 upkeep A: activate "Urza, Lord Protector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza, Lord Protector"
+}
+
+scenario "M07 Urza melded: a new object, without counters or Auras" {
+  # Ruling: "Counters, Auras, Equipment, and other effects that affected those
+  # two cards don't affect the melded permanent."
+  battlefield A: "Urza, Lord Protector" with 2 +1/+1, "The Mightstone and Weakstone", "Holy Strength" on "Urza, Lord Protector", "Bonesplitter" on "Urza, Lord Protector", 7 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza, Lord Protector"
+  run_to turn 1 postcombat_main
+  assert counters "Urza, Planeswalker" loyalty 7
+  assert counters "Urza, Planeswalker" +1/+1 0
+  assert graveyard A contains "Holy Strength"
+  assert battlefield A contains "Bonesplitter"
+  assert is "Urza, Planeswalker" blue
+  assert is "Urza, Planeswalker" white
+  assert is not "Urza, Planeswalker" creature
+  assert is not "Urza, Planeswalker" artifact
+  assert exile A count 0
+}
+
+scenario "M07 Urza, Planeswalker's abilities are activated twice each turn" {
+  # Ruling: "whether that's activating the same ability two times, or
+  # activating two different abilities once each."
+  battlefield A: "Urza, Lord Protector", "The Mightstone and Weakstone", 7 "Island"
+  library A: 10 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza, Lord Protector"
+  turn 1 A: wait
+  turn 1 A: activate "Urza, Planeswalker" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Urza, Planeswalker" ability 3
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Urza, Planeswalker"
+  turn 3 A: activate "Urza, Planeswalker" ability 3
+  turn 3 A: wait
+  turn 3 A: activate "Urza, Planeswalker" ability 3
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert battlefield A contains 2 "Soldier"
+  assert counters "Urza, Planeswalker" loyalty 9
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 6 "Soldier"
+}
+
+scenario "M07 Urza, Planeswalker's +2 reduces by 2, for the turn" {
+  battlefield A: "Urza, Lord Protector", "The Mightstone and Weakstone" tapped, 8 "Island"
+  hand A: "Divination"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza, Lord Protector"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Divination"
+  turn 1 A: activate "Urza, Planeswalker" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "M07 Urza, Planeswalker has mana value 8, and both cards return to hand" {
+  # Rulings: "The mana value of a melded permanent is the sum of the mana
+  # values of its front faces"; "it affects both cards."
+  battlefield A: "Urza, Lord Protector", "The Mightstone and Weakstone", 7 "Island"
+  battlefield B: 9 "Island"
+  hand B: "Repeal"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza, Lord Protector"
+  turn 1 postcombat_main B: cast "Repeal" x 8 targeting "Urza, Planeswalker"
+  run_to turn 1 end
+  assert hand A contains "Urza, Lord Protector"
+  assert hand A contains "The Mightstone and Weakstone"
+  assert battlefield A lacks "Urza, Planeswalker"
+}
+
+scenario "M07 Urza, Planeswalker destroyed: both cards are in the graveyard" {
+  battlefield A: "Urza, Lord Protector", "The Mightstone and Weakstone", 7 "Island"
+  battlefield B: 3 "Swamp"
+  hand B: "Hero's Downfall"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza, Lord Protector"
+  turn 1 postcombat_main B: cast "Hero's Downfall" targeting "Urza, Planeswalker"
+  run_to turn 1 end
+  assert graveyard A contains "Urza, Lord Protector"
+  assert graveyard A contains "The Mightstone and Weakstone"
+  assert graveyard A count 2
+}
+
+scenario "M07 Urza copied by a Clone: exiled, not melded, and left in exile" {
+  # Ruling: "cards that aren't meld cards ... can't be melded. If an effect
+  # instructs a player to meld cards that can't be melded, those cards remain in exile."
+  battlefield A: "The Mightstone and Weakstone", 11 "Island"
+  battlefield B: "Urza, Lord Protector"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy B "Urza, Lord Protector"
+  turn 1 A: wait
+  turn 1 A: activate "Urza, Lord Protector"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Clone"
+  assert exile A contains "The Mightstone and Weakstone"
+  assert battlefield A lacks "Urza, Planeswalker"
+}
+
+scenario "M07 Urza borrowed by another player isn't melded: you must own both" {
+  battlefield A: 7 "Island", "The Mightstone and Weakstone"
+  battlefield B: "Urza, Lord Protector"
+  battlefield A: "Control Magic" on "Urza, Lord Protector"
+  turn 1 A: activate "Urza, Lord Protector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza, Lord Protector"
+  assert battlefield A contains "The Mightstone and Weakstone"
+}
+
+# ----- Daring Thief -----
+
+scenario "M07 Daring Thief untapped by a spell triggers there and then" {
+  # Ruling: "Inspired abilities trigger no matter how the creature becomes
+  # untapped". It may be exchanged itself.
+  battlefield A: "Daring Thief" tapped, "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Twiddle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Twiddle" targeting "Daring Thief"
+  answer A: yes
+  answer A: no
+  turn 1 A: trigger "Daring Thief" targeting "Daring Thief", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Daring Thief"
+}
+
+scenario "M07 Daring Thief: the opponent's permanent can be a land that shares a type" {
+  # Ruling: "you could target an artifact you control and an artifact land".
+  battlefield A: "Daring Thief" tapped, "Bonesplitter"
+  battlefield B: "Darksteel Citadel"
+  start turn 3 A untap
+  turn 3 upkeep A: trigger "Daring Thief" targeting "Bonesplitter", "Darksteel Citadel"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Darksteel Citadel"
+  assert battlefield B contains "Bonesplitter"
+}
+
+scenario "M07 Daring Thief: your own permanent can't be a land" {
+  battlefield A: "Daring Thief" tapped, "Darksteel Citadel"
+  battlefield B: "Bonesplitter"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Darksteel Citadel"
+  assert battlefield B contains "Bonesplitter"
+}
+
+scenario "M07 Daring Thief: one target gone, no exchange" {
+  # Ruling: "because one of the targets is illegal ..., then nothing happens."
+  battlefield A: "Daring Thief" tapped, "Grizzly Bears"
+  battlefield B: "Serra Angel", "Mountain"
+  hand B: "Shock"
+  start turn 3 A untap
+  turn 3 upkeep A: trigger "Daring Thief" targeting "Grizzly Bears", "Serra Angel"
+  turn 3 upkeep B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "M07 Daring Thief gone, the exchange still happens and lasts" {
+  # Ruling: "It doesn't expire when Daring Thief leaves the battlefield."
+  battlefield A: "Daring Thief" tapped, "Grizzly Bears"
+  battlefield B: "Serra Angel", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 3 A untap
+  turn 3 upkeep A: trigger "Daring Thief" targeting "Grizzly Bears", "Serra Angel"
+  turn 3 upkeep B: cast "Lightning Bolt" targeting "Daring Thief"
+  run_to turn 4 precombat_main
+  assert graveyard A contains "Daring Thief"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "M07 Daring Thief: declined, nothing changes hands" {
+  battlefield A: "Daring Thief" tapped, "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  start turn 3 A untap
+  turn 3 upkeep A: trigger "Daring Thief" targeting "Grizzly Bears", "Serra Angel"
+  turn 3 upkeep A: decline "Daring Thief"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "M07 Daring Thief: exchanged Auras and Equipment stay where they are" {
+  # Ruling: "Gaining control of an Aura or Equipment doesn't cause it to move".
+  battlefield A: "Daring Thief" tapped, "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  battlefield B: "Serra Angel", "Pacifism" on "Daring Thief"
+  start turn 3 A untap
+  turn 3 upkeep A: trigger "Daring Thief" targeting "Holy Strength", "Pacifism"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Pacifism"
+  assert battlefield B contains "Holy Strength"
+  assert attached "Holy Strength" to "Grizzly Bears"
+  assert attached "Pacifism" to "Daring Thief"
+}
+
+scenario "M07 Daring Thief entering, or untapped already, doesn't trigger" {
+  battlefield A: 3 "Island", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Daring Thief"
+  library A: 5 "Island"
+  turn 1 A: cast "Daring Thief"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# ----- Evie Frye -----
+
+scenario "M07 Evie Frye: discarding a noncreature card, no second ability" {
+  battlefield A: "Evie Frye", "Plains"
+  battlefield B: "Hill Giant"
+  library A: "Forest", "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Evie Frye"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Forest"
+  assert hand A count 0
+}
+
+scenario "M07 Evie Frye gone: the drawn creature card is discarded and the target can't be blocked" {
+  # Ruling: "You don't choose a target for Evie Frye's last ability at the
+  # time you activate it."
+  battlefield A: "Evie Frye", "Grizzly Bears", "Plains"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  library A: "Craw Wurm", "Forest"
+  turn 1 A: activate "Evie Frye"
+  turn 1 B: cast "Shock" targeting "Evie Frye"
+  turn 1 A: trigger "Evie Frye" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Evie Frye"
+  assert graveyard A contains "Craw Wurm"
+  assert life B 18
+}
+
+scenario "M07 Evie Frye: only a creature you control may be the target" {
+  battlefield A: "Evie Frye", "Grizzly Bears", "Plains"
+  battlefield B: "Hill Giant"
+  library A: "Craw Wurm", "Forest"
+  turn 1 A: activate "Evie Frye"
+  illegal turn 1 A: trigger "Evie Frye" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+# ----- Invasion of Dominaria -----
+
+scenario "M07 Invasion of Dominaria enters with five defense counters, 4 life and a card" {
+  battlefield A: 3 "Plains"
+  hand A: "Invasion of Dominaria"
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 5
+  assert life A 24
+  assert hand A count 1
+}
+
+scenario "M07 Invasion of Dominaria: damage by a spell removes defense counters" {
+  # Rulings: "can be dealt damage and be target of spells ... that target 'any target.'"
+  battlefield A: "Invasion of Dominaria" with 5 defense, 2 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: check counters "Invasion of Dominaria" defense 3
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Faithkeeper"
+  assert is "Serra Faithkeeper" white
+  assert has "Serra Faithkeeper" vigilance
+}
+
+scenario "M07 Invasion of Dominaria: the free cast declined, it stays exiled" {
+  battlefield A: "Invasion of Dominaria" with 2 defense, "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert exile A contains "Invasion of Dominaria"
+}
+
+scenario "M07 Serra Faithkeeper is cast: it can be countered" {
+  battlefield A: "Invasion of Dominaria" with 2 defense, "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  turn 1 B: cast "Essence Scatter" targeting "Serra Faithkeeper" in response to "Serra Faithkeeper"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+scenario "M07 Invasion of Dominaria: its protector's creatures may block, the protector can't attack it" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  battlefield B: "Wall of Stone", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 B: block "Hill Giant" with "Wall of Stone"
+  illegal turn 2 B: attack "Grizzly Bears" at "Invasion of Dominaria"
+  run_to turn 2 postcombat_main
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "M07 Invasion of Dominaria under Doubling Season enters with ten defense counters" {
+  battlefield A: 3 "Plains", "Doubling Season"
+  hand A: "Invasion of Dominaria"
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 10
+}
+
+scenario "M07 Clever Impersonator as a copy of a Siege: the defeated copy stays exiled" {
+  # Ruling: "a card that isn't represented by a transforming double-faced card
+  # becomes a copy of a Siege, it can't be cast as its triggered ability
+  # resolves. It will remain in exile."
+  battlefield A: "Invasion of Dominaria" with 5 defense, 4 "Island", 2 "Mountain"
+  hand A: "Clever Impersonator", "Lightning Bolt", "Shock"
+  turn 1 A: cast "Clever Impersonator"
+  turn 1 A: copy A "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: check counters newest A "Invasion of Dominaria" defense 5
+  turn 1 A: check life A 24
+  turn 1 A: cast "Lightning Bolt" targeting newest A "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting newest A "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Clever Impersonator"
+  assert battlefield A contains 1 "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+# ----- Invasion of New Capenna -----
+
+scenario "M07 Invasion of New Capenna: a sacrifice, then a target" {
+  battlefield A: "Plains", "Swamp", "Soldier"
+  battlefield B: "Serra Angel", "Glorious Anthem"
+  hand A: "Invasion of New Capenna"
+  turn 1 A: cast "Invasion of New Capenna"
+  turn 1 A: accept "Invasion of New Capenna"
+  turn 1 A: trigger "Invasion of New Capenna" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Soldier"
+  assert exile B contains "Serra Angel"
+  assert counters "Invasion of New Capenna" defense 4
+}
+
+scenario "M07 Invasion of New Capenna: no sacrifice, nothing exiled" {
+  battlefield A: "Plains", "Swamp", "Soldier"
+  battlefield B: "Serra Angel"
+  hand A: "Invasion of New Capenna"
+  turn 1 A: cast "Invasion of New Capenna"
+  turn 1 A: decline "Invasion of New Capenna"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Soldier"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "M07 Invasion of New Capenna: nothing to sacrifice, nothing exiled" {
+  battlefield A: "Plains", "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Invasion of New Capenna"
+  turn 1 A: cast "Invasion of New Capenna"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "M07 Holy Frazzle-Cannon: several types in common, still one counter each" {
+  # Ruling: "Any one creature will get only one +1/+1 counter this way".
+  battlefield A: "Invasion of New Capenna" with 1 defense, "Mountain", "Plains", "Llanowar Elves", "Elvish Mystic", "Elvish Archdruid"
+  battlefield B: "Llanowar Elves"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Invasion of New Capenna"
+  turn 1 A: wait
+  turn 1 A: activate "Holy Frazzle-Cannon" targeting A "Llanowar Elves"
+  turn 1 A: attack "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert counters A "Llanowar Elves" +1/+1 1
+  assert counters "Elvish Mystic" +1/+1 1
+  assert counters "Elvish Archdruid" +1/+1 1
+  assert counters B "Llanowar Elves" +1/+1 0
+}
+
+scenario "M07 Holy Frazzle-Cannon: the attacker gone, those sharing a type with it still get counters" {
+  # CR 608.2h: its creature types as it last existed.
+  battlefield A: "Invasion of New Capenna" with 1 defense, "Mountain", "Plains", "Llanowar Elves", "Elvish Mystic", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting "Invasion of New Capenna"
+  turn 1 A: wait
+  turn 1 A: activate "Holy Frazzle-Cannon" targeting A "Llanowar Elves"
+  turn 1 A: attack "Llanowar Elves"
+  turn 1 declare_attackers B: cast "Shock" targeting "Llanowar Elves" in response to trigger "Holy Frazzle-Cannon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert counters "Elvish Mystic" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# ----- Lich's Mirror -----
+
+scenario "M07 Lich's Mirror: a permanent you own under another's control is shuffled too, a borrowed one stays" {
+  # Rulings: "shuffles permanents you own into your library, regardless of
+  # who controls them"; "doesn't affect ... cards that have been exiled, or
+  # permanents you control but don't own."
+  battlefield A: "Lich's Mirror", "Hill Giant", 8 "Forest"
+  battlefield B: "Control Magic" on "Hill Giant", "Grizzly Bears", "Mountain"
+  battlefield A: "Control Magic" on "Grizzly Bears"
+  exile A: "Craw Wurm"
+  hand B: "Lightning Bolt"
+  life A 3
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A count 0
+  assert battlefield B lacks "Hill Giant"
+  assert graveyard B contains "Control Magic"
+  assert battlefield B contains "Grizzly Bears"
+  assert exile A contains "Craw Wurm"
+}
+
+scenario "M07 Lich's Mirror: ten poison counters stay, and the player loses after" {
+  # Ruling: "Lich's Mirror doesn't remove poison counters."
+  battlefield A: "Lich's Mirror"
+  battlefield B: "Glistener Elf"
+  poison A: 9
+  start turn 2 B
+  turn 2 B: attack "Glistener Elf"
+  run_to turn 2 end
+  assert winner B
+}
+
+scenario "M07 Lich's Mirror: drawing from an empty library" {
+  battlefield A: "Lich's Mirror", 9 "Forest"
+  library A:
+  life A 5
+  start turn 2 B
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert life A 20
+  assert hand A count 7
+  assert library A count 3
+}
+
+scenario "M07 Lich's Mirror: several reasons to lose, replaced once" {
+  # Its ruling's Night's Whisper example.
+  battlefield A: "Lich's Mirror", 8 "Swamp"
+  hand A: "Night's Whisper"
+  library A: "Forest"
+  life A 1
+  turn 1 A: cast "Night's Whisper"
+  run_to turn 1 postcombat_main
+  assert not game_over
+  assert life A 20
+  assert hand A count 7
+  # Ten permanents and cards and the Whisper, "already in the graveyard".
+  assert library A count 4
+  assert graveyard A count 0
+}
+
+scenario "M07 Lich's Mirror: everyone would lose at once, its controller wins" {
+  battlefield A: "Lich's Mirror", 7 "Mountain"
+  hand A: "Earthquake"
+  life A 2
+  life B 2
+  turn 1 A: cast "Earthquake" x 2
+  run_to end
+  assert winner A
+}
+
+scenario "M07 Lich's Mirror does nothing for a player who can't lose" {
+  battlefield A: "Lich's Mirror", "Platinum Angel"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  life A 3
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 0
+  assert battlefield A contains "Lich's Mirror"
+  assert not game_over
+}
+
+scenario "M07 Lich's Mirror doesn't stop another player from winning" {
+  battlefield A: "Lich's Mirror"
+  battlefield B: "Felidar Sovereign"
+  life B 40
+  start turn 2 B
+  run_to end
+  assert winner B
+}
+
+scenario "M07 Lich's Mirror under Sulfuric Vortex: life can't rise, the player loses" {
+  # Ruling: "an effect says that you can't gain life. ... it stays at
+  # whatever it is rather than becoming 20, and you'll lose the game".
+  battlefield A: "Lich's Mirror", 8 "Forest"
+  battlefield B: "Sulfuric Vortex", "Mountain"
+  hand B: "Lightning Bolt"
+  life A 3
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to end
+  assert winner B
+}
+
+scenario "M07 Lich's Mirror: the life total becoming 20 is life gained" {
+  # Ruling: "if your life total is -4 ..., Lich's Mirror's effect will cause
+  # you to gain 24 life." Tainted Remedy: the opponent loses it instead.
+  battlefield A: "Lich's Mirror", 8 "Forest"
+  battlefield B: "Tainted Remedy", "Mountain"
+  hand B: "Lightning Bolt"
+  life A 3
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to end
+  assert winner B
+}
+
+scenario "M07 Lich's Mirror: a spell on the stack still resolves" {
+  battlefield A: "Lich's Mirror", 8 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Lava Spike"
+  hand B: "Lightning Bolt"
+  life A 3
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+  assert graveyard A contains "Lava Spike"
+}
+
+# ----- Oracle of Bones -----
+
+scenario "M07 Oracle of Bones killed in response still casts the spell, a sorcery" {
+  # Rulings: "The triggered ability will resolve even if the creature with
+  # tribute isn't on the battlefield"; type timing is ignored.
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Oracle of Bones", "Divination"
+  hand B: "Shock"
+  library A: "Island", "Forest", "Swamp"
+  turn 1 B: decline "Oracle of Bones"
+  turn 1 A: cast "Oracle of Bones"
+  turn 1 B: cast "Shock" targeting "Oracle of Bones" in response to trigger "Oracle of Bones"
+  turn 1 A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Oracle of Bones"
+  assert hand A count 2
+}
+
+scenario "M07 Oracle of Bones: X is 0" {
+  battlefield A: 6 "Mountain"
+  hand A: "Oracle of Bones", "Blaze"
+  turn 1 B: decline "Oracle of Bones"
+  turn 1 A: cast "Oracle of Bones"
+  turn 1 A: choose "Blaze"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blaze"
+  assert life B 20
+  assert untapped_count "Mountain" 2
+}
+
+scenario "M07 Oracle of Bones: a kicker may be paid" {
+  # Ruling: "You can, however, pay additional costs such as kicker costs."
+  battlefield A: 8 "Mountain"
+  hand A: "Oracle of Bones", "Burst Lightning"
+  turn 1 B: decline "Oracle of Bones"
+  turn 1 A: cast "Oracle of Bones"
+  answer A: yes
+  answer A: yes
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert untapped_count "Mountain" 0
+}
+
+scenario "M07 Oracle of Bones: a creature card can't be cast, and the cast is optional" {
+  battlefield A: 4 "Mountain"
+  hand A: "Oracle of Bones", "Grizzly Bears", "Shock"
+  turn 1 B: decline "Oracle of Bones"
+  turn 1 A: cast "Oracle of Bones"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Shock"
+}
+
+scenario "M07 Oracle of Bones: tribute paid with Hardened Scales in play gives three counters" {
+  # Tribute counters are put on it as it enters (CR 702.104a); its
+  # controller's Hardened Scales adds one.
+  battlefield A: 4 "Mountain", "Hardened Scales"
+  hand A: "Oracle of Bones"
+  turn 1 B: accept "Oracle of Bones"
+  turn 1 A: cast "Oracle of Bones"
+  run_to turn 1 postcombat_main
+  assert counters "Oracle of Bones" +1/+1 3
+}
+
+# ----- Yuan-Ti Malison -----
+
+scenario "M07 Yuan-Ti Malison ventures on combat damage, and again next turn" {
+  battlefield A: "Yuan-Ti Malison"
+  turn 1 A: attack "Yuan-Ti Malison"
+  turn 3 A: attack "Yuan-Ti Malison"
+  run_to turn 1 postcombat_main
+  assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
+  run_to turn 3 postcombat_main
+  assert dungeon A "Lost Mine of Phandelver" "Goblin Lair"
+  assert battlefield A contains "Goblin"
+}
+
+scenario "M07 Yuan-Ti Malison left attacking alone can't be blocked" {
+  # CR 506.5: attacking alone if it's the only attacking creature then.
+  battlefield A: "Yuan-Ti Malison", "Savannah Lions"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  turn 1 A: attack "Yuan-Ti Malison", "Savannah Lions"
+  turn 1 declare_attackers B: cast "Shock" targeting "Savannah Lions"
+  illegal turn 1 B: block "Yuan-Ti Malison" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "M07 Yuan-Ti Malison: damage that isn't combat damage doesn't venture" {
+  battlefield A: "Yuan-Ti Malison", 2 "Mountain"
+  hand A: "Fling"
+  turn 1 A: cast "Fling" sacrificing "Yuan-Ti Malison" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert dungeon A none
+}
+
+scenario "M07 Yuan-Ti Malison with double strike ventures twice in a combat" {
+  battlefield A: "Yuan-Ti Malison", 2 "Mountain"
+  hand A: "Assault Strobe"
+  turn 1 A: cast "Assault Strobe" targeting "Yuan-Ti Malison"
+  turn 1 A: attack "Yuan-Ti Malison"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert dungeon A "Lost Mine of Phandelver" "Goblin Lair"
+}
+
+scenario "M07 Yuan-Ti Malison: the fourth venture completes the dungeon, a fifth starts one" {
+  battlefield A: "Yuan-Ti Malison"
+  library A: 10 "Forest"
+  turn 1 A: attack "Yuan-Ti Malison"
+  turn 3 A: attack "Yuan-Ti Malison"
+  turn 5 A: attack "Yuan-Ti Malison"
+  turn 7 A: attack "Yuan-Ti Malison"
+  turn 9 A: attack "Yuan-Ti Malison"
+  run_to turn 7 postcombat_main
+  assert completed A 1
+  assert dungeon A none
+  run_to turn 9 postcombat_main
+  # "They may choose a dungeon that they have already completed this game."
+  assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
+}
+
+# ----- Time of Ice -----
+
+scenario "M07 Time of Ice leaves: the creature untaps normally" {
+  # Ruling: "expire if you lose control of it".
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand A: "Time of Ice"
+  hand B: "Disenchant"
+  turn 1 A: cast "Time of Ice"
+  turn 1 A: trigger "Time of Ice" targeting "Hill Giant"
+  turn 1 postcombat_main B: cast "Disenchant" targeting "Time of Ice"
+  turn 1 end A: check tapped "Hill Giant"
+  run_to turn 2 upkeep
+  assert untapped "Hill Giant"
+}
+
+scenario "M07 Time of Ice destroyed with chapter I on the stack: tapped, but it untaps" {
+  # Ruling: "the ability on the stack won't be affected if the Saga ...
+  # leaves the battlefield"; the duration is over at once (CR 611.2b).
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand A: "Time of Ice"
+  hand B: "Disenchant"
+  turn 1 A: cast "Time of Ice"
+  turn 1 A: trigger "Time of Ice" targeting "Hill Giant"
+  turn 1 B: cast "Disenchant" targeting "Time of Ice" in response to trigger "Time of Ice"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+  run_to turn 2 upkeep
+  assert untapped "Hill Giant"
+}
+
+scenario "M07 Time of Ice III returns every tapped creature, its controller's too" {
+  # Ruling: "returns creatures that are tapped for any reason".
+  battlefield A: "Time of Ice" with 2 lore, "Grizzly Bears" tapped, "Savannah Lions", 2 "Plains"
+  battlefield B: "Hill Giant" tapped, "Serra Angel", "Darksteel Citadel" tapped
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Savannah Lions"
+  assert hand B contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Darksteel Citadel"
+  assert graveyard A contains "Time of Ice"
+}
+
+scenario "M07 Time of Ice: a creature untapped by a spell stays when chapter III resolves, then untaps freely" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Island", "Serra Angel"
+  hand A: "Time of Ice"
+  hand B: "Twiddle"
+  library A: 8 "Island"
+  turn 1 A: cast "Time of Ice"
+  turn 1 A: trigger "Time of Ice" targeting "Hill Giant"
+  turn 3 A: trigger "Time of Ice" targeting "Serra Angel"
+  turn 4 B: cast "Twiddle" targeting "Hill Giant"
+  answer B: yes
+  answer B: no
+  run_to turn 4 end
+  assert untapped "Hill Giant"
+  assert tapped "Serra Angel"
+  run_to turn 5 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert hand B contains "Serra Angel"
+}
+
+scenario "M07 Time of Ice holds a creature its caster's opponent lost control of" {
+  # "It doesn't untap during its controller's untap step": whoever that is.
+  battlefield A: 4 "Island", 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Time of Ice", "Control Magic"
+  library A: 8 "Island"
+  turn 1 A: cast "Time of Ice"
+  turn 1 A: trigger "Time of Ice" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Control Magic" targeting "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Hill Giant"
+}
+
+scenario "M07 Time of Ice phased out: its effects are over" {
+  # Ruling (Spectral Adversary): "Any continuous effects with a 'for as long
+  # as' duration ignore phased-out objects. ... the duration will expire."
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", 4 "Island"
+  hand A: "Time of Ice"
+  hand B: "Spectral Adversary"
+  library B: 5 "Island"
+  turn 1 A: cast "Time of Ice"
+  turn 1 A: trigger "Time of Ice" targeting "Hill Giant"
+  turn 1 postcombat_main B: cast "Spectral Adversary"
+  turn 1 postcombat_main B: choose "1"
+  turn 1 postcombat_main B: trigger "Spectral Adversary" targeting "Time of Ice"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Time of Ice"
+  assert untapped "Hill Giant"
+}
+
+# ----- Chronomantic Escape -----
+
+scenario "M07 Chronomantic Escape suspended is cast, and suspends itself again" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Chronomantic Escape"
+  library A: 10 "Forest"
+  library B: 10 "Forest"
+  turn 1 A: suspend "Chronomantic Escape"
+  turn 1 postcombat_main A: check counters "Chronomantic Escape" time 3
+  turn 6 B: attack "Grizzly Bears"
+  illegal turn 8 B: attack "Grizzly Bears"
+  run_to turn 6 postcombat_main
+  assert life A 18
+  assert counters "Chronomantic Escape" time 1
+  run_to turn 7 precombat_main
+  assert exile A contains "Chronomantic Escape"
+  assert counters "Chronomantic Escape" time 3
+  run_to turn 8 postcombat_main
+  assert life A 18
+  run_to turn 9 precombat_main
+  assert counters "Chronomantic Escape" time 2
+}
+
+scenario "M07 Chronomantic Escape: a creature cast later with haste can't attack either" {
+  battlefield A: 6 "Plains"
+  battlefield B: 4 "Mountain"
+  hand A: "Chronomantic Escape"
+  hand B: "Hell's Thunder"
+  turn 1 A: cast "Chronomantic Escape"
+  turn 2 B: cast "Hell's Thunder"
+  illegal turn 2 B: attack "Hell's Thunder"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "M07 Chronomantic Escape: a planeswalker can still be attacked" {
+  # Ruling: "a creature that can't attack you can still attack a planeswalker you control."
+  battlefield A: 6 "Plains", "Jace Beleren"
+  battlefield B: "Grizzly Bears"
+  hand A: "Chronomantic Escape"
+  turn 1 A: cast "Chronomantic Escape"
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "M07 Chronomantic Escape: its controller's creatures attack as usual" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  hand A: "Chronomantic Escape"
+  turn 1 A: cast "Chronomantic Escape"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "M07 Chronomantic Escape countered isn't exiled" {
+  battlefield A: 6 "Plains"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand A: "Chronomantic Escape"
+  hand B: "Counterspell"
+  turn 1 A: cast "Chronomantic Escape"
+  turn 1 B: cast "Counterspell" targeting "Chronomantic Escape"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Chronomantic Escape"
+  assert life A 18
+}
+
+scenario "M07 Chronomantic Escape's last-counter cast declined: exiled, no longer suspended" {
+  # Ruling: "If you don't cast the card, it remains exiled with no time
+  # counters on it, and it's no longer suspended."
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Chronomantic Escape"
+  library A: 10 "Forest"
+  turn 1 A: suspend "Chronomantic Escape"
+  turn 7 upkeep A: decline "Chronomantic Escape"
+  turn 8 B: attack "Grizzly Bears"
+  run_to turn 9 precombat_main
+  assert life A 18
+  assert exile A contains "Chronomantic Escape"
+  assert counters "Chronomantic Escape" time 0
+}
+
+scenario "M07 Chronomantic Escape can be suspended only when it could be cast" {
+  battlefield A: 3 "Plains"
+  hand A: "Chronomantic Escape"
+  illegal turn 1 upkeep A: suspend "Chronomantic Escape"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chronomantic Escape"
+}
+
+# ----- Shivan Meteor -----
+
+scenario "M07 Shivan Meteor deals 13" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Darksteel Colossus" with 3 +1/+1
+  hand A: "Shivan Meteor"
+  turn 1 A: cast "Shivan Meteor" targeting "Darksteel Colossus"
+  run_to turn 1 postcombat_main
+  assert damage "Darksteel Colossus" 13
+}
+
+scenario "M07 Shivan Meteor suspended: the target is chosen as it's cast, in the second upkeep after" {
+  # Ruling: "those targets are chosen when the spell is finally cast, not
+  # when it's exiled." It is suspended with no creature about.
+  battlefield A: 3 "Mountain"
+  battlefield B: 6 "Forest"
+  hand A: "Shivan Meteor"
+  hand B: "Craw Wurm"
+  library A: 5 "Forest"
+  turn 1 A: suspend "Shivan Meteor"
+  turn 2 B: cast "Craw Wurm"
+  turn 5 upkeep A: cast "Shivan Meteor" targeting "Craw Wurm"
+  run_to turn 4 postcombat_main
+  assert counters "Shivan Meteor" time 1
+  assert face_up "Shivan Meteor"
+  run_to turn 5 precombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard A contains "Shivan Meteor"
+}
+
+scenario "M07 Shivan Meteor: no creature to target, it stays exiled" {
+  battlefield A: 3 "Mountain"
+  hand A: "Shivan Meteor"
+  library A: 5 "Forest"
+  turn 1 A: suspend "Shivan Meteor"
+  run_to turn 5 precombat_main
+  assert exile A contains "Shivan Meteor"
+  assert counters "Shivan Meteor" time 0
+}
+
+scenario "M07 Shivan Meteor: the last counters removed by a spell let it be cast that turn" {
+  # Ruling: "It doesn't matter why the last time counter was removed or what
+  # effect removed it."
+  battlefield A: 5 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Shivan Meteor", "Fury Charm"
+  turn 1 A: suspend "Shivan Meteor"
+  turn 1 A: cast "Fury Charm" mode 3 targeting "Shivan Meteor"
+  turn 1 A: cast "Shivan Meteor" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "M07 Shivan Meteor: the upkeep trigger countered, no counter is removed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Island"
+  hand A: "Shivan Meteor"
+  hand B: "Stifle"
+  library A: 6 "Forest"
+  turn 1 A: suspend "Shivan Meteor"
+  turn 3 upkeep B: cast "Stifle" targeting "Shivan Meteor"
+  run_to turn 3 precombat_main
+  assert counters "Shivan Meteor" time 2
+  run_to turn 5 precombat_main
+  assert counters "Shivan Meteor" time 1
+}
+
+scenario "M07 Shivan Meteor: the cast trigger countered, it stays exiled for good" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Island", "Craw Wurm"
+  hand A: "Shivan Meteor"
+  hand B: "Stifle"
+  library A: 6 "Forest"
+  turn 1 A: suspend "Shivan Meteor"
+  turn 5 upkeep B: wait one
+  turn 5 upkeep B: cast "Stifle" targeting "Shivan Meteor"
+  run_to turn 7 precombat_main
+  assert graveyard B contains "Stifle"
+  assert battlefield B contains "Craw Wurm"
+  assert exile A contains "Shivan Meteor"
+  assert counters "Shivan Meteor" time 0
+}
+
+scenario "M07 Shivan Meteor cast by suspend has its own mana value" {
+  # Ruling: "determined by its mana cost, even though that cost wasn't paid."
+  battlefield A: 3 "Mountain"
+  battlefield B: "Craw Wurm", 2 "Island"
+  hand A: "Shivan Meteor"
+  hand B: "Disdainful Stroke"
+  library A: 6 "Forest"
+  turn 1 A: suspend "Shivan Meteor"
+  turn 5 upkeep A: cast "Shivan Meteor" targeting "Craw Wurm"
+  turn 5 upkeep B: wait one
+  turn 5 upkeep B: wait one
+  turn 5 upkeep B: cast "Disdainful Stroke" targeting "Shivan Meteor"
+  run_to turn 5 precombat_main
+  assert battlefield B contains "Craw Wurm"
+  assert graveyard A contains "Shivan Meteor"
+}
+
+# ----- Riftmarked Knight -----
+
+scenario "M07 Riftmarked Knight: flanking and protection from black" {
+  battlefield A: "Riftmarked Knight"
+  battlefield B: "Grizzly Bears", "Swamp", "Swamp"
+  hand B: "Doom Blade"
+  illegal turn 1 upkeep B: cast "Doom Blade" targeting "Riftmarked Knight"
+  turn 1 A: attack "Riftmarked Knight"
+  turn 1 B: block "Riftmarked Knight" with "Grizzly Bears"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers A: check pt "Grizzly Bears" 1 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Riftmarked Knight"
+}
+
+scenario "M07 Riftmarked Knight cast from the hand makes no token" {
+  battlefield A: 3 "Plains"
+  hand A: "Riftmarked Knight"
+  turn 1 A: cast "Riftmarked Knight"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Knight"
+  assert has not "Riftmarked Knight" haste
+}
+
+scenario "M07 Riftmarked Knight: both triggers, the token and the Knight with haste" {
+  battlefield A: 3 "Plains"
+  hand A: "Riftmarked Knight"
+  library A: 8 "Forest"
+  turn 1 A: suspend "Riftmarked Knight"
+  run_to turn 7 precombat_main
+  assert battlefield A contains 1 "Knight"
+  assert is "Knight" black
+  assert pt "Knight" 2 2
+  assert has "Knight" flanking
+  assert has "Knight" haste
+  assert has "Riftmarked Knight" haste
+}
+
+scenario "M07 Riftmarked Knight: the cast declined, the token is made all the same" {
+  battlefield A: 3 "Plains"
+  hand A: "Riftmarked Knight"
+  library A: 8 "Forest"
+  turn 1 A: suspend "Riftmarked Knight"
+  turn 7 upkeep A: decline "Riftmarked Knight"
+  run_to turn 7 precombat_main
+  assert battlefield A contains 1 "Knight"
+  assert battlefield A lacks "Riftmarked Knight"
+  assert exile A contains "Riftmarked Knight"
+}
+
+scenario "M07 the Riftmarked Knight token has protection from white" {
+  battlefield A: 3 "Plains", 2 "Plains"
+  battlefield B: "Plains"
+  hand A: "Riftmarked Knight"
+  hand B: "Swords to Plowshares"
+  library A: 8 "Forest"
+  turn 1 A: suspend "Riftmarked Knight"
+  illegal turn 7 B: cast "Swords to Plowshares" targeting "Knight"
+  run_to turn 7 postcombat_main
+}
+
+scenario "M07 Riftmarked Knight loses suspend's haste when another player gains control" {
+  # Ruling: "It will have haste until another player gains control of it."
+  battlefield A: 3 "Plains"
+  battlefield B: 4 "Island"
+  hand A: "Riftmarked Knight"
+  hand B: "Control Magic"
+  library A: 8 "Forest"
+  turn 1 A: suspend "Riftmarked Knight"
+  turn 7 A: check has "Riftmarked Knight" haste
+  turn 8 B: cast "Control Magic" targeting "Riftmarked Knight"
+  run_to turn 8 postcombat_main
+  assert battlefield B contains "Riftmarked Knight"
+  assert has not "Riftmarked Knight" haste
+}
+
+# ----- Spectral Adversary -----
+
+scenario "M07 Spectral Adversary paid twice: two counters, a creature with its Aura and an artifact phase out" {
+  # Rulings: "Auras and Equipment attached to it also phase out at the same
+  # time ... and they'll phase in still attached to that permanent."
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant" with 1 +1/+1, "Holy Strength" on "Hill Giant", "Rod of Ruin", "Soul Warden"
+  hand A: "Spectral Adversary"
+  turn 1 A: cast "Spectral Adversary"
+  turn 1 A: choose "2"
+  turn 1 A: trigger "Spectral Adversary" targeting "Hill Giant", "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert counters "Spectral Adversary" +1/+1 2
+  assert battlefield B count 1
+  assert graveyard B count 0
+  run_to turn 2 upkeep
+  # Phased in before untapping, not entering: only the Adversary gave life.
+  assert battlefield B count 4
+  assert pt "Hill Giant" 5 6
+  assert attached "Holy Strength" to "Hill Giant"
+  assert life B 21
+}
+
+scenario "M07 Spectral Adversary: not paid, no second ability" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Spectral Adversary"
+  turn 1 A: cast "Spectral Adversary"
+  turn 1 A: choose "0"
+  run_to turn 1 postcombat_main
+  assert counters "Spectral Adversary" +1/+1 0
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "M07 Spectral Adversary: paid with no target, it still gets the counter" {
+  # "up to that many".
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Spectral Adversary"
+  turn 1 A: cast "Spectral Adversary"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Spectral Adversary" targeting none
+  run_to turn 1 postcombat_main
+  assert counters "Spectral Adversary" +1/+1 1
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "M07 Spectral Adversary: an attacker phased out is removed from combat" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Spectral Adversary"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Spectral Adversary"
+  turn 2 declare_attackers A: choose "1"
+  turn 2 declare_attackers A: trigger "Spectral Adversary" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  run_to turn 4 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "M07 Spectral Adversary can't phase itself or a land out" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Spectral Adversary"
+  turn 1 A: cast "Spectral Adversary"
+  turn 1 A: choose "1"
+  illegal turn 1 A: trigger "Spectral Adversary" targeting "Spectral Adversary"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Spectral Adversary"
+}
+
+scenario "M07 Spectral Adversary: no land as a target" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Forest"
+  hand A: "Spectral Adversary"
+  turn 1 A: cast "Spectral Adversary"
+  turn 1 A: choose "1"
+  illegal turn 1 A: trigger "Spectral Adversary" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Forest"
+}
+
+scenario "M07 Spectral Adversary gone, the target phases out all the same" {
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Spectral Adversary"
+  hand B: "Shock"
+  turn 1 A: cast "Spectral Adversary"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Spectral Adversary" targeting "Hill Giant"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting "Spectral Adversary"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Spectral Adversary"
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "M07 Spectral Adversary phases out your own creature from a removal spell" {
+  # Ruling: "Permanents that are phased out are treated as though they don't exist."
+  battlefield A: 4 "Island", "Serra Angel"
+  battlefield B: 3 "Swamp"
+  hand A: "Spectral Adversary"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Serra Angel"
+  turn 2 precombat_main A: cast "Spectral Adversary" in response to "Murder"
+  turn 2 precombat_main A: choose "1"
+  turn 2 precombat_main A: trigger "Spectral Adversary" targeting "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Murder"
+  assert battlefield A lacks "Serra Angel"
+  assert graveyard A count 0
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+# ----- Acolyte's Reward -----
+
+scenario "M07 Acolyte's Reward: the shield is used up by several sources" {
+  # Its ruling's example: 5 prevents 3, then 2 more. White Knight twice and
+  # Savannah Lions: devotion five.
+  battlefield A: 2 "White Knight", "Savannah Lions", 2 "Plains"
+  battlefield B: 3 "Mountain"
+  hand A: "Acolyte's Reward"
+  hand B: "Lightning Bolt", "Shock", "Lightning Strike"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  turn 2 B: cast "Lightning Bolt" targeting "Savannah Lions"
+  turn 2 B: wait
+  turn 2 B: check life B 17
+  turn 2 B: cast "Shock" targeting "Savannah Lions"
+  turn 2 B: wait
+  turn 2 B: check life B 15
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+}
+
+scenario "M07 Acolyte's Reward: the amount is fixed as it resolves" {
+  # Ruling: "That amount won't change later in the turn, even if your
+  # devotion to white does."
+  battlefield A: "White Knight", "Savannah Lions", 2 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Acolyte's Reward"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  turn 2 B: cast "Shock" targeting "White Knight"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "White Knight"
+  assert battlefield A contains "Savannah Lions"
+  assert life B 17
+}
+
+scenario "M07 Acolyte's Reward counts devotion as it resolves, not as it's cast" {
+  battlefield A: "White Knight", "Savannah Lions", 2 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Acolyte's Reward"
+  hand B: "Lightning Bolt", "Shock"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  turn 2 upkeep B: cast "Shock" targeting "White Knight" in response to "Acolyte's Reward"
+  turn 2 B: cast "Lightning Bolt" targeting "Savannah Lions"
+  run_to turn 2 postcombat_main
+  # Devotion one: 1 prevented, 2 dealt.
+  assert graveyard A contains "Savannah Lions"
+  assert life B 19
+}
+
+scenario "M07 Acolyte's Reward: the first target gone, no damage at all" {
+  # Ruling: "if only the first target is illegal, ... won't prevent any damage
+  # ... and ... won't deal damage to the second target."
+  battlefield A: "White Knight", "Savannah Lions", 2 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Acolyte's Reward"
+  hand B: "Shock"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  turn 2 upkeep B: cast "Shock" targeting "Savannah Lions" in response to "Acolyte's Reward"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Savannah Lions"
+  assert life B 20
+}
+
+scenario "M07 Acolyte's Reward: the second target gone, damage is still prevented" {
+  battlefield A: "White Knight", "Savannah Lions", 2 "Plains"
+  battlefield B: "Mountain", "Island", "Grizzly Bears"
+  hand A: "Acolyte's Reward"
+  hand B: "Lightning Bolt", "Unsummon"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Acolyte's Reward" targeting "Savannah Lions", "Grizzly Bears"
+  turn 2 upkeep B: cast "Unsummon" targeting "Grizzly Bears" in response to "Acolyte's Reward"
+  turn 2 B: cast "Lightning Bolt" targeting "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert damage "Savannah Lions" 0
+  assert life B 20
+}
+
+scenario "M07 Acolyte's Reward: the second target leaves after it resolves, damage is still prevented" {
+  battlefield A: "White Knight", "Savannah Lions", 2 "Plains"
+  battlefield B: "Mountain", "Island", "Grizzly Bears"
+  hand A: "Acolyte's Reward"
+  hand B: "Lightning Bolt", "Unsummon"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Acolyte's Reward" targeting "Savannah Lions", "Grizzly Bears"
+  turn 2 B: cast "Unsummon" targeting "Grizzly Bears"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+}
+
+scenario "M07 Acolyte's Reward: the prevented source's lifelink doesn't apply" {
+  # Ruling: "the characteristics of the original source (such as ... whether
+  # it had lifelink) don't apply."
+  battlefield A: "White Knight", "Savannah Lions", 2 "Plains"
+  battlefield B: "Child of Night"
+  hand A: "Acolyte's Reward"
+  start turn 2 B
+  turn 2 B: attack "Child of Night"
+  turn 2 A: block "Child of Night" with "Savannah Lions"
+  turn 2 declare_blockers A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert life B 18
+  assert life A 20
+}
+
+scenario "M07 Acolyte's Reward is an instant spell dealing damage" {
+  # Its ruling names Satyr Firedancer.
+  battlefield A: "White Knight", "Savannah Lions", 2 "Plains", "Satyr Firedancer"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Acolyte's Reward"
+  hand B: "Lightning Bolt"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  turn 2 B: cast "Lightning Bolt" targeting "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+# ----- Herald of Hadar -----
+
+scenario "M07 Herald of Hadar: 1-9, the opponent loses 2 and that's all" {
+  seed 2
+  battlefield A: 6 "Swamp", "Herald of Hadar"
+  turn 1 A: activate "Herald of Hadar"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 18
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "M07 Herald of Hadar with Pixie Guide: the lower roll is ignored" {
+  # Ruling: "replace rolling a die with rolling extra dice and ignoring the
+  # lowest roll." The same seed rolls 4 without the Guide, 18 with it.
+  seed 2
+  battlefield A: 6 "Swamp", "Herald of Hadar", "Pixie Guide"
+  turn 1 A: activate "Herald of Hadar"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 18
+  assert battlefield A lacks "Treasure"
+}
+
+# ----- Distended Mindbender -----
+
+scenario "M07 Distended Mindbender: X in a card's cost is 0, a split card has both halves' mana value" {
+  # Ruling: "If a card in a player's hand has {X} in its mana cost, X is
+  # considered to be 0." Dusk // Dawn: 9 (CR 202.3d).
+  battlefield A: 8 "Swamp"
+  hand A: "Distended Mindbender"
+  hand B: "Blaze", "Dusk // Dawn"
+  turn 1 A: cast "Distended Mindbender"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Blaze"
+  assert graveyard B contains "Dusk // Dawn"
+}
+
+scenario "M07 Distended Mindbender: only a cheap card" {
+  # Ruling: "choose whichever you can and that player discards that card."
+  battlefield A: 8 "Swamp"
+  hand A: "Distended Mindbender"
+  hand B: "Shock", "Forest", "Grizzly Bears"
+  turn 1 A: cast "Distended Mindbender"
+  turn 1 precombat_main A: discard "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B contains "Shock"
+  assert hand B contains "Forest"
+  assert known A "Shock"
+}
+
+scenario "M07 Distended Mindbender countered: the hand is attacked all the same" {
+  # Ruling: "It resolves even if that spell is countered".
+  battlefield A: 8 "Swamp"
+  battlefield B: 2 "Island"
+  hand A: "Distended Mindbender"
+  hand B: "Counterspell", "Shock", "Craw Wurm"
+  turn 1 A: cast "Distended Mindbender"
+  turn 1 B: cast "Counterspell" targeting "Distended Mindbender" in response to trigger "Distended Mindbender"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Distended Mindbender"
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "M07 Distended Mindbender's emerge: only the generic part is reduced" {
+  # Ruling: "you'll pay only the colored mana component of the emerge cost."
+  battlefield A: 2 "Swamp", "Darksteel Colossus"
+  hand A: "Distended Mindbender"
+  turn 1 A: cast "Distended Mindbender" alternative sacrificing "Darksteel Colossus"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Distended Mindbender"
+  assert tapped all "Swamp"
+}
+
+scenario "M07 Distended Mindbender's emerge with one Swamp can't be paid" {
+  battlefield A: "Swamp", 4 "Forest", "Darksteel Colossus"
+  hand A: "Distended Mindbender"
+  turn 1 A: check cannot_cast "Distended Mindbender"
+  run_to turn 1 postcombat_main
+}
+
+scenario "M07 Distended Mindbender's emerge with a token: the full cost" {
+  battlefield A: 6 "Swamp", "Soldier"
+  hand A: "Distended Mindbender"
+  turn 1 A: check cannot_cast "Distended Mindbender"
+  run_to turn 1 postcombat_main
+}
+
+scenario "M07 Distended Mindbender's emerge with a token and seven lands" {
+  battlefield A: 7 "Swamp", "Soldier"
+  hand A: "Distended Mindbender"
+  turn 1 A: cast "Distended Mindbender" alternative sacrificing "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Distended Mindbender"
+  assert battlefield A lacks "Soldier"
+}
+
+scenario "M07 Distended Mindbender: the creature sacrificed for emerge may be tapped for mana first" {
+  # Ruling: "is still on the battlefield as ... you activate mana abilities".
+  # {5}{B}{B} less Llanowar Elves's 1 is six mana: five Swamps and the Elves.
+  battlefield A: 5 "Swamp", "Llanowar Elves"
+  hand A: "Distended Mindbender"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Distended Mindbender" alternative sacrificing "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Distended Mindbender"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+# ----- Lashweed Lurker -----
+
+scenario "M07 Lashweed Lurker: the permanent may be left alone" {
+  battlefield A: 8 "Forest"
+  battlefield B: "Serra Angel"
+  hand A: "Lashweed Lurker"
+  turn 1 A: cast "Lashweed Lurker"
+  turn 1 A: decline "Lashweed Lurker"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Lashweed Lurker"
+}
+
+scenario "M07 Lashweed Lurker countered: the permanent goes to its owner's library" {
+  # A borrowed Aura-held creature goes on top of its owner's library.
+  battlefield A: 8 "Forest", "Hill Giant"
+  battlefield B: 2 "Island", "Control Magic" on "Hill Giant"
+  hand A: "Lashweed Lurker"
+  hand B: "Counterspell"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Lashweed Lurker"
+  turn 1 A: trigger "Lashweed Lurker" targeting "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Lashweed Lurker" in response to trigger "Lashweed Lurker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lashweed Lurker"
+  assert library A contains "Hill Giant"
+  assert library A count 3
+  assert graveyard B contains "Control Magic"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "M07 Lashweed Lurker can't target a land" {
+  battlefield A: 8 "Forest"
+  battlefield B: "Island", "Bonesplitter"
+  hand A: "Lashweed Lurker"
+  turn 1 A: cast "Lashweed Lurker"
+  illegal turn 1 A: trigger "Lashweed Lurker" targeting "Island"
+  run_to turn 1 postcombat_main
+}
+
+# ----- Primal Amulet // Primal Wellspring -----
+
+scenario "M07 Primal Amulet doesn't reduce colored mana, or a creature spell" {
+  battlefield A: "Primal Amulet // Primal Wellspring", "Forest"
+  hand A: "Grizzly Bears", "Giant Growth", "Lava Spike"
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  turn 1 A: check cannot_cast "Lava Spike"
+  turn 1 A: cast "Giant Growth" targeting auto
+  battlefield B: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Forest"
+}
+
+scenario "M07 Primal Amulet with four counters waits for the next instant or sorcery" {
+  # Ruling: "You'll have to wait until you cast an instant or sorcery spell again."
+  battlefield A: "Primal Amulet // Primal Wellspring" with 4 charge, "Mountain"
+  hand A: "Shock"
+  turn 1 A: check battlefield A contains "Primal Amulet"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Primal Wellspring"
+  assert counters "Primal Wellspring" charge 0
+}
+
+scenario "M07 Primal Amulet: the transformation declined, five counters next time" {
+  battlefield A: "Primal Amulet // Primal Wellspring" with 3 charge, "Mountain", "Mountain"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Primal Amulet"
+  turn 1 postcombat_main A: check counters "Primal Amulet" charge 4
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Primal Wellspring"
+  assert counters "Primal Wellspring" charge 0
+}
+
+scenario "M07 Primal Amulet triggers for a spell that is countered, and not for an opponent's" {
+  battlefield A: "Primal Amulet // Primal Wellspring", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Primal Amulet" charge 1
+}
+
+scenario "M07 Primal Wellspring: a kicked spell's copy is kicked" {
+  battlefield A: "Primal Wellspring", 4 "Mountain"
+  hand A: "Burst Lightning"
+  turn 1 A: activate "Primal Wellspring"
+  turn 1 A: choose red
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+scenario "M07 Primal Wellspring: the copy has the same X, and may have a new target" {
+  battlefield A: "Primal Wellspring", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Blaze"
+  turn 1 A: activate "Primal Wellspring"
+  turn 1 A: choose red
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "M07 two Primal Wellsprings into one spell: two copies" {
+  # Ruling: "That many copies will be created."
+  battlefield A: 2 "Primal Wellspring", "Island"
+  hand A: "Divination"
+  library A: 10 "Forest"
+  turn 1 A: activate "Primal Wellspring"
+  turn 1 A: choose blue
+  turn 1 A: activate "Primal Wellspring"
+  turn 1 A: choose blue
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+}
+
+scenario "M07 Primal Wellspring: the spell countered first is copied all the same" {
+  # Ruling: "can copy the spell even if that spell is countered before the ability resolves."
+  battlefield A: "Primal Wellspring"
+  battlefield B: 2 "Island"
+  hand A: "Lava Spike"
+  hand B: "Counterspell"
+  turn 1 A: activate "Primal Wellspring"
+  turn 1 A: choose red
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lava Spike"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Counterspell"
+  assert life B 17
+}
+
+scenario "M07 Primal Wellspring sacrificed as the spell's cost: still copied" {
+  # Ruling: "will trigger even if Primal Wellspring leaves the battlefield".
+  battlefield A: "Primal Wellspring"
+  hand A: "Crop Rotation"
+  library A: "Forest", "Island", "Swamp", "Grizzly Bears"
+  turn 1 A: activate "Primal Wellspring"
+  turn 1 A: choose green
+  turn 1 A: cast "Crop Rotation" sacrificing "Primal Wellspring"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 2
+  assert library A count 2
+}
+
+scenario "M07 Primal Wellspring copies an Adventure spell" {
+  # Boulder Rush is an instant spell as it's cast (CR 715.3a).
+  battlefield A: "Primal Wellspring", "Grizzly Bears"
+  hand A: "Rimrock Knight"
+  turn 1 A: activate "Primal Wellspring"
+  turn 1 A: choose red
+  turn 1 A: cast "Boulder Rush" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 6 2
+  assert exile A contains 1 "Rimrock Knight"
+}
+
+# ----- Stensia Masquerade -----
+
+scenario "M07 Stensia Masquerade: attackers strike first, blockers don't" {
+  battlefield A: "Stensia Masquerade", "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Grizzly Bears"
+  turn 1 A: check has not A "Grizzly Bears" first_strike
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "M07 Stensia Masquerade: no first strike for a blocker or an opponent's attacker" {
+  battlefield A: "Stensia Masquerade", "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "M07 Stensia Masquerade: an opponent's Vampire, and damage to a planeswalker" {
+  battlefield A: "Stensia Masquerade", "Vampire Interloper"
+  battlefield B: "Vampire Interloper", "Jace Beleren"
+  turn 1 A: attack "Vampire Interloper" at "Jace Beleren"
+  turn 2 B: attack "Vampire Interloper"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert life A 18
+  assert counters A "Vampire Interloper" +1/+1 0
+  assert counters B "Vampire Interloper" +1/+1 0
+}
+
+scenario "M07 Stensia Masquerade's madness: cast as it's discarded by a resolving spell" {
+  # Ruling: "you can cast a sorcery with madness if you discard it during an
+  # opponent's turn."
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Stensia Masquerade", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Stensia Masquerade"
+  assert graveyard A contains "Forest"
+  assert tapped all "Mountain"
+}
+
+scenario "M07 Stensia Masquerade's madness declined: into the graveyard" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Stensia Masquerade", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Mind Rot" targeting player A
+  answer A: no
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Stensia Masquerade"
+  assert exile A count 0
+}
+
+scenario "M07 Stensia Masquerade discarded as a cost: its spell resolves first" {
+  # Ruling: "will resolve before the spell or ability the discard paid for."
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Stensia Masquerade", "Tormenting Voice"
+  hand B: "Counterspell"
+  library A: 5 "Forest"
+  turn 1 A: cast "Tormenting Voice" discarding "Stensia Masquerade"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: check battlefield A contains "Stensia Masquerade"
+  turn 1 B: check hand A count 0
+  turn 1 B: cast "Counterspell" targeting "Tormenting Voice"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Stensia Masquerade"
+  assert hand A count 0
+}
+
+# ----- Svella, Ice Shaper -----
+
+scenario "M07 Svella: the rest go to the bottom before the spell resolves" {
+  # Ruling: "You'll put the cards you didn't cast on the bottom of your
+  # library before the spell you cast resolves."
+  battlefield A: "Svella, Ice Shaper", 4 "Mountain", 4 "Forest"
+  library A: "Swamp", "Divination", "Swamp", "Swamp", "Island", "Plains"
+  turn 1 A: activate "Svella, Ice Shaper" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A contains "Plains"
+  assert library A contains 3 "Swamp"
+  assert graveyard A contains "Divination"
+}
+
+scenario "M07 Svella casts a creature spell, with its kicker paid" {
+  # "You can, however, pay additional costs, such as kicker costs." Kavu
+  # Titan kicked for {2}{G} enters with three +1/+1 counters.
+  battlefield A: "Svella, Ice Shaper", 6 "Mountain", 7 "Forest"
+  library A: "Swamp", "Kavu Titan", "Swamp", "Swamp", "Island"
+  turn 1 A: activate "Svella, Ice Shaper" ability 2
+  answer A: "Kavu Titan"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kavu Titan"
+  assert pt "Kavu Titan" 5 5
+}
+
+scenario "M07 Svella: one spell only, and no land" {
+  battlefield A: "Svella, Ice Shaper", 4 "Mountain", 4 "Forest"
+  library A: "Swamp", "Grizzly Bears", "Hill Giant", "Swamp", "Island"
+  turn 1 A: activate "Svella, Ice Shaper" ability 2
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Swamp"
+  assert library A count 4
+}
+
+scenario "M07 Svella: the spell is cast from the library, so Melek copies it" {
+  battlefield A: "Svella, Ice Shaper", "Melek, Izzet Paragon", 4 "Mountain", 4 "Forest"
+  library A: "Swamp", "Lava Spike", "Swamp", "Swamp", "Island"
+  turn 1 A: activate "Svella, Ice Shaper" ability 2
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "M07 Svella: X is 0" {
+  battlefield A: "Svella, Ice Shaper", 6 "Mountain", 6 "Forest"
+  library A: "Swamp", "Blaze", "Swamp", "Swamp", "Island"
+  turn 1 A: activate "Svella, Ice Shaper" ability 2
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blaze"
+  assert life B 20
+}
+
+scenario "M07 Svella's Icy Manalith taps for any color, and it's snow mana" {
+  battlefield A: "Svella, Ice Shaper", 3 "Mountain"
+  hand A: "Opt"
+  library A: "Swamp", "Swamp", "Swamp"
+  turn 1 A: activate "Svella, Ice Shaper"
+  turn 1 A: wait
+  turn 1 A: check is not "Icy Manalith" red
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Opt"
+  assert tapped "Icy Manalith"
+}
+
+scenario "M07 snow mana from an Icy Manalith counts for Blessing of Frost" {
+  battlefield A: "Icy Manalith", 3 "Forest", "Grizzly Bears"
+  hand A: "Blessing of Frost"
+  turn 1 A: cast "Blessing of Frost"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+# ----- Voidpouncer -----
+
+scenario "M07 Voidpouncer: {C} in the kicker can't be paid with red mana" {
+  battlefield A: 5 "Mountain"
+  hand A: "Voidpouncer"
+  turn 1 A: cast "Voidpouncer" kicked
+  run_to turn 1 postcombat_main
+  assert counters "Voidpouncer" +1/+1 0
+  assert has not "Voidpouncer" haste
+}
+
+scenario "M07 Voidpouncer is colorless on the stack" {
+  # Ruling: "Devoid works in all zones, not just on the battlefield."
+  battlefield A: 2 "Mountain"
+  battlefield B: "Island"
+  hand A: "Voidpouncer"
+  hand B: "Hydroblast", "Blue Elemental Blast"
+  turn 1 A: cast "Voidpouncer"
+  illegal turn 1 B: cast "Blue Elemental Blast" targeting "Voidpouncer"
+  run_to turn 1 postcombat_main
+  assert is not "Voidpouncer" red
+}
+
+scenario "M07 Voidpouncer that loses devoid is still colorless" {
+  # Ruling: "effects that change an object's color (like the one created by
+  # devoid) are considered before the object loses devoid."
+  battlefield A: "Voidpouncer", "Humility"
+  run_to turn 1 precombat_main
+  assert no_abilities "Voidpouncer"
+  assert is not "Voidpouncer" red
+}
+
+scenario "M07 a Clone of a kicked Voidpouncer isn't kicked" {
+  # Ruling: "the new permanent isn't kicked, even if the original was."
+  battlefield A: "Mountain", 4 "Wastes", 4 "Island"
+  hand A: "Voidpouncer", "Clone"
+  turn 1 A: cast "Voidpouncer" kicked
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  run_to turn 1 postcombat_main
+  assert counters oldest A "Voidpouncer" +1/+1 2
+  assert counters newest A "Voidpouncer" +1/+1 0
+  assert pt newest A "Voidpouncer" 3 1
+  assert has not newest A "Voidpouncer" haste
+}
+
+scenario "M07 a copy of a kicked Voidpouncer spell is kicked too" {
+  # Ruling: "the token the copy of that spell becomes when it enters is also kicked."
+  battlefield A: "Mountain", 4 "Wastes", "Forest", "Island"
+  hand A: "Voidpouncer", "Double Major"
+  turn 1 A: cast "Voidpouncer" kicked
+  turn 1 A: cast "Double Major" targeting "Voidpouncer" in response to "Voidpouncer"
+  turn 1 A: attack "Voidpouncer", "Voidpouncer"
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert counters newest A "Voidpouncer" trample 1
+}
+
+scenario "M07 Voidpouncer put onto the battlefield isn't kicked" {
+  battlefield A: 2 "Swamp", 4 "Wastes"
+  graveyard A: "Voidpouncer"
+  hand A: "Exhume"
+  turn 1 A: cast "Exhume"
+  run_to turn 1 postcombat_main
+  assert pt "Voidpouncer" 3 1
+  assert has not "Voidpouncer" haste
+}
+
+# ----- Kiora Bests the Sea God -----
+
+scenario "M07 Kiora: the Kraken has hexproof from the opponent" {
+  battlefield A: 7 "Island"
+  battlefield B: "Plains"
+  hand A: "Kiora Bests the Sea God"
+  hand B: "Swords to Plowshares"
+  turn 1 A: cast "Kiora Bests the Sea God"
+  illegal turn 1 postcombat_main B: cast "Swords to Plowshares" targeting "Kraken"
+  run_to turn 1 end
+}
+
+scenario "M07 Kiora II: hexproof and already tapped permanents stay tapped one untap step" {
+  # Rulings: "Permanents with hexproof may be tapped this way"; those
+  # "already tapped ... won't untap during their controller's next untap step."
+  battlefield A: "Kiora Bests the Sea God" with 1 lore
+  battlefield B: "Slippery Bogle", "Hill Giant" tapped, "Bonesplitter", 2 "Forest"
+  hand B: "Grizzly Bears"
+  library A: 6 "Island"
+  library B: 6 "Forest"
+  start turn 3 A precombat_main
+  turn 4 B: cast "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert tapped "Slippery Bogle"
+  assert tapped "Hill Giant"
+  assert tapped "Bonesplitter"
+  assert untapped "Grizzly Bears"
+  run_to turn 6 upkeep
+  assert untapped "Slippery Bogle"
+  assert untapped "Hill Giant"
+}
+
+scenario "M07 Kiora II: the Saga gone, they stay tapped" {
+  # Ruling: "even if Kiora Bests the Sea God leaves the battlefield before
+  # that player's next untap step."
+  battlefield A: "Kiora Bests the Sea God" with 1 lore
+  battlefield B: "Hill Giant", 2 "Plains"
+  hand B: "Disenchant"
+  library A: 6 "Island"
+  library B: 6 "Forest"
+  start turn 3 A precombat_main
+  turn 3 postcombat_main B: cast "Disenchant" targeting "Kiora Bests the Sea God"
+  run_to turn 4 precombat_main
+  assert graveyard A contains "Kiora Bests the Sea God"
+  assert tapped "Hill Giant"
+}
+
+scenario "M07 Kiora III takes a land for good, and the Saga is sacrificed" {
+  # Ruling: "The control-change effect of the third chapter ability lasts indefinitely."
+  battlefield A: "Kiora Bests the Sea God" with 2 lore
+  battlefield B: "Darksteel Citadel" tapped, "Slippery Bogle"
+  library A: 6 "Island"
+  start turn 5 A precombat_main
+  turn 5 A: trigger "Kiora Bests the Sea God" targeting "Darksteel Citadel"
+  run_to turn 5 postcombat_main
+  assert graveyard A contains "Kiora Bests the Sea God"
+  assert untapped "Darksteel Citadel"
+  run_to turn 7 upkeep
+  assert battlefield A contains "Darksteel Citadel"
+}
+
+scenario "M07 Kiora III can't target a hexproof creature" {
+  battlefield A: "Kiora Bests the Sea God" with 2 lore
+  battlefield B: "Slippery Bogle"
+  start turn 5 A precombat_main
+  run_to turn 5 postcombat_main
+  assert battlefield B contains "Slippery Bogle"
+  assert graveyard A contains "Kiora Bests the Sea God"
+}
+
+# ----- Imp's Mischief -----
+
+scenario "M07 Imp's Mischief: no other legal target, the life is lost all the same" {
+  # Ruling: "If there is no other legal target for the spell, this does not change the target."
+  battlefield A: "Grizzly Bears", 2 "Swamp"
+  battlefield B: 3 "Swamp"
+  hand A: "Imp's Mischief"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  turn 2 A: cast "Imp's Mischief" targeting "Murder"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 17
+}
+
+scenario "M07 Imp's Mischief: a counterspell turned onto it" {
+  # Rulings: "You can choose to make a spell on the stack target this spell";
+  # "You can't make a spell which is on the stack target itself."
+  battlefield A: 4 "Swamp", "Island"
+  battlefield B: 2 "Island"
+  hand A: "Imp's Mischief", "Divination"
+  hand B: "Counterspell"
+  library A: 5 "Forest"
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Counterspell" targeting "Divination"
+  turn 1 A: cast "Imp's Mischief" targeting "Counterspell" in response to "Counterspell"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life A 18
+  assert graveyard A contains "Imp's Mischief"
+}
+
+scenario "M07 Imp's Mischief: a spell aimed at a player, X counted in its mana value" {
+  battlefield A: 2 "Swamp"
+  battlefield B: 4 "Mountain"
+  hand A: "Imp's Mischief"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 3 targeting player A
+  turn 2 A: cast "Imp's Mischief" targeting "Blaze"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert life A 16
+}
+
+scenario "M07 Imp's Mischief can't target a spell with two targets" {
+  # Ruling: "If a spell targets multiple things, you can't target it with Imp's Mischief".
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Imp's Mischief"
+  hand B: "Twin Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Twin Bolt" targeting player A, "Grizzly Bears" dividing 1, 1
+  illegal turn 2 A: cast "Imp's Mischief" targeting "Twin Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "M07 Imp's Mischief: one object targeted twice is two targets" {
+  # CR 115.9a: each time an object became the target counts.
+  battlefield A: 2 "Swamp", "Craw Wurm"
+  battlefield B: 3 "Island", 2 "Mountain", "Hill Giant"
+  hand A: "Imp's Mischief"
+  hand B: "Turn // Burn"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Turn // Burn"
+  target B: "Craw Wurm"
+  target B: "Craw Wurm"
+  illegal turn 2 A: cast "Imp's Mischief" targeting "Turn // Burn"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "M07 Imp's Mischief: the new target becomes a target" {
+  # Ruling: "This will trigger any effects which trigger on being targeted."
+  battlefield A: "Serra Angel", 2 "Swamp"
+  battlefield B: 3 "Swamp", "Phantasmal Bear"
+  hand A: "Imp's Mischief"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Serra Angel"
+  turn 2 A: cast "Imp's Mischief" targeting "Murder"
+  turn 2 B: wait one
+  turn 2 B: wait one
+  turn 2 B: check graveyard B contains "Phantasmal Bear"
+  turn 2 B: check stack count 1
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "M07 Imp's Mischief: an illegal new target can't be chosen" {
+  # Ruling: "you can't change the target to an illegal target." Doom Blade:
+  # nonblack; the only other creatures are black or have hexproof.
+  battlefield A: "Grizzly Bears", 2 "Swamp"
+  battlefield B: 2 "Swamp", "Child of Night"
+  hand A: "Imp's Mischief"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  turn 2 A: cast "Imp's Mischief" targeting "Doom Blade"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Child of Night"
+  assert life A 18
+}
+
+# ----- Implied interactions -----
+
+scenario "M07 Time of Ice emptied of lore counters: chapter I triggers again" {
+  # Ruling: "the appropriate chapter abilities will trigger again when the
+  # Saga receives lore counters."
+  battlefield A: 4 "Island", "Vampire Hexmage"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Time of Ice"
+  library A: 6 "Island"
+  turn 1 A: cast "Time of Ice"
+  turn 1 A: trigger "Time of Ice" targeting "Hill Giant"
+  turn 1 postcombat_main A: activate "Vampire Hexmage" targeting "Time of Ice"
+  turn 3 A: trigger "Time of Ice" targeting "Serra Angel"
+  run_to turn 4 precombat_main
+  assert counters "Time of Ice" lore 1
+  # Time of Ice never left: both effects go on.
+  assert tapped "Hill Giant"
+  assert tapped "Serra Angel"
+}
+
+scenario "M07 Stensia Masquerade gone after first-strike damage: no second hit" {
+  # Ruling: "Losing or gaining first strike after first-strike damage has
+  # been dealt won't cause a creature to deal combat damage twice".
+  battlefield A: "Stensia Masquerade", "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 first_strike_damage B: cast "Disenchant" targeting "Stensia Masquerade"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Stensia Masquerade"
+  assert life B 18
+}
+
+scenario "M07 Stensia Masquerade: a Vampire given double strike gets two counters" {
+  battlefield A: "Stensia Masquerade", "Vampire Interloper", 2 "Mountain"
+  hand A: "Assault Strobe"
+  turn 1 A: cast "Assault Strobe" targeting "Vampire Interloper"
+  turn 1 A: attack "Vampire Interloper"
+  run_to turn 1 postcombat_main
+  # 2, then 3 with the first counter.
+  assert life B 15
+  assert counters "Vampire Interloper" +1/+1 2
+}
+
+scenario "M07 Blessing of Frost with Doubling Season: the counters doubled, then the draw" {
+  battlefield A: "Doubling Season", "Snow-Covered Forest", 3 "Forest", "Grizzly Bears"
+  hand A: "Blessing of Frost"
+  turn 1 A: cast "Blessing of Frost"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert hand A count 1
+}
+
+scenario "M07 Acolyte's Reward: a second one on the same creature" {
+  # Each shield prevents up to its own amount; the controller of the damaged
+  # creature orders them (CR 616.1). Devotion three twice, 3 damage: only one works.
+  battlefield A: "White Knight", "Savannah Lions", 4 "Plains"
+  battlefield B: 6 "Mountain"
+  hand A: 2 "Acolyte's Reward"
+  hand B: "Fireball"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Acolyte's Reward" targeting "Savannah Lions", player B
+  turn 2 B: cast "Fireball" x 5 targeting "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  # 3 by one, 2 by the other.
+  assert life B 15
+}
+
+scenario "M07 Surreal Memoir returned to hand: rebound waits for a cast from the hand each time" {
+  # Cast for its rebound, it goes to the graveyard: "It won't go back to exile."
+  battlefield A: 4 "Mountain"
+  hand A: "Surreal Memoir"
+  library A: 8 "Forest"
+  turn 1 A: cast "Surreal Memoir"
+  turn 3 upkeep A: cast "Surreal Memoir"
+  run_to turn 5 draw
+  assert graveyard A contains "Surreal Memoir"
+  assert exile A count 0
+}
+
+scenario "M07 Lashweed Lurker: a token put into a library is gone" {
+  battlefield A: 8 "Forest"
+  battlefield B: "Soldier"
+  library B: "Forest", "Forest"
+  hand A: "Lashweed Lurker"
+  turn 1 A: cast "Lashweed Lurker"
+  turn 1 A: trigger "Lashweed Lurker" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Soldier"
+  assert library B count 2
+}
+
+scenario "M07 Kiora III takes the permanent though the Saga is gone" {
+  battlefield A: "Kiora Bests the Sea God" with 2 lore
+  battlefield B: "Serra Angel" tapped, 2 "Plains"
+  hand B: "Disenchant"
+  start turn 5 A precombat_main
+  turn 5 A: trigger "Kiora Bests the Sea God" targeting "Serra Angel"
+  turn 5 B: cast "Disenchant" targeting "Kiora Bests the Sea God" in response to trigger "Kiora Bests the Sea God"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert untapped "Serra Angel"
+}
+
+scenario "M07 Melek leaving with his trigger on the stack: the spell is still copied" {
+  battlefield A: "Melek, Izzet Paragon", "Mountain"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Lightning Bolt", "Island"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Murder" targeting "Melek, Izzet Paragon" in response to trigger "Melek, Izzet Paragon"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Melek, Izzet Paragon"
+  assert life B 14
+}
+
+scenario "M07 Watcher of the Roost: Torpor Orb doesn't stop turning face up" {
+  # It isn't entering.
+  battlefield A: 3 "Plains", "Torpor Orb"
+  hand A: "Watcher of the Roost", "Elite Vanguard"
+  turn 1 A: cast "Watcher of the Roost" face_down
+  turn 1 postcombat_main A: unmorph "Watcher of the Roost"
+  run_to turn 1 end
+  assert life A 22
+}
+
+scenario "M07 Imp's Mischief turns Shivan Meteor on another creature" {
+  battlefield A: "Grizzly Bears", 2 "Swamp"
+  battlefield B: 5 "Mountain", "Craw Wurm"
+  hand A: "Imp's Mischief"
+  hand B: "Shivan Meteor"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shivan Meteor" targeting "Grizzly Bears"
+  turn 2 A: cast "Imp's Mischief" targeting "Shivan Meteor"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains "Grizzly Bears"
+  assert life A 15
+}
+
+scenario "M07 Lich's Mirror not owned: an endless loop is a draw" {
+  # Ruling: "An involuntary infinite loop will be created, and the game will
+  # end in a draw." A takes B's Mirror for good, and has ten poison counters.
+  battlefield A: "Kiora Bests the Sea God" with 2 lore, 9 "Forest"
+  battlefield B: "Lich's Mirror", "Glistener Elf"
+  poison A: 9
+  library A: 10 "Forest"
+  library B: 10 "Forest"
+  start turn 5 A precombat_main
+  turn 5 A: trigger "Kiora Bests the Sea God" targeting "Lich's Mirror"
+  turn 6 B: attack "Glistener Elf"
+  run_to end
+  assert draw
+}

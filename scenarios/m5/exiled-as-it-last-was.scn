@@ -1,0 +1,23 @@
+# "Whenever a creature other than Captain Marvel is exiled from the
+# battlefield, you gain life equal to its power.": its power as it last existed
+# there (CR 603.10a, 608.2h).
+
+scenario "Captain Marvel: exiled together with others" {
+  battlefield A: "Captain Marvel, Shooting Star", 6 "Plains", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Serra Angel"
+  hand A: "Final Judgment"
+  turn 1 A: cast "Final Judgment"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Captain Marvel, Shooting Star"
+  # 3 for the Bears as they last were, 4 for the Angel.
+  assert life A 27
+}
+
+scenario "Captain Marvel: a token exiled" {
+  battlefield A: "Captain Marvel, Shooting Star", "Soldier", "Plains"
+  hand A: "Swords to Plowshares"
+  turn 1 A: cast "Swords to Plowshares" targeting "Soldier"
+  run_to turn 1 postcombat_main
+  # 1 from Swords, 1 from her.
+  assert life A 22
+}

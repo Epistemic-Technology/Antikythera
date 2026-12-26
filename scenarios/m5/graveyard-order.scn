@@ -1,0 +1,44 @@
+# CR 404.3: cards put into a graveyard at the same time are arranged by their
+# owner, asked from the top down where a card there cares about the order.
+
+scenario "Krovikan Horror: destroyed with another creature, you arrange the two" {
+  battlefield A: "Grizzly Bears", "Krovikan Horror", 4 "Plains"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert hand A contains "Krovikan Horror"
+}
+
+scenario "Krovikan Horror: left on top it doesn't come back" {
+  battlefield A: "Grizzly Bears", "Krovikan Horror", 4 "Plains"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  turn 1 A: choose "Krovikan Horror"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Krovikan Horror"
+}
+
+scenario "Nether Shadow: put under the creature cards that died with it" {
+  battlefield A: 2 "Grizzly Bears", "Hill Giant", "Nether Shadow", 4 "Plains"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 3 draw
+  assert battlefield A contains "Nether Shadow"
+}
+
+# Milled together onto a Death Spark already there: the creature card goes
+# directly above it.
+scenario "Death Spark: the cards milled onto it are arranged" {
+  battlefield A: 2 "Island"
+  hand A: "Thought Scour"
+  graveyard A: "Death Spark"
+  library A: "Forest", "Grizzly Bears", 10 "Island"
+  turn 1 A: cast "Thought Scour" targeting player A
+  turn 1 A: choose "Forest"
+  run_to turn 3 draw
+  assert hand A contains "Death Spark"
+}

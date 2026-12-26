@@ -387,22 +387,23 @@ impl GameState {
 
     /// "you may play a card exiled with Raphael" (`state::ONE_OF`): `p`
     /// playing `id` by such a permission ends the permission for the
-    /// other cards it covered.
+    /// other cards it covered. Another permission for other cards, from
+    /// the same source resolving again, stays (Locke, Treasure Hunter).
     pub(super) fn use_one_of(&mut self, p: PlayerId, id: ObjId) {
         let Some(e) = &mut self.exile_casts else {
             return;
         };
-        let Some((src, two, mark)) = e
+        let Some((src, two, mark, group)) = e
             .playable
             .iter()
             .find(|pe| {
                 pe.card == id
                     && pe.player == p
-                    && (pe.own_ends == crate::state::ONE_OF || pe.one_of)
+                    && (pe.own_ends == crate::state::ONE_OF || pe.one_of.is_some())
             })
             .map(|pe| {
                 let mark = pe.own_ends == crate::state::ONE_OF;
-                (pe.source, pe.two && pe.one_of, mark)
+                (pe.source, pe.two && pe.one_of.is_some(), mark, pe.one_of)
             })
         else {
             return;
@@ -427,7 +428,7 @@ impl GameState {
         if two {
             e.playable.retain(|pe| pe.card != id || pe.player != p);
             for pe in &mut e.playable {
-                if pe.player == p && pe.source == src && pe.one_of {
+                if pe.player == p && pe.source == src && pe.one_of == group {
                     pe.two = false;
                 }
             }
@@ -436,8 +437,37 @@ impl GameState {
         e.playable.retain(|pe| {
             !(pe.player == p
                 && pe.source == src
-                && (pe.own_ends == crate::state::ONE_OF || pe.one_of))
+                && if mark {
+                    pe.own_ends == crate::state::ONE_OF
+                } else {
+                    pe.one_of == group
+                })
         });
+    }
+
+    /// Whether `choice` casts its card by an effect's permission for that
+    /// card (`PlayableExile`), not by a way of the card's own from the
+    /// graveyard or one given it there (flashback, escape, mayhem ...).
+    fn by_card_permission(&self, choice: &Choice, way: &CastWay) -> bool {
+        let o = &self.objects[way.card];
+        if o.zone != Zone::Graveyard {
+            return true;
+        }
+        let def = self.pool.get(o.def);
+        match choice {
+            Choice::CastFlashback(_) | Choice::CastHarmonize { .. } | Choice::CastDisturb(_) => {
+                false
+            }
+            Choice::Cast(_) => self.grave_way_open(way.card, def),
+            // A split half goes by the way the whole card has there, an
+            // aftermath card's other half never does.
+            Choice::CastFace { .. } => {
+                def.layout != Layout::Split
+                    || self.aftermath_index(way.card).is_some()
+                    || self.grave_way_open(way.card, def)
+            }
+            _ => true,
+        }
     }
 
     /// The rider of the permission `choice` casts a graveyard card by (its
@@ -500,7 +530,9 @@ impl GameState {
             return;
         };
         let mut top_counter = false;
-        self.use_one_of(player, way.card);
+        if self.by_card_permission(choice, &way) {
+            self.use_one_of(player, way.card);
+        }
         let from = self.objects[way.card].zone;
         // "Once each turn, you may cast a spell ... from among cards exiled
         // with Maralen this turn": that permission is used.

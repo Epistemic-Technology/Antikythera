@@ -153,6 +153,25 @@ struct ScryScript {
     each: bool,
 }
 
+/// Whether `want` names a card called `name`: its name or, for a double-
+/// faced one, its front face's, the only name it has in most zones (CR
+/// 712.8a). A later half of a split card isn't enough: it is what a cast of
+/// the card is asked next.
+fn is_card_name(name: &str, want: &str) -> bool {
+    name.eq_ignore_ascii_case(want)
+        || name
+            .split_once(" // ")
+            .is_some_and(|(front, _)| front.eq_ignore_ascii_case(want))
+}
+
+/// The option whose label is `want` (`Decision::labels`): a card the
+/// resolution itself moved is an object the state shown doesn't have yet,
+/// and only its label names it.
+fn label_named(d: &Decision, want: &str) -> Option<usize> {
+    let exact = d.labels.iter().position(|l| l.eq_ignore_ascii_case(want));
+    exact.or_else(|| d.labels.iter().position(|l| is_card_name(l, want)))
+}
+
 /// Whether a scripted target names a player or an object.
 fn is_named(t: &TargetRef) -> bool {
     !matches!(t, TargetRef::Auto | TargetRef::None)
@@ -1073,7 +1092,7 @@ impl Runner {
         let named = |this: &Self, c: &Choice, want: &str| {
             let text = this.describe_choice(c);
             text.eq_ignore_ascii_case(want)
-                || this.choice_name(c).is_some_and(|n| n == want)
+                || this.choice_name(c).is_some_and(|n| is_card_name(&n, want))
                 || text.ends_with(&format!("\"{want}\""))
         };
         // XMage asks for the card a search finds, or the one taken from
@@ -1489,6 +1508,7 @@ impl Runner {
                     .options
                     .iter()
                     .position(|c| named(self, c, want))
+                    .or_else(|| label_named(d, want))
                     .or_else(|| {
                         // A mode named by its words ("deathtouch"): the
                         // one option that reads so.
@@ -2380,7 +2400,7 @@ impl Runner {
             })
             // A labeled option by its label: `choose "land"` (Storage
             // Matrix's artifact, creature, or land).
-            .or_else(|| (0..d.labels.len()).find(|i| d.labels[*i].eq_ignore_ascii_case(want)));
+            .or_else(|| label_named(d, want));
         // `illegal ... choose X`: X must not be offered; the engine's first
         // option is taken instead.
         if a.illegal {

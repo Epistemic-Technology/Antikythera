@@ -99,6 +99,9 @@ pub(in crate::engine) struct EffectCtx {
     pub echo_free: bool,
     /// Why `did` is false, for an "Otherwise" after a conditional.
     pub idle: Idle,
+    /// A mill of more cards than the library held is what made `did`
+    /// false: the next chosen act answers for itself.
+    pub mill_short: bool,
     /// The effect just before had this player draw this many cards: "you
     /// draw X cards and lose X life" fixes X once (CR 608.2h), whatever
     /// the draws change (a dredge, a replacement that makes a token).
@@ -150,6 +153,7 @@ impl EffectCtx {
             cast_left: false,
             echo_free: false,
             idle: Idle::No,
+            mill_short: false,
             drew: None,
         }
     }

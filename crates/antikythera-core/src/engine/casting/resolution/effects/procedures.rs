@@ -2769,7 +2769,7 @@ impl GameState {
         };
         let e = self.exile_casts.get_or_insert_with(Box::default);
         e.playable.push(crate::state::PlayableExile {
-            one_of: false,
+            one_of: None,
             two: false,
             card: c,
             player: me,
@@ -2842,7 +2842,7 @@ impl GameState {
     }
 
     /// Move every object to `to` at once.
-    pub(super) fn move_all(&mut self, ids: Vec<ObjId>, to: Zone) {
+    pub(in crate::engine) fn move_all(&mut self, ids: Vec<ObjId>, to: Zone) {
         let together = self.begin_together(ids.len());
         for id in ids {
             if self.objects.contains_key(id) {
