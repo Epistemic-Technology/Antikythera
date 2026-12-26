@@ -2453,6 +2453,10 @@ pub struct GameState {
     /// each, whether that player had controlled it since their turn began,
     /// and who got it.
     pub control_changes: Vec<(ObjId, PlayerId, bool, PlayerId)>,
+    /// The permanents changing controller at once as their events happen,
+    /// and who controlled each before: abilities that trigger on control
+    /// lost look back in time (CR 603.10d). Empty otherwise.
+    pub control_before: Vec<(ObjId, PlayerId)>,
     /// Attack requirements made by resolved spells and abilities
     /// (`Effect::AttackDemand`, CR 508.1d).
     pub attack_demands: Vec<AttackDemand>,

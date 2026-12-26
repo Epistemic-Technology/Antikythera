@@ -216,11 +216,15 @@ impl GameState {
                 }
             }
         }
+        desired.retain(|(id, to)| self.objects[*id].controller != *to);
+        // CR 603.10d: what triggers on control lost looks back to who
+        // controlled its source before any of them changed.
+        self.control_before = desired
+            .iter()
+            .map(|(id, _)| (*id, self.objects[*id].controller))
+            .collect();
         for (id, to) in desired {
             let o = &mut self.objects[id];
-            if o.controller == to {
-                continue;
-            }
             let from = o.controller;
             o.controller = to;
             self.control_changes
@@ -263,6 +267,7 @@ impl GameState {
                 self.grant_exile_looks(id, to);
             }
         }
+        self.control_before.clear();
     }
 
     /// `id` is about to leave the battlefield: what it was blocking and

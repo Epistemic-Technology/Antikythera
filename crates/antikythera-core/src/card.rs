@@ -14441,8 +14441,8 @@ pub enum TriggerSpec {
     CommitsCrime { your_turn: bool },
     /// "Whenever an opponent gains control of a permanent from you" (CR
     /// 613.1b): a permanent the controller controlled comes under an
-    /// opponent's control. It is the triggering object; the opponent is
-    /// the triggering player.
+    /// opponent's control, the source itself too (CR 603.10d). It is the
+    /// triggering object; the opponent is the triggering player.
     OpponentGainsControl,
     /// "When you lose control of that Equipment this turn" (a delayed
     /// trigger about it; Stolen Uniform): the object it is about comes

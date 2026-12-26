@@ -1859,6 +1859,15 @@ impl GameState {
             })
         }));
         drop(watching);
+        // CR 603.10d: abilities that trigger when a player loses control of
+        // an object look back in time, to who controlled their source then.
+        if matches!(event, Event::ControlChanged { .. }) {
+            for w in &mut out {
+                if let Some((_, p)) = self.control_before.iter().find(|(id, _)| *id == w.source) {
+                    w.controller = *p;
+                }
+            }
+        }
         if self.graveyard_trigger_cards > 0 {
             self.graveyard_watchers(event, &mut out);
         }
