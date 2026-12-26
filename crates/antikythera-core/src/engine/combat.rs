@@ -1810,6 +1810,16 @@ impl GameState {
         self.give_priority(self.active_player);
     }
 
+    /// Whether creatures were declared as attackers or put onto the
+    /// battlefield attacking this combat, those removed from it since too:
+    /// without any the declare blockers and combat damage steps are
+    /// skipped (CR 508.8).
+    pub(super) fn creatures_attacked(&self) -> bool {
+        self.combat
+            .as_ref()
+            .is_some_and(|c| !c.attackers.is_empty() || !c.left_attackers.is_empty())
+    }
+
     pub(super) fn any_first_strike_in_combat(&self) -> bool {
         let Some(c) = &self.combat else {
             return false;
