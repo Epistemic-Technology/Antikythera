@@ -3120,11 +3120,26 @@ impl GameState {
         }
     }
 
+    /// Whether `id` is a noncreature permanent, or was as it last existed:
+    /// it has no power or toughness, whatever is printed on it (CR 208.3).
+    /// A noncreature card or spell elsewhere has the printed ones.
+    fn permanent_without_pt(&self, id: ObjId, c: &crate::state::Characteristics) -> bool {
+        !c.is_creature()
+            && self
+                .objects
+                .get(id)
+                .or_else(|| self.lki.get(&id).map(|l| &l.object))
+                .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::PhasedOut))
+    }
+
     /// `stat_value`, a negative power or toughness as it is.
     fn signed_stat(&self, id: ObjId, stat: crate::card::Stat) -> i64 {
         use crate::card::Stat;
         match stat {
             Stat::Power | Stat::Toughness => self.characteristics_or_lki(id).map_or(0, |c| {
+                if self.permanent_without_pt(id, &c) {
+                    return 0;
+                }
                 i64::from(if stat == Stat::Power {
                     c.power()
                 } else {
