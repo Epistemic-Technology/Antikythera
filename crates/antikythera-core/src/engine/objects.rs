@@ -265,6 +265,30 @@ impl GameState {
         })
     }
 
+    /// The effects that changed the color of the permanent spell `spell`
+    /// now apply to `new`, the permanent it became (CR 400.7a) or merged
+    /// with (CR 702.140f).
+    #[cold]
+    pub(super) fn apply_spell_colors(&mut self, spell: ObjId, new: ObjId) {
+        let mut i = 0;
+        while i < self.spell_colors.len() {
+            if self.spell_colors[i].spell != spell {
+                i += 1;
+                continue;
+            }
+            let s = self.spell_colors.remove(i);
+            self.effects.push(crate::state::ContinuousEffect {
+                source: Some(s.source),
+                controller: s.controller,
+                timestamp: s.timestamp,
+                duration: s.duration,
+                affected: Affected::Objects(smallvec::smallvec![new]),
+                parts: smallvec::smallvec![crate::card::Modification::SetColors(s.colors)],
+            });
+            self.cbump();
+        }
+    }
+
     /// CR 730.3: the cards of a merged permanent that went to a library
     /// or graveyard together (`top`, its top card, and `siblings`), or
     /// those `order_bottomed` gives, in the order their owner chooses:
@@ -1447,23 +1471,7 @@ impl GameState {
         // CR 400.7a: an effect that changed the permanent spell's color
         // applies to the permanent too.
         if to == Zone::Battlefield && old.zone == Zone::Stack && !self.spell_colors.is_empty() {
-            let mut i = 0;
-            while i < self.spell_colors.len() {
-                if self.spell_colors[i].spell != id {
-                    i += 1;
-                    continue;
-                }
-                let s = self.spell_colors.remove(i);
-                self.effects.push(crate::state::ContinuousEffect {
-                    source: Some(s.source),
-                    controller: s.controller,
-                    timestamp: s.timestamp,
-                    duration: s.duration,
-                    affected: Affected::Objects(smallvec::smallvec![new]),
-                    parts: smallvec::smallvec![crate::card::Modification::SetColors(s.colors)],
-                });
-                self.cbump();
-            }
+            self.apply_spell_colors(id, new);
         }
         if !follow.is_empty() {
             for mut e in follow {
@@ -2144,6 +2152,7 @@ impl GameState {
         };
         if !components.is_empty() {
             let mut siblings: SmallVec<[ObjId; 3]> = SmallVec::new();
+            let token = old.kind == crate::state::ObjKind::Token;
             for c in components {
                 if self
                     .objects
@@ -2151,7 +2160,22 @@ impl GameState {
                     .is_some_and(|o| o.zone == Zone::PhasedOut)
                 {
                     let owner = self.objects[c].owner;
-                    siblings.push(self.move_object_now(c, to, to_top, owner, part));
+                    // CR 730.3e: what replaces a "card" being put into the
+                    // zone (Leyline of the Void) passed over the permanent,
+                    // a token, and moves its components that are cards.
+                    let moved = if token && self.objects[c].kind == crate::state::ObjKind::Card {
+                        self.propose(super::replace::Proposed::ZoneChange {
+                            obj: c,
+                            to,
+                            to_top,
+                            controller: owner,
+                            enter: part,
+                        })
+                        .unwrap_or(c)
+                    } else {
+                        self.move_object_now(c, to, to_top, owner, part)
+                    };
+                    siblings.push(moved);
                 }
             }
             if matches!(to, Zone::Library | Zone::Graveyard) && !siblings.is_empty() {
@@ -3129,6 +3153,7 @@ impl GameState {
         let x = self.except_over(except, was);
         let def = self.undesignated_def(def, Some(id));
         self.set_copy_def(id, def, x, sized);
+        self.mark_back_copy(id);
         // No choice was made for the abilities it copied, and one made for
         // its own isn't used by them (CR 607.2d).
         self.objects[id].chosen = crate::state::Chosen::None;
@@ -4549,7 +4574,7 @@ impl GameState {
                         self.objects
                             .get(source)
                             .is_some_and(|s| s.zone == Zone::Stack && s.ability.is_none()),
-                        self.stack_x_mana(source),
+                        || self.source_mana_value(source),
                     ) || self.cast_this_turn_protected(&c, source))
                     && !self.damage_unpreventable(combat, source)
                 {

@@ -2204,6 +2204,9 @@ impl GameState {
                             Some(alt) => alt,
                             None => self.additional_of(spell),
                         };
+                        // CR 702.138a: escape may need that card exiled.
+                        let escaping =
+                            self.objects[spell].alt.kept() == crate::state::AltCast::Escape;
                         if sacrifice.is_none()
                             && let Some(SacCost::Filter(f)) = &add.sacrifice
                             && (add.sacrifice_any == 0 || self.x_of(spell) > 0)
@@ -2263,6 +2266,9 @@ impl GameState {
                                         c = ok;
                                     }
                                 }
+                                if escaping && add.chosen_count() == 1 {
+                                    self.escape_picks(spell, &mut c);
+                                }
                                 c
                             }
                             .into_iter()
@@ -2291,6 +2297,9 @@ impl GameState {
                         {
                             let mut cands =
                                 self.discard_candidates(caster, add.discard_filter.as_ref(), spell);
+                            if escaping && add.discard == 1 {
+                                self.escape_picks(spell, &mut cands);
+                            }
                             self.keep_retrace_discard(caster, spell, &mut cands);
                             let options: Vec<Choice> = cands
                                 .into_iter()
@@ -2474,21 +2483,19 @@ impl GameState {
                     if let TargetSpec::Many(i) = spec
                         && self.pool.many(i).different_names
                     {
-                        let names: Vec<crate::card::CardRef> = self.objects[spell]
+                        let names: Vec<crate::card::NameId> = self.objects[spell]
                             .targets
                             .iter()
                             .skip(next_target)
                             .filter_map(|t| match t {
-                                Target::Object(id) => self.objects.get(*id),
+                                Target::Object(id) => Some(self.current_name(*id)),
                                 Target::Player(_) => None,
                             })
-                            .map(|o| o.def)
                             .collect();
                         options.retain(|c| match c {
                             Choice::Target(Target::Object(id)) => {
-                                self.objects.get(*id).is_none_or(|o| {
-                                    !names.iter().any(|n| self.pool.defs_share_name(*n, o.def))
-                                })
+                                let own = self.current_name(*id);
+                                !names.iter().any(|n| self.pool.shares_name(*n, own))
                             }
                             _ => true,
                         });
@@ -5864,7 +5871,7 @@ impl GameState {
         // Tamiyo, the Moon Sage; CR 114.4) counts as the battlefield's do.
         for id in self.battlefield.iter().chain(&self.emblems) {
             let o = &self.objects[*id];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(*id) {
                 if let crate::card::AbilityDef::HandSize { whose, delta, set } =
                     self.pool.ability(*a)
                 {
@@ -5912,13 +5919,9 @@ impl GameState {
     /// skips straight to the cleanup step, creatures leaving combat; the
     /// end step (and its triggers, CR 724.1e) is skipped.
     fn skip_to_cleanup(&mut self) {
-        for p in &mut self.players {
-            p.mana_pool.empty();
-            p.combat_mana = 0;
-            p.turn_mana.empty();
-            p.treasure_mana.empty();
-        }
-        self.restricted_pool.clear();
+        // The step ends as any does (CR 724.1d): mana the players don't
+        // lose "as steps and phases end" stays.
+        self.empty_pools(false, self.step == Step::Cleanup);
         if self.combat.take().is_some() {
             self.combat_bump();
         }
@@ -6113,7 +6116,18 @@ impl GameState {
                 .all(|(_, o)| o.damage == 0 && !o.deathtouch_damage),
             "damage on an object that is not a permanent"
         );
-        let (pool, objects) = (&self.pool, &mut self.objects);
+        // "Damage isn't removed from this creature during cleanup steps."
+        // (CR 514.2).
+        let keeping: smallvec::SmallVec<[ObjId; 2]> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| {
+                let o = &self.objects[*id];
+                o.damage > 0 && self.marks_of(o).has(crate::card::Marks::KEEPS_DAMAGE)
+            })
+            .collect();
+        let objects = &mut self.objects;
         let damaged = self
             .battlefield
             .iter()
@@ -6122,12 +6136,7 @@ impl GameState {
             let Some(o) = objects.get_mut(*id) else {
                 continue;
             };
-            // "Damage isn't removed from this creature during cleanup
-            // steps." (CR 514.2).
-            if o.damage > 0
-                && o.zone == Zone::Battlefield
-                && pool.get(o.def).marks.has(crate::card::Marks::KEEPS_DAMAGE)
-            {
+            if keeping.contains(id) {
                 continue;
             }
             o.damage = 0;
@@ -6442,24 +6451,171 @@ impl GameState {
         out
     }
 
-    /// The players whose mana becomes red rather than emptying from their
-    /// pools ("If you would lose unspent mana, that mana becomes red
-    /// instead."), as bits by player index.
-    fn lost_mana_red_players(&self) -> u64 {
-        self.lost_mana_players(crate::card::PlayerStaticKind::LostManaBecomesRed)
-    }
-
-    /// The players with a "that mana becomes ... instead" static of this
-    /// kind, as bits by player index.
-    fn lost_mana_players(&self, kind: crate::card::PlayerStaticKind) -> u64 {
-        let mut out: u64 = 0;
-        for i in 0..self.players.len().min(64) {
-            let p = PlayerId(u8::try_from(i).unwrap_or(0));
-            if self.has_player_static(p, kind) {
-                out |= 1 << i;
+    /// What `p`'s unspent mana becomes if they would lose it ("If you would
+    /// lose unspent mana, that mana becomes colorless instead.", Horizon
+    /// Stone; "... becomes red instead.", Ozai): of two such effects `p`
+    /// chooses one, and no mana would then be lost for the other to
+    /// replace (CR 616.1, 616.1f). `None` without any.
+    #[cold]
+    #[inline(never)]
+    fn lost_mana_becomes(&mut self, p: PlayerId) -> Option<crate::mana::Mana> {
+        use crate::card::PlayerStaticKind as K;
+        let mut red = None;
+        let mut colorless = None;
+        for (who, kind, src) in self.player_statics_of() {
+            match kind {
+                K::LostManaBecomesRed if who == p => red = red.or(Some(src)),
+                K::LostManaBecomesColorless if who == p => colorless = colorless.or(Some(src)),
+                _ => {}
             }
         }
-        out
+        let to_red = match (red, colorless) {
+            (None, None) => return None,
+            (Some(r), Some(c)) => {
+                let options = [r, c]
+                    .iter()
+                    .enumerate()
+                    .map(|(index, src)| Choice::Replacement {
+                        index,
+                        def: self.objects[*src].def,
+                    })
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseReplacement, options) == 0
+            }
+            (r, _) => r.is_some(),
+        };
+        Some(if to_red {
+            crate::mana::Mana::Colored(crate::mana::Color::Red)
+        } else {
+            crate::mana::Mana::Colorless
+        })
+    }
+
+    /// `p` loses their unspent mana (CR 106.4) but for `stays` and the
+    /// restricted mana `held` names; what they would lose becomes red or
+    /// colorless instead if an effect says so (`lost_mana_becomes`),
+    /// keeping its restriction or rider (the cards' rulings).
+    fn lose_mana_but(
+        &mut self,
+        p: PlayerId,
+        stays: crate::mana::ManaPool,
+        held: impl Fn(&crate::state::RestrictedMana) -> bool,
+    ) {
+        let had = self.player(p).mana_pool;
+        let mut lost = had;
+        for c in 0..5 {
+            lost.colored[c] = had.colored[c].saturating_sub(stays.colored[c]);
+        }
+        lost.colorless = had.colorless.saturating_sub(stays.colorless);
+        let goes = |u: &crate::state::RestrictedMana| u.player == p && !held(u);
+        let restricted = self.restricted_pool.iter().any(goes);
+        if lost.is_empty() && !restricted {
+            let ps = self.player_mut(p);
+            ps.treasure_mana = ps.treasure_mana.min_each(&had);
+            return;
+        }
+        let becomes = if self.player_static_sources > 0 {
+            self.lost_mana_becomes(p)
+        } else {
+            None
+        };
+        if restricted {
+            if let Some(mana) = becomes {
+                for u in self.restricted_pool.iter_mut().filter(|u| goes(u)) {
+                    u.mana = mana;
+                }
+            } else {
+                self.restricted_pool.retain(|u| !goes(u));
+            }
+        }
+        let ps = self.player_mut(p);
+        ps.mana_pool = stays.min_each(&had);
+        // What is lost of a kind is the mana a Treasure made first: the
+        // mana that stays is of another source (firebending, Savage
+        // Ventmaw), or all of its kind does.
+        let mut treasure = 0;
+        if !ps.treasure_mana.is_empty() {
+            let gone = ps.treasure_mana.min_each(&lost);
+            treasure = gone.total();
+            for c in 0..5 {
+                ps.treasure_mana.colored[c] -= gone.colored[c];
+            }
+            ps.treasure_mana.colorless -= gone.colorless;
+        }
+        if let Some(mana) = becomes {
+            ps.mana_pool.add_n(mana, lost.total());
+            ps.treasure_mana.add_n(mana, treasure);
+        }
+        ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
+    }
+
+    /// "Loses all unspent mana" (Power Sink, Worldpurge): what keeps mana
+    /// "as steps and phases end" doesn't apply.
+    pub(super) fn lose_all_mana(&mut self, p: PlayerId) {
+        self.lose_mana_but(p, crate::mana::ManaPool::default(), |_| false);
+        let ps = self.player_mut(p);
+        ps.combat_mana = 0;
+        ps.turn_mana.empty();
+    }
+
+    /// The players' mana empties as a step or phase ends (CR 106.4, 500.5).
+    /// `combat`: the combat phase goes on, so firebending's mana lasts (CR
+    /// 702.189a). `cleanup`: it is the cleanup step, and what lasts "until
+    /// end of turn" is over (CR 514.2).
+    fn empty_pools(&mut self, combat: bool, cleanup: bool) {
+        // "You don't lose unspent red mana as steps and phases end."
+        // "Players don't lose unspent mana ..." (Upwelling), "... unspent
+        // green mana" (Omnath, Locus of Mana).
+        let kept_by: smallvec::SmallVec<[u8; 4]> =
+            if self.player_static_sources > 0 || self.players.iter().any(|p| p.keep_red_turn) {
+                self.kept_mana_players(cleanup)
+            } else {
+                smallvec::SmallVec::new()
+            };
+        let red = crate::mana::Color::Red as usize;
+        // In turn order from the active player, as two may have a choice
+        // to make (CR 616.1, 101.4).
+        let mut p = self.active_player;
+        for _ in 0..self.players.len() {
+            let kept_bits = kept_by.get(p.index()).copied().unwrap_or(0);
+            let ps = self.player_mut(p);
+            let pool = ps.mana_pool;
+            let keep = if combat {
+                ps.combat_mana.min(pool.colored[red])
+            } else {
+                0
+            };
+            // "Until end of turn, you don't lose this mana": what is left of
+            // it, through the cleanup step (CR 500.5).
+            let mut kept = crate::mana::ManaPool::default();
+            if !cleanup && !ps.turn_mana.is_empty() {
+                kept = ps.turn_mana.min_each(&pool);
+                kept.colored[red] = kept.colored[red].min(pool.colored[red] - keep);
+            }
+            ps.turn_mana = kept;
+            ps.combat_mana = keep;
+            let mut stays = kept;
+            stays.colored[red] += keep;
+            // What a static ability (or the turn's rule) keeps stays whole.
+            for c in 0..5 {
+                if kept_bits & (1 << c) != 0 {
+                    stays.colored[c] = pool.colored[c];
+                }
+            }
+            if kept_bits & (1 << 5) != 0 {
+                stays.colorless = pool.colorless;
+            }
+            // Restricted mana of a kept kind stays too, as does what is
+            // kept until end of turn.
+            self.lose_mana_but(p, stays, |u| {
+                let bit = match u.mana {
+                    crate::mana::Mana::Colored(c) => 1u8 << (c as u8),
+                    _ => 1 << 5,
+                };
+                kept_bits & bit != 0 || (u.turn && !cleanup)
+            });
+            p = self.next_player(p);
+        }
     }
 
     /// The current step ends (CR 500.2): mana empties, combat clears, and the
@@ -6479,135 +6635,7 @@ impl GameState {
             self.end_upkeep_effects();
         }
         let cleanup = self.step == Step::Cleanup;
-        // "You don't lose unspent red mana as steps and phases end."
-        // "Players don't lose unspent mana ..." (Upwelling), "... unspent
-        // green mana" (Omnath, Locus of Mana).
-        let kept_by: smallvec::SmallVec<[u8; 4]> =
-            if self.player_static_sources > 0 || self.players.iter().any(|p| p.keep_red_turn) {
-                self.kept_mana_players(cleanup)
-            } else {
-                smallvec::SmallVec::new()
-            };
-        // "If you would lose unspent mana, that mana becomes red instead."
-        // (Ozai, CR 500.4): what would empty stays, red.
-        let to_red = if self.player_static_sources > 0 {
-            self.lost_mana_red_players()
-        } else {
-            0
-        };
-        // "If you would lose unspent mana, that mana becomes colorless
-        // instead." (Kruphix, God of Horizons).
-        let to_colorless = if self.player_static_sources > 0 {
-            self.lost_mana_players(crate::card::PlayerStaticKind::LostManaBecomesColorless)
-                & !to_red
-        } else {
-            0
-        };
-        for (i, p) in self.players.iter_mut().enumerate() {
-            let red = crate::mana::Color::Red as usize;
-            let kept_bits = kept_by.get(i).copied().unwrap_or(0);
-            let keep = if combat {
-                p.combat_mana.min(p.mana_pool.colored[red])
-            } else {
-                0
-            };
-            // "Until end of turn, you don't lose this mana": what is left of
-            // it, through the cleanup step (CR 500.4).
-            let mut kept = crate::mana::ManaPool::default();
-            if !cleanup && !p.turn_mana.is_empty() {
-                for c in 0..5 {
-                    let left = if c == red {
-                        p.mana_pool.colored[c] - keep
-                    } else {
-                        p.mana_pool.colored[c]
-                    };
-                    kept.colored[c] = p.turn_mana.colored[c].min(left);
-                }
-                kept.colorless = p.turn_mana.colorless.min(p.mana_pool.colorless);
-            }
-            if i < 64 && to_colorless & (1 << i) != 0 {
-                let total = p.mana_pool.colored.iter().sum::<u32>() + p.mana_pool.colorless;
-                p.mana_pool = crate::mana::ManaPool::default();
-                p.mana_pool.colorless = total;
-                p.turn_mana = crate::mana::ManaPool::default();
-                p.combat_mana = 0;
-                continue;
-            }
-            if i < 64 && to_red & (1 << i) != 0 {
-                let total = p.mana_pool.colored.iter().sum::<u32>() + p.mana_pool.colorless;
-                p.mana_pool = crate::mana::ManaPool::default();
-                p.mana_pool.colored[red] = total;
-                p.turn_mana = crate::mana::ManaPool::default();
-                p.combat_mana = keep;
-                continue;
-            }
-            let before = p.mana_pool;
-            p.mana_pool = kept;
-            p.turn_mana = kept;
-            p.combat_mana = keep;
-            p.mana_pool.colored[red] += keep;
-            // What a static ability (or the turn's rule) keeps stays whole.
-            for c in 0..5 {
-                if kept_bits & (1 << c) != 0 {
-                    p.mana_pool.colored[c] = before.colored[c];
-                }
-            }
-            if kept_bits & (1 << 5) != 0 {
-                p.mana_pool.colorless = before.colorless;
-            }
-        }
-        for (i, p) in self.players.iter_mut().enumerate() {
-            if p.treasure_mana.is_empty() {
-                continue;
-            }
-            // Unspent mana that becomes red or colorless is still from a
-            // Treasure.
-            let becomes = |bits: u64| i < 64 && bits & (1 << i) != 0;
-            if becomes(to_colorless) || becomes(to_red) {
-                let total = p.treasure_mana.total();
-                p.treasure_mana.empty();
-                if becomes(to_colorless) {
-                    p.treasure_mana.colorless = total;
-                } else {
-                    p.treasure_mana.colored[crate::mana::Color::Red as usize] = total;
-                }
-            }
-            p.treasure_mana = p.treasure_mana.min_each(&p.mana_pool);
-        }
-        if to_red | to_colorless == 0 {
-            // Restricted mana empties too (CR 500.4), but for what is kept
-            // until end of turn.
-            if kept_by.iter().any(|b| *b != 0) {
-                // Restricted mana of a kept kind stays too.
-                let held = |u: &crate::state::RestrictedMana| {
-                    let bit = match u.mana {
-                        crate::mana::Mana::Colored(c) => 1u8 << (c as u8),
-                        _ => 1 << 5,
-                    };
-                    kept_by.get(u.player.index()).is_some_and(|b| b & bit != 0)
-                };
-                self.restricted_pool
-                    .retain(|u| held(u) || (u.turn && !cleanup));
-            } else if cleanup {
-                self.restricted_pool.clear();
-            } else {
-                self.restricted_pool.retain(|u| u.turn);
-            }
-        } else {
-            // It becomes red too, keeping its restriction and rider (the
-            // card's ruling).
-            self.restricted_pool.retain_mut(|u| {
-                let i = u.player.index();
-                let keep = i < 64 && to_red & (1 << i) != 0;
-                if keep {
-                    u.mana = crate::mana::Mana::Colored(crate::mana::Color::Red);
-                } else if i < 64 && to_colorless & (1 << i) != 0 {
-                    u.mana = crate::mana::Mana::Colorless;
-                    return true;
-                }
-                keep
-            });
-        }
+        self.empty_pools(combat, cleanup);
         if !self.uncounterable_spells.is_empty() {
             self.uncounterable_spells.clear();
         }

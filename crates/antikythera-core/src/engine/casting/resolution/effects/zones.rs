@@ -401,13 +401,8 @@ impl GameState {
             let Target::Object(id) = t else {
                 continue;
             };
-            let def = self
-                .objects
-                .get(id)
-                .map(|o| o.def)
-                .or_else(|| self.lki.get(&id).map(|l| l.object.def));
-            if let Some(def) = def {
-                let name = self.pool.def_name(def);
+            if self.objects.contains_key(id) || self.lki.contains_key(&id) {
+                let name = self.current_name(id);
                 if !names.contains(&name) {
                     names.push(name);
                 }
@@ -502,24 +497,18 @@ impl GameState {
             };
             // As it last existed (CR 608.2h): a countered spell or
             // an exiled permanent has moved since.
-            let Some((owner_ctl, def)) = self
+            let Some(owner_ctl) = self
                 .objects
                 .get(id)
-                .map(|o| (o.controller, o.def))
-                .or_else(|| {
-                    self.lki
-                        .get(&id)
-                        .map(|l| (l.object.controller, l.object.def))
-                })
+                .map(|o| o.controller)
+                .or_else(|| self.lki.get(&id).map(|l| l.object.controller))
             else {
                 continue;
             };
             // "with the same name as that card" (Deicide): the card it is
             // now.
-            let def = self
-                .current_object(id)
-                .filter(|_| *card)
-                .map_or(def, |c| self.objects[c].def);
+            let now = self.current_object(id).filter(|_| *card);
+            let name = self.current_name(now.unwrap_or(id));
             // Legion's End: the hand revealed, the library left;
             // Hour of Glory: the hand alone.
             if *hand_graveyard || *hand {
@@ -542,7 +531,10 @@ impl GameState {
                 .chain(ps.hand.iter())
                 .chain(ps.library.iter().rev().take(top_limit))
                 .copied()
-                .filter(|c| self.pool.defs_share_name(self.objects[*c].def, def))
+                .filter(|c| {
+                    let own = self.pool.def_name(self.objects[*c].def);
+                    self.pool.shares_name(own, name)
+                })
                 .collect();
             // "any number of cards with the same name" (The End,
             // Pick the Brain): the searcher may find fewer (CR
