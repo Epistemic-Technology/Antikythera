@@ -14825,6 +14825,19 @@ impl GameState {
         }
     }
 
+    /// `obj`, just put onto the battlefield, enters attached to `host` (CR
+    /// 303.4f), which is its becoming attached for "Whenever an Aura
+    /// becomes attached to ..." (Siona, Captain of the Pyleas's ruling).
+    pub(in crate::engine) fn enters_attached(&mut self, obj: ObjId, host: ObjId) {
+        if !self.is_in(obj, Zone::Battlefield) || !self.objects.contains_key(host) {
+            return;
+        }
+        self.objects[obj].attached_to = Some(host);
+        // Before the event: its triggers read characteristics.
+        self.cbump();
+        self.emit(Event::Attached { obj, to: host });
+    }
+
     pub(crate) fn attach(&mut self, obj: ObjId, host: ObjId) {
         if obj == host || self.objects[obj].attached_to == Some(host) {
             return;
@@ -17906,15 +17919,8 @@ impl GameState {
                         },
                     );
                     stayed |= new == id;
-                    if let Some(h) = host
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        && self.objects.contains_key(h)
-                    {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
+                    if let Some(h) = host {
+                        self.enters_attached(new, h);
                     }
                     new
                 }

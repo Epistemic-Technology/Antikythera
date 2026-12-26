@@ -516,7 +516,7 @@ impl GameState {
         if let Some((kind, n)) = if_x.filter(|_| self.has_x_in_cost(id)) {
             enter = enter.add_counters(kind, n);
         }
-        let host = match self.objects.get(id) {
+        let mut host = match self.objects.get(id) {
             Some(o)
                 if !hosted
                     // (A token is attached by what creates it.)
@@ -572,32 +572,43 @@ impl GameState {
                     .filter(|p| !self.player_shielded_from_aura(*p, id, controller))
                     .map(|p| crate::decision::Choice::Target(Target::Player(p)))
                     .collect();
-                if !options.is_empty() {
-                    let k = self.choose_mid(
-                        controller,
-                        crate::decision::DecisionKind::ChooseCard,
-                        options.clone(),
-                    );
-                    if let Some(crate::decision::Choice::Target(t)) = options.get(k) {
-                        self.objects[id].targets.push(*t);
-                    }
+                if options.is_empty() {
+                    return self.unhosted_spell(id);
                 }
-            } else if let Ok(Some(h)) = self.aura_host_for(id, controller) {
-                self.objects[id].targets.push(Target::Object(h));
+                let k = self.choose_mid(
+                    controller,
+                    crate::decision::DecisionKind::ChooseCard,
+                    options.clone(),
+                );
+                if let Some(crate::decision::Choice::Target(t)) = options.get(k) {
+                    self.objects[id].targets.push(*t);
+                }
+            } else {
+                match self.aura_host_for(id, controller) {
+                    Ok(Some(h)) => {
+                        self.objects[id].targets.push(Target::Object(h));
+                        host = Some(h);
+                    }
+                    Ok(None) => {}
+                    Err(()) => return self.unhosted_spell(id),
+                }
             }
         }
         let new = self.put_onto_battlefield_inner(id, controller, enter);
-        if let Some(h) = host
-            && self
-                .objects
-                .get(new)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-            && self.objects.contains_key(h)
-        {
-            self.objects[new].attached_to = Some(h);
-            self.cbump();
+        if let Some(h) = host {
+            self.enters_attached(new, h);
         }
         new
+    }
+
+    /// CR 303.4g: a permanent spell resolving as an Aura with nothing it
+    /// could enchant is put into its owner's graveyard instead of entering
+    /// (Copy Enchantment's ruling). The object it became.
+    #[cold]
+    #[inline(never)]
+    fn unhosted_spell(&mut self, id: ObjId) -> ObjId {
+        self.leave_stack(id);
+        self.current_object(id).unwrap_or(id)
     }
 
     /// What `id` enters as a copy of, chosen before it is put onto the
@@ -2833,15 +2844,21 @@ impl GameState {
         let mut host = None;
         let mut host_player = None;
         let mut unhosted = false;
+        let id = self.new_object(def, controller, Zone::Command);
+        {
+            let t = &mut self.objects[id];
+            t.kind = ObjKind::Token;
+            t.except = x;
+            t.sized = sized;
+        }
         if let Some(spec) = self.pool.get(def).enchant() {
             let options: Vec<crate::decision::Choice> = match spec {
                 crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent => {
-                    // (Protection from its color is left to the
-                    // state-based action, CR 704.5m.)
                     let opponents = spec == crate::card::TargetSpec::Opponent;
                     self.players_in_game()
                         .filter(|p| !opponents || *p != controller)
-                        .filter(|p| !self.protected_from_player(*p, controller))
+                        // CR 303.4f, 702.16c: a player it could enchant.
+                        .filter(|p| !self.player_shielded_from_aura(*p, id, controller))
                         .map(|p| crate::decision::Choice::Target(crate::state::Target::Player(p)))
                         .collect()
                 }
@@ -2880,7 +2897,6 @@ impl GameState {
                 }
             }
         }
-        let id = self.new_object(def, controller, Zone::Command);
         // An instant or sorcery can't enter the battlefield (CR 304.4,
         // 307.4): no token copy of one is created (Mimic Vat's ruling, of a
         // manifested instant it exiled).
@@ -2889,14 +2905,10 @@ impl GameState {
             self.remove_from_game(id);
             return id;
         }
-        let t = &mut self.objects[id];
-        t.kind = ObjKind::Token;
-        t.except = x;
-        t.sized = sized;
         // CR 707.8a: a copy of a permanent with its back face up is
         // double-faced too, and enters with its back face up.
         if let Some(front) = front {
-            t.card = front;
+            self.objects[id].card = front;
         }
         // "create a tapped token that's a copy of ..." (CR 614.1c).
         let new = self.put_onto_battlefield_with(
@@ -2907,15 +2919,8 @@ impl GameState {
                 ..Enter::default()
             },
         );
-        if let Some(h) = host
-            && self
-                .objects
-                .get(new)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-            && self.objects.contains_key(h)
-        {
-            self.objects[new].attached_to = Some(h);
-            self.cbump();
+        if let Some(h) = host {
+            self.enters_attached(new, h);
         }
         // "Enchant player": the player it enchants (`attached_player`).
         if let Some(p) = host_player

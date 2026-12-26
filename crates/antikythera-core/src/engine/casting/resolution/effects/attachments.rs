@@ -482,8 +482,7 @@ impl GameState {
         if !self.is_in(new, Zone::Battlefield) {
             return None;
         }
-        self.objects[new].attached_to = Some(host);
-        self.cbump();
+        self.enters_attached(new, host);
         Some(new)
     }
 

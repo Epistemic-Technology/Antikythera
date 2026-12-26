@@ -337,8 +337,7 @@ impl GameState {
                     && self.objects.contains_key(h)
                 {
                     if aura {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
+                        self.enters_attached(new, h);
                     } else {
                         self.attach(new, h);
                     }

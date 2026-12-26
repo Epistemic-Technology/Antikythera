@@ -2512,15 +2512,8 @@ impl GameState {
                             ..crate::engine::replace::Enter::default()
                         },
                     );
-                    if let Some(h) = host
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        && self.objects.contains_key(h)
-                    {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
+                    if let Some(h) = host {
+                        self.enters_attached(new, h);
                     }
                     // An Aura with "Enchant player" (a Curse): its player.
                     if let Some(q) = host_player

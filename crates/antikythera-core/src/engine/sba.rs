@@ -434,7 +434,9 @@ impl GameState {
                         .get(id, o)
                         .is_some_and(|c| c.has_subtype(Subtype::ROLE))
                 {
-                    roles.push((host, o.controller, o.timestamp, id));
+                    // By when each became attached (CR 613.7e), not when
+                    // it entered: the newest stays (CR 303.7a).
+                    roles.push((host, o.controller, self.effect_timestamp(id), id));
                 }
                 let Some(c) = chars.get(id, o) else {
                     continue;

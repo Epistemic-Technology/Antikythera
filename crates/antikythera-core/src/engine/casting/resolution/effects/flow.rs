@@ -1451,15 +1451,8 @@ impl GameState {
         for (id, owner, host) in puts {
             self.aura_hosted = true;
             let new = self.put_onto_battlefield_with(id, owner, enter);
-            if let Some(h) = host
-                && self
-                    .objects
-                    .get(new)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.objects.contains_key(h)
-            {
-                self.objects[new].attached_to = Some(h);
-                self.cbump();
+            if let Some(h) = host {
+                self.enters_attached(new, h);
             }
             ctx.created = Some(new);
         }
