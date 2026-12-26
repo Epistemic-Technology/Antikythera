@@ -4,6 +4,6 @@ card "Screaming Swarm" {
   type Creature — Bird Horror
   pt 4/4
   keywords flying
-  triggered whenever you attack with one or more creatures: target player mills count that many attacking creature cards
+  triggered whenever you attack with one or more creatures: target player mills that much cards
   activated {2}{U}, from graveyard: put this into library 2 from top
 }

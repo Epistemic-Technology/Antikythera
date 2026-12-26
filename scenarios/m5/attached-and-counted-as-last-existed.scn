@@ -1,0 +1,50 @@
+# Last known information of what a waiting triggered ability reads (CR 608.2h,
+# 608.2b).
+
+# Ruling: "use its power as it last existed on the battlefield to determine how
+# much damage is dealt."
+scenario "Pain for All: the creature gone in response, its last power is dealt" {
+  battlefield A: 3 "Mountain", "Hill Giant"
+  battlefield B: "Island"
+  hand A: "Pain for All"
+  hand B: "Unsummon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pain for All" targeting "Hill Giant"
+  turn 1 A: trigger "Pain for All" targeting player B
+  turn 1 B: cast "Unsummon" targeting "Hill Giant" in response to trigger "Pain for All"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Pain for All"
+  assert life B 17
+}
+
+# "If the source of an ability has left the zone it was in, its last known
+# information is used during this process" (CR 608.2b): one coin counter.
+scenario "Wishing Well: destroyed with the reflexive trigger waiting, it still casts" {
+  battlefield A: "Wishing Well"
+  battlefield B: "Forest"
+  graveyard A: "Lightning Bolt"
+  hand B: "Oxidize"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wishing Well"
+  turn 1 B: wait one
+  turn 1 B: cast "Oxidize" targeting "Wishing Well"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wishing Well"
+  assert life B 17
+}
+
+scenario "Wishing Well: gone, it still doesn't cast another mana value" {
+  battlefield A: "Wishing Well" with 1 coin
+  battlefield B: "Forest"
+  graveyard A: "Lightning Bolt", "Mana Leak"
+  hand B: "Oxidize"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wishing Well"
+  illegal turn 1 A: trigger "Wishing Well" targeting "Lightning Bolt"
+  turn 1 B: wait one
+  turn 1 B: cast "Oxidize" targeting "Wishing Well"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+}

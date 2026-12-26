@@ -1,0 +1,147 @@
+# "Exile target creature. Search its controller's graveyard, hand, and library
+# for cards with the same name as that creature": its controller and name as the
+# permanent last existed (CR 608.2h), not those of the card in exile.
+
+scenario "The End: a borrowed creature: its controller's zones are searched, not its owner's" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  battlefield B: "Control Magic" on "Grizzly Bears"
+  hand B: "Grizzly Bears", "Shock"
+  graveyard A: "Grizzly Bears"
+  hand A: "The End"
+  turn 1 A: cast "The End" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains 1 "Grizzly Bears"
+  assert exile B contains 1 "Grizzly Bears"
+  assert graveyard A contains "Grizzly Bears"
+  assert hand B count 2
+}
+
+scenario "The End: a Clone's copied name is searched for, not Clone" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 4 "Island", "Grizzly Bears"
+  hand B: "Clone", "Clone"
+  graveyard B: "Grizzly Bears"
+  hand A: "The End"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Clone"
+  turn 3 A: cast "The End" targeting newest B "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert exile B contains 1 "Clone"
+  assert exile B contains 1 "Grizzly Bears"
+  assert hand B contains "Clone"
+}
+
+scenario "The End: a transformed permanent's name finds nothing" {
+  # Ruling: "If the permanent that's exiled was the back face of a double-faced card, you will not be able to exile
+  # any additional cards, because those cards have only their front-face characteristics (including name) in the
+  # graveyard, hand, and library."
+  battlefield A: 4 "Swamp"
+  battlefield B: "Delver of Secrets"
+  hand B: "Delver of Secrets"
+  library B: "Shock", "Forest", "Forest"
+  graveyard B: "Delver of Secrets"
+  hand A: "The End"
+  start turn 2 B
+  turn 3 A: cast "The End" targeting "Insectile Aberration"
+  run_to turn 3 postcombat_main
+  assert exile B count 1
+  assert hand B contains "Delver of Secrets"
+  assert graveyard B contains "Delver of Secrets"
+}
+
+# Ruling: "If a copy card is targeted by this effect, you get to look for another
+# copy of the card it is copying."
+scenario "Eradicate: a Clone's copied name is searched for" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 4 "Island", "Grizzly Bears"
+  hand B: "Clone", "Clone"
+  graveyard B: "Grizzly Bears"
+  hand A: "Eradicate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Clone"
+  turn 3 A: cast "Eradicate" targeting newest B "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert exile B contains 1 "Clone"
+  assert exile B contains 1 "Grizzly Bears"
+  assert hand B contains "Clone"
+}
+
+scenario "Scour: a borrowed enchantment's controller is searched" {
+  battlefield A: 4 "Plains", "Glorious Anthem"
+  battlefield B: "Confiscate" on "Glorious Anthem"
+  hand B: "Glorious Anthem"
+  graveyard A: "Glorious Anthem"
+  hand A: "Scour"
+  turn 1 A: cast "Scour" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert exile A contains 1 "Glorious Anthem"
+  assert exile B contains 1 "Glorious Anthem"
+  assert graveyard A contains "Glorious Anthem"
+}
+
+scenario "Splinter: a borrowed artifact's controller is searched" {
+  battlefield A: 4 "Forest", "Ornithopter"
+  battlefield B: "Confiscate" on "Ornithopter"
+  hand B: "Ornithopter"
+  graveyard A: "Ornithopter"
+  hand A: "Splinter"
+  turn 1 A: cast "Splinter" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert exile A contains 1 "Ornithopter"
+  assert exile B contains 1 "Ornithopter"
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Sowing Salt: a borrowed land's controller is searched" {
+  battlefield A: 4 "Mountain", "Evolving Wilds"
+  battlefield B: "Confiscate" on "Evolving Wilds"
+  hand B: "Evolving Wilds"
+  graveyard A: "Evolving Wilds"
+  hand A: "Sowing Salt"
+  turn 1 A: cast "Sowing Salt" targeting "Evolving Wilds"
+  run_to turn 1 postcombat_main
+  assert exile A contains 1 "Evolving Wilds"
+  assert exile B contains 1 "Evolving Wilds"
+  assert graveyard A contains "Evolving Wilds"
+}
+
+scenario "Crumble to Dust: a borrowed land's controller is searched" {
+  battlefield A: 4 "Mountain", "Evolving Wilds"
+  battlefield B: "Confiscate" on "Evolving Wilds"
+  hand B: "Evolving Wilds"
+  graveyard A: "Evolving Wilds"
+  hand A: "Crumble to Dust"
+  turn 1 A: cast "Crumble to Dust" targeting "Evolving Wilds"
+  run_to turn 1 postcombat_main
+  assert exile A contains 1 "Evolving Wilds"
+  assert exile B contains 1 "Evolving Wilds"
+  assert graveyard A contains "Evolving Wilds"
+}
+
+scenario "Deicide: a borrowed God's controller is searched" {
+  battlefield A: 2 "Plains", "Heliod, God of the Sun"
+  battlefield B: "Confiscate" on "Heliod, God of the Sun"
+  hand B: "Heliod, God of the Sun"
+  graveyard A: "Heliod, God of the Sun"
+  hand A: "Deicide"
+  turn 1 A: cast "Deicide" targeting "Heliod, God of the Sun"
+  run_to turn 1 postcombat_main
+  assert exile A contains 1 "Heliod, God of the Sun"
+  assert exile B contains 1 "Heliod, God of the Sun"
+  assert graveyard A contains "Heliod, God of the Sun"
+}
+
+# "If the exiled card is a God card, ... the same name as that card": here the
+# card in exile is asked, and it is Esika, not The Prismatic Bridge.
+scenario "Deicide: the exiled card's own name is searched for" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand B: 2 "Esika, God of the Tree"
+  hand A: "Deicide"
+  start turn 2 B precombat_main
+  turn 2 B: cast "The Prismatic Bridge"
+  turn 3 A: cast "Deicide" targeting "The Prismatic Bridge"
+  run_to turn 3 postcombat_main
+  assert exile B count 2
+  assert hand B count 0
+}

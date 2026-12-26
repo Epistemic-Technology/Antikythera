@@ -1,0 +1,59 @@
+# A card whose ability works in a graveyard doesn't see what died together with
+# it: it wasn't there yet (CR 603.10a). Not even when it is moved first.
+
+scenario "Furious Forebear: dying together with another creature, it doesn't trigger" {
+  # "If Furious Forebear dies at the same time as one or more creatures you control, its ability won't trigger."
+  battlefield A: "Furious Forebear", "Grizzly Bears", 6 "Plains"
+  hand A: "Day of Judgment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Furious Forebear"
+  assert graveyard A contains "Grizzly Bears"
+  assert untapped_count "Plains" 2
+}
+
+scenario "Nether Traitor: dying together with another creature, it doesn't trigger" {
+  battlefield A: "Nether Traitor", "Grizzly Bears", 5 "Swamp"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Nether Traitor"
+}
+
+# Ruling: "If Boneyard Scourge dies at the same time as another Dragon you control,
+# its ability won't trigger."
+scenario "Boneyard Scourge: dying together with another Dragon, it doesn't trigger" {
+  battlefield A: "Boneyard Scourge", "Shivan Dragon", 6 "Swamp"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Boneyard Scourge"
+  assert untapped_count "Swamp" 2
+}
+
+# Ruling: "If Bridge from Below isn't in your graveyard immediately before a creature
+# dies, its abilities won't trigger at all."
+scenario "Bridge from Below: destroyed together with a creature, it makes no Zombie" {
+  battlefield A: "Bridge from Below", "Grizzly Bears", 6 "Plains"
+  hand A: "Planar Cleansing"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Planar Cleansing"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Bridge from Below"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Zombie"
+}
+
+scenario "Furious Forebear: already there, it sees both creatures die together" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 8 "Plains"
+  graveyard A: "Furious Forebear"
+  hand A: "Day of Judgment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Day of Judgment"
+  run_to turn 1 begin_combat
+  assert hand A contains "Furious Forebear"
+  assert untapped_count "Plains" 0
+}

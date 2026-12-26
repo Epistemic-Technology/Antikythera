@@ -1,0 +1,171 @@
+# A state named before two or more subtypes joined with "or" is said of each:
+# "another untapped Mount or Vehicle" (Spire Mechcycle). Card texts that mean
+# otherwise repeat the noun ("a basic land card or a Gate card").
+
+scenario "Spire Mechcycle: a tapped Vehicle doesn't pay the exhaust cost" {
+  # "Tap another untapped Mount or Vehicle you control". Offered with the tapped
+  # Skycoach, and pays nothing.
+  battlefield A: "Spire Mechcycle", "Strixhaven Skycoach" tapped
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Spire Mechcycle"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Edward Kenway: an untapped Vehicle and Pirate make no Treasure" {
+  # "for each tapped Assassin, Pirate, and/or Vehicle you control".
+  battlefield A: "Edward Kenway", "Strixhaven Skycoach"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Ulrich's Kindred: a Werewolf that isn't attacking can't be the target" {
+  # "Target attacking Wolf or Werewolf".
+  battlefield A: "Ulrich's Kindred", "Village Messenger", 4 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Ulrich's Kindred" targeting "Village Messenger"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Wellgabber Apothecary: an untapped Kithkin can't be the target" {
+  # "target tapped Merfolk or Kithkin creature".
+  battlefield A: "Wellgabber Apothecary", "Goldmeadow Harrier", 4 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Wellgabber Apothecary" targeting "Goldmeadow Harrier"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Skemfar Avenger: a Berserker token dying draws nothing" {
+  # "another nontoken Elf or Berserker you control".
+  battlefield A: "Skemfar Avenger", "2/2 black Zombie Berserker creature", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Zombie Berserker"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "Kithkin Mourncaller: an Elf that isn't attacking draws nothing" {
+  # "Whenever an attacking Kithkin or Elf is put into your graveyard".
+  battlefield A: "Kithkin Mourncaller", "Llanowar Elves", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Spire Mechcycle: an untapped Vehicle pays the exhaust cost" {
+  battlefield A: "Spire Mechcycle", "Strixhaven Skycoach"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spire Mechcycle"
+  run_to turn 1 postcombat_main
+  assert tapped "Strixhaven Skycoach"
+}
+
+scenario "Edward Kenway: a tapped Vehicle makes a Treasure" {
+  battlefield A: "Edward Kenway" tapped, "Strixhaven Skycoach" tapped
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "Wellgabber Apothecary: a tapped Kithkin can be the target" {
+  battlefield A: "Wellgabber Apothecary", "Goldmeadow Harrier" tapped, 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wellgabber Apothecary" targeting "Goldmeadow Harrier"
+  run_to turn 1 postcombat_main
+  assert tapped "Goldmeadow Harrier"
+}
+
+scenario "Skemfar Avenger: a nontoken Berserker dying draws a card" {
+  battlefield A: "Skemfar Avenger", "Realm-Cloaked Giant", "Berserkers of Blood Ridge", 2 "Mountain"
+  hand A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Berserkers of Blood Ridge"
+  turn 1 A: cast "Shock" targeting "Berserkers of Blood Ridge"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "Kithkin Mourncaller: an attacking Elf dying draws a card" {
+  battlefield A: "Kithkin Mourncaller", "Llanowar Elves"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Llanowar Elves"
+  turn 1 B: block "Llanowar Elves" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Rent Is Due: a tapped Treasure doesn't pay" {
+  battlefield A: "Rent Is Due", "Grizzly Bears", "Treasure" tapped
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert graveyard A contains "Rent Is Due"
+  assert hand A count 0
+}
+
+scenario "Rent Is Due: a creature and a Treasure pay" {
+  battlefield A: "Rent Is Due", "Grizzly Bears", "Treasure"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A contains "Rent Is Due"
+  assert hand A count 1
+}
+
+scenario "Canoptek Spyder: a Vehicle card entering draws" {
+  battlefield A: "Canoptek Spyder", 3 "Island"
+  hand A: "Strixhaven Skycoach"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Strixhaven Skycoach"
+  turn 1 A: decline "Strixhaven Skycoach"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+# "other" before a list of three or more subtypes is said of each too.
+scenario "Raphael, Fiendish Savior: a Tiefling himself, he doesn't pump himself" {
+  battlefield A: "Raphael, Fiendish Savior", "Maskwood Nexus", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Raphael, Fiendish Savior" 4 4
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "Blex, Vexing Pest: every creature type, he doesn't pump himself" {
+  battlefield A: "Blex, Vexing Pest", "Maskwood Nexus", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert pt "Blex, Vexing Pest" 3 2
+  assert pt "Grizzly Bears" 3 3
+}
+
+# CR 205.4c: "a basic Forest or Plains card" is a card with the supertype
+# basic, whichever the land type.
+scenario "Flower: a nonbasic Plains isn't found" {
+  battlefield A: "Plains"
+  hand A: "Flower // Flourish"
+  library A: "Swamp", "Temple Garden", "Island", "Plains", "Godless Shrine"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Flower"
+  illegal turn 1 A: choose "Godless Shrine"
+  illegal turn 1 A: choose "Temple Garden"
+  turn 1 A: choose "Plains"
+  run_to turn 1 begin_combat
+  assert hand A contains "Plains"
+}
+
+scenario "Riveteers Overlook: a nonbasic Mountain isn't found" {
+  hand A: "Riveteers Overlook"
+  library A: "Plains", "Blood Crypt", "Island", "Mountain", "Stomping Ground"
+  start turn 1 A precombat_main
+  turn 1 A: play "Riveteers Overlook"
+  illegal turn 1 A: choose "Blood Crypt"
+  illegal turn 1 A: choose "Stomping Ground"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mountain"
+}

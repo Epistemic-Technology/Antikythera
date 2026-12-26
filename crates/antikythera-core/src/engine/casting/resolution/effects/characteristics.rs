@@ -13,7 +13,7 @@ use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
 use crate::state::{
-    Affected, Chosen, ContinuousEffect, Duration, GameState, SpellColor, Target, Zone,
+    Affected, Chosen, ContinuousEffect, Duration, GameState, ObjKind, SpellColor, Target, Zone,
 };
 use smallvec::SmallVec;
 
@@ -480,14 +480,37 @@ impl GameState {
 
     /// `Effect::Animate`.
     pub(in crate::engine::casting) fn animate_effect(&mut self, ctx: &EffectCtx, effect: &Effect) {
+        let Effect::Animate { to, indefinite, .. } = effect else {
+            unreachable!("not `Effect::Animate`")
+        };
+        let parts = self.animate_parts(ctx, effect);
+        let duration = if *indefinite {
+            Duration::Permanent
+        } else {
+            Duration::UntilEndOfTurn
+        };
+        for t in self.recipients(ctx, *to) {
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            self.effect_on(ctx, id, parts.clone(), duration);
+        }
+    }
+
+    /// What an `Effect::Animate` changes.
+    pub(in crate::engine::casting) fn animate_parts(
+        &mut self,
+        ctx: &EffectCtx,
+        effect: &Effect,
+    ) -> SmallVec<[Modification; 2]> {
         let Effect::Animate {
-            to,
+            to: _,
             types,
             subtypes,
             pt,
             colors,
             keywords,
-            indefinite,
+            indefinite: _,
             loses_abilities,
             in_addition,
             supertype,
@@ -570,16 +593,140 @@ impl GameState {
                 toughness: PtValue::Fixed(v),
             });
         }
-        let duration = if *indefinite {
-            Duration::Permanent
-        } else {
-            Duration::UntilEndOfTurn
-        };
-        for t in self.recipients(ctx, *to) {
-            let Some(id) = on_battlefield(self, t) else {
-                continue;
+        parts
+    }
+
+    /// CR 611.2e: when `effects[i]` puts cards onto the battlefield and the
+    /// instructions after it say what they are ("It's a black Zombie in
+    /// addition to its other colors and types", "They're Food artifacts",
+    /// assimilate's Borg), notes those for the cards to enter with
+    /// (`ThisWayLog::enters_as`). The indices of those instructions, for
+    /// `end_enters_as`. ("Becomes" and "gains" apply after it has entered;
+    /// no card says so right after such an instruction.)
+    pub(in crate::engine::casting) fn begin_enters_as(
+        &mut self,
+        ctx: &EffectCtx,
+        effects: &[Effect],
+        i: usize,
+        end: usize,
+    ) -> SmallVec<[usize; 2]> {
+        let mut said: SmallVec<[usize; 2]> = SmallVec::new();
+        // "You may pay {1}. If you do, return that card to the battlefield.
+        // It's a Treasure artifact ..." (Vraska, the Silencer).
+        let mut act = &effects[i];
+        while let Effect::IfYouDo(inner) | Effect::YouMay(inner) = act {
+            let Some(last) = inner.last() else {
+                return said;
             };
-            self.effect_on(ctx, id, parts.clone(), duration);
+            act = last;
+        }
+        let what = match act {
+            Effect::ReturnToBattlefield { what, .. } => Some(*what),
+            Effect::GraveyardToBattlefield { .. } => None,
+            Effect::ChooseAct { act, .. } if act.onto_battlefield() => None,
+            _ => return said,
+        };
+        if self.lasting.is_some() || self.this_way.is_none() {
+            return said;
+        }
+        // Whether `to` names what is put onto the battlefield.
+        let itself = |r: Recipient| {
+            matches!(
+                r,
+                Recipient::SameObject | Recipient::TriggeringObject | Recipient::TriggeringCard
+            ) || r == Recipient::Source && ctx.trigger_obj == Some(ctx.source)
+        };
+        let put = |to: Recipient| {
+            matches!(
+                to,
+                Recipient::CreatedObject
+                    | Recipient::ThoseObjects
+                    | Recipient::PutOntoBattlefieldThisWay
+            ) || what.is_some_and(|w| w == to || itself(w) && itself(to))
+        };
+        let mut parts = Vec::new();
+        for (j, e) in effects.iter().enumerate().take(end).skip(i + 1) {
+            match e {
+                Effect::Animate {
+                    to,
+                    indefinite: true,
+                    size: None,
+                    ..
+                } if put(*to) => parts.push(self.animate_parts(ctx, e)),
+                Effect::BecomeColor {
+                    to,
+                    colors,
+                    indefinite: true,
+                    in_addition,
+                } if put(*to) => parts.push(smallvec::smallvec![if *in_addition {
+                    Modification::AddColors(*colors)
+                } else {
+                    Modification::SetColors(*colors)
+                }]),
+                Effect::Assimilated { to, borg } if put(*to) => {
+                    parts.push(assimilated_parts(*borg));
+                }
+                // "Put a flying counter on it. It's a Spirit in addition to
+                // its other types."; "with [an ability]", its own effect.
+                Effect::AddCounters { .. } | Effect::Lasting { .. } => continue,
+                _ => break,
+            }
+            said.push(j);
+        }
+        if !said.is_empty()
+            && let Some(log) = &mut self.this_way
+        {
+            log.enters_as = Some(Box::new(crate::state::EntersAs {
+                source: ctx.source,
+                controller: ctx.controller,
+                effects: parts,
+                used: false,
+            }));
+        }
+        said
+    }
+
+    /// After the instruction `begin_enters_as` was asked about: the later
+    /// instructions already carried out by it.
+    pub(in crate::engine::casting) fn end_enters_as(
+        &mut self,
+        said: SmallVec<[usize; 2]>,
+    ) -> SmallVec<[usize; 2]> {
+        if said.is_empty() {
+            return said;
+        }
+        match self.this_way.as_mut().and_then(|log| log.enters_as.take()) {
+            Some(e) if e.used => said,
+            _ => SmallVec::new(),
+        }
+    }
+
+    /// `id`, a card about to enter the battlefield, enters as what the
+    /// resolving object's next instructions say (`begin_enters_as`): the
+    /// effects apply to it from here on and follow it
+    /// (`ThisWayLog::entering_as`).
+    pub(in crate::engine) fn give_enters_as(&mut self, id: ObjId) {
+        if self
+            .this_way
+            .as_ref()
+            .is_none_or(|log| log.enters_as.is_none())
+            || self.objects.get(id).is_none_or(|o| {
+                o.kind != ObjKind::Card || matches!(o.zone, Zone::Stack | Zone::Battlefield)
+            })
+        {
+            return;
+        }
+        let Some(e) = self.this_way.as_mut().and_then(|log| {
+            log.entering_as.push(id);
+            let e = log.enters_as.as_mut()?;
+            e.used = true;
+            Some(e.clone())
+        }) else {
+            return;
+        };
+        let ctx = EffectCtx::new(e.source, e.controller);
+        for parts in e.effects {
+            self.effect_on(&ctx, id, parts, Duration::Permanent);
         }
     }
 
@@ -590,17 +737,7 @@ impl GameState {
         to: Recipient,
         borg: Subtype,
     ) {
-        // Assimilate: "It's a Borg artifact creature and loses all
-        // other creature types." Other card types, supertypes, and
-        // noncreature subtypes stay (its rulings: a Dryad Arbor is an
-        // Artifact Land Creature — Forest Borg).
-        let parts: SmallVec<[Modification; 2]> = smallvec::smallvec![
-            Modification::AddTypes(crate::card::TypeSet::of([
-                crate::card::CardType::Artifact,
-                crate::card::CardType::Creature,
-            ])),
-            Modification::SetCreatureType(borg),
-        ];
+        let parts = assimilated_parts(borg);
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 self.effect_on(ctx, id, parts.clone(), Duration::Permanent);
@@ -1227,4 +1364,17 @@ impl GameState {
             self.sba_touch();
         }
     }
+}
+
+/// Assimilate: "It's a Borg artifact creature and loses all other creature
+/// types." Other card types, supertypes, and noncreature subtypes stay (its
+/// rulings: a Dryad Arbor is an Artifact Land Creature — Forest Borg).
+fn assimilated_parts(borg: Subtype) -> SmallVec<[Modification; 2]> {
+    smallvec::smallvec![
+        Modification::AddTypes(TypeSet::of([
+            crate::card::CardType::Artifact,
+            crate::card::CardType::Creature,
+        ])),
+        Modification::SetCreatureType(borg),
+    ]
 }
