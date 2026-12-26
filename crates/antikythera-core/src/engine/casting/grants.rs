@@ -565,6 +565,42 @@ impl GameState {
             .min()
     }
 
+    /// How a card is cast with escape a grant gives it: marked apart from
+    /// escape of its own (CR 702.138a).
+    pub(in crate::engine) fn given_escape(&self, def: &crate::card::CardDef) -> AltCast {
+        if def.escape.is_some() {
+            AltCast::GrantedEscape
+        } else {
+            AltCast::Escape
+        }
+    }
+
+    /// Whether `p` may cast the graveyard card `id` with the escape a
+    /// permanent gives it (Underworld Breach): for its mana cost, with
+    /// enough other cards to exile. A card with no mana cost can't be cast
+    /// for it (CR 118.6).
+    fn given_escape_castable(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        def: &crate::card::CardDef,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        !def.no_mana_cost
+            && self
+                .granted_escape(id)
+                .is_some_and(|n| self.player(p).graveyard.len() > n as usize)
+            && self.granted_castable(
+                p,
+                &self.offer_basis(p, id, def, self.given_escape(def)),
+                sorcery_timing,
+                sources,
+                changers,
+            )
+    }
+
     /// The warp cost a grant gives `card` (CR 702.185a).
     fn granted_warp(&self, card: ObjId) -> Option<&ManaCost> {
         self.granted_cost(card, |g| match g {
@@ -1048,6 +1084,19 @@ impl GameState {
                 options.push(Choice::CastPermitted(id));
             }
             self.graveyard_alt_options(p, id, def, sorcery_timing, sources, changers, options);
+            // CR 601.2b, 702.138a: escape given to a card whose `Cast` is
+            // another way from the graveyard: a choice of its own.
+            let escape_is_cast = def.layout != crate::card::Layout::Split
+                && def.escape.is_none()
+                && self.whole_way_of(p, id).alt == AltCast::Escape;
+            if def.layout != crate::card::Layout::Split
+                && !escape_is_cast
+                && !def.keywords.contains(crate::card::Keyword::Aftermath)
+                && !options.contains(&Choice::CastEscaped(id))
+                && self.given_escape_castable(p, id, def, sorcery_timing, sources, changers)
+            {
+                options.push(Choice::CastEscaped(id));
+            }
             if options.contains(&Choice::Cast(id)) {
                 continue;
             }
@@ -1158,19 +1207,8 @@ impl GameState {
             // CR 702.138a: escape a grant gives (Underworld Breach), for
             // its mana cost and enough other cards to exile. A card with
             // no mana cost can't be cast for it (CR 118.6).
-            if def.escape.is_none()
-                && !def.no_mana_cost
-                && let Some(n) = self.granted_escape(id)
-            {
-                if self.player(p).graveyard.len() > n as usize
-                    && self.granted_castable(
-                        p,
-                        &self.offer_basis(p, id, def, AltCast::Escape),
-                        sorcery_timing,
-                        sources,
-                        changers,
-                    )
-                {
+            if escape_is_cast && self.granted_escape(id).is_some() {
+                if self.given_escape_castable(p, id, def, sorcery_timing, sources, changers) {
                     options.push(Choice::Cast(id));
                 }
                 continue;

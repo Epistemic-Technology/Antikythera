@@ -1310,6 +1310,7 @@ impl GameState {
                     old.alt,
                     AltCast::Suspend
                         | AltCast::Escape
+                        | AltCast::GrantedEscape
                         | AltCast::Dash
                         | AltCast::Sneak
                         | AltCast::WebSlinging
@@ -1318,7 +1319,7 @@ impl GameState {
                         // (Full Bore).
                         | AltCast::Warp
                 ) {
-                old.alt
+                old.alt.kept()
             } else if old.zone == Zone::Stack
                 && to == Zone::Battlefield
                 && old.alt == AltCast::AltCost

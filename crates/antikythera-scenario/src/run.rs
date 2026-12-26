@@ -3504,6 +3504,7 @@ impl Runner {
                     dashed,
                     warped,
                     permitted,
+                    escaped,
                     free,
                     sneaked,
                     webslung,
@@ -3557,6 +3558,15 @@ impl Runner {
                         Choice::CastWarp(self.in_graveyard(a.line, whose, name)?)
                     } else if *warped {
                         Choice::CastWarp(self.in_hand(a.line, whose, name)?)
+                    } else if *escaped {
+                        // Escape given to it beside another way, or the
+                        // card's plain cast from there.
+                        let id = self.in_graveyard(a.line, whose, name)?;
+                        if d.options.contains(&Choice::CastEscaped(id)) {
+                            Choice::CastEscaped(id)
+                        } else {
+                            Choice::Cast(id)
+                        }
                     } else if *permitted {
                         // By a permission, or for a flashback cost given to
                         // a card with its own (`CastFlashback`).
@@ -3708,6 +3718,10 @@ impl Runner {
                                 && d.options.contains(&Choice::CastFlashback(id))
                             {
                                 Choice::CastFlashback(id)
+                            } else if !d.options.contains(&Choice::Cast(id))
+                                && d.options.contains(&Choice::CastEscaped(id))
+                            {
+                                Choice::CastEscaped(id)
                             } else if self.lenient_targets
                                 && !d.options.contains(&Choice::Cast(id))
                                 && let Some(other) = self.only_graveyard_cast(d)
@@ -3775,6 +3789,7 @@ impl Runner {
             | Choice::CastFreePrototyped(id)
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
+            | Choice::CastEscaped(id)
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
             | Choice::CastImpending(id)
@@ -3813,6 +3828,7 @@ impl Runner {
                                     | Choice::CastFreePrototyped(x)
                                     | Choice::CastPermitted(x)
                                     | Choice::CastFlashback(x)
+                                    | Choice::CastEscaped(x)
                                     | Choice::CastImpending(x)
                                     | Choice::CastAlt(x)
                                     | Choice::CastFace { card: x, .. } if *x == id
@@ -4797,6 +4813,9 @@ impl Runner {
             d.options.iter().any(|c| match c {
                 Choice::Cast(id)
                 | Choice::CastPermitted(id)
+                | Choice::CastFlashback(id)
+                | Choice::CastEscaped(id)
+                | Choice::CastFaceDown(id)
                 | Choice::CastFace { card: id, .. }
                 | Choice::CastFaceAlt { card: id, .. }
                 | Choice::CastAlt(id)
@@ -4910,6 +4929,7 @@ impl Runner {
                 Choice::Cast(id)
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
+                | Choice::CastEscaped(id)
                 | Choice::CastAlt(id)
                 | Choice::CastFree(id) => st.name_of(*id) == name,
                 Choice::CastFace { card, face } => st
@@ -6618,6 +6638,9 @@ impl Runner {
                     "cast {} from graveyard permitted",
                     self.describe_ids(&[*id])
                 )
+            }
+            Choice::CastEscaped(id) => {
+                format!("cast {} from graveyard escaped", self.describe_ids(&[*id]))
             }
             Choice::CastFree(id) => format!("cast {} free", self.describe_ids(&[*id])),
             Choice::CastFreePrototyped(id) => {

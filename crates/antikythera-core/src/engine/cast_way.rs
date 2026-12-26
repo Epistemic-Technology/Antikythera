@@ -77,6 +77,8 @@ impl GameState {
                     ..CastWay::new(card, alt)
                 }
             }
+            // CR 702.138a: for its mana cost and other cards exiled.
+            Choice::CastEscaped(card) => CastWay::new(card, self.given_escape(def_of(card))),
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
             Choice::CastFreePrototyped(card) => {
                 CastWay::new(card, AltCast::Free).face(def_of(card).prototype_face)
@@ -302,7 +304,7 @@ impl GameState {
     /// `cast_way_of` leaving aftermath aside: the way of the other half
     /// too.
     #[allow(clippy::too_many_lines)] // one arm per way
-    fn whole_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
+    pub(super) fn whole_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
         let o = &self.objects[id];
         // "If you cast a spell this way, pay life equal to its mana value
         // rather than pay its mana cost." (CR 118.9): only when no
@@ -507,9 +509,10 @@ impl GameState {
         }
         let def = self.pool.get(o.def);
         match choice {
-            Choice::CastFlashback(_) | Choice::CastHarmonize { .. } | Choice::CastDisturb(_) => {
-                false
-            }
+            Choice::CastFlashback(_)
+            | Choice::CastEscaped(_)
+            | Choice::CastHarmonize { .. }
+            | Choice::CastDisturb(_) => false,
             Choice::Cast(_) => self.grave_way_open(way.card, def),
             // A split half goes by the way the whole card has there, an
             // aftermath card's other half never does.

@@ -627,20 +627,14 @@ hand first.
 
 ### Casting and costs
 
-- **A card with its own escape is offered only that escape beside Underworld
-  Breach.** Kroxa or Uro under Breach can't use Breach's usually cheaper
-  escape (`cast_way_of`, `alt_base_cost` take `def.escape` first); the
-  player chooses which applies. A fix offers the granted one as its own
-  choice (as `Choice::CastPermitted` is beside a card's own way) and marks
-  the spell, since `AltCast::Escape` alone is read as the card's own
-  escape by `cast_way_of`, `alt_base_cost` (ways.rs) and the exile of
-  other cards as it is paid (casting.rs, "Escape a grant gives").
 - **Of several ways or permissions to cast one card from a graveyard, the
   engine picks one.** Of several granted graveyard ways one is offered
   (flashback, then jump-start, retrace, mayhem). A permission to cast from
   the graveyard (Lurrus of the Dream-Den) is offered beside a card's own way
   as its own choice (`Choice::CastPermitted`), and so is a flashback given to
-  a card with flashback of its own (`Choice::CastFlashback`). Among permissions
+  a card with flashback of its own (`Choice::CastFlashback`) and escape given
+  to a card with another way (`Choice::CastEscaped`, Underworld Breach). Among
+  permissions
   (`GrantedWay::Cast`, `Effect::GraveCastTurn`) the one with the fewest riders
   is used (no added cost first, then no finality counter), and a
   once-each-turn permission (`GraveRider::once`) ranks after a second source's

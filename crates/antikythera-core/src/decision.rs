@@ -281,6 +281,11 @@ pub enum Choice {
     /// (Snapcaster Mage) when it has flashback of its own (`Choice::Cast`):
     /// the player chooses any of its flashback costs (CR 702.34a).
     CastFlashback(ObjId),
+    /// Cast a card from a graveyard with escape a permanent gives it
+    /// (Underworld Breach), when the card also has another way from there
+    /// (`Choice::Cast`: flashback, a permission of its own, retrace, or
+    /// escape of its own): the player chooses which (CR 601.2b, 702.138a).
+    CastEscaped(ObjId),
     /// Cast a card from hand without paying its mana cost, by a static
     /// permission (`AbilityDef::CastFree`: Omniscience); or an exiled card
     /// that may be cast so or for its mana cost
@@ -377,6 +382,7 @@ impl Choice {
             | Choice::CastWarp(id)
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
+            | Choice::CastEscaped(id)
             | Choice::CastFree(id)
             | Choice::CastFreePrototyped(id)
             | Choice::CastSneak(id)
@@ -516,6 +522,7 @@ impl Choice {
             Choice::CastFlashback(id) => {
                 format!("cast {} for the flashback cost given to it", name(id))
             }
+            Choice::CastEscaped(id) => format!("cast {} with the escape given to it", name(id)),
             Choice::CastFree(id) => format!("cast {} without paying its mana cost", name(id)),
             Choice::CastFreePrototyped(id) => {
                 format!("cast {} prototyped without paying its mana cost", name(id))

@@ -7189,6 +7189,7 @@ impl GameState {
                 | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
+                | Choice::CastEscaped(_)
                 | Choice::CastWarp(_)
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
@@ -10835,8 +10836,11 @@ impl GameState {
                     _ => AltCast::AltCost,
                 };
                 match self.objects.get(source) {
-                    Some(o) => o.alt == want,
-                    None => self.lki.get(&source).is_some_and(|l| l.object.alt == want),
+                    Some(o) => o.alt.kept() == want,
+                    None => self
+                        .lki
+                        .get(&source)
+                        .is_some_and(|l| l.object.alt.kept() == want),
                 }
             }
             C::SneakPaid(_) => match self.objects.get(source) {
@@ -10884,7 +10888,7 @@ impl GameState {
                 .unwrap_or(false),
             C::Escaped => self
                 .object_or_lki(source)
-                .is_some_and(|o| o.alt == AltCast::Escape),
+                .is_some_and(|o| o.alt.kept() == AltCast::Escape),
             // "If this ability has been activated four or more times this
             // turn": the source's counted activations, this one included.
             C::ActivatedThisTurn(n) => {
