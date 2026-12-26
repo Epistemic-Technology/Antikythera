@@ -2145,7 +2145,7 @@ impl GameState {
                         && !(more.different_names
                             && found
                                 .iter()
-                                .any(|f| &self.pool.get(self.objects[*f].def).name == card_name))
+                                .any(|f| self.pool.defs_share_name(self.objects[*f].def, o.def)))
                         // "with total mana value 6 or less" (Protean Hulk).
                         && more.total_mv.is_none_or(|t| {
                             let sum: u32 = found

@@ -82,13 +82,12 @@ impl GameState {
                 let name = self.card_chars(card).name;
                 let mut all = vec![card];
                 if name != NameId::NONE {
-                    all.extend(self.graveyard_cards(|c| c.name == name));
-                    all.extend(
-                        self.battlefield
-                            .iter()
-                            .copied()
-                            .filter(|id| self.characteristics(*id).is_some_and(|c| c.name == name)),
-                    );
+                    let pool = std::sync::Arc::clone(&self.pool);
+                    all.extend(self.graveyard_cards(|c| pool.shares_name(c.name, name)));
+                    all.extend(self.battlefield.iter().copied().filter(|id| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| pool.shares_name(c.name, name))
+                    }));
                     all.sort_unstable();
                     all.dedup();
                 }
@@ -163,7 +162,7 @@ impl GameState {
                     let name = self.card_chars(*c).name;
                     let cast: Vec<PlayerId> = self
                         .casts_this_turn()
-                        .filter(|s| s.chars.name == name && name != NameId::NONE)
+                        .filter(|s| self.pool.shares_name(s.chars.name, name))
                         .map(|s| s.caster)
                         .collect();
                     for p in self.in_turn_order() {

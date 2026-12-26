@@ -1865,7 +1865,7 @@ impl GameState {
                     .filter(|id| {
                         **id != it
                             && self.characteristics(**id).is_some_and(|c| {
-                                c.name == me.name
+                                self.pool.shares_name(c.name, me.name)
                                     && !self.pool.is_face_down(c.def)
                                     && f.matches(
                                         **id,
@@ -4079,7 +4079,7 @@ impl GameState {
         let Some(obj) = obj else {
             return;
         };
-        let (p, name) = (obj.controller, self.pool.get(obj.def).name.clone());
+        let (p, countered) = (obj.controller, obj.def);
         let n = rand::Rng::random_range(&mut self.rng, 1..=3u32);
         self.mill(p, n);
         let mut exiled: Vec<ObjId> = Vec::new();
@@ -4088,7 +4088,7 @@ impl GameState {
             self.own_event();
             let new = self.move_object(top, Zone::Exile, true);
             let d = self.pool.get(self.objects[new].def);
-            if !d.is_land() && d.name != name {
+            if !d.is_land() && !self.pool.defs_share_name(self.objects[new].def, countered) {
                 hit = Some((new, top));
                 break;
             }
@@ -5171,7 +5171,7 @@ impl GameState {
             let shared = names
                 .iter()
                 .enumerate()
-                .any(|(i, a)| names[i + 1..].contains(a));
+                .any(|(i, a)| names[i + 1..].iter().any(|b| self.pool.shares_name(*a, *b)));
             return shared != cond.negated;
         }
         if cond.shared_type {
@@ -5299,7 +5299,7 @@ impl GameState {
             return false;
         }
         let mut rest = f.clone();
-        rest.named = None;
+        rest.set_named(None, &self.pool);
         rest.matches(id, o.owner, c, None, Some(you))
     }
 
@@ -6727,7 +6727,6 @@ impl GameState {
         } else {
             d.ripple
         };
-        let name = d.name.clone();
         if self.player(p).library.is_empty()
             || self.choose_mid(
                 p,
@@ -6745,7 +6744,7 @@ impl GameState {
         let mut rest = Vec::new();
         let mut cast = Vec::new();
         for id in revealed {
-            let same = self.pool.get(self.objects[id].def).name == name;
+            let same = self.pool.defs_share_name(self.objects[id].def, def);
             if same && self.offer_exile_cast_by(id, AltCast::Free, p) {
                 cast.push(id);
             } else {
@@ -12399,7 +12398,7 @@ impl GameState {
                             let d = self.pool.get(f);
                             if !d.token
                                 && !d.emblem
-                                && !d.name.is_empty()
+                                && d.has_one_name()
                                 && !self.pool.is_face_down(f)
                                 && allowed(d.types, d.supertypes)
                                 && names.insert(d.name.as_str())
@@ -14700,6 +14699,7 @@ impl GameState {
                     crate::mana::ColorSet::default(),
                     None,
                     crate::card::TypeSet::default(),
+                    &self.pool,
                 ));
             }
             // "that shares a color with a legendary creature you control"

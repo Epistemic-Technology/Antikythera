@@ -366,13 +366,6 @@ touch the most played cards come first.
   you discard that way.
 ### Continuous effects and characteristics
 
-- **A split card's halves aren't compared as names by "same name" effects.**
-  Names are compared by definition, so a half on the stack ("Ready") doesn't
-  match the whole card in another zone ("Ready // Willing"), which has both
-  names (CR 709.4a). Test of Talents leaves the other copies, and Mindreaver
-  can't target the spell. Nor does naming one half ("Driven") for Cabal
-  Therapy match the card in a hand (CR 201.4b). `SearchNameExileTests`,
-  `RoomCardTest`, `DiscardTest`.
 - **The Necrobloom's dredge grant survives losing its abilities.** "Land
   cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
   from each of the player's permanents' definitions as a draw is replaced

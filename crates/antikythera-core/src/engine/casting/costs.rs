@@ -608,12 +608,20 @@ impl GameState {
             // Locket of Yesterdays: the card being cast isn't counted, even
             // while it is still in the graveyard (cast from there).
             crate::card::PerSpell::SameNameInGraveyard => {
-                let name = def.name.as_str();
+                let name = def
+                    .printed
+                    .as_ref()
+                    .map_or(crate::card::NameId::NONE, |c| c.name);
                 let n = self
                     .player(s.controller)
                     .graveyard
                     .iter()
-                    .filter(|c| **c != id && self.pool.get(self.objects[**c].def).name == name)
+                    .filter(|c| {
+                        **c != id
+                            && self
+                                .pool
+                                .shares_name(self.pool.def_name(self.objects[**c].def), name)
+                    })
                     .count();
                 u32::try_from(n).unwrap_or(u32::MAX)
             }
@@ -1562,7 +1570,7 @@ impl GameState {
                         AbilitySources::ChosenName => holder
                             .chosen
                             .card_ref()
-                            .is_some_and(|d| self.pool.get(d).name == self.pool.get(obj.def).name),
+                            .is_some_and(|d| self.pool.defs_share_name(d, obj.def)),
                     }
                     || condition
                         .is_some_and(|i| !self.condition_now(self.pool.condition(i), you, *id))

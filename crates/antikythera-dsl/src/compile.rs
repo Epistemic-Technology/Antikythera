@@ -3432,6 +3432,7 @@ impl Compiler<'_> {
             // object has matches nothing.
             // A card compiled later (the three Workers name each other)
             // gets its slot now, so a name never defined is an error.
+            named_kin: Vec::new(),
             named: f.named_card.as_ref().map(|n| {
                 if self.pool.lookup(n).is_none()
                     && self

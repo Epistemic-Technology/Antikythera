@@ -1381,13 +1381,19 @@ impl GameState {
         // "Discard two nonland cards with the same name" (Sphinx of the
         // Chimes): only a card with a namesake among the others.
         if filter.is_some_and(|f| f.status.same_name) {
-            let names: Vec<&str> = cands
+            let names: Vec<crate::card::NameId> = cands
                 .iter()
-                .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
+                .map(|id| self.pool.def_name(self.objects[*id].def))
                 .collect();
             let keep: Vec<bool> = names
                 .iter()
-                .map(|n| names.iter().filter(|m| *m == n).count() > 1)
+                .map(|n| {
+                    names
+                        .iter()
+                        .filter(|m| self.pool.shares_name(**m, *n))
+                        .count()
+                        > 1
+                })
                 .collect();
             let mut k = keep.into_iter();
             cands.retain(|_| k.next().unwrap_or(false));
@@ -3630,8 +3636,7 @@ impl GameState {
                                     // "with the same name": the first
                                     // card's.
                                     && (!f.status.same_name
-                                        || self.pool.get(o.def).name
-                                            == self.pool.get(first_def).name)
+                                        || self.pool.defs_share_name(o.def, first_def))
                             })
                     })
                     .collect();

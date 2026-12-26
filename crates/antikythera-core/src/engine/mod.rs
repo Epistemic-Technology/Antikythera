@@ -2310,7 +2310,7 @@ impl GameState {
                     if let TargetSpec::Many(i) = spec
                         && self.pool.many(i).different_names
                     {
-                        let names: Vec<&str> = self.objects[spell]
+                        let names: Vec<crate::card::CardRef> = self.objects[spell]
                             .targets
                             .iter()
                             .skip(next_target)
@@ -2318,12 +2318,12 @@ impl GameState {
                                 Target::Object(id) => self.objects.get(*id),
                                 Target::Player(_) => None,
                             })
-                            .map(|o| self.pool.get(o.def).name.as_str())
+                            .map(|o| o.def)
                             .collect();
                         options.retain(|c| match c {
                             Choice::Target(Target::Object(id)) => {
                                 self.objects.get(*id).is_none_or(|o| {
-                                    !names.contains(&self.pool.get(o.def).name.as_str())
+                                    !names.iter().any(|n| self.pool.defs_share_name(*n, o.def))
                                 })
                             }
                             _ => true,

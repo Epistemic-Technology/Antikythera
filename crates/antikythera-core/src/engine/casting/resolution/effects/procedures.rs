@@ -731,7 +731,8 @@ impl GameState {
             P::SearchThreeSameName => {
                 let found = match it.and_then(|id| self.characteristics(id)) {
                     Some(n) if n.name != crate::card::NameId::NONE => {
-                        self.search_some(me, me, 3, |c| c.name == n.name)
+                        let pool = std::sync::Arc::clone(&self.pool);
+                        self.search_some(me, me, 3, |c| pool.shares_name(c.name, n.name))
                     }
                     _ => {
                         self.note_search(me, me);
@@ -751,7 +752,8 @@ impl GameState {
                         self.note_search(p, p);
                         Vec::new()
                     } else {
-                        self.search_some(p, p, 1, |c| c.name == name)
+                        let pool = std::sync::Arc::clone(&self.pool);
+                        self.search_some(p, p, 1, |c| pool.shares_name(c.name, name))
                     };
                     self.enter_all(found.into_iter().map(|c| (c, p)).collect(), false);
                     self.shuffle_library(p);
@@ -2084,6 +2086,7 @@ impl GameState {
             .filter_map(|id| self.characteristics(*id).map(|c| c.name))
             .filter(|n| *n != crate::card::NameId::NONE)
             .collect();
+        let pool = std::sync::Arc::clone(&self.pool);
         let mut found: Vec<ObjId> = Vec::new();
         for name in names {
             let cands: Vec<ObjId> = self
@@ -2092,7 +2095,7 @@ impl GameState {
                 .filter(|c| !found.contains(c))
                 .collect();
             found.extend(self.pick_one(me, &cands, true, |c| {
-                c.name == name && (!creature || c.is_creature())
+                pool.shares_name(c.name, name) && (!creature || c.is_creature())
             }));
         }
         self.enter_all(found.into_iter().map(|c| (c, me)).collect(), tapped);
@@ -2524,9 +2527,7 @@ impl GameState {
         let Some(want) = name.card_ref() else {
             return false;
         };
-        let want = &self.pool.get(want).name;
-        let d = self.pool.get(self.objects[c].def);
-        d.name == *want || d.name.split(" // ").any(|n| n == want)
+        self.pool.defs_share_name(self.objects[c].def, want)
     }
 
     /// The first `n` cards from the top down.
