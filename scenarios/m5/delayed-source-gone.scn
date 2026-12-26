@@ -1,0 +1,254 @@
+# "Whenever ... this turn" made by a permanent's ability is a delayed
+# triggered ability: it triggers whatever has become of the permanent (CR
+# 603.7), also for what happens as the permanent itself leaves. (An ordinary
+# ability of the permanent that doesn't look back would not, CR 603.6c.)
+
+scenario "Duskmantle Guildmage: the delayed trigger outlives the Guildmage" {
+  battlefield A: "Duskmantle Guildmage", 2 "Island", "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Duskmantle Guildmage" ability 1
+  turn 1 begin_combat B: cast "Shock" targeting "Duskmantle Guildmage"
+  turn 1 postcombat_main A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Duskmantle Guildmage"
+  assert graveyard B count 2
+  assert life B 18
+  assert life A 20
+}
+
+scenario "Duskmantle Guildmage: it dies together with two creatures" {
+  battlefield A: "Duskmantle Guildmage", 2 "Island", "Swamp", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Elite Vanguard"
+  hand A: "Pyroclasm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Duskmantle Guildmage" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert life B 18
+}
+
+# The ability is made as the activated ability resolves, though the Guildmage
+# has died; the Shock that killed it was there before.
+scenario "Duskmantle Guildmage: destroyed in response" {
+  battlefield A: "Duskmantle Guildmage", 2 "Island", "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Duskmantle Guildmage" ability 1
+  turn 1 B: cast "Shock" targeting "Duskmantle Guildmage" in response to "Duskmantle Guildmage"
+  turn 1 postcombat_main A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Duskmantle Guildmage"
+  assert graveyard B count 2
+  assert life B 19
+}
+
+scenario "Duskmantle Guildmage: gone, and nothing once the turn is over" {
+  battlefield A: "Duskmantle Guildmage", 2 "Island", "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  library A: 5 "Plains"
+  library B: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Duskmantle Guildmage" ability 1
+  turn 1 begin_combat B: cast "Shock" targeting "Duskmantle Guildmage"
+  turn 2 upkeep A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 draw
+  assert graveyard B count 2
+  assert life B 19
+}
+
+scenario "Duskmantle Guildmage: never activated, no life is lost" {
+  battlefield A: "Duskmantle Guildmage", 2 "Island", "Swamp", 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Elite Vanguard"
+  hand A: "Pyroclasm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert life B 20
+}
+
+scenario "Vizkopa Guildmage: destroyed in response, the life gained still drains" {
+  battlefield A: "Vizkopa Guildmage", 3 "Plains", "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Chaplain's Blessing"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vizkopa Guildmage" ability 2
+  turn 1 B: cast "Shock" targeting "Vizkopa Guildmage" in response to "Vizkopa Guildmage"
+  turn 1 postcombat_main A: cast "Chaplain's Blessing"
+  run_to turn 1 end
+  assert graveyard A contains "Vizkopa Guildmage"
+  assert life A 25
+  assert life B 15
+}
+
+scenario "Vizkopa Guildmage: never activated, the life gained drains nobody" {
+  battlefield A: "Vizkopa Guildmage", "Plains"
+  hand A: "Chaplain's Blessing"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chaplain's Blessing"
+  run_to turn 1 end
+  assert life A 25
+  assert life B 20
+}
+
+# Ruling: "it doesn't matter whether Massacre Girl remains on the
+# battlefield". Its own death is a creature dying: the Giant is 2/2 after the
+# first ability and 1/1 after this.
+scenario "Massacre Girl: her own death triggers the delayed ability" {
+  battlefield A: 9 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Massacre Girl", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Massacre Girl"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Massacre Girl"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Massacre Girl"
+  assert pt "Hill Giant" 1 1
+}
+
+scenario "Massacre Girl: killed in response to her trigger" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant", "Goblin Piker", 3 "Swamp"
+  hand A: "Massacre Girl"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Massacre Girl"
+  turn 1 B: cast "Murder" targeting "Massacre Girl" in response to trigger "Massacre Girl"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Massacre Girl"
+  assert graveyard B contains "Goblin Piker"
+  assert pt "Hill Giant" 1 1
+}
+
+scenario "Massacre Girl: no creature dies, only the first -1/-1" {
+  battlefield A: 9 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Massacre Girl"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Massacre Girl"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 2 2
+}
+
+scenario "Subira: killed after her ability, a small creature's damage draws" {
+  battlefield A: "Subira, Tulzidi Caravanner", "Elite Vanguard", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Subira, Tulzidi Caravanner" ability 2
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Subira, Tulzidi Caravanner"
+  turn 1 A: attack "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Subira, Tulzidi Caravanner"
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "Subira: a creature with power 3 draws nothing" {
+  battlefield A: "Subira, Tulzidi Caravanner", "Hill Giant", 2 "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Subira, Tulzidi Caravanner" ability 2
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Subira, Tulzidi Caravanner"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A count 0
+}
+
+# 20 - 2 = 18, then half of it.
+scenario "Aphelia: killed after her ability, a Snake's damage still halves" {
+  battlefield A: "Aphelia, Viper Whisperer", "Ambush Viper", 5 "Swamp"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aphelia, Viper Whisperer"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Aphelia, Viper Whisperer"
+  turn 1 A: attack "Ambush Viper"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Aphelia, Viper Whisperer"
+  assert life B 9
+}
+
+scenario "Aphelia: killed, a creature that is no Gorgon or Snake halves nothing" {
+  battlefield A: "Aphelia, Viper Whisperer", "Elite Vanguard", 5 "Swamp"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aphelia, Viper Whisperer"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Aphelia, Viper Whisperer"
+  turn 1 A: attack "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# Ruling: "continues to function until end of turn even if Green Dragon is
+# destroyed".
+scenario "Green Dragon: destroyed, its breath still kills what is damaged" {
+  battlefield A: 6 "Forest", 3 "Mountain", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Green Dragon", "Murder", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Green Dragon"
+  turn 1 A: wait
+  turn 1 begin_combat A: cast "Murder" targeting "Green Dragon"
+  turn 1 postcombat_main A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A contains "Green Dragon"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Hill Giant survives a Shock without Green Dragon" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+# "Whenever another creature dies": its own death does nothing, the Piker's
+# deals 1 damage to each non-Wall creature.
+scenario "Electric Seaweed: destroyed, another creature's death still shocks the rest" {
+  battlefield A: 7 "Mountain", 5 "Swamp"
+  battlefield B: "Goblin Piker", "Elite Vanguard", "Hill Giant"
+  hand A: "Electric Seaweed", "Murder", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Electric Seaweed"
+  turn 1 A: wait
+  turn 1 begin_combat A: cast "Murder" targeting "Electric Seaweed"
+  turn 1 postcombat_main A: cast "Shock" targeting "Goblin Piker"
+  run_to turn 1 end
+  assert graveyard A contains "Electric Seaweed"
+  assert graveyard B contains "Goblin Piker"
+  assert graveyard B contains "Elite Vanguard"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Electric Seaweed: its own death shocks nothing" {
+  battlefield A: 7 "Mountain", 5 "Swamp"
+  battlefield B: "Goblin Piker", "Elite Vanguard"
+  hand A: "Electric Seaweed", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Electric Seaweed"
+  turn 1 A: wait
+  turn 1 begin_combat A: cast "Murder" targeting "Electric Seaweed"
+  run_to turn 1 end
+  assert graveyard A contains "Electric Seaweed"
+  assert graveyard B count 0
+}

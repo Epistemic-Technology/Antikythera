@@ -50,6 +50,9 @@ struct Watcher {
     /// A card in exile: only its abilities that work there trigger
     /// (`TriggeredAbility::from_exile`), and only those.
     in_exile: bool,
+    /// A delayed triggered ability, which works whatever has become of its
+    /// source (CR 603.7).
+    delayed: bool,
 }
 
 impl GameState {
@@ -841,6 +844,7 @@ impl GameState {
                 chars,
                 in_graveyard: false,
                 in_exile: false,
+                delayed: true,
             };
             // "Whenever a creature with the chosen name deals combat damage
             // to a player this turn": what the creating ability chose.
@@ -1881,6 +1885,7 @@ impl GameState {
                         chars: l.characteristics,
                         in_graveyard: false,
                         in_exile: false,
+                        delayed: false,
                     }),
             );
             if self.graveyard_trigger_cards > 0 {
@@ -1910,6 +1915,7 @@ impl GameState {
                 chars: self.characteristics(*id)?,
                 in_graveyard: false,
                 in_exile: false,
+                delayed: false,
             })
         }));
         drop(watching);
@@ -1943,6 +1949,7 @@ impl GameState {
                 chars: l.characteristics,
                 in_graveyard: false,
                 in_exile: false,
+                delayed: false,
             });
         }
         out
@@ -1979,6 +1986,7 @@ impl GameState {
                 chars,
                 in_graveyard: false,
                 in_exile: false,
+                delayed: false,
             });
         }
     }
@@ -2025,6 +2033,7 @@ impl GameState {
                     chars: self.base_characteristics(o),
                     in_graveyard: true,
                     in_exile: false,
+                    delayed: false,
                 });
             }
         }
@@ -2062,6 +2071,7 @@ impl GameState {
                     chars: self.base_characteristics(o),
                     in_graveyard: false,
                     in_exile: true,
+                    delayed: false,
                 });
             }
         }
@@ -2229,6 +2239,10 @@ impl GameState {
                 .flatten()
                 == Some(obj)
         };
+        // CR 603.6c: a permanent's ability that is no leaves-the-battlefield
+        // ability doesn't see what happened as the permanent itself left. A
+        // delayed one doesn't need its source (CR 603.7).
+        let source_gone = || !w.delayed && !self.objects.contains_key(w.source);
         // Does `obj` (currently on the battlefield) match?
         let filter_on_battlefield = |f: &crate::card::ObjFilter, obj: ObjId| -> Option<PlayerId> {
             // "a creature of the chosen type": what the source chose.
@@ -4286,7 +4300,7 @@ impl GameState {
                 // CR 603.6c: "from anywhere" is no leaves-the-battlefield
                 // ability, so a source that left in the same event doesn't
                 // see it.
-                if from.is_none() && !self.objects.contains_key(w.source) {
+                if from.is_none() && source_gone() {
                     return None;
                 }
                 let o = self.objects.get(*new)?;
@@ -4328,7 +4342,7 @@ impl GameState {
             ) => {
                 // CR 603.6c: no leaves-the-battlefield ability, so a source
                 // that left in the same event doesn't see it.
-                if !self.objects.contains_key(w.source) {
+                if source_gone() {
                     return None;
                 }
                 let o = self.objects.get(*new)?;
@@ -4396,7 +4410,7 @@ impl GameState {
             ) => {
                 // CR 603.6c: no leaves-the-battlefield ability, so a source
                 // that left in the same event doesn't see it.
-                if !self.objects.contains_key(w.source) {
+                if source_gone() {
                     return None;
                 }
                 let o = self.objects.get(*new)?;
@@ -4422,7 +4436,7 @@ impl GameState {
             ) => {
                 // CR 603.6c: no leaves-the-battlefield ability, so a source
                 // that left in the same event doesn't see it.
-                if !self.objects.contains_key(w.source) {
+                if source_gone() {
                     return None;
                 }
                 let o = self.objects.get(*new)?;
