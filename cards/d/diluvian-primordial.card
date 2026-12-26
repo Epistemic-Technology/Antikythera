@@ -4,5 +4,5 @@ card "Diluvian Primordial" {
   type Creature — Avatar
   pt 5/5
   keywords flying
-  triggered when this enters: for each opponent, cast free up to 1 target instant or sorcery card from that player's graveyard exile instead a
+  triggered when this enters: for each opponent, cast free up to 1 target instant or sorcery card from that player's graveyard exile instead this way
 }

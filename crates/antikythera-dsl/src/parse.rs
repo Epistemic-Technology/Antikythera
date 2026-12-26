@@ -16666,7 +16666,10 @@ impl P {
             || self.word_pair_at(2) == ("that", "card")
             // (`cast free up to 2 instant or sorcery spell from graveyard or
             // hand` is `cast_free`'s, Invoke Calamity.)
+            // (`cast free up to 1 target ... card from that player's
+            // graveyard` is too, Diluvian Primordial.)
             || self.word_pair_at(2) == ("up", "to")
+                && self.word_at(5).as_deref() != Some("target")
                 && !(4..12).any(|k| {
                     self.word_at(k).as_deref() == Some("spell")
                         && self.word_at(k + 1).as_deref() == Some("from")
