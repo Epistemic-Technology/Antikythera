@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call: # release.yml runs these checks on the tag
 
 env:
   CARGO_TERM_COLOR: always
@@ -27,3 +28,21 @@ jobs:
         env:
           # The Oracle gate fails without the snapshot instead of skipping.
           AKY_REQUIRE_SNAPSHOT: "1"
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install # the version in rust-toolchain.toml
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv
+      - run: .venv/bin/pip install "maturin>=1.15,<2"
+      # The iter profile: the tests play whole games, which a debug build
+      # does slowly, and link-time optimisation would only slow the build.
+      - run: >-
+          .venv/bin/maturin develop --locked --profile iter --extras test
+          -m crates/antikythera-py/Cargo.toml
+      - run: .venv/bin/python -m pytest crates/antikythera-py/python/tests

@@ -4,6 +4,10 @@ Python bindings for the MTG rules engine: an `Engine` class stepped one
 decision at a time, built-in agents, `simulate_batch` with the GIL released,
 and `MtgEnv`, a PettingZoo AEC environment with exact action masks.
 
+To install a released wheel, see
+[Installing](https://github.com/Epistemic-Technology/Antikythera/blob/main/docs/install.md#python).
+From a checkout:
+
 ```
 uv venv && uv pip install maturin pytest
 uvx maturin develop --release -m crates/antikythera-py/Cargo.toml
