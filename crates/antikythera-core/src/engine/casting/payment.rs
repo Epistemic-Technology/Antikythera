@@ -2708,9 +2708,10 @@ impl GameState {
                 r.allows_abilities(src, how)
                     || how.0 & ways.0 & (SpendWays::ABILITY_KINDS | SpendWays::COSTS) != 0
             }
-            Spend::Foretell => r.foretell,
             // "This mana can't be spent to cast nonartifact spells." bars
-            // nothing that isn't casting a spell.
+            // nothing that isn't casting a spell: foretelling is a special
+            // action (CR 116.2h), as those below are.
+            Spend::Foretell => r.wording == crate::card::SpendWording::CantCast || r.foretell,
             // "pay a mana cost to turn a manifested creature face up, or
             // pay a morph cost": not every way up.
             Spend::Special(how) => {
