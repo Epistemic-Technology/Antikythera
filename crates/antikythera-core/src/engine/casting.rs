@@ -13525,9 +13525,19 @@ impl GameState {
                 if let Some((first, rest)) = &self.resolving_group
                     && ctx.trigger_obj == Some(*first)
                 {
+                    // Each by the same rule: not a card that has left exile
+                    // or a graveyard on its own since (CR 400.7).
                     out.extend(
                         rest.iter()
-                            .filter_map(|o| self.current_object(*o))
+                            .filter_map(|o| {
+                                let id = self.current_object(*o)?;
+                                (id == *o
+                                    || self.moved_this_way(id)
+                                    || !self.lki.get(o).is_some_and(|l| {
+                                        matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
+                                    }))
+                                .then_some(id)
+                            })
                             .map(Target::Object),
                     );
                 }
@@ -13863,14 +13873,23 @@ impl GameState {
                     out.push(Target::Object(id));
                 }
                 // "those tokens": the others of its group, each only if it
-                // is still the same object.
+                // is still the same object, or the one this resolution moved
+                // it to ("return those cards to the battlefield and those
+                // creatures gain haste", Legion's Initiative).
                 if let Some((first, rest)) = &self.resolving_group
                     && ctx.trigger_obj == Some(*first)
                 {
                     out.extend(
                         rest.iter()
-                            .filter(|o| self.objects.contains_key(**o))
-                            .map(|o| Target::Object(*o)),
+                            .filter_map(|o| {
+                                if self.objects.contains_key(*o) {
+                                    return Some(*o);
+                                }
+                                let log = self.this_way.as_ref()?;
+                                let new = log.moved.iter().find(|m| m.old == *o)?.new;
+                                self.objects.contains_key(new).then_some(new)
+                            })
+                            .map(Target::Object),
                     );
                 }
             }
