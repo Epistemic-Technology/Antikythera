@@ -177,6 +177,79 @@ impl GameState {
                 && (self.name_cant_be_cast(face, p) || self.spell_cant_be_cast(face, p)))
     }
 
+    /// The card the priority action `c` casts and the characteristics it
+    /// is cast with (`CardRef`), which is what a rule about spells of a
+    /// kind judges: the face or half chosen (CR 709.3a, 712.11c, 715.3a),
+    /// the back face for disturb (712.8c), the Aura for bestow (702.103b),
+    /// the prototype's mana cost, color, power, and toughness (718.3b),
+    /// the 2/2 face down (708.2a). `None` for what casts no card.
+    pub(in crate::engine) fn spell_cast_by(
+        &self,
+        c: &Choice,
+    ) -> Option<(ObjId, crate::card::CardRef)> {
+        let (id, face) = match *c {
+            Choice::CastFace { card, face } if self.land_face(card, face).is_some() => return None,
+            Choice::CastFace { card, face }
+            | Choice::CastFaceAlt { card, face }
+            | Choice::CastFaceFree { card, face } => {
+                let d = self.pool.get(self.objects.get(card)?.def);
+                (card, Some(*d.faces.get(usize::from(face))?))
+            }
+            Choice::Cast(id) => (id, None),
+            Choice::CastEvoke(id)
+            | Choice::CastDash(id)
+            | Choice::CastFree(id)
+            | Choice::CastPermitted(id)
+            | Choice::CastFlashback(id)
+            | Choice::CastEscaped(id)
+            | Choice::CastWarp(id)
+            | Choice::CastSneak(id)
+            | Choice::CastWebSlinging(id)
+            | Choice::CastImpending(id)
+            | Choice::CastHarmonize { card: id, .. } => (id, None),
+            Choice::CastBestow(id)
+            | Choice::CastMutate(id)
+            | Choice::CastOverload(id)
+            | Choice::CastAwaken(id)
+            | Choice::CastDisturb(id)
+            | Choice::CastFreePrototyped(id)
+            | Choice::CastAlt(id)
+            | Choice::CastFaceDown(id) => {
+                let o = self.objects.get(id)?;
+                let d = self.pool.get(o.def);
+                let face = match c {
+                    Choice::CastBestow(_) => d.bestow_face,
+                    Choice::CastMutate(_) => d.mutate_face,
+                    Choice::CastOverload(_) => d.overload_face,
+                    Choice::CastAwaken(_) => d.awaken_face,
+                    Choice::CastDisturb(_) => d.faces.first().copied(),
+                    Choice::CastFreePrototyped(_) => d.prototype_face,
+                    // By its own alternative cost; one a permanent gives,
+                    // or life off the library's top, casts the card.
+                    Choice::CastAlt(_) if d.alt_cost.is_some() && o.zone != Zone::Library => {
+                        d.prototype_face.or(d.cleave_face)
+                    }
+                    Choice::CastFaceDown(_) => Some(self.pool.face_down(matches!(
+                        d.morph.as_deref(),
+                        Some((_, crate::card::MorphKind::Disguise))
+                    ))),
+                    _ => None,
+                };
+                (id, face)
+            }
+            _ => return None,
+        };
+        let o = self.objects.get(id)?;
+        // CR 702.127a: a split card in the graveyard is its aftermath half.
+        let face = match face {
+            None if o.zone == Zone::Graveyard && matches!(c, Choice::Cast(_)) => self
+                .aftermath_index(id)
+                .and_then(|i| self.pool.get(o.def).faces.get(usize::from(i)).copied()),
+            f => f,
+        };
+        Some((id, face.unwrap_or(o.def)))
+    }
+
     /// Leave out of a priority listing what a "can't" rule forbids `p`.
     #[inline]
     pub(in crate::engine) fn retain_permitted(&self, p: PlayerId, options: &mut Vec<Choice>) {
@@ -220,58 +293,20 @@ impl GameState {
         // 708.4, and a bestowed one an Aura, CR 702.103b).
         if pro.lands_rule || pro.creatures_rule {
             let (lands, creatures) = (pro.lands_rule, pro.creatures_rule);
-            let creature = |id: &ObjId| {
-                objects
-                    .get(*id)
-                    .is_some_and(|o| self.card_types(o).contains(crate::card::CardType::Creature))
-            };
             let allowed = match c {
                 Choice::PlayLand(_) => !lands,
                 Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => !lands,
-                Choice::Cast(id)
-                | Choice::CastEvoke(id)
-                | Choice::CastDash(id)
-                | Choice::CastFree(id)
-                | Choice::CastFreePrototyped(id)
-                | Choice::CastPermitted(id)
-                | Choice::CastFlashback(id)
-                | Choice::CastEscaped(id)
-                | Choice::CastWarp(id)
-                | Choice::CastSneak(id)
-                | Choice::CastWebSlinging(id)
-                | Choice::CastImpending(id)
-                | Choice::CastHarmonize { card: id, .. }
-                | Choice::CastAlt(id)
-                | Choice::CastOverload(id)
-                | Choice::CastAwaken(id) => !(creatures && creature(id)),
-                // CR 702.140a: a mutating creature spell is a creature
-                // spell.
-                Choice::CastFaceDown(_) | Choice::CastMutate(_) => !creatures,
-                // CR 702.146a, 712.8c: cast transformed, the spell is its
-                // back face.
-                Choice::CastDisturb(id) => {
+                c => {
                     !(creatures
-                        && self.objects.get(*id).is_some_and(|o| {
-                            self.pool
-                                .get(o.def)
-                                .faces
-                                .first()
-                                .is_some_and(|f| self.pool.get(*f).is_creature())
+                        && self.spell_cast_by(c).is_some_and(|(id, face)| {
+                            let o = &self.objects[id];
+                            if face == o.def {
+                                self.card_types(o).contains(crate::card::CardType::Creature)
+                            } else {
+                                self.pool.get(face).is_creature()
+                            }
                         }))
                 }
-                Choice::CastFace { card, face }
-                | Choice::CastFaceAlt { card, face }
-                | Choice::CastFaceFree { card, face } => {
-                    !(creatures
-                        && self.objects.get(*card).is_some_and(|o| {
-                            self.pool
-                                .get(o.def)
-                                .faces
-                                .get(usize::from(*face))
-                                .is_some_and(|f| self.pool.get(*f).is_creature())
-                        }))
-                }
-                _ => true,
             };
             if !allowed {
                 return true;
@@ -334,41 +369,6 @@ impl GameState {
                                 .is_some_and(|f| unplayable(*f))
                     })
                 }
-                // CR 715.3a-b, 712.11c: judged as the face being cast.
-                Choice::CastFace { card, face }
-                | Choice::CastFaceAlt { card, face }
-                | Choice::CastFaceFree { card, face } => {
-                    !self.objects.get(*card).is_some_and(|o| {
-                        self.cast_from_hand_only(*card, p)
-                            || self
-                                .pool
-                                .get(o.def)
-                                .faces
-                                .get(usize::from(*face))
-                                .is_some_and(|f| self.spell_banned(p, *card, *f))
-                    })
-                }
-                Choice::Cast(id)
-                | Choice::CastEvoke(id)
-                | Choice::CastDash(id)
-                | Choice::CastFree(id)
-                | Choice::CastFreePrototyped(id)
-                | Choice::CastPermitted(id)
-                | Choice::CastFlashback(id)
-                | Choice::CastEscaped(id)
-                | Choice::CastWarp(id)
-                | Choice::CastSneak(id)
-                | Choice::CastAlt(id)
-                | Choice::CastBestow(id)
-                | Choice::CastMutate(id)
-                | Choice::CastOverload(id)
-                | Choice::CastAwaken(id)
-                | Choice::CastWebSlinging(id)
-                | Choice::CastImpending(id)
-                | Choice::CastHarmonize { card: id, .. } => !self
-                    .objects
-                    .get(*id)
-                    .is_some_and(|o| self.spell_banned(p, *id, o.def)),
                 // CR 708.2a, 708.4: a face-down spell is a colorless
                 // creature spell with no name and mana value 0, and is
                 // judged as that: no ban by name reaches it, while "You
@@ -376,29 +376,15 @@ impl GameState {
                 // mana value (Void Winnower: 0 is even) and a ban on
                 // casting from its zone (Grafdigger's Cage, off the
                 // top of the library) do.
-                Choice::CastFaceDown(id) => !self.objects.get(*id).is_some_and(|o| {
-                    let disguise = matches!(
-                        self.pool.get(o.def).morph.as_deref(),
-                        Some((_, crate::card::MorphKind::Disguise))
-                    );
-                    let face = self.pool.face_down(disguise);
-                    self.cast_from_banned_as(*id, face)
-                        || self.cast_from_hand_only(*id, p)
+                Choice::CastFaceDown(_) => !self.spell_cast_by(c).is_some_and(|(id, face)| {
+                    self.cast_from_banned_as(id, face)
+                        || self.cast_from_hand_only(id, p)
                         || ((self.player_static_sources > 0 || !self.cast_bans.is_empty())
                             && self.spell_cant_be_cast(face, p))
                 }),
-                // CR 702.146a: cast transformed, as its back face.
-                Choice::CastDisturb(id) => !self.objects.get(*id).is_some_and(|o| {
-                    self.cast_from_hand_only(*id, p)
-                        || self
-                            .pool
-                            .get(o.def)
-                            .faces
-                            .first()
-                            .copied()
-                            .is_some_and(|f| self.spell_banned(p, *id, f))
-                }),
-                _ => true,
+                c => !self
+                    .spell_cast_by(c)
+                    .is_some_and(|(id, face)| self.spell_banned(p, id, face)),
             };
             if !allowed {
                 return true;
