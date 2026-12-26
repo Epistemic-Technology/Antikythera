@@ -417,8 +417,9 @@ touch the most played cards come first.
   `GameObject::sized` X/X value.
 - **"As this creature enters, it becomes your choice of ..." isn't a copiable
   value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay, Aquamorph
-  Entity: a copy doesn't get the chosen values (CR 707.2 says it should), and
-  a copy entering doesn't get to choose. `IdentityThiefTest`.
+  Entity: a creature already on the battlefield that becomes a copy of one
+  (Mirrorweave) doesn't get the chosen values (CR 707.2 says it should) and
+  dies as a 0/0. A copy entering makes its own choice. `IdentityThiefTest`.
 - **"For each of them" skips a batch member that has left the battlefield by
   resolution.** `Recipient::Batch` should copy it as it last existed (CR
   707.2, 111.4). The batch is found by entry timestamps from the triggering
