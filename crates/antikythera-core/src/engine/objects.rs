@@ -1298,7 +1298,7 @@ impl GameState {
         // (CR 701.20a; `note_shown_hands`).
         let shown = shown
             || (to == Zone::Hand
-                && self.top_play_sources > 0
+                && self.hands_may_be_revealed()
                 && self.hands_revealed(self.objects[id].owner));
         // A spell's keywords from a static ability or an effect, too: a
         // countered spell with lifelink given so still has it for "that

@@ -945,6 +945,30 @@ procedures! {
     TimeCounterEitherWay: "time counter off or on" => "if that permanent or card has a time counter on it, you may remove a time counter from it or put another time counter on it";
     /// Omnath, Locus of All.
     TopCardForThreeMana: "top card revealed for three mana" => "look at the top card of your library. You may reveal that card if it has three or more colored mana symbols in its mana cost. If you do, add three mana in any combination of its colors and put it into your hand. If you don't reveal it, put it into your hand";
+    /// The Animus.
+    ExileWithMemory: "exile with memory counter" => "exile {who} with a memory counter on it";
+    /// Giant Oyster: the compiler adds what it does
+    /// (`compile/one_card.rs`).
+    HoldAndWither: "hold and wither while tapped" => "for as long as {this} remains tapped, {who} doesn't untap during its controller's untap step, and at the beginning of each of your draw steps, put a -1/-1 counter on that creature. When {this} leaves the battlefield or becomes untapped, remove all -1/-1 counters from the creature";
+    /// Cosima, God of the Voyage: the compiler adds the ability it gains
+    /// (`compile/one_card.rs`).
+    SetSail: "may exile this to voyage" => "you may exile {this}. If you do, it gains \"Whenever a land you control enters, if {this} is exiled, you may put a voyage counter on it. If you don't, return {this} to the battlefield with X +1/+1 counters on it and draw X cards, where X is the number of voyage counters on it.\"";
+    /// The ability Cosima gains in exile.
+    Voyage: "note voyage" => "";
+    /// The Omenkeel.
+    PlayThoseLands: "play lands among those cards" => "you may play lands from among those cards for as long as they remain exiled";
+    /// Ria Ivor, Bane of Bladehold: a shield the compiler makes
+    /// (`compile/one_card.rs`).
+    MitesForDamage: "next combat damage to players becomes mites" => "the next time {who} would deal combat damage to one or more players this combat, prevent that damage. If damage is prevented this way, create that many 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and \"This token can't block.\"";
+    /// Apple of Eden, Isu Relic: the compiler adds its two delayed
+    /// triggers (`compile/one_card.rs`).
+    BorrowHand: "borrow hand this turn" => "look at {who}'s hand and exile those cards face down. You may play those cards this turn, and mana of any type can be spent to cast them. Until end of turn, whenever you play a land or cast a spell this way, its owner draws a card. At the beginning of the next end step, return the exiled cards to their owner's hand";
+    /// The first of the Apple's delayed triggers.
+    PlayedOwnerDraws: "note played owner draws" => "";
+    /// The second.
+    ReturnBorrowed: "note return borrowed" => "";
+    /// Sen Triplets (`GameState::shared_hands`).
+    ShareHand: "share hand this turn" => "this turn, that player can't cast spells or activate abilities and plays with their hand revealed. You may play lands and cast spells from that player's hand this turn";
 }
 
 impl Procedure {

@@ -7122,6 +7122,11 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::BattleCry))
             }
+            // Bludgeon Brawl.
+            "noncreature" if self.eat_words(&["noncreature", "artifacts", "are", "equipment"]) => {
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::ArtifactsAreEquipment))
+            }
             "for" if self.at_words(&["for", "mirrodin"]) => {
                 self.pos += 2;
                 self.end_stmt()?;
@@ -34997,6 +35002,16 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         }
         if self.eat_words(&["with", "flashback"]) {
             f.status.has_flashback = true;
+        }
+        // "target creature card in exile with a memory counter on it" (The
+        // Animus).
+        if self.at_word("with")
+            && self.at_counter_qual()
+            && self.word_at(1).as_deref() != Some("counter")
+        {
+            self.pos += 1;
+            let k = self.counter_kind()?;
+            f.status.counter = Some(antikythera_core::card::CounterQual::Kind(k));
         }
         Ok(if self.eat_words(&["you", "own"]) {
             Who::You

@@ -1,0 +1,7 @@
+card "Apple of Eden, Isu Relic" {
+  oracle_id 7849426d-895d-4dfe-a94d-b8df634618a5
+  cost {4}
+  type Legendary Artifact
+  short_name "Apple of Eden"
+  activated {T}, pay 4 life, sacrifice this, sorcery: target opponent procedure borrow hand this turn
+}

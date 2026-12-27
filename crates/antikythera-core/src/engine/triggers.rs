@@ -862,6 +862,17 @@ impl GameState {
                 self.pool.ability(dt.ability.ability),
                 AbilityDef::Triggered(t) if matches!(t.trigger, TriggerSpec::Next(_))
             );
+            // Giant Oyster: phased out since, say, it is over (CR 702.26f).
+            if at
+                && dt.until == crate::state::DelayedUntil::WhileSourceTapped
+                && !self
+                    .objects
+                    .get(dt.ability.source)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.tapped)
+            {
+                self.delayed_triggers.remove(i);
+                continue;
+            }
             if at {
                 // "... for the rest of the game" (paradigm) stays, and so
                 // does "At the beginning of each combat this turn" (Full
@@ -948,6 +959,12 @@ impl GameState {
             // turn": the trigger's own object ("this") is what the delayed
             // trigger is about (the source itself for `delayed this:`).
             let source = dt.ability.trigger_obj.unwrap_or(dt.ability.source);
+            // Cosima has left exile: a new object, without the ability.
+            if dt.until == crate::state::DelayedUntil::WhileSourceExiled
+                && !self.is_in(source, Zone::Exile)
+            {
+                continue;
+            }
             // CR 603.7: once created, a delayed trigger doesn't depend on
             // its source: a copy of a spell that made it (a prepared
             // permanent's spell, CR 722.3c) has ceased to exist and left
@@ -1073,6 +1090,12 @@ impl GameState {
         let mut i = 0;
         while i < self.delayed_triggers.len() {
             let dt = self.delayed_triggers[i];
+            // "for as long as this creature remains tapped" is over.
+            if dt.until == crate::state::DelayedUntil::WhileSourceTapped && dt.ability.source == obj
+            {
+                self.delayed_triggers.remove(i);
+                continue;
+            }
             let at = dt.watch_source
                 && dt.ability.source == obj
                 && matches!(
@@ -1118,7 +1141,11 @@ impl GameState {
             let source_leaves =
                 dt.watch_source && dt.ability.trigger_obj != Some(dt.ability.source);
             if source_leaves {
-                if dt.ability.source == old {
+                if dt.ability.source == old
+                    && dt.until == crate::state::DelayedUntil::WhileSourceTapped
+                {
+                    self.delayed_triggers.remove(i);
+                } else if dt.ability.source == old {
                     self.delayed_triggers.remove(i);
                     fired.push(PendingTrigger {
                         trigger_other: None,

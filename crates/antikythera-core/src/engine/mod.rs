@@ -1103,6 +1103,7 @@ impl GameState {
             exile_then_on_resolve: Vec::new(),
             top_grants: Vec::new(),
             shared_tops: smallvec::SmallVec::new(),
+            shared_hands: smallvec::SmallVec::new(),
             grave_turn_grants: Vec::new(),
             grave_cast_spells: Vec::new(),
             starting_life: 20,
@@ -6175,6 +6176,7 @@ impl GameState {
         if !self.delayed_triggers.is_empty() {
             self.return_ended_control();
             let pool = std::sync::Arc::clone(&self.pool);
+            let objects = &self.objects;
             self.delayed_triggers.retain(|d| {
                 // "The end step on your next turn" (Kav Landseeker) that
                 // didn't happen (Time Stop) isn't the turn after's.
@@ -6196,6 +6198,10 @@ impl GameState {
                         crate::state::DelayedUntil::EndOfYourNextTurn => {
                             !(p == d.controller && turn > d.turn)
                         }
+                        crate::state::DelayedUntil::WhileSourceTapped => true,
+                        crate::state::DelayedUntil::WhileSourceExiled => objects
+                            .get(d.ability.source)
+                            .is_some_and(|o| o.zone == Zone::Exile),
                     }
             });
         }
@@ -6322,6 +6328,7 @@ impl GameState {
         self.granted_graveyard_play.clear();
         self.top_grants.clear();
         self.shared_tops.clear();
+        self.shared_hands.clear();
         self.loyalty_any_time.clear();
         self.loyalty_twice.clear();
         self.loyalty_again.clear();

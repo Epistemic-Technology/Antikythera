@@ -206,9 +206,8 @@ what to build next.
   sharing a card type with a target is in: `that shares card type with target
   1`, Counterlash.)
 - **Targets and groups.** [1] *(wording)* The card can be written but the
-  rendered text of its target or group differs from Oracle. Cards: The Animus (the exiled card gets no
-  memory counter, and "target creature card in exile with a memory counter on
-  it" isn't a target; it needs both of its targets to do anything).
+  rendered text of its target or group differs from Oracle. Cards: none
+  named.
 - **Player-target variants.** [2] "Another target player", a second player
   target that must differ from the first (in: `another target player` declared
   in a count, Biomantic Mastery); each player but the target. Cards:
@@ -344,21 +343,16 @@ what to build next.
   Captain's Maneuver; Cover of Winter (age
   counters).
 - **Prevention shields on groups and new targets.** [2] One-shot shields for
-  players (Ria Ivor, Bane of Bladehold). Cards: Cover of Winter; Ria Ivor, Bane
-  of Bladehold (a one-shot shield on the target creature's combat damage to
-  players, ending with the combat, whose follow-up makes that many "1/1
-  colorless Phyrexian Mite" tokens).
+  players. Cards: Cover of Winter.
 - **A prevention with a follow-up that reads the prevented damage or its
   source.** [2] The follow-up block of a prevention now reads the damage's
   source (`controller of the source`, `if source is red, ...`) and a
-  created shield's other targets. Left: "this combat" as a duration (Ria
-  Ivor); X of the combat damage one creature deals to you and/or several of
+  created shield's other targets. Left: X of the combat damage one creature deals to you and/or several of
   your creatures at once, one prevention over a combined event (Cover of
   Winter, CR 615.7 with "and/or": `replace combat damage from creature to you
   and creature you control: prevent next count where ...` is written, but X is
   taken anew for each recipient; pool it for each damage source, divided as
-  `shield_takes` does for a created shield). Cards: Ria Ivor, Bane of Bladehold; Cover
-  of Winter.
+  `shield_takes` does for a created shield). Cards: Cover of Winter.
 - **Token-creation replacements.** [1] By subtype, for any player's tokens,
   with an optional choice of two and changing who creates them are in. Cards: Fisher's Talent (its replacements are expressible; level 1 needs "you
   may reveal it if it's a land card" and what follows).
@@ -386,7 +380,7 @@ what to build next.
 ## Continuous effects and characteristics
 
 - **Text-changing effects.** [3] `change text of <object>: color word or land
-  type` exists (Mind Bend). Cards: Crystal Spray; Magical Hack; Alter Reality.
+  type` exists (Mind Bend). Cards: Crystal Spray; Magical Hack.
 - **Variable power and toughness forms.** [3] Power and toughness from a
   revealed or linked card (twice a revealed card's); "+X/+Y" or a becomes with
   two different amounts; "becomes an X/X" with a count; base toughness alone;
@@ -419,19 +413,11 @@ what to build next.
 - **"For as long as" durations tied to a counter, an attachment or another
   state.** [1] "For as long as it has a flood counter on it", "for as long as
   this Equipment remains attached to it", "for as long as this remains
-  tapped", "for as long as you control this Saga". Cards: Giant Oyster
-  (`for as long as this remains tapped` exists; missing are a delayed trigger
-  at each of your draw steps for as long as that lasts, and the one that
-  removes its -1/-1 counters when this leaves or becomes untapped).
+  tapped", "for as long as you control this Saga". Cards: none named.
 - **A turn tally of a named creature having attacked.** [1] A condition on
   whether the enchanted creature attacked this turn. Cards: Insubordination.
 - **A count of one object's base power.** [1] Cards: Curie, Emergent
   Intelligence.
-- **Per-artifact equip {X}.** [1] Each artifact gains equip with X taken from
-  that artifact. Cards: Bludgeon Brawl (not started: the group is "each
-  noncreature, non-Equipment artifact", which the static itself makes
-  Equipment, so it is judged before the type is added; both the equip cost
-  and the +X/+0 the Equipment gives read the artifact's own mana value).
 - **Giving control of a permanent to an opponent.** Cards: none named.
 - **Other effects lasting "until your next turn".** "Becomes a copy of ...
   until your next turn", cost changes until your next turn, and "can't cast"
@@ -476,13 +462,8 @@ what to build next.
 - **Conditions on things that left or entered a zone this turn, by type.** [3]
   Also "cards put into exile this turn" as a count (no card named). Cards:
   That's Rough Buddy; Tale of Momo; The Lady of Otaria.
-- **Counters and granted abilities on exiled cards.** [2] Cards: Cosima, God
-  of the Voyage // The Omenkeel (a trigger the exiled card has only when its
-  own upkeep ability exiled it, so it needs a list of such cards in the boxed
-  `GameState::rare` that `triggers.rs` reads as a land enters, and voyage
-  counters; X is read from the card in exile before it returns, and nothing
-  happens if it has left exile, even to come back; the Omenkeel's lines are
-  untried; not started in the wave of 2026-12-27);
+- **Counters and granted abilities on exiled cards.** [1] A trigger an
+  exiled card has gained is in (`DelayedUntil::WhileSourceExiled`). Cards:
   Uvilda, Dean of Perfection // Nassari, Dean of Expression
   (Nassari's two lines are in the language; Uvilda's needs an ability kept
   with an exiled card as suspend is, `make_suspended`, but with refine
@@ -580,9 +561,8 @@ what to build next.
   Forms (a count of kinds among permanents).
 - **Counters on exiled cards and a target's counters as last known.** [1]
   Counters put on a card in exile and counted or checked there later, and
-  reading the counters a target had when it left. Cards: The Animus (memory
-  counters exist, `CounterKind::Memory`; it needs an exile that puts one on
-  the card, and `TargetSpec::ExileCard` with a counter in its filter).
+  reading the counters a target had when it left. Cards: none
+  named.
 - **Cards with rad counters.** [4] The counters and their trigger are done;
   these need another form. Cards: The Master, Transcendent; Mariposa Military
   Base ("you may have this land enter tapped. If you do"); Nuclear Fallout;
@@ -620,12 +600,7 @@ what to build next.
 
 - **Face-down exiles with a look permission, a counter or a pile.** [1] Cards
   exiled face down that a player may look at, that carry a counter, or that
-  form a pile. Cards: Apple of Eden, Isu Relic (an opponent's hand exiled face
-  down, played from this turn with mana of any type, as Mnemonic Betrayal
-  does for graveyards; "until end of turn, whenever you play a land or cast
-  a spell this way, its owner draws a card" is a repeating form of the
-  one-shot `when you play a card this way` of Fires of Mount Doom; the cards go back to the hand at the next end
-  step).
+  form a pile. Cards: none named.
 - **Turning a permanent face up as one of two effects.** [1] "Turn that
   creature face up or put a +1/+1 counter on it". Cards: Experimental Lab //
   Staff Room.
@@ -663,14 +638,7 @@ what to build next.
 - **Bans keyed to what a player did this turn or to a count.** [1] What one
   chosen player may not do until end of turn (each opponent judged from the
   turn's record is in: `opponents who cast spell this turn can't attack`).
-  Cards: Sen Triplets (its
-  three parts each need state of their own, set by the upkeep trigger until
-  end of turn: a `PlayerRuleKind` that stops one player's spells and activated
-  abilities, mana abilities too, read in `cast_forbidden`,
-  `activation_silenced` and `mana_abilities_barred`; that player's hand
-  revealed, in `hands_revealed`; and a permission to play lands and cast
-  spells from another player's hand, which `permissions.rs` and `cast_way.rs`
-  only have for exile, graveyards and libraries).
+  Cards: none named.
 - **Life-total rules.** [1] A gift of an extra turn. Cards:
   Perch Protection (`gift an extra turn`; the rest is Teferi's Protection's).
 - **Seats to the left or right.** [1] Cards: Barroom Brawl.
@@ -712,8 +680,7 @@ what to build next.
   Flutist; Duke Ulder Ravengard; Hideous Taskmaster; Adventurers' Guildhouse.
 - **Suspend and time counters given by an effect.** [5] An effect that exiles
   a card with time counters and gives it suspend; granting exiled cards abilities; delay counters. Cards: Doom's Time Platform; Alaundo
-  the Seer; Ertai's Meddling (delay counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression;
-  Cosima, God of the Voyage // The Omenkeel.
+  the Seer; Ertai's Meddling (delay counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression.
 - **Keywords printed in quotes.** [4] *(wording)* Myriad and annihilator, when
   granted or in an `except` block, print as quoted abilities. Cards: Muddle,
   the Ever-Changing; Auton Soldier; Aragorn, Hornburg Hero; Flayer of

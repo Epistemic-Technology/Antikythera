@@ -1,0 +1,7 @@
+card "Whim of Volrath" {
+  oracle_id 51a20c9f-68d2-471b-8622-67d481b53b92
+  cost {U}
+  type Instant
+  buyback {2}
+  spell: change text of target permanent: color word or land type this turn
+}

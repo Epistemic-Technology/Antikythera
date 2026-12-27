@@ -1323,7 +1323,8 @@ impl GameState {
     }
 
     /// The top cards `p` may have a permission to play now: their own
-    /// library's, and those of `shared_tops`.
+    /// library's, and those of `shared_tops`; and the cards in the hands of
+    /// `shared_hands`, played by the same rules.
     #[inline]
     pub(in crate::engine) fn tops_to_play(&self, p: PlayerId) -> SmallVec<[ObjId; 2]> {
         let mut out = SmallVec::new();
@@ -1333,6 +1334,11 @@ impl GameState {
         for (who, q) in &self.shared_tops {
             if *who == p && *q != p {
                 out.extend(self.player(*q).library.last().copied());
+            }
+        }
+        for (who, q) in &self.shared_hands {
+            if *who == p && *q != p {
+                out.extend(self.player(*q).hand.iter().copied());
             }
         }
         out
@@ -1349,7 +1355,10 @@ impl GameState {
         face: Option<crate::card::CardRef>,
     ) -> SmallVec<[TopPerm; 2]> {
         // Another player's library (Xanathar, Guild Kingpin): any card.
-        if !self.shared_tops.is_empty() && self.shared_top(p, card) {
+        // Another player's hand (Sen Triplets): any card too.
+        if !self.shared_tops.is_empty() && self.shared_top(p, card)
+            || !self.shared_hands.is_empty() && self.shared_hand_card(p, card)
+        {
             return smallvec::smallvec![TopPerm {
                 src: None,
                 once: false,
@@ -2903,6 +2912,7 @@ impl GameState {
         c: &crate::state::Characteristics,
     ) -> bool {
         c.has(Keyword::CantActivate)
+            || (!self.shared_hands.is_empty() && self.hand_shared(p))
             || (self.player_static_sources > 0
                 && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
     }
@@ -3139,6 +3149,8 @@ impl GameState {
             && !(ab.once_ever && self.uses_spent(&self.activated_ever, source, ability, 1))
             // Pithing Needle (CR 201.3, 605.1a); Grand Abolisher (CR
             // 101.2).
+            // Sen Triplets.
+            && !self.hand_shared(p)
             && !(self.player_static_sources > 0
                 && (self.name_cant_activate(source, ab.is_mana_ability())
                     || self.activation_silenced(p, source, ab.is_mana_ability(), ab.is_loyalty())))
@@ -3176,8 +3188,8 @@ impl GameState {
             return !self.uses_spent(&self.activated_ever, id, a, 1 + more);
         }
         // CR 702.49a: ninjutsu's "only while an attacker is unblocked" is
-        // its cost, a creature to return.
-        if k.returns_attacker() {
+        // its cost, a creature to return. Equip {X} is any equip ability.
+        if k.returns_attacker() || k == ActivatedKeyword::OwnManaValue {
             return true;
         }
         if k.once_ever() {

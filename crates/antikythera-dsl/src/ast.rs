@@ -4257,6 +4257,11 @@ pub enum Mechanic {
     /// CR 702.91: `battle cry`: "Whenever this creature attacks, each
     /// other attacking creature gets +1/+0 until end of turn."
     BattleCry,
+    /// `noncreature artifacts are equipment`: "Each noncreature,
+    /// non-Equipment artifact is an Equipment with equip {X} and
+    /// \"Equipped creature gets +X/+0,\" where X is that artifact's mana
+    /// value." (Bludgeon Brawl).
+    ArtifactsAreEquipment,
     /// CR 702.23: `rampage 2`: "Whenever this creature becomes blocked,
     /// it gets +N/+N until end of turn for each creature blocking it
     /// beyond the first."

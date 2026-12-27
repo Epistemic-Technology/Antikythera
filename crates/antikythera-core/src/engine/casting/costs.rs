@@ -1412,6 +1412,14 @@ impl GameState {
         {
             req.add(&self.pool.get(o.def).mana_cost.requirements(x));
         }
+        // Bludgeon Brawl's equip {X}: not a variable, and paid by a free
+        // equip ("rather than pay the equip cost") as any cost is.
+        if ab.keyword == Some(ActivatedKeyword::OwnManaValue)
+            && !self.activation_free(source, ab, p)
+            && let Some(o) = self.objects.get(source)
+        {
+            req.generic += self.mana_value(o);
+        }
         // CR 601.2f (by way of 602.2b): increases first, then reductions.
         let changes = self.static_in_play(StaticKinds::ACTIVATION_COST);
         if changes {

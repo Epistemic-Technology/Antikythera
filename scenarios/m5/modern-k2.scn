@@ -1,0 +1,580 @@
+# Seven Modern cards: The Animus, Giant Oyster, Apple of Eden, Cosima and
+# The Omenkeel, Ria Ivor, Sen Triplets, Bludgeon Brawl.
+
+# The Animus
+
+scenario "The Animus: exiles a legend with a memory counter, and a creature is a copy of it until your next turn" {
+  battlefield A: "The Animus", "Isamaru, Hound of Konda"
+  graveyard B: "Grizzly Bears", "Kamahl, Pit Fighter"
+  start turn 1 A precombat_main
+  turn 3 A: activate "The Animus" targeting "Isamaru, Hound of Konda", "Kamahl, Pit Fighter"
+  run_to turn 2 upkeep
+  assert exile B contains "Kamahl, Pit Fighter"
+  assert graveyard B contains "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert battlefield A contains "Kamahl, Pit Fighter"
+  assert power "Kamahl, Pit Fighter" 6
+  run_to turn 5 upkeep
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert power "Isamaru, Hound of Konda" 2
+}
+
+scenario "The Animus: a card in exile without a memory counter can't be the target, nor on another turn" {
+  battlefield A: "The Animus", "Isamaru, Hound of Konda"
+  exile B: "Kamahl, Pit Fighter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "The Animus" targeting "Isamaru, Hound of Konda", "Kamahl, Pit Fighter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+scenario "The Animus: up to one target, so none" {
+  battlefield A: "The Animus"
+  graveyard A: "Kamahl, Pit Fighter"
+  start turn 1 A precombat_main
+  turn 1 end A: trigger "The Animus" targeting none
+  run_to turn 2 upkeep
+  assert graveyard A contains "Kamahl, Pit Fighter"
+}
+
+# "If either one of the targets of The Animus's last ability is illegal when
+# the ability begins to resolve, nothing will happen".
+scenario "The Animus: the exiled card gone in response, nothing happens" {
+  battlefield A: "The Animus", "Isamaru, Hound of Konda"
+  battlefield B: "Plains"
+  graveyard B: "Kamahl, Pit Fighter"
+  hand B: "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 3 A: activate "The Animus" targeting "Isamaru, Hound of Konda", "Kamahl, Pit Fighter"
+  turn 3 precombat_main B: cast "Pull from Eternity" targeting "Kamahl, Pit Fighter" in response to trigger "The Animus"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Kamahl, Pit Fighter"
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+# Giant Oyster
+
+scenario "Giant Oyster: a counter each of your draw steps while it stays tapped, all off as it untaps" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped
+  start turn 3 A precombat_main
+  turn 3 A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 5 untap A: accept "Giant Oyster"
+  turn 7 untap A: accept "Giant Oyster"
+  turn 9 untap A: decline "Giant Oyster"
+  run_to turn 4 precombat_main
+  assert tapped "Colossal Dreadmaw"
+  assert power "Colossal Dreadmaw" 6
+  run_to turn 5 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 1
+  run_to turn 7 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 2
+  assert tapped "Colossal Dreadmaw"
+  run_to turn 9 precombat_main
+  assert untapped "Giant Oyster"
+  assert counters "Colossal Dreadmaw" -1/-1 0
+  run_to turn 10 precombat_main
+  assert untapped "Colossal Dreadmaw"
+}
+
+# "Giant Oyster's ability can be activated during your upkeep, and the
+# creature will get a -1/-1 counter during the draw step that follows it."
+scenario "Giant Oyster: activated in the upkeep, a counter that draw step" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  run_to turn 3 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 1
+}
+
+scenario "Giant Oyster: only a tapped creature" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  run_to turn 3 begin_combat
+  assert untapped "Giant Oyster"
+}
+
+scenario "Giant Oyster: as it dies all the -1/-1 counters come off, whatever put them there" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped with 2 -1/-1, "Swamp", 2 "Swamp"
+  hand B: "Murder"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 3 precombat_main B: cast "Murder" targeting "Giant Oyster"
+  run_to turn 3 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 3
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Giant Oyster"
+  assert counters "Colossal Dreadmaw" -1/-1 0
+  run_to turn 4 upkeep
+  assert untapped "Colossal Dreadmaw"
+}
+
+# "If the Oyster untaps during the draw step before its ability to add a
+# -1/-1 counter resolves, ... adds a -1/-1 counter after the -1/-1 counters
+# are removed".
+scenario "Giant Oyster: untapped in response to the draw step's trigger, that counter stays" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped with 1 -1/-1, "Island"
+  hand B: "Twiddle"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 3 draw B: cast "Twiddle" targeting "Giant Oyster"
+  answer B: yes
+  answer B: no
+  run_to turn 3 precombat_main
+  assert untapped "Giant Oyster"
+  assert counters "Colossal Dreadmaw" -1/-1 1
+  run_to turn 5 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 1
+}
+
+# CR 611.2b: over before it began; tapped again later, it holds nothing.
+scenario "Giant Oyster: untapped in response to its ability" {
+  battlefield A: "Giant Oyster"
+  battlefield B: "Colossal Dreadmaw" tapped, "Island"
+  hand B: "Twiddle"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Giant Oyster" targeting "Colossal Dreadmaw"
+  turn 3 precombat_main B: cast "Twiddle" targeting "Giant Oyster" in response to trigger "Giant Oyster"
+  answer B: yes
+  answer B: no
+  run_to turn 4 precombat_main
+  assert untapped "Colossal Dreadmaw"
+  run_to turn 5 precombat_main
+  assert counters "Colossal Dreadmaw" -1/-1 0
+}
+
+# Apple of Eden, Isu Relic
+
+scenario "Apple of Eden: play a land and cast a spell with any mana, the owner draws, the rest go back" {
+  battlefield A: "Apple of Eden, Isu Relic", 2 "Swamp"
+  hand B: "Grizzly Bears", "Forest", "Serra Angel"
+  library B: "Island", "Swamp", "Plains", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert life A 16
+  assert graveyard A contains "Apple of Eden, Isu Relic"
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile B contains "Serra Angel"
+  assert known A "Serra Angel"
+  assert hand B count 2
+  run_to turn 2 upkeep
+  assert hand B contains "Serra Angel"
+  assert hand B contains "Island"
+  assert hand B contains "Swamp"
+  assert hand B count 3
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# "Any cards they draw later in the turn ... will simply go to their hand."
+scenario "Apple of Eden: a card drawn afterward can't be played, and isn't returned twice" {
+  battlefield A: "Apple of Eden, Isu Relic", 2 "Mountain"
+  hand B: "Shock"
+  library B: "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert hand B contains "Lightning Bolt"
+  assert hand B count 1
+  assert graveyard B contains "Shock"
+}
+
+scenario "Apple of Eden: an empty hand, and only as a sorcery" {
+  battlefield A: "Apple of Eden, Isu Relic"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat A: activate "Apple of Eden, Isu Relic" targeting player B
+  turn 1 postcombat_main A: activate "Apple of Eden, Isu Relic" targeting player B
+  run_to turn 2 upkeep
+  assert life A 16
+  assert hand B count 0
+}
+
+# Cosima, God of the Voyage
+
+scenario "Cosima: a voyage of two lands, then back with two counters and two cards" {
+  battlefield A: "Cosima, God of the Voyage"
+  hand A: 3 "Island"
+  library A: 6 "Forest"
+  start turn 1 A upkeep
+  turn 1 A: play "Island"
+  turn 3 A: play "Island"
+  turn 5 upkeep A: wait
+  turn 5 A: play "Island"
+  turn 5 A: decline "Cosima, God of the Voyage"
+  run_to turn 1 begin_combat
+  assert exile A contains "Cosima, God of the Voyage"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Cosima, God of the Voyage"
+  assert pt "Cosima, God of the Voyage" 4 6
+  # Two draw steps and X = 2.
+  assert hand A count 4
+}
+
+scenario "Cosima: may stay, and an opponent's land is no matter" {
+  battlefield A: "Cosima, God of the Voyage"
+  hand B: "Island"
+  start turn 1 A upkeep
+  turn 1 upkeep A: decline "Cosima, God of the Voyage"
+  turn 2 B: play "Island"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Cosima, God of the Voyage"
+}
+
+# "You may choose to return Cosima to the battlefield even if it doesn't have
+# any voyage counters on it." Two lands at once are two triggers, and the
+# second doesn't resolve once Cosima has left exile.
+scenario "Cosima: two lands at once, back at the first with no counters" {
+  battlefield A: "Cosima, God of the Voyage", 4 "Forest"
+  hand A: "Explosive Vegetation"
+  library A: 6 "Forest"
+  start turn 1 A upkeep
+  turn 1 upkeep A: accept "Cosima, God of the Voyage"
+  turn 1 A: check exile A contains "Cosima, God of the Voyage"
+  turn 1 A: cast "Explosive Vegetation"
+  turn 1 A: decline "Cosima, God of the Voyage"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Cosima, God of the Voyage"
+  assert pt "Cosima, God of the Voyage" 2 4
+  assert hand A count 0
+}
+
+scenario "Cosima: a counter for the first land of the turn, back at the second" {
+  battlefield A: "Cosima, God of the Voyage", "Azusa, Lost but Seeking"
+  hand A: 2 "Island"
+  library A: 6 "Forest"
+  start turn 1 A upkeep
+  turn 1 upkeep A: accept "Cosima, God of the Voyage"
+  turn 1 A: play "Island"
+  turn 1 A: accept "Cosima, God of the Voyage"
+  turn 1 A: wait
+  turn 1 A: check counters "Cosima, God of the Voyage" voyage 1
+  turn 1 A: play "Island"
+  turn 1 A: decline "Cosima, God of the Voyage"
+  run_to turn 1 begin_combat
+  assert pt "Cosima, God of the Voyage" 3 5
+  assert hand A count 1
+}
+
+# X is the number of voyage counters; Doubling Season doubles only what is
+# put on the permanent.
+scenario "Cosima: back under Doubling Season" {
+  battlefield A: "Cosima, God of the Voyage", "Doubling Season"
+  hand A: 2 "Island"
+  library A: 6 "Forest"
+  start turn 1 A upkeep
+  turn 1 A: play "Island"
+  turn 3 A: play "Island"
+  turn 3 A: decline "Cosima, God of the Voyage"
+  run_to turn 3 begin_combat
+  assert pt "Cosima, God of the Voyage" 4 6
+  assert hand A count 2
+}
+
+scenario "Cosima: killed in response to the upkeep trigger, it goes nowhere" {
+  battlefield A: "Cosima, God of the Voyage"
+  battlefield B: 3 "Swamp"
+  hand A: "Island"
+  hand B: "Murder"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Murder" targeting "Cosima, God of the Voyage"
+  turn 1 A: play "Island"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Cosima, God of the Voyage"
+}
+
+# The Omenkeel
+
+scenario "The Omenkeel: cast from the hand, its hit exiles cards whose lands you may play" {
+  battlefield A: 2 "Island", "Grizzly Bears", 2 "Mountain"
+  hand A: "Cosima, God of the Voyage // The Omenkeel"
+  library B: "Swamp", "Forest", "Shock", "Shatterskull Smashing // Shatterskull, the Hammer Pass", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Omenkeel"
+  turn 3 begin_combat A: activate "The Omenkeel"
+  turn 3 A: attack "The Omenkeel"
+  illegal turn 3 postcombat_main A: cast "Shock" targeting player B
+  turn 3 postcombat_main A: play "Forest"
+  # A modal card's land face fits; its sorcery face doesn't.
+  turn 5 A: play "Shatterskull, the Hammer Pass"
+  run_to turn 3 end
+  assert life B 17
+  assert battlefield A contains "Forest"
+  assert exile B contains "Shock"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "Shatterskull, the Hammer Pass"
+}
+
+# "... even if The Omenkeel leaves the battlefield".
+scenario "The Omenkeel: gone, the lands may still be played on a later turn" {
+  battlefield A: "The Omenkeel", "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  library B: "Forest", "Shock", "Swamp", "Plains", "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: activate "The Omenkeel"
+  turn 1 A: attack "The Omenkeel"
+  turn 1 postcombat_main B: cast "Disenchant" targeting "The Omenkeel"
+  turn 3 A: play "Forest"
+  turn 5 A: play "Swamp"
+  run_to turn 5 begin_combat
+  assert graveyard A contains "Cosima, God of the Voyage"
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Swamp"
+}
+
+# Ria Ivor, Bane of Bladehold
+
+scenario "Ria Ivor: the target's combat damage becomes Mites" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Hill Giant"
+  turn 1 A: attack "Ria Ivor, Bane of Bladehold", "Hill Giant"
+  run_to turn 1 postcombat_main
+  # Battle cry: the Giant would have dealt 4.
+  assert life B 17
+  assert untapped_count "Phyrexian Mite" 4
+  assert pt newest "Phyrexian Mite" 1 1
+}
+
+scenario "Ria Ivor: under Doubling Season" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Hill Giant", "Doubling Season"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped_count "Phyrexian Mite" 6
+}
+
+# "The next time": first-strike damage, not the regular damage after it.
+scenario "Ria Ivor: only the first damage of a double striker" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Boros Swiftblade"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Boros Swiftblade"
+  turn 1 A: attack "Boros Swiftblade"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert untapped_count "Phyrexian Mite" 1
+}
+
+scenario "Ria Ivor: damage to a blocker isn't prevented, and it is over with the combat" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert untapped_count "Phyrexian Mite" 0
+}
+
+scenario "Ria Ivor: damage that can't be prevented makes no Mites" {
+  battlefield A: "Ria Ivor, Bane of Bladehold", "Hill Giant", 2 "Mountain"
+  hand A: "Skullcrack"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Ria Ivor, Bane of Bladehold" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "Skullcrack" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert untapped_count "Phyrexian Mite" 0
+}
+
+# Sen Triplets
+
+scenario "Sen Triplets: a land and a spell from that player's hand, which is revealed" {
+  battlefield A: "Sen Triplets"
+  battlefield B: "Mountain"
+  hand A: "Island"
+  hand B: "Mountain", "Lightning Bolt", "Shock", "Hill Giant"
+  start turn 1 A upkeep
+  illegal turn 1 B: cast "Shock" targeting player A
+  turn 1 A: play "Mountain"
+  illegal turn 1 A: play "Island"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A contains "Mountain"
+  assert known A "Hill Giant"
+  assert hand B count 2
+}
+
+scenario "Sen Triplets: the mana must be the right colors, and a sorcery-speed spell waits its time" {
+  battlefield A: "Sen Triplets", 4 "Swamp"
+  hand B: "Lightning Bolt", 2 "Walking Corpse"
+  start turn 1 A upkeep
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Walking Corpse"
+  illegal turn 1 begin_combat A: cast "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Walking Corpse"
+}
+
+# "The target opponent can't activate any abilities, including mana
+# abilities."
+scenario "Sen Triplets: no abilities that turn; all of it ends with the turn" {
+  battlefield A: "Sen Triplets"
+  battlefield B: "Prodigal Sorcerer", "Mountain", "Llanowar Elves"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 1 B: check cannot_activate "Prodigal Sorcerer"
+  turn 1 B: check cannot_activate "Llanowar Elves"
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 16
+}
+
+scenario "Sen Triplets: a card drawn that turn is in that hand too" {
+  battlefield A: "Sen Triplets", 3 "Island", "Mountain"
+  hand A: "Vision Skeins"
+  library A: 4 "Forest"
+  library B: "Shock", "Hill Giant", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: cast "Vision Skeins"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert known A "Hill Giant"
+}
+
+# Bludgeon Brawl
+
+scenario "Bludgeon Brawl: an artifact with equip for its mana value" {
+  battlefield A: "Bludgeon Brawl", "Rod of Ruin", "Grizzly Bears", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Rod of Ruin" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 6 2
+  assert tapped_count "Forest" 4
+}
+
+scenario "Bludgeon Brawl: one mana short; the artifact keeps its own ability" {
+  battlefield A: "Bludgeon Brawl", "Rod of Ruin", "Grizzly Bears", 3 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Rod of Ruin" ability 2 targeting "Grizzly Bears"
+  turn 1 A: activate "Rod of Ruin" ability 1 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Bludgeon Brawl: equipping is at sorcery speed, and an Equipment is left as it is" {
+  battlefield A: "Bludgeon Brawl", "Bonesplitter", "Ornithopter", "Rod of Ruin", "Grizzly Bears", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Bonesplitter" ability 2
+  turn 1 A: check cannot_activate "Ornithopter"
+  illegal turn 1 begin_combat A: activate "Rod of Ruin" ability 2 targeting "Grizzly Bears"
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 2
+}
+
+scenario "Bludgeon Brawl: gone, the artifact becomes unattached and stays" {
+  battlefield A: "Bludgeon Brawl", "Rod of Ruin", "Grizzly Bears", 4 "Forest"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" ability 2 targeting "Grizzly Bears"
+  turn 1 end B: cast "Disenchant" targeting "Bludgeon Brawl"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 6 2
+  run_to turn 2 upkeep
+  assert battlefield A contains "Rod of Ruin"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# "If an artifact affected by Bludgeon Brawl later becomes a creature,
+# Bludgeon Brawl's effect no longer applies to it. That artifact will stop
+# being an Equipment and become unattached".
+scenario "Bludgeon Brawl: a Vehicle crewed falls off what it equipped" {
+  battlefield A: "Bludgeon Brawl", "Sky Skiff", "Grizzly Bears", "Hill Giant", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sky Skiff" ability 2 targeting "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Sky Skiff" ability 1
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 4 2
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Sky Skiff" 2 3
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Bludgeon Brawl: an opponent's artifacts are Equipment of theirs" {
+  battlefield A: "Bludgeon Brawl", "Grizzly Bears"
+  battlefield B: "Rod of Ruin", "Hill Giant", 4 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Rod of Ruin" ability 2 targeting "Hill Giant"
+  run_to turn 2 begin_combat
+  assert pt "Hill Giant" 7 3
+}
+
+# Cards the templates write from forms already in the language.
+
+scenario "Sleight of Mind: a protection's color word" {
+  battlefield A: "Island", "White Knight"
+  hand A: "Sleight of Mind"
+  turn 1 A: cast "Sleight of Mind" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose blue
+  run_to turn 3 end
+  assert has "White Knight" protection_from_blue
+  assert has not "White Knight" protection_from_black
+}
+
+scenario "Alter Reality: from the graveyard, then exiled" {
+  battlefield A: 2 "Island", "White Knight"
+  graveyard A: "Alter Reality"
+  turn 1 A: cast "Alter Reality" from graveyard targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose red
+  run_to turn 1 end
+  assert has "White Knight" protection_from_red
+  assert exile A contains "Alter Reality"
+}
+
+scenario "Whim of Volrath: until end of turn" {
+  battlefield A: "Island", "White Knight"
+  hand A: "Whim of Volrath"
+  turn 1 A: cast "Whim of Volrath" targeting "White Knight"
+  turn 1 A: choose black
+  turn 1 A: choose green
+  run_to turn 1 end
+  assert has "White Knight" protection_from_green
+  run_to turn 2 upkeep
+  assert has "White Knight" protection_from_black
+  assert has not "White Knight" protection_from_green
+}
+
+# CR 500.9: a beginning phase after the postcombat main phase: untap, upkeep
+# and draw.
+scenario "Sphinx of the Second Sun: untap and draw again after the postcombat main phase" {
+  battlefield A: "Sphinx of the Second Sun", "Hill Giant"
+  library A: 4 "Forest"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped "Hill Giant"
+  run_to turn 4 upkeep
+  assert untapped "Hill Giant"
+  assert hand A count 1
+  assert life B 17
+}

@@ -1,0 +1,6 @@
+card "Sleight of Mind" {
+  oracle_id 99dba614-40d3-41c1-a3b2-edc8777b010f
+  cost {U}
+  type Instant
+  spell: change text of target spell or permanent: color word
+}

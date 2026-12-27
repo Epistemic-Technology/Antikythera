@@ -1,0 +1,8 @@
+card "Sphinx of the Second Sun" {
+  oracle_id 516101be-be39-4d84-8fee-d8a79930dd0a
+  cost {6}{U}{U}
+  type Creature — Sphinx
+  pt 6/6
+  keywords flying
+  triggered at beginning of each of your postcombat main: procedure beginning phase
+}

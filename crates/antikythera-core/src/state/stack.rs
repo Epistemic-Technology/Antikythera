@@ -105,6 +105,14 @@ pub enum DelayedUntil {
     /// "Until the end of your next turn, whenever ...": ends with the
     /// cleanup step of its controller's next turn.
     EndOfYourNextTurn,
+    /// "For as long as this creature remains tapped, ... at the beginning
+    /// of each of your draw steps, ..." (Giant Oyster; CR 611.2b): ends as
+    /// its source untaps or leaves the battlefield, or the object it is
+    /// about leaves.
+    WhileSourceTapped,
+    /// An ability an exiled card has gained (Cosima, God of the Voyage):
+    /// while its source, that card, is in exile.
+    WhileSourceExiled,
 }
 
 /// How a spell was cast (on the stack; `Suspend` stays with the permanent

@@ -6050,6 +6050,14 @@ impl Runner {
                     .filter_map(|(_, q)| st.player(*q).library.last().copied())
                     .find(|id| st.name_of(*id) == name)
             })
+            // Or play cards from the hand of (Sen Triplets).
+            .or_else(|| {
+                st.shared_hands
+                    .iter()
+                    .filter(|(who, _)| *who == p)
+                    .flat_map(|(_, q)| st.player(*q).hand.iter().copied())
+                    .find(|id| st.name_of(*id) == name)
+            })
     }
 
     /// The card cast for an alternative cost of its own: in the graveyard

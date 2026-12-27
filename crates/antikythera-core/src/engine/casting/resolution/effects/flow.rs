@@ -738,6 +738,9 @@ impl GameState {
             .map(|o| o.def)
             .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
             .expect("a resolving spell or its last known information exists");
+        if self.gained_in_exile(ability, def) {
+            return;
+        }
         // "Until your next turn, whenever ...", "Until the end of
         // your next turn, whenever ..." (CR 603.7c, 611.2b).
         let until = match self.lasting {
@@ -746,6 +749,17 @@ impl GameState {
             }
             Some(crate::card::Lasting::EndOfYourNextTurn) if this_turn => {
                 crate::state::DelayedUntil::EndOfYourNextTurn
+            }
+            Some(crate::card::Lasting::SourceTapped) if this_turn => {
+                // CR 611.2b: over before it began.
+                if !self
+                    .objects
+                    .get(ctx.source)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.tapped)
+                {
+                    return;
+                }
+                crate::state::DelayedUntil::WhileSourceTapped
             }
             _ => crate::state::DelayedUntil::ThisTurn,
         };
@@ -838,7 +852,8 @@ impl GameState {
                     if matches!(**inner, crate::card::CountExpr::ThoseStillExiled))
         }) || matches!(self.pool.ability(ability), AbilityDef::Triggered(t)
         if t.effects.iter().any(|e| matches!(e, Effect::Procedure {
-            what: crate::card::Procedure::JarReturn,
+            what: crate::card::Procedure::JarReturn
+                | crate::card::Procedure::ReturnBorrowed,
             ..
         }))) {
             let group: SmallVec<[ObjId; 4]> =

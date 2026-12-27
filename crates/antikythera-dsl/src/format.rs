@@ -9684,6 +9684,10 @@ pub fn exile_target(f: &Filter, who: Who, linked: bool) -> String {
     if std::mem::take(&mut g.status.has_flashback) {
         tail.push_str(" with flashback");
     }
+    if let Some(antikythera_core::card::CounterQual::Kind(k)) = g.status.counter {
+        g.status.counter = None;
+        tail.push_str(&format!(" with {} counter", k.name()));
+    }
     match who {
         Who::Any => {}
         Who::You => tail.push_str(" you own"),
@@ -15819,7 +15823,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 // Only a `ninjutsu` line's compiled form has this.
                 Some(
                     antikythera_core::card::ActivatedKeyword::Ninjutsu
-                    | antikythera_core::card::ActivatedKeyword::ReturnRogue,
+                    | antikythera_core::card::ActivatedKeyword::ReturnRogue
+                    // Bludgeon Brawl's equip {X}: compiled only.
+                    | antikythera_core::card::ActivatedKeyword::OwnManaValue,
                 )
                 | None => "activated",
             };
@@ -16921,6 +16927,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 crate::ast::Mechanic::Annihilator(n) => format!("annihilator {n}"),
                 crate::ast::Mechanic::Rampage(n) => format!("rampage {n}"),
                 crate::ast::Mechanic::BattleCry => "battle cry".to_string(),
+                crate::ast::Mechanic::ArtifactsAreEquipment => {
+                    "noncreature artifacts are equipment".to_string()
+                }
                 crate::ast::Mechanic::ForMirrodin => "for mirrodin".to_string(),
                 crate::ast::Mechanic::Training => "training".to_string(),
                 crate::ast::Mechanic::Melee => "melee".to_string(),
@@ -18146,6 +18155,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     antikythera_core::card::ActivatedKeyword::PowerUp => "power-up abilities",
                     antikythera_core::card::ActivatedKeyword::Ninjutsu
                     | antikythera_core::card::ActivatedKeyword::ReturnRogue => "ninjutsu abilities",
+                    antikythera_core::card::ActivatedKeyword::OwnManaValue => "equip abilities",
                 },
                 AbilityClass::Equip => "equip abilities",
                 AbilityClass::Loyalty => "loyalty abilities",
@@ -18873,6 +18883,7 @@ pub fn activated_keyword_word(k: antikythera_core::card::ActivatedKeyword) -> &'
         antikythera_core::card::ActivatedKeyword::PowerUp => "power-up",
         antikythera_core::card::ActivatedKeyword::Ninjutsu
         | antikythera_core::card::ActivatedKeyword::ReturnRogue => "ninjutsu",
+        antikythera_core::card::ActivatedKeyword::OwnManaValue => "equip",
     }
 }
 

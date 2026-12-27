@@ -1,6 +1,7 @@
 //! `Effect::Procedure`: instructions one or two cards print, that run as a
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
+mod borrowed;
 mod casts;
 mod choices;
 mod combat;
@@ -101,6 +102,17 @@ impl GameState {
             | P::CountersPerStudied
             | P::StudyTopX => self.last_procedure(ctx, what, it),
             P::BackupMark => {}
+            // `borrowed.rs`.
+            P::ExileWithMemory
+            | P::HoldAndWither
+            | P::SetSail
+            | P::Voyage
+            | P::PlayThoseLands
+            | P::MitesForDamage
+            | P::BorrowHand
+            | P::PlayedOwnerDraws
+            | P::ReturnBorrowed
+            | P::ShareHand => self.borrowed_procedure(ctx, what, it, them),
             // Those of `linked.rs`.
             P::AttachItToToken
             | P::AttachToAPlayer

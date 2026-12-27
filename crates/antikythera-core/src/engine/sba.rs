@@ -232,7 +232,7 @@ impl GameState {
             // Control-changing effects are continuous (CR 611.1); their
             // consequences are settled before anything else is checked.
             self.sync_control();
-            if self.top_play_sources > 0 {
+            if self.hands_may_be_revealed() {
                 self.note_shown_hands();
             }
             let mut acted = false;

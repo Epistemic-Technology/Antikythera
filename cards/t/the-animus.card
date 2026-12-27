@@ -1,0 +1,7 @@
+card "The Animus" {
+  oracle_id 7e0062fb-aff8-4c41-96eb-1af656d8b195
+  cost {2}
+  type Legendary Artifact
+  triggered at beginning of your end step: up to 1 target legendary creature card from a graveyard procedure exile with memory counter
+  activated {T}, sorcery: until your next turn, target legendary creature you control becomes a copy of target exiled creature card with memory counter until your next turn
+}

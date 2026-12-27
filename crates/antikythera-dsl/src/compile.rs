@@ -25,6 +25,7 @@ use crate::render::{self, Lookup};
 use crate::walk::{self, Value};
 
 mod counters;
+mod one_card;
 
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 #[error("{card}: {message}")]
@@ -12730,10 +12731,11 @@ impl Compiler<'_> {
                 if *what == Procedure::FourthCycleReturns {
                     self.pool.note_history(CardPool::HISTORY_CYCLED);
                 }
-                out.push(CoreEffect::Procedure {
-                    what: *what,
-                    who: r(*who),
-                });
+                let who = r(*who);
+                match self.one_card_effects(*what, who)? {
+                    Some(effects) => out.extend(effects),
+                    None => out.push(CoreEffect::Procedure { what: *what, who }),
+                }
             }
             Effect::LookPayLifeEach { count, life } => out.push(CoreEffect::LookPayLifeEach {
                 count: *count,
@@ -17480,6 +17482,7 @@ counters: 0,
                 // CR 702.115a: "Whenever this creature deals combat damage
                 // to a player, that player exiles the top card of their
                 // library."
+                Mechanic::ArtifactsAreEquipment => return self.artifacts_are_equipment(),
                 Mechanic::Ingest => AbilityDef::Triggered(TriggeredAbility {
                     free_targets: 0,
                     limit: antikythera_core::card::TurnLimit::None,
@@ -19313,6 +19316,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::EmergeFromArtifact(_)
         | Mechanic::Offering(_)
         | Mechanic::BattleCry
+        | Mechanic::ArtifactsAreEquipment
         | Mechanic::Rampage(_)
         | Mechanic::Replicate(_)
         | Mechanic::Multikicker(_)

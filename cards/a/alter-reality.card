@@ -1,0 +1,7 @@
+card "Alter Reality" {
+  oracle_id 054c00b4-c940-455a-ad88-b8aa35931ecf
+  cost {1}{U}
+  type Instant
+  spell: change text of target spell or permanent: color word
+  flashback {1}{U}
+}

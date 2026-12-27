@@ -3645,6 +3645,11 @@ pub struct GameState {
     /// any time, you may play the top card of their library" (Xanathar,
     /// Guild Kingpin): the player who may and whose library.
     pub shared_tops: SmallVec<[(PlayerId, PlayerId); 1]>,
+    /// "This turn, that player can't ... activate abilities and plays with
+    /// their hand revealed. You may play lands and cast spells from that
+    /// player's hand this turn." (Sen Triplets): the player who may and
+    /// whose hand.
+    pub shared_hands: SmallVec<[(PlayerId, PlayerId); 1]>,
     /// Permissions to cast spells from a graveyard until end of turn
     /// (`Effect::GraveCastTurn`): the player, the cards, the rider.
     pub grave_turn_grants: Vec<(PlayerId, crate::card::ObjFilter, crate::card::GraveRider)>,

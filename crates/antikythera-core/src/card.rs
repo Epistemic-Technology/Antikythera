@@ -7029,6 +7029,8 @@ pub enum CounterKind {
     Valor,
     /// Night Dealings.
     Theft,
+    /// Cosima, God of the Voyage.
+    Voyage,
     /// Geyadrone Dihada.
     Corruption,
     /// Karn, Scion of Urza.
@@ -7122,7 +7124,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 184] = [
+    pub const NAMED: [(&'static str, CounterKind); 185] = [
         ("manifestation", CounterKind::Manifestation),
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
@@ -7271,6 +7273,7 @@ impl CounterKind {
         ("croak", CounterKind::Croak),
         ("valor", CounterKind::Valor),
         ("theft", CounterKind::Theft),
+        ("voyage", CounterKind::Voyage),
         ("corruption", CounterKind::Corruption),
         ("silver", CounterKind::Silver),
         ("rally", CounterKind::Rally),
@@ -17239,6 +17242,9 @@ pub enum ActivatedKeyword {
     /// owner's hand:" (Zareth San, the Trickster): as `Ninjutsu`, which it
     /// isn't.
     ReturnRogue,
+    /// "equip {X}, ... where X is that artifact's mana value" (Bludgeon
+    /// Brawl): that much generic mana is the cost.
+    OwnManaValue,
 }
 
 impl ActivatedKeyword {
@@ -17249,7 +17255,7 @@ impl ActivatedKeyword {
             ActivatedKeyword::Exhaust => "Exhaust",
             ActivatedKeyword::PowerUp => "Power-up",
             ActivatedKeyword::Ninjutsu => "Ninjutsu",
-            ActivatedKeyword::ReturnRogue => "",
+            ActivatedKeyword::ReturnRogue | ActivatedKeyword::OwnManaValue => "",
         }
     }
 

@@ -1,0 +1,8 @@
+card "Ria Ivor, Bane of Bladehold" {
+  oracle_id 785f55bb-d47c-470c-94d4-95f69055e35f
+  cost {2}{W}{B}
+  type Legendary Creature — Phyrexian Knight
+  pt 3/4
+  battle cry
+  triggered at beginning of your combat: target creature procedure next combat damage to players becomes mites
+}

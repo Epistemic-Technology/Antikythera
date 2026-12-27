@@ -2181,6 +2181,16 @@ fn exile_card_phrase(f: &Filter, who: Who, linked: bool, card: &Card) -> String 
     } else {
         ""
     };
+    let counter = match g.status.counter {
+        Some(antikythera_core::card::CounterQual::Kind(k)) => {
+            g.status.counter = None;
+            format!(
+                " with {} on it",
+                with_article(&format!("{} counter", k.name()))
+            )
+        }
+        _ => String::new(),
+    };
     let noun = cards_phrase(&g, card, false);
     let owner = match who {
         Who::Any => "",
@@ -2200,7 +2210,7 @@ fn exile_card_phrase(f: &Filter, who: Who, linked: bool, card: &Card) -> String 
     } else if !kw.is_empty() {
         format!("target exiled {noun}{kw}{owner}{adventure}")
     } else {
-        format!("target {noun}{owner} in exile{adventure}")
+        format!("target {noun}{owner} in exile{adventure}{counter}")
     }
 }
 
@@ -50182,6 +50192,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Annihilator(n) => format!("Annihilator {n}"),
             crate::ast::Mechanic::Rampage(n) => format!("Rampage {n}"),
             crate::ast::Mechanic::BattleCry => "Battle cry".to_string(),
+            crate::ast::Mechanic::ArtifactsAreEquipment => "Each noncreature, non-Equipment artifact is an Equipment with equip {X} and \"Equipped creature gets +X/+0,\" where X is that artifact's mana value.".to_string(),
             crate::ast::Mechanic::ForMirrodin => "For Mirrodin!".to_string(),
             crate::ast::Mechanic::Training => "Training".to_string(),
             crate::ast::Mechanic::Melee => "Melee".to_string(),
@@ -52161,6 +52172,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     antikythera_core::card::ActivatedKeyword::PowerUp => "Power-up abilities",
                     antikythera_core::card::ActivatedKeyword::Ninjutsu
                     | antikythera_core::card::ActivatedKeyword::ReturnRogue => "Ninjutsu abilities",
+                    antikythera_core::card::ActivatedKeyword::OwnManaValue => "Equip abilities",
                 },
                 AbilityClass::Equip => "Equip abilities",
                 AbilityClass::Loyalty => "Loyalty abilities",

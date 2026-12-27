@@ -217,6 +217,31 @@ impl GameState {
             .any(|(who, q)| *who == p && self.player(*q).library.last() == Some(&card))
     }
 
+    /// Whether `card` is in a hand `p` may play cards from this turn
+    /// (`shared_hands`).
+    pub(crate) fn shared_hand_card(&self, p: PlayerId, card: ObjId) -> bool {
+        self.objects.get(card).is_some_and(|o| {
+            o.zone == Zone::Hand
+                && self
+                    .shared_hands
+                    .iter()
+                    .any(|(who, q)| *who == p && *q == o.owner && o.owner != p)
+        })
+    }
+
+    /// Whether `p`'s hand is one another player may play cards from this
+    /// turn: it is revealed, and `p` can't activate abilities.
+    pub(crate) fn hand_shared(&self, p: PlayerId) -> bool {
+        self.shared_hands.iter().any(|(_, q)| *q == p)
+    }
+
+    /// Whether some hand may be revealed by an effect now
+    /// (`hands_revealed`).
+    #[inline]
+    pub(crate) fn hands_may_be_revealed(&self) -> bool {
+        self.top_play_sources > 0 || !self.shared_hands.is_empty()
+    }
+
     /// Whether the top card of `owner`'s library is revealed ("Play with
     /// the top card of your library revealed.", `AbilityDef::TopRevealed`),
     /// by a permanent that still has that ability (CR 613.1f).
@@ -235,17 +260,18 @@ impl GameState {
     /// revealed.", `AbilityDef::TopRevealed` with `hands`; "Your opponents
     /// play with ...", with `opponents`).
     pub fn hands_revealed(&self, owner: PlayerId) -> bool {
-        self.battlefield.iter().any(|id| {
-            let o = &self.objects[*id];
-            self.flags_of(o).has_top_play()
-                && self.printed_in_force(*id).iter().any(|a| {
-                    matches!(
-                        self.pool.ability(*a),
-                        crate::card::AbilityDef::TopRevealed { hands: true, players, opponents }
-                            if *players || (o.controller != owner) == *opponents
-                    )
-                })
-        })
+        self.hand_shared(owner)
+            || self.battlefield.iter().any(|id| {
+                let o = &self.objects[*id];
+                self.flags_of(o).has_top_play()
+                    && self.printed_in_force(*id).iter().any(|a| {
+                        matches!(
+                            self.pool.ability(*a),
+                            crate::card::AbilityDef::TopRevealed { hands: true, players, opponents }
+                                if *players || (o.controller != owner) == *opponents
+                        )
+                    })
+            })
     }
 
     /// The card a face-down permanent is, if `viewer` may know it: its
@@ -287,7 +313,7 @@ impl GameState {
             }
             Zone::Hand => {
                 Self::seen_by(o, viewer)
-                    || (self.top_play_sources > 0 && self.hands_revealed(o.owner))
+                    || (self.hands_may_be_revealed() && self.hands_revealed(o.owner))
             }
             // CR 406.3: a card exiled face down, by those who may look.
             Zone::Exile => !o.exiled_face_down() || Self::seen_by(o, viewer),

@@ -1434,8 +1434,6 @@ the feature they also need.
   card; put that card onto battlefield` puts one card in, under your control.**
   Every player reveals, but only the last card found moves. Chaos Mutation has
   no file because of it.
-- **`exile target card from a graveyard and put 1 memory counter on it` puts no
-  counter on the exiled card.** The Animus has no file because of it.
 - **An overload cost on a spell that exiles a target card from your graveyard
   does nothing when paid.** The overloaded effect finds no cards. Mizzix's
   Mastery has no file because of it.

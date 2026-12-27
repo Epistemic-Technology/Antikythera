@@ -1,0 +1,7 @@
+card "Sen Triplets" {
+  oracle_id f0c5864f-83c3-4d99-8f97-0ab92608fff3
+  cost {2}{W}{U}{B}
+  type Legendary Artifact Creature — Human Wizard
+  pt 3/3
+  triggered at beginning of your upkeep: choose target opponent; target 1 procedure share hand this turn
+}

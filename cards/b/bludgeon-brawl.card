@@ -1,0 +1,6 @@
+card "Bludgeon Brawl" {
+  oracle_id a9aa3bc7-db5a-4792-a53a-40acb6ca4b20
+  cost {2}{R}
+  type Enchantment
+  noncreature artifacts are equipment
+}
