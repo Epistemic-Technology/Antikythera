@@ -908,6 +908,12 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
+- **An {X} ability offered and then undone on a copy of a double-faced
+  card.** `aky scenario --verify-cache --legality` fails the Lazav and
+  Likeness Looter tests of
+  `scenarios/xmage/copy/CopyOfDoubleFacedCardTest.scn` with "Undone: activate":
+  the activation is offered as legal and then undone when it is tried. The
+  tests pass without the flags. Seen on 27 December 2026, not traced.
 - **A question missed when Molt Tender's mana pays for an untargeted
   ability.** From reading the test for when a question can come mid-action
   (`may_need_mid_decision`, `state.rs`), not from a failing game: activating
