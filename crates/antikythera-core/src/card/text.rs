@@ -654,6 +654,11 @@ impl CardPool {
     /// Take from `d`, a card in a graveyard, its abilities (CR 613.1f).
     /// Its spell abilities and what is part of casting it stay: they do
     /// nothing in a graveyard, and a spell cast from there has them back.
+    /// Its types stay too: changeling ("every creature type") and "every
+    /// nonbasic land type" define them in layer 4, before the abilities are
+    /// lost (CR 604.3, 613.1d, 613.1f); and Grist, the Hunger Tide stays a
+    /// 1/1 Insect creature card, what began to apply in layer 4 applying to
+    /// the end (CR 613.6).
     fn strip(&self, d: &mut CardDef) {
         let spell = |a: &AbilityDef| matches!(a, AbilityDef::Spell { .. } | AbilityDef::Modal(_));
         d.abilities.retain(spell);
@@ -664,21 +669,24 @@ impl CardPool {
             }
         }
         d.ability_ids = kept;
-        d.keywords = KeywordSet::NONE;
-        let mut types = SubtypeSet::new();
-        for s in &d.subtype_ids {
-            if !matches!(
-                *s,
-                Subtype::ALL_CREATURE_TYPES | Subtype::ALL_NONBASIC_LAND_TYPES
-            ) {
-                types.push(*s);
+        // (As the layers do: `layers::keep_changeling_types`.)
+        if d.keywords.contains(Keyword::Changeling) {
+            let mut types: SubtypeSet = d
+                .subtype_ids
+                .iter()
+                .copied()
+                .filter(|s| !s.is_creature_type())
+                .collect();
+            types.push(Subtype::ALL_CREATURE_TYPES);
+            d.subtype_ids = types;
+            if let Some(p) = &mut d.printed {
+                p.subtypes = types;
             }
         }
-        d.subtype_ids = types;
+        d.keywords = KeywordSet::NONE;
         if let Some(p) = &mut d.printed {
             p.keywords = KeywordSet::NONE;
             p.abilities = kept;
-            p.subtypes = types;
         }
         d.unearth = false;
         d.mutate_graveyard = false;
@@ -698,7 +706,6 @@ impl CardPool {
         d.graveyard_cast = None;
         d.graveyard_alias = None;
         d.grave_more = None;
-        d.off_battlefield = None;
     }
 
     fn text(&self) -> &Texts {

@@ -100,3 +100,38 @@ scenario "fix-qa Glamerdye: Statute of Denial asks for a green creature" {
   assert life A 20
   assert graveyard A count 3
 }
+
+# ---- Yixlid Jailer ----
+
+# Ruling: a card with changeling in a graveyard still has all creature types
+# (CR 604.3, 613.1d).
+scenario "fix-qa Yixlid Jailer: a changeling card is still a Zombie card" {
+  battlefield A: "Yixlid Jailer", "Unholy Grotto", "Swamp"
+  graveyard A: "Woodland Changeling"
+  library A: 5 "Plains"
+  turn 1 A: activate "Unholy Grotto" targeting "Woodland Changeling"
+  run_to turn 1 end
+  assert library A contains "Woodland Changeling"
+}
+
+# "This card is every creature type" written as a type, not the keyword.
+scenario "fix-qa Yixlid Jailer: Mistform Ultimus is still a Zombie card" {
+  battlefield A: "Yixlid Jailer", "Unholy Grotto", "Swamp"
+  graveyard A: "Mistform Ultimus"
+  library A: 5 "Plains"
+  turn 1 A: activate "Unholy Grotto" targeting "Mistform Ultimus"
+  run_to turn 1 end
+  assert library A contains "Mistform Ultimus"
+}
+
+# CR 613.6: Grist's ability starts to apply in layer 4, before the Jailer
+# takes it away, so Grist is still a creature card.
+scenario "fix-qa Yixlid Jailer: Grist is still a creature card" {
+  battlefield A: "Yixlid Jailer", 4 "Swamp"
+  graveyard A: "Grist, the Hunger Tide"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Grist, the Hunger Tide"
+  run_to turn 1 end
+  assert battlefield A contains "Grist, the Hunger Tide"
+  assert counters "Grist, the Hunger Tide" loyalty 3
+}

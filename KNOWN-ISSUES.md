@@ -669,8 +669,7 @@ touch the most played cards come first.
     ability resolves, not as the cost was paid.
   - Unbound Flourishing: a cast trigger that uses X (Hydroid Krasis) keeps
     the X it triggered with when the doubling resolves first.
-  - Under Yixlid Jailer a changeling card in a graveyard loses its creature
-    types, and a card put onto the battlefield from a graveyard loses
+  - Under Yixlid Jailer a card put onto the battlefield from a graveyard loses
     "enters with counters" (Triskelion) and "enters tapped" (Rimewood Falls).
 
 ## 3. The engine chooses for the player
