@@ -134,3 +134,27 @@ scenario "119.4 Bitter Triumph from Bolas's Citadel at 6 life" {
   assert life A 1
   assert graveyard B contains "Hill Giant"
 }
+
+# A Defiler's 2 life, for a symbol or a hybrid one, and Mana Confluence's 1
+# come out of the same life total (CR 119.4).
+scenario "Defiler of Dreams and Mana Confluence: 4 life pays both" {
+  life A 4
+  battlefield A: "Defiler of Dreams", "Mana Confluence"
+  hand A: "Frostburn Weird"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frostburn Weird"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  assert battlefield A contains "Frostburn Weird"
+}
+
+scenario "Defiler of Dreams and Mana Confluence: 2 life can't pay both" {
+  life A 2
+  battlefield A: "Defiler of Dreams", "Mana Confluence"
+  hand A: "Frostburn Weird", "Coral Merfolk"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Frostburn Weird"
+  illegal turn 1 A: cast "Coral Merfolk"
+  run_to turn 1 postcombat_main
+  assert life A 2
+}
