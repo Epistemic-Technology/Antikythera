@@ -62,6 +62,8 @@ procedures! {
     PermanentsPassed: "permanents passed left or right" => "choose left or right. Each player gains control of all nonland permanents other than {this} controlled by the next player in the chosen direction";
     /// Inniaz, the Gale Force.
     OnePassedEach: "one permanent passed each" => "each player gains control of a nonland permanent of your choice controlled by the player to their right";
+    /// Unbound Flourishing: the triggering spell, while it is on the stack.
+    DoubleItsX: "double its X" => "double the value of X";
     /// Ghazbán Ogre, Wild Dogs.
     RichestTakesThis: "player with most life takes this" => "the player with the most life gains control of this creature";
     /// Celestial Convergence, after it removes a counter.
@@ -719,6 +721,34 @@ procedures! {
     DrawUnlessAttacked: "draw if they didn't attack you" => "you draw a card if they didn't attack you that turn";
     /// Endless Whispers, at the next end step.
     TakesThisCard: "puts this card onto battlefield" => "{who} puts this card from its owner's graveyard onto the battlefield under their control";
+    /// Detection Tower.
+    ExposeOpponents: "opponents lose hexproof to you" => "until end of turn, your opponents and creatures your opponents control with hexproof can be the targets of spells and abilities you control as though they didn't have hexproof";
+    /// Devastating Mastery.
+    OpponentReturnsTwo: "opponent returns up to two" => "an opponent chooses up to two nonland permanents they control and returns them to their owner's hand";
+    /// Dust of Moments, its first mode.
+    TwoTimeCountersOff: "two time counters off everything" => "remove two time counters from each permanent and each suspended card";
+    /// Dust of Moments, its second mode.
+    TwoTimeCountersOn: "two time counters on everything timed" => "put two time counters on each permanent with a time counter on it and each suspended card";
+    /// Etched Slith: a permanent, or an opponent.
+    MayRemoveCounter: "may lose a counter" => "you may remove a counter from {who}";
+    /// Triton Tactics, at end of combat.
+    UntapThoseCreatures: "untapped by name" => "untap those creatures";
+    TapThoseItBlocked: "freeze creatures they blocked" => "tap each creature that was blocked by one of those creatures this turn and it doesn't untap during its controller's next untap step";
+    /// Vaevictis Asmadi, the Dire: the permanents chosen.
+    SacrificeForTopCard: "sacrificed for top cards" => "those players sacrifice those permanents. Each player who sacrificed a permanent this way reveals the top card of their library, then puts it onto the battlefield if it's a permanent card";
+    /// Moraug, Fury of Akoum: `at beginning of that combat` may follow.
+    CombatAfterMain: "combat after this main phase" => "if it's your main phase, there's an additional combat phase after this phase";
+    /// Shape of the Wiitigo.
+    CounterIfFought: "counter if it fought else one off" => "put a +1/+1 counter on enchanted creature if it attacked or blocked since your last upkeep. Otherwise, remove a +1/+1 counter from it";
+    /// Alexios, Deimos of Kosmos.
+    PassesAlong: "takes this untapped with a counter" => "{who} gains control of {this}, untaps it, and puts a +1/+1 counter on it. It gains haste until end of turn";
+    /// Éowyn, Fearless Knight, after the exile: the colors the first target
+    /// last had on the battlefield.
+    LegendsProtected: "legends protected from its colors" => "legendary creatures you control gain protection from each of that creature's colors until end of turn";
+    /// Sengir Nosferatu's token.
+    ReturnExiledNosferatu: "return exiled Nosferatu" => "return an exiled card named Sengir Nosferatu to the battlefield under its owner's control";
+    /// Balduvian Warlord.
+    BlocksAnother: "blocks another instead" => "remove {who} from combat. Creatures it was blocking that hadn't become blocked by another creature this combat become unblocked, then it blocks an attacking creature of your choice";
     /// Auspicious Starrix.
     ExilePermanentsPerMutation: "exile until permanents per mutation" => "exile cards from the top of your library until you exile X permanent cards, where X is the number of times this creature has mutated. Put those permanent cards onto the battlefield";
     /// Illuna, Apex of Wishes.

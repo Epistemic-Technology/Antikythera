@@ -2774,6 +2774,7 @@ impl<'a> Ctx<'a> {
             min,
             max,
             total,
+            by_power,
             different,
             each_type,
             each_color,
@@ -2869,7 +2870,8 @@ impl<'a> Ctx<'a> {
             // "creature cards with total mana value 3 or less from your
             // graveyard".
             let mut with = total.map_or(String::new(), |n| {
-                format!(" with total mana value {} or less", digits(n))
+                let stat = if *by_power { "power" } else { "mana value" };
+                format!(" with total {stat} {} or less", digits(n))
             });
             // "creature cards with different names from your graveyard".
             if *different {
@@ -4922,6 +4924,7 @@ impl<'a> Ctx<'a> {
     }
 }
 
+#[allow(clippy::too_many_lines)]
 fn target_noun(t: &Target) -> String {
     match t.base() {
         Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
@@ -4959,6 +4962,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::AttackingCreature
             | TargetSpec::BlockingCreature => "creature".to_string(),
             TargetSpec::PlayerOrPlaneswalker
+            | TargetSpec::PlayerPlaneswalkerOrSliver
             | TargetSpec::PlayerOrBattle
             | TargetSpec::OpponentOrBattle
             | TargetSpec::OtherBattleOrOpponent
@@ -4980,6 +4984,9 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::CreatureOrPlaneswalker
             | TargetSpec::Permanent
             | TargetSpec::OtherPermanent
+            | TargetSpec::NonlandOfPirated
+            | TargetSpec::OtherPermanentOrOpponent
+            | TargetSpec::SpellNonlandOrGraveyard
             | TargetSpec::ArtifactOrCreature
             | TargetSpec::UpTo(_)
             | TargetSpec::Random(_)
@@ -5125,6 +5132,14 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::OpponentOrBattle => "target opponent or battle",
         TargetSpec::OtherBattleOrOpponent => "another target battle or opponent",
         TargetSpec::PermanentOrPlayer => "target permanent or player",
+        TargetSpec::NonlandOfPirated => {
+            "target nonland permanent controlled by a player who was dealt combat damage by three or more Pirates this turn"
+        }
+        TargetSpec::PlayerPlaneswalkerOrSliver => "target player, planeswalker, or Sliver creature",
+        TargetSpec::OtherPermanentOrOpponent => "another target permanent or opponent",
+        TargetSpec::SpellNonlandOrGraveyard => {
+            "target spell, nonland permanent, or card in a graveyard"
+        }
         TargetSpec::CreatureOrPlaneswalker => "target creature or planeswalker",
         TargetSpec::Land => "target land",
         TargetSpec::Player => "target player",
@@ -7206,6 +7221,15 @@ fn bound_words(b: antikythera_core::card::StatBound, card: &Card, verb: &str) ->
     {
         return format!("the same {stat} as that card");
     }
+    // "with mana value less than or equal to the mana value of the
+    // discarded card" (Argentum Masticore).
+    let phrase = if b.cmp != antikythera_core::card::Cmp::Exactly
+        && phrase == "the discarded card's mana value"
+    {
+        "the mana value of the discarded card".to_string()
+    } else {
+        phrase
+    };
     // `with mana value equal to count where mana value of that spell`:
     // "target creature with that spell's mana value" (Skyfire Kirin).
     if b.cmp == antikythera_core::card::Cmp::Exactly
@@ -7524,6 +7548,22 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             }
         }
     }
+    // "creature or Equipment card with mana value less than Nahiri's
+    // loyalty" (Nahiri, the Unforgiving): the same for a counted bound.
+    if g.or.is_some()
+        && mv.is_empty()
+        && let Some(b) = g.status.bound
+        && std::iter::successors(g.or.as_deref(), |a| a.or.as_deref())
+            .all(|a| a.status.bound == Some(b))
+    {
+        mv = format!(" with {}", bound_phrase(b, card));
+        g.status.bound = None;
+        let mut alt = g.or.as_deref_mut();
+        while let Some(a) = alt {
+            a.status.bound = None;
+            alt = a.or.as_deref_mut();
+        }
+    }
     if g.or.is_none()
         && let Some((cmp, n)) = g.mana_value.take()
     {
@@ -7815,6 +7855,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         }
         ChoiceKind::LandType(lands) if lands.len() == 5 => "a basic land type".to_string(),
         ChoiceKind::Named(names) => or_list(names),
+        ChoiceKind::ColorWord => "a color word".to_string(),
         ChoiceKind::Parity => "odd or even".to_string(),
         ChoiceKind::NotedLife => "your life total".to_string(),
         ChoiceKind::TwoColors => "two colors".to_string(),
@@ -10970,6 +11011,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ItsColors => ("of its colors".to_string(), "its colors".to_string()),
         CountExpr::ItsManaValue => return "its mana value".to_string(),
         CountExpr::ItsAllCounters => ("counter on it".to_string(), "counters on it".to_string()),
+        CountExpr::ItsAttacks => (
+            "time it has attacked this turn".to_string(),
+            "times it has attacked this turn".to_string(),
+        ),
+        CountExpr::MakerCounters(kind, name) => (
+            format!("{} counter on {name}", kind.name()),
+            format!("{} counters on {name}", kind.name()),
+        ),
         CountExpr::ItsBushido => (
             "point of bushido it has".to_string(),
             "points of bushido it has".to_string(),
@@ -18114,7 +18163,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 inner.trigger = ctx.trigger;
                 out.push_str("\n• ");
                 push_mode_name(&mut out, m);
-                out.push_str(&sentences(&m.effects, &mut inner));
+                let text = sentences(&m.effects, &mut inner);
+                // "Glorfindel can't be blocked by more than one creature
+                // each combat this turn."
+                if matches!(
+                    e,
+                    Effect::ModesOf(crate::ast::ModeHead::Boosted, _)
+                ) {
+                    out.push_str(&text.sub(
+                        "more than one creature this turn",
+                        "more than one creature each combat this turn",
+                    ));
+                } else {
+                    out.push_str(&text);
+                }
             }
             Clause::imperative(out)
         }
@@ -21307,6 +21369,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 DemandAim::Source => this_ref(ctx.card),
                 DemandAim::Any => String::new(),
                 DemandAim::Chosen => "that player".to_string(),
+                DemandAim::Player => "a player".to_string(),
             };
             let text = match (who, *of_player, span) {
                 // "until your next turn, creatures your opponents control
@@ -21340,6 +21403,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         format!(" {aim_text}")
                     };
                     format!("{s} attacks{at} during its controller's next combat phase if able")
+                }
+                // "Until your next turn, up to one target creature attacks
+                // a player each combat if able." (Nahiri).
+                (Some(c), false, DemandSpan::UntilYourNextTurn)
+                    if *aim == DemandAim::Player =>
+                {
+                    let s = ctx.subj(*c);
+                    format!("until your next turn, {s} attacks {aim_text} each combat if able")
                 }
                 (Some(c), false, DemandSpan::UntilEndOfYourNextTurn) => {
                     let s = ctx.subj(*c);
@@ -22707,6 +22778,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ..
         } => {
             let o = match what {
+                Recipient::TriggeringObject if matches!(ctx.trigger, Some(Trigger::CastOrActivateX)) => {
+                    "that spell or ability".to_string()
+                }
                 // "Whenever you activate an ability that targets ..., copy
                 // that ability." (Ertha Jo, Frontier Mentor).
                 Recipient::TriggeringObject
@@ -25818,7 +25892,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             partner,
             into,
             pay: None,
+            partner_type: _,
+            attacking: true,
+        } => Clause::imperative(format!(
+            "if {} and a creature named {partner} are attacking, and you both own and control them, exile them, then meld them into {into}. It enters tapped and attacking",
+            ctx.card.name,
+        )),
+        Effect::Meld {
+            partner,
+            into,
+            pay: None,
             partner_type,
+            attacking: false,
         } => Clause::imperative(format!(
             "if you both own and control {} and {} named {partner}, exile them, then meld them into {into}",
             this_ref(ctx.card),
@@ -25832,6 +25917,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             into,
             pay: Some(m),
             partner_type,
+            attacking: _,
         } => Clause::imperative(format!(
             "if you both own and control {} and {} named {partner}, you may pay {m}. If you do, exile them, then meld them into {into}",
             this_ref(ctx.card),
@@ -27647,6 +27733,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             clause
         }
+        Effect::ChangeText {
+            to,
+            colors,
+            lands,
+            until_eot,
+        } => Clause::imperative(format!(
+            "change the text of {} by replacing all instances of {}{}",
+            ctx.obj(*to),
+            match (colors, lands) {
+                (true, true) =>
+                    "one color word with another or one basic land type with another",
+                (true, false) => "one color word with another",
+                _ => "one basic land type with another",
+            },
+            if *until_eot { " until end of turn" } else { "" }
+        )),
         Effect::BecomeColor {
             to,
             colors,
@@ -27704,6 +27806,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "the creature type of your choice".to_string()
                 }
                 ChoiceKind::Named(names) => or_list(names),
+                ChoiceKind::ColorWord => "a color word".to_string(),
                 ChoiceKind::Parity => "odd or even".to_string(),
                 ChoiceKind::NotedLife => "the noted life total".to_string(),
                 ChoiceKind::TwoColors => "two colors".to_string(),
@@ -35829,6 +35932,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::YouTap(f) => format!("whenever you tap {}", filter_a(f, ctx.card)),
         // "Whenever you activate a loyalty ability, if you removed two or
         // more loyalty counters to activate it, draw a card."
+        Trigger::CastOrActivateX => "whenever you cast an instant or sorcery spell or activate an ability, if that spell's mana cost or that ability's activation cost contains {X}".to_string(),
         Trigger::Activates {
             whose,
             kind: antikythera_core::card::ActivationKind::LoyaltyRemoving(n),
@@ -36896,6 +37000,22 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 Who::Any if enchanted => "enchanted player casts",
                 Who::Any => "a player casts",
             };
+            // "a permanent spell with a mana cost that contains {X}"
+            // (Unbound Flourishing).
+            if base
+                == (Filter {
+                    not_types: vec![CardType::Instant, CardType::Sorcery],
+                    status: antikythera_core::card::StatusQuals {
+                        x_in_cost: true,
+                        ..Default::default()
+                    },
+                    ..Filter::default()
+                })
+            {
+                return format!(
+                    "whenever {who} a permanent spell with a mana cost that contains {{X}}"
+                );
+            }
             let targeting = base.targeting.take();
             // "a spell with mana value, power, or toughness equal to the
             // chosen number" (Talion): after the noun.
@@ -44958,6 +45078,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::SourceSuspended => "this card is suspended".to_string(),
         StaticCond::SourceInGraveyard => "this card is in your graveyard".to_string(),
         StaticCond::SourceOnBattlefield => format!("{} is on the battlefield", this_ref(card)),
+        StaticCond::HappilyEverAfter => "there are five colors among permanents you control, there are six or more card types among permanents you control and/or cards in your graveyard, and your life total is greater than or equal to your starting life total".to_string(),
         StaticCond::MostCommonColor(c) => format!(
             "{} is the most common color among all permanents or is tied for most common",
             format!("{c:?}").to_lowercase()
@@ -50637,6 +50758,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 None => capitalize(&text),
             }
         }
+        Ability::CantAttackOwner => format!("{} can't attack its owner.", capitalize(&this_ref(card))),
+        Ability::AttacksButNotOwner => format!(
+            "{} attacks each combat if able, can't be sacrificed, and can't attack its owner.",
+            capitalize(&this_ref(card))
+        ),
         Ability::CantBeSacrificed { token } => format!(
             "This {} can't be sacrificed.",
             if *token {
@@ -51635,6 +51761,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "if you would lose the game, instead exile {} and your life total becomes equal to your starting life total",
                     lowercase_first(&this_ref(card))
                 ),
+                K::TransformInsteadOfZero => format!(
+                    "if your life total would be reduced to 0 or less, instead transform {0} and your life total becomes 3. Then if {0} didn't transform this way, you lose the game",
+                    lowercase_first(&this_ref(card))
+                ),
+                K::GraveyardsBare => "cards in graveyards lose all abilities".to_string(),
+                K::ColorWordsChosen => "all instances of color words in the text of spells and permanents are changed to the chosen color word".to_string(),
                 K::NoOpponentSacrifice => {
                     "spells and abilities your opponents control can't cause you to sacrifice permanents"
                         .to_string()
@@ -53806,6 +53938,7 @@ fn is_instant_or_sorcery(card: &Card) -> bool {
 fn mode_head_text(head: crate::ast::ModeHead) -> String {
     match head {
         crate::ast::ModeHead::OneOrMore => "choose one or more".to_string(),
+        crate::ast::ModeHead::Boosted => "choose one".to_string(),
         crate::ast::ModeHead::AnyNumber => "choose any number".to_string(),
         crate::ast::ModeHead::OneOrBoth => "choose one or both".to_string(),
         crate::ast::ModeHead::UpTo(n) => {
@@ -53861,6 +53994,10 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
 /// Trials).
 fn mode_head_full(head: crate::ast::ModeHead, ctx: &mut Ctx) -> String {
     match head {
+        crate::ast::ModeHead::Boosted => format!(
+            "choose one and {} gets +1/+1 until end of turn.",
+            this_ref(ctx.card)
+        ),
         crate::ast::ModeHead::Repeat { .. }
         | crate::ast::ModeHead::ReturnTargets(_)
         | crate::ast::ModeHead::DifferentPlayers(_) => mode_head_text(head),

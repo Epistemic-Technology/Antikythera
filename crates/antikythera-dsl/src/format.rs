@@ -457,6 +457,7 @@ impl Fmt {
                         min,
                         max,
                         total,
+                        by_power,
                         different,
                         each_type,
                         each_color,
@@ -482,7 +483,8 @@ impl Fmt {
                         };
                         // `... with total mana value 3 or less`.
                         let mut total = total.map_or(String::new(), |n| {
-                            format!(" with total mana value {} or less", num(n))
+                            let stat = if *by_power { "power" } else { "mana value" };
+                            format!(" with total {stat} {} or less", num(n))
                         });
                         if *different {
                             total.push_str(" with different names");
@@ -649,7 +651,7 @@ impl Fmt {
                 match first.strip_prefix("up to 1 ") {
                     // "for each player, ... up to 1 target creature that
                     // player controls": one per player.
-                    Some(_) if first.ends_with(" that player controls") => first,
+                    _ if first.ends_with(" that player controls") => first,
                     Some(rest) => format!("up to {n} {rest}"),
                     // `2 another target creature`: "two other target
                     // creatures" (Betrayal at the Vault).
@@ -3290,8 +3292,13 @@ impl Fmt {
             Effect::GrantAbility { ability, to } => match granted_mechanic(ability) {
                 Some(m) => format!("{} gains {m}", self.recipient(*to, t)),
                 None => format!(
-                    "{} gains ability {{ {} }}",
+                    "{} {} ability {{ {} }}",
                     self.recipient(*to, t),
+                    if matches!(to, Recipient::SourceAndTarget(_)) {
+                        "each gain"
+                    } else {
+                        "gains"
+                    },
                     nested(ability, &self.groups)
                 ),
             },
@@ -4270,6 +4277,7 @@ impl Fmt {
                     DemandAim::You => "you",
                     DemandAim::Source => "this",
                     DemandAim::Any => "any",
+                    DemandAim::Player => "a player",
                     DemandAim::Chosen => "chosen player",
                 };
                 let span = match span {
@@ -5704,8 +5712,10 @@ impl Fmt {
                 into,
                 pay,
                 partner_type,
+                attacking,
             } => format!(
-                "meld with {}{partner:?} into {into:?}{}",
+                "meld {}with {}{partner:?} into {into:?}{}",
+                if *attacking { "attacking " } else { "" },
                 match partner_type {
                     Some(antikythera_core::card::CardType::Artifact) => "artifact ",
                     Some(antikythera_core::card::CardType::Land) => "land ",
@@ -6530,6 +6540,21 @@ impl Fmt {
                     words.join(" ")
                 )
             }
+            Effect::ChangeText {
+                to,
+                colors,
+                lands,
+                until_eot,
+            } => format!(
+                "change text of {}: {}{}",
+                self.recipient(*to, t),
+                match (colors, lands) {
+                    (true, true) => "color word or land type",
+                    (true, false) => "color word",
+                    _ => "land type",
+                },
+                if *until_eot { " this turn" } else { "" }
+            ),
             Effect::BecomeColor {
                 to,
                 colors,
@@ -8988,7 +9013,11 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ItsManaValue => "its mana value".to_string(),
         CountExpr::ItsCounters(kind) => format!("{} counters on them", kind.name()),
         CountExpr::ItsCountersIt(kind) => format!("{} counters on affected", kind.name()),
+        CountExpr::MakerCounters(kind, name) => {
+            format!("maker {} counters on {name:?}", kind.name())
+        }
         CountExpr::ItsBushido => "its bushido".to_string(),
+        CountExpr::ItsAttacks => "its attacks this turn".to_string(),
         CountExpr::ItsAllCounters => "counters on affected".to_string(),
         CountExpr::ItsSymbols(c) => {
             format!("its {} mana symbols", crate::render::color_name(*c))
@@ -11850,6 +11879,7 @@ pub fn activates_words(whose: Who, kind: antikythera_core::card::ActivationKind)
         Who::Any => "a player activates",
     };
     let what = match kind {
+        K::XCost => "an ability with X cost",
         K::OfCreature => "an ability of a creature",
         K::OfChosenName => "an ability of a source with the chosen name",
         K::Exhaust => "an exhaust ability",
@@ -13241,6 +13271,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             "whenever {}",
             activates_of_words(*whose, sub, *loyalty, *planeswalker)
         ),
+        Trigger::CastOrActivateX => {
+            "whenever you cast instant or sorcery or activate an ability with X cost".to_string()
+        }
         Trigger::Activates { whose, kind } => {
             format!("whenever {}", activates_words(*whose, *kind))
         }
@@ -14955,6 +14988,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::SourceSuspended => "suspended".to_string(),
         StaticCond::SourceInGraveyard => "this in graveyard".to_string(),
         StaticCond::SourceOnBattlefield => "this on battlefield".to_string(),
+        StaticCond::HappilyEverAfter => "five colors six types and starting life".to_string(),
         StaticCond::MostCommonColor(c) => {
             format!("most common color {}", format!("{c:?}").to_lowercase())
         }
@@ -17498,6 +17532,15 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
         Ability::ExhaustAgain => {
             let _ = writeln!(out, "{indent}exhaust again");
         }
+        Ability::CantAttackOwner => {
+            let _ = writeln!(out, "{indent}cant attack owner");
+        }
+        Ability::AttacksButNotOwner => {
+            let _ = writeln!(
+                out,
+                "{indent}attacks if able, cant be sacrificed or attack owner"
+            );
+        }
         Ability::CantBeSacrificed { token } => {
             let _ = writeln!(
                 out,
@@ -18073,6 +18116,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 K::ShuffleInsteadOfLosing => {
                     "lose game instead shuffle all and restart".to_string()
                 }
+                K::TransformInsteadOfZero => "life reduced to 0 instead transform this".to_string(),
+                K::GraveyardsBare => "cards in graveyards lose abilities".to_string(),
+                K::ColorWordsChosen => "instances of color words are the chosen word".to_string(),
                 K::NoOpponentSacrifice => "opponents can't make you sacrifice".to_string(),
                 K::NoOpponentDiscardOrSacrifice => {
                     "opponents can't make you discard or sacrifice".to_string()
@@ -18341,6 +18387,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NonbasicLand) => {
             "nonbasic land card name".to_string()
         }
+        ChoiceKind::ColorWord => "color word".to_string(),
         ChoiceKind::Parity => "odd or even".to_string(),
         ChoiceKind::NotedLife => "noted life".to_string(),
         ChoiceKind::TwoColors => "two colors".to_string(),
@@ -18508,6 +18555,7 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         | antikythera_core::card::PlayerRuleKind::CantGainLifeForGame
         | antikythera_core::card::PlayerRuleKind::GainsNoLife => "gain life",
         antikythera_core::card::PlayerRuleKind::LifeFloorOne => "have life floor",
+        antikythera_core::card::PlayerRuleKind::ExposeToYou => "keep hexproof from you",
         antikythera_core::card::PlayerRuleKind::CantLose => "lose the game",
         antikythera_core::card::PlayerRuleKind::LifeCantChange => "change life",
         antikythera_core::card::PlayerRuleKind::LifeCantChangeUntilYourTurn => {
@@ -18591,6 +18639,7 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
         crate::ast::ModeHead::Repeat { n, up_to } => {
             format!("choose {}{n} repeat", if up_to { "up to " } else { "" })
         }
+        crate::ast::ModeHead::Boosted => "choose one and this gets +1/+1".to_string(),
         crate::ast::ModeHead::Exactly(n) => format!("choose {n}"),
         crate::ast::ModeHead::Random => "choose one at random".to_string(),
         crate::ast::ModeHead::Characteristics { random } => if random {

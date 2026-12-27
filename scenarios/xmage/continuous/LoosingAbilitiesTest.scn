@@ -1,0 +1,63 @@
+# Converted from XMage's cards/continuous/LoosingAbilitiesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LoosingAbilitiesTest.testYixlidJailerAbilitiesComeBack" {
+  # from cards/continuous/LoosingAbilitiesTest.java
+  hand A: "Yixlid Jailer"
+  battlefield A: 4 "Swamp"
+  graveyard B: "Gravecrawler"
+  hand B: 2 "Lightning Bolt"
+  battlefield B: "Walking Corpse"
+  battlefield B: "Swamp"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Yixlid Jailer" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Yixlid Jailer"
+  turn 2 precombat_main B: cast "Gravecrawler" from graveyard any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert graveyard A contains 1 "Yixlid Jailer"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield B contains 1 "Gravecrawler"
+}
+
+scenario "LoosingAbilitiesTest.testYixlidJailerAndETBEffects" {
+  # from cards/continuous/LoosingAbilitiesTest.java
+  hand A: "Yixlid Jailer"
+  battlefield A: 2 "Swamp"
+  graveyard B: "Seasoned Pyromancer"
+  hand B: 2 "Lightning Bolt"
+  hand B: "Unearth"
+  battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Yixlid Jailer" any_cost targeting auto
+  turn 2 precombat_main B: cast "Unearth" any_cost targeting auto
+  target B: "Seasoned Pyromancer"
+  answer B: "Lightning Bolt"
+  answer B: "Lightning Bolt"
+  run_through turn 2 begin_combat
+  assert battlefield A contains 1 "Yixlid Jailer"
+  assert battlefield B contains 1 "Seasoned Pyromancer"
+  assert graveyard B contains 1 "Unearth"
+  assert graveyard B contains 2 "Lightning Bolt"
+}
+
+scenario "LoosingAbilitiesTest.testYixlidJailerAndPutIntoHandEffect" {
+  # from cards/continuous/LoosingAbilitiesTest.java
+  hand A: "Yixlid Jailer"
+  battlefield A: 2 "Swamp"
+  graveyard B: "Golgari Brownscale"
+  hand B: "Cemetery Recruitment"
+  battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Yixlid Jailer" any_cost targeting auto
+  turn 2 precombat_main B: cast "Cemetery Recruitment" any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert battlefield A contains 1 "Yixlid Jailer"
+  assert hand B contains 1 "Golgari Brownscale"
+  assert graveyard B contains 1 "Cemetery Recruitment"
+  assert life B 20
+}

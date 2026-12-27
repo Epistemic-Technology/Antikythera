@@ -502,7 +502,10 @@ impl GameState {
         let was = self
             .licids
             .iter()
-            .find(|l| l.obj == id && self.pool.get(l.was).aura_face == Some(o.def))
+            .find(|l| {
+                l.obj == id
+                    && self.pool.get(l.was).aura_face == Some(self.pool.unchanged_text(o.def))
+            })
             .map_or(o.def, |l| l.was);
         let Some(face) = self.pool.get(was).aura_face else {
             return;
@@ -539,7 +542,8 @@ impl GameState {
             if l.player == p
                 && !out.iter().any(|(o, _)| *o == l.obj)
                 && self.objects.get(l.obj).is_some_and(|o| {
-                    o.zone == Zone::Battlefield && self.pool.get(l.was).aura_face == Some(o.def)
+                    o.zone == Zone::Battlefield
+                        && self.pool.get(l.was).aura_face == Some(self.pool.unchanged_text(o.def))
                 })
             {
                 out.push((l.obj, l.pay.clone()));

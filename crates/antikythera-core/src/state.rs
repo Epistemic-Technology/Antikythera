@@ -785,6 +785,8 @@ pub struct AttackDemand {
     /// What it must attack if able: a player or a planeswalker; `None`,
     /// anything.
     pub aim: Option<Target>,
+    /// It must attack a player, whoever it can (`DemandAim::Player`).
+    pub a_player: bool,
     pub span: crate::card::DemandSpan,
     /// The player whose next turn ends an `UntilYourNextTurn` one.
     pub by: PlayerId,
@@ -1024,6 +1026,15 @@ pub struct ContinuousEffect {
     pub duration: Duration,
     pub affected: Affected,
     pub parts: SmallVec<[Modification; 2]>,
+}
+
+/// A text-changing effect on one object (`GameState::text_changes`).
+#[derive(Copy, Clone, Debug)]
+pub struct TextChange {
+    pub obj: ObjId,
+    pub map: crate::card::TextMap,
+    pub timestamp: Timestamp,
+    pub duration: Duration,
 }
 
 /// An effect that made a spell on the stack a color
@@ -2392,6 +2403,16 @@ pub struct GameState {
     /// whose controller was dealt combat damage by this creature this
     /// turn", Steel Hellkite), each once.
     pub combat_damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
+    /// (player, creature): the creature attacked or blocked since the
+    /// player's last upkeep (Shape of the Wiitigo), forgotten as that
+    /// player's upkeep ends. Kept only with such a card in the pool
+    /// (`CardPool::HISTORY_FOUGHT`).
+    pub fought_since_upkeep: Vec<(PlayerId, ObjId)>,
+    /// (creature, player) pairs: a Pirate then dealt combat damage to the
+    /// player this turn, each once (Admiral Beckett Brass, its ruling: what
+    /// it is now doesn't matter). Kept only with such a card in the pool
+    /// (`CardPool::HISTORY_PIRATE_HITS`).
+    pub pirate_hits_this_turn: Vec<(ObjId, PlayerId)>,
     /// The source of each combat damage dealt to a player this turn, once
     /// for each time (`CombatTrigger::FirstCombatDamage`).
     pub combat_hits_this_turn: Vec<ObjId>,
@@ -3084,6 +3105,17 @@ pub struct GameState {
     /// the effect's duration (CR 400.7a). Stale entries are dropped as one
     /// is added.
     pub spell_colors: Vec<SpellColor>,
+    /// Resolved text-changing effects on spells and permanents (CR 612).
+    pub text_changes: Vec<TextChange>,
+    /// Whether `sync_text` has anything to do: a text-changing effect
+    /// applies, or did until just now.
+    pub text_active: bool,
+    /// Tokens whose text names the permanent that created them, with it
+    /// (Gutter Grime, `CountExpr::MakerCounters`).
+    pub token_makers: Vec<(ObjId, ObjId)>,
+    /// The player whose loss of life Enduring Angel just replaced, and the
+    /// event it was part of (`batch_from`).
+    pub kept_at_three: Option<(PlayerId, Timestamp)>,
     /// A control source or effect just went away: the next `sync_control`
     /// must run even though the counts say nothing applies.
     pub control_dirty: bool,
@@ -3720,6 +3752,14 @@ impl GameState {
         self.next_player(p)
     }
 
+    /// How many times `id` was declared as an attacker this turn.
+    pub(crate) fn times_attacked(&self, id: ObjId) -> usize {
+        self.attackers_this_turn
+            .iter()
+            .filter(|a| **a == id)
+            .count()
+    }
+
     /// Whether `id`, the `i`th of `attackers_this_turn`, is there earlier
     /// too: declared as an attacker in an earlier combat of the turn, and
     /// one creature for "attacked with two or more creatures this turn".
@@ -4337,6 +4377,49 @@ impl GameState {
         self.sba_dirty = true;
     }
 
+    /// The counters of `kind` on the permanent that created `token` (CR
+    /// 607.2), 0 once it has left.
+    pub fn maker_counters(&self, token: ObjId, kind: crate::card::CounterKind) -> u32 {
+        self.token_makers
+            .iter()
+            .find(|(t, _)| *t == token)
+            .and_then(|(_, maker)| self.objects.get(*maker))
+            .filter(|o| o.zone == Zone::Battlefield)
+            .map_or(0, |o| o.counters(kind))
+    }
+
+    /// Remember that `maker` created `token`, if the token's text names it.
+    pub(crate) fn note_maker(&mut self, token: ObjId, maker: ObjId) {
+        if self
+            .objects
+            .get(token)
+            .is_some_and(|o| self.names_maker(o.def))
+        {
+            self.token_makers.push((token, maker));
+            self.cbump();
+        }
+    }
+
+    /// `to` is now a copy of `of`: if that is a token whose text names its
+    /// maker, so does the copy's.
+    pub(crate) fn copy_maker(&mut self, of: ObjId, to: ObjId) {
+        if let Some((_, maker)) = self.token_makers.iter().find(|(t, _)| *t == of).copied() {
+            self.token_makers.retain(|(t, _)| *t != to);
+            self.token_makers.push((to, maker));
+            self.cbump();
+        }
+    }
+
+    fn names_maker(&self, def: CardRef) -> bool {
+        self.pool.get(def).ability_ids.iter().any(|a| {
+            matches!(self.pool.ability(*a), crate::card::AbilityDef::Static(s)
+            if s.parts.iter().any(|p| matches!(p, crate::card::Modification::CdaPt {
+                count: crate::card::CountExpr::MakerCounters(_),
+                ..
+            })))
+        })
+    }
+
     /// X of a spell on the stack (CR 107.3), or as it last existed there
     /// once it has left (CR 608.2h); 0 if none was chosen.
     pub fn x_of(&self, spell: ObjId) -> u32 {
@@ -4565,7 +4648,8 @@ impl GameState {
     pub fn is_transformed(&self, o: &GameObject) -> bool {
         o.zone == Zone::Battlefield && o.def != o.card && {
             let d = self.pool.get(o.card);
-            d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.def)
+            d.layout == crate::card::Layout::Transform
+                && d.faces.first() == Some(&self.pool.unchanged_text(o.def))
         }
     }
 
@@ -5134,6 +5218,23 @@ impl GameState {
     /// "Creatures with flying can't attack you [or planeswalkers you
     /// control]." (CR 508.1c).
     pub fn attack_banned(&self, attacker: ObjId, at: Target) -> bool {
+        // "can't attack its owner": only under another's control.
+        if let Target::Player(p) = at
+            && self
+                .objects
+                .get(attacker)
+                .is_some_and(|o| o.owner == p && o.controller != p)
+            && self.characteristics(attacker).is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(
+                        self.pool.ability(*a),
+                        crate::card::AbilityDef::CantAttackOwner
+                    )
+                })
+            })
+        {
+            return true;
+        }
         // "Each opponent who cast a spell this turn can't attack with
         // creatures." (Angelic Arbiter).
         if self.player_static_sources > 0
@@ -5973,6 +6074,10 @@ impl GameState {
                     && matches!(kind, crate::card::PlayerStaticKind::ExposeToYou { permanents }
                         if permanents || (creature && !player))
             })
+            || !self.player_rules.is_empty()
+                && owner_side != caster
+                && (creature || player)
+                && self.player_rule(caster, crate::card::PlayerRuleKind::ExposeToYou)
     }
 
     /// Whether `id` may be sacrificed: not if it has "This token can't be
@@ -9634,6 +9739,10 @@ impl GameState {
             | TargetSpec::PermanentOrSuspended(_)
             | TargetSpec::PermanentOrGraveyard(_)
             | TargetSpec::GraveyardOrExile { .. }
+            | TargetSpec::NonlandOfPirated
+            | TargetSpec::PlayerPlaneswalkerOrSliver
+            | TargetSpec::OtherPermanentOrOpponent
+            | TargetSpec::SpellNonlandOrGraveyard
             | TargetSpec::UpTo(_)
             | TargetSpec::Random(_)
             | TargetSpec::Many(_)
@@ -9877,7 +9986,7 @@ impl GameState {
         if self.no_mana_cost_copy(o) {
             return 0;
         }
-        let d = self.pool.get(o.def);
+        let d = self.pool.get(self.pool.unchanged_text(o.def));
         if o.def != o.card {
             if d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.card) {
                 return self.pool.get(o.card).mana_cost.mana_value();
@@ -9925,9 +10034,9 @@ impl GameState {
         let into = &*self.pool.get(o.def).name;
         self.pool.get(o.card).abilities.iter().find_map(|a| {
             a.all_effects().into_iter().find_map(|e| match e {
-                crate::card::Effect::Meld { partner, into: i } if &**i == into => {
-                    self.pool.lookup(partner)
-                }
+                crate::card::Effect::Meld {
+                    partner, into: i, ..
+                } if &**i == into => self.pool.lookup(partner),
                 _ => None,
             })
         })
@@ -11309,6 +11418,29 @@ impl GameState {
                             .is_some_and(|l| self.lki_status_ok(filter, host, l))
                     }
                 }),
+            C::HappilyEverAfter => {
+                let mut colors = ColorSet::default();
+                let mut types = self
+                    .player(you)
+                    .graveyard
+                    .iter()
+                    .map(|id| &self.objects[*id])
+                    .filter(|o| o.kind != ObjKind::Token)
+                    .fold(crate::card::TypeSet::default(), |t, o| {
+                        t.union(self.card_types(o))
+                    });
+                for id in &self.battlefield {
+                    if self.objects[*id].controller == you
+                        && let Some(c) = self.characteristics(*id)
+                    {
+                        colors = colors.union(c.colors);
+                        types = types.union(c.types);
+                    }
+                }
+                colors.iter().count() == 5
+                    && types.len() >= 6
+                    && self.player(you).life >= self.starting_life
+            }
             C::MostCommonColor(c) => self.most_common_colors().contains(*c),
             C::SourceOnBattlefield => self
                 .objects
@@ -12519,6 +12651,15 @@ impl GameState {
                     | CountExpr::TriggerAmount
                     // Carried as the reflexive ability's amount.
                     | CountExpr::ThisWay(..)
+                    // "the mana value of the discarded card" (Argentum
+                    // Masticore), carried so too.
+                    | CountExpr::MovedStat {
+                        verb: crate::card::ThisWay::Discarded,
+                        ..
+                    }
+                    // "the amassed Army's power" (Grishnákh, Brash
+                    // Instigator): the reflexive ability's object.
+                    | CountExpr::CreatedStat(_)
             )
         )
     }
@@ -12543,7 +12684,8 @@ impl GameState {
     }
 
     /// Whether the count of `b` in a target of `source`'s ability is of
-    /// what a resolution did "this way" (`CountExpr::ThisWay`).
+    /// what a resolution did "this way" (`CountExpr::ThisWay`), or of the
+    /// card it discarded.
     fn count_is_this_way(&self, b: crate::card::StatBound, source: ObjId) -> bool {
         let crate::card::Num::Count(i) = b.n else {
             return false;
@@ -12551,7 +12693,13 @@ impl GameState {
         self.bound_def(b, source).is_some_and(|d| {
             matches!(
                 self.pool.get(d).counts.get(usize::from(i)),
-                Some(crate::card::CountExpr::ThisWay(..))
+                Some(
+                    crate::card::CountExpr::ThisWay(..)
+                        | crate::card::CountExpr::MovedStat {
+                            verb: crate::card::ThisWay::Discarded,
+                            ..
+                        }
+                )
             )
         })
     }
@@ -12751,6 +12899,10 @@ impl GameState {
                 },
             };
             if !now || !whose {
+                continue;
+            }
+            if d.a_player {
+                out = Some(Some(Target::Player(defender)));
                 continue;
             }
             let aim_ok = match d.aim {
@@ -13513,6 +13665,7 @@ impl GameState {
                         | TargetSpec::PlayerOrPlaneswalker
                         | TargetSpec::PlayerOrBattle
                         | TargetSpec::CreatureOrPlayer
+                        | TargetSpec::PlayerPlaneswalkerOrSliver
                         | TargetSpec::PermanentOrPlayer => true,
                         TargetSpec::AnyDamaged => {
                             self.tallied(crate::card::TurnEvent::Damaged, p) > 0
@@ -13534,6 +13687,7 @@ impl GameState {
                         | TargetSpec::ArtifactCreaturePlaneswalkerOrOpponent
                         | TargetSpec::OpponentOrTheirs
                         | TargetSpec::OpponentOrBattle
+                        | TargetSpec::OtherPermanentOrOpponent
                         | TargetSpec::OtherBattleOrOpponent => p != caster,
                         _ => false,
                     }
@@ -13690,6 +13844,15 @@ impl GameState {
                         _ => return false,
                     };
                     return self.spec_matches(caster, as_spec, target, source, x, targeting);
+                }
+                // "target spell, nonland permanent, or card in a graveyard":
+                // the permanent is judged below.
+                if matches!(spec, TargetSpec::SpellNonlandOrGraveyard) {
+                    match obj.zone {
+                        Zone::Stack => return obj.kind != ObjKind::Ability,
+                        Zone::Graveyard => return true,
+                        _ => {}
+                    }
                 }
                 if let TargetSpec::PermanentOrSuspended(f) = spec {
                     if obj.zone == Zone::Exile {
@@ -13930,6 +14093,24 @@ impl GameState {
                     TargetSpec::PlayerOrBattle | TargetSpec::OpponentOrBattle => c.is_battle(),
                     TargetSpec::OtherBattleOrOpponent => c.is_battle() && Some(id) != source,
                     TargetSpec::PermanentOrPlayer | TargetSpec::Permanent => true,
+                    TargetSpec::SpellNonlandOrGraveyard => !c.is_land(),
+                    TargetSpec::NonlandOfPirated => {
+                        !c.is_land()
+                            && self
+                                .pirate_hits_this_turn
+                                .iter()
+                                .filter(|(_, p)| *p == obj.controller)
+                                .count()
+                                >= 3
+                    }
+                    TargetSpec::PlayerPlaneswalkerOrSliver => {
+                        c.is_planeswalker()
+                            || c.is_creature()
+                                && self
+                                    .pool
+                                    .subtype_lookup("Sliver")
+                                    .is_some_and(|s| c.has_subtype(s))
+                    }
                     TargetSpec::PlayerOrPlaneswalker | TargetSpec::OpponentOrPlaneswalker => {
                         c.is_planeswalker()
                     }
@@ -13961,7 +14142,9 @@ impl GameState {
                     }
                     TargetSpec::Artifact => c.types.contains(CardType::Artifact),
                     TargetSpec::Enchantment => c.types.contains(CardType::Enchantment),
-                    TargetSpec::OtherPermanent => Some(id) != source,
+                    TargetSpec::OtherPermanent | TargetSpec::OtherPermanentOrOpponent => {
+                        Some(id) != source
+                    }
                     TargetSpec::ArtifactOrCreature => {
                         c.is_creature() || c.types.contains(CardType::Artifact)
                     }

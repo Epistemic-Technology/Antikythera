@@ -16,6 +16,7 @@ mod objects;
 mod replace;
 mod sba;
 mod seats;
+mod text;
 mod triggers;
 
 use combat::{block_assignments, block_choices, subsets};
@@ -376,6 +377,7 @@ impl Engine {
                 state.banding_sources += u32::from(def.flags().has_banding());
                 state.room_count += u32::from(def.flags().has_room());
                 state.saga_count += u32::from(def.flags().has_saga());
+                state.text_active |= def.flags().has_player_static();
                 state.player_static_sources += u32::from(def.flags().has_player_static());
                 state.top_play_sources += u32::from(def.flags().has_top_play());
                 state.top_static_sources += u32::from(def.flags().has_top_static());
@@ -409,6 +411,8 @@ impl Engine {
                 .unwrap_or_else(|| panic!("setup: no \"{name}\" on the battlefield to attach to"));
             state.objects[aura].attached_to = Some(target);
         }
+        // Yixlid Jailer, Swirl the Mists.
+        state.sync_text();
         state.cbump();
         state.turn_number = setup.turn_number;
         state.step = setup.step;
@@ -746,6 +750,8 @@ impl GameState {
             dealt_damage_this_turn: Vec::new(),
             damaged_players_this_turn: Vec::new(),
             combat_damaged_players_this_turn: Vec::new(),
+            pirate_hits_this_turn: Vec::new(),
+            fought_since_upkeep: Vec::new(),
             combat_hits_this_turn: Vec::new(),
             creature_damaged_players_this_turn: Vec::new(),
             counters_put_this_turn: Vec::new(),
@@ -970,6 +976,10 @@ impl GameState {
             entered_under: Vec::new(),
             cast_by_other: Vec::new(),
             spell_colors: Vec::new(),
+            text_changes: Vec::new(),
+            text_active: false,
+            kept_at_three: None,
+            token_makers: Vec::new(),
             control_dirty: false,
             legendary_count: 0,
             renamed: false,
@@ -2576,6 +2586,24 @@ impl GameState {
                                 .objects
                                 .get(*id)
                                 .is_none_or(|o| !mvs.contains(&self.mana_value(o))),
+                            _ => true,
+                        });
+                    }
+                    // "any number of target creature cards with total power
+                    // 10 or less": the same with powers, which may be
+                    // negative.
+                    if let TargetSpec::Many(i) = spec
+                        && let Some(total) = self.pool.many(i).total_power
+                    {
+                        let total = i64::from(total.eval(self.x_of(spell)));
+                        let used: i64 = self.objects[spell]
+                            .targets
+                            .iter()
+                            .skip(next_target)
+                            .map(|t| self.target_power(*t))
+                            .sum();
+                        options.retain(|c| match c {
+                            Choice::Target(t) => used + self.target_power(*t) <= total,
                             _ => true,
                         });
                     }
@@ -6158,6 +6186,8 @@ impl GameState {
         self.effects
             .retain(|e| !e.duration.ends_at_cleanup(p, turn));
         let effects_ended = self.effects.len() != effects_before;
+        self.text_changes
+            .retain(|t| !t.duration.ends_at_cleanup(p, turn));
         self.replacements.retain(|e| !e.duration.ends_with_turn());
         self.rules.retain(|e| !e.duration.ends_with_turn());
         // "for the rest of the game" (Stigma Lasher) stays.
@@ -6726,6 +6756,10 @@ impl GameState {
                     };
                 }
             }
+            if self.step == Step::Upkeep && !self.fought_since_upkeep.is_empty() {
+                let p = self.active_player;
+                self.fought_since_upkeep.retain(|(q, _)| *q != p);
+            }
             self.step = next;
             // "Unblocked attacking Ninjas you control have lifelink"
             // (Throatseeker): an attacker is blocked or unblocked only from
@@ -6813,6 +6847,7 @@ impl GameState {
             self.dealt_damage_this_turn.clear();
             self.damaged_players_this_turn.clear();
             self.combat_damaged_players_this_turn.clear();
+            self.pirate_hits_this_turn.clear();
             self.combat_hits_this_turn.clear();
             self.creature_damaged_players_this_turn.clear();
             self.counters_put_this_turn.clear();

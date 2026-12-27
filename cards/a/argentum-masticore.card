@@ -1,0 +1,9 @@
+card "Argentum Masticore" {
+  oracle_id 3ceee5c2-321c-49ec-ba49-1fac7f6ee2cc
+  cost {5}
+  type Artifact Creature — Phyrexian Masticore
+  pt 5/5
+  keywords first strike
+  protection from multicolored
+  triggered at beginning of your upkeep: sacrifice this unless you discard 1 card; when you discard a card this way, destroy target nonland permanent an opponent controls with mana value at most count equal mana value of the discarded card
+}

@@ -1,0 +1,6 @@
+card "Triton Tactics" {
+  oracle_id 55b72176-e428-4d2a-a701-237e8c8de22e
+  cost {U}
+  type Instant
+  spell: up to 2 target creature gets +0/+3; targets 1 to 2 procedure untapped by name; delayed targets 1 to 2: at end of combat this turn, that creature procedure freeze creatures they blocked
+}

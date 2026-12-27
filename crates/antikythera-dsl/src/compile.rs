@@ -3886,6 +3886,20 @@ impl Compiler<'_> {
                 }
                 return Ok(singles);
             }
+            // "choose one and Glorfindel gets +1/+1 until end of turn."
+            ModeHead::Boosted => {
+                for m in &mut singles {
+                    m.effects.insert(
+                        0,
+                        CoreEffect::Pump {
+                            power: 1,
+                            toughness: 1,
+                            to: CoreRecipient::Source,
+                        },
+                    );
+                }
+                return Ok(singles);
+            }
             ModeHead::OneOrMore | ModeHead::AnyNumber | ModeHead::UpToNum(_) => n,
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
@@ -4956,6 +4970,7 @@ impl Compiler<'_> {
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
             StaticCond::SourceInGraveyard => StaticCondition::SourceInGraveyard,
+            StaticCond::HappilyEverAfter => StaticCondition::HappilyEverAfter,
             StaticCond::MostCommonColor(c) => StaticCondition::MostCommonColor(*c),
             StaticCond::SourceOnBattlefield => StaticCondition::ThisOnBattlefield,
             StaticCond::NotOwned => StaticCondition::SourceNotOwned,
@@ -5430,6 +5445,8 @@ impl Compiler<'_> {
             A::ItsManaValue => C::ItsManaValue,
             A::ItsCounters(k) | A::ItsCountersIt(k) => C::ItsCounters(*k),
             A::ItsBushido => C::ItsBushido,
+            A::ItsAttacks => C::ItsAttacks,
+            A::MakerCounters(kind, _) => C::MakerCounters(*kind),
             A::ItsAllCounters => C::ItsCounters(antikythera_core::card::CounterKind::Any),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
@@ -5687,6 +5704,11 @@ impl Compiler<'_> {
     #[allow(clippy::too_many_lines)] // one arm per target form
     fn target(&mut self, t: &Target) -> TargetSpec {
         match t {
+            Target::Spec(TargetSpec::NonlandOfPirated) => {
+                self.pool
+                    .note_history(antikythera_core::card::CardPool::HISTORY_PIRATE_HITS);
+                TargetSpec::NonlandOfPirated
+            }
             Target::Spec(s) => *s,
             Target::Filter(f) => {
                 let f = self.filter(f);
@@ -5770,6 +5792,7 @@ impl Compiler<'_> {
                 min,
                 max,
                 total,
+                by_power,
                 different,
                 each_type,
                 each_color,
@@ -5812,7 +5835,8 @@ impl Compiler<'_> {
                     } else {
                         max.map(bound)
                     },
-                    total_mv: *total,
+                    total_mv: total.filter(|_| !by_power),
+                    total_power: total.filter(|_| *by_power),
                     different_names: *different,
                     each_card_type: *each_type,
                     each_color: *each_color,
@@ -6979,6 +7003,7 @@ impl Compiler<'_> {
                 look: *look,
             },
             ChoiceKind::CardNameOf(k) => CoreChoiceKind::CardNameOf(*k),
+            ChoiceKind::ColorWord => CoreChoiceKind::ColorWord,
             ChoiceKind::Parity => CoreChoiceKind::Parity,
             ChoiceKind::NotedLife => CoreChoiceKind::NotedLife,
             ChoiceKind::TwoColors => CoreChoiceKind::TwoColors,
@@ -9252,11 +9277,16 @@ impl Compiler<'_> {
             }
             Effect::Flip { what } => out.push(CoreEffect::Flip { what: r(*what) }),
             Effect::Meld {
-                partner, into, pay, ..
+                partner,
+                into,
+                pay,
+                attacking,
+                ..
             } => {
                 let meld = CoreEffect::Meld {
                     partner: partner.as_str().into(),
                     into: into.as_str().into(),
+                    attacking: *attacking,
                 };
                 // "you may pay {3}{B}{G}. If you do, exile them, then meld
                 // them into ...": the payment, then the meld.
@@ -9727,6 +9757,17 @@ impl Compiler<'_> {
                     });
                 }
             }
+            Effect::ChangeText {
+                to,
+                colors,
+                lands,
+                until_eot,
+            } => out.push(CoreEffect::ChangeText {
+                to: r(*to),
+                colors: *colors,
+                lands: *lands,
+                until_eot: *until_eot,
+            }),
             Effect::BecomeColor {
                 to,
                 colors,
@@ -12313,10 +12354,16 @@ impl Compiler<'_> {
             Effect::Balance(kinds) => out.push(CoreEffect::Balance(kinds.clone())),
             Effect::ThreePilesRandomSacrifice => out.push(CoreEffect::ThreePilesRandomSacrifice),
             Effect::RollAgain => out.push(CoreEffect::RollAgain),
-            Effect::Procedure { what, who } => out.push(CoreEffect::Procedure {
-                what: *what,
-                who: r(*who),
-            }),
+            Effect::Procedure { what, who } => {
+                use antikythera_core::card::{CardPool, Procedure};
+                if *what == Procedure::CounterIfFought {
+                    self.pool.note_history(CardPool::HISTORY_FOUGHT);
+                }
+                out.push(CoreEffect::Procedure {
+                    what: *what,
+                    who: r(*who),
+                });
+            }
             Effect::LookPayLifeEach { count, life } => out.push(CoreEffect::LookPayLifeEach {
                 count: *count,
                 life: *life,
@@ -12625,6 +12672,18 @@ impl Compiler<'_> {
                 }
                 let rule = matches!(def, AbilityDef::BlockRule(_)) && !self.eot_first;
                 let id = self.pool.register_ability(def);
+                // "Tatsunari and target Frog you control can't be blocked
+                // this turn except by ...".
+                let to = if let Recipient::SourceAndTarget(a) = to {
+                    out.push(CoreEffect::GrantAbility {
+                        ability: id,
+                        to: CoreRecipient::Source,
+                        rule,
+                    });
+                    &Recipient::Target(*a)
+                } else {
+                    to
+                };
                 out.push(CoreEffect::GrantAbility {
                     ability: id,
                     to: r(*to),
@@ -13256,6 +13315,28 @@ impl Compiler<'_> {
                 filter: self.filter(filter),
                 combat: *combat,
             },
+            Trigger::CastOrActivateX => {
+                let mut filter = antikythera_core::card::ObjFilter {
+                    types: antikythera_core::card::TypeSet::default(),
+                    any_types: antikythera_core::card::TypeSet::of([
+                        antikythera_core::card::CardType::Instant,
+                        antikythera_core::card::CardType::Sorcery,
+                    ]),
+                    ..antikythera_core::card::ObjFilter::default()
+                };
+                filter.status.x_in_cost = true;
+                TriggerSpec::Either(Box::new((
+                    TriggerSpec::CastsFiltered {
+                        whose: Who::You,
+                        filter,
+                        from: antikythera_core::card::SpellFrom::Anywhere,
+                    },
+                    TriggerSpec::Activates {
+                        whose: Who::You,
+                        kind: antikythera_core::card::ActivationKind::XCost,
+                    },
+                )))
+            }
             Trigger::CastsFiltered {
                 whose,
                 filter,
@@ -16999,6 +17080,23 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
             Ability::MulliganExile => AbilityDef::MulliganExile,
             Ability::ExhaustAgain => AbilityDef::ExhaustAgain,
             Ability::CantBeSacrificed { .. } => AbilityDef::CantBeSacrificed,
+            Ability::CantAttackOwner => AbilityDef::CantAttackOwner,
+            Ability::AttacksButNotOwner => self.ability(&Ability::Static {
+                filter: Filter {
+                    relation: Relation::This,
+                    ..Filter::default()
+                },
+                mods: vec![
+                    Mod::AddKeywords(vec![Keyword::MustAttack]),
+                    Mod::AddAbility(Box::new(Ability::CantBeSacrificed { token: false })),
+                    Mod::AddAbility(Box::new(Ability::CantAttackOwner)),
+                ],
+                condition: None,
+                cond_first: false,
+                cond_if: false,
+                instead: false,
+                otherwise: Vec::new(),
+            })?,
             // "You can't sacrifice Treasure tokens.": the permanents its
             // controller controls can't be sacrificed (CR 701.21a).
             Ability::YouCantSacrifice(f) => {
