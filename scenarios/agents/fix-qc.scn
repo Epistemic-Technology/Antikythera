@@ -61,3 +61,21 @@ scenario "Dimension X Pizzasaur: two counters put, one reflexive trigger" {
   assert battlefield B lacks "Memnite"
   assert battlefield B contains "Ornithopter"
 }
+
+# Ruling: "if Ochre Jelly had five +1/+1 counters on it when it dies, the
+# token you create will enter the battlefield with two +1/+1 counters on it.
+# When that token dies, the next one you create will enter with one".
+scenario "Ochre Jelly: five, two, one, none" {
+  battlefield A: "Ochre Jelly" with 5 +1/+1, 9 "Swamp"
+  hand A: 3 "Murder"
+  turn 1 A: cast "Murder" targeting "Ochre Jelly"
+  turn 3 A: cast "Murder" targeting "Ochre Jelly"
+  turn 5 A: cast "Murder" targeting "Ochre Jelly"
+  run_to turn 2 upkeep
+  assert pt "Ochre Jelly" 2 2
+  run_to turn 4 upkeep
+  assert pt "Ochre Jelly" 1 1
+  assert has "Ochre Jelly" trample
+  run_to turn 6 upkeep
+  assert battlefield A lacks "Ochre Jelly"
+}

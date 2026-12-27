@@ -664,7 +664,6 @@ touch the most played cards come first.
   - Lazav, Dimir Mastermind copies nothing when the creature card is exiled
     from the graveyard in response (its ruling: last known information).
   - Resplendent Marshal can exile itself as the "another creature card".
-  - Ochre Jelly's token doesn't split when it dies (ruling: five, two, one).
   - Abilities that name their granter (Leonin Bola, Hankyu), taken from an
     equipped creature by Quicksilver Elemental or Scheming Fence, are never
     offered.

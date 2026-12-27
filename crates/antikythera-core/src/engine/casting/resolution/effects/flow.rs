@@ -768,6 +768,9 @@ impl GameState {
                     Effect::CreateTokenCopy {
                         of: Recipient::SameObject,
                         ..
+                    } | Effect::Procedure {
+                        what: crate::card::Procedure::HalfCounteredCopy,
+                        ..
                     }
                 )
             });
