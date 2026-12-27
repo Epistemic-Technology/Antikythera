@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 107 |
+| 2. Wrong in a specific interaction | 110 |
 | 3. The engine chooses for the player | 13 |
 | 4. Multiplayer only | 18 |
 | 5. Unconfirmed | 4 |
@@ -517,6 +517,17 @@ touch the most played cards come first.
   return to the battlefield or hand, a put into a library, and an exile linked
   to its source find every card; any other effect that follows a merged
   permanent after it left does not (CR 730.3).
+- **A copy of a merged permanent loses what it copied from under the top
+  card.** A token copy of a merged permanent that is then mutated onto, or a
+  merged permanent that became such a copy and is turned face down and up,
+  rebuilds its abilities from its own cards only. Read in the code
+  (`read_components`), not tested.
+- **A creature mutated over a Room probably can't have its doors unlocked.**
+  `unlock` looks only at the top card. Read in the code, not tested.
+- **An Aura entering with other cards chooses its host as it enters.** One
+  instruction's cards are all chosen before any enters, but an Aura among them
+  picks what it enchants one at a time. Whether it can pick a permanent
+  entering with it is untested.
 
 ### Turn structure
 
