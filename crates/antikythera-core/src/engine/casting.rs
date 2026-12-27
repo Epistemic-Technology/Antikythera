@@ -13680,6 +13680,7 @@ impl GameState {
             (self.pool.unchanged_text(t.def), t.except, t.sized)
         };
         let def = self.undesignated_def(def, Some(obj));
+        self.drop_copy_extras(obj);
         // "If you do, it enters with additional counters on it equal to
         // the same number and kinds of counters the copied permanent has
         // on it." (Dominion Saboteur): taken up by
@@ -13692,7 +13693,7 @@ impl GameState {
                 .map(|(k, n)| (*k, *n))
                 .collect();
             for (k, n) in counters {
-                self.copy_counters.push((obj, k, n));
+                self.except_counters.push((obj, k, n));
             }
         }
         // The copying card's own exceptions (Phantasmal Image) come on top
@@ -13712,7 +13713,7 @@ impl GameState {
         if let Some(k) = way.counter_if_yours
             && self.objects[of].controller == controller
         {
-            self.copy_counters.push((obj, k, 1));
+            self.except_counters.push((obj, k, 1));
         }
         // A lasting copy effect after it outlasts it; of two that end, it
         // goes back to what it was before the first.
@@ -13766,6 +13767,30 @@ impl GameState {
             }
         }
         Some((of, way))
+    }
+
+    /// CR 707.9e, 707.9g: another copy effect applies to `obj` as it
+    /// enters: what the exceptions of the ones before it add besides
+    /// characteristics doesn't happen, and their linked "When you do"
+    /// abilities don't trigger. The counters it would have entered with.
+    pub(super) fn drop_copy_extras(&mut self, obj: ObjId) -> SmallVec<[(CounterKind, u32); 2]> {
+        let mut dropped = SmallVec::new();
+        self.except_counters.retain(|(o, k, n)| {
+            if *o == obj {
+                dropped.push((*k, *n));
+            }
+            *o != obj
+        });
+        if !self.pending_triggers.is_empty() {
+            let pool = &self.pool;
+            self.pending_triggers.retain(|t| {
+                t.ability.source != obj
+                    || !matches!(pool.ability(t.ability.ability),
+                        crate::card::AbilityDef::Triggered(a)
+                            if a.trigger == crate::card::TriggerSpec::Reflexive)
+            });
+        }
+        dropped
     }
 
     /// `choose_copy_on_entering` for a permanent spell resolving. (Tapped

@@ -17380,6 +17380,11 @@ pub struct CopyExcept {
     /// prototype face's when cast prototyped, CR 718.3b).
     #[serde(default)]
     pub own_pt: bool,
+    /// "and, if it's a creature, it ... has changeling" (Moritte of the
+    /// Frost; CR 707.9f): `keywords` only if the copy would be a creature
+    /// by its copiable values.
+    #[serde(default)]
+    pub creature_keywords: bool,
 }
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).

@@ -789,6 +789,7 @@ impl GameState {
             top_counter_spells: Vec::new(),
             resolved_this_turn: Vec::new(),
             copy_counters: Vec::new(),
+            except_counters: Vec::new(),
             token_counters: None,
             trigger_again_links: Vec::new(),
             resolution_number: 0,

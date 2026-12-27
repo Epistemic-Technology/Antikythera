@@ -674,6 +674,7 @@ impl GameState {
                         o.except = except;
                         o.sized = sized;
                         self.copy_counters.retain(|c| c.0 != id);
+                        self.except_counters.retain(|c| c.0 != id);
                         self.copy_eot_pending.retain(|c| c.0 != id);
                         self.bump();
                     }
@@ -818,6 +819,11 @@ impl GameState {
             }
             self.copy_counters.retain(|c| c.0 != id);
         }
+        // Kept until it has entered: a copy effect that applies to the
+        // event (Essence of the Wild) takes these away again (CR 707.9e).
+        for (_, k, n) in self.except_counters.iter().filter(|c| c.0 == id) {
+            enter = enter.add_counters(*k, *n);
+        }
         // "The token enters with half that many +1/+1 counters on it"
         // (Ochre Jelly).
         if let Some((k, n)) = self.token_counters
@@ -826,14 +832,15 @@ impl GameState {
         {
             enter = enter.add_counters(k, n);
         }
-        self.propose(Proposed::ZoneChange {
+        let new = self.propose(Proposed::ZoneChange {
             obj: id,
             to: Zone::Battlefield,
             to_top: true,
             controller,
             enter,
-        })
-        .unwrap_or(id)
+        });
+        self.except_counters.retain(|c| c.0 != id);
+        new.unwrap_or(id)
     }
 
     /// Whether the card `id`, not on the battlefield, has daybound at night

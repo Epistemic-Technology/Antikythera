@@ -3130,6 +3130,7 @@ impl Compiler<'_> {
                 loyalty: x.loyalty,
                 snow: x.snow,
                 own_pt: x.own_pt,
+                creature_keywords: x.creature_rider,
             });
         }
         if haunted.is_some() || haunt_spell.is_some() {
