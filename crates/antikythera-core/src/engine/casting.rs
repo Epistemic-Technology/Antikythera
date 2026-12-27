@@ -12683,6 +12683,21 @@ impl GameState {
             let moved = moved.clone();
             self.paid_costs.push((copy, moved));
         }
+        // "each creature that convoked it" (Venerated Loxodon).
+        if let Some((_, by)) = self.convoked.iter().find(|(s, _)| *s == of) {
+            let by = by.clone();
+            self.convoked.push((copy, by));
+        }
+        // "exiled with it" of the cards delve exiled (Murktide Regent).
+        if !self.linked_exiles.is_empty() {
+            let delved: Vec<crate::state::LinkedExile> = self
+                .linked_exiles
+                .iter()
+                .filter(|l| l.source == of && !l.until)
+                .map(|l| crate::state::LinkedExile { source: copy, ..*l })
+                .collect();
+            self.linked_exiles.extend(delved);
+        }
     }
 
     /// Each target of `copy` becomes `to`.
