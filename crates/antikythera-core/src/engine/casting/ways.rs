@@ -781,11 +781,20 @@ impl GameState {
             } => (
                 chosen() + usize::from(!ts.contains(&target) && fits(target)),
                 target,
-                if less { later } else { &[] },
+                later,
                 begun,
             ),
             CostTargets::Open => (0, Target::none(), self.open_specs(b), 0),
         };
+        if !less {
+            let open = matches!(b.targets, CostTargets::Open);
+            let forced = if open {
+                self.fewest_fitting(b, later, fits)
+            } else {
+                0
+            };
+            return (sure + forced).min(most);
+        }
         // The fitting targets of all the specs: one that two of them could
         // name counts once.
         let mut could: Vec<Target> = Vec::new();
@@ -795,18 +804,17 @@ impl GameState {
                 break;
             }
             let begun = if i == 0 { begun } else { 0 };
-            let (min, max) = self.open_bounds(b, *spec, begun);
+            let (_, max) = self.open_bounds(b, *spec, begun);
             let legal = if max > begun {
                 self.open_targets(b, *spec)
             } else {
                 Vec::new()
             };
-            let of = legal.len();
             let known = could.len();
             let mut fitting = 0usize;
             for t in legal {
-                if (!less || (t != next && !ts.contains(&t))) && fits(t) {
-                    if less && most == 1 {
+                if t != next && !ts.contains(&t) && fits(t) {
+                    if most == 1 {
                         return 1;
                     }
                     fitting += 1;
@@ -815,15 +823,58 @@ impl GameState {
                     }
                 }
             }
-            n = n.saturating_add(if less {
-                fitting.min(max - begun)
-            } else if of > 0 {
-                min.saturating_sub(of - fitting)
-            } else {
-                0
-            });
+            n = n.saturating_add(fitting.min(max - begun));
         }
         (sure + n.min(could.len())).min(most)
+    }
+
+    /// The fewest different objects and players `fits` holds for that
+    /// `b`'s spell could target, no target being chosen yet. One may be the
+    /// target of several specs, unless a later one is "another target ...".
+    /// A target new to a spec is the one most of the later specs could name
+    /// again.
+    fn fewest_fitting(
+        &self,
+        b: &CostBasis,
+        specs: &[TargetSpec],
+        fits: impl Fn(crate::state::Target) -> bool,
+    ) -> usize {
+        // Each spec that must take some: which, how many, and whether they
+        // are other than the targets before.
+        let mut forced: Vec<(Vec<crate::state::Target>, usize, bool)> = Vec::new();
+        for spec in specs {
+            let (min, _) = self.open_bounds(b, *spec, 0);
+            if min == 0 {
+                continue;
+            }
+            let mut legal = self.open_targets(b, *spec);
+            let of = legal.len();
+            legal.retain(|t| fits(*t));
+            let need = min.saturating_sub(of - legal.len()).min(legal.len());
+            if need > 0 {
+                let base = self.pool.base_spec(*spec);
+                let apart = base == TargetSpec::OtherPlayer || self.other_than_targets(base);
+                forced.push((legal, need, apart));
+            }
+        }
+        if let [(_, need, _)] = forced.as_slice() {
+            return *need;
+        }
+        let mut taken: Vec<crate::state::Target> = Vec::new();
+        for (i, (legal, need, apart)) in forced.iter().enumerate() {
+            let again = if *apart {
+                0
+            } else {
+                legal.iter().filter(|t| taken.contains(t)).count()
+            };
+            let mut new: Vec<_> = legal.iter().filter(|t| !taken.contains(t)).collect();
+            new.sort_by_key(|t| {
+                let later = forced[i + 1..].iter();
+                std::cmp::Reverse(later.filter(|(l, _, o)| !o && l.contains(t)).count())
+            });
+            taken.extend(new.into_iter().take(need.saturating_sub(again)));
+        }
+        taken.len()
     }
 
     /// The fewest and the most targets `b`'s spell takes for `spec`,

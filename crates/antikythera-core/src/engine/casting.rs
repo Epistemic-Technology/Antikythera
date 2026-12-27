@@ -17487,7 +17487,7 @@ impl GameState {
                 self.bounce_each_unless_pays_effect(ctx, *what, mana);
             }
             Effect::UnlessPays { .. } | Effect::UnlessPaysCost { .. } if ctx.echo_free => {
-                ctx.echo_free = false;
+                self.free_echo_effect(ctx, effect);
             }
             Effect::UnlessPays { .. } => self.unless_pays_effect(ctx, effect),
             Effect::UnlessPaysCost {

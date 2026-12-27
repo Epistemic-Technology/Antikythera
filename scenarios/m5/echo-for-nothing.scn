@@ -1,0 +1,35 @@
+# Thick-Skinned Goblin's ruling: "you may pay {0}, pay its echo cost, or choose not
+# to pay (and then sacrifice that permanent)."
+scenario "Thick-Skinned Goblin: {0} is paid" {
+  battlefield A: "Thick-Skinned Goblin", 3 "Forest"
+  hand A: "Simian Grunts"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Simian Grunts"
+  turn 3 upkeep A: accept "Simian Grunts"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Simian Grunts"
+  assert tapped_count "Forest" 0
+}
+
+scenario "Thick-Skinned Goblin: the echo cost itself is paid" {
+  battlefield A: "Thick-Skinned Goblin", 3 "Forest"
+  hand A: "Simian Grunts"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Simian Grunts"
+  turn 3 upkeep A: decline "Simian Grunts"
+  turn 3 upkeep A: accept "Simian Grunts"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Simian Grunts"
+  assert tapped_count "Forest" 3
+}
+
+scenario "Thick-Skinned Goblin: neither is paid" {
+  battlefield A: "Thick-Skinned Goblin", 3 "Forest"
+  hand A: "Simian Grunts"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Simian Grunts"
+  turn 3 upkeep A: decline "Simian Grunts"
+  turn 3 upkeep A: decline "Simian Grunts"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Simian Grunts"
+}
