@@ -1,0 +1,66 @@
+# CR 701.20a, 402.3: cards every player saw stay known in the hand.
+
+scenario "Murmurs from Beyond: the opponent knows the revealed cards kept" {
+  battlefield A: 3 "Island"
+  library A: "Hill Giant", "Shock", "Serra Angel"
+  hand A: "Murmurs from Beyond"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murmurs from Beyond"
+  turn 1 B: choose "Shock"
+  run_to turn 1 begin_combat
+  assert known B "Hill Giant"
+  assert known B "Serra Angel"
+}
+
+scenario "Karn, Scion of Urza: the opponent knows the card he chose for Karn's hand" {
+  battlefield A: "Karn, Scion of Urza" with 5 loyalty
+  library A: "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, Scion of Urza" ability 1
+  turn 1 B: choose "Shock"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shock"
+  assert known B "Shock"
+}
+
+scenario "Wandering Eye: cards seen in the hand stay known after it left" {
+  battlefield A: "Wandering Eye"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt", "Serra Angel"
+  turn 1 A: check known A "Serra Angel"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Wandering Eye"
+  run_to turn 1 end
+  assert graveyard A contains "Wandering Eye"
+  assert known A "Serra Angel"
+}
+
+scenario "Zimone's Experiment: the creature card put into the hand was revealed" {
+  # "Put all land cards ... onto the battlefield tapped and put all creature cards ... into your hand", in that order
+  battlefield A: 4 "Forest"
+  hand A: "Zimone's Experiment"
+  library A: "Dryad Arbor", "Grizzly Bears", 3 "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Zimone's Experiment"
+  turn 1 A: choose "Dryad Arbor"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dryad Arbor"
+  assert tapped "Dryad Arbor"
+  assert hand A contains "Grizzly Bears"
+  assert known B "Grizzly Bears"
+  assert library A count 4
+}
+
+scenario "Telepathy: a hand seen stays known after it left, a card drawn later doesn't" {
+  battlefield A: "Telepathy"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant", "Serra Angel"
+  library B: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Disenchant" targeting "Telepathy"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Telepathy"
+  assert hand B contains "Hill Giant"
+  assert known A "Serra Angel"
+  assert unknown A "Hill Giant"
+}

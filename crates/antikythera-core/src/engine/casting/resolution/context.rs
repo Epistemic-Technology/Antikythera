@@ -18,6 +18,7 @@ use smallvec::SmallVec;
 
 /// What a resolving spell or ability knows while its effects apply.
 #[allow(clippy::struct_excessive_bools)] // independent facts
+#[derive(Clone)]
 pub(in crate::engine) struct EffectCtx {
     /// The spell, or the ability's source (by the id it had when it
     /// triggered).
@@ -84,10 +85,11 @@ pub(in crate::engine) struct EffectCtx {
     /// ability can't find (CR 400.7), so `Recipient::Source` doesn't
     /// follow it (w28-rules-15).
     pub source_left: bool,
-    /// The ability triggered as `trigger_obj` entered, and that permanent
-    /// has left the battlefield since: the card it became is a new object
-    /// "it" doesn't name (CR 400.7).
-    pub entered_left: bool,
+    /// The ability triggered as `trigger_obj` entered or on something it
+    /// did or that happened to it (`TriggerSpec::object_stays`), and that
+    /// permanent has left the battlefield since: the card it became is a
+    /// new object "it" doesn't name (CR 400.7).
+    pub object_left: bool,
     /// The ability triggered on `trigger_obj` being cast (or copied), and
     /// that spell has left the stack since: the card it became is a new
     /// object "it" doesn't name (CR 400.7).
@@ -164,7 +166,7 @@ impl EffectCtx {
             couldnt: 0,
             counts: None,
             source_left: false,
-            entered_left: false,
+            object_left: false,
             cast_left: false,
             echo_free: false,
             idle: Idle::No,

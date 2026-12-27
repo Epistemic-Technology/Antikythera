@@ -3348,8 +3348,7 @@ impl Fmt {
                 ..
             } => "skip next turn".to_string(),
             Effect::SkipNext {
-                bare: true,
-                what: antikythera_core::card::SkipWhat::UntapStep,
+                what: antikythera_core::card::SkipWhat::UntapOfThatTurn,
                 ..
             } => "skip untap step of that turn".to_string(),
             Effect::SkipNext {
@@ -3386,7 +3385,8 @@ impl Fmt {
                     antikythera_core::card::SkipWhat::ControlledCreatureUntap => {
                         "controlled creature untap"
                     }
-                    antikythera_core::card::SkipWhat::UntapStep => "untap step",
+                    antikythera_core::card::SkipWhat::UntapStep
+                    | antikythera_core::card::SkipWhat::UntapOfThatTurn => "untap step",
                     antikythera_core::card::SkipWhat::Turns(Num::N(1)) => "turn",
                     antikythera_core::card::SkipWhat::Turns(_) => "",
                 };
@@ -4275,6 +4275,7 @@ impl Fmt {
                 };
                 let aim = match aim {
                     DemandAim::You => "you",
+                    DemandAim::Opponent => "opponent",
                     DemandAim::Source => "this",
                     DemandAim::Any => "any",
                     DemandAim::Player => "a player",

@@ -18555,11 +18555,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         // "Skip your next turn." (Magosi, the Waterveil).
-        // "Skip the untap step of that turn." (Savor the Moment): after an
-        // extra turn, your next untap step.
+        // "Skip the untap step of that turn." (Savor the Moment), after an
+        // extra turn.
         Effect::SkipNext {
-            bare: true,
-            what: antikythera_core::card::SkipWhat::UntapStep,
+            what: antikythera_core::card::SkipWhat::UntapOfThatTurn,
             ..
         } => Clause::imperative("skip the untap step of that turn".to_string()),
         Effect::SkipNext { bare: true, .. } => {
@@ -18586,7 +18585,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 antikythera_core::card::SkipWhat::CreatureUntap
                 | antikythera_core::card::SkipWhat::ControlledCreatureUntap
-                | antikythera_core::card::SkipWhat::UntapStep => "untap step",
+                | antikythera_core::card::SkipWhat::UntapStep
+                | antikythera_core::card::SkipWhat::UntapOfThatTurn => "untap step",
                 antikythera_core::card::SkipWhat::Turns(Num::N(1)) => "turn",
                 antikythera_core::card::SkipWhat::Turns(_) => "",
             };
@@ -21366,6 +21366,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             use antikythera_core::card::{DemandAim, DemandSpan};
             let aim_text = match aim {
                 DemandAim::You => "you".to_string(),
+                DemandAim::Opponent => "that opponent".to_string(),
                 DemandAim::Source => this_ref(ctx.card),
                 DemandAim::Any => String::new(),
                 DemandAim::Chosen => "that player".to_string(),

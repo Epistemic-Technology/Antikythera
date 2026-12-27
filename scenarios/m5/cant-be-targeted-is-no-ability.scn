@@ -1,0 +1,46 @@
+# CR 113.12: "can't be the target of spells", said by an effect, states a quality
+# of the creature. It has no ability from it, and loses nothing with its
+# abilities.
+
+scenario "R33 113.12 Spectral Shield: can't be the target of spells is no ability" {
+  battlefield A: "Muraganda Petroglyphs", "Runeclaw Bear", "Spectral Shield" on "Runeclaw Bear"
+  run_to turn 1 precombat_main
+  assert pt "Runeclaw Bear" 4 6
+}
+
+scenario "R33 113.12 Anti-Magic Aura and Artifact Ward: no ability either" {
+  battlefield A: "Muraganda Petroglyphs", "Runeclaw Bear", "Elvish Warrior", "Anti-Magic Aura" on "Runeclaw Bear", "Artifact Ward" on "Elvish Warrior"
+  run_to turn 1 precombat_main
+  assert pt "Runeclaw Bear" 4 4
+  assert pt "Elvish Warrior" 4 5
+}
+
+scenario "R33 113.12 Spectral Shield: a creature that loses all abilities still can't be the target of spells" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Runeclaw Bear", "Spectral Shield" on "Runeclaw Bear", "Mountain"
+  hand A: "Humility"
+  hand B: "Shock"
+  turn 1 A: cast "Humility"
+  turn 1 A: wait
+  turn 1 A: check pt "Runeclaw Bear" 1 3
+  illegal turn 1 postcombat_main B: cast "Shock" targeting "Runeclaw Bear"
+  run_to turn 1 end
+}
+
+scenario "R33 113.12 Dense Foliage: a rule about creatures, not an ability of theirs" {
+  battlefield A: "Muraganda Petroglyphs", "Runeclaw Bear", "Dense Foliage"
+  run_to turn 1 precombat_main
+  assert pt "Runeclaw Bear" 4 4
+}
+
+# The creature's own "can't be the target of ..." is an ability of it.
+scenario "CR 113.12 Deadly Insect loses its own ability to Humility" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Deadly Insect", "Mountain"
+  hand A: "Humility"
+  hand B: "Shock"
+  turn 1 A: cast "Humility"
+  turn 1 postcombat_main B: cast "Shock" targeting "Deadly Insect"
+  run_to turn 1 end
+  assert graveyard B contains "Deadly Insect"
+}

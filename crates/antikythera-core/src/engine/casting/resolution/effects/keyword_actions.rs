@@ -15,17 +15,21 @@ impl GameState {
     /// `Effect::Attach`.
     pub(in crate::engine::casting) fn attach_effect(
         &mut self,
-        ctx: &EffectCtx,
+        ctx: &mut EffectCtx,
         what: Recipient,
         to: Recipient,
     ) {
-        let Some(host) = self
-            .recipients(ctx, to)
-            .into_iter()
-            .find_map(|t| on_battlefield(self, t))
-        else {
+        let to = self.recipients(ctx, to);
+        let host = to.iter().find_map(|t| on_battlefield(self, *t));
+        let player = to.iter().find_map(|t| match t {
+            Target::Player(p) => Some(*p),
+            Target::Object(_) => None,
+        });
+        if host.is_none() && player.is_none() {
+            ctx.nothing_done();
             return;
-        };
+        }
+        let mut any = false;
         let objs: SmallVec<[ObjId; 2]> = if what == Recipient::Source {
             self.source_permanent(ctx).into_iter().collect()
         } else {
@@ -35,17 +39,28 @@ impl GameState {
                 .collect()
         };
         for obj in objs {
+            let Some(host) = host else {
+                if let Some(p) = player {
+                    any |= self.attach_to_player(obj, p);
+                }
+                continue;
+            };
             let before = self.objects[obj].attached_to;
             self.attach(obj, host);
             // "When one or more Equipment become attached to that
             // creature this way" (Thorin, Mountain-king): one
             // already attached to it doesn't become attached.
-            if before != Some(host)
-                && self.objects[obj].attached_to == Some(host)
-                && let Some(log) = self.this_way.as_mut()
-            {
-                log.attached.push((obj, host));
+            if before != Some(host) && self.objects[obj].attached_to == Some(host) {
+                any = true;
+                if let Some(log) = self.this_way.as_mut() {
+                    log.attached.push((obj, host));
+                }
             }
+        }
+        // "You may attach an Equipment you control to that creature. If you
+        // do, ...": it stayed where it was (CR 701.3b).
+        if !any {
+            ctx.nothing_done();
         }
     }
 
@@ -244,7 +259,9 @@ impl GameState {
         // token or a copy of a spell ceases to exist (CR 111.7,
         // 707.10a).
         let mut bent = false;
-        for t in self.recipients(ctx, what) {
+        let ts = self.recipients(ctx, what);
+        let together = self.begin_together(ts.len());
+        for t in ts {
             let Target::Object(id) = t else { continue };
             let Some(o) = self.objects.get(id) else {
                 continue;
@@ -257,15 +274,23 @@ impl GameState {
             let new = self.move_object(id, Zone::Exile, true);
             ctx.created = Some(new);
             bent = true;
-            if card
-                && let Some(n) = self.objects.get_mut(new)
-                && n.zone == Zone::Exile
-            {
-                n.alt = AltCast::Airbent;
-                let owner = n.owner;
-                self.player_mut(owner).adventures_in_exile += 1;
+            if !card {
+                continue;
+            }
+            // CR 730.3c: each card of a merged permanent was exiled.
+            let mut cards = self.merged_siblings(&[], new);
+            cards.insert(0, new);
+            for c in cards {
+                if let Some(n) = self.objects.get_mut(c)
+                    && n.zone == Zone::Exile
+                {
+                    n.alt = AltCast::Airbent;
+                    let owner = n.owner;
+                    self.player_mut(owner).adventures_in_exile += 1;
+                }
             }
         }
+        self.end_together(together);
         // CR 701.65b: one or more objects exiled to airbend.
         if bent {
             self.note_bend(ctx.controller, crate::card::KeywordAction::Airbend);

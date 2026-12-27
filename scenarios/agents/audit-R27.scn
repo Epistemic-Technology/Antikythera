@@ -1,0 +1,2060 @@
+# Audit R27: Comprehensive Rules 702.172-702.180, from the rules side (spree, freerunning, gift, offspring,
+# impending, exhaust, max speed, start your engines!, harmonize).
+
+scenario "R27 702.172a cast free with Omniscience, a spree spell still pays for its mode" {
+  # Ruling: cast "without paying its mana cost", you must still choose at least one mode and pay its cost.
+  battlefield A: "Omniscience", 2 "Wastes"
+  battlefield B: "Hill Giant"
+  hand A: "Explosive Derailment"
+  turn 1 A: cast "Explosive Derailment" free mode 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert tapped_count "Wastes" 2
+}
+
+scenario "R27 702.172a cast free with Omniscience, no mana for a mode, no cast" {
+  battlefield A: "Omniscience", 1 "Wastes"
+  battlefield B: "Hill Giant"
+  hand A: "Explosive Derailment"
+  illegal turn 1 A: cast "Explosive Derailment" free mode 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R27 702.172a a tax adds to the mana cost and the modes' costs" {
+  # Rustler Rampage {W}, one mode {1}, Thalia {1}: three mana.
+  battlefield A: 3 "Plains", "Hill Giant"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Rustler Rampage"
+  turn 1 A: cast "Rustler Rampage" mode 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert has "Hill Giant" double_strike
+  assert tapped_count "Plains" 3
+}
+
+scenario "R27 702.172a with the tax, two modes need four mana" {
+  battlefield A: 3 "Plains", "Hill Giant" tapped
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Rustler Rampage"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Rustler Rampage" mode 3 targeting player A, "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Hill Giant"
+}
+
+scenario "R27 702.172a Trinisphere counts the modes' costs before its floor" {
+  # CR 601.2f: {G}+{1} is two mana, raised to three; {G}+{1}+{1} is three and stays three.
+  battlefield A: 3 "Forest", "Hill Giant", "Trinisphere"
+  hand A: "Trash the Town"
+  turn 1 A: cast "Trash the Town" mode 6 targeting "Hill Giant", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check has "Hill Giant" trample
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A count 2
+}
+
+scenario "R27 702.172a a reduction can pay for the modes' generic mana" {
+  # Goblin Electromancer: {R}+{2}+{2} less {1} is four mana.
+  battlefield A: 4 "Mountain", "Goblin Electromancer"
+  battlefield B: "Hill Giant", "Ornithopter"
+  hand A: "Explosive Derailment"
+  turn 1 A: cast "Explosive Derailment" mode 3 targeting "Hill Giant", "Ornithopter"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "R27 702.172a the mana value is the mana cost's alone" {
+  # Chalice of the Void with one counter counters a mana value 1 spell, though five mana was spent.
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant", "Ornithopter", "Chalice of the Void" with 1 charge
+  hand A: "Explosive Derailment"
+  turn 1 A: cast "Explosive Derailment" mode 3 targeting "Hill Giant", "Ornithopter"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Ornithopter"
+  assert graveyard A contains "Explosive Derailment"
+}
+
+scenario "R27 702.172a one object may be the target of two modes" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Phyrexian Walker" with 5 +1/+1
+  hand A: "Explosive Derailment"
+  turn 1 A: cast "Explosive Derailment" mode 3 targeting "Phyrexian Walker", "Phyrexian Walker"
+  run_to turn 1 end
+  assert graveyard B contains "Phyrexian Walker"
+}
+
+scenario "R27 702.172a one mode's target gone, the other mode still happens" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant", "Ornithopter", "Island"
+  hand A: "Explosive Derailment"
+  hand B: "Unsummon"
+  turn 1 A: cast "Explosive Derailment" mode 3 targeting "Hill Giant", "Ornithopter"
+  turn 1 precombat_main B: cast "Unsummon" targeting "Hill Giant" in response to "Explosive Derailment"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "R27 702.172a every target gone, no mode happens, not even an untargeted one" {
+  # Three Steps Ahead copying a creature and drawing: the only target gone, it doesn't resolve (CR 608.2b).
+  battlefield A: 6 "Island", "Hill Giant"
+  battlefield B: "Island"
+  hand A: "Three Steps Ahead"
+  hand B: "Unsummon"
+  turn 1 A: cast "Three Steps Ahead" mode 6 targeting "Hill Giant"
+  turn 1 precombat_main B: cast "Unsummon" targeting "Hill Giant" in response to "Three Steps Ahead"
+  run_to turn 1 end
+  assert hand A count 1
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "R27 702.172a a copy has the same modes, new targets allowed" {
+  battlefield A: 5 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant", "Ornithopter", "Serra Angel", "Rod of Ruin"
+  hand A: "Explosive Derailment", "Twincast"
+  turn 1 A: cast "Explosive Derailment" mode 3 targeting "Hill Giant", "Ornithopter"
+  turn 1 A: cast "Twincast" targeting "Explosive Derailment"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Rod of Ruin"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "Rod of Ruin"
+}
+
+scenario "R27 702.172a modes happen in printed order: all lose abilities, then all are destroyed" {
+  # Final Showdown: an indestructible creature lost the ability first.
+  battlefield A: 7 "Plains"
+  battlefield B: "Darksteel Myr", "Hill Giant"
+  hand A: "Final Showdown"
+  turn 1 A: cast "Final Showdown" mode 5
+  run_to turn 1 end
+  assert graveyard B contains "Darksteel Myr"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R27 702.172a all three modes of Final Showdown: the chosen creature alone is left" {
+  # Ruling: an ability granted after the first mode isn't lost; the second mode doesn't target.
+  battlefield A: 8 "Plains", "Serra Angel", "Elite Vanguard"
+  battlefield B: "Darksteel Myr"
+  hand A: "Final Showdown"
+  turn 1 A: cast "Final Showdown" mode 7
+  turn 1 precombat_main A: choose "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+  assert has not "Serra Angel" flying
+  assert has "Serra Angel" indestructible
+  assert graveyard A contains "Elite Vanguard"
+  assert graveyard B contains "Darksteel Myr"
+}
+
+scenario "R27 702.172a Lively Dirge: the card the first mode puts into the graveyard may return" {
+  battlefield A: 5 "Swamp"
+  library A: "Forest", "Hill Giant", "Island"
+  hand A: "Lively Dirge"
+  turn 1 A: cast "Lively Dirge" mode 3
+  turn 1 precombat_main A: choose "Hill Giant"
+  turn 1 precombat_main A: choose "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R27 702.172a Insatiable Avarice: the card searched for is the first of the three drawn" {
+  battlefield A: 5 "Swamp"
+  library A: "Forest", "Island", "Plains", "Mountain", "Serra Angel"
+  hand A: "Insatiable Avarice"
+  turn 1 A: cast "Insatiable Avarice" mode 3 targeting player A
+  turn 1 precombat_main A: choose "Serra Angel"
+  run_to turn 1 end
+  assert hand A contains "Serra Angel"
+  assert hand A count 3
+  assert life A 17
+}
+
+scenario "R27 702.172a Insatiable Avarice: a mode's coloured cost must be paid in that colour" {
+  battlefield A: 1 "Swamp", 3 "Forest"
+  hand A: "Insatiable Avarice"
+  illegal turn 1 A: cast "Insatiable Avarice" mode 2 targeting player A
+  run_to turn 1 end
+  assert life A 20
+}
+
+scenario "R27 702.172a Smuggler's Surprise: a milled creature card goes to the hand, then the battlefield" {
+  battlefield A: 9 "Forest"
+  library A: "Craw Wurm", "Forest", "Shock", "Shock", "Island"
+  hand A: "Smuggler's Surprise"
+  turn 1 A: cast "Smuggler's Surprise" mode 7
+  turn 1 precombat_main A: choose "Craw Wurm"
+  turn 1 precombat_main A: choose "Forest"
+  turn 1 precombat_main A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+  assert hand A contains "Forest"
+  assert has "Craw Wurm" hexproof
+  assert has "Craw Wurm" indestructible
+  assert graveyard A count 3
+}
+
+scenario "R27 702.172a Rush of Dread, all three modes, each half rounded up" {
+  battlefield A: 8 "Swamp"
+  battlefield B: "Hill Giant", "Serra Angel", "Elite Vanguard"
+  hand A: "Rush of Dread"
+  hand B: "Shock", "Forest", "Island"
+  life B 15
+  turn 1 A: cast "Rush of Dread" mode 7 targeting player B, player B, player B
+  turn 1 precombat_main B: choose "Hill Giant"
+  turn 1 precombat_main B: choose "Elite Vanguard"
+  run_to turn 1 end
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B count 1
+  assert hand B count 1
+  assert life B 7
+}
+
+scenario "R27 702.172a Getaway Glamer: two modes, the first exiles the greater creature first" {
+  # The second mode's "if no other creature has greater power" is judged as it happens, after the exile.
+  battlefield A: 4 "Plains"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Getaway Glamer"
+  turn 1 A: cast "Getaway Glamer" mode 3 targeting "Craw Wurm", "Hill Giant"
+  run_through turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "R27 702.172a Getaway Glamer: with a greater creature there, nothing is destroyed" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Getaway Glamer"
+  turn 1 A: cast "Getaway Glamer" mode 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R27 702.172a Phantom Interference: the Spirit comes though the countered spell's controller pays" {
+  battlefield A: 5 "Island"
+  battlefield B: 3 "Mountain"
+  hand A: "Phantom Interference"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main A: cast "Phantom Interference" mode 3 targeting "Shock" in response to "Shock"
+  run_to turn 2 end
+  assert battlefield A contains "Spirit"
+  assert life A 18
+  assert tapped_count "Mountain" 3
+}
+
+scenario "R27 702.172a Return the Favor: both modes on a spell with a single target" {
+  # The copy keeps Shock's target unless changed; the original's target is changed.
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain", "Hill Giant"
+  hand A: "Return the Favor"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 precombat_main A: cast "Return the Favor" mode 3 targeting "Lightning Bolt", "Lightning Bolt" in response to "Lightning Bolt"
+  turn 2 precombat_main A: choose "Hill Giant"
+  answer A: "player B"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R27 702.172a Return the Favor's second mode can't target a spell with two targets" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 5 "Mountain", "Ornithopter", "Hill Giant"
+  hand A: "Return the Favor"
+  hand B: "Explosive Derailment"
+  start turn 2 B
+  turn 2 B: cast "Explosive Derailment" mode 3 targeting "Hill Giant", "Ornithopter"
+  illegal turn 2 precombat_main A: cast "Return the Favor" mode 2 targeting "Explosive Derailment"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R27 702.172a a spree spell with one mode chosen has a single target, and it can be changed" {
+  battlefield A: 3 "Mountain", "Ornithopter", "Hill Giant"
+  battlefield B: 3 "Mountain", "Serra Angel"
+  hand A: "Return the Favor"
+  hand B: "Explosive Derailment"
+  start turn 2 B
+  turn 2 B: cast "Explosive Derailment" mode 1 targeting "Hill Giant"
+  turn 2 precombat_main A: cast "Return the Favor" mode 2 targeting "Explosive Derailment" in response to "Explosive Derailment"
+  turn 2 precombat_main A: choose "Serra Angel"
+  run_to turn 2 end
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R27 702.172a Great Train Heist: the combat mode in the main phase only untaps" {
+  battlefield A: 4 "Mountain", "Hill Giant" tapped
+  hand A: "Great Train Heist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Great Train Heist" mode 1
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R27 702.172a Great Train Heist, all three modes in combat" {
+  # +1/+0 lasts the turn: 4 damage in each of the two combats, and a Treasure for each.
+  battlefield A: 8 "Mountain", "Hill Giant"
+  hand A: "Great Train Heist"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "Great Train Heist" mode 7 targeting player B
+  turn 1 declare_attackers combat 2 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert life B 12
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "R27 702.172a with flashback from Snapcaster Mage the modes are paid too" {
+  battlefield A: 3 "Mountain", 1 "Island", "Snapcaster Mage"
+  battlefield B: "Hill Giant"
+  graveyard A: "Explosive Derailment"
+  hand A: "Cloudshift"
+  battlefield A: "Plains"
+  turn 1 A: cast "Cloudshift" targeting "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Explosive Derailment"
+  turn 1 A: wait
+  turn 1 A: cast "Explosive Derailment" from graveyard mode 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Explosive Derailment"
+  assert tapped_count "Mountain" 3
+}
+
+scenario "R27 702.172a cascading into a spree spell: its mode's cost still has to be paid" {
+  battlefield A: 6 "Mountain", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Bloodbraid Elf"
+  library A: "Explosive Derailment", "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  target A: "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "R27 702.172a cascading into a spree spell without mana, it isn't cast" {
+  battlefield A: 3 "Mountain", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Bloodbraid Elf"
+  library A: "Explosive Derailment", "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert library A contains "Explosive Derailment"
+}
+
+scenario "R27 702.172a Shifting Grift: a mode without two legal targets can't be chosen" {
+  battlefield A: 5 "Island", "Hill Giant"
+  battlefield B: "Serra Angel", "Rod of Ruin"
+  hand A: "Shifting Grift"
+  illegal turn 1 A: cast "Shifting Grift" mode 3 targeting "Hill Giant", "Serra Angel", "Rod of Ruin", "Rod of Ruin"
+  run_to turn 1 end
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "R27 702.172a Requisition Raid, all three modes" {
+  battlefield A: 4 "Plains", "Hill Giant"
+  battlefield B: "Rod of Ruin", "Glorious Anthem"
+  hand A: "Requisition Raid"
+  turn 1 A: cast "Requisition Raid" mode 7 targeting "Rod of Ruin", "Glorious Anthem", player A
+  run_to turn 1 end
+  assert graveyard B contains "Rod of Ruin"
+  assert graveyard B contains "Glorious Anthem"
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R27 702.173a an Assassin's noncombat damage doesn't open freerunning" {
+  # Iridescent Vinelasher is an Assassin; its landfall damage isn't combat damage.
+  battlefield A: 2 "Island", "Iridescent Vinelasher"
+  hand A: "Eagle Vision", "Island"
+  turn 1 A: play "Island"
+  turn 1 A: wait
+  turn 1 A: check life B 19
+  illegal turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "R27 702.173a the creature was an Assassin when it dealt the damage, not any more" {
+  battlefield A: 3 "Island", "Royal Assassin"
+  hand A: "Turn to Frog", "Eagle Vision"
+  battlefield A: "Island"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 combat_damage A: cast "Turn to Frog" targeting "Royal Assassin"
+  turn 1 postcombat_main A: check is not "Royal Assassin" assassin
+  turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert hand A count 3
+}
+
+scenario "R27 702.173a an Assassin that wasn't one when it dealt the damage" {
+  battlefield A: 4 "Island", "Royal Assassin"
+  hand A: "Turn to Frog", "Eagle Vision"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 declare_attackers A: cast "Turn to Frog" targeting "Royal Assassin"
+  illegal turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert life B 19
+  assert hand A count 1
+}
+
+scenario "R27 702.173a a creature made an Assassin only after its damage doesn't count" {
+  battlefield A: 5 "Island", "Hill Giant"
+  hand A: "Arcane Adaptation", "Eagle Vision"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: cast "Arcane Adaptation"
+  turn 1 postcombat_main A: choose Assassin
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check is "Hill Giant" assassin
+  turn 1 postcombat_main A: check cannot_cast "Eagle Vision"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "R27 702.173a every creature an Assassin: any of them opens freerunning" {
+  battlefield A: 2 "Island", "Hill Giant", "Maskwood Nexus"
+  hand A: "Eagle Vision"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert hand A count 3
+}
+
+scenario "R27 702.173a an Assassin's damage dealt to a planeswalker isn't dealt to a player" {
+  battlefield A: 2 "Island", "Royal Assassin"
+  battlefield B: "Jace Beleren"
+  hand A: "Eagle Vision"
+  turn 1 A: attack "Royal Assassin" at "Jace Beleren"
+  illegal turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "R27 702.173a prevented damage isn't dealt" {
+  battlefield A: 2 "Island", "Royal Assassin"
+  battlefield B: "Forest"
+  hand A: "Eagle Vision"
+  hand B: "Fog"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 declare_attackers B: cast "Fog"
+  illegal turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "R27 702.173a damage dealt as poison counters is still combat damage" {
+  # CR 120.3b: infect changes the damage's result, not that it was dealt.
+  battlefield A: 2 "Island", "Royal Assassin", "Phyresis" on "Royal Assassin"
+  hand A: "Eagle Vision"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert poison B 1
+  assert hand A count 3
+}
+
+scenario "R27 702.173a a player whose life total can't change was still dealt damage" {
+  battlefield A: 2 "Island", "Royal Assassin"
+  battlefield B: "Platinum Emperion" tapped
+  hand A: "Eagle Vision"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Royal Assassin"
+  turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert life B 20
+  assert hand A count 3
+}
+
+scenario "R27 702.173a the Assassin taken by the opponent after its damage: freerunning is still open to you, not to them" {
+  battlefield A: 2 "Swamp", "Royal Assassin"
+  battlefield B: 5 "Mountain", 2 "Swamp"
+  hand A: "Chain Assassination"
+  hand B: "Act of Aggression", "Chain Assassination"
+  battlefield A: "Hill Giant"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 combat_damage B: cast "Act of Aggression" targeting "Royal Assassin"
+  illegal turn 1 postcombat_main B: cast "Chain Assassination" alternative targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Chain Assassination" alternative targeting "Royal Assassin"
+  run_to turn 1 end
+  assert graveyard A contains "Royal Assassin"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R27 702.173a an Assassin that dealt damage for the opponent doesn't count once you take it" {
+  # "under your control" at the time it dealt the damage.
+  battlefield A: "Royal Assassin"
+  battlefield B: 7 "Mountain", 2 "Swamp", "Hill Giant"
+  hand B: "Act of Aggression", "Chain Assassination"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 combat_damage B: cast "Act of Aggression" targeting "Royal Assassin"
+  illegal turn 1 postcombat_main B: cast "Chain Assassination" alternative targeting "Royal Assassin"
+  run_to turn 1 end
+  assert battlefield B contains "Royal Assassin"
+}
+
+scenario "R27 702.173a first-strike damage opens it for an instant before the regular damage" {
+  battlefield A: 2 "Swamp", "Royal Assassin", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Chain Assassination"
+  battlefield A: "Knighthood"
+  turn 1 A: attack "Royal Assassin", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Serra Angel"
+  turn 1 first_strike_damage A: cast "Chain Assassination" alternative targeting "Serra Angel"
+  run_to turn 1 end
+  assert life B 19
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R27 702.173a a tax adds to the freerunning cost; Trinisphere raises it to three" {
+  battlefield A: 2 "Island", "Royal Assassin", "Trinisphere"
+  hand A: "Eagle Vision"
+  turn 1 A: attack "Royal Assassin"
+  illegal turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "R27 702.173a Trinisphere, with a third land it is cast" {
+  battlefield A: 3 "Island", "Royal Assassin", "Trinisphere"
+  hand A: "Eagle Vision"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert hand A count 3
+  assert tapped_count "Island" 3
+}
+
+scenario "R27 702.173a a cost reduction applies to the freerunning cost's generic mana" {
+  battlefield A: 1 "Island", "Royal Assassin", "Goblin Electromancer"
+  hand A: "Eagle Vision"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert hand A count 3
+}
+
+scenario "R27 702.173a the spell keeps its mana value: Spell Queller can't take an Eagle Vision cast for {1}{U}" {
+  battlefield A: 2 "Island", "Royal Assassin"
+  battlefield B: 2 "Plains", "Island"
+  hand A: "Eagle Vision"
+  hand B: "Spell Queller"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  turn 1 postcombat_main B: cast "Spell Queller" in response to "Eagle Vision"
+  run_to turn 1 end
+  assert battlefield B contains "Spell Queller"
+  assert hand A count 3
+}
+
+scenario "R27 702.173a only one alternative cost: a flashback cast can't be for the freerunning cost" {
+  # CR 118.9a. Past in Flames gives Eagle Vision flashback {4}{U}; three lands don't pay it.
+  battlefield A: 4 "Mountain", 3 "Island", "Royal Assassin"
+  hand A: "Past in Flames"
+  graveyard A: "Eagle Vision"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 postcombat_main A: cast "Past in Flames"
+  turn 1 postcombat_main A: wait
+  illegal turn 1 postcombat_main A: cast "Eagle Vision" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Eagle Vision"
+}
+
+scenario "R27 702.173a each player's own Assassins: the opponent's damage doesn't help you" {
+  battlefield A: 2 "Swamp", "Hill Giant"
+  battlefield B: "Royal Assassin"
+  hand A: "Chain Assassination"
+  start turn 2 B
+  turn 2 B: attack "Royal Assassin"
+  illegal turn 2 postcombat_main A: cast "Chain Assassination" alternative targeting "Royal Assassin"
+  run_to turn 2 end
+  assert life A 19
+  assert battlefield B contains "Royal Assassin"
+}
+
+scenario "R27 702.173a Escape Detection: the creature returned for the cost was its target, so it doesn't resolve" {
+  # Targets are chosen (601.2c) before costs are paid (601.2h); the only target is gone (608.2b).
+  battlefield A: "Royal Assassin", "Merfolk Looter"
+  battlefield B: "Hill Giant"
+  hand A: "Escape Detection"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 postcombat_main A: cast "Escape Detection" alternative sacrificing "Merfolk Looter" targeting "Merfolk Looter"
+  run_to turn 1 end
+  assert hand A contains "Merfolk Looter"
+  assert hand A count 1
+  assert graveyard A contains "Escape Detection"
+}
+
+scenario "R27 702.173a a copy of Monastery Raid was freerun too, for the same X" {
+  battlefield A: 3 "Mountain", 2 "Island", "Royal Assassin"
+  library A: 8 "Swamp"
+  hand A: "Monastery Raid", "Twincast"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 postcombat_main A: cast "Monastery Raid" alternative x 2
+  turn 1 postcombat_main A: cast "Twincast" targeting "Monastery Raid"
+  run_to turn 1 end
+  assert exile A count 4
+}
+
+scenario "R27 702.173a a copy of Monastery Raid with X 1: one card each, not two" {
+  battlefield A: 2 "Mountain", 2 "Island", "Royal Assassin"
+  library A: 8 "Swamp"
+  hand A: "Monastery Raid", "Twincast"
+  turn 1 A: attack "Royal Assassin"
+  turn 1 postcombat_main A: cast "Monastery Raid" alternative x 1
+  turn 1 postcombat_main A: cast "Twincast" targeting "Monastery Raid"
+  run_to turn 1 end
+  assert exile A count 2
+}
+
+scenario "R27 702.173a the condition is judged as the spell is cast; sorcery timing is unchanged" {
+  battlefield A: 2 "Island", "Royal Assassin"
+  hand A: "Eagle Vision"
+  turn 1 A: attack "Royal Assassin"
+  illegal turn 1 combat_damage A: cast "Eagle Vision" alternative
+  turn 1 postcombat_main A: cast "Eagle Vision" alternative
+  run_to turn 1 end
+  assert hand A count 3
+}
+
+scenario "R27 702.174a promising a gift costs nothing, also when the spell is cast free" {
+  battlefield A: "Omniscience"
+  battlefield B: "Rod of Ruin", "Glorious Anthem"
+  hand A: "Wear Down"
+  turn 1 A: cast "Wear Down" free gift targeting "Rod of Ruin", "Glorious Anthem"
+  run_to turn 1 end
+  assert graveyard B contains "Rod of Ruin"
+  assert graveyard B contains "Glorious Anthem"
+  assert hand B count 1
+}
+
+scenario "R27 702.174a a gift may be promised for a flashback cast" {
+  battlefield A: 8 "Forest", 8 "Mountain"
+  battlefield B: "Rod of Ruin", "Glorious Anthem"
+  hand A: "Past in Flames"
+  graveyard A: "Wear Down"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Wear Down" from graveyard gift targeting "Rod of Ruin", "Glorious Anthem"
+  run_to turn 1 end
+  assert graveyard B contains "Rod of Ruin"
+  assert graveyard B contains "Glorious Anthem"
+  assert hand B count 1
+  assert exile A contains "Wear Down"
+}
+
+scenario "R27 702.174a an opponent is chosen, not targeted: hexproof doesn't stop the gift" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Rod of Ruin", "Glorious Anthem", "Leyline of Sanctity"
+  hand A: "Wear Down"
+  turn 1 A: cast "Wear Down" gift targeting "Rod of Ruin", "Glorious Anthem"
+  run_to turn 1 end
+  assert hand B count 1
+  assert graveyard B contains "Rod of Ruin"
+}
+
+scenario "R27 702.174b a permanent's gift is a triggered ability: Panharmonicon gives it twice" {
+  # "When this permanent enters, if its gift cost was paid": an artifact or creature entering.
+  battlefield A: 3 "Forest", "Panharmonicon", "Jolly Gerbils"
+  battlefield B: "Rod of Ruin"
+  hand A: "Scrapshooter"
+  turn 1 A: cast "Scrapshooter" gift
+  run_to turn 1 end
+  assert hand B count 2
+  assert hand A count 2
+  assert graveyard B contains "Rod of Ruin"
+}
+
+scenario "R27 702.174b Torpor Orb stops a creature's gift" {
+  battlefield A: 3 "Forest", "Torpor Orb", "Jolly Gerbils"
+  hand A: "Scrapshooter"
+  turn 1 A: cast "Scrapshooter" gift
+  run_to turn 1 end
+  assert battlefield A contains "Scrapshooter"
+  assert hand B count 0
+  assert hand A count 0
+}
+
+scenario "R27 702.174b a creature without its abilities as it enters gives no gift" {
+  battlefield A: 3 "Forest", "Dress Down"
+  hand A: "Scrapshooter"
+  turn 1 A: cast "Scrapshooter" gift
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Scrapshooter"
+  assert hand B count 0
+}
+
+scenario "R27 702.174b the permanent killed in response, the gift is given all the same" {
+  battlefield A: 3 "Forest", "Jolly Gerbils"
+  battlefield B: 2 "Mountain", "Rod of Ruin"
+  hand A: "Scrapshooter"
+  hand B: "Flame Slash", "Terminate"
+  battlefield B: "Swamp"
+  turn 1 A: cast "Scrapshooter" gift
+  turn 1 precombat_main B: cast "Terminate" targeting "Scrapshooter" in response to trigger "Scrapshooter"
+  run_to turn 1 end
+  assert graveyard A contains "Scrapshooter"
+  assert graveyard B contains "Rod of Ruin"
+  assert hand B count 2
+  assert hand A count 1
+}
+
+scenario "R27 702.174b a Clone of the promised permanent has no gift" {
+  battlefield A: 3 "Forest", 4 "Island"
+  hand A: "Scrapshooter", "Clone"
+  turn 1 A: cast "Scrapshooter" gift
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Scrapshooter"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Scrapshooter"
+  assert hand B count 1
+}
+
+scenario "R27 702.174b a copy of the creature spell has the gift promised: two gifts" {
+  # Ruling: if you copy a spell for which the gift was promised, it was promised for the copy too.
+  battlefield A: 4 "Forest", "Island", "Jolly Gerbils"
+  battlefield B: "Rod of Ruin", "Glorious Anthem"
+  hand A: "Scrapshooter", "Double Major"
+  turn 1 A: cast "Scrapshooter" gift
+  turn 1 A: cast "Double Major" targeting "Scrapshooter"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Scrapshooter"
+  assert hand B count 2
+  assert hand A count 2
+  assert graveyard B contains "Rod of Ruin"
+  assert graveyard B contains "Glorious Anthem"
+}
+
+scenario "R27 702.174c each resolving spell gives its gift: the copy's counts for Jolly Gerbils" {
+  battlefield A: 2 "Forest", 2 "Island", "Jolly Gerbils"
+  battlefield B: "Rod of Ruin", "Glorious Anthem", "Fountain of Youth", "Leyline of Sanctity"
+  hand A: "Wear Down", "Twincast"
+  turn 1 A: cast "Wear Down" gift targeting "Rod of Ruin", "Glorious Anthem"
+  turn 1 A: cast "Twincast" targeting "Wear Down"
+  turn 1 A: choose "Fountain of Youth"
+  turn 1 A: choose "Leyline of Sanctity"
+  run_to turn 1 end
+  assert battlefield B count 0
+  assert hand B count 2
+  assert hand A count 2
+}
+
+scenario "R27 702.174c two Jolly Gerbils both trigger" {
+  battlefield A: 2 "Forest", 2 "Jolly Gerbils"
+  battlefield B: "Rod of Ruin", "Glorious Anthem"
+  hand A: "Wear Down"
+  turn 1 A: cast "Wear Down" gift targeting "Rod of Ruin", "Glorious Anthem"
+  run_to turn 1 end
+  assert hand A count 2
+  assert hand B count 1
+}
+
+scenario "R27 702.174c a promised spell countered gives no gift, and Jolly Gerbils draws nothing" {
+  battlefield A: 2 "Forest", "Jolly Gerbils"
+  battlefield B: "Rod of Ruin", "Glorious Anthem", 2 "Island"
+  hand A: "Wear Down"
+  hand B: "Counterspell"
+  turn 1 A: cast "Wear Down" gift targeting "Rod of Ruin", "Glorious Anthem"
+  turn 1 precombat_main B: cast "Counterspell" targeting "Wear Down" in response to "Wear Down"
+  run_to turn 1 end
+  assert hand A count 0
+  assert hand B count 0
+}
+
+scenario "R27 702.174d the chosen player creates the Food: their Doubling Season makes two" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Hill Giant", "Doubling Season"
+  hand A: "Nocturnal Hunger"
+  turn 1 A: cast "Nocturnal Hunger" gift targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains 2 "Food"
+  assert life A 20
+}
+
+scenario "R27 702.174d the caster's Doubling Season doesn't double the gift" {
+  battlefield A: 3 "Swamp", "Doubling Season"
+  battlefield B: "Hill Giant"
+  hand A: "Nocturnal Hunger"
+  turn 1 A: cast "Nocturnal Hunger" gift targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B contains 1 "Food"
+}
+
+scenario "R27 702.174e the chosen player's draw is replaced; the gift was still given" {
+  # Ruling (Jolly Gerbils): it doesn't matter if a replacement effect makes the gift something else.
+  battlefield A: 2 "Forest", "Jolly Gerbils"
+  battlefield B: "Rod of Ruin", "Glorious Anthem", "Thought Reflection"
+  hand A: "Wear Down"
+  turn 1 A: cast "Wear Down" gift targeting "Rod of Ruin", "Glorious Anthem"
+  run_to turn 1 end
+  assert hand B count 2
+  assert hand A count 1
+}
+
+scenario "R27 702.174f the tapped Fish is a 1/1 blue creature that untaps on its controller's turn and may block" {
+  battlefield A: "Island", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Into the Flood Maw"
+  turn 1 A: cast "Into the Flood Maw" gift targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: check tapped "Fish"
+  turn 1 A: check is "Fish" blue
+  turn 1 A: check pt "Fish" 1 1
+  turn 3 A: attack "Hill Giant"
+  turn 3 B: block "Hill Giant" with "Fish"
+  run_to turn 3 end
+  assert hand B contains "Serra Angel"
+  assert life B 20
+}
+
+scenario "R27 702.174f the tapped Fish enters tapped: it can't block this turn" {
+  battlefield A: "Island", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Into the Flood Maw"
+  turn 1 A: cast "Into the Flood Maw" gift targeting "Serra Angel"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Fish"
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "R27 702.174h the Treasure given may pay for the opponent's answer at once" {
+  # The gift comes first (702.174j), but the spell finishes resolving before anyone may act.
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Blooming Blast"
+  hand B: "Shock"
+  turn 1 A: cast "Blooming Blast" gift targeting "Hill Giant"
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life B 17
+  assert life A 18
+  assert battlefield B lacks "Treasure"
+}
+
+scenario "R27 702.174j the gift comes first: the card drawn may be the Heist's victim" {
+  battlefield A: 2 "Swamp"
+  library B: "Serra Angel", "Forest"
+  hand A: "Cruelclaw's Heist"
+  turn 1 A: cast "Cruelclaw's Heist" gift targeting player B
+  turn 1 precombat_main A: discard "Serra Angel"
+  run_to turn 1 end
+  assert exile B contains "Serra Angel"
+  assert hand B count 0
+}
+
+scenario "R27 702.174j Parting Gust: the Fish is given before the exile, so Soul Warden sees it enter" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Hill Giant", "Soul Warden"
+  hand A: "Parting Gust"
+  turn 1 A: cast "Parting Gust" gift targeting "Soul Warden"
+  run_to turn 2 upkeep
+  assert exile B contains "Soul Warden"
+  assert battlefield B contains "Fish"
+  assert life B 21
+}
+
+scenario "R27 702.174j an empty library: the gift of a card makes the opponent lose only after the spell resolved" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant"
+  library B:
+  hand A: "Starfall Invocation"
+  turn 1 A: cast "Starfall Invocation" gift
+  run_to end
+  assert winner A
+}
+
+scenario "R27 702.174m without the promise the gift's target isn't asked for" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Mind Spiral"
+  turn 1 A: cast "Mind Spiral" targeting player A
+  run_to turn 1 end
+  assert untapped "Hill Giant"
+  assert hand A count 3
+  assert battlefield B lacks "Fish"
+}
+
+scenario "R27 702.174m with the promise, the creature needs to be an opponent's" {
+  battlefield A: 5 "Island", "Hill Giant"
+  hand A: "Mind Spiral"
+  illegal turn 1 A: cast "Mind Spiral" gift targeting player A, "Hill Giant"
+  run_to turn 1 end
+  assert untapped "Hill Giant"
+}
+
+scenario "R27 702.174m the player target gone illegal, the promised creature is still tapped and the Fish given" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant", 2 "Plains", "Forest"
+  hand A: "Mind Spiral"
+  hand B: "Blossoming Calm"
+  turn 1 A: cast "Mind Spiral" gift targeting player B, "Hill Giant"
+  turn 1 precombat_main B: cast "Blossoming Calm" in response to "Mind Spiral"
+  run_to turn 1 end
+  assert hand B count 0
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 1
+  assert battlefield B contains "Fish"
+}
+
+scenario "R27 702.174a the gift goes to the opponent of the spell's controller" {
+  battlefield A: "Hill Giant"
+  battlefield B: 3 "Swamp"
+  hand B: "Nocturnal Hunger"
+  start turn 2 B
+  turn 2 B: cast "Nocturnal Hunger" gift targeting "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains "Food"
+  assert battlefield B lacks "Food"
+  assert life B 20
+}
+
+scenario "R27 702.174b the gift trigger countered by Stifle, the promise still counts for the other ability" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Rod of Ruin", "Island"
+  hand A: "Scrapshooter"
+  hand B: "Stifle"
+  turn 1 A: cast "Scrapshooter" gift
+  turn 1 A: trigger "Scrapshooter" targeting "Rod of Ruin"
+  turn 1 precombat_main B: cast "Stifle" targeting "Scrapshooter" in response to trigger "Scrapshooter"
+  run_to turn 1 end
+  assert battlefield A contains "Scrapshooter"
+}
+
+scenario "R27 702.174b a blinked Kitnap comes back without its gift promised" {
+  battlefield A: 6 "Island", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Kitnap", "Flicker of Fate"
+  battlefield A: "Plains"
+  turn 1 A: cast "Kitnap" gift targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check counters "Hill Giant" stun 0
+  turn 1 A: cast "Flicker of Fate" targeting "Kitnap"
+  run_to turn 1 end
+  assert hand B count 1
+  assert battlefield A contains "Kitnap"
+  assert counters "Hill Giant" stun 3
+}
+
+scenario "R27 702.174a cascade into a gift spell: the gift may be promised" {
+  battlefield A: 3 "Mountain", "Forest"
+  battlefield B: "Rod of Ruin", "Glorious Anthem"
+  hand A: "Bloodbraid Elf"
+  library A: "Wear Down", "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  answer A: yes
+  answer A: yes
+  target A: "Rod of Ruin"
+  target A: "Glorious Anthem"
+  run_to turn 1 end
+  assert graveyard B contains "Rod of Ruin"
+  assert graveyard B contains "Glorious Anthem"
+  assert hand B count 1
+}
+
+scenario "R27 702.175a the 1/1 is copiable: a Clone of the offspring token is a 1/1" {
+  battlefield A: 5 "Forest", 3 "Plains", 5 "Island"
+  hand A: "Rust-Shield Rampager", "Unsummon", "Clone"
+  turn 1 A: cast "Rust-Shield Rampager" kicked
+  turn 1 A: wait
+  turn 1 A: cast "Unsummon" targeting oldest "Rust-Shield Rampager"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Rust-Shield Rampager"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Rust-Shield Rampager"
+  assert pt all "Rust-Shield Rampager" 1 1
+}
+
+scenario "R27 702.175a Panharmonicon: the offspring trigger happens twice" {
+  battlefield A: 4 "Mountain", "Panharmonicon"
+  hand A: "Coruscation Mage"
+  turn 1 A: cast "Coruscation Mage" kicked
+  run_to turn 1 end
+  assert battlefield A contains 3 "Coruscation Mage"
+}
+
+scenario "R27 702.175a the token wasn't cast: its own offspring wasn't paid, and it triggers nothing more" {
+  battlefield A: 6 "Mountain"
+  hand A: "Coruscation Mage"
+  turn 1 A: cast "Coruscation Mage" kicked
+  run_to turn 1 end
+  assert battlefield A contains 2 "Coruscation Mage"
+  assert life B 20
+}
+
+scenario "R27 702.175a Doubling Season makes two offspring tokens" {
+  battlefield A: 4 "Mountain", "Doubling Season"
+  hand A: "Coruscation Mage"
+  turn 1 A: cast "Coruscation Mage" kicked
+  run_to turn 1 end
+  assert battlefield A contains 3 "Coruscation Mage"
+}
+
+scenario "R27 702.175a Torpor Orb: the offspring ability doesn't trigger" {
+  battlefield A: 4 "Mountain", "Torpor Orb"
+  hand A: "Coruscation Mage"
+  turn 1 A: cast "Coruscation Mage" kicked
+  run_to turn 1 end
+  assert battlefield A contains 1 "Coruscation Mage"
+}
+
+scenario "R27 702.175a offspring may be paid when the spell is cast without paying its mana cost" {
+  battlefield A: 2 "Mountain", "Omniscience"
+  hand A: "Coruscation Mage"
+  turn 1 A: cast "Coruscation Mage" free kicked
+  run_to turn 1 end
+  assert battlefield A contains 2 "Coruscation Mage"
+  assert tapped_count "Mountain" 2
+}
+
+scenario "R27 702.175a offspring cost counts toward Trinisphere's three mana" {
+  battlefield A: 3 "Plains", "Trinisphere"
+  hand A: "Flowerfoot Swordmaster"
+  turn 1 A: cast "Flowerfoot Swordmaster" kicked
+  run_to turn 1 end
+  assert battlefield A contains 2 "Flowerfoot Swordmaster"
+}
+
+scenario "R27 702.175a the mana value doesn't include offspring: Spell Queller takes the spell, and no token comes" {
+  battlefield A: 6 "Forest"
+  battlefield B: 2 "Plains", "Island"
+  hand A: "Rust-Shield Rampager"
+  hand B: "Spell Queller"
+  turn 1 A: cast "Rust-Shield Rampager" kicked
+  turn 1 precombat_main B: cast "Spell Queller" in response to "Rust-Shield Rampager"
+  run_to turn 1 end
+  assert exile A contains "Rust-Shield Rampager"
+  assert battlefield A lacks "Rust-Shield Rampager"
+}
+
+scenario "R27 702.175a a copy of the creature spell had offspring paid too: four Mages" {
+  battlefield A: 4 "Mountain", 1 "Forest", 1 "Island"
+  hand A: "Coruscation Mage", "Double Major"
+  turn 1 A: cast "Coruscation Mage" kicked
+  turn 1 A: cast "Double Major" targeting "Coruscation Mage"
+  run_to turn 1 end
+  assert battlefield A contains 4 "Coruscation Mage"
+}
+
+scenario "R27 702.175a the token copies no counters and no other effects" {
+  battlefield A: 4 "Mountain", "Fervor", "Glorious Anthem", "Master Biomancer"
+  hand A: "Coruscation Mage"
+  turn 1 A: cast "Coruscation Mage" kicked
+  run_to turn 1 end
+  # Master Biomancer (power 3 with the Anthem): three +1/+1 counters on each as it itself enters.
+  assert pt newest A "Coruscation Mage" 5 5
+  assert pt oldest A "Coruscation Mage" 6 6
+}
+
+scenario "R27 702.175a stolen in response, the token is still made by the ability's controller" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 5 "Mountain"
+  hand A: "Coruscation Mage"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Coruscation Mage" kicked
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Coruscation Mage" in response to trigger "Coruscation Mage"
+  run_to turn 1 end
+  assert battlefield B contains "Coruscation Mage"
+  assert battlefield A contains "Coruscation Mage"
+  assert pt A "Coruscation Mage" 1 1
+}
+
+scenario "R27 702.175a offspring countered by Stifle: the creature alone" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Island"
+  hand A: "Coruscation Mage"
+  hand B: "Stifle"
+  turn 1 A: cast "Coruscation Mage" kicked
+  turn 1 precombat_main B: cast "Stifle" targeting "Coruscation Mage" in response to trigger "Coruscation Mage"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Coruscation Mage"
+}
+
+scenario "R27 702.175a the token keeps the copied creature's mana value and colour" {
+  # Fatal Push without revolt destroys a creature with mana value 2 or less: Rust-Shield Rampager's token has 4.
+  battlefield A: 6 "Forest"
+  battlefield B: "Swamp"
+  hand A: "Rust-Shield Rampager"
+  hand B: "Fatal Push"
+  turn 1 A: cast "Rust-Shield Rampager" kicked
+  turn 1 end B: cast "Fatal Push" targeting newest A "Rust-Shield Rampager"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Rust-Shield Rampager"
+  assert is newest A "Rust-Shield Rampager" green
+}
+
+scenario "R27 702.175a the 1/1 token still can't be blocked by a creature with power 2 or less" {
+  battlefield A: 6 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Rust-Shield Rampager"
+  hand B: "Unsummon"
+  battlefield B: "Island"
+  turn 1 A: cast "Rust-Shield Rampager" kicked
+  turn 1 end B: cast "Unsummon" targeting oldest A "Rust-Shield Rampager"
+  turn 3 A: attack "Rust-Shield Rampager"
+  illegal turn 3 B: block "Rust-Shield Rampager" with "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 19
+}
+
+scenario "R27 702.175a Humility: the paid creature has no offspring ability as it enters" {
+  battlefield A: 4 "Mountain", "Humility"
+  hand A: "Coruscation Mage"
+  turn 1 A: cast "Coruscation Mage" kicked
+  run_to turn 1 end
+  assert battlefield A contains 1 "Coruscation Mage"
+}
+
+scenario "R27 702.175a cascade into a creature with offspring: the cost may be paid" {
+  battlefield A: 5 "Mountain", "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Coruscation Mage", "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  answer A: yes
+  answer A: yes
+  run_to turn 1 end
+  assert battlefield A contains 2 "Coruscation Mage"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "R27 702.176a a permanent cast free or for its mana cost isn't impending" {
+  battlefield A: "Omniscience"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" free
+  run_to turn 1 end
+  assert is "Overlord of the Mistmoors" creature
+  assert counters "Overlord of the Mistmoors" time 0
+}
+
+scenario "R27 702.176a Doubling Season: eight time counters" {
+  battlefield A: 4 "Plains", "Doubling Season"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  run_to turn 1 end
+  assert counters "Overlord of the Mistmoors" time 8
+  assert battlefield A contains 4 "Insect"
+  assert is not "Overlord of the Mistmoors" creature
+}
+
+scenario "R27 702.176a Solemnity: no time counters, so a creature at once" {
+  battlefield A: 4 "Plains", "Solemnity"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  run_to turn 1 end
+  assert is "Overlord of the Mistmoors" creature
+  assert pt "Overlord of the Mistmoors" 6 6
+}
+
+scenario "R27 702.176a proliferate adds a time counter: a turn longer" {
+  battlefield A: 4 "Plains", "Karn's Bastion", 4 "Wastes"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  turn 1 A: wait
+  turn 1 A: activate "Karn's Bastion"
+  turn 1 A: choose "Overlord of the Mistmoors"
+  run_through turn 7 end
+  assert counters "Overlord of the Mistmoors" time 1
+  assert is not "Overlord of the Mistmoors" creature
+  run_through turn 9 end
+  assert is "Overlord of the Mistmoors" creature
+}
+
+scenario "R27 702.176a a time counter moved onto one whose impending cost wasn't paid leaves it a creature" {
+  # "As long as this permanent's impending cost was paid and it has a time counter on it".
+  battlefield A: 4 "Plains", 1 "Wastes", "Nesting Grounds", "Overlord of the Hauntwoods"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  turn 1 A: wait
+  turn 1 A: activate "Nesting Grounds" targeting "Overlord of the Mistmoors", "Overlord of the Hauntwoods"
+  run_to turn 1 begin_combat
+  assert counters "Overlord of the Hauntwoods" time 1
+  assert is "Overlord of the Hauntwoods" creature
+  assert counters "Overlord of the Mistmoors" time 3
+  run_through turn 1 end
+  # nor does its own end step ability take the counter off
+  assert counters "Overlord of the Hauntwoods" time 1
+  assert counters "Overlord of the Mistmoors" time 2
+}
+
+scenario "R27 702.176a impending run out, a new time counter makes it stop being a creature again" {
+  battlefield A: 8 "Plains", 2 "Wastes", "Nesting Grounds", "Overlord of the Hauntwoods" with 2 time
+  battlefield A: "Swamp", "Vampire Hexmage"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Overlord of the Mistmoors"
+  turn 1 A: wait
+  turn 1 A: check is "Overlord of the Mistmoors" creature
+  turn 1 A: activate "Nesting Grounds" targeting "Overlord of the Hauntwoods", "Overlord of the Mistmoors"
+  run_to turn 1 begin_combat
+  assert is not "Overlord of the Mistmoors" creature
+  assert is "Overlord of the Hauntwoods" creature
+  run_through turn 1 end
+  assert is "Overlord of the Mistmoors" creature
+}
+
+scenario "R27 702.176a taken by the opponent, it counts down at the end of the new controller's turns" {
+  battlefield A: 4 "Plains"
+  battlefield B: 6 "Island"
+  hand A: "Overlord of the Mistmoors"
+  hand B: "Confiscate"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  turn 2 B: cast "Confiscate" targeting "Overlord of the Mistmoors"
+  run_through turn 1 end
+  assert counters "Overlord of the Mistmoors" time 3
+  run_through turn 2 end
+  assert counters "Overlord of the Mistmoors" time 2
+  run_through turn 3 end
+  assert counters "Overlord of the Mistmoors" time 2
+  run_through turn 4 end
+  assert counters "Overlord of the Mistmoors" time 1
+  assert battlefield B contains "Overlord of the Mistmoors"
+}
+
+scenario "R27 702.176a Humility: an impending permanent isn't a creature, keeps its abilities, and once a creature is a bare 1/1" {
+  battlefield A: 5 "Plains", "Humility", "Vampire Hexmage"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  turn 1 A: wait
+  turn 1 A: check is not "Overlord of the Mistmoors" creature
+  turn 1 A: check battlefield A contains 2 "Insect"
+  run_through turn 5 end
+  assert counters "Overlord of the Mistmoors" time 1
+  run_through turn 7 end
+  assert is "Overlord of the Mistmoors" creature
+  assert pt "Overlord of the Mistmoors" 1 1
+  assert no_abilities "Overlord of the Mistmoors"
+}
+
+scenario "R27 702.176a the end step ability countered: the time counter stays until the next one" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Island"
+  hand A: "Overlord of the Mistmoors"
+  hand B: "Stifle"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  turn 1 end B: cast "Stifle" targeting "Overlord of the Mistmoors" in response to trigger "Overlord of the Mistmoors"
+  run_through turn 1 end
+  assert counters "Overlord of the Mistmoors" time 4
+  run_through turn 3 end
+  assert counters "Overlord of the Mistmoors" time 3
+}
+
+scenario "R27 702.176a an ordinary cost tax adds to the impending cost" {
+  battlefield A: 4 "Plains", "Sphere of Resistance"
+  hand A: "Overlord of the Mistmoors"
+  illegal turn 1 A: cast "Overlord of the Mistmoors" impending
+  run_to turn 1 end
+  assert hand A contains "Overlord of the Mistmoors"
+}
+
+scenario "R27 702.176a the mana value is the mana cost's: Spell Queller can't take it" {
+  battlefield A: 4 "Plains"
+  battlefield B: 2 "Plains", "Island"
+  hand A: "Overlord of the Mistmoors"
+  hand B: "Spell Queller"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  turn 1 precombat_main B: cast "Spell Queller" in response to "Overlord of the Mistmoors"
+  run_to turn 1 end
+  assert battlefield B contains "Spell Queller"
+  assert battlefield A contains "Overlord of the Mistmoors"
+}
+
+scenario "R27 702.176a the last counter removed in the end step, it may attack on the next turn and it triggers" {
+  battlefield A: 4 "Plains"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  illegal turn 7 A: attack "Overlord of the Mistmoors"
+  turn 9 A: attack "Overlord of the Mistmoors"
+  run_to turn 9 end
+  assert life B 14
+  assert battlefield A contains 4 "Insect"
+}
+
+scenario "R27 702.176a no creature: a wrath misses it, and neither damage nor an enchant creature Aura can be put on it" {
+  battlefield A: 4 "Plains"
+  battlefield B: 4 "Plains", "Swamp"
+  hand A: "Overlord of the Mistmoors"
+  hand B: "Pacifism"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  illegal turn 2 B: cast "Pacifism" targeting "Overlord of the Mistmoors"
+  run_to turn 2 end
+  assert battlefield A contains "Overlord of the Mistmoors"
+}
+
+scenario "R27 702.176a phased out over your end step, it keeps its counters and its impending cost paid" {
+  battlefield A: 8 "Plains"
+  hand A: "Overlord of the Mistmoors", "Clever Concealment"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Clever Concealment" targeting "Overlord of the Mistmoors"
+  run_to turn 3 precombat_main
+  assert counters "Overlord of the Mistmoors" time 4
+  assert is not "Overlord of the Mistmoors" creature
+}
+
+scenario "R27 702.177b the rule's example: Loot's mana ability can't be used to pay for Elvish Refueler's" {
+  # Both activated on turn 1; on turn 3 activating one keeps the other from being activated again.
+  battlefield A: 1 "Forest", "Elvish Refueler", "Loot, the Pathfinder"
+  turn 1 A: activate "Loot, the Pathfinder" ability 1
+  turn 1 A: choose green
+  turn 1 A: activate "Elvish Refueler"
+  illegal turn 3 A: activate "Elvish Refueler"
+  run_to turn 3 end
+  assert counters "Elvish Refueler" +1/+1 1
+}
+
+scenario "R27 702.177b two exhaust abilities already used: only one of them again in a turn" {
+  battlefield A: 8 "Forest", "Elvish Refueler", "Greenbelt Guardian"
+  turn 1 A: activate "Elvish Refueler"
+  turn 1 A: activate "Greenbelt Guardian" ability 2
+  turn 3 A: activate "Greenbelt Guardian" ability 2
+  illegal turn 3 postcombat_main A: activate "Elvish Refueler"
+  run_to turn 3 end
+  assert counters "Greenbelt Guardian" +1/+1 6
+  assert counters "Elvish Refueler" +1/+1 1
+}
+
+scenario "R27 702.177b not on an opponent's turn" {
+  battlefield A: 4 "Forest", "Elvish Refueler"
+  turn 1 A: activate "Elvish Refueler"
+  illegal turn 2 A: activate "Elvish Refueler"
+  run_to turn 2 end
+  assert counters "Elvish Refueler" +1/+1 1
+}
+
+scenario "R27 702.177b a countered exhaust ability had begun to be activated" {
+  battlefield A: 8 "Forest", "Elvish Refueler", "Greenbelt Guardian"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  turn 1 A: activate "Elvish Refueler"
+  turn 1 A: activate "Greenbelt Guardian" ability 2
+  turn 3 A: activate "Greenbelt Guardian" ability 2
+  turn 3 precombat_main B: cast "Stifle" targeting "Greenbelt Guardian" in response to trigger "Greenbelt Guardian"
+  illegal turn 3 postcombat_main A: activate "Elvish Refueler"
+  run_to turn 3 end
+  assert counters "Greenbelt Guardian" +1/+1 3
+}
+
+scenario "R27 702.177b an opponent's exhaust ability this turn doesn't matter" {
+  battlefield A: 4 "Forest", "Elvish Refueler"
+  battlefield B: 6 "Forest", "Hazard of the Dunes"
+  battlefield B: "Forest"
+  turn 1 A: activate "Elvish Refueler"
+  turn 3 upkeep B: activate "Hazard of the Dunes"
+  turn 3 A: activate "Elvish Refueler"
+  run_to turn 3 end
+  assert counters "Hazard of the Dunes" +1/+1 3
+  assert counters "Elvish Refueler" +1/+1 2
+}
+
+scenario "R27 702.177b without its ability Elvish Refueler allows nothing again" {
+  battlefield A: 6 "Forest", "Elvish Refueler", "Greenbelt Guardian"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: activate "Greenbelt Guardian" ability 2
+  turn 3 upkeep B: cast "Turn to Frog" targeting "Elvish Refueler"
+  illegal turn 3 A: activate "Greenbelt Guardian" ability 2
+  run_to turn 3 end
+  assert counters "Greenbelt Guardian" +1/+1 3
+}
+
+scenario "R27 702.177a losing its abilities and getting them back doesn't renew the exhaust ability" {
+  battlefield A: 8 "Mountain", "Prowcatcher Specialist"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  turn 1 A: activate "Prowcatcher Specialist"
+  turn 1 end B: cast "Turn to Frog" targeting "Prowcatcher Specialist"
+  illegal turn 3 A: activate "Prowcatcher Specialist"
+  run_to turn 3 end
+  assert counters "Prowcatcher Specialist" +1/+1 2
+}
+
+scenario "R27 702.177a phased out and in it is the same object: still exhausted" {
+  battlefield A: 8 "Mountain", 2 "Island", "Prowcatcher Specialist"
+  hand A: "Reality Ripple"
+  turn 1 A: activate "Prowcatcher Specialist"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Prowcatcher Specialist"
+  illegal turn 3 A: activate "Prowcatcher Specialist"
+  run_to turn 3 end
+  assert counters "Prowcatcher Specialist" +1/+1 2
+}
+
+scenario "R27 702.177a not activated a second time in response to itself" {
+  battlefield A: 8 "Mountain", "Prowcatcher Specialist"
+  turn 1 A: activate "Prowcatcher Specialist"
+  illegal turn 1 A: activate "Prowcatcher Specialist"
+  run_to turn 1 end
+  assert counters "Prowcatcher Specialist" +1/+1 2
+}
+
+scenario "R27 702.177a exhausted before it is taken, the new controller can't use it" {
+  battlefield A: 4 "Mountain", "Prowcatcher Specialist"
+  battlefield B: 8 "Mountain", 4 "Island"
+  hand B: "Control Magic"
+  turn 1 A: activate "Prowcatcher Specialist"
+  turn 2 B: cast "Control Magic" targeting "Prowcatcher Specialist"
+  illegal turn 2 postcombat_main B: activate "Prowcatcher Specialist"
+  run_to turn 2 end
+  assert counters "Prowcatcher Specialist" +1/+1 2
+}
+
+scenario "R27 702.177a a token copy of an exhausted creature has its own exhaust ability" {
+  battlefield A: 8 "Mountain", 6 "Island", "Prowcatcher Specialist"
+  hand A: "Clone"
+  turn 1 A: activate "Prowcatcher Specialist"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Prowcatcher Specialist"
+  turn 1 A: wait
+  turn 1 A: activate "Prowcatcher Specialist"
+  run_to turn 1 end
+  assert counters newest A "Prowcatcher Specialist" +1/+1 2
+}
+
+scenario "R27 702.177a Pithing Needle stops an exhaust ability that isn't a mana ability" {
+  battlefield A: 4 "Mountain", "Prowcatcher Specialist"
+  battlefield B: "Mountain"
+  hand A: "Pithing Needle"
+  battlefield A: "Island"
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Prowcatcher Specialist"
+  illegal turn 1 postcombat_main A: activate "Prowcatcher Specialist"
+  run_to turn 1 end
+  assert counters "Prowcatcher Specialist" +1/+1 0
+}
+
+scenario "R27 702.177a Pithing Needle naming Loot leaves its exhaust mana ability alone" {
+  # CR 605.1a: an exhaust ability that adds mana without a target is a mana ability.
+  battlefield A: 3 "Forest", "Island", "Loot, the Pathfinder"
+  hand A: "Pithing Needle", "Craw Wurm"
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Loot, the Pathfinder"
+  turn 1 A: wait
+  turn 1 A: activate "Loot, the Pathfinder" ability 1
+  turn 1 A: choose green
+  illegal turn 1 postcombat_main A: activate "Loot, the Pathfinder" ability 2
+  run_to turn 1 end
+  assert tapped "Loot, the Pathfinder"
+}
+
+scenario "R27 702.177a Training Grounds makes an exhaust ability cheaper, and it is still used once" {
+  battlefield A: 4 "Mountain", "Prowcatcher Specialist", "Training Grounds"
+  turn 1 A: activate "Prowcatcher Specialist"
+  turn 1 A: wait
+  turn 1 A: check tapped_count "Mountain" 2
+  illegal turn 1 postcombat_main A: activate "Prowcatcher Specialist"
+  run_to turn 1 end
+  assert counters "Prowcatcher Specialist" +1/+1 2
+}
+
+scenario "R27 702.177a Necrotic Ooze borrows an exhaust ability and has its own single use of it" {
+  battlefield A: 9 "Mountain", "Necrotic Ooze"
+  graveyard A: "Prowcatcher Specialist"
+  turn 1 A: activate "Necrotic Ooze"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 end
+  assert counters "Necrotic Ooze" +1/+1 2
+}
+
+scenario "R27 702.177a Necrotic Ooze with two such cards in graveyards: each ability once" {
+  battlefield A: 9 "Mountain", 5 "Forest", "Necrotic Ooze"
+  graveyard A: "Prowcatcher Specialist"
+  graveyard B: "Hazard of the Dunes"
+  turn 1 A: activate "Necrotic Ooze" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Necrotic Ooze" ability 2
+  run_to turn 1 end
+  assert counters "Necrotic Ooze" +1/+1 5
+}
+
+scenario "R27 702.179a two permanents with start your engines! give speed 1, not 2" {
+  battlefield A: "Walking Sarcophagus", "Nesting Bot"
+  run_to turn 1 precombat_main
+  assert speed A 1
+  assert speed B 0
+}
+
+scenario "R27 702.179b no speed, no speed trigger; life lost before the engines start doesn't count" {
+  battlefield A: 3 "Mountain", 2 "Plains"
+  hand A: "Lightning Bolt", "Nesting Bot", "Shock"
+  battlefield A: "Mountain"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: check speed A 0
+  turn 1 A: cast "Nesting Bot"
+  turn 1 A: wait
+  turn 1 A: check speed A 1
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert speed A 2
+}
+
+scenario "R27 702.179d the speed trigger countered: it triggers only once each turn" {
+  # Stifle: the inherent ability has no source but is a triggered ability on the stack.
+  battlefield A: 2 "Mountain", "Nesting Bot"
+  battlefield B: "Island"
+  hand A: "Lightning Bolt", "Shock"
+  hand B: "Stifle"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: cast "Stifle" targeting auto
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert speed A 1
+}
+
+scenario "R27 702.179d the speed trigger copied: speed rises by 2" {
+  battlefield A: "Mountain", 2 "Wastes", "Nesting Bot", "Strionic Resonator"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting auto
+  run_to turn 1 end
+  assert speed A 3
+}
+
+scenario "R27 702.179d copied at speed 3, it stops at 4" {
+  battlefield A: "Mountain", 2 "Wastes", "Nesting Bot", "Strionic Resonator"
+  hand A: "Lightning Bolt"
+  speed A: 3
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting auto
+  run_to turn 1 end
+  assert speed A 4
+}
+
+scenario "R27 702.179d life paid is life lost" {
+  # The opponent pays 1 life for a fetch land during your turn (CR 119.4).
+  battlefield A: "Nesting Bot"
+  battlefield B: "Windswept Heath"
+  library B: "Forest", "Plains"
+  turn 1 precombat_main B: activate "Windswept Heath"
+  run_to turn 1 end
+  assert life B 19
+  assert speed A 2
+}
+
+scenario "R27 702.179d damage that gives poison counters loses no life" {
+  battlefield A: "Nesting Bot", "Glistener Elf"
+  turn 1 A: attack "Glistener Elf"
+  run_to turn 1 end
+  assert poison B 1
+  assert speed A 1
+}
+
+scenario "R27 702.179d prevented damage and a life total that can't change: no speed" {
+  battlefield A: "Nesting Bot", "Hill Giant"
+  battlefield B: "Platinum Emperion" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert speed A 1
+}
+
+scenario "R27 702.179d a life total set lower is life lost" {
+  # CR 119.5: Sorin Markov's -3 sets the opponent's life total to 10.
+  battlefield A: "Nesting Bot", "Sorin Markov"
+  turn 1 A: activate "Sorin Markov" ability 2 targeting player B
+  run_to turn 1 end
+  assert life B 10
+  assert speed A 2
+}
+
+scenario "R27 702.179d your own life loss doesn't raise your speed" {
+  battlefield A: "Nesting Bot", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert speed A 1
+}
+
+scenario "R27 702.179d an extra turn: speed may rise once in each of your turns" {
+  battlefield A: 5 "Island", 2 "Mountain", "Nesting Bot"
+  hand A: "Time Warp", "Shock", "Lightning Bolt"
+  library A: 4 "Plains"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert speed A 3
+}
+
+scenario "R27 702.179d both players have speed; each one's rises only on their own turn" {
+  battlefield A: "Nesting Bot", 2 "Mountain"
+  battlefield B: "Walking Sarcophagus", "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  hand B: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert speed A 2
+  assert speed B 2
+}
+
+scenario "R27 702.179d the speed trigger has no source: the permanent killed in response, speed still rises" {
+  battlefield A: 2 "Mountain", "Nesting Bot"
+  battlefield B: "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Shock"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main B: cast "Shock" targeting "Nesting Bot"
+  run_to turn 1 end
+  assert speed A 2
+  assert battlefield A contains "Servo"
+}
+
+scenario "R27 702.179d first-strike damage reaches max speed before the regular damage" {
+  # Burnout Bashtronaut gains double strike in between; it deals damage in the regular step as it would have.
+  battlefield A: "Burnout Bashtronaut", "White Knight"
+  speed A: 3
+  turn 1 A: attack "Burnout Bashtronaut", "White Knight"
+  run_to turn 1 end
+  assert speed A 4
+  assert life B 17
+}
+
+scenario "R27 702.178a double strike gained by the regular damage comes too late" {
+  battlefield A: "Burnout Bashtronaut"
+  speed A: 3
+  turn 1 A: attack "Burnout Bashtronaut"
+  run_to turn 1 end
+  assert speed A 4
+  assert life B 19
+  assert has "Burnout Bashtronaut" double_strike
+}
+
+scenario "R27 702.178a a max speed ability goes with the object's other abilities, whichever came first" {
+  # CR 613.8: Humility removes the max speed ability that would grant double strike.
+  battlefield A: 1 "Mountain", "Humility"
+  hand A: "Burnout Bashtronaut"
+  speed A: 4
+  turn 1 A: cast "Burnout Bashtronaut"
+  run_to turn 1 end
+  assert has not "Burnout Bashtronaut" double_strike
+  assert has not "Burnout Bashtronaut" menace
+  assert no_abilities "Burnout Bashtronaut"
+}
+
+scenario "R27 702.178a Turn to Frog on a creature at max speed: 1/1 without the bonus" {
+  battlefield A: "Walking Sarcophagus"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  speed A: 4
+  turn 1 A: check pt "Walking Sarcophagus" 3 3
+  turn 1 begin_combat B: cast "Turn to Frog" targeting "Walking Sarcophagus"
+  run_to turn 1 end
+  assert pt "Walking Sarcophagus" 1 1
+  assert speed A 4
+}
+
+scenario "R27 702.178a the max speed condition reads its controller's speed: a stolen creature loses the bonus" {
+  battlefield A: "Walking Sarcophagus"
+  battlefield B: 4 "Island"
+  hand B: "Control Magic"
+  speed A: 4
+  turn 2 B: cast "Control Magic" targeting "Walking Sarcophagus"
+  run_to turn 2 end
+  assert pt "Walking Sarcophagus" 2 1
+  assert speed B 1
+  assert speed A 4
+}
+
+scenario "R27 702.178a a Clone at max speed has the copied max speed ability" {
+  battlefield A: 4 "Island"
+  battlefield B: "Walking Sarcophagus"
+  hand A: "Clone"
+  speed A: 4
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Walking Sarcophagus"
+  run_to turn 1 end
+  assert pt A "Walking Sarcophagus" 3 3
+  assert pt B "Walking Sarcophagus" 2 1
+}
+
+scenario "R27 702.178a a Clone of it gives its controller speed" {
+  battlefield A: 4 "Island"
+  battlefield B: "Walking Sarcophagus"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Walking Sarcophagus"
+  run_to turn 1 end
+  assert speed A 1
+}
+
+scenario "R27 702.178b the graveyard ability needs max speed from the graveyard, on any turn" {
+  battlefield A: 3 "Plains"
+  graveyard A: "Loxodon Surveyor"
+  speed A: 4
+  turn 2 A: activate "Loxodon Surveyor"
+  run_to turn 2 end
+  assert exile A contains "Loxodon Surveyor"
+  assert hand A count 1
+}
+
+scenario "R27 702.178b a card in the graveyard doesn't start your engines" {
+  # Start your engines! works only on the battlefield (CR 113.6).
+  graveyard A: "Loxodon Surveyor"
+  hand A: "Walking Sarcophagus"
+  run_to turn 1 end
+  assert speed A 0
+}
+
+scenario "R27 702.179f a player's speed is the number used" {
+  battlefield A: "Samut, the Driving Force", "Hill Giant"
+  speed A: 3
+  run_to turn 1 precombat_main
+  assert pt "Hill Giant" 6 3
+  assert pt "Samut, the Driving Force" 4 5
+}
+
+scenario "R27 702.179f a Samut whose abilities are gone gives nothing" {
+  battlefield A: "Samut, the Driving Force", "Hill Giant", "Dress Down"
+  run_to turn 1 precombat_main
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "R27 702.179e a player without speed doesn't have max speed; Outpace Oblivion hits only those below it" {
+  battlefield A: 2 "Mountain", "Outpace Oblivion"
+  speed A: 4
+  turn 1 A: activate "Outpace Oblivion"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 18
+}
+
+scenario "R27 702.179d several opponents' losses at once, one trigger; lifelink's gain doesn't matter" {
+  battlefield A: "Nesting Bot", "Hill Giant", "Vampire Nighthawk"
+  turn 1 A: attack "Hill Giant", "Vampire Nighthawk"
+  run_to turn 1 end
+  assert life B 15
+  assert life A 22
+  assert speed A 2
+}
+
+scenario "R27 702.179c speed stays at 4: no trigger at max speed" {
+  battlefield A: "Nesting Bot", "Mountain"
+  hand A: "Shock"
+  speed A: 4
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 end
+  assert speed A 4
+}
+
+scenario "R27 702.178a Vnwxt and Thought Reflection at max speed draw four" {
+  battlefield A: 1 "Island", "Vnwxt, Verbose Host", "Thought Reflection"
+  hand A: "Unending Whisper"
+  speed A: 4
+  library A: 9 "Plains"
+  turn 1 A: cast "Unending Whisper"
+  run_to turn 1 end
+  assert hand A count 4
+}
+
+scenario "R27 702.178a max speed reached with a trigger's event just past gives no trigger" {
+  # Embalmed Ascendant had no death trigger when the creature died; speed becomes 4 afterwards.
+  battlefield A: "Embalmed Ascendant", "Raging Goblin", "Mountain"
+  hand A: "Shock"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  speed A: 3
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: cast "Shock" targeting "Raging Goblin" in response to "Shock"
+  run_to turn 1 end
+  assert speed A 4
+  assert life B 18
+  assert life A 20
+}
+
+scenario "R27 702.180b tapping the creature as a cost triggers its becoming tapped" {
+  battlefield A: 4 "Island", "Emmara, Soul of the Accord"
+  graveyard A: "Unending Whisper"
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Emmara, Soul of the Accord"
+  run_to turn 1 end
+  assert battlefield A contains "Soldier"
+  assert hand A count 1
+  assert tapped_count "Island" 4
+}
+
+scenario "R27 702.180a the creature's power as it is now: pumped first, more comes off" {
+  battlefield A: "Island", "Forest", "Grizzly Bears"
+  hand A: "Giant Growth"
+  graveyard A: "Unending Whisper"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Unending Whisper"
+  assert hand A count 1
+}
+
+scenario "R27 702.180a a tax is added before the creature's power comes off" {
+  # CR 601.2f: {5}{U} + {1} less 6 is {U}.
+  battlefield A: "Island", "Craw Wurm"
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: "Unending Whisper"
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Craw Wurm"
+  run_to turn 1 end
+  assert hand A count 1
+  assert tapped "Craw Wurm"
+}
+
+scenario "R27 702.180a a tax and a five-power creature: two mana" {
+  battlefield A: "Island", "Serra Angel" with 1 +1/+1
+  battlefield B: "Thalia, Guardian of Thraben"
+  graveyard A: "Unending Whisper"
+  illegal turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Serra Angel"
+  run_to turn 1 end
+  assert graveyard A contains "Unending Whisper"
+}
+
+scenario "R27 702.180a another reduction adds to the creature's" {
+  battlefield A: "Island", "Goblin Electromancer", "Serra Angel"
+  graveyard A: "Unending Whisper"
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Serra Angel"
+  run_to turn 1 end
+  assert hand A count 1
+  assert tapped "Serra Angel"
+}
+
+scenario "R27 702.180a Trinisphere applies after the creature's power has come off" {
+  # CR 601.2f: Trinisphere's floor comes after every reduction: three mana, not one.
+  battlefield A: 1 "Island", "Craw Wurm", "Trinisphere"
+  graveyard A: "Unending Whisper"
+  illegal turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Craw Wurm"
+  run_to turn 1 end
+  assert graveyard A contains "Unending Whisper"
+}
+
+scenario "R27 702.180a with Trinisphere three lands and a creature pay for it" {
+  battlefield A: 3 "Island", "Craw Wurm", "Trinisphere"
+  graveyard A: "Unending Whisper"
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Craw Wurm"
+  run_to turn 1 end
+  assert hand A count 1
+  assert tapped_count "Island" 3
+  assert tapped "Craw Wurm"
+}
+
+scenario "R27 702.180a an uncrewed Vehicle isn't a creature to tap; crewed it is" {
+  battlefield A: "Island", "Aradara Express", "Craw Wurm"
+  graveyard A: "Unending Whisper"
+  illegal turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Aradara Express"
+  turn 1 postcombat_main A: activate "Aradara Express"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Unending Whisper" from graveyard harmonized tapping "Aradara Express"
+  run_to turn 1 end
+  assert tapped "Aradara Express"
+  assert exile A contains "Unending Whisper"
+}
+
+scenario "R27 702.180a the mana value is the mana cost's: Chalice of the Void with one counter counters it, and it is exiled" {
+  battlefield A: 6 "Island"
+  battlefield B: "Chalice of the Void" with 1 charge
+  graveyard A: "Unending Whisper"
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized
+  run_to turn 1 end
+  assert exile A contains "Unending Whisper"
+  assert hand A count 0
+}
+
+scenario "R27 702.180a Grafdigger's Cage: no harmonize from the graveyard" {
+  battlefield A: 6 "Island"
+  battlefield B: "Grafdigger's Cage"
+  graveyard A: "Unending Whisper"
+  illegal turn 1 A: cast "Unending Whisper" from graveyard harmonized
+  run_to turn 1 end
+  assert graveyard A contains "Unending Whisper"
+}
+
+scenario "R27 702.180a a copy of a harmonized spell draws too and ceases to exist" {
+  battlefield A: 8 "Island"
+  graveyard A: "Unending Whisper"
+  hand A: "Twincast"
+  turn 1 A: cast "Unending Whisper" from graveyard harmonized
+  turn 1 A: cast "Twincast" targeting "Unending Whisper"
+  run_to turn 1 end
+  assert hand A count 2
+  assert exile A count 1
+}
+
+scenario "R27 702.180a granted harmonize on a spree spell: the creature's power pays for the modes" {
+  # Explosive Derailment {R} with modes {2}+{2}: a 4-power creature leaves {R} (CR 601.2f, 702.172a).
+  battlefield A: "Forest", "Island", 2 "Mountain", "Serra Angel"
+  battlefield B: "Hill Giant", "Ornithopter"
+  hand A: "Songcrafter Mage"
+  graveyard A: "Explosive Derailment"
+  turn 1 A: cast "Songcrafter Mage"
+  turn 1 A: trigger "Songcrafter Mage" targeting "Explosive Derailment"
+  turn 1 A: wait
+  turn 1 A: cast "Explosive Derailment" from graveyard harmonized tapping "Serra Angel" mode 3 targeting "Hill Giant", "Ornithopter"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Ornithopter"
+  assert exile A contains "Explosive Derailment"
+}
+
+scenario "R27 702.180a granted harmonize on a spell with a gift: it may be promised" {
+  battlefield A: 3 "Forest", "Island", "Mountain"
+  battlefield B: "Rod of Ruin", "Glorious Anthem"
+  hand A: "Songcrafter Mage"
+  graveyard A: "Wear Down"
+  turn 1 A: cast "Songcrafter Mage"
+  turn 1 A: trigger "Songcrafter Mage" targeting "Wear Down"
+  turn 1 A: wait
+  turn 1 A: cast "Wear Down" from graveyard harmonized gift targeting "Rod of Ruin", "Glorious Anthem"
+  run_to turn 1 end
+  assert graveyard B contains "Rod of Ruin"
+  assert graveyard B contains "Glorious Anthem"
+  assert hand B count 1
+  assert exile A contains "Wear Down"
+}
+
+scenario "R27 702.180a granted harmonize with X: the creature's power comes off X's mana" {
+  battlefield A: "Forest", "Island", 2 "Mountain", "Serra Angel"
+  hand A: "Songcrafter Mage"
+  graveyard A: "Blaze"
+  turn 1 A: cast "Songcrafter Mage"
+  turn 1 A: trigger "Songcrafter Mage" targeting "Blaze"
+  turn 1 A: wait
+  turn 1 A: cast "Blaze" from graveyard harmonized tapping "Serra Angel" x 4 targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert exile A contains "Blaze"
+}
+
+scenario "R27 702.180a a granted harmonize lasts though the Mage is gone" {
+  battlefield A: "Forest", "Island", 2 "Mountain"
+  battlefield B: "Swamp", "Mountain"
+  hand A: "Songcrafter Mage"
+  hand B: "Terminate"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Songcrafter Mage"
+  turn 1 A: trigger "Songcrafter Mage" targeting "Lightning Bolt"
+  turn 1 precombat_main B: cast "Terminate" targeting "Songcrafter Mage" in response to trigger "Songcrafter Mage"
+  turn 1 postcombat_main A: cast "Lightning Bolt" from graveyard harmonized targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "R27 702.180a another alternative cost can't be combined: Omniscience doesn't make harmonize free" {
+  battlefield A: 5 "Island", "Omniscience"
+  graveyard A: "Unending Whisper"
+  illegal turn 1 A: cast "Unending Whisper" from graveyard harmonized
+  run_to turn 1 end
+  assert graveyard A contains "Unending Whisper"
+}
+
+scenario "R27 702.180a harmonize given flashback too: cast for the flashback cost it takes no creature" {
+  # Past in Flames: Unending Whisper may be cast with flashback {U}.
+  battlefield A: 4 "Mountain", 1 "Island", "Craw Wurm"
+  hand A: "Past in Flames"
+  graveyard A: "Unending Whisper"
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Unending Whisper" from graveyard
+  run_to turn 1 end
+  assert untapped "Craw Wurm"
+  assert hand A count 1
+  assert exile A contains "Unending Whisper"
+}
+
+scenario "R27 702.180b the creature is chosen as the cost is chosen: a creature that makes mana can't also be tapped for it" {
+  battlefield A: 3 "Island", "Llanowar Elves" with 1 +1/+1
+  graveyard A: "Unending Whisper"
+  illegal turn 1 A: cast "Unending Whisper" from graveyard harmonized tapping "Llanowar Elves"
+  run_to turn 1 end
+  assert untapped "Llanowar Elves"
+}
+
+scenario "R27 702.174b the promised creature stolen in response: the chosen player still gets the card" {
+  battlefield A: 3 "Forest"
+  battlefield B: 5 "Mountain"
+  hand A: "Scrapshooter"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Scrapshooter" gift
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Scrapshooter" in response to trigger "Scrapshooter"
+  run_to turn 1 end
+  assert battlefield B contains "Scrapshooter"
+  assert hand B count 1
+  assert hand A count 0
+}
+
+scenario "R27 702.176a Panharmonicon: a permanent entering impending isn't a creature, so its ability triggers once" {
+  battlefield A: 4 "Plains", "Panharmonicon"
+  hand A: "Overlord of the Mistmoors"
+  turn 1 A: cast "Overlord of the Mistmoors" impending
+  run_to turn 1 end
+  assert battlefield A contains 2 "Insect"
+}
+
+scenario "R27 702.176a Soul Warden sees no creature enter, nor when it becomes one" {
+  battlefield A: 4 "Swamp", 4 "Forest", "Vampire Hexmage"
+  battlefield B: "Soul Warden"
+  hand A: "Overlord of the Hauntwoods"
+  turn 1 A: cast "Overlord of the Hauntwoods" impending
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Overlord of the Hauntwoods"
+  run_to turn 1 end
+  assert is "Overlord of the Hauntwoods" creature
+  assert life B 20
+}
+
+scenario "R27 702.176a a creature again after the Hexmage, it came this turn: no attack" {
+  battlefield A: 4 "Swamp", 4 "Forest", "Vampire Hexmage"
+  hand A: "Overlord of the Hauntwoods"
+  turn 1 A: cast "Overlord of the Hauntwoods" impending
+  turn 1 A: wait
+  turn 1 A: activate "Vampire Hexmage" targeting "Overlord of the Hauntwoods"
+  illegal turn 1 A: attack "Overlord of the Hauntwoods"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "R27 702.172a Isochron Scepter: a copy cast free still pays for its mode" {
+  battlefield A: 4 "Plains", "Hill Giant"
+  battlefield A: "Plains"
+  hand A: "Isochron Scepter", "Rustler Rampage"
+  turn 1 A: cast "Isochron Scepter"
+  turn 3 A: activate "Isochron Scepter"
+  target A: "Hill Giant"
+  answer A: "2"
+  run_to turn 3 begin_combat
+  assert has "Hill Giant" double_strike
+  assert tapped_count "Plains" 3
+}
+
+scenario "R27 702.177b Loot's exhaust mana ability used again: Elvish Refueler's can't follow it, mana or no mana" {
+  battlefield A: 4 "Forest", "Elvish Refueler", "Loot, the Pathfinder"
+  turn 1 A: activate "Loot, the Pathfinder" ability 1
+  turn 1 A: choose green
+  turn 1 postcombat_main A: activate "Elvish Refueler"
+  turn 3 A: activate "Loot, the Pathfinder" ability 1
+  turn 3 A: choose green
+  illegal turn 3 A: activate "Elvish Refueler"
+  run_to turn 3 end
+  assert tapped "Loot, the Pathfinder"
+  assert counters "Elvish Refueler" +1/+1 1
+}

@@ -1,0 +1,59 @@
+# CR 401.5, 400.2: a top card kept revealed, or that its owner may look at,
+# has been seen, and is known until it moves or its place is lost.
+
+scenario "401.5 Goblin Spy gone: a top card seen stays known until it moves, and after it is drawn" {
+  # Nothing has moved, so what both players saw is still there.
+  battlefield A: "Goblin Spy"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: "Hill Giant", "Craw Wurm", "Swamp"
+  turn 1 B: cast "Shock" targeting "Goblin Spy"
+  run_to turn 1 postcombat_main
+  assert known B "Hill Giant"
+  assert unknown B "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+  assert known B "Hill Giant"
+  assert unknown B "Craw Wurm"
+}
+
+scenario "401.5 a card put on top with Goblin Spy out is revealed; under it the old top is still known" {
+  # Fallow Earth puts the land on top; the Hill Giant both saw is now second.
+  battlefield A: "Goblin Spy", "Swamp"
+  battlefield B: 3 "Forest"
+  hand B: "Fallow Earth"
+  library A: "Hill Giant", "Craw Wurm", "Shock"
+  start turn 2 B
+  turn 2 B: cast "Fallow Earth" targeting "Swamp"
+  run_to turn 2 postcombat_main
+  assert known B "Swamp"
+  assert known B "Hill Giant"
+  assert unknown B "Craw Wurm"
+}
+
+scenario "401.5 Sphinx of Jwar Isle gone: its controller still knows the top card" {
+  battlefield A: "Sphinx of Jwar Isle"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  library A: "Hill Giant", "Craw Wurm", "Swamp"
+  start turn 2 B
+  turn 2 B: cast "Wrath of God"
+  run_to turn 2 postcombat_main
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+  assert unknown A "Craw Wurm"
+}
+
+# CR 701.22a: of two cards scried, the opponent doesn't learn which went where.
+scenario "401.5 a seen top card is lost sight of in a scry of two" {
+  battlefield A: "Goblin Spy", "Island"
+  battlefield B: "Mountain"
+  hand A: "Preordain"
+  hand B: "Shock"
+  library A: "Hill Giant", "Craw Wurm", "Swamp", "Forest"
+  turn 1 B: cast "Shock" targeting "Goblin Spy"
+  turn 1 A: wait
+  turn 1 A: cast "Preordain"
+  run_to turn 1 postcombat_main
+  assert unknown B "Craw Wurm"
+}

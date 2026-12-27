@@ -1,0 +1,1303 @@
+# CR 614, Replacement Effects (rules audit R72). Each expectation is from the rule named in the title and Oracle text.
+
+# CR 614.17c: "If an event can't happen, it can only be replaced by a self-replacement effect."
+scenario "R72 614.17c Notion Thief gets nothing from a draw Narset forbids" {
+  battlefield A: "Narset, Parter of Veils", "Notion Thief"
+  battlefield B: 3 "Island"
+  hand B: "Divination"
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert hand B count 1
+  assert hand A count 0
+}
+
+scenario "R72 614.17c Words of Worship can't replace a draw Narset forbids" {
+  battlefield A: "Narset, Parter of Veils"
+  battlefield B: 4 "Island", "Words of Worship"
+  hand B: "Divination"
+  turn 2 B: activate "Words of Worship"
+  turn 2 B: wait
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert hand B count 1
+  assert life B 20
+}
+
+# CR 614.17c: under Platinum Angel the game can't be lost, so Exquisite Archangel has nothing to replace.
+scenario "R72 614.17c Exquisite Archangel isn't exiled for a loss Platinum Angel forbids" {
+  life A 5
+  battlefield A: "Platinum Angel", "Exquisite Archangel"
+  battlefield B: 5 "Mountain"
+  hand B: "Lava Axe"
+  turn 2 B: cast "Lava Axe" targeting player A
+  run_to turn 2 end
+  assert life A 0
+  assert battlefield A contains "Exquisite Archangel"
+  assert not game_over
+}
+
+scenario "R72 614.17c Lich's Mirror does nothing for a loss Platinum Angel forbids" {
+  life A 5
+  battlefield A: "Platinum Angel", "Lich's Mirror"
+  battlefield B: 5 "Mountain"
+  hand B: "Lava Axe"
+  turn 2 B: cast "Lava Axe" targeting player A
+  run_to turn 2 end
+  assert life A 0
+  assert battlefield A contains "Lich's Mirror"
+  assert not game_over
+}
+
+# CR 614.17c, 614.17d: the card can't enter, so Containment Priest has no entering to replace.
+scenario "R72 614.17c Containment Priest doesn't exile a card Grafdigger's Cage keeps out" {
+  battlefield A: "Containment Priest", "Grafdigger's Cage", 4 "Swamp"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Zombify" targeting "Hill Giant"
+  hand A: "Zombify"
+  run_to turn 1 end
+  assert graveyard A contains "Hill Giant"
+  assert exile A lacks "Hill Giant"
+}
+
+# CR 614.16: the counters a replacement puts are seen by other replacements.
+scenario "R72 614.16 Soul-Scar Mage's counters are one fewer under Vizier of Remedies" {
+  battlefield A: "Soul-Scar Mage", "Mountain"
+  battlefield B: "Hill Giant", "Vizier of Remedies"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" -1/-1 1
+  assert damage "Hill Giant" 0
+  assert pt "Hill Giant" 2 2
+}
+
+scenario "R72 614.16 Vigor's counters are that many plus one under Hardened Scales" {
+  battlefield A: "Vigor", "Grizzly Bears", "Hardened Scales"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert counters "Grizzly Bears" +1/+1 3
+  assert damage "Grizzly Bears" 0
+}
+
+# CR 614.16: "they also apply if another replacement or prevention effect does so"
+scenario "R72 614.16 Parallel Lives doubles Kalitas's Zombie; the creature never dies" {
+  battlefield A: "Kalitas, Traitor of Ghet", "Parallel Lives", 3 "Swamp"
+  battlefield B: "Hill Giant", "Blood Artist"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains 2 "Zombie"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "R72 614.16 Divine Visitation makes Kalitas's Zombie an Angel" {
+  battlefield A: "Kalitas, Traitor of Ghet", "Divine Visitation", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains 1 "Angel"
+  assert battlefield A lacks "Zombie"
+}
+
+scenario "R72 614.16 Parallel Lives doubles the Bear Words of Wilding makes for a draw" {
+  battlefield A: "Words of Wilding", "Parallel Lives", 4 "Island"
+  hand A: "Divination"
+  turn 1 A: activate "Words of Wilding"
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Bear"
+  assert hand A count 1
+}
+
+# Each of the two draws is its own Treasure; doubled, and one of each kind for each.
+scenario "R72 614.16 Hullbreacher's Treasures under Parallel Lives and Academy Manufactor" {
+  battlefield A: "Hullbreacher", "Parallel Lives", "Academy Manufactor"
+  battlefield B: 3 "Island"
+  hand B: "Divination"
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert hand B count 1
+  assert battlefield A contains 4 "Treasure"
+  assert battlefield A contains 4 "Clue"
+  assert battlefield A contains 4 "Food"
+}
+
+# CR 614.15: "self-replacement effects are applied before other replacement effects."
+scenario "R72 614.15 Spell Crumple before Rest in Peace: the library, not exile" {
+  battlefield A: "Rest in Peace", 3 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Spell Crumple"
+  hand B: "Grizzly Bears"
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Spell Crumple" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert library B contains "Grizzly Bears"
+  assert exile B lacks "Grizzly Bears"
+  assert library A contains "Spell Crumple"
+  assert exile A lacks "Spell Crumple"
+}
+
+scenario "R72 614.15 Dissipate before Nexus of Fate's own shuffle: exiled" {
+  battlefield A: 3 "Island"
+  battlefield B: 7 "Island"
+  hand A: "Dissipate"
+  hand B: "Nexus of Fate"
+  turn 2 B: cast "Nexus of Fate"
+  turn 2 A: cast "Dissipate" targeting "Nexus of Fate"
+  run_to turn 2 end
+  assert exile B contains "Nexus of Fate"
+  assert library B lacks "Nexus of Fate"
+}
+
+scenario "R72 614.15 Galvanic Blast's 4 instead of 2, then doubled" {
+  battlefield A: "Furnace of Rath", 3 "Darksteel Relic", "Mountain"
+  hand A: "Galvanic Blast"
+  turn 1 A: cast "Galvanic Blast" targeting player B
+  run_to turn 1 end
+  assert life B 12
+}
+
+scenario "R72 614.15 Rite of Replication's five instead of one, then doubled" {
+  battlefield A: "Parallel Lives", "Grizzly Bears", 9 "Island"
+  hand A: "Rite of Replication"
+  turn 1 A: cast "Rite of Replication" kicked targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 11 "Grizzly Bears"
+}
+
+# CR 616.1 for a card with a discard replacement; 614.6
+scenario "R72 614.6 Obstinate Baloth discarded under Rest in Peace: its own ability chosen" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Rest in Peace"
+  hand A: "Mind Rot"
+  hand B: "Obstinate Baloth"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 precombat_main B: apply "Obstinate Baloth"
+  run_to turn 1 end
+  assert battlefield B contains "Obstinate Baloth"
+  assert life B 24
+}
+
+scenario "R72 614.6 Obstinate Baloth discarded under Rest in Peace: exile chosen" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Rest in Peace"
+  hand A: "Mind Rot"
+  hand B: "Obstinate Baloth"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 precombat_main B: apply "Rest in Peace"
+  run_to turn 1 end
+  assert exile B contains "Obstinate Baloth"
+  assert life B 20
+}
+
+# The modified event (it enters, not cast) is itself replaced.
+scenario "R72 614.6 Obstinate Baloth put onto the battlefield under Containment Priest: exiled" {
+  battlefield A: 3 "Swamp", "Containment Priest"
+  hand A: "Mind Rot"
+  hand B: "Obstinate Baloth"
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 end
+  assert exile B contains "Obstinate Baloth"
+  assert life B 20
+}
+
+scenario "R72 614.6 Wheel of Sun and Moon and Rest in Peace: the library chosen" {
+  battlefield A: "Rest in Peace", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Wheel of Sun and Moon"
+  hand B: "Shock"
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main B: apply "Wheel of Sun and Moon"
+  run_to turn 2 end
+  assert library B contains "Shock"
+  assert exile B lacks "Shock"
+}
+
+scenario "R72 614.6 Wheel of Sun and Moon and Rest in Peace: exile chosen" {
+  battlefield A: "Rest in Peace", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Wheel of Sun and Moon"
+  hand B: "Shock"
+  turn 1 A: cast "Wheel of Sun and Moon" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 precombat_main B: apply "Rest in Peace"
+  run_to turn 2 end
+  assert exile B contains "Shock"
+}
+
+# CR 616.1c, 614.12: the copy effect first; the copy is no Human.
+scenario "R72 614.12 a Human entering as Essence of the Wild gets Grumgully's counter" {
+  battlefield A: "Essence of the Wild", "Grumgully, the Generous", "Plains"
+  hand A: "Elite Vanguard"
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert pt newest A "Essence of the Wild" 7 7
+}
+
+# CR 616.1b: the control change first, then what applies to the permanent under its new controller.
+scenario "R72 614.12 Gather Specimens: your own Kismet doesn't tap the creature you take" {
+  battlefield A: "Kismet", 6 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Gather Specimens"
+  hand B: "Grizzly Bears"
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "R72 614.12 Gather Specimens: the opponent's Kismet taps the creature you take" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Forest", "Kismet"
+  hand A: "Gather Specimens"
+  hand B: "Grizzly Bears"
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+}
+
+# CR 614.9: "the same damage": combat damage from the same source, with its abilities.
+scenario "R72 614.9 redirected combat damage keeps deathtouch and lifelink" {
+  battlefield A: "Pariah" on "Craw Wurm", "Craw Wurm"
+  battlefield B: "Vampire Nighthawk"
+  turn 2 B: attack "Vampire Nighthawk"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 22
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R72 614.9 redirected infect damage: -1/-1 counters, no poison" {
+  battlefield A: "Craw Wurm", "Pariah" on "Craw Wurm"
+  battlefield B: "Glistener Elf"
+  turn 2 B: attack "Glistener Elf"
+  run_to turn 2 postcombat_main
+  assert counters "Craw Wurm" -1/-1 1
+  assert poison A 0
+}
+
+scenario "R72 614.9 damage redirected to a creature with protection from its source is prevented" {
+  battlefield A: "White Knight", "Pariah" on "White Knight"
+  battlefield B: "Walking Corpse"
+  turn 2 B: attack "Walking Corpse"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert damage "White Knight" 0
+  assert battlefield A contains "White Knight"
+}
+
+# CR 616.2: the redirected damage to Phytohydra is replaced in turn.
+scenario "R72 614.9 damage redirected to Phytohydra becomes counters" {
+  battlefield A: "Phytohydra", "Pariah" on "Phytohydra"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 20
+  assert counters "Phytohydra" +1/+1 3
+}
+
+# CR 614.5: one opportunity to affect the event or any modified event: 6, not 12.
+scenario "R72 614.5 Furnace of Rath doubles redirected damage once, doubled first" {
+  battlefield A: "Indomitable Ancients", "Pariah" on "Indomitable Ancients", "Furnace of Rath"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 precombat_main A: apply "Furnace of Rath"
+  run_to turn 2 end
+  assert life A 20
+  assert damage "Indomitable Ancients" 6
+}
+
+scenario "R72 614.5 Furnace of Rath doubles redirected damage once, redirected first" {
+  battlefield A: "Indomitable Ancients", "Pariah" on "Indomitable Ancients", "Furnace of Rath"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 precombat_main A: apply "Pariah"
+  run_to turn 2 end
+  assert life A 20
+  assert damage "Indomitable Ancients" 6
+}
+
+# CR 614.7a: "If a source would deal 0 damage, it does not deal damage at all."
+scenario "R72 614.7a Torbran adds nothing to Blaze for 0" {
+  battlefield A: "Torbran, Thane of Red Fell", "Mountain"
+  hand A: "Blaze"
+  turn 1 A: cast "Blaze" x 0 targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Blaze"
+  assert life B 20
+}
+
+scenario "R72 614.7a Torbran adds nothing to a red creature with 0 power" {
+  battlefield A: "Torbran, Thane of Red Fell", "Kobolds of Kher Keep"
+  turn 1 A: attack "Kobolds of Kher Keep"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# CR 614.9: a redirection to a permanent no longer on the battlefield (phased out) does nothing.
+scenario "R72 614.9 Gideon's Sacrifice: the chosen creature phased out, the damage is dealt to you" {
+  battlefield A: "Craw Wurm", "Plains"
+  battlefield B: 3 "Volcanic Island"
+  hand A: "Gideon's Sacrifice"
+  hand B: "Reality Ripple", "Lightning Bolt"
+  turn 2 upkeep A: cast "Gideon's Sacrifice"
+  turn 2 B: cast "Reality Ripple" targeting "Craw Wurm"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 17
+}
+
+# CR 614.8: "Abilities that trigger from damage being dealt still trigger even if the permanent regenerates."
+scenario "R72 614.8 Boros Reckoner regenerates and still deals back the damage" {
+  battlefield A: "Boros Reckoner", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Death Ward"
+  hand B: "Lightning Bolt"
+  turn 2 B: cast "Lightning Bolt" targeting "Boros Reckoner"
+  turn 2 A: cast "Death Ward" targeting "Boros Reckoner"
+  turn 2 precombat_main A: trigger "Boros Reckoner" targeting player B
+  run_to turn 2 end
+  assert life B 17
+  assert tapped "Boros Reckoner"
+  assert damage "Boros Reckoner" 0
+}
+
+scenario "R72 614.8 a regeneration shield and umbra armor: regenerate, the Aura stays" {
+  battlefield A: "Hill Giant", "Hyena Umbra" on "Hill Giant", 2 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Regenerate"
+  hand B: "Murder"
+  turn 2 upkeep A: cast "Regenerate" targeting "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  turn 2 precombat_main A: apply "Regenerate"
+  run_to turn 2 end
+  assert tapped "Hill Giant"
+  assert attached "Hyena Umbra" to "Hill Giant"
+}
+
+scenario "R72 614.8 umbra armor applied first leaves the regeneration shield for the next Murder" {
+  battlefield A: "Hill Giant", "Hyena Umbra" on "Hill Giant", 2 "Forest"
+  battlefield B: 6 "Swamp"
+  hand A: "Regenerate"
+  hand B: 2 "Murder"
+  turn 2 upkeep A: cast "Regenerate" targeting "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  turn 2 precombat_main A: apply "Hyena Umbra"
+  turn 2 B: wait
+  turn 2 B: check untapped "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Hyena Umbra"
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Hill Giant"
+}
+
+# CR 614.12b: with 3 life, the 2 life can be paid for only one of two lands entering together.
+scenario "R72 614.12b two shock lands entering together at 3 life: only one is paid for" {
+  life A 3
+  battlefield A: "Steam Vents", "Blood Crypt", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Steam Vents", "Blood Crypt"
+  run_to turn 1 end
+  assert life A 1
+  assert not game_over
+  assert untapped "Steam Vents"
+  assert tapped "Blood Crypt"
+}
+
+scenario "R72 614.12b two Mox Diamonds entering together with one land card in hand" {
+  battlefield A: 2 "Mox Diamond", 3 "Island"
+  hand A: "Ghostly Flicker", "Forest"
+  turn 1 A: cast "Ghostly Flicker" targeting oldest "Mox Diamond", newest "Mox Diamond"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Mox Diamond"
+  assert graveyard A contains 1 "Mox Diamond"
+  assert graveyard A contains "Forest"
+}
+
+# CR 614.10a: nothing of a skipped draw step happens: Howling Mine doesn't trigger.
+scenario "R72 614.10a a skipped draw step has no beginning for Howling Mine" {
+  battlefield A: "Dragon Appeasement", "Howling Mine"
+  run_to turn 3 precombat_main
+  assert hand A count 0
+  assert hand B count 2
+}
+
+# CR 614.13a: nothing entering at the same time can be exiled; all the creature cards enter.
+scenario "R72 614.13a Sutured Ghoul returned with every creature card can exile none" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Sutured Ghoul", "Runeclaw Bear"
+  hand A: "Twilight's Call"
+  turn 1 A: cast "Twilight's Call"
+  run_to turn 1 end
+  assert battlefield A contains "Runeclaw Bear"
+  assert graveyard A contains "Sutured Ghoul"
+}
+
+# CR 614.17c: B controls Platinum Angel, so A can't win the game; the draw is still replaced, so A doesn't lose either.
+scenario "R72 614.17c Laboratory Maniac under an opponent's Platinum Angel: neither a win nor a draw" {
+  battlefield A: "Laboratory Maniac", "Island"
+  battlefield B: "Platinum Angel"
+  library A:
+  hand A: "Obsessive Search"
+  turn 1 A: cast "Obsessive Search"
+  run_to turn 1 end
+  assert not game_over
+  assert hand A count 0
+}
+
+# CR 616.1: the drawing player chooses which applies; Abundance finds nothing in an empty library (614.11).
+scenario "R72 614.11 Abundance applied to a draw from an empty library: no win, no loss" {
+  battlefield A: "Laboratory Maniac", "Abundance", "Island"
+  library A:
+  hand A: "Obsessive Search"
+  turn 1 A: cast "Obsessive Search"
+  turn 1 precombat_main A: apply "Abundance"
+  run_to turn 1 end
+  assert not game_over
+  assert hand A count 0
+}
+
+scenario "R72 614.11 Laboratory Maniac applied before Abundance wins" {
+  battlefield A: "Laboratory Maniac", "Abundance", "Island"
+  library A:
+  hand A: "Obsessive Search"
+  turn 1 A: cast "Obsessive Search"
+  turn 1 precombat_main A: apply "Laboratory Maniac"
+  run_to turn 1 end
+  assert winner A
+}
+
+# CR 614.11: applied though the library is empty: A draws, B doesn't lose.
+scenario "R72 614.11 Notion Thief takes draws from an empty library" {
+  battlefield A: "Notion Thief"
+  battlefield B: 3 "Island"
+  library B: "Plains"
+  hand B: "Divination"
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert not game_over
+  assert hand A count 2
+  assert hand B count 1
+}
+
+# CR 616.2, 614.11a: the first taken draw is made (two cards, 1 life) before the second.
+scenario "R72 614.11a Notion Thief's first draw is Blood Scrivener's, the second isn't" {
+  battlefield A: "Notion Thief", "Blood Scrivener"
+  battlefield B: 3 "Island"
+  hand B: "Divination"
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert hand A count 3
+  assert life A 19
+  assert hand B count 1
+}
+
+scenario "R72 614.11a Notion Thief's draws are Sages of the Anima's reveals, one after the other" {
+  battlefield A: "Notion Thief", "Sages of the Anima"
+  battlefield B: 3 "Island"
+  library A: "Grizzly Bears", "Island", "Hill Giant", "Swamp", "Serra Angel", "Forest", "Craw Wurm"
+  hand B: "Divination"
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert hand A count 3
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Serra Angel"
+  assert library A contains "Craw Wurm"
+}
+
+# CR 614.5: each Thief gets one opportunity: B's draw becomes A's, then B's again.
+scenario "R72 614.5 two Notion Thieves, one each: the draw comes back" {
+  battlefield A: "Notion Thief"
+  battlefield B: "Notion Thief", 3 "Island"
+  hand B: "Divination"
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert hand B count 3
+  assert hand A count 0
+}
+
+# CR 614.6: the modified event is what triggers.
+scenario "R72 614.6 a doubled draw triggers Psychosis Crawler twice" {
+  battlefield A: "Psychosis Crawler", "Thought Reflection", "Island"
+  hand A: "Obsessive Search", "Hill Giant"
+  turn 1 A: cast "Obsessive Search"
+  run_to turn 1 end
+  assert hand A count 3
+  assert life B 18
+}
+
+scenario "R72 614.6 a draw replaced by Words of Worship doesn't trigger Psychosis Crawler" {
+  battlefield A: "Psychosis Crawler", "Words of Worship", 2 "Island", "Ajani's Pridemate"
+  hand A: "Obsessive Search", "Hill Giant"
+  turn 1 A: activate "Words of Worship"
+  turn 1 A: wait
+  turn 1 A: cast "Obsessive Search"
+  run_to turn 1 end
+  assert battlefield A contains "Psychosis Crawler"
+  assert life A 25
+  assert life B 20
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "R72 614.6 the discard Words of Waste makes of a draw triggers Liliana's Caress" {
+  battlefield A: "Words of Waste", "Liliana's Caress", 2 "Island"
+  hand A: "Obsessive Search"
+  hand B: "Shock"
+  turn 1 A: activate "Words of Waste"
+  turn 1 A: wait
+  turn 1 A: cast "Obsessive Search"
+  run_to turn 1 end
+  assert graveyard B contains "Shock"
+  assert life B 18
+  assert hand A count 0
+}
+
+# A card discarded to exile or the battlefield was still discarded (CR 701.9c).
+scenario "R72 614.6 discards that go to the battlefield and to exile still trigger Liliana's Caress" {
+  battlefield A: "Liliana's Caress", "Rest in Peace", 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Obstinate Baloth", "Shock"
+  turn 1 A: cast "Mind Rot" targeting player B
+  turn 1 precombat_main B: apply "Obstinate Baloth"
+  run_to turn 1 end
+  assert battlefield B contains "Obstinate Baloth"
+  assert exile B contains "Shock"
+  assert life B 20
+}
+
+# CR 614.12: an artifact that will be a creature on the battlefield (March of the Machines) enters as one.
+scenario "R72 614.12 Thalia taps a Mind Stone that March of the Machines makes a creature" {
+  battlefield A: "Thalia, Heretic Cathar", "March of the Machines"
+  battlefield B: 2 "Island"
+  hand B: "Mind Stone"
+  turn 2 B: cast "Mind Stone"
+  run_to turn 2 end
+  assert tapped "Mind Stone"
+}
+
+scenario "R72 614.12 Master Biomancer's counters for an enchantment Opalescence makes a creature" {
+  battlefield A: "Master Biomancer", "Opalescence", 5 "Plains"
+  hand A: "Boon Reflection"
+  turn 1 A: cast "Boon Reflection"
+  run_to turn 1 end
+  assert counters "Boon Reflection" +1/+1 2
+  assert pt "Boon Reflection" 7 7
+}
+
+# Erebos's ruling: "As a God enters the battlefield, your devotion to its color will determine whether any
+# replacement effects that affect creatures entering the battlefield apply to that God. Because replacement
+# effects are considered before the God is on the battlefield, the mana symbols in its mana cost won't be
+# counted when determining this."
+scenario "R72 614.12 Erebos entering with devotion five without it is a creature for Thalia" {
+  battlefield A: "Thalia, Heretic Cathar"
+  battlefield B: "Underworld Dreams", 2 "Typhoid Rats", 4 "Swamp"
+  hand B: "Erebos, God of the Dead"
+  turn 2 B: cast "Erebos, God of the Dead"
+  run_to turn 2 end
+  assert is "Erebos, God of the Dead" creature
+  assert tapped "Erebos, God of the Dead"
+}
+
+scenario "R72 614.12 Erebos entering with devotion four, five with itself, is no creature for Thalia" {
+  battlefield A: "Thalia, Heretic Cathar"
+  battlefield B: "Underworld Dreams", "Typhoid Rats", 4 "Swamp"
+  hand B: "Erebos, God of the Dead"
+  turn 2 B: cast "Erebos, God of the Dead"
+  run_to turn 2 end
+  assert is "Erebos, God of the Dead" creature
+  assert untapped "Erebos, God of the Dead"
+}
+
+scenario "R72 614.12 a Clone entering as Scarwood Treefolk enters tapped" {
+  battlefield A: "Scarwood Treefolk", 4 "Island"
+  start turn 1 A precombat_main
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Scarwood Treefolk"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Scarwood Treefolk"
+  assert tapped_count "Scarwood Treefolk" 1
+}
+
+# CR 616.1 for one token event: the creating player's choice of order.
+scenario "R72 614.6 Xorn before Academy Manufactor: two of each" {
+  battlefield A: "Xorn", "Academy Manufactor", "Hullbreacher"
+  battlefield B: "Island"
+  hand B: "Obsessive Search"
+  turn 2 B: cast "Obsessive Search"
+  turn 2 precombat_main A: apply "Xorn"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Treasure"
+  assert battlefield A contains 2 "Clue"
+  assert battlefield A contains 2 "Food"
+}
+
+scenario "R72 614.6 Academy Manufactor before Xorn: one more Treasure" {
+  battlefield A: "Xorn", "Academy Manufactor", "Hullbreacher"
+  battlefield B: "Island"
+  hand B: "Obsessive Search"
+  turn 2 B: cast "Obsessive Search"
+  turn 2 precombat_main A: apply "Academy Manufactor"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Treasure"
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Food"
+}
+
+# Two search restrictions: {2} lifts the Arbiter's ban (CR 614.17c no longer applies), and the Mindcensor then replaces.
+scenario "R72 614.17c Aven Mindcensor cuts a search Leonin Arbiter was paid to allow" {
+  battlefield A: "Leonin Arbiter", "Aven Mindcensor"
+  battlefield B: 4 "Forest"
+  library B: "Plains", "Swamp", "Shock", "Shock", "Shock", "Mountain"
+  hand B: "Rampant Growth"
+  turn 2 B: ignore "Leonin Arbiter"
+  turn 2 B: cast "Rampant Growth"
+  illegal turn 2 precombat_main B: choose "Mountain"
+  turn 2 precombat_main B: choose "Swamp"
+  run_to turn 2 end
+  assert battlefield B contains "Swamp"
+}
+
+# CR 502.1, 614.10: phasing in is part of the untap step, skipped with it.
+scenario "R72 614.10 a skipped untap step brings nothing back from phasing" {
+  battlefield A: "Yosei, the Morning Star", "Altar of Dementia", 2 "Island"
+  battlefield B: "Hill Giant", "Forest" tapped
+  start turn 1 A precombat_main
+  hand A: "Reality Ripple"
+  turn 1 A: cast "Reality Ripple" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Altar of Dementia" sacrificing "Yosei, the Morning Star" targeting player A
+  turn 1 precombat_main A: trigger "Yosei, the Morning Star" targeting player B
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert tapped "Forest"
+  run_to turn 4 precombat_main
+  assert battlefield B contains "Hill Giant"
+  assert untapped "Forest"
+}
+
+# CR 502.2, 614.10: day and night are checked in the untap step.
+scenario "R72 614.10 a skipped untap step doesn't check day and night" {
+  battlefield A: "Yosei, the Morning Star", "Altar of Dementia"
+  battlefield B: "Brutal Cathar"
+  turn 1 upkeep A: check daynight day
+  turn 1 A: activate "Altar of Dementia" sacrificing "Yosei, the Morning Star" targeting player A
+  turn 1 precombat_main A: trigger "Yosei, the Morning Star" targeting player B
+  run_to turn 2 precombat_main
+  assert daynight day
+  run_to turn 3 precombat_main
+  assert daynight night
+}
+
+# CR 614.10a: what lasts "until your next turn" goes on through a skipped one.
+scenario "R72 614.10a until your next turn, with that turn skipped" {
+  battlefield A: "Jace, Architect of Thought", 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Meditate"
+  turn 1 A: activate "Jace, Architect of Thought"
+  turn 1 A: wait
+  turn 1 A: cast "Meditate"
+  turn 2 B: attack "Hill Giant" at player A
+  turn 3 B: attack "Hill Giant" at player A
+  turn 5 B: attack "Hill Giant" at player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+  run_to turn 3 postcombat_main
+  assert life A 16
+  run_to turn 5 postcombat_main
+  assert life A 13
+}
+
+# CR 614.9: the damage was dealt to a creature, not to the opponent.
+scenario "R72 614.9 redirected combat damage doesn't trigger Thieving Magpie" {
+  battlefield A: "Craw Wurm", "Pariah" on "Craw Wurm"
+  battlefield B: "Thieving Magpie"
+  turn 2 B: attack "Thieving Magpie"
+  run_to turn 2 postcombat_main
+  assert damage "Craw Wurm" 1
+  assert hand B count 1
+}
+
+# CR 614.8: "Regenerate [permanent]" works on a permanent that is no creature.
+scenario "R72 614.8 a regenerated noncreature artifact is tapped and stays" {
+  battlefield A: "Welding Jar", "Mind Stone"
+  battlefield B: 2 "Mountain"
+  hand B: "Shatter"
+  turn 2 B: cast "Shatter" targeting "Mind Stone"
+  turn 2 precombat_main A: activate "Welding Jar" targeting "Mind Stone"
+  run_to turn 2 end
+  assert battlefield A contains "Mind Stone"
+  assert tapped "Mind Stone"
+}
+
+# CR 614.12c, 614.12a: a copy entering makes its own choice of anchor word.
+scenario "R72 614.12c Copy Enchantment copying Palace Siege chooses for itself" {
+  battlefield A: 5 "Swamp", 3 "Island"
+  graveyard A: "Grizzly Bears"
+  hand A: "Palace Siege", "Copy Enchantment"
+  turn 1 A: cast "Palace Siege"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: choose "2"
+  run_to turn 3 precombat_main
+  assert hand A contains "Grizzly Bears"
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R72 614.1e Hooded Hydra turned face up under Solemnity gets nothing and dies" {
+  battlefield A: "Solemnity", 5 "Forest"
+  hand A: "Hooded Hydra"
+  turn 1 A: cast "Hooded Hydra" face_down
+  turn 3 A: unmorph "Hooded Hydra"
+  run_to turn 3 end
+  assert graveyard A contains "Hooded Hydra"
+  assert battlefield A lacks "Snake"
+}
+
+# CR 614.17c: a creature that can't have -1/-1 counters: the damage is prevented all the same (614.6).
+scenario "R72 614.6 Phyrexian Hydra under Melira: prevented, and the counters are ignored" {
+  battlefield A: "Phyrexian Hydra", "Melira, Sylvok Outcast"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  turn 2 B: cast "Lightning Bolt" targeting "Phyrexian Hydra"
+  run_to turn 2 end
+  assert pt "Phyrexian Hydra" 7 7
+  assert damage "Phyrexian Hydra" 0
+}
+
+# CR 614.16: "even if the original event being modified wasn't itself an effect"
+scenario "R72 614.16 Parallel Lives doubles Kalitas's Zombie for a creature dying of combat damage" {
+  battlefield A: "Kalitas, Traitor of Ghet", "Parallel Lives"
+  battlefield B: "Grizzly Bears"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Kalitas, Traitor of Ghet"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains 2 "Zombie"
+}
+
+scenario "R72 614.16 Parallel Lives doubles the Bear made for the turn's draw" {
+  battlefield A: "Words of Wilding", "Parallel Lives", "Forest"
+  turn 3 upkeep A: activate "Words of Wilding"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 2 "Bear"
+  assert hand A count 0
+}
+
+scenario "R72 614.16 Doubling Season doubles the counters Vigor puts for combat damage" {
+  battlefield A: "Vigor", "Grizzly Bears", "Doubling Season"
+  battlefield B: "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 6
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "R72 614.16 Doubling Season doubles Szadek's counters, not the mill" {
+  battlefield A: "Szadek, Lord of Secrets", "Doubling Season"
+  library B: 12 "Island"
+  turn 1 A: attack "Szadek, Lord of Secrets"
+  run_to turn 1 postcombat_main
+  assert counters "Szadek, Lord of Secrets" +1/+1 10
+  assert graveyard B count 5
+  assert life B 20
+}
+
+scenario "R72 614.16 Phytohydra's counters for combat damage are doubled" {
+  battlefield A: "Phytohydra", "Doubling Season"
+  battlefield B: "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Phytohydra"
+  run_to turn 2 postcombat_main
+  assert counters "Phytohydra" +1/+1 6
+}
+
+scenario "R72 614.16 Soul-Scar Mage's counters under Corpsejack Menace are not +1/+1 counters" {
+  battlefield A: "Soul-Scar Mage", "Mountain"
+  battlefield B: "Hill Giant", "Corpsejack Menace"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" -1/-1 2
+}
+
+# CR 614.1e under other counter replacements
+scenario "R72 614.1e Hooded Hydra turned face up under Corpsejack Menace: ten counters" {
+  battlefield A: "Corpsejack Menace", 8 "Forest"
+  hand A: "Hooded Hydra"
+  turn 1 A: cast "Hooded Hydra" face_down
+  turn 3 A: unmorph "Hooded Hydra"
+  run_to turn 3 end
+  assert pt "Hooded Hydra" 10 10
+}
+
+# CR 614.13a with other "sacrifice" replacements of lands entering together.
+scenario "R72 614.13a two Kjeldoran Outposts entering together with one Plains" {
+  battlefield A: 2 "Kjeldoran Outpost" tapped, 3 "Island", "Plains"
+  start turn 1 A precombat_main
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting oldest "Kjeldoran Outpost", newest "Kjeldoran Outpost"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Kjeldoran Outpost"
+  assert graveyard A contains 1 "Kjeldoran Outpost"
+  assert graveyard A contains "Plains"
+}
+
+# Two Scorched Ruins with four other untapped lands: each takes two, both enter.
+scenario "R72 614.12b two Scorched Ruins entering together with four untapped lands" {
+  battlefield A: 2 "Scorched Ruins" tapped, 3 "Island", 4 "Forest"
+  start turn 1 A precombat_main
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting oldest "Scorched Ruins", newest "Scorched Ruins"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Scorched Ruins"
+  assert graveyard A contains 4 "Forest"
+}
+
+# Steam Vents and Breeding Pool with Ashiok: each payment exiles two cards under them, neither land from the library.
+scenario "R72 614.12b two shock lands with Ashiok and three cards in the library: one from the library, one life" {
+  battlefield A: "Ashiok, Wicked Manipulator", "Steam Vents", "Blood Crypt", 3 "Island"
+  library A: "Swamp", "Shock", "Hill Giant"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Steam Vents", "Blood Crypt"
+  run_to turn 1 end
+  assert exile A contains "Swamp"
+  assert exile A contains "Shock"
+  assert library A contains "Hill Giant"
+  assert life A 18
+  assert untapped "Steam Vents"
+  assert untapped "Blood Crypt"
+}
+
+# CR 614.12: replacement effects judged with what earlier ones changed: the copy first (616.1c), then types.
+scenario "R72 614.12 a Clone entering as a Wizard gets Sage of Fables's counter" {
+  battlefield A: "Sage of Fables", "Snapcaster Mage", 4 "Island"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Snapcaster Mage"
+  run_to turn 1 end
+  assert pt newest A "Snapcaster Mage" 3 2
+}
+
+# Master Biomancer's Mutant type and a chosen-type rider of another kind: Arcane Adaptation's continuous effect is there first.
+scenario "R72 614.12 Arcane Adaptation makes the entering Bears an Elf for Metallic Mimic" {
+  battlefield A: 7 "Island", 2 "Forest"
+  hand A: "Arcane Adaptation", "Metallic Mimic", "Grizzly Bears"
+  turn 1 A: cast "Arcane Adaptation"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+# CR 614.17d: what can't enter is judged as it would exist on the battlefield.
+scenario "R72 614.17d Dryad Arbor can't be returned from the graveyard under Grafdigger's Cage; a Forest can" {
+  battlefield A: "Grafdigger's Cage", 4 "Forest"
+  graveyard A: "Dryad Arbor", "Swamp"
+  hand A: "Splendid Reclamation"
+  turn 1 A: cast "Splendid Reclamation"
+  run_to turn 1 end
+  assert graveyard A contains "Dryad Arbor"
+  assert battlefield A contains "Swamp"
+}
+
+# CR 614.7: the destruction never happens, so the shield stays for later.
+scenario "R72 614.7 a regeneration shield is unused when umbra armor's Aura is what's destroyed" {
+  battlefield A: "Drudge Skeletons", "Hyena Umbra" on "Drudge Skeletons", "Swamp"
+  battlefield B: 5 "Plains", 3 "Swamp"
+  hand B: "Disenchant", "Murder"
+  turn 2 upkeep A: activate "Drudge Skeletons"
+  turn 2 B: cast "Disenchant" targeting "Hyena Umbra"
+  turn 2 B: wait
+  turn 2 B: check untapped "Drudge Skeletons"
+  turn 2 B: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 2 end
+  assert battlefield A contains "Drudge Skeletons"
+  assert tapped "Drudge Skeletons"
+}
+
+# CR 614.4: too late once the damage is dealt: Healing Salve prevents nothing already dealt.
+scenario "R72 614.4 a shield made after the damage doesn't undo it" {
+  battlefield A: "Craw Wurm", "Plains"
+  battlefield B: "Mountain", "Mountain"
+  hand A: "Healing Salve"
+  hand B: "Lightning Bolt", "Shock"
+  turn 2 B: cast "Lightning Bolt" targeting "Craw Wurm"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Craw Wurm"
+  turn 2 A: cast "Healing Salve" mode 2 targeting "Craw Wurm" in response to "Shock"
+  run_to turn 2 end
+  assert damage "Craw Wurm" 3
+}
+
+# CR 614.13c with a searched-for land that was on top of the library.
+scenario "R72 614.13c Ashiok: Steam Vents fetched from the top of the library isn't among the cards exiled" {
+  battlefield A: "Ashiok, Wicked Manipulator", "Forest"
+  library A: "Steam Vents"
+  hand A: "Crop Rotation"
+  turn 1 A: cast "Crop Rotation" sacrificing "Forest"
+  turn 1 A: choose "Steam Vents"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Steam Vents"
+}
+
+# Devour and copying with a permanent flickered beside it (614.13a, 614.12).
+scenario "R72 614.13a a devourer flickered with a creature can't devour it" {
+  battlefield A: "Thunder-Thrash Elder", "Grizzly Bears", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Grizzly Bears", "Thunder-Thrash Elder"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert pt "Thunder-Thrash Elder" 1 1
+}
+
+scenario "R72 614.12 a Clone flickered with the only creature has nothing to copy" {
+  battlefield A: "Clone" with 1 +1/+1, "Grizzly Bears", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Grizzly Bears", "Clone"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert graveyard A contains "Clone"
+}
+
+scenario "R72 614.12 Master Biomancer flickered with a creature gives it no counters" {
+  battlefield A: "Master Biomancer", "Grizzly Bears", 3 "Island"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Master Biomancer", "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 2 2
+  assert is not "Grizzly Bears" mutant
+}
+
+# After a sacrifice in the middle of the event, the later cards still enter together with the earlier.
+scenario "R72 614.12 Grumgully gives nothing to a card returned with it after a devourer has devoured" {
+  battlefield A: 9 "Swamp", "Hill Giant"
+  graveyard A: "Grumgully, the Generous", "Thunder-Thrash Elder", "Grizzly Bears"
+  hand A: "Rise of the Dark Realms"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise of the Dark Realms"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert counters "Thunder-Thrash Elder" +1/+1 3
+  assert pt "Grizzly Bears" 2 2
+  assert graveyard A contains "Hill Giant"
+}
+
+# CR 614.13b, 614.12b: one Plains, revealed or sacrificed once.
+scenario "R72 614.13b two Wood Elementals returned together can't share a Forest" {
+  battlefield A: 9 "Swamp", 2 "Forest"
+  graveyard A: 2 "Wood Elemental"
+  hand A: "Rise of the Dark Realms"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rise of the Dark Realms"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose done
+  turn 1 A: choose "Forest"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Wood Elemental"
+  assert pt all "Wood Elemental" 1 1
+  assert graveyard A contains 2 "Forest"
+}
+
+scenario "R72 614.12a a discard as Heightened Awareness enters comes before its enters triggers" {
+  battlefield A: 5 "Island", "Liliana's Caress"
+  battlefield B: "Liliana's Caress"
+  hand A: "Heightened Awareness", "Shock", "Forest"
+  turn 1 A: cast "Heightened Awareness"
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Forest"
+  assert life A 16
+}
+
+# CR 614.17b: a cost including an event that can't happen can't be paid.
+scenario "R72 614.17b Nantuko Husk's ability can't be activated when creatures can't be sacrificed" {
+  battlefield A: "Angel of Jubilation", "Nantuko Husk", "Grizzly Bears"
+  illegal turn 1 A: activate "Nantuko Husk" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# CR 614.17d
+scenario "R72 614.17c Phantom Centaur entering under Solemnity has no counters and dies" {
+  battlefield A: "Solemnity", 4 "Forest"
+  hand A: "Phantom Centaur"
+  turn 1 A: cast "Phantom Centaur"
+  run_to turn 1 end
+  assert graveyard A contains "Phantom Centaur"
+}
+
+# CR 614.17a: "can't" doesn't reach back.
+scenario "R72 614.17a Solemnity takes away no counters already there" {
+  battlefield A: 3 "Plains", "Grizzly Bears" with 2 +1/+1
+  hand A: "Solemnity"
+  turn 1 A: cast "Solemnity"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 4 4
+}
+
+# CR 614.6: the tokens never enter, so nothing sees them enter.
+scenario "R72 614.6 tokens under Hallowed Moonlight never enter" {
+  battlefield A: 4 "Plains", "Soul Warden"
+  battlefield B: "Soul Warden"
+  hand A: "Hallowed Moonlight", "Raise the Alarm"
+  turn 1 A: cast "Hallowed Moonlight"
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 end
+  assert battlefield A lacks "Soldier"
+  assert life A 20
+  assert life B 20
+}
+
+# CR 614.14: linked: each Void Maw uses only the cards it exiled.
+scenario "R72 614.14 a Void Maw blinked loses the cards it had exiled" {
+  battlefield A: "Void Maw", 3 "Swamp", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Murder", "Cloudshift"
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Void Maw"
+  turn 1 A: cast "Cloudshift" targeting "Void Maw"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Void Maw"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R72 614.14 a Clone of Void Maw can't use the card the first one exiled" {
+  battlefield A: "Void Maw", 3 "Swamp", 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Murder", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Void Maw"
+  turn 1 A: wait
+  turn 1 A: activate "Void Maw"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Void Maw"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# CR 614.16: tokens made by a prevention effect.
+scenario "R72 614.16 Parallel Lives doubles Hostility's Elementals" {
+  battlefield A: "Hostility", "Parallel Lives", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 20
+  assert battlefield A contains 4 "Elemental Shaman"
+}
+
+# CR 616.1, 616.2: B, the player dealt damage, orders doubling and prevention.
+scenario "R72 614.5 Furnace of Rath before Hostility: twice the Elementals" {
+  battlefield A: "Hostility", "Furnace of Rath", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: apply "Furnace of Rath"
+  run_to turn 1 end
+  assert life B 20
+  assert battlefield A contains 4 "Elemental Shaman"
+}
+
+scenario "R72 614.5 Hostility before Furnace of Rath: no damage left to double" {
+  battlefield A: "Hostility", "Furnace of Rath", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 precombat_main B: apply "Hostility"
+  run_to turn 1 end
+  assert life B 20
+  assert battlefield A contains 2 "Elemental Shaman"
+}
+
+# CR 614.6: the modified event (a mill) is replaced in its turn.
+scenario "R72 614.6 Undead Alchemist's mill is doubled by Bruvac" {
+  battlefield A: "Undead Alchemist", "Bruvac the Grandiloquent"
+  library B: 12 "Island"
+  turn 1 A: attack "Undead Alchemist"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B count 8
+}
+
+scenario "R72 614.6 Szadek's mill is doubled by Bruvac, the counters aren't" {
+  battlefield A: "Szadek, Lord of Secrets", "Bruvac the Grandiloquent"
+  library B: 14 "Island"
+  turn 1 A: attack "Szadek, Lord of Secrets"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 10
+  assert counters "Szadek, Lord of Secrets" +1/+1 5
+}
+
+# CR 614.17b, c: life can't be paid, so Ashiok has nothing to replace.
+scenario "R72 614.17c under Platinum Emperion Ashiok doesn't pay for Steam Vents" {
+  battlefield A: "Platinum Emperion", "Ashiok, Wicked Manipulator"
+  library A: 4 "Swamp"
+  hand A: "Steam Vents"
+  turn 1 A: play "Steam Vents"
+  run_to turn 1 postcombat_main
+  assert tapped "Steam Vents"
+  assert library A count 4
+}
+
+# CR 614.6: the replaced payment is no life paid.
+scenario "R72 614.6 life not paid because of Ashiok doesn't trigger Font of Agonies" {
+  battlefield A: "Font of Agonies", "Ashiok, Wicked Manipulator"
+  library A: 4 "Swamp"
+  hand A: "Steam Vents"
+  turn 1 A: play "Steam Vents"
+  turn 1 A: accept "Steam Vents"
+  run_to turn 1 postcombat_main
+  assert untapped "Steam Vents"
+  assert exile A contains 2 "Swamp"
+  assert counters "Font of Agonies" blood 0
+  assert life A 20
+}
+
+# Without a library to exile from, the life is paid.
+scenario "R72 614.7 Ashiok with one card in the library: the life is paid" {
+  battlefield A: "Font of Agonies", "Ashiok, Wicked Manipulator"
+  library A: "Swamp"
+  hand A: "Steam Vents"
+  turn 1 A: play "Steam Vents"
+  turn 1 A: accept "Steam Vents"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert library A contains "Swamp"
+  assert counters "Font of Agonies" blood 2
+}
+
+# CR 614.12: a token "would enter the battlefield under an opponent's control".
+scenario "R72 614.12 Gather Specimens takes creature tokens, doubled for their creator first" {
+  battlefield A: 6 "Island", "Soul Warden"
+  battlefield B: 2 "Plains", "Parallel Lives"
+  hand A: "Gather Specimens"
+  hand B: "Raise the Alarm"
+  turn 2 upkeep A: cast "Gather Specimens"
+  turn 2 B: cast "Raise the Alarm"
+  run_to turn 2 end
+  assert battlefield A contains 4 "Soldier"
+  assert battlefield B lacks "Soldier"
+  assert life A 24
+}
+
+# CR 614.10a: "the next turn's upkeep" is that of the first turn not skipped.
+scenario "R72 614.10a Portent's card comes in the upkeep of the turn after a skipped one" {
+  battlefield A: "Island", "Lethal Vapors"
+  hand A: "Portent"
+  turn 1 A: cast "Portent" targeting player A
+  turn 1 postcombat_main B: activate A "Lethal Vapors"
+  run_to turn 2 precombat_main
+  assert hand A count 2
+}
+
+# CR 614.10a: the upkeep skipped by Eon Hub never comes; the trigger waits.
+scenario "R72 614.10a Portent's card waits while Eon Hub skips upkeeps" {
+  battlefield A: "Island", "Eon Hub", 2 "Mountain"
+  hand A: "Portent", "Shatter"
+  turn 1 A: cast "Portent" targeting player A
+  turn 3 A: cast "Shatter" targeting "Eon Hub"
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  run_to turn 4 precombat_main
+  assert hand A count 2
+}
+
+# CR 614.6: a skipped combat phase has no attack for "attacks" and no end of combat.
+scenario "R72 614.10a a skipped combat phase: a creature that must attack stays home" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Juggernaut"
+  hand A: "Stonehorn Dignitary"
+  turn 1 A: cast "Stonehorn Dignitary"
+  turn 4 B: attack "Juggernaut"
+  run_to turn 2 end
+  assert life A 20
+  assert untapped "Juggernaut"
+  run_to turn 4 end
+  assert life A 15
+}
+
+# CR 614.8, 701.19: a shield is used by the first destruction only; both shields are for one destruction each.
+scenario "R72 614.8 two shields for one creature are used up one at a time" {
+  battlefield A: "Drudge Skeletons", 2 "Swamp"
+  battlefield B: 9 "Swamp"
+  hand B: 3 "Murder"
+  turn 2 upkeep A: activate "Drudge Skeletons"
+  turn 2 upkeep A: activate "Drudge Skeletons"
+  turn 2 B: cast "Murder" targeting "Drudge Skeletons"
+  turn 2 B: wait
+  turn 2 B: cast "Murder" targeting "Drudge Skeletons"
+  turn 2 B: wait
+  turn 2 B: check battlefield A contains "Drudge Skeletons"
+  turn 2 B: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 2 end
+  assert graveyard A contains "Drudge Skeletons"
+}
+
+# CR 614.8: "The next time [permanent] would be destroyed": lethal and deathtouch damage in one check are one destruction.
+scenario "R72 614.8 deathtouch damage that is also lethal uses one shield" {
+  battlefield A: "Drudge Skeletons", 2 "Swamp"
+  battlefield B: "Typhoid Rats", 3 "Swamp"
+  hand B: "Murder"
+  turn 2 B: attack "Typhoid Rats"
+  turn 2 A: block "Typhoid Rats" with "Drudge Skeletons"
+  turn 2 declare_blockers A: activate "Drudge Skeletons"
+  turn 2 declare_blockers A: activate "Drudge Skeletons"
+  turn 2 postcombat_main B: cast "Murder" targeting "Drudge Skeletons"
+  run_to turn 2 end
+  assert battlefield A contains "Drudge Skeletons"
+  assert damage "Drudge Skeletons" 0
+}
+
+# CR 614.15 with a "would put into graveyard" of the card's own (616.1a before 616.1f).
+scenario "R72 614.15 Memory Lapse before Leyline of the Void: the top of the library" {
+  battlefield A: "Leyline of the Void", 2 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Memory Lapse"
+  hand B: "Grizzly Bears"
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Memory Lapse" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert library B contains "Grizzly Bears"
+  assert exile B lacks "Grizzly Bears"
+}
+
+# CR 614.6: once Kalitas exiles it, the creature would no longer go to a graveyard, so the Leyline has nothing to replace.
+scenario "R72 614.6 Kalitas before Leyline of the Void: exiled once, one Zombie" {
+  battlefield A: "Kalitas, Traitor of Ghet", "Leyline of the Void", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  turn 1 precombat_main B: apply "Kalitas, Traitor of Ghet"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert battlefield A contains 1 "Zombie"
+}

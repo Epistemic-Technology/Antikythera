@@ -1,0 +1,54 @@
+# "can block creatures with shadow as though they didn't have shadow" and "as
+# though it had shadow" (CR 509.1b, 702.28b): the first lets a creature without
+# shadow block one with it, and stops one that has shadow itself.
+
+scenario "Aetherflame Wall: with shadow it can't block a creature with shadow" {
+  # Ruling: "If Aetherflame Wall gains shadow, it won't be able to block any creatures (not
+  # even those with shadow)."
+  battlefield A: "Dauthi Jackal"
+  battlefield B: "Aetherflame Wall", "Island"
+  hand B: "Shadow Rift"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Shadow Rift" targeting "Aetherflame Wall"
+  turn 1 A: attack "Dauthi Jackal"
+  illegal turn 1 B: block "Dauthi Jackal" with "Aetherflame Wall"
+  run_to turn 1 postcombat_main
+  assert has "Aetherflame Wall" shadow
+  assert life B 18
+}
+
+scenario "Aether Web: a creature with shadow can't block a creature with shadow" {
+  # Ruling (Aether Web): "If the enchanted creature has shadow, it won't be able to block any
+  # creatures (not even those with shadow)."
+  battlefield A: "Dauthi Jackal"
+  battlefield B: "Hill Giant", "Aether Web" on "Hill Giant", "Island"
+  hand B: "Shadow Rift"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Shadow Rift" targeting "Hill Giant"
+  turn 1 A: attack "Dauthi Jackal"
+  illegal turn 1 B: block "Dauthi Jackal" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Aetherflame Wall: without shadow it blocks a creature with shadow" {
+  battlefield A: "Dauthi Jackal"
+  battlefield B: "Aetherflame Wall"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dauthi Jackal"
+  turn 1 B: block "Dauthi Jackal" with "Aetherflame Wall"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Heartwood Dryad: as though it had shadow, so with shadow it still blocks" {
+  battlefield A: "Dauthi Jackal"
+  battlefield B: "Heartwood Dryad", "Island"
+  hand B: "Shadow Rift"
+  start turn 1 A precombat_main
+  turn 1 begin_combat B: cast "Shadow Rift" targeting "Heartwood Dryad"
+  turn 1 A: attack "Dauthi Jackal"
+  turn 1 B: block "Dauthi Jackal" with "Heartwood Dryad"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

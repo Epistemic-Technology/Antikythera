@@ -1,0 +1,17 @@
+# CR 107.1: there is no largest number.
+
+scenario "Jumbo Cactuar: power doubled three times is 80,000, all of it dealt and gained" {
+  skip "known issue: Power and toughness stop at 32,767"
+  battlefield A: "Jumbo Cactuar", 6 "Mountain", "True Conviction"
+  battlefield B: "Platinum Angel"
+  hand A: 3 "Unleash Fury"
+  turn 1 A: attack "Jumbo Cactuar"
+  turn 1 declare_blockers A: cast "Unleash Fury" targeting "Jumbo Cactuar"
+  turn 1 declare_blockers A: cast "Unleash Fury" targeting "Jumbo Cactuar"
+  turn 1 declare_blockers A: cast "Unleash Fury" targeting "Jumbo Cactuar"
+  run_to turn 1 first_strike_damage
+  assert power "Jumbo Cactuar" 80000
+  run_to turn 1 postcombat_main
+  assert life B -159980
+  assert life A 160020
+}

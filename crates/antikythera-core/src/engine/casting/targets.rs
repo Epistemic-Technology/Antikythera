@@ -776,13 +776,21 @@ impl GameState {
         mut f: impl FnMut(Target) -> bool,
     ) -> bool {
         let spec = self.pool.base_spec(spec);
+        // A spell cast from a graveyard is on the stack by the time it
+        // targets (CR 601.2a, 601.2c); the source of an ability is still
+        // there, and may be its target (Genesis; CR 115.1).
+        let casting = source.filter(|s| {
+            matches!(self.casting_face.get(), Some((card, _)) if card == *s)
+                || self.objects.get(*s).is_some_and(|o| {
+                    let d = self.pool.get(o.def);
+                    d.is_instant() || d.is_sorcery()
+                })
+        });
         if spec.is_graveyard() {
             for p in self.players_in_game() {
                 for id in &self.player(p).graveyard {
                     let t = Target::Object(*id);
-                    // A spell cast from a graveyard is on the stack by the
-                    // time it targets (CR 601.2a, 601.2c).
-                    if Some(*id) != source
+                    if Some(*id) != casting
                         && self.is_legal_target_for(caster, spec, t, source)
                         && !f(t)
                     {
@@ -805,7 +813,7 @@ impl GameState {
             for p in self.players_in_game() {
                 for id in &self.player(p).graveyard {
                     let t = Target::Object(*id);
-                    if Some(*id) != source
+                    if Some(*id) != casting
                         && self.is_legal_target_for(caster, spec, t, source)
                         && !f(t)
                     {

@@ -1,0 +1,14 @@
+# "Whenever a player discards one or more cards": once for each player (CR
+# 603.2c).
+
+scenario "Tinybones: both players discarding triggers twice" {
+  battlefield A: "Tinybones, Pocket Nuisance", 3 "Swamp"
+  hand A: "Dark Deal", 2 "Island"
+  hand B: 3 "Forest"
+  turn 1 A: cast "Dark Deal"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+  assert hand A count 1
+  assert hand B count 2
+}

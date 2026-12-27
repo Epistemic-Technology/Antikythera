@@ -142,6 +142,9 @@ struct Work<'a> {
     /// all removed, or the rules text's lost to a land type): only then
     /// are the static masks worked out again for the later layers.
     abilities_changed: bool,
+    /// The last `gather_statics` met a condition that doesn't hold and that
+    /// an effect of the same layer may make hold.
+    unmet: std::cell::Cell<bool>,
 }
 
 impl Work<'_> {
@@ -219,9 +222,10 @@ impl Work<'_> {
     fn only_rules(&self, l: &Live) -> bool {
         l.parts.iter().all(|p| match p {
             Modification::AddKeywords(ks) => crate::card::KeywordSet::RULES.contains_all(*ks),
-            Modification::AddAbility(a) => {
-                matches!(self.state.pool.ability(*a), AbilityDef::BlockRule(_))
-            }
+            Modification::AddAbility(a) => matches!(
+                self.state.pool.ability(*a),
+                AbilityDef::BlockRule(_) | AbilityDef::Untargetable(_)
+            ),
             _ => false,
         })
     }
@@ -579,21 +583,84 @@ pub fn entering_loses_rules_text(state: &GameState, obj: ObjId, controller: Play
 }
 
 thread_local! {
-    /// The permanent a pass is asked about by `loses_printed_abilities`,
-    /// and its answer.
-    static LOSS_OF: std::cell::Cell<Option<(ObjId, bool)>> = const { std::cell::Cell::new(None) };
+    /// The entering object a pass is asked about by
+    /// `entering_loses_granted`, and its answer.
+    static LOSS_OF: std::cell::Cell<Option<Loss>> = const { std::cell::Cell::new(None) };
 }
 
-/// Whether an effect takes from the permanent `id` the abilities of its
-/// rules text: "loses all abilities" (layer 6), or a basic land type set
-/// (CR 305.7). For abilities kept off `Characteristics::abilities`, such
-/// as morph.
-pub(crate) fn loses_printed_abilities(state: &GameState, id: ObjId) -> bool {
-    LOSS_OF.with(|f| f.set(Some((id, false))));
-    let _ = compute(state, None);
-    LOSS_OF
-        .with(|f| f.replace(None))
-        .is_some_and(|(_, lost)| lost)
+/// What `LOSS_OF` asks a pass.
+#[derive(Clone, Copy)]
+struct Loss {
+    id: ObjId,
+    /// Of the abilities an effect of this timestamp gives it, lost only to
+    /// a later effect (CR 613.7).
+    granted: Timestamp,
+    lost: bool,
+}
+
+/// Whether `obj`, entering under `controller`, would lose an ability that
+/// a static ability with timestamp `granted` gives it (Rhythm of the Wild's
+/// riot) to a later effect: "Creatures lose all abilities." (CR 613.7,
+/// 614.12). Of its printed ones, `SupertypeSet::printed_lost` tells.
+pub(crate) fn entering_loses_granted(
+    state: &GameState,
+    obj: ObjId,
+    controller: PlayerId,
+    granted: Timestamp,
+) -> bool {
+    let ask = Loss {
+        id: obj,
+        granted,
+        lost: false,
+    };
+    LOSS_OF.with(|f| f.set(Some(ask)));
+    let _ = compute_entering(state, obj, controller);
+    LOSS_OF.with(|f| f.replace(None)).is_some_and(|l| l.lost)
+}
+
+/// Whether `obj`, entering under `controller`, would have lost the
+/// abilities of its rules text, judged as it would exist on the battlefield
+/// (CR 614.12).
+pub(crate) fn entering_loses_printed(state: &GameState, obj: ObjId, controller: PlayerId) -> bool {
+    compute_entering(state, obj, controller)
+        .supertypes
+        .printed_lost()
+}
+
+thread_local! {
+    /// The permanent whose static abilities give no protection in the pass
+    /// under way (`without_protection_from`).
+    static NO_PROTECTION_OF: std::cell::Cell<Option<ObjId>> = const { std::cell::Cell::new(None) };
+}
+
+/// The characteristics the permanent `id` would have if the static
+/// abilities of `aura` gave no protection: "This effect doesn't remove this
+/// Aura" (CR 702.16n) spares the Aura its own effect only, not protection
+/// from anything else.
+pub(crate) fn without_protection_from(
+    state: &GameState,
+    aura: ObjId,
+    id: ObjId,
+) -> Option<Characteristics> {
+    let outer = NO_PROTECTION_OF.with(|f| f.replace(Some(aura)));
+    let derived = compute(state, None);
+    NO_PROTECTION_OF.with(|f| f.set(outer));
+    match derived {
+        Derived::Printed => state.characteristics(id),
+        Derived::Battlefield(map) => map.get(&id).copied(),
+    }
+}
+
+/// `parts` without what gives protection.
+fn drop_protection(state: &GameState, parts: &mut SmallVec<[Modification; 2]>) {
+    parts.retain(|p| match p {
+        Modification::AddKeywords(k) => {
+            *k = k.difference(crate::card::KeywordSet::PROTECTION);
+            !k.is_empty()
+        }
+        Modification::AddAbility(a) => !matches!(state.pool.ability(*a), AbilityDef::Protection(_)),
+        _ => true,
+    });
 }
 
 /// CR 614.12: the characteristics `obj` would have on the battlefield under
@@ -807,6 +874,7 @@ fn pass(
         use_settled: std::cell::Cell::new(false),
         needs_settled: std::cell::Cell::new(false),
         abilities_changed: false,
+        unmet: std::cell::Cell::new(false),
     };
 
     let mut live = stored_effects(state);
@@ -840,6 +908,7 @@ fn pass(
                         .state
                         .base_characteristics(&work.state.objects[work.ids[i]]);
                     let c = &mut work.chars[i];
+                    c.supertypes = c.supertypes.lose_printed();
                     c.keywords = c.keywords.difference(printed.keywords);
                     c.abilities.retain(|a| !printed.abilities.contains(a));
                 }
@@ -867,22 +936,10 @@ fn pass(
             layer,
             (layer != Layer::L6Ability).then_some(&masks),
         );
-        // A static ability granted in layer 6 ("has 'This creature has
-        // hexproof as long as it's untapped'", Giant's Amulet) exists once
-        // the grant has applied; its own layer-6 effect applies after the
-        // grant in the same layer (CR 613.8a: it depends on the grant).
-        // A later round applies only the effects it newly gathered.
         if layer == Layer::L6Ability {
             own_keywords(&work, &mut live);
         }
-        let mut from = 0;
-        while apply_layer(&mut work, &mut live, from, layer) && layer == Layer::L6Ability {
-            from = live.len();
-            gather_statics(&work, &mut live, layer, None);
-            if from == live.len() {
-                break;
-            }
-        }
+        apply_layer(&mut work, &mut live, layer, &masks);
         apply_counters(&mut work, layer);
         if layer == through {
             break;
@@ -892,20 +949,19 @@ fn pass(
         restore_rules(&mut work, &live);
     }
 
-    if let Some((id, _)) = LOSS_OF.with(std::cell::Cell::get) {
-        let lost = work.index.get(&id).is_some_and(|wi| work.lost_printed[*wi])
-            || live.iter().any(|l| {
-                l.started
-                    && l.affected.as_ref().is_some_and(|a| a.contains(&id))
-                    && l.parts.iter().any(|p| {
-                        matches!(
-                            p,
-                            Modification::RemoveAllAbilities
-                                | Modification::RemoveAllButManaAbilities
-                        )
-                    })
-            });
-        LOSS_OF.with(|f| f.set(Some((id, lost))));
+    if let Some(ask) = LOSS_OF.with(std::cell::Cell::get) {
+        let lost = live.iter().any(|l| {
+            l.started
+                && l.timestamp > ask.granted
+                && l.affected.as_ref().is_some_and(|a| a.contains(&ask.id))
+                && l.parts.iter().any(|p| {
+                    matches!(
+                        p,
+                        Modification::RemoveAllAbilities | Modification::RemoveAllButManaAbilities
+                    )
+                })
+        });
+        LOSS_OF.with(|f| f.set(Some(Loss { lost, ..ask })));
     }
 
     let again = work.needs_settled.get() && work.settled.is_none();
@@ -945,6 +1001,17 @@ fn restore_rules(work: &mut Work<'_>, live: &[Live]) {
     if lost.is_empty() {
         return;
     }
+    // The requirements are counted anew: one from an effect that applied
+    // after the loss is given again below.
+    let mut kept: SmallVec<[(usize, KeywordSet); 4]> = SmallVec::new();
+    for wi in lost.iter().filter_map(|id| work.index.get(id).copied()) {
+        let c = &mut work.chars[wi];
+        let had = c.keywords.intersection(KeywordSet::REQUIREMENTS);
+        if !had.is_empty() {
+            c.keywords = c.keywords.without_requirements();
+            kept.push((wi, had));
+        }
+    }
     for l in live.iter().filter(|l| l.started && !l.dead) {
         // Its ability must still be there.
         if let Origin::Static { source, ability } = l.origin
@@ -965,6 +1032,10 @@ fn restore_rules(work: &mut Work<'_>, live: &[Live]) {
             }
         }
     }
+    for (wi, had) in kept {
+        let c = &mut work.chars[wi];
+        c.keywords = c.keywords.union(had);
+    }
 }
 
 /// The part of `part`, of an effect from `origin`, that is a rule about
@@ -979,7 +1050,9 @@ fn rule_in(state: &GameState, origin: Origin, part: &Modification) -> Option<Mod
             (!ks.is_empty()).then_some(Modification::AddKeywords(ks))
         }
         Modification::AddAbility(a) => match state.pool.ability(*a) {
-            AbilityDef::BlockRule(_) => true,
+            // "Enchanted creature can't be the target of spells" (Spectral
+            // Shield) states a quality of it (CR 113.12).
+            AbilityDef::BlockRule(_) | AbilityDef::Untargetable(_) => true,
             // "Enchanted creature ... can only attack alone" (Errantry); a
             // resolved effect gives one only as an ability (Veiled
             // Serpent).
@@ -1001,289 +1074,377 @@ fn apply_rule(c: &mut Characteristics, rule: &Modification, state: &GameState, i
     }
 }
 
-/// Applies the live effects from index `from` on that have a part in
-/// `layer`, in dependency and timestamp order. Returns whether one of them
-/// granted a static ability with a layer-6 part.
-#[allow(clippy::too_many_lines)] // the dependency order, then one arm per kind of part
-fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer) -> bool {
-    let mut granted_static = false;
-    {
-        // Effects with a part in this layer.
-        let mut here: Vec<usize> = live
-            .iter()
-            .enumerate()
-            .skip(from)
-            .filter(|(_, l)| !l.dead && l.parts.iter().any(|p| p.layer() == layer))
-            .map(|(i, _)| i)
-            .collect();
-        if here.is_empty() {
-            return false;
+/// Applies the live effects that have a part in `layer`, in dependency and
+/// timestamp order. The order of those left is worked out again when one
+/// that applied may have changed it (CR 613.8c): it reached what another
+/// tests, granted a static ability with a part in this layer ("has 'This
+/// creature has hexproof as long as it's untapped'", Giant's Amulet), or
+/// made the condition of one true ("As long as you control five or more
+/// enchantments, ...", Starfield of Nyx).
+fn apply_layer(work: &mut Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: &Masks) {
+    // Effects with a part in this layer.
+    let mut here: Vec<usize> = live
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| !l.dead && l.parts.iter().any(|p| p.layer() == layer))
+        .map(|(i, _)| i)
+        .collect();
+    if here.is_empty() {
+        return;
+    }
+    here.sort_by_key(|i| live[*i].timestamp);
+    // What each applies to, found again below if that changes before it
+    // starts (CR 613.6).
+    for &i in &here {
+        if live[i].affected.is_none() {
+            let set = work.affected_by(&live[i]);
+            live[i].affected = Some(set);
         }
-        // Lock affected sets of effects starting now (CR 613.6).
-        for &i in &here {
-            if live[i].affected.is_none() {
-                let set = work.affected_by(&live[i]);
-                live[i].affected = Some(set);
-            }
-        }
-        here.sort_by_key(|i| live[*i].timestamp);
-        let (order, waited) = dependency_order(work, live, &here, layer);
-        for i in order {
-            // CR 613.6, 613.8: an effect that waited for one it depends on
-            // finds what it applies to once that one has applied ("Vehicle
-            // creatures you control are the chosen creature type" after the
-            // Vehicle is crewed, Lifecraft Engine).
-            if !live[i].started && waited.contains(&i) && live[i].filter.is_some() {
-                let set = work.affected_by(&live[i]);
-                live[i].affected = Some(set);
-            }
-            // Likewise its ability's condition: "As long as enchanted
-            // artifact isn't a creature", and by now it is.
-            if !live[i].started
-                && layer == Layer::L4Type
-                && waited.contains(&i)
-                && let Some((source, cond)) = type_condition(work, &live[i])
-                && !static_condition_holds(work, cond, source)
-            {
+    }
+    let first_new = live.len();
+    let mut deps = dependencies(work, live, &here, layer);
+    let mut done = vec![false; here.len()];
+    while let Some(k) = next_effect(&mut deps, &done) {
+        done[k] = true;
+        let i = here[k];
+        if !live[i].started {
+            if !still_exists(work, &live[i], layer) {
                 live[i].dead = true;
                 continue;
             }
-            if !live[i].started {
-                // A static ability's effect exists only if the ability still
-                // does once the effects it depends on have applied.
-                if let Origin::Static { source, ability } = live[i].origin {
-                    let exists = work.index.get(&source).is_some_and(|wi| {
-                        !work.lost_printed[*wi] && work.chars[*wi].abilities.contains(&ability)
-                    });
-                    if !exists {
-                        live[i].dead = true;
-                        continue;
-                    }
-                }
-                live[i].started = true;
-            }
-            let l = &live[i];
-            let targets = l.affected.clone().unwrap_or_default();
-            for part in l.parts.iter().filter(|p| p.layer() == layer) {
-                // "has all activated abilities of ...": the abilities those
-                // objects have now, each granted (CR 613.1f).
-                // "protection from each color among permanents you
-                // control": their colors as layer 5 left them.
-                if matches!(part, Modification::ProtectionFromColorsYouControl) {
-                    let you = l
-                        .controller
-                        .or_else(|| l.source.map(|s| work.controller_of(s)));
-                    let mut colors = crate::mana::ColorSet::default();
-                    for id in &work.state.battlefield {
-                        if Some(work.controller_of(*id)) == you
-                            && let Some(c) = work.get(*id)
-                        {
-                            colors = colors.union(c.colors);
-                        }
-                    }
-                    let ks = crate::card::KeywordSet::of(
-                        colors.iter().map(crate::card::Keyword::protection_from),
-                    );
-                    for t in &targets {
-                        if let Some(&wi) = work.index.get(t) {
-                            apply(work, wi, &Modification::AddKeywords(ks));
-                        }
-                    }
-                    continue;
-                }
-                if let Modification::AddActivatedOf(from)
-                | Modification::AddNonmanaActivatedOf(from) = part
-                {
-                    // "You may activate each of those abilities only once
-                    // each turn." (Locus of Enlightenment): every instance
-                    // counts, two of the same card's too (its ruling).
-                    let each = l.source.is_some_and(|s| {
-                        let o = work.state.objects.get(s);
-                        o.is_some_and(|o| work.state.pool.get(o.def).granted_once)
-                    });
-                    let mut granted = activated_of(work, l.source, l.controller, from, each);
-                    if matches!(part, Modification::AddNonmanaActivatedOf(_)) {
-                        let pool = &work.state.pool;
-                        granted.retain(|a| {
-                            matches!(pool.ability(*a), AbilityDef::Activated(ab) if !ab.is_mana_ability())
-                        });
-                    }
-                    for t in &targets {
-                        if let Some(&wi) = work.index.get(t) {
-                            for a in &granted {
-                                let had = work.chars[wi].abilities.contains(a);
-                                let n = work.chars[wi].abilities.len();
-                                apply(work, wi, &Modification::AddAbility(*a));
-                                if each && had && work.chars[wi].abilities.len() == n {
-                                    work.chars[wi].abilities.push(*a);
-                                }
-                            }
-                        }
-                    }
-                    continue;
-                }
-                // "Each legendary creature you control gets +1/+1 for each
-                // other legendary creature you control" (Heroes' Podium):
-                // over a group, "other" is other than the creature it
-                // applies to, so the count is that creature's (and a
-                // "same" filter is relative to it too).
-                if let Modification::ModifyPtPer {
-                    power,
-                    toughness,
-                    count: count @ crate::card::CountExpr::Permanents(f),
-                } = part
-                    && ((f.relation == crate::card::Relation::Other && f.attached_to.is_none())
-                        // "Each creature you control gets +2/+0 for each
-                        // Equipment attached to it" (Bruenor
-                        // Battlehammer): attached to the creature it
-                        // applies to.
-                        || f.attached_to == Some(crate::card::AttachedTo::SourceHost))
-                    && l.filter.as_ref().is_some_and(|a| {
-                        a.relation != crate::card::Relation::This && !a.enchanted && !a.paired
-                    })
-                {
-                    // "attached to it": to the creature, counted as the
-                    // source of its own count.
-                    let own;
-                    let count = if f.attached_to == Some(crate::card::AttachedTo::SourceHost) {
-                        let mut g = f.clone();
-                        g.attached_to = Some(crate::card::AttachedTo::Source);
-                        own = crate::card::CountExpr::Permanents(g);
-                        &own
-                    } else {
-                        count
-                    };
-                    for t in &targets {
-                        if let Some(&wi) = work.index.get(t) {
-                            let n = per_count(work, Some(*t), l.controller, count);
-                            apply(
-                                work,
-                                wi,
-                                &Modification::ModifyPt {
-                                    power: power.saturating_mul(n),
-                                    toughness: toughness.saturating_mul(n),
-                                },
-                            );
-                        }
-                    }
-                    continue;
-                }
-                // "Equipped creature has base power and toughness X/X,
-                // where X is your life total" (CR 613.4b): set in layer 7b
-                // from the count of the static ability's source and
-                // controller, not of each creature it applies to.
-                if let Modification::CdaPt {
-                    count,
-                    sets,
-                    plus_toughness,
-                    granted: true,
-                } = part
-                    && l.source.is_some()
-                    && !targets.iter().all(|t| Some(*t) == l.source)
-                {
-                    let n = per_count(work, l.source, l.controller, count);
-                    let set = |on: bool, v: i32| {
-                        if on {
-                            PtValue::Fixed(v)
-                        } else {
-                            PtValue::Unchanged
-                        }
-                    };
-                    let part = Modification::SetPt {
-                        power: set(sets.power(), n),
-                        toughness: set(sets.toughness(), n.saturating_add(*plus_toughness)),
-                    };
-                    for t in &targets {
-                        if let Some(&wi) = work.index.get(t) {
-                            apply(work, wi, &part);
-                        }
-                    }
-                    continue;
-                }
-                // "Each non-Human creature you control gets +1/+1 for each
-                // of its creature types": each creature's own count.
-                if let Modification::ModifyPtPer {
-                    power,
-                    toughness,
-                    count:
-                        count @ (crate::card::CountExpr::ItsCreatureTypes(_)
-                        | crate::card::CountExpr::ItsColors
-                        | crate::card::CountExpr::ItsManaValue
-                        | crate::card::CountExpr::ItsCounters(_)
-                        | crate::card::CountExpr::ItsBushido
-                        | crate::card::CountExpr::ItsAttacks
-                        | crate::card::CountExpr::ItsSymbols(_)
-                        | crate::card::CountExpr::SharesTypeWithIt(_)
-                        | crate::card::CountExpr::NamedLikeIt(_)),
-                } = part
-                {
-                    for t in &targets {
-                        if let Some(&wi) = work.index.get(t) {
-                            let n = per_count(work, Some(*t), l.controller, count);
-                            apply(
-                                work,
-                                wi,
-                                &Modification::ModifyPt {
-                                    power: power.saturating_mul(n),
-                                    toughness: toughness.saturating_mul(n),
-                                },
-                            );
-                        }
-                    }
-                    continue;
-                }
-                // "for each ...": the count is the source's, once.
-                let part = match part {
-                    Modification::ModifyPtPer {
-                        power,
-                        toughness,
-                        count,
-                    } => {
-                        let n = per_count(work, l.source, l.controller, count);
-                        Modification::ModifyPt {
-                            power: power.saturating_mul(n),
-                            toughness: toughness.saturating_mul(n),
-                        }
-                    }
-                    other => other.clone(),
-                };
-                if let Modification::AddAbility(a) = part
-                    && let AbilityDef::Static(sa) = work.state.pool.ability(a)
-                    && sa.parts.iter().any(|p| p.layer() == Layer::L6Ability)
-                {
-                    granted_static = true;
-                }
-                if layer == Layer::L6Ability
-                    && rule_in(work.state, l.origin, &part).as_ref() == Some(&part)
-                {
-                    for t in &targets {
-                        if let Some(&wi) = work.index.get(t) {
-                            apply_rule(&mut work.chars[wi], &part, work.state, *t);
-                        }
-                    }
-                    continue;
-                }
-                for t in &targets {
-                    if let Some(&wi) = work.index.get(t) {
-                        apply(work, wi, &part);
-                    }
-                }
+            live[i].started = true;
+        }
+        let granted = apply_parts(work, &live[i], layer);
+        if live[i].affected.as_ref().is_none_or(SmallVec::is_empty) {
+            continue;
+        }
+        let from = live.len();
+        if granted {
+            gather_statics(work, live, layer, None);
+        } else if work.unmet.get() {
+            gather_statics(
+                work,
+                live,
+                layer,
+                (layer != Layer::L6Ability).then_some(masks),
+            );
+        }
+        let waiting = |k: &usize| !done[*k];
+        if from == live.len()
+            && !(0..here.len())
+                .filter(waiting)
+                .any(|k| tests_what(work, &live[here[k]], &live[i], layer))
+        {
+            continue;
+        }
+        let mut left: Vec<usize> = (0..here.len()).filter(waiting).map(|k| here[k]).collect();
+        left.extend(from..live.len());
+        left.sort_by_key(|x| live[*x].timestamp);
+        for &rest in &left {
+            if !live[rest].started && live[rest].filter.is_some() {
+                let set = work.affected_by(&live[rest]);
+                live[rest].affected = Some(set);
             }
         }
+        deps = dependencies(work, live, &left, layer);
+        done = vec![false; left.len()];
+        here = left;
     }
+    repeat_granted(work, &mut live[first_new..]);
     // CR 205.3d: a permanent has no subtype its card types can't have. An
     // effect that gives it one goes on, and does so again while another
     // makes it that type (a crewed Vehicle made an Angel, Archangel
     // Elspeth's ruling): judged once every type change has applied.
     if layer == Layer::L4Type {
-        for l in live[from..].iter().filter(|l| l.started && !l.dead) {
+        for l in live.iter().filter(|l| l.started && !l.dead) {
             if !l.parts.iter().any(|p| p.layer() == Layer::L4Type) {
                 continue;
             }
-            for t in l.affected.iter().flatten() {
-                if let Some(&wi) = work.index.get(t) {
+            for target in l.affected.iter().flatten() {
+                if let Some(&wi) = work.index.get(target) {
                     work.chars[wi].retain_typed_subtypes();
                 }
+            }
+        }
+    }
+}
+
+/// Whether an effect about to start applying still exists: a static
+/// ability's does only while the ability does, once the effects it depends
+/// on have applied, and while its condition holds ("As long as enchanted
+/// artifact isn't a creature", and by now it is).
+fn still_exists(work: &Work<'_>, l: &Live, layer: Layer) -> bool {
+    let Origin::Static { source, ability } = l.origin else {
+        return true;
+    };
+    if layer == Layer::L4Type
+        && let Some((source, cond)) = type_condition(work, l)
+        && !static_condition_holds(work, cond, source)
+    {
+        return false;
+    }
+    work.index
+        .get(&source)
+        .is_some_and(|wi| !work.lost_printed[*wi] && work.chars[*wi].abilities.contains(&ability))
+}
+
+/// Whether what `l` applies to, or the condition of its ability, may be
+/// different now that `applied` has been applied in `layer`.
+fn tests_what(work: &Work<'_>, l: &Live, applied: &Live, layer: Layer) -> bool {
+    if l.started {
+        return false;
+    }
+    if layer == Layer::L4Type && type_condition(work, l).is_some() {
+        return true;
+    }
+    l.filter
+        .as_ref()
+        .is_some_and(|f| filter_tests_layer(work, f, applied, layer))
+}
+
+/// Whether a filter tests something the parts of `applied` in `layer` can
+/// change.
+fn filter_tests_layer(work: &Work<'_>, f: &ObjFilter, applied: &Live, layer: Layer) -> bool {
+    match layer {
+        Layer::L4Type => filter_tests_types(f),
+        Layer::L5Color => filter_tests_colors(f),
+        Layer::L6Ability => applied
+            .parts
+            .iter()
+            .any(|p| p.layer() == layer && filter_tests_ability(f, p, work.state)),
+        _ => false,
+    }
+}
+
+/// CR 113.2c: an ability granted in layer 6 whose effect was found after
+/// one grant, and that another grant has given again since, gives its bonus
+/// for each instance (`repeat_bonuses`).
+fn repeat_granted(work: &Work<'_>, live: &mut [Live]) {
+    for l in live {
+        let Origin::Static { source, ability } = l.origin else {
+            continue;
+        };
+        let (AbilityDef::Static(sa), Some(c)) =
+            (work.state.pool.ability(ability), work.get(source))
+        else {
+            continue;
+        };
+        let has = |parts: &[Modification]| parts.iter().filter(|p| adds_pt(p)).count();
+        let each = has(&sa.parts);
+        let instances = c.abilities.iter().filter(|a| **a == ability).count();
+        while each > 0 && has(&l.parts) < each * instances {
+            l.parts
+                .extend(sa.parts.iter().filter(|p| adds_pt(p)).cloned());
+        }
+    }
+}
+
+/// Applies the parts `l` has in `layer`. Returns whether it granted a
+/// static ability with a part in layer 6.
+#[allow(clippy::too_many_lines)] // one arm per kind of part
+fn apply_parts(work: &mut Work<'_>, l: &Live, layer: Layer) -> bool {
+    let mut granted_static = false;
+    let targets = l.affected.clone().unwrap_or_default();
+    for part in l.parts.iter().filter(|p| p.layer() == layer) {
+        // "has all activated abilities of ...": the abilities those
+        // objects have now, each granted (CR 613.1f).
+        // "protection from each color among permanents you
+        // control": their colors as layer 5 left them.
+        if matches!(part, Modification::ProtectionFromColorsYouControl) {
+            let you = l
+                .controller
+                .or_else(|| l.source.map(|s| work.controller_of(s)));
+            let mut colors = crate::mana::ColorSet::default();
+            for id in &work.state.battlefield {
+                if Some(work.controller_of(*id)) == you
+                    && let Some(c) = work.get(*id)
+                {
+                    colors = colors.union(c.colors);
+                }
+            }
+            let ks = crate::card::KeywordSet::of(
+                colors.iter().map(crate::card::Keyword::protection_from),
+            );
+            for t in &targets {
+                if let Some(&wi) = work.index.get(t) {
+                    apply(work, wi, &Modification::AddKeywords(ks));
+                }
+            }
+            continue;
+        }
+        if let Modification::AddActivatedOf(from) | Modification::AddNonmanaActivatedOf(from) = part
+        {
+            // "You may activate each of those abilities only once
+            // each turn." (Locus of Enlightenment): every instance
+            // counts, two of the same card's too (its ruling).
+            let each = l.source.is_some_and(|s| {
+                let o = work.state.objects.get(s);
+                o.is_some_and(|o| work.state.pool.get(o.def).granted_once)
+            });
+            let mut granted = activated_of(work, l.source, l.controller, from, each);
+            if matches!(part, Modification::AddNonmanaActivatedOf(_)) {
+                let pool = &work.state.pool;
+                granted.retain(|a| {
+                            matches!(pool.ability(*a), AbilityDef::Activated(ab) if !ab.is_mana_ability())
+                        });
+            }
+            for t in &targets {
+                if let Some(&wi) = work.index.get(t) {
+                    for a in &granted {
+                        let had = work.chars[wi].abilities.contains(a);
+                        let n = work.chars[wi].abilities.len();
+                        apply(work, wi, &Modification::AddAbility(*a));
+                        if each && had && work.chars[wi].abilities.len() == n {
+                            work.chars[wi].abilities.push(*a);
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        // "Each legendary creature you control gets +1/+1 for each
+        // other legendary creature you control" (Heroes' Podium):
+        // over a group, "other" is other than the creature it
+        // applies to, so the count is that creature's (and a
+        // "same" filter is relative to it too).
+        if let Modification::ModifyPtPer {
+            power,
+            toughness,
+            count: count @ crate::card::CountExpr::Permanents(f),
+        } = part
+            && ((f.relation == crate::card::Relation::Other && f.attached_to.is_none())
+                        // "Each creature you control gets +2/+0 for each
+                        // Equipment attached to it" (Bruenor
+                        // Battlehammer): attached to the creature it
+                        // applies to.
+                        || f.attached_to == Some(crate::card::AttachedTo::SourceHost))
+            && l.filter.as_ref().is_some_and(|a| {
+                a.relation != crate::card::Relation::This && !a.enchanted && !a.paired
+            })
+        {
+            // "attached to it": to the creature, counted as the
+            // source of its own count.
+            let own;
+            let count = if f.attached_to == Some(crate::card::AttachedTo::SourceHost) {
+                let mut g = f.clone();
+                g.attached_to = Some(crate::card::AttachedTo::Source);
+                own = crate::card::CountExpr::Permanents(g);
+                &own
+            } else {
+                count
+            };
+            for t in &targets {
+                if let Some(&wi) = work.index.get(t) {
+                    let n = per_count(work, Some(*t), l.controller, count);
+                    apply(
+                        work,
+                        wi,
+                        &Modification::ModifyPt {
+                            power: power.saturating_mul(n),
+                            toughness: toughness.saturating_mul(n),
+                        },
+                    );
+                }
+            }
+            continue;
+        }
+        // "Equipped creature has base power and toughness X/X,
+        // where X is your life total" (CR 613.4b): set in layer 7b
+        // from the count of the static ability's source and
+        // controller, not of each creature it applies to.
+        if let Modification::CdaPt {
+            count,
+            sets,
+            plus_toughness,
+            granted: true,
+        } = part
+            && l.source.is_some()
+            && !targets.iter().all(|t| Some(*t) == l.source)
+        {
+            let n = per_count(work, l.source, l.controller, count);
+            let set = |on: bool, v: i32| {
+                if on {
+                    PtValue::Fixed(v)
+                } else {
+                    PtValue::Unchanged
+                }
+            };
+            let part = Modification::SetPt {
+                power: set(sets.power(), n),
+                toughness: set(sets.toughness(), n.saturating_add(*plus_toughness)),
+            };
+            for t in &targets {
+                if let Some(&wi) = work.index.get(t) {
+                    apply(work, wi, &part);
+                }
+            }
+            continue;
+        }
+        // "Each non-Human creature you control gets +1/+1 for each
+        // of its creature types": each creature's own count.
+        if let Modification::ModifyPtPer {
+            power,
+            toughness,
+            count:
+                count @ (crate::card::CountExpr::ItsCreatureTypes(_)
+                | crate::card::CountExpr::ItsColors
+                | crate::card::CountExpr::ItsManaValue
+                | crate::card::CountExpr::ItsCounters(_)
+                | crate::card::CountExpr::ItsBushido
+                | crate::card::CountExpr::ItsAttacks
+                | crate::card::CountExpr::ItsSymbols(_)
+                | crate::card::CountExpr::SharesTypeWithIt(_)
+                | crate::card::CountExpr::NamedLikeIt(_)),
+        } = part
+        {
+            for t in &targets {
+                if let Some(&wi) = work.index.get(t) {
+                    let n = per_count(work, Some(*t), l.controller, count);
+                    apply(
+                        work,
+                        wi,
+                        &Modification::ModifyPt {
+                            power: power.saturating_mul(n),
+                            toughness: toughness.saturating_mul(n),
+                        },
+                    );
+                }
+            }
+            continue;
+        }
+        // "for each ...": the count is the source's, once.
+        let part = match part {
+            Modification::ModifyPtPer {
+                power,
+                toughness,
+                count,
+            } => {
+                let n = per_count(work, l.source, l.controller, count);
+                Modification::ModifyPt {
+                    power: power.saturating_mul(n),
+                    toughness: toughness.saturating_mul(n),
+                }
+            }
+            other => other.clone(),
+        };
+        if let Modification::AddAbility(a) = part
+            && let AbilityDef::Static(sa) = work.state.pool.ability(a)
+            && sa.parts.iter().any(|p| p.layer() == Layer::L6Ability)
+        {
+            granted_static = true;
+        }
+        if layer == Layer::L6Ability && rule_in(work.state, l.origin, &part).as_ref() == Some(&part)
+        {
+            for t in &targets {
+                if let Some(&wi) = work.index.get(t) {
+                    apply_rule(&mut work.chars[wi], &part, work.state, *t);
+                }
+            }
+            continue;
+        }
+        for t in &targets {
+            if let Some(&wi) = work.index.get(t) {
+                apply(work, wi, &part);
             }
         }
     }
@@ -1505,7 +1666,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             .is_none_or(|q| state.objects[**id].counters_match(q))
                         // "As long as you control a transformed permanent".
                         && (!filter.status.transformed
-                            || state.is_transformed(&state.objects[**id]))
+                            || state.is_transformed(**id, &state.objects[**id]))
                         // "As long as you control a token" (Druid of the
                         // Spade).
                         && is_token_ok(state, filter, **id)
@@ -2090,6 +2251,7 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
     // read by position rather than looked up.
     let in_step = work.index.len() == work.ids.len();
     let bit = layer.bit();
+    work.unmet.set(false);
     if masks.is_some_and(|m| m.iter().all(|m| m & bit == 0)) {
         return;
     }
@@ -2124,6 +2286,13 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
             let AbilityDef::Static(sa) = work.state.pool.ability(ability) else {
                 continue;
             };
+            let origin = Origin::Static {
+                source: *id,
+                ability,
+            };
+            if live.iter().any(|l| l.origin == origin) {
+                continue;
+            }
             if let Some(cond) = &sa.condition {
                 // Power and toughness are final only after the last
                 // layers: an earlier layer's condition on them waits for
@@ -2136,15 +2305,13 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                 let holds = static_condition_holds(work, cond, *id);
                 work.use_settled.set(false);
                 if !holds {
+                    // Another effect in this layer may make it hold (CR
+                    // 613.8a: it changes this one's existence).
+                    if !late && condition_tests_layer(cond, layer) {
+                        work.unmet.set(true);
+                    }
                     continue;
                 }
-            }
-            let origin = Origin::Static {
-                source: *id,
-                ability,
-            };
-            if live.iter().any(|l| l.origin == origin) {
-                continue;
             }
             // CR 604.3a: a "power is equal to ..." the object has only by a
             // grant isn't a characteristic-defining ability: it sets base
@@ -2173,11 +2340,32 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                 // "can't have or gain": after every other ability effect.
                 Timestamp::MAX
             } else {
-                work.state.effect_timestamp(*id)
+                let own = work.state.effect_timestamp(*id);
+                // CR 613.7a: an ability it was granted (Rune of Flight on an
+                // Equipment) has the grant's timestamp, if that is later.
+                let grant = if work.abilities_changed {
+                    grant_timestamp(live, ability, *id, own)
+                } else {
+                    own
+                };
+                if grant > own
+                    && !work
+                        .state
+                        .base_characteristics(obj)
+                        .abilities
+                        .contains(&ability)
+                {
+                    grant
+                } else {
+                    own
+                }
             };
             let mut parts =
                 exiled_keyword_parts(work, *id, live_parts(obj.chosen, &sa.parts, granted_cda));
             repeat_bonuses(&mut parts, &sa.parts, &abilities, ability);
+            if NO_PROTECTION_OF.with(std::cell::Cell::get) == Some(*id) {
+                drop_protection(work.state, &mut parts);
+            }
             live.push(Live {
                 origin,
                 source: Some(*id),
@@ -2371,82 +2559,44 @@ fn grant_timestamp(live: &[Live], ability: AbilityId, id: ObjId, own: Timestamp)
         .fold(own, std::cmp::max)
 }
 
-/// CR 613.8: order `here` (already in timestamp order) so that an effect
-/// applies after any effect it depends on. The effects of a dependency loop
-/// apply in timestamp order (CR 613.8b).
-/// Also the effects that depend on another (whose affected sets are found
-/// again once those have applied).
-fn dependency_order(
-    work: &Work<'_>,
-    live: &[Live],
-    here: &[usize],
-    layer: Layer,
-) -> (Vec<usize>, Vec<usize>) {
+/// CR 613.8: for each of the effects `here` (in timestamp order), those of
+/// the others it depends on as things stand; empty if there is only one.
+fn dependencies(work: &Work<'_>, live: &[Live], here: &[usize], layer: Layer) -> Vec<Vec<usize>> {
     let n = here.len();
-    if n < 2 {
-        return (here.to_vec(), Vec::new());
-    }
-    // deps[a] = set of b such that here[a] depends on here[b].
     let mut deps: Vec<Vec<usize>> = vec![Vec::new(); n];
+    if !matches!(layer, Layer::L4Type | Layer::L5Color | Layer::L6Ability) {
+        return deps;
+    }
     for a in 0..n {
         for b in 0..n {
-            if a != b && depends(work, live, &live[here[a]], &live[here[b]], layer) {
+            if a != b && depends(work, &live[here[a]], &live[here[b]], layer) {
                 deps[a].push(b);
             }
         }
     }
-    // One that waits may reach more objects by then ("creatures with flying
-    // have toxic 1" once another has flying), so what tests what it gives
-    // waits for it too.
-    if layer == Layer::L6Ability && deps.iter().any(|d| !d.is_empty()) {
-        while let Some((a, b)) = (0..n)
-            .flat_map(|a| (0..n).map(move |b| (a, b)))
-            .find(|&(a, b)| {
-                a != b
-                    && !deps[b].is_empty()
-                    && !deps[a].contains(&b)
-                    && !live[here[a]].started
-                    && !leads_to(&deps, b, a)
-                    && live[here[a]].filter.as_ref().is_some_and(|f| {
-                        live[here[b]]
-                            .parts
-                            .iter()
-                            .any(|p| p.layer() == layer && filter_tests_ability(f, p, work.state))
-                    })
-            })
-        {
-            deps[a].push(b);
+    deps
+}
+
+/// The next effect to apply of those not `done`: the oldest that depends on
+/// none of the others left (CR 613.8b). The effects of a dependency loop
+/// apply in timestamp order: then the oldest of those in a loop that waits
+/// for nothing outside it.
+fn next_effect(deps: &mut [Vec<usize>], done: &[bool]) -> Option<usize> {
+    let left = |a: &usize| !done[*a];
+    let first = (0..done.len()).find(left)?;
+    if let Some(a) = (first..done.len()).find(|a| left(a) && deps[*a].iter().all(|b| done[*b])) {
+        return Some(a);
+    }
+    for (a, d) in deps.iter_mut().enumerate() {
+        if done[a] {
+            d.clear();
+        } else {
+            d.retain(|b| !done[*b]);
         }
     }
-    let waited: Vec<usize> = (0..n)
-        .filter(|a| !deps[*a].is_empty())
-        .map(|a| here[a])
-        .collect();
-    // Kahn's algorithm with timestamp (= input order) tiebreak.
-    let mut done = vec![false; n];
-    let mut out = Vec::with_capacity(n);
-    while out.len() < n {
-        let next = (0..n).find(|a| !done[*a] && deps[*a].iter().all(|b| done[*b]));
-        let a = next.unwrap_or_else(|| {
-            // A loop: the oldest of the effects in one that waits for
-            // nothing outside it.
-            for (a, d) in deps.iter_mut().enumerate() {
-                if done[a] {
-                    d.clear();
-                } else {
-                    d.retain(|b| !done[*b]);
-                }
-            }
-            (0..n)
-                .find(|a| {
-                    !done[*a] && (0..n).all(|b| !leads_to(&deps, *a, b) || leads_to(&deps, b, *a))
-                })
-                .expect("a loop that waits for nothing else")
-        });
-        done[a] = true;
-        out.push(here[a]);
-    }
-    (out, waited)
+    (first..done.len()).find(|a| {
+        left(a) && (0..done.len()).all(|b| !leads_to(deps, *a, b) || leads_to(deps, b, *a))
+    })
 }
 
 /// Whether `a` depends on `b`, directly or through others.
@@ -2468,8 +2618,12 @@ fn leads_to(deps: &[Vec<usize>], a: usize, b: usize) -> bool {
 
 /// Whether `a` depends on `b` in `layer` (CR 613.8a): applying `b` would
 /// change what `a` applies to or whether `a` exists.
-fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) -> bool {
-    let b_targets = b.affected.clone().unwrap_or_default();
+fn depends(work: &Work<'_>, a: &Live, b: &Live, layer: Layer) -> bool {
+    // One that applies to nothing changes nothing.
+    let b_targets = match &b.affected {
+        Some(set) if !set.is_empty() => set.as_slice(),
+        _ => return false,
+    };
     let b_parts: Vec<&Modification> = b.parts.iter().filter(|p| p.layer() == layer).collect();
     if b_parts.is_empty() {
         return false;
@@ -2523,7 +2677,7 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     if layer == Layer::L4Type
         && !a.started
         && let Some((source, cond)) = type_condition(work, a)
-        && !static_condition_holds(&with_applied(work, &b_targets, &b_parts), cond, source)
+        && !static_condition_holds(&with_applied(work, b_targets, &b_parts), cond, source)
     {
         return true;
     }
@@ -2532,26 +2686,17 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     let Some(filter) = &a.filter else {
         return false;
     };
-    let relevant = match layer {
-        Layer::L4Type => filter_tests_types(filter),
-        Layer::L5Color => filter.colors.is_some(),
-        // "Creatures you control with toxic have lifelink" (Skrelv's Hive)
-        // waits for what gives a creature toxic, whichever is older.
-        Layer::L6Ability => {
-            !a.started
-                && b_parts
-                    .iter()
-                    .any(|p| filter_tests_ability(filter, p, work.state))
-                && !work.only_rules(a)
-        }
-        _ => false,
-    };
-    if !relevant {
+    // What one that has started applies to is settled (CR 613.6).
+    // "Creatures you control with toxic have lifelink" (Skrelv's Hive)
+    // waits for what gives a creature toxic, whichever is older.
+    if a.started
+        || !filter_tests_layer(work, filter, b, layer)
+        || (layer == Layer::L6Ability && work.only_rules(a))
+    {
         return false;
     }
-    let before = work.matching(filter, a.source, a.controller);
-    let after = with_applied(work, &b_targets, &b_parts).matching(filter, a.source, a.controller);
-    before != after
+    let after = with_applied(work, b_targets, &b_parts).matching(filter, a.source, a.controller);
+    a.affected.as_ref() != Some(&after)
 }
 
 /// Whether a filter tests something the layer 6 change `part` can give or
@@ -2601,28 +2746,63 @@ fn filter_tests_ability(f: &ObjFilter, part: &Modification, state: &GameState) -
 /// Whether a filter tests card types or subtypes, which layer 4 changes.
 fn filter_tests_types(f: &ObjFilter) -> bool {
     f.types != crate::card::TypeSet::default()
+        || f.any_types != crate::card::TypeSet::default()
         || f.not_types != crate::card::TypeSet::default()
         || !f.not_subtypes.is_empty()
         || !f.subtypes.is_empty()
+        || f.or.as_deref().is_some_and(filter_tests_types)
+}
+
+/// Whether a filter tests colors, which layer 5 changes.
+fn filter_tests_colors(f: &ObjFilter) -> bool {
+    f.colors.is_some()
+        || f.not_colors != crate::mana::ColorSet::default()
+        || f.color_count.is_some()
+        || f.or.as_deref().is_some_and(filter_tests_colors)
+}
+
+/// Whether a filter tests keywords, which layer 6 changes.
+fn filter_tests_keywords(f: &ObjFilter) -> bool {
+    !f.keywords.is_empty()
+        || !f.not_keywords.is_empty()
+        || f.or.as_deref().is_some_and(filter_tests_keywords)
+}
+
+/// Whether a condition asks about permanents that pass `tests`.
+fn condition_tests(cond: &StaticCondition, tests: fn(&ObjFilter) -> bool) -> bool {
+    match cond {
+        StaticCondition::SourceIs(f)
+        | StaticCondition::AttachedIs(f)
+        | StaticCondition::YouControlNone(f)
+        | StaticCondition::PlayerControlsNone(f)
+        | StaticCondition::YouControl { filter: f, .. }
+        | StaticCondition::OpponentControls { filter: f, .. }
+        | StaticCondition::OnBattlefield { filter: f, .. }
+        | StaticCondition::YouControlAtMost { filter: f, .. } => tests(f),
+        StaticCondition::YouControlEach(fs) => fs.iter().any(tests),
+        StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
+            condition_tests(a, tests) || condition_tests(b, tests)
+        }
+        StaticCondition::Not(a) => condition_tests(a, tests),
+        _ => false,
+    }
+}
+
+/// Whether an effect of `layer` may change whether a condition holds.
+fn condition_tests_layer(cond: &StaticCondition, layer: Layer) -> bool {
+    match layer {
+        // Counts of types take many forms (domain, "two or more colors
+        // among ..."), and few permanents have one here.
+        Layer::L4Type => true,
+        Layer::L5Color => condition_tests(cond, filter_tests_colors),
+        Layer::L6Ability => condition_tests(cond, filter_tests_keywords),
+        _ => false,
+    }
 }
 
 /// The condition of the static ability `l` comes from, with its source, if
 /// it tests the types of permanents.
 fn type_condition<'a>(work: &Work<'a>, l: &Live) -> Option<(ObjId, &'a StaticCondition)> {
-    fn tests(cond: &StaticCondition) -> bool {
-        match cond {
-            StaticCondition::SourceIs(f)
-            | StaticCondition::AttachedIs(f)
-            | StaticCondition::YouControlNone(f)
-            | StaticCondition::YouControl { filter: f, .. }
-            | StaticCondition::OpponentControls { filter: f, .. }
-            | StaticCondition::OnBattlefield { filter: f, .. }
-            | StaticCondition::YouControlAtMost { filter: f, .. } => filter_tests_types(f),
-            StaticCondition::And(a, b) | StaticCondition::Or(a, b) => tests(a) || tests(b),
-            StaticCondition::Not(a) => tests(a),
-            _ => false,
-        }
-    }
     let Origin::Static { source, ability } = l.origin else {
         return None;
     };
@@ -2633,7 +2813,8 @@ fn type_condition<'a>(work: &Work<'a>, l: &Live) -> Option<(ObjId, &'a StaticCon
     // One that reads power or toughness is judged once, on the finished
     // characteristics (`gather_statics`).
     let cond = sa.condition.as_ref()?;
-    (tests(cond) && !condition_reads_pt(cond)).then_some((source, cond))
+    (condition_tests(cond, filter_tests_types) && !condition_reads_pt(cond))
+        .then_some((source, cond))
 }
 
 /// `work` as it would be with `parts` applied to `targets`.
@@ -2658,6 +2839,7 @@ fn with_applied<'a>(work: &Work<'a>, targets: &[ObjId], parts: &[&Modification])
         use_settled: std::cell::Cell::new(false),
         needs_settled: std::cell::Cell::new(false),
         abilities_changed: false,
+        unmet: std::cell::Cell::new(false),
     }
 }
 
@@ -3193,9 +3375,17 @@ fn per_count(
         // left them.
         CountExpr::MakerCounters(kind) => source.map_or(0, |s| state.maker_counters(s, *kind) as usize),
         CountExpr::ItsBushido => source.and_then(|s| work.index.get(&s)).map_or(0, |wi| {
+            let c = &work.chars[*wi];
+            let counts = &state.pool.get(c.def).counts;
+            // "Bushido X, where X is ..." (Fumiko the Lowblood): as it
+            // stands now.
             state
                 .pool
-                .bushido_points(work.chars[*wi].abilities.iter().copied()) as usize
+                .bushido_points(c.abilities.iter().copied(), |i| {
+                    counts.get(usize::from(i)).map_or(0, |n| {
+                        u32::try_from(per_count(work, source, controller, n)).unwrap_or(0)
+                    })
+                }) as usize
         }),
         CountExpr::ItsSymbols(colors) => source
             .and_then(|s| state.objects.get(s))
@@ -3221,7 +3411,7 @@ fn per_count(
                 return 0;
             };
             let me = work.chars[si];
-            if state.pool.is_face_down(me.def) {
+            if me.name == crate::card::NameId::NONE {
                 return 0;
             }
             let f = same_filled(work, f, source);
@@ -3231,7 +3421,6 @@ fn per_count(
                     let c = work.chars[work.index[*id]];
                     **id != s
                         && state.pool.shares_name(c.name, me.name)
-                        && !state.pool.is_face_down(c.def)
                 })
                 .count()
         }
@@ -3443,7 +3632,9 @@ fn same_filled<'f>(
 /// `source`: a permanent's as worked out so far in this pass (they may be
 /// granted ones), a card's in another zone as printed. Basic land types'
 /// mana abilities (CR 305.6) are among them though not listed; abilities
-/// that work only from a hand or a graveyard are not. The same ability of
+/// that work only from a hand or a graveyard are not, nor one that a max
+/// speed ability or a level symbol would give the object but doesn't now
+/// (`gate_open`). The same ability of
 /// two objects is listed twice where instances count: with `each`, or if
 /// its uses are limited (`granted_twice`).
 fn activated_of(
@@ -3460,7 +3651,7 @@ fn activated_of(
     let Some(you) = controller.or_else(|| source.map(|s| work.controller_of(s))) else {
         return out;
     };
-    let mut take = |c: &Characteristics, triggered: bool| {
+    let mut take = |c: &Characteristics, on_battlefield: Option<ObjId>, triggered: bool| {
         for color in c.land_mana() {
             let a = state.pool.basic_mana(color);
             if !out.contains(&a) {
@@ -3478,7 +3669,15 @@ fn activated_of(
         }
         for a in c.abilities.iter().copied() {
             let activated = match state.pool.ability(a) {
-                AbilityDef::Activated(ab) => !ab.from_hand && !ab.from_graveyard && !ab.from_exile,
+                AbilityDef::Activated(ab) => {
+                    !ab.from_hand
+                        && !ab.from_graveyard
+                        && !ab.from_exile
+                        && ab
+                            .conditions
+                            .iter()
+                            .all(|cond| gate_open(work, cond, on_battlefield))
+                }
                 AbilityDef::TapForMana(_)
                 | AbilityDef::SacForMana(_)
                 | AbilityDef::RestrictedMana { .. } => true,
@@ -3506,7 +3705,7 @@ fn activated_of(
         CountExpr::Permanents(f) => {
             for id in work.matching(&same_filled(work, f, source), source, Some(you)) {
                 if let Some(c) = work.get(id) {
-                    take(c, false);
+                    take(c, Some(id), false);
                 }
             }
         }
@@ -3519,7 +3718,11 @@ fn activated_of(
                 }
                 for id in &p.graveyard {
                     if card_ok(id, f.as_deref()) {
-                        take(&state.base_characteristics(&state.objects[*id]), false);
+                        take(
+                            &state.base_characteristics(&state.objects[*id]),
+                            None,
+                            false,
+                        );
                     }
                 }
             }
@@ -3528,7 +3731,7 @@ fn activated_of(
             if let Some(s) = source {
                 for id in state.exiled_with(s) {
                     if card_ok(&id, f.as_ref()) {
-                        take(&state.base_characteristics(&state.objects[id]), false);
+                        take(&state.base_characteristics(&state.objects[id]), None, false);
                     }
                 }
             }
@@ -3545,7 +3748,11 @@ fn activated_of(
                             .get(l.card)
                             .is_some_and(|o| o.zone == Zone::Exile && !o.exiled_face_down())
                     {
-                        take(&state.base_characteristics(&state.objects[l.card]), true);
+                        take(
+                            &state.base_characteristics(&state.objects[l.card]),
+                            None,
+                            true,
+                        );
                     }
                 }
             }
@@ -3554,13 +3761,33 @@ fn activated_of(
         // top card of your library, as printed.
         CountExpr::LibraryTop => {
             if let Some(t) = state.player(you).library.last() {
-                take(&state.base_characteristics(&state.objects[*t]), false);
+                take(&state.base_characteristics(&state.objects[*t]), None, false);
             }
         }
         // The card language compiles no other source.
         _ => {}
     }
     out
+}
+
+/// "Max speed — [Ability]" (CR 702.178a) and a level symbol (CR 711.2) are
+/// static abilities that give the object the ability, compiled as that
+/// ability with the condition `cond`: whether the object `on_battlefield`
+/// has it now. A card elsewhere (`None`) doesn't, for the static ability
+/// works only on the battlefield (CR 113.6). True of any other condition,
+/// a restriction the ability itself has.
+fn gate_open(work: &Work<'_>, cond: &StaticCondition, on_battlefield: Option<ObjId>) -> bool {
+    fn is_gate(cond: &StaticCondition) -> bool {
+        match cond {
+            StaticCondition::MaxSpeed => true,
+            StaticCondition::SourceCounters { kind, .. } => {
+                *kind == crate::card::CounterKind::Level
+            }
+            StaticCondition::And(a, b) => is_gate(a) && is_gate(b),
+            _ => false,
+        }
+    }
+    !is_gate(cond) || on_battlefield.is_some_and(|id| static_condition_holds(work, cond, id))
 }
 
 /// CR 113.2c: an object given the same triggered ability twice has two
@@ -3615,16 +3842,14 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         // CR 205.1a, 205.3d: an object losing a card type loses the
         // subtypes that go with it ("is a colorless land ... and loses all
         // other card types": a creature loses its creature types, a land
-        // made an artifact its land types).
-        Modification::SetTypes(t) => {
-            c.types = *t;
-            c.retain_typed_subtypes();
-        }
-        // "Purphoros isn't a creature": CR 205.3d as for `SetTypes`.
+        // made an artifact its land types) "for the entire time the
+        // object's card type is removed": a later effect that gives the
+        // type back gives them back, so they go once the layer is done.
+        Modification::SetTypes(t) => c.types = *t,
+        // "Purphoros isn't a creature": the same.
         Modification::RemoveTypes(t) => {
             use crate::card::TypeSet;
             c.types = TypeSet::of(c.types.iter().filter(|x| !t.contains(*x)));
-            c.retain_typed_subtypes();
         }
         Modification::AddSupertype(s) => c.supertypes = c.supertypes.with(*s),
         Modification::RemoveSupertype(s) => c.supertypes = c.supertypes.without(*s),
@@ -3643,11 +3868,8 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             c.subtypes.retain(|s| !s.is_land_type());
             c.subtypes.push(Subtype::basic(*color));
         }
-        // A permanent keeps at most six subtypes besides basic land types:
-        // a seventh given by an effect is dropped (Mistform Sliver
-        // activated over and over).
         Modification::AddSubtype(s) => {
-            if !c.subtypes.contains(s) && c.subtypes.has_room(*s) {
+            if !c.subtypes.contains(s) {
                 c.subtypes.push(*s);
             }
         }
@@ -3719,7 +3941,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
                     }
                 }
             }
-            c.keywords = c.keywords.union(*k);
+            c.keywords = c.keywords.and_again(*k);
             if !KeywordSet::of([crate::card::Keyword::DoesntUntap]).contains_all(*k) {
                 c.supertypes = c.supertypes.set_rules_only(false);
             }
@@ -3767,13 +3989,14 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             keep_changeling_types(c);
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.clear();
-            c.supertypes = c.supertypes.lose_land_mana();
+            c.supertypes = c.supertypes.lose_land_mana().lose_printed();
         }
         // CR 605.1a-b: activated abilities that add mana with no target
         // (not loyalty abilities), and triggered mana abilities, stay.
         Modification::RemoveAllButManaAbilities => {
             use crate::card::AbilityDef as A;
             keep_changeling_types(c);
+            c.supertypes = c.supertypes.lose_printed();
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.retain(|a| match state.pool.ability(*a) {
                 A::TapForMana(_)
@@ -3901,8 +4124,24 @@ fn own_keywords(work: &Work<'_>, live: &mut Vec<Live>) {
         }
         // CR 702.109a, 702.152a: a dashed or blitzed creature has haste by a
         // static ability of its own, which any effect removing all its
-        // abilities removes, however old (CR 613.8a).
-        if matches!(o.alt, AltCast::Dash | AltCast::Blitz) {
+        // abilities removes, however old (CR 613.8a). One that has become a
+        // copy of something else, or was turned face down, doesn't have
+        // that ability (CR 707.2, 708.2a).
+        let has_it = |d: crate::card::CardRef| {
+            let d = state.pool.get(d);
+            match o.alt {
+                AltCast::Dash => d.dash.is_some(),
+                AltCast::Blitz => d.blitz,
+                _ => false,
+            }
+        };
+        if matches!(o.alt, AltCast::Dash | AltCast::Blitz)
+            && (has_it(o.def)
+                // Under the top card of a merged permanent (CR 702.140e).
+                || state.merged.iter().any(|m| {
+                    m.perm == *id && m.top == o.def && m.defs.iter().any(|d| has_it(*d))
+                }))
+        {
             push(0, crate::card::Keyword::Haste, 1);
         }
     }
@@ -3929,6 +4168,8 @@ fn apply_counters(work: &mut Work<'_>, layer: Layer) {
                 dt = dt.saturating_add(t.saturating_mul(n));
             } else if *k == crate::card::CounterKind::Hone
                 && let Some(to) = o.attached_to
+                // CR 122.1j: not one on an Aura or a Fortification.
+                && work.chars[i].has_subtype(crate::card::Subtype::EQUIPMENT)
             {
                 hone.push((to, *n));
             }

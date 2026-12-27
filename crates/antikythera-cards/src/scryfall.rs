@@ -118,6 +118,8 @@ impl Card {
             loyalty: f.loyalty.clone(),
             defense: f.defense.clone(),
             color_indicator: f.color_indicator.clone(),
+            // The whole card's, not the face's.
+            colors: None,
             card_faces: Vec::new(),
             ..self.clone()
         }

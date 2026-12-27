@@ -1,0 +1,1957 @@
+# Comprehensive Rules 702.163 to 702.171 (For Mirrodin!, toxic, backup, bargain, craft, disguise, solved,
+# plot, saddle): the subrules and corners no earlier scenario shows.
+
+scenario "R26 702.163a For Mirrodin!: triggering twice, the Equipment ends on the second Rebel" {
+  # "When this Equipment enters, create a 2/2 red Rebel creature token, then attach this Equipment to it." Panharmonicon: twice.
+  battlefield A: 2 "Mountain", "Panharmonicon"
+  hand A: "Barbed Batterfist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barbed Batterfist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Rebel"
+  assert pt oldest A "Rebel" 2 2
+  assert pt newest A "Rebel" 3 1
+}
+
+scenario "R26 702.163a For Mirrodin!: the trigger copied on the stack makes a second Rebel" {
+  # CR 707.10: the copy has the same source, so it attaches the same Equipment; the original resolves last.
+  battlefield A: 4 "Mountain", "Strionic Resonator"
+  hand A: "Barbed Batterfist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barbed Batterfist"
+  turn 1 A: activate "Strionic Resonator" targeting "Barbed Batterfist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Rebel"
+  assert pt oldest A "Rebel" 2 2
+  assert pt newest A "Rebel" 3 1
+}
+
+scenario "R26 702.163a For Mirrodin!: the token replaced by an Angel, 'it' is the Angel" {
+  # CR 614.6: the modified event happens; the Equipment is attached to the token created.
+  battlefield A: 2 "Mountain", "Divine Visitation"
+  hand A: "Barbed Batterfist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barbed Batterfist"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Rebel"
+  assert battlefield A contains 1 "Angel"
+  assert attached "Barbed Batterfist" to "Angel"
+  assert pt "Angel" 5 3
+}
+
+scenario "R26 702.163a For Mirrodin!: an Equipment that is a creature can't be attached (CR 301.5c)" {
+  # March of the Machines: Vulshok Splitter is a 4/4 artifact creature. "An Equipment that's also a creature can't equip a creature."
+  battlefield A: 4 "Mountain", "March of the Machines"
+  hand A: "Vulshok Splitter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vulshok Splitter"
+  run_to turn 1 postcombat_main
+  assert pt "Vulshok Splitter" 4 4
+  assert pt "Rebel" 2 2
+}
+
+scenario "R26 702.163a For Mirrodin! is a triggered ability: no Rebel under Doorkeeper Thrull" {
+  # "Artifacts and creatures entering don't cause abilities to trigger."
+  battlefield A: 2 "Mountain", "Doorkeeper Thrull"
+  hand A: "Barbed Batterfist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barbed Batterfist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Barbed Batterfist"
+  assert battlefield A lacks "Rebel"
+}
+
+scenario "R26 702.163a For Mirrodin!: Torpor Orb stops only creatures' arrival" {
+  battlefield A: 2 "Mountain", "Torpor Orb"
+  hand A: "Barbed Batterfist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barbed Batterfist"
+  run_to turn 1 postcombat_main
+  assert attached "Barbed Batterfist" to "Rebel"
+}
+
+scenario "R26 702.163a For Mirrodin!: blinked in response, the new Equipment isn't attached by the old trigger" {
+  # CR 400.7: a new object. Its own trigger resolves first and equips the first Rebel; the old one makes a plain Rebel.
+  battlefield A: 2 "Mountain", 3 "Island"
+  hand A: "Barbed Batterfist", "Ghostly Flicker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barbed Batterfist"
+  turn 1 A: cast "Ghostly Flicker" targeting "Barbed Batterfist", any "Island" in response to trigger "Barbed Batterfist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Rebel"
+  assert pt oldest A "Rebel" 3 1
+  assert pt newest A "Rebel" 2 2
+}
+
+scenario "R26 702.163a For Mirrodin!: stolen in response, your Rebel wears the opponent's Equipment" {
+  # The ability is A's (CR 113.8), so the Rebel is; it attaches this Equipment whoever controls it (CR 301.5d: control doesn't matter).
+  battlefield A: 2 "Mountain"
+  battlefield B: 4 "Island", "Vedalken Orrery"
+  hand A: "Barbed Batterfist"
+  hand B: "Steal Artifact"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Barbed Batterfist"
+  turn 1 precombat_main B: cast "Steal Artifact" targeting "Barbed Batterfist" in response to trigger "Barbed Batterfist"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Barbed Batterfist"
+  assert battlefield A contains "Rebel"
+  assert attached "Barbed Batterfist" to "Rebel"
+  assert pt "Rebel" 3 1
+}
+
+scenario "R26 702.163a For Mirrodin!: a Sculpting Steel entering as a copy triggers it" {
+  # CR 707.5: enters-the-battlefield abilities of the copied permanent work.
+  battlefield A: 3 "Mountain"
+  battlefield B: "Barbed Batterfist"
+  hand A: "Sculpting Steel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sculpting Steel"
+  turn 1 A: copy B "Barbed Batterfist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rebel"
+  assert attached A "Barbed Batterfist" to "Rebel"
+  assert pt "Rebel" 3 1
+}
+
+scenario "R26 702.163a For Mirrodin!: the Rebel is equipped before state-based actions are checked" {
+  # CR 704.4: they aren't checked during a resolution. Under an opposing Elesh Norn the 2/2 is a 0/0, but the Battle-Chair's +4/+4 is there in time.
+  battlefield A: 6 "Forest"
+  battlefield B: "Elesh Norn, Grand Cenobite"
+  hand A: "Sylvok Battle-Chair"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sylvok Battle-Chair"
+  run_to turn 1 postcombat_main
+  assert pt "Rebel" 4 4
+  assert attached "Sylvok Battle-Chair" to "Rebel"
+}
+
+scenario "R26 702.163a For Mirrodin!: a bonus without toughness doesn't save the Rebel" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Elesh Norn, Grand Cenobite"
+  hand A: "Vulshok Splitter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vulshok Splitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Rebel"
+  assert battlefield A contains "Vulshok Splitter"
+}
+
+scenario "R26 702.164c toxic: combat damage prevented gives no poison" {
+  # "Combat damage dealt to a player by a creature with toxic causes ..."
+  battlefield A: "Necrogen Rotpriest"
+  battlefield B: "Forest"
+  hand B: "Fog"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Necrogen Rotpriest"
+  turn 1 declare_blockers B: cast "Fog"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert poison B 0
+}
+
+scenario "R26 702.164c toxic: damage prevented in part still gives all the poison" {
+  # Urza's Armor prevents 1 of the 2 damage; the poison equals the total toxic value.
+  battlefield A: "Slaughter Singer"
+  battlefield B: "Urza's Armor"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slaughter Singer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert poison B 2
+}
+
+scenario "R26 702.164c toxic: all of the damage prevented by Urza's Armor, no poison" {
+  battlefield A: "Crawling Chorus"
+  battlefield B: "Urza's Armor"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Crawling Chorus"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert poison B 0
+}
+
+scenario "R26 702.164c toxic: damage redirected from the player to a creature gives no poison" {
+  battlefield A: "Slaughter Singer"
+  battlefield B: "Horned Turtle", "Pariah" on "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slaughter Singer"
+  run_to turn 1 postcombat_main
+  assert poison B 0
+  assert damage "Horned Turtle" 2
+}
+
+scenario "R26 702.164c toxic: combat damage redirected to its own controller poisons them" {
+  # Harm's Way: still combat damage dealt to a player by a creature with toxic; its controller gives "the player" the counters.
+  battlefield A: "Slaughter Singer"
+  battlefield B: "Plains"
+  hand B: "Harm's Way"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slaughter Singer"
+  turn 1 declare_blockers B: cast "Harm's Way" targeting player A
+  turn 1 declare_blockers B: choose "Slaughter Singer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert life A 18
+  assert poison B 0
+  assert poison A 2
+}
+
+scenario "R26 702.164c toxic: damage redirected from a creature to a player is combat damage to a player" {
+  # Harm's Way on the blocked attacker: the 2 damage it would deal the blocker is dealt to player A.
+  battlefield A: "Slaughter Singer"
+  battlefield B: "Plains", "Horned Turtle"
+  hand B: "Harm's Way"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slaughter Singer"
+  turn 1 B: block "Slaughter Singer" with "Horned Turtle"
+  turn 1 declare_blockers B: cast "Harm's Way" targeting player A
+  turn 1 declare_blockers B: choose "Slaughter Singer"
+  run_to turn 1 postcombat_main
+  assert damage "Horned Turtle" 0
+  assert life A 18
+  assert poison A 2
+}
+
+scenario "R26 702.164c toxic: a player whose life total can't change is poisoned all the same" {
+  # CR 120.3: the damage is dealt; toxic's result is in addition to the others.
+  battlefield A: "Slaughter Singer"
+  battlefield B: "Platinum Emperion" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slaughter Singer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert poison B 2
+}
+
+scenario "R26 702.164c toxic: Melira's controller can't get poison counters" {
+  battlefield A: "Slaughter Singer"
+  battlefield B: "Melira, Sylvok Outcast" tapped
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slaughter Singer"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert poison B 0
+}
+
+scenario "R26 702.164c toxic: under Solemnity the damage is dealt, no counters" {
+  battlefield A: "Slaughter Singer", "Solemnity"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slaughter Singer"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert poison B 0
+}
+
+scenario "R26 702.164c toxic: a creature with power 0 deals no damage, so no poison" {
+  # CR 120.8: a source that would deal 0 damage deals none.
+  battlefield A: "Ornithopter", "Prosthetic Injector" on "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert pt "Ornithopter" 0 4
+  assert poison B 0
+}
+
+scenario "R26 702.164c toxic with trample: one damage getting through gives the whole toxic value" {
+  battlefield A: "Contaminant Grafter", "Prosthetic Injector" on "Contaminant Grafter"
+  battlefield B: "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Contaminant Grafter"
+  turn 1 B: block "Contaminant Grafter" with "Horned Turtle"
+  turn 1 combat_damage A: assign "Contaminant Grafter" to "Horned Turtle" 4, player B 1
+  run_to turn 1 postcombat_main
+  assert life B 19
+  # Toxic 1 twice, then the Grafter's proliferate.
+  assert poison B 3
+}
+
+scenario "R26 702.164b toxic gained after losing all abilities counts" {
+  # CR 613.7: Skrelv's effect is newer than Turn to Frog's.
+  battlefield A: 2 "Island", "Plains", "Slaughter Singer", "Skrelv, Defector Mite"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Slaughter Singer"
+  turn 1 A: wait
+  turn 1 A: activate "Skrelv, Defector Mite" targeting "Slaughter Singer"
+  turn 1 A: attack "Slaughter Singer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert poison B 1
+}
+
+scenario "R26 702.164b toxic gained, then all abilities lost" {
+  battlefield A: 2 "Island", "Plains", "Slaughter Singer", "Skrelv, Defector Mite"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skrelv, Defector Mite" targeting "Slaughter Singer"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Slaughter Singer"
+  turn 1 A: attack "Slaughter Singer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert poison B 0
+}
+
+scenario "R26 702.164b a Clone copies printed toxic, not toxic gained from an Equipment" {
+  # CR 707.2: other effects aren't copied.
+  battlefield A: 4 "Island", "Slaughter Singer", "Prosthetic Injector" on "Slaughter Singer"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Slaughter Singer"
+  turn 3 A: attack "Slaughter Singer", "Slaughter Singer"
+  run_to turn 3 postcombat_main
+  # 3 from the original with the Injector, 2 from the Clone.
+  assert poison B 5
+}
+
+scenario "R26 702.164c toxic: of two attackers only the one that hits the player counts, not the one at a planeswalker" {
+  # Poison comes only from damage to a player; a creature attacking a planeswalker deals none to them.
+  battlefield A: "Slaughter Singer", "Crawling Chorus"
+  battlefield B: "Jace Reawakened" with 6 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Slaughter Singer" at "Jace Reawakened"
+  turn 1 A: attack "Crawling Chorus" at player B
+  run_to turn 1 postcombat_main
+  # The Chorus only: toxic 1.
+  assert poison B 1
+  assert counters "Jace Reawakened" loyalty 4
+}
+
+scenario "R26 702.165c backup: the toxic a token was created with isn't passed on" {
+  # "Any abilities gained by a permanent, whether due to a copy effect, ... or an effect that creates a token with certain abilities, are not granted by a backup ability."
+  battlefield A: 3 "Swamp", "Kinzu of the Bleak Coven", "Fearless Skald", "Grizzly Bears"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Fearless Skald"
+  turn 1 A: trigger "Fearless Skald" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert pt "Fearless Skald" 1 1
+  assert has "Grizzly Bears" double_strike
+  assert life B 14
+  assert poison B 0
+}
+
+scenario "R26 702.165b/c backup: Mockingbird's flying isn't passed on" {
+  # Mockingbird as a copy of Consuming Aetherborn, except it has flying: only lifelink is printed below backup.
+  battlefield A: 4 "Island", "Consuming Aetherborn", "Grizzly Bears"
+  hand A: "Mockingbird"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mockingbird" x 3
+  turn 1 A: copy "Consuming Aetherborn"
+  turn 1 A: trigger "Consuming Aetherborn" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has newest A "Consuming Aetherborn" flying
+  assert has "Grizzly Bears" lifelink
+  assert has not "Grizzly Bears" flying
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R26 702.165a backup: no counter under Solemnity, the abilities all the same" {
+  battlefield A: 5 "Mountain", "Grizzly Bears", "Solemnity"
+  hand A: "Fearless Skald"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fearless Skald"
+  turn 1 A: trigger "Fearless Skald" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert has "Grizzly Bears" double_strike
+}
+
+scenario "R26 702.165a backup: an opponent's creature is a legal target and gets the ability" {
+  # "put N +1/+1 counters on target creature": any creature. It gains hexproof, so A can no longer target it.
+  battlefield A: 2 "Island", "Mountain"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Saiba Cryptomancer", "Shock"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Saiba Cryptomancer"
+  turn 1 A: trigger "Saiba Cryptomancer" targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 begin_combat A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Grizzly Bears" 6 6
+}
+
+scenario "R26 702.165a backup triggering twice: two creatures backed up" {
+  battlefield A: 5 "Mountain", "Panharmonicon", "Grizzly Bears", "Hill Giant"
+  hand A: "Fearless Skald"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fearless Skald"
+  turn 1 A: trigger "Fearless Skald" targeting "Grizzly Bears"
+  turn 1 A: trigger "Fearless Skald" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" double_strike
+  assert has "Hill Giant" double_strike
+  assert pt "Grizzly Bears" 3 3
+  assert pt "Hill Giant" 4 4
+}
+
+scenario "R26 702.165a backup triggering twice at one creature: the granted ability twice" {
+  # Ruling: "it will end up with two +1/+1 counters and it will gain the non-backup abilities twice."
+  battlefield A: 4 "Plains", "Panharmonicon", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Horned Turtle"
+  hand A: "Bola Slinger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bola Slinger"
+  turn 1 A: trigger "Bola Slinger" targeting "Grizzly Bears"
+  turn 1 A: trigger "Bola Slinger" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: trigger "Grizzly Bears" targeting "Hill Giant"
+  turn 1 declare_attackers A: trigger "Grizzly Bears" targeting "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert tapped "Hill Giant"
+  assert tapped "Horned Turtle"
+}
+
+scenario "R26 702.165a backup copied: a copy aimed at the creature with backup gives only the counter" {
+  # Ruling: "If the creature that ends up as the target of the copy is that original creature with backup, it will get a +1/+1 counter, but it won't gain any abilities."
+  battlefield A: 6 "Plains", "Strionic Resonator", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Horned Turtle"
+  hand A: "Bola Slinger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bola Slinger"
+  turn 1 A: trigger "Bola Slinger" targeting "Grizzly Bears"
+  turn 1 A: activate "Strionic Resonator" targeting "Bola Slinger"
+  turn 1 A: choose "Bola Slinger"
+  turn 3 A: attack "Bola Slinger"
+  turn 3 declare_attackers A: trigger "Bola Slinger" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert pt "Bola Slinger" 3 3
+  assert pt "Grizzly Bears" 3 3
+  assert tapped "Hill Giant"
+  assert untapped "Horned Turtle"
+}
+
+scenario "R26 702.165a backup N with Hardened Scales puts N plus one counters" {
+  battlefield A: 6 "Mountain", "Hardened Scales", "Grizzly Bears"
+  hand A: "Cragsmasher Yeti"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cragsmasher Yeti"
+  turn 1 A: trigger "Cragsmasher Yeti" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+  assert has "Grizzly Bears" trample
+}
+
+scenario "R26 702.165a backup on a creature that lost its abilities earlier" {
+  # CR 613.7: the abilities gained now have a later timestamp than Turn to Frog.
+  battlefield A: 2 "Island", 4 "Swamp", "Serra Angel"
+  hand A: "Turn to Frog", "Consuming Aetherborn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Consuming Aetherborn"
+  turn 1 A: trigger "Consuming Aetherborn" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert pt "Serra Angel" 2 2
+  assert has "Serra Angel" lifelink
+  assert has not "Serra Angel" flying
+}
+
+scenario "R26 702.165a backup: a Clone of the creature backed up has neither counter nor ability" {
+  battlefield A: 5 "Mountain", 4 "Island", "Grizzly Bears"
+  hand A: "Fearless Skald", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fearless Skald"
+  turn 1 A: trigger "Fearless Skald" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has oldest A "Grizzly Bears" double_strike
+  assert has not newest A "Grizzly Bears" double_strike
+  assert pt newest A "Grizzly Bears" 2 2
+}
+
+scenario "R26 702.165a backup: abilities printed above it aren't granted (dash)" {
+  # Death-Greeter's Champion: dash above backup, double strike below. Its haste is dash's and stays its own.
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  hand A: "Death-Greeter's Champion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Death-Greeter's Champion" dashed
+  turn 1 A: trigger "Death-Greeter's Champion" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" double_strike
+  assert has not "Grizzly Bears" haste
+  assert has "Death-Greeter's Champion" haste
+  run_to turn 2 upkeep
+  # Only the dashed creature returns to its owner's hand.
+  assert hand A contains "Death-Greeter's Champion"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R26 702.165a backup: the gained activated ability goes with the creature to its new controller" {
+  battlefield A: "Swamp", 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Forest"
+  hand A: "Scorn-Blade Berserker", "Harmless Offering"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scorn-Blade Berserker"
+  turn 1 A: trigger "Scorn-Blade Berserker" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Harmless Offering" targeting player B, "Grizzly Bears"
+  turn 1 postcombat_main B: activate "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand B count 1
+}
+
+scenario "R26 702.166a bargain: a Treasure can't be both sacrificed for mana and bargained" {
+  # CR 601.2h: each cost is paid with its own object. With Swamp and Treasure as the only mana, Candy Grapple isn't bargained.
+  battlefield A: "Swamp", "Treasure"
+  battlefield B: "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert pt "Serra Angel" 1 1
+}
+
+scenario "R26 702.166a bargain: a creature token that is the spell's target may be sacrificed for it" {
+  # CR 601.2c targets come before 601.2h costs: the target is gone on resolution, the spell does nothing, no scry.
+  battlefield A: "Mountain", "Goblin"
+  library A: "Island", "Forest"
+  hand A: "Torch the Tower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torch the Tower" sacrificing "Goblin" targeting "Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Goblin"
+  assert graveyard A contains "Torch the Tower"
+  assert unknown A "Island"
+}
+
+scenario "R26 702.166a bargain: a sacrifice trigger resolves before the bargained spell" {
+  battlefield A: 2 "Swamp", "Goblin", "Blood Artist"
+  battlefield B: "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" sacrificing "Goblin" targeting "Serra Angel"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: check stack count 2
+  turn 1 A: check stack top "Blood Artist"
+  turn 1 A: wait
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  # One for the Goblin, one for the Angel.
+  assert life B 18
+}
+
+scenario "R26 702.166a bargain: Angel of Jubilation forbids a creature token" {
+  # "Players can't pay life or sacrifice creatures to cast spells or activate abilities."
+  battlefield A: 2 "Swamp", "Goblin"
+  battlefield B: "Angel of Jubilation", "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" sacrificing "Goblin" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin"
+  assert pt "Serra Angel" 2 2
+}
+
+scenario "R26 702.166a bargain: Angel of Jubilation allows a noncreature artifact" {
+  battlefield A: 2 "Swamp", "Mind Stone"
+  battlefield B: "Angel of Jubilation", "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" sacrificing "Mind Stone" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mind Stone"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R26 702.166a bargain with flashback: an additional cost on top of the alternative one" {
+  # CR 601.2f, 118.8d: additional costs may be paid with an alternative cost.
+  battlefield A: 2 "Island", "Mountain", "Mind Stone"
+  battlefield B: "Hill Giant"
+  graveyard A: "Torch the Tower"
+  hand A: "Snapcaster Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Torch the Tower"
+  turn 1 A: wait
+  turn 1 A: cast "Torch the Tower" from graveyard sacrificing "Mind Stone" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mind Stone"
+  assert exile B contains "Hill Giant"
+  assert exile A contains "Torch the Tower"
+}
+
+scenario "R26 702.166a bargain with Omniscience: the mana is free, the bargain may still be paid" {
+  battlefield A: "Omniscience", "Mind Stone"
+  battlefield B: "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" free sacrificing "Mind Stone" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mind Stone"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R26 702.166a bargain: a spell cast by a resolving bargained spell can be bargained too" {
+  # Each spell's own bargain (702.166c): Beseech the Mirror takes the Mind Stone, Candy Grapple the Bonesplitter.
+  battlefield A: 4 "Swamp", "Mind Stone", "Bonesplitter"
+  battlefield B: "Serra Angel"
+  library A: "Forest", "Candy Grapple", "Island"
+  hand A: "Beseech the Mirror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beseech the Mirror" sacrificing "Mind Stone"
+  turn 1 A: choose "Candy Grapple"
+  answer A: "Bonesplitter"
+  target A: "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mind Stone"
+  assert graveyard A contains "Bonesplitter"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R26 702.166c bargain is linked: a spell cast by a bargained one isn't bargained itself" {
+  battlefield A: 4 "Swamp", "Mind Stone", "Bonesplitter"
+  battlefield B: "Serra Angel"
+  library A: "Forest", "Candy Grapple", "Island"
+  hand A: "Beseech the Mirror"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Beseech the Mirror" sacrificing "Mind Stone"
+  turn 1 A: choose "Candy Grapple"
+  target A: "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert pt "Serra Angel" 1 1
+}
+
+scenario "R26 702.166c bargain: an enters trigger that triggers twice sees the bargain both times" {
+  battlefield A: 6 "Swamp", "Panharmonicon", "Mind Stone"
+  hand A: "High Fae Negotiator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "High Fae Negotiator" sacrificing "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert life A 26
+}
+
+scenario "R26 702.166a bargain on a plotted card" {
+  # Ruling: "You can, however, pay additional costs" when casting a plotted card.
+  battlefield A: "Forest", "Plains", "Island", "Mind Stone"
+  battlefield B: "Hill Giant"
+  hand A: "Kellan Joins Up", "Torch the Tower"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kellan Joins Up"
+  turn 3 A: cast "Torch the Tower" sacrificing "Mind Stone" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Mind Stone"
+  assert exile B contains "Hill Giant"
+}
+
+scenario "R26 702.166d bargain: the target of the bargained part is illegal to name unbargained" {
+  # "the spell's controller chooses those targets only if that spell was bargained. Otherwise, the spell is cast as if it did not have those targets."
+  battlefield A: "Forest", "Island"
+  library A: "Grizzly Bears", "Swamp"
+  hand A: "Brave the Wilds"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Brave the Wilds" targeting "Island"
+  run_to turn 1 postcombat_main
+  assert is not "Island" creature
+}
+
+scenario "R26 702.166a bargain: the spell's only target sacrificed for it, the spell does nothing" {
+  # Johann's Stopgap, bargaining the only artifact that it targets: the target is gone, no draw.
+  battlefield A: 2 "Island", "Mind Stone"
+  library A: "Forest", "Swamp"
+  hand A: "Johann's Stopgap"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Johann's Stopgap" sacrificing "Mind Stone" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mind Stone"
+  assert graveyard A contains "Johann's Stopgap"
+  assert hand A count 0
+}
+
+scenario "R26 702.166a bargain: an artifact tapped for mana is then sacrificed" {
+  # CR 601.2g-h: the Mind Stone's mana ability is activated before the costs are paid.
+  battlefield A: "Swamp", "Mind Stone"
+  battlefield B: "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" sacrificing "Mind Stone" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mind Stone"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R26 702.166a bargain: an Aura on another player's creature may be sacrificed" {
+  # "an artifact, enchantment, or token". The Aura on the opponent's creature is A's own.
+  battlefield A: 2 "Swamp", "Pacifism" on "Serra Angel"
+  battlefield B: "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" sacrificing "Pacifism" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pacifism"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R26 702.166a bargain: a creature made an artifact may be sacrificed" {
+  battlefield A: 2 "Swamp", "Liquimetal Coating", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Candy Grapple" sacrificing "Grizzly Bears" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "R26 702.167a craft: the ability countered, the permanent and the material stay in exile" {
+  # Both are exiled as the cost; only the resolving ability returns the card.
+  battlefield A: 3 "Island", "Lodestone Needle"
+  battlefield B: "Island"
+  graveyard A: "Ornithopter"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lodestone Needle"
+  turn 1 precombat_main B: cast "Stifle" targeting "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+  assert exile A contains "Lodestone Needle"
+  assert exile A contains "Ornithopter"
+  assert battlefield A lacks "Guidestone Compass"
+}
+
+scenario "R26 702.167a craft: a mana rock tapped for the cost is then exiled as the material" {
+  # CR 602.2b, 601.2g-h: mana abilities first, then the costs in any order.
+  battlefield A: 2 "Island", "Mind Stone", "Lodestone Needle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Guidestone Compass"
+  assert exile A contains "Mind Stone"
+}
+
+scenario "R26 702.167a craft: with mana to spare a Treasure is the material" {
+  battlefield A: 3 "Island", "Treasure", "Lodestone Needle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Guidestone Compass"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "R26 702.167a craft is an activated ability: Stony Silence stops it" {
+  battlefield A: 3 "Island", "Lodestone Needle"
+  battlefield B: "Stony Silence"
+  graveyard A: "Ornithopter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "R26 702.167a craft under Suppression Field costs {2} more" {
+  # "Activated abilities cost {2} more to activate unless they're mana abilities."
+  battlefield A: 4 "Island", "Lodestone Needle"
+  battlefield B: "Suppression Field"
+  graveyard A: "Ornithopter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lodestone Needle"
+}
+
+scenario "R26 702.167a craft: Containment Priest exiles a card returned as a creature" {
+  # The nontoken permanent would enter as a creature (its back face) and wasn't cast.
+  battlefield A: 3 "Plains", "Oteclan Landmark"
+  battlefield B: "Containment Priest"
+  graveyard A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oteclan Landmark"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Oteclan Levitator"
+  assert exile A contains "Oteclan Landmark"
+}
+
+scenario "R26 702.167a craft: Containment Priest leaves a noncreature back face alone" {
+  battlefield A: 3 "Island", "Lodestone Needle"
+  battlefield B: "Containment Priest"
+  graveyard A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Guidestone Compass"
+}
+
+scenario "R26 702.167a craft: the returned creature is a new object and can't attack this turn" {
+  # CR 302.6.
+  battlefield A: 3 "Plains", "Oteclan Landmark"
+  graveyard A: "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Oteclan Landmark"
+  illegal turn 1 A: attack "Oteclan Levitator"
+  turn 3 A: attack "Oteclan Levitator"
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+scenario "R26 702.167b craft with creature: a God that isn't a creature is no material on the battlefield" {
+  # "a permanent on the battlefield that is that type": Heliod with little devotion isn't.
+  battlefield A: 5 "Swamp", "Tithing Blade", "Heliod, God of the Sun"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Tithing Blade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Heliod, God of the Sun"
+}
+
+scenario "R26 702.167b craft with creature: the same God is a creature card in the graveyard" {
+  battlefield A: 5 "Swamp", "Tithing Blade"
+  graveyard A: "Heliod, God of the Sun"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tithing Blade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Consuming Sepulcher"
+  assert exile A contains "Heliod, God of the Sun"
+}
+
+scenario "R26 702.167b craft with creature: an animated Vehicle is one, for now" {
+  # Smuggler's Copter crewed by nothing else: Guidelight Matrix animates it.
+  battlefield A: 7 "Swamp", "Tithing Blade", "Smuggler's Copter", "Guidelight Matrix"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Tithing Blade"
+  turn 1 A: activate "Guidelight Matrix" ability 2 targeting "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: activate "Tithing Blade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Consuming Sepulcher"
+  assert exile A contains "Smuggler's Copter"
+}
+
+scenario "R26 702.167b craft with artifact: a creature made an artifact until end of turn" {
+  battlefield A: 3 "Island", "Lodestone Needle", "Liquimetal Coating", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liquimetal Coating" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Lodestone Needle"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Guidestone Compass"
+  assert battlefield A contains "Liquimetal Coating"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R26 702.167b craft with Island: a land made an Island by an Aura, which also pays the {U}" {
+  battlefield A: 4 "Plains", "Waterlogged Hulk", "Spreading Seas" on "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Waterlogged Hulk" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Watertight Gondola"
+  assert battlefield A contains 3 "Plains"
+  assert exile A contains "Plains"
+  assert graveyard A contains "Spreading Seas"
+}
+
+scenario "R26 702.167b craft with Island: a nonbasic Island under Blood Moon is none" {
+  battlefield A: "Steam Vents", 3 "Plains", "Mox Sapphire", "Waterlogged Hulk"
+  battlefield B: "Blood Moon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Waterlogged Hulk" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Steam Vents"
+}
+
+scenario "R26 702.167b craft with artifact: a face-down artifact creature isn't an artifact" {
+  # CR 708.2a: a face-down permanent has no other types than creature.
+  battlefield A: 6 "Island", "Lodestone Needle"
+  hand A: "Essence of Antiquity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Essence of Antiquity" face_down
+  turn 1 A: wait
+  illegal turn 1 A: activate "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lodestone Needle"
+}
+
+scenario "R26 702.167b craft with creature: a face-down creature is one, exiled face up" {
+  battlefield A: 8 "Swamp", "Tithing Blade"
+  hand A: "Essence of Antiquity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Essence of Antiquity" face_down
+  turn 1 A: wait
+  turn 1 A: activate "Tithing Blade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Consuming Sepulcher"
+  assert exile A contains "Essence of Antiquity"
+  assert face_up "Essence of Antiquity"
+}
+
+scenario "R26 702.167c craft: a Clone of the crafted permanent has no cards used to craft it" {
+  # "cards in exile that were exiled to pay the ... cost of the craft ability that put this permanent onto the battlefield."
+  battlefield A: 7 "Forest", 4 "Island", "Jade Seedstones"
+  graveyard A: "Hill Giant"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jade Seedstones"
+  turn 1 A: wait
+  turn 1 A: check life A 24
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Jadeheart Attendant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Jadeheart Attendant"
+  assert life A 24
+}
+
+scenario "R26 702.167c craft: a Clone of Sunbird Effigy is a 0/0" {
+  battlefield A: 5 "Plains", 4 "Island", "Sunbird Standard"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sunbird Standard"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check pt "Sunbird Effigy" 2 2
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Sunbird Effigy"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Sunbird Effigy"
+  assert graveyard A contains "Clone"
+}
+
+scenario "R26 702.167a craft: blinked, the card comes back front face up" {
+  # CR 712.8a, 400.7: a new object, not transformed.
+  battlefield A: 7 "Forest", "Plains", "Jade Seedstones", "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jade Seedstones"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Jadeheart Attendant"
+  turn 1 A: trigger "Jade Seedstones" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jade Seedstones"
+  assert battlefield A lacks "Jadeheart Attendant"
+  assert pt "Grizzly Bears" 5 5
+  assert life A 24
+}
+
+scenario "R26 702.167c craft: the enters trigger under Panharmonicon reads the exiled card twice" {
+  battlefield A: 7 "Forest", "Jade Seedstones", "Panharmonicon"
+  graveyard A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jade Seedstones"
+  run_to turn 1 postcombat_main
+  assert life A 28
+}
+
+scenario "R26 702.167c craft: an opponent's card used to craft comes back under your control" {
+  # The Grim Captain: "put an exiled creature card used to craft The Grim Captain onto the battlefield under your control tapped and attacking."
+  battlefield A: 4 "Swamp", "Throne of the Grim Captain", "Control Magic" on "Woodland Changeling"
+  battlefield B: "Woodland Changeling"
+  graveyard A: "Saprazzan Raider", "Storm Fleet Spy", "Shadowcloak Vampire"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Throne of the Grim Captain" ability 2
+  turn 1 A: wait
+  turn 1 A: check exile B contains "Woodland Changeling"
+  turn 3 A: attack "The Grim Captain"
+  turn 3 declare_attackers A: choose "Woodland Changeling"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Woodland Changeling"
+  assert tapped "Woodland Changeling"
+  assert life B 11
+}
+
+scenario "R26 702.167a craft: the permanent taps for mana toward its own craft cost" {
+  # "[Cost], Exile this permanent, Exile [materials]": no {T} in it. CR 601.2g: its mana ability first, then it is exiled.
+  battlefield A: 4 "Plains", "Sunbird Standard"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sunbird Standard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sunbird Effigy"
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "R26 702.167a craft: The Enigma Jewel's {C}{C} helps to pay for its craft ability" {
+  # "Spend this mana only to activate abilities." Craft {8}{U}: seven lands and the Jewel.
+  battlefield A: 7 "Island", "The Enigma Jewel"
+  graveyard A: "Prodigal Sorcerer", "Mind Stone", "Bonesplitter", "Drudge Skeletons"
+  start turn 1 A precombat_main
+  turn 1 A: activate "The Enigma Jewel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Locus of Enlightenment"
+  assert exile A count 4
+}
+
+scenario "R26 702.167a craft: a creature tapped for mana is then exiled as the material" {
+  battlefield A: 4 "Swamp", "Tithing Blade", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tithing Blade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Consuming Sepulcher"
+  assert exile A contains "Llanowar Elves"
+}
+
+scenario "R26 702.167a craft: a Treasure beside a real material, the Treasure pays and the other is exiled" {
+  battlefield A: 2 "Island", "Treasure", "Ornithopter", "Lodestone Needle"
+  start turn 1 A precombat_main
+  answer A: "Ornithopter"
+  turn 1 A: activate "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Guidestone Compass"
+  assert battlefield A lacks "Treasure"
+  assert exile A contains "Ornithopter"
+}
+
+scenario "R26 702.167a craft: the exiled Equipment falls off, and the material's Aura too" {
+  # Dire Flail attached, crafted with the enchanted artifact creature.
+  battlefield A: 5 "Mountain", "Dire Flail" on "Grizzly Bears", "Grizzly Bears", "Ornithopter", "Holy Strength" on "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dire Flail" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dire Blunderbuss"
+  assert pt "Grizzly Bears" 2 2
+  assert graveyard A contains "Holy Strength"
+  assert exile A contains "Ornithopter"
+}
+
+scenario "R26 702.168b disguise: a face-down enchantment card is a creature spell for prohibitions" {
+  # "Any effects or prohibitions that would apply to casting a card with these characteristics (and not the face-up card's) are applied."
+  battlefield A: 5 "Plains", "Steel Golem"
+  hand A: "True Identity"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "True Identity" face_down
+  turn 1 postcombat_main A: cast "True Identity"
+  run_to turn 1 end
+  assert battlefield A contains "True Identity"
+}
+
+scenario "R26 702.168b disguise: Nevermore names the card, but the face-down spell has no name" {
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Plains"
+  hand A: "Dog Walker"
+  hand B: "Nevermore"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Nevermore"
+  turn 2 B: choose "Dog Walker"
+  illegal turn 3 A: cast "Dog Walker"
+  turn 3 postcombat_main A: cast "Dog Walker" face_down
+  run_to turn 3 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R26 702.168b disguise: Thalia doesn't tax a face-down enchantment card" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "True Identity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "True Identity" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R26 702.168b disguise: a face-down artifact creature card is no artifact spell" {
+  # Ethersworn Canonist: after a nonartifact spell only artifact spells.
+  battlefield A: 6 "Plains", "Mountain", "Ethersworn Canonist"
+  hand A: "Raging Goblin", "Essence of Antiquity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Essence of Antiquity" face_down
+  turn 1 postcombat_main A: cast "Essence of Antiquity"
+  run_to turn 1 end
+  assert battlefield A contains "Essence of Antiquity"
+}
+
+scenario "R26 702.168b disguise: Goblin Warchief doesn't make a face-down Goblin cheaper" {
+  # The face-down spell has no subtypes.
+  battlefield A: "Mountain", "Island", "Goblin Warchief"
+  hand A: "Gadget Technician"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Gadget Technician" face_down
+  run_to turn 1 postcombat_main
+  assert hand A contains "Gadget Technician"
+}
+
+scenario "R26 702.168b disguise: a face-down spell is colorless, cheaper with Ugin" {
+  # Ugin, the Ineffable: "Colorless spells you cast cost {2} less to cast."
+  battlefield A: "Mountain", "Ugin, the Ineffable" with 4 loyalty
+  hand A: "Gadget Technician"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gadget Technician" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R26 702.168b disguise: cast from the graveyard, judged as the face-down spell" {
+  # Lurrus: a permanent spell with mana value 2 or less. Face down the card has no mana cost: mana value 0.
+  battlefield A: 3 "Plains", "Lurrus of the Dream-Den"
+  graveyard A: "Riftburst Hellion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Riftburst Hellion" from graveyard face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R26 702.168d disguise: turned face up with a split second spell on the stack" {
+  # A special action isn't a spell or ability (CR 702.61b).
+  battlefield A: 5 "Plains", "Mind Stone"
+  battlefield B: 3 "Forest"
+  hand A: "Dog Walker"
+  hand B: "Krosan Grip"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dog Walker" face_down
+  turn 2 B: cast "Krosan Grip" targeting "Mind Stone"
+  turn 2 A: check stack top "Krosan Grip"
+  turn 2 precombat_main A: unmorph "Dog Walker"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 2 "Dog"
+  assert battlefield A contains "Dog Walker"
+  assert graveyard A contains "Mind Stone"
+}
+
+scenario "R26 702.168d disguise: Karlov Watchdog, not during its controller's turn" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Karlov Watchdog"
+  hand A: "Dog Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dog Walker" face_down
+  illegal turn 2 upkeep A: unmorph "Dog Walker"
+  turn 3 upkeep A: unmorph "Dog Walker"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 2 "Dog"
+}
+
+scenario "R26 702.168d disguise: its owner may not turn it up while another player controls it" {
+  # "you may turn a face-down permanent you control with a disguise ability face up."
+  battlefield A: 6 "Island"
+  battlefield B: 5 "Plains"
+  hand A: "Control Magic"
+  hand B: "Dog Walker"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Dog Walker" face_down
+  turn 3 A: cast "Control Magic" targeting "face-down creature"
+  turn 3 A: wait
+  turn 3 postcombat_main A: check known A "Dog Walker"
+  illegal turn 3 postcombat_main B: unmorph "Dog Walker"
+  run_to turn 3 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R26 702.168d disguise: a stolen face-down creature turned up by the thief" {
+  battlefield A: 6 "Island", 2 "Plains"
+  battlefield B: 3 "Plains"
+  hand A: "Control Magic"
+  hand B: "Dog Walker"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Dog Walker" face_down
+  turn 3 A: cast "Control Magic" targeting "face-down creature"
+  turn 3 postcombat_main A: unmorph "Dog Walker"
+  run_to turn 3 end
+  assert battlefield A contains "Dog Walker"
+  assert battlefield A contains 2 "Dog"
+  assert battlefield B lacks "Dog"
+}
+
+scenario "R26 702.168a disguise: turned up with the ward trigger on the stack, ward still counters" {
+  # CR 113.7a: the ability is independent of its source, which has no ward any more.
+  battlefield A: 5 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Dog Walker"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dog Walker" face_down
+  turn 2 B: cast "Shock" targeting "face-down creature"
+  turn 2 precombat_main A: unmorph "Dog Walker"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Dog Walker"
+  assert damage "Dog Walker" 0
+  assert graveyard B contains "Shock"
+}
+
+scenario "R26 702.168d disguise: turned up first, there is no ward to pay" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Dog Walker"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dog Walker" face_down
+  turn 2 upkeep A: unmorph "Dog Walker"
+  turn 2 B: cast "Shock" targeting "Dog Walker"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Dog Walker"
+}
+
+scenario "R26 702.168b disguise: a Clone of a face-down creature copies the ward too" {
+  # "These values are the copiable values of that object's characteristics": a 2/2 with ward {2}, no name.
+  # CR 708.2a.
+  battlefield A: 7 "Island"
+  battlefield B: "Mountain"
+  hand A: "Coveted Falcon", "Clone"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coveted Falcon" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "face-down creature"
+  turn 2 B: cast "Shock" targeting newest "face-down creature"
+  run_to turn 2 begin_combat
+  # Shock is countered by the ward.
+  assert battlefield A count 9
+  assert pt all A "face-down creature" 2 2
+  assert damage newest "face-down creature" 0
+  assert graveyard B contains "Shock"
+}
+
+scenario "R26 702.168b disguise: Omniscience doesn't let a card be cast face down free" {
+  # CR 118.9a: only one alternative cost; disguise's {3} is one, "without paying its mana cost" another.
+  battlefield A: "Omniscience"
+  hand A: "Dog Walker"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Dog Walker" face_down
+  turn 1 postcombat_main A: cast "Dog Walker" free
+  run_to turn 1 end
+  assert pt "Dog Walker" 3 1
+}
+
+scenario "R26 702.168b disguise: an artifact card cast face down from the library as a creature spell" {
+  # Case of the Locked Hothouse: "you may play lands and cast creature and enchantment spells from the top of your library." Concealed Weapon is only an artifact, but the face-down spell is a creature spell.
+  battlefield A: 7 "Mountain", "Case of the Locked Hothouse"
+  library A: "Forest", "Concealed Weapon", "Island"
+  start turn 1 A precombat_main
+  illegal turn 3 A: cast "Concealed Weapon"
+  turn 3 postcombat_main A: cast "Concealed Weapon" face_down
+  run_to turn 3 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "R26 702.168a disguise: no ward on a face-down creature that lost its abilities" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain", "Humility"
+  hand A: "Dog Walker"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dog Walker" face_down
+  turn 2 B: cast "Shock" targeting "face-down creature"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Dog Walker"
+}
+
+scenario "R26 702.168a disguise: its own controller's spell pays no ward" {
+  battlefield A: 3 "Plains", "Forest"
+  hand A: "Dog Walker", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dog Walker" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert pt "face-down creature" 5 5
+}
+
+scenario "R26 702.168b disguise: the face-down spell is a creature spell to Negate" {
+  battlefield A: 3 "Plains"
+  battlefield B: 4 "Island"
+  hand A: "True Identity"
+  hand B: "Negate", "Essence Scatter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "True Identity" face_down
+  illegal turn 1 precombat_main B: cast "Negate" targeting "face-down creature"
+  turn 1 precombat_main B: cast "Essence Scatter" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "True Identity"
+  assert hand B contains "Negate"
+}
+
+scenario "R26 702.168d disguise: turning face up isn't entering, even with Panharmonicon" {
+  # "Any abilities relating to the permanent entering the battlefield don't trigger when it's turned face up." Gadget Technician: one Thopter for turning up, not two.
+  battlefield A: 2 "Mountain", 3 "Island", "Panharmonicon"
+  hand A: "Gadget Technician"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gadget Technician" face_down
+  turn 1 A: wait
+  turn 1 postcombat_main A: unmorph "Gadget Technician"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Thopter"
+}
+
+scenario "R26 702.168d disguise: the special action isn't an activated ability" {
+  # Neither Suppression Field's {2} nor Cursed Totem touches it.
+  battlefield A: 3 "Plains"
+  battlefield B: "Suppression Field", "Cursed Totem"
+  hand A: "Dog Walker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dog Walker" face_down
+  turn 3 A: unmorph "Dog Walker"
+  run_to turn 3 begin_combat
+  assert battlefield A contains 2 "Dog"
+  assert tapped_count "Plains" 2
+}
+
+scenario "R26 702.169c solved triggered ability: a solved Case taken by an opponent stays solved for them" {
+  # CR 719.3b: solved is a designation it keeps until it leaves the battlefield. "At the beginning of your upkeep, discard your hand, then draw two cards."
+  battlefield A: "Case of the Crimson Pulse"
+  battlefield B: 6 "Island"
+  library B: 9 "Forest"
+  hand B: "Confiscate", "Hill Giant", "Serra Angel"
+  start turn 1 A precombat_main
+  turn 2 B: cast "Confiscate" targeting "Case of the Crimson Pulse"
+  run_to turn 3 precombat_main
+  # A drew only for the turn.
+  assert hand A count 1
+  run_to turn 4 draw
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert hand B lacks "Hill Giant"
+}
+
+scenario "R26 702.169d a Case that enters during the end step is solved only at the next one" {
+  # CR 719.3a: "At the beginning of your end step" has passed.
+  battlefield A: 4 "Island", "Vedalken Orrery", "Mind Stone", "Bonesplitter"
+  hand A: "Case of the Filched Falcon"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Case of the Filched Falcon"
+  turn 2 end A: check cannot_activate "Case of the Filched Falcon"
+  turn 3 postcombat_main A: check cannot_activate "Case of the Filched Falcon"
+  turn 4 upkeep A: check can_activate "Case of the Filched Falcon"
+  run_to turn 4 draw
+}
+
+scenario "R26 702.169a a solved Case isn't solved again" {
+  # CR 719.3a: "if [condition] and this Case is not solved". Case File Auditor: "whenever you solve a Case".
+  battlefield A: "Case File Auditor", "Case of the Filched Falcon", "Mind Stone", "Sol Ring", "Bonesplitter"
+  library A: 30 "Glorious Anthem"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 1
+  run_to turn 4 upkeep
+  # One more card, turn 3's draw.
+  assert hand A count 2
+}
+
+scenario "R26 702.169a two Cases solved at the same end step, solved twice" {
+  battlefield A: "Case File Auditor", 2 "Case of the Filched Falcon", "Mind Stone", "Sol Ring", "Bonesplitter"
+  library A: 30 "Glorious Anthem"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R26 702.169a a Case destroyed with 'to solve' on the stack isn't solved" {
+  battlefield A: "Case File Auditor", "Case of the Filched Falcon", "Mind Stone", "Sol Ring", "Bonesplitter"
+  battlefield B: 2 "Plains"
+  library A: 30 "Glorious Anthem"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Disenchant" targeting "Case of the Filched Falcon"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Case of the Filched Falcon"
+  assert hand A count 0
+}
+
+scenario "R26 702.169a the solving trigger countered, the Case is solved at the next end step" {
+  battlefield A: 4 "Island", "Case of the Filched Falcon", "Mind Stone", "Sol Ring", "Bonesplitter"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Stifle" targeting "Case of the Filched Falcon"
+  turn 2 upkeep A: check cannot_activate "Case of the Filched Falcon"
+  turn 4 upkeep A: check can_activate "Case of the Filched Falcon"
+  run_to turn 4 draw
+}
+
+scenario "R26 702.169d the solved ability on the stack works though the Case is gone" {
+  # The Case is its own cost; the ability is independent of its source (CR 113.7a).
+  battlefield A: 3 "Island", "Case of the Filched Falcon", "Mind Stone", "Sol Ring", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 3 A: activate "Case of the Filched Falcon" targeting "Mind Stone"
+  run_to turn 3 postcombat_main
+  assert pt "Mind Stone" 4 4
+  assert has "Mind Stone" flying
+  assert graveyard A contains "Case of the Filched Falcon"
+}
+
+scenario "R26 702.169b a solved static ability under an older Humility" {
+  # CR 613.6: "This Case is a 4/4 Gorgon creature with deathtouch and lifelink" starts to apply in layer 4, so it goes on in layers 6 and 7b;
+  # Humility on the battlefield first has the older timestamp: the Case is 4/4 with both keywords.
+  battlefield A: "Swamp", "Island", "Humility"
+  library B: 9 "Grizzly Bears"
+  hand A: "Case of the Gorgon's Kiss", "Tome Scour"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Case of the Gorgon's Kiss"
+  turn 1 A: wait
+  turn 1 A: cast "Tome Scour" targeting player B
+  run_to turn 2 upkeep
+  assert is "Case of the Gorgon's Kiss" creature
+  assert pt "Case of the Gorgon's Kiss" 4 4
+  assert has "Case of the Gorgon's Kiss" deathtouch
+  assert has "Case of the Gorgon's Kiss" lifelink
+}
+
+scenario "R26 702.169b a solved static ability under a newer Humility" {
+  # The same ability, older than Humility: 1/1, and the keywords go.
+  battlefield A: "Swamp", 5 "Island", 4 "Plains"
+  library B: 9 "Grizzly Bears"
+  hand A: "Case of the Gorgon's Kiss", "Tome Scour", "Humility"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Case of the Gorgon's Kiss"
+  turn 1 A: wait
+  turn 1 A: cast "Tome Scour" targeting player B
+  turn 3 A: cast "Humility"
+  run_to turn 3 postcombat_main
+  assert is "Case of the Gorgon's Kiss" creature
+  assert pt "Case of the Gorgon's Kiss" 1 1
+  assert has not "Case of the Gorgon's Kiss" deathtouch
+}
+
+scenario "R26 702.169a the solving trigger copied: the Case is solved once" {
+  # CR 719.3a: the copy resolves first; the original's "this Case is not solved" is then false.
+  battlefield A: 2 "Island", "Strionic Resonator", "Case File Auditor", "Case of the Filched Falcon", "Mind Stone", "Sol Ring"
+  library A: 30 "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 end A: activate "Strionic Resonator" targeting "Case of the Filched Falcon"
+  run_to turn 2 upkeep
+  assert tapped "Strionic Resonator"
+  assert hand A count 1
+}
+
+scenario "R26 702.169c solved triggered ability: killed in response, it still resolves" {
+  # CR 113.7a. Case of the Shattered Pact's trigger is on the stack when the Case is destroyed.
+  battlefield A: "Case of the Trampled Garden", "Serra Angel", "Craw Wurm"
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 3 A: attack "Serra Angel"
+  turn 3 declare_attackers A: trigger "Case of the Trampled Garden" targeting "Serra Angel"
+  turn 3 declare_attackers B: cast "Disenchant" targeting "Case of the Trampled Garden"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Case of the Trampled Garden"
+  assert counters "Serra Angel" +1/+1 1
+  assert life B 15
+}
+
+scenario "R26 702.169b a solved Case turned into a Frog, and itself again the next turn" {
+  # Solved is a designation, not an ability. CR 613.6: the Case stays a creature (layer 4), Turn to Frog sets 1/1 and takes the keywords.
+  battlefield A: "Swamp", 3 "Island"
+  library B: 9 "Grizzly Bears"
+  hand A: "Case of the Gorgon's Kiss", "Tome Scour", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Case of the Gorgon's Kiss"
+  turn 1 A: wait
+  turn 1 A: cast "Tome Scour" targeting player B
+  turn 3 A: cast "Turn to Frog" targeting "Case of the Gorgon's Kiss"
+  run_to turn 3 postcombat_main
+  assert pt "Case of the Gorgon's Kiss" 1 1
+  assert has not "Case of the Gorgon's Kiss" deathtouch
+  run_to turn 4 upkeep
+  assert pt "Case of the Gorgon's Kiss" 4 4
+  assert has "Case of the Gorgon's Kiss" lifelink
+}
+
+scenario "R26 702.170b plot isn't casting: allowed after the one spell of Rule of Law" {
+  battlefield A: 3 "Mountain", "Rule of Law"
+  hand A: "Raging Goblin", "Slickshot Show-Off"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: plot "Slickshot Show-Off"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Slickshot Show-Off"
+}
+
+scenario "R26 702.170d casting a plotted card uses up Rule of Law's one spell" {
+  battlefield A: 2 "Mountain", "Rule of Law"
+  hand A: "Raging Goblin", "Slickshot Show-Off"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  turn 3 A: wait
+  illegal turn 3 A: cast "Raging Goblin"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Slickshot Show-Off"
+}
+
+scenario "R26 702.170b plot is a special action: prowess doesn't see it, nor can it be responded to" {
+  battlefield A: 2 "Mountain", "Monastery Swiftspear"
+  hand A: "Highway Robbery"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Highway Robbery"
+  turn 1 A: check stack count 0
+  run_to turn 1 begin_combat
+  assert exile A contains "Highway Robbery"
+  assert face_up "Highway Robbery"
+  assert known B "Highway Robbery"
+  assert pt "Monastery Swiftspear" 1 2
+}
+
+scenario "R26 702.170d Drannith Magistrate: a card may be plotted but not cast from exile" {
+  # "Your opponents can't cast spells from anywhere other than their hands."
+  battlefield A: 2 "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Slickshot Show-Off"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  illegal turn 3 A: cast "Slickshot Show-Off"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Slickshot Show-Off"
+}
+
+scenario "R26 702.170b a cost of a special action isn't raised by Thalia; the free cast is" {
+  # CR 118.9d: increases apply to a spell cast without paying its mana cost.
+  battlefield A: 2 "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Highway Robbery", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Highway Robbery"
+  turn 3 A: cast "Highway Robbery"
+  turn 3 A: wait
+  turn 3 A: check tapped_count "Mountain" 1
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Highway Robbery"
+}
+
+scenario "R26 702.170b a spell cost reduction doesn't make plotting cheaper" {
+  battlefield A: "Mountain", "Goblin Electromancer"
+  hand A: "Highway Robbery"
+  start turn 1 A precombat_main
+  illegal turn 1 A: plot "Highway Robbery"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Highway Robbery"
+}
+
+scenario "R26 702.170d a plotted spell countered goes to the graveyard and is no longer plotted" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Slickshot Show-Off"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 3 A: cast "Slickshot Show-Off"
+  turn 3 precombat_main B: cast "Counterspell" targeting "Slickshot Show-Off"
+  illegal turn 5 A: cast "Slickshot Show-Off"
+  run_to turn 5 postcombat_main
+  assert graveyard A contains "Slickshot Show-Off"
+}
+
+scenario "R26 702.170d a plotted card with disguise can't be cast face down" {
+  # Ruling: "you can't choose to cast it for any other alternative costs."
+  battlefield A: 6 "Plains", "Jace Reawakened" with 3 loyalty
+  hand A: "Dog Walker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Reawakened" ability 2
+  illegal turn 3 A: cast "Dog Walker" from exile face_down
+  turn 3 postcombat_main A: cast "Dog Walker"
+  run_to turn 3 end
+  assert battlefield A contains "Dog Walker"
+  assert pt "Dog Walker" 3 1
+}
+
+scenario "R26 702.170d a plotted card with overload is cast with its one target, free" {
+  battlefield A: 6 "Mountain", "Jace Reawakened" with 3 loyalty
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Mizzium Mortars"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Reawakened" ability 2
+  turn 3 postcombat_main A: cast "Mizzium Mortars" targeting "Serra Angel"
+  run_to turn 3 end
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+  assert untapped all "Mountain"
+}
+
+scenario "R26 702.170d a plotted adventurer card cast as its Adventure, then the creature for its cost" {
+  # CR 715.3: the choice is made as the card is played. The card goes on an adventure as it resolves and is no longer plotted.
+  battlefield A: 3 "Mountain", "Jace Reawakened" with 3 loyalty
+  hand A: "Bonecrusher Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Reawakened" ability 2
+  turn 3 A: cast "Stomp" targeting player B
+  turn 3 A: wait
+  turn 3 A: check tapped_count "Mountain" 0
+  turn 3 A: check life B 18
+  turn 3 A: cast "Bonecrusher Giant"
+  turn 3 A: wait
+  turn 3 A: check tapped_count "Mountain" 3
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+scenario "R26 702.170d a plotted modal double-faced card may be cast as either face" {
+  # CR 712.11b: "A player casting a modal double-faced card ... chooses which face they are casting."
+  battlefield A: "Jace Reawakened" with 3 loyalty
+  hand A: "Valki, God of Lies"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Reawakened" ability 2
+  turn 3 A: cast "Tibalt, Cosmic Impostor"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Tibalt, Cosmic Impostor"
+}
+
+scenario "R26 702.170d a plotted card put into the graveyard by a processor can't be cast" {
+  # Wasteland Strangler: "you may put a card an opponent owns from exile into that player's graveyard."
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand A: "Slickshot Show-Off"
+  hand B: "Wasteland Strangler"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 2 B: cast "Wasteland Strangler"
+  illegal turn 3 A: cast "Slickshot Show-Off"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Slickshot Show-Off"
+}
+
+scenario "R26 702.170d flash doesn't free a plotted card from the main phase" {
+  # "during their main phase while the stack is empty"
+  battlefield A: 2 "Mountain", "Vedalken Orrery"
+  hand A: "Slickshot Show-Off"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  illegal turn 2 A: cast "Slickshot Show-Off"
+  illegal turn 3 upkeep A: cast "Slickshot Show-Off"
+  illegal turn 3 begin_combat A: cast "Slickshot Show-Off"
+  turn 3 postcombat_main A: cast "Slickshot Show-Off"
+  run_to turn 3 end
+  assert battlefield A contains "Slickshot Show-Off"
+}
+
+scenario "R26 702.170d an extra turn is a later turn" {
+  # "during any turn after the turn in which it became plotted"
+  battlefield A: 2 "Mountain", 5 "Island"
+  hand A: "Slickshot Show-Off", "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Slickshot Show-Off"
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 2 A: cast "Slickshot Show-Off"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Slickshot Show-Off"
+}
+
+scenario "R26 702.170d Doc Aurlock pays for Thalia's tax on a plotted card" {
+  # CR 601.2f: {0}, plus {1}, less up to {2}: nothing.
+  battlefield A: "Doc Aurlock, Grizzled Genius", "Mountain"
+  battlefield B: "Thalia, Guardian of Thraben"
+  hand A: "Highway Robbery", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Highway Robbery"
+  turn 3 A: cast "Highway Robbery"
+  turn 3 A: wait
+  turn 3 A: check untapped "Mountain"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Highway Robbery"
+}
+
+scenario "R26 702.170f Fblthp and Doc Aurlock: only cards plotted from the hand cost less" {
+  # Doc Aurlock: "Plotting cards from your hand costs {2} less." Fblthp plots from the top of the library.
+  battlefield A: "Fblthp, Lost on the Range", "Doc Aurlock, Grizzled Genius", "Forest"
+  library A: "Alpine Grizzly", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: plot "Alpine Grizzly"
+  run_to turn 1 postcombat_main
+  assert library A contains "Alpine Grizzly"
+}
+
+scenario "R26 702.170b plot under Silence: no spell is cast" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Slickshot Show-Off"
+  hand B: "Silence"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: check can_cast "Slickshot Show-Off"
+  turn 1 begin_combat B: cast "Silence"
+  turn 1 postcombat_main A: check cannot_cast "Slickshot Show-Off"
+  turn 1 postcombat_main A: plot "Slickshot Show-Off"
+  run_to turn 1 end
+  assert exile A contains "Slickshot Show-Off"
+}
+
+scenario "R26 702.170c a plotted spell plotted again waits for another turn" {
+  # Aven Interrupter: "exile target spell. It becomes plotted." and "Spells your opponents cast from graveyards or from exile cost {2} more."
+  battlefield A: 4 "Mountain"
+  battlefield B: 3 "Plains"
+  hand A: "Highway Robbery", "Forest"
+  hand B: "Aven Interrupter"
+  start turn 1 A precombat_main
+  turn 1 A: plot "Highway Robbery"
+  turn 3 A: cast "Highway Robbery"
+  turn 3 precombat_main B: cast "Aven Interrupter"
+  turn 3 precombat_main B: trigger "Aven Interrupter" targeting "Highway Robbery"
+  illegal turn 3 postcombat_main A: cast "Highway Robbery"
+  turn 5 A: cast "Highway Robbery"
+  turn 5 A: wait
+  turn 5 A: check tapped_count "Mountain" 2
+  run_to turn 5 postcombat_main
+  assert graveyard A contains "Highway Robbery"
+}
+
+scenario "R26 702.170c an Adventure exiled by Aven Interrupter is a plotted adventurer card" {
+  # CR 715.4: in exile it has its normal characteristics; its owner may cast the creature, {0} plus the Interrupter's {2}.
+  battlefield A: 2 "Mountain"
+  battlefield B: 3 "Plains"
+  hand A: "Bonecrusher Giant"
+  hand B: "Aven Interrupter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stomp" targeting player B
+  turn 1 precombat_main B: cast "Aven Interrupter"
+  turn 1 precombat_main B: trigger "Aven Interrupter" targeting "Stomp"
+  turn 3 A: cast "Bonecrusher Giant"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+scenario "R26 702.170c a face-down spell exiled by Aven Interrupter is turned face up, plotted" {
+  # CR 708.9: revealed as it leaves the stack. Later it is cast face up without its mana cost ({2} for the Interrupter).
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Plains"
+  hand A: "Essence of Antiquity"
+  hand B: "Aven Interrupter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Essence of Antiquity" face_down
+  turn 1 precombat_main B: cast "Aven Interrupter"
+  turn 1 precombat_main B: trigger "Aven Interrupter" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Essence of Antiquity"
+  assert face_up "Essence of Antiquity"
+  turn 3 A: cast "Essence of Antiquity"
+  run_to turn 3 postcombat_main
+  assert pt "Essence of Antiquity" 1 10
+}
+
+scenario "R26 702.170d a plotted card on the owner's next turn, though the plotter's permanent is gone" {
+  # A card stays plotted whatever becomes of Jace.
+  battlefield A: "Jace Reawakened" with 3 loyalty
+  battlefield B: "Hill Giant"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Reawakened" ability 2
+  turn 2 B: attack "Hill Giant" at "Jace Reawakened"
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Jace Reawakened" loyalty 1
+}
+
+scenario "R26 702.171a saddle: the countered ability doesn't saddle, but the creature did saddle it" {
+  # 702.171c: "A creature 'saddles' a permanent as it's tapped to pay the cost". Guidelight Matrix then makes the Beaver saddled.
+  battlefield A: "Giant Beaver", "Hill Giant", "Guidelight Matrix", 2 "Forest", "Serra Angel"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  answer A: "Hill Giant"
+  turn 1 A: activate "Giant Beaver"
+  turn 1 precombat_main B: cast "Stifle" targeting "Giant Beaver"
+  turn 1 A: wait
+  turn 1 A: activate "Guidelight Matrix" targeting "Giant Beaver"
+  turn 1 A: attack "Giant Beaver"
+  turn 1 declare_attackers A: trigger "Giant Beaver" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R26 702.171a saddle countered: the Mount isn't saddled" {
+  battlefield A: "Giant Beaver", "Hill Giant"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Giant Beaver"
+  turn 1 precombat_main B: cast "Stifle" targeting "Giant Beaver"
+  turn 1 A: attack "Giant Beaver"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "R26 702.171a saddle: tapping a creature for it is a creature becoming tapped" {
+  # Hangar Scrounger: "Whenever this creature becomes tapped, you may discard a card. If you do, draw a card."
+  battlefield A: "Drover Grizzly", "Hangar Scrounger"
+  library A: 5 "Island"
+  hand A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drover Grizzly"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Serra Angel"
+  assert hand A contains "Island"
+}
+
+scenario "R26 702.171a saddle: a creature whose own abilities are stopped may be tapped for it" {
+  # The ability is the Mount's. Arrest is on the Hill Giant.
+  battlefield A: "Drover Grizzly", "Hill Giant"
+  battlefield B: "Arrest" on "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drover Grizzly"
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+}
+
+scenario "R26 702.171a saddle: an arrested Mount can't be saddled" {
+  battlefield A: "Drover Grizzly", "Hill Giant"
+  battlefield B: "Arrest" on "Drover Grizzly"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Drover Grizzly"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+}
+
+scenario "R26 702.171b saddled lasts the turn: a second combat phase triggers again" {
+  battlefield A: 4 "Mountain", "Bridled Bighorn", "Hill Giant"
+  hand A: "Relentless Assault"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bridled Bighorn"
+  turn 1 declare_attackers A: attack "Bridled Bighorn"
+  turn 1 postcombat_main A: cast "Relentless Assault"
+  turn 1 declare_attackers combat 2 A: attack "Bridled Bighorn"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Sheep"
+}
+
+scenario "R26 702.171b saddled isn't copiable, but a saddled Mount that becomes a copy stays saddled" {
+  # CR 707.2: copying changes the copiable values only; the designation stays.
+  battlefield A: "Forest", "Island", "Mountain", "Drover Grizzly", "Hill Giant", "Bridled Bighorn"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  answer A: "Hill Giant"
+  turn 1 A: activate "Drover Grizzly"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Drover Grizzly"
+  turn 1 A: choose "Bridled Bighorn"
+  turn 1 A: attack "Bridled Bighorn", "Bridled Bighorn"
+  run_to turn 1 postcombat_main
+  # Only the former Grizzly is saddled.
+  assert battlefield A contains 1 "Sheep"
+}
+
+scenario "R26 702.171b becoming saddled by another effect triggers 'becomes saddled'" {
+  # Kolodin: "Whenever a Mount you control enters, it becomes saddled until end of turn."
+  battlefield A: 2 "Forest", "Kolodin, Triumph Caster"
+  library A: 9 "Grizzly Bears"
+  hand A: "Stubborn Burrowfiend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stubborn Burrowfiend"
+  run_to turn 1 begin_combat
+  assert graveyard A count 2
+  assert pt "Stubborn Burrowfiend" 4 4
+}
+
+scenario "R26 702.171b already saddled, then saddled by another effect: no second 'first time'" {
+  battlefield A: "Stubborn Burrowfiend", "Hill Giant", "Alacrian Armory"
+  library A: 9 "Grizzly Bears"
+  start turn 1 A precombat_main
+  answer A: "Hill Giant"
+  turn 1 A: activate "Stubborn Burrowfiend"
+  turn 1 begin_combat A: trigger "Alacrian Armory" targeting "Stubborn Burrowfiend"
+  run_to turn 1 declare_attackers
+  assert graveyard A count 2
+}
+
+scenario "R26 702.171a saddle: a creature tapped for one Mount can't saddle another" {
+  battlefield A: "Drover Grizzly" tapped, "Bridled Bighorn" tapped, "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bridled Bighorn"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Drover Grizzly"
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+}
+
+scenario "R26 702.171a saddle: a tapped Mount may be saddled, and a Mount may saddle a Mount" {
+  battlefield A: "Stubborn Burrowfiend" tapped, "Bridled Bighorn"
+  library A: 9 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Stubborn Burrowfiend"
+  run_to turn 1 begin_combat
+  assert tapped "Bridled Bighorn"
+  assert graveyard A count 2
+}
+
+scenario "R26 702.171c the creature that saddled it, returned to its owner's hand though stolen" {
+  # Rambling Possum: "return any number of creatures that saddled it this turn to their owner's hand."
+  battlefield A: "Rambling Possum", "Control Magic" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rambling Possum"
+  turn 1 A: attack "Rambling Possum"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert graveyard A contains "Control Magic"
+}
+
+scenario "R26 702.171a saddle: an opponent's creature can't be tapped for it" {
+  battlefield A: "Bridled Bighorn"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Bridled Bighorn"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+}
+
+scenario "R26 702.171a saddle: noncreature permanents don't saddle" {
+  # An uncrewed Vehicle has a printed power but isn't a creature.
+  battlefield A: "Bridled Bighorn", "Smuggler's Copter"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Bridled Bighorn"
+  run_to turn 1 begin_combat
+  assert untapped "Smuggler's Copter"
+}
+
+scenario "R26 702.171a saddle: the saddler dying in response changes nothing" {
+  # Tapping was the cost.
+  battlefield A: "Bridled Bighorn", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bridled Bighorn"
+  turn 1 precombat_main B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: attack "Bridled Bighorn"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Sheep"
+}
+
+scenario "R26 702.171a saddle: under Humility the Mount has no saddle ability" {
+  battlefield A: "Bridled Bighorn", "Hill Giant"
+  battlefield B: "Humility"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Bridled Bighorn"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+}
+
+scenario "R26 702.171b saddled ends in the cleanup step, before the next turn" {
+  battlefield A: "Bridled Bighorn", "Grizzly Bears", 5 "Island"
+  hand A: "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bridled Bighorn"
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 2 A: attack "Bridled Bighorn"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Sheep"
+  assert life B 17
+}
+
+scenario "R26 702.171a saddle is an activated ability: Cursed Totem stops it" {
+  battlefield A: "Bridled Bighorn", "Hill Giant"
+  battlefield B: "Cursed Totem"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Bridled Bighorn"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+}
+
+scenario "R26 702.171c two creatures tapped at once both saddled it" {
+  # Fortune, Loyal Steed: "up to one creature that saddled it this turn"; either may be chosen.
+  battlefield A: "Fortune, Loyal Steed", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fortune, Loyal Steed"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: attack "Fortune, Loyal Steed"
+  turn 1 end_combat A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert untapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+}

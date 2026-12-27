@@ -160,6 +160,9 @@ pub(crate) struct Enter {
 /// the move (CR 616.1). In the order offered.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub(crate) enum OwnWay {
+    /// Cast as an Adventure, to exile (CR 715.3d), or as an Omen, shuffled
+    /// into its owner's library (CR 720.3d).
+    Adventure,
     /// To its owner's hand (CR 702.27a).
     Buyback,
     /// "Exile that card with a dream counter on it"
@@ -177,7 +180,8 @@ pub(crate) enum OwnWay {
 }
 
 impl OwnWay {
-    pub(crate) const ALL: [OwnWay; 6] = [
+    pub(crate) const ALL: [OwnWay; 7] = [
+        OwnWay::Adventure,
         OwnWay::Buyback,
         OwnWay::Counter,
         OwnWay::Later,
@@ -192,6 +196,7 @@ impl OwnWay {
 
     const fn label(self) -> &'static str {
         match self {
+            OwnWay::Adventure => "adventure or omen",
             OwnWay::Buyback => "buyback",
             OwnWay::Counter => "exile with a counter",
             OwnWay::Later => "exile and return later",
@@ -371,17 +376,19 @@ impl Proposed {
             }
             | Proposed::AddCounters { obj: id, .. }
             | Proposed::Destroy { obj: id, .. } => controller_of(*id),
+            // A spell has a controller too, whoever owns it (CR 109.4:
+            // one Aethersnatch took); entering, a permanent's is the player
+            // it would enter under.
             Proposed::ZoneChange {
                 obj,
+                to,
                 controller,
-                enter,
                 ..
             } => {
-                if state
-                    .objects
-                    .get(*obj)
-                    .is_some_and(|o| o.zone == Zone::Battlefield || enter.own_ways != 0)
-                {
+                if state.objects.get(*obj).is_some_and(|o| {
+                    o.zone == Zone::Battlefield
+                        || (o.zone == Zone::Stack && *to != Zone::Battlefield)
+                }) {
                     controller_of(*obj)
                 } else {
                     *controller
@@ -394,7 +401,7 @@ impl Proposed {
 /// Identity of a replacement effect, so that each applies once per event
 /// (CR 614.5).
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
-enum Key {
+pub(crate) enum Key {
     Ability {
         source: ObjId,
         ability: AbilityId,
@@ -407,6 +414,8 @@ enum Key {
     Compleated,
     /// The discarded card's own (`Enter::discard_enters`).
     DiscardEnters,
+    /// The exile the object brings itself (`GameState::own_exile`).
+    OwnExile,
     /// One of the resolving spell's own (`Enter::own_ways`).
     Own(OwnWay),
 }
@@ -478,7 +487,7 @@ impl GameState {
         self.propose_with(ev, &mut applied)
     }
 
-    /// The resolving `spell` leaves the stack for its owner's graveyard,
+    /// The resolving or countered `spell` leaves the stack for its owner's graveyard,
     /// which `ways` (`OwnWay` bits) and any other effect that sends it
     /// elsewhere (Magus of the Will, Rest in Peace) may replace: its
     /// controller chooses which applies (CR 616.1). The object it became,
@@ -568,7 +577,9 @@ impl GameState {
     /// What may apply to `ev` next: `candidates`, but for a permanent
     /// entering only what changes its controller while anything does (CR
     /// 616.1b); what applies then, and who chooses, is as that player's
-    /// (Gather Specimens).
+    /// (Gather Specimens). Then only what makes it a copy (CR 616.1c,
+    /// Essence of the Wild), and then its back face, if it enters with that
+    /// up (CR 616.1d, 702.145b): the rest judge what it has become.
     fn candidates_in_order(&mut self, ev: &Proposed, applied: &Applied) -> Vec<Candidate> {
         let mut candidates = self.candidates(ev, applied);
         if let Proposed::ZoneChange {
@@ -584,10 +595,21 @@ impl GameState {
                     Replacement::EnterUnderYou | Replacement::EnterUnderOpponent
                 )
             };
+            let copy = |c: &Candidate| {
+                matches!(
+                    c.ability.replacement,
+                    Replacement::EnterAsCopy { .. } | Replacement::EnterAsCopyOfChosen
+                )
+            };
             if candidates.iter().any(control) {
                 candidates.retain(control);
-            } else if self.choose_entering_early(obj, controller) {
-                candidates = self.candidates(ev, applied);
+            } else if candidates.iter().any(copy) {
+                candidates.retain(copy);
+            } else {
+                let turned = self.back_face_first(obj, controller);
+                if self.choose_entering_early(obj, controller) || turned {
+                    candidates = self.candidates(ev, applied);
+                }
             }
         }
         candidates
@@ -612,6 +634,7 @@ impl GameState {
             }
             let mut candidates = self.candidates_in_order(&ev, applied);
             self.add_departed(&mut candidates, &mut others, applied);
+            let redirects = candidates.len() > 1 && self.keep_one_redirect(&ev, &mut candidates);
             if candidates.is_empty() {
                 let new = self.perform(ev);
                 if let (Some(src), Some(new)) = (link, new)
@@ -628,7 +651,12 @@ impl GameState {
             // a permanent's own "enters tapped" and "enters with counters"
             // give the same result in either order ("This land enters
             // tapped with two depletion counters on it").
-            let i = if candidates.len() == 1 || Self::commute(&candidates) {
+            let i = if candidates.len() == 1
+                || self.commute(&candidates)
+                // No question was foreseen (`own_exile_may_meet`): its own
+                // exile stands.
+                || (candidates[0].key == Key::OwnExile && !self.mid.armed)
+            {
                 0
             } else {
                 let player = ev.affected_player(self);
@@ -636,6 +664,12 @@ impl GameState {
             };
             self.note_others(&ev, &candidates, i, &mut others);
             let chosen = &candidates[i];
+            if redirects
+                && Self::redirects_all(chosen)
+                && let Proposed::Damage { target, .. } = ev
+            {
+                self.combat_redirects.push((target, chosen.key));
+            }
             applied.push(chosen.key);
             // "you may ... instead": declined, the effect doesn't apply to
             // this event (it has had its chance, CR 614.5).
@@ -674,10 +708,27 @@ impl GameState {
                     ..
                 }
             );
-            redrawn |= matches!(ev, Proposed::Draw { .. });
-            match self.apply_replacement(chosen, ev) {
+            let draw = matches!(ev, Proposed::Draw { .. });
+            redrawn |= draw;
+            // What applied to a draw gets no second chance at those its
+            // replacement's effects make (CR 614.5): Thought Reflection,
+            // then Blood Scrivener's "instead you draw two cards".
+            let outer = self.replacing_draw.len();
+            if draw {
+                self.replacing_draw.extend(applied_abilities(applied));
+            }
+            let steals = draw && chosen.ability.replacement == Replacement::StealDraw;
+            let mut outcome = self.apply_replacement(chosen, ev);
+            self.replacing_draw.truncate(outer);
+            // "you draw a card": an instruction to that player, whose own
+            // "that many cards plus one" may apply (CR 616.1f).
+            if steals && let Outcome::Event(Proposed::Draw { player }) = outcome {
+                let n = self.draw_many(player, 1, applied);
+                outcome = Outcome::Events((0..n).map(|_| Proposed::Draw { player }).collect());
+            }
+            match outcome {
                 Outcome::Event(e) => {
-                    if self.dredge_instead(&e) {
+                    if self.draw_prevented(&e) {
                         return None;
                     }
                     ev = e;
@@ -688,7 +739,7 @@ impl GameState {
                     // this one (CR 614.5); others may now apply (CR 616.2).
                     let mut last = None;
                     for e in events {
-                        if self.dredge_instead(&e) {
+                        if self.draw_prevented(&e) {
                             continue;
                         }
                         let mut a = applied.clone();
@@ -700,7 +751,7 @@ impl GameState {
                 Outcome::ThenShuffle(e, p) => {
                     let mut a = applied.clone();
                     let new = self.propose_with(e, &mut a);
-                    self.shuffle_library(p);
+                    self.shuffle_library_around(p, new);
                     return new;
                 }
             }
@@ -709,6 +760,43 @@ impl GameState {
 }
 
 impl GameState {
+    /// Whether `c` moves all of the damage to another recipient.
+    fn redirects_all(c: &Candidate) -> bool {
+        matches!(
+            c.ability.replacement,
+            Replacement::RedirectToAttached | Replacement::Redirect { next: None, .. }
+        )
+    }
+
+    /// CR 510.2, 616.1: combat damage dealt to a player or permanent is
+    /// dealt at once, and one redirection takes all of it: "You can't divide
+    /// ... combat damage dealt by multiple creatures simultaneously"
+    /// (Pariah's ruling). Leaves out of `candidates` the redirections not
+    /// chosen for the damage before; whether one is still to be chosen.
+    fn keep_one_redirect(&self, ev: &Proposed, candidates: &mut Vec<Candidate>) -> bool {
+        let Proposed::Damage {
+            target,
+            combat: true,
+            ..
+        } = *ev
+        else {
+            return false;
+        };
+        if candidates.iter().filter(|c| Self::redirects_all(c)).count() < 2 {
+            return false;
+        }
+        let Some(key) = self
+            .combat_redirects
+            .iter()
+            .find(|(t, k)| *t == target && candidates.iter().any(|c| c.key == *k))
+            .map(|(_, k)| *k)
+        else {
+            return true;
+        };
+        candidates.retain(|c| c.key == key || !Self::redirects_all(c));
+        false
+    }
+
     /// The `candidates` besides the `i`th, chosen to apply to a permanent
     /// entering, that are abilities of other permanents: applying it may
     /// take them off the battlefield (`add_departed`).
@@ -768,12 +856,37 @@ impl GameState {
 
     /// Dredge (CR 702.52a), asked before a draw's other replacements
     /// (`draw`), may still replace a draw one of them left or made
-    /// (Thought Reflection; CR 616.1f, 616.2). Whether it did.
-    fn dredge_instead(&mut self, ev: &Proposed) -> bool {
+    /// (Thought Reflection; CR 616.1f, 616.2). Whether it did, or the
+    /// player can't draw it at all ("can't draw more than one card each
+    /// turn" is about each single draw, CR 121.2b).
+    fn draw_prevented(&mut self, ev: &Proposed) -> bool {
         match ev {
-            Proposed::Draw { player } => self.dredge_cards > 0 && self.dredge(*player),
+            Proposed::Draw { player } => {
+                self.cant_draw(*player) || self.dredge_cards > 0 && self.dredge(*player)
+            }
             _ => false,
         }
+    }
+
+    /// CR 616.1d: a daybound card entering at night has its back face up
+    /// before the other replacements look at it (Metallic Mimic naming
+    /// Human misses Tavern Ruffian, who enters as a Werewolf). Whether it
+    /// was turned now.
+    fn back_face_first(&mut self, obj: ObjId, controller: PlayerId) -> bool {
+        let Some(o) = self
+            .objects
+            .get(obj)
+            .filter(|o| o.zone != Zone::Battlefield)
+        else {
+            return false;
+        };
+        let def = self.daybound_entering(o.def, o.card, self.daybound_lost(obj, controller));
+        if def == o.def {
+            return false;
+        }
+        self.objects[obj].def = def;
+        self.cbump();
+        true
     }
 
     /// CR 614.12, 616.1: a permanent's own "As this enters, choose a
@@ -1358,6 +1471,30 @@ impl GameState {
             .any(|c| matches!(c.ability.replacement, Replacement::Prevent))
     }
 
+    /// Whether `obj`, sacrificed or discarded by its owner `p`, would be a
+    /// card in `p`'s graveyard: no token, another player's card, or one a
+    /// replacement effect may send elsewhere (madness, Rest in Peace).
+    pub(super) fn reaches_graveyard(&self, p: PlayerId, obj: ObjId) -> bool {
+        let Some(o) = self.objects.get(obj) else {
+            return false;
+        };
+        let ev = Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            to_top: true,
+            controller: p,
+            enter: Enter::default(),
+        };
+        o.kind == crate::state::ObjKind::Card
+            && o.owner == p
+            && !self.pool.get(o.def).graveyard_exile
+            && !(o.zone == Zone::Battlefield
+                && (o.exile_on_leave() || o.counters(CounterKind::Finality) > 0))
+            && !(o.zone == Zone::Hand
+                && (self.pool.get(o.def).madness.is_some() || self.granted_madness(obj)))
+            && self.candidates(&ev, &Applied::default()).is_empty()
+    }
+
     /// Whether another permanent's replacement effect (umbra armor) would
     /// apply to an effect, or a state-based action (`by_rule`), destroying
     /// `id`.
@@ -1781,6 +1918,41 @@ impl GameState {
                 },
             );
         }
+        // CR 616.1: the exile it brings itself, the first option; alone, it
+        // happens in the zone change (`move_object_now`).
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            enter,
+            ..
+        } = ev
+            && !out.is_empty()
+            && !enter.component
+            && !applied.contains(&Key::OwnExile)
+            && let Some(o) = self.objects.get(*obj)
+            && self.own_exile(o)
+            && (o.zone == Zone::Battlefield
+                && (o.counters(CounterKind::Finality) > 0 || o.exile_on_leave())
+                || !self.graveyard_exile_lost(*obj))
+        {
+            out.insert(
+                0,
+                Candidate {
+                    key: Key::OwnExile,
+                    def: o.def,
+                    source: *obj,
+                    controller: o.controller,
+                    ability: ReplacementAbility {
+                        replaces: Replaces::ThisToGraveyard,
+                        replacement: Replacement::Instead(Zone::Exile),
+                        then: Vec::new(),
+                        condition: None,
+                        joined: false,
+                        may: false,
+                    },
+                },
+            );
+        }
         // The discarded card's own, the first option.
         if let Proposed::ZoneChange {
             obj,
@@ -1836,10 +2008,14 @@ impl GameState {
                     controller: o.controller,
                     ability: ReplacementAbility {
                         replaces: Replaces::ThisToGraveyard,
-                        replacement: Replacement::Instead(if w == OwnWay::Buyback {
-                            Zone::Hand
-                        } else {
-                            Zone::Exile
+                        replacement: Replacement::Instead(match w {
+                            OwnWay::Buyback => Zone::Hand,
+                            OwnWay::Adventure
+                                if self.pool.get(o.card).layout == crate::card::Layout::Omen =>
+                            {
+                                Zone::Library
+                            }
+                            _ => Zone::Exile,
                         }),
                         then: Vec::new(),
                         condition: None,
@@ -2136,7 +2312,9 @@ impl GameState {
                     && match by {
                         crate::card::CountersBy::Any => true,
                         crate::card::CountersBy::Effect => {
-                            self.effect_controller.is_some() && !self.paying_cost
+                            self.effect_controller.is_some()
+                                && !self.paying_cost
+                                && !self.damage_counters
                         }
                         crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers => {
                             self.effect_controller
@@ -2174,6 +2352,7 @@ impl GameState {
                                     .objects
                                     .get(*obj)
                                     .is_some_and(|o| self.enters_with_own_counters_of(o.def, *k))
+                                    && !self.own_counters_lost(*obj, *ctl)
                         }
                         None => {
                             enter.slots().flatten().any(|(_, n)| n > 0)
@@ -2181,6 +2360,7 @@ impl GameState {
                                     .objects
                                     .get(*obj)
                                     .is_some_and(|o| self.enters_with_own_counters(o.def))
+                                    && !self.own_counters_lost(*obj, *ctl)
                         }
                     } && Self::covers_putter(
                         &r.replaces,
@@ -2191,7 +2371,7 @@ impl GameState {
                     && on.matches(
                         *obj,
                         *ctl,
-                        &self.entering_characteristics(*obj, *ctl),
+                        &self.characteristics_entering_with(*obj, *ctl, enter),
                         Some(source),
                         Some(controller),
                     )
@@ -2204,6 +2384,7 @@ impl GameState {
                     obj,
                     to: Zone::Battlefield,
                     controller: ctl,
+                    enter,
                     ..
                 },
             ) => {
@@ -2221,6 +2402,17 @@ impl GameState {
                     &chosen
                 };
                 *obj != source
+                    // "Nontoken creatures you control have riot.": lost to
+                    // a later "Creatures lose all abilities." (Dress Down;
+                    // CR 613.7, 614.12), as the creature would exist on
+                    // the battlefield.
+                    && !(matches!(
+                        r.replacement,
+                        Replacement::EnterWithCountersMay { haste: true, .. }
+                    ) && {
+                        let granted = self.effect_timestamp(source);
+                        crate::layers::entering_loses_granted(self, *obj, *ctl, granted)
+                    })
                     && self.objects.get(*obj).is_some_and(|o| {
                         if o.zone == Zone::Battlefield {
                             return false;
@@ -2232,7 +2424,7 @@ impl GameState {
                         // would be (CR 614.12; Leyline of Transformation's
                         // ruling, a Warrior entering beside Bramblewood
                         // Paragon; Xenograft's type).
-                        let c = self.entering_characteristics(*obj, *ctl);
+                        let c = self.characteristics_entering_with(*obj, *ctl, enter);
                         let mv = self.mana_value(o);
                         let mut side = Some(what);
                         while let Some(g) = side {
@@ -2272,6 +2464,7 @@ impl GameState {
                     obj,
                     to: Zone::Battlefield,
                     controller: ctl,
+                    enter,
                     ..
                 },
             ) => self.objects.get(*obj).is_some_and(|o| {
@@ -2285,7 +2478,7 @@ impl GameState {
                     && what.matches(
                         *obj,
                         *ctl,
-                        &self.entering_characteristics(*obj, *ctl),
+                        &self.characteristics_entering_with(*obj, *ctl, enter),
                         Some(source),
                         Some(controller),
                     )
@@ -2312,7 +2505,7 @@ impl GameState {
                         .any(|(k, n)| k == CounterKind::PlusOnePlusOne && n > 0)
                         || self.objects.get(*obj).is_some_and(|o| {
                             self.enters_with_own_counters_of(o.def, CounterKind::PlusOnePlusOne)
-                        }))
+                        }) && !self.own_counters_lost(*obj, *ctl))
                         && Self::covers_putter(
                             &r.replaces,
                             controller,
@@ -2322,7 +2515,7 @@ impl GameState {
                     && on.matches(
                         *obj,
                         *ctl,
-                        &self.entering_characteristics(*obj, *ctl),
+                        &self.characteristics_entering_with(*obj, *ctl, enter),
                         Some(source),
                         Some(controller),
                     )
@@ -2739,18 +2932,9 @@ impl GameState {
         if !f.chosen {
             return std::borrow::Cow::Borrowed(f);
         }
-        let chosen = self
-            .objects
-            .get(source)
-            .map(|o| o.chosen)
-            .or_else(|| self.lki.get(&source).map(|l| l.object.chosen))
-            .unwrap_or_default();
         // A delayed trigger being matched: what its creator chose as it
         // resolved, when the source chose nothing itself (The Clone Saga).
-        let chosen = match self.watch_chosen {
-            Some((s, c)) if s == source && chosen == crate::state::Chosen::None => c,
-            _ => chosen,
-        };
+        let chosen = self.source_choice(source);
         std::borrow::Cow::Owned(f.with_chosen(chosen, &self.pool))
     }
 
@@ -2789,8 +2973,8 @@ impl GameState {
             return false;
         }
         let f = &*self.with_source_chosen(f, source);
-        // State ("attacking", "unblocked") is judged while the source is on
-        // the battlefield; one that has left has none.
+        // State ("attacking", "tapped") is judged as the source is on the
+        // battlefield, or as it last was there (CR 608.2h).
         let on_battlefield = self
             .objects
             .get(src)
@@ -2807,7 +2991,11 @@ impl GameState {
             .needs_state_own();
         f.matches(src, ctl, &c, Some(source), Some(controller))
             && (!f.needs_state_any()
-                || ((on_battlefield || mana_value_only) && self.status_ok(f, src)))
+                || ((on_battlefield || mana_value_only) && self.status_ok(f, src))
+                || (!on_battlefield
+                    && self.lki.get(&src).is_some_and(|l| {
+                        l.object.zone == Zone::Battlefield && self.lki_status_ok(f, src, l)
+                    })))
             // "by creatures blocking it" (Armored Transport).
             && self.combat_with_ok(f.combat_with, Some(source), src)
     }
@@ -3158,12 +3346,12 @@ impl GameState {
                 },
             ) => {
                 // CR 615.7: the shield applies to one damage event (to all
-                // it deals at once) and is used up, even where nothing
-                // could be prevented (CR 615.12).
-                self.use_next_time(c.key);
+                // it deals at once) and is used up, but not by damage that
+                // can't be prevented (CR 609.7b, 615.12).
                 if unpreventable {
                     Outcome::Event(ev)
                 } else {
+                    self.use_next_time(c.key);
                     self.emit(Event::Prevented {
                         source,
                         target,
@@ -3200,6 +3388,7 @@ impl GameState {
                         | Key::Shield(_)
                         | Key::Compleated
                         | Key::DiscardEnters
+                        | Key::OwnExile
                         | Key::Own(_),
                     ) => None,
                 };
@@ -3332,7 +3521,12 @@ impl GameState {
                     o.deathtouch_damage = false;
                 }
                 self.tap(obj);
-                self.remove_from_combat(obj);
+                // CR 506.4: an attacking or blocking creature; one that is
+                // a planeswalker being attacked too then isn't any more.
+                if self.combat.as_ref().is_some_and(|c| c.is_in_combat(obj)) {
+                    self.remove_from_combat(obj);
+                    self.stop_being_attacked(obj);
+                }
                 self.sba_touch();
                 self.emit(Event::Regenerated { obj, by: c.def });
                 Outcome::Nothing
@@ -3438,9 +3632,6 @@ impl GameState {
                 },
             ) => {
                 let down = r == Replacement::PreventHalfDownNextTime;
-                if down {
-                    self.use_next_time(c.key);
-                }
                 let prevented = if down { amount / 2 } else { amount.div_ceil(2) };
                 if unpreventable || prevented == 0 {
                     Outcome::Event(Proposed::Damage {
@@ -3450,6 +3641,10 @@ impl GameState {
                         combat,
                     })
                 } else {
+                    // One that prevents nothing isn't used up (CR 609.7b).
+                    if down {
+                        self.use_next_time(c.key);
+                    }
                     self.emit(Event::Prevented {
                         source,
                         target,
@@ -4275,9 +4470,10 @@ impl GameState {
                 },
             ) => {
                 let def = self.objects[obj].def;
-                let denied = self.counter_deniers > 0
-                    && crate::layers::compute_entering(self, obj, controller)
-                        .has(Keyword::CantHaveCounters);
+                // Asked of the layers whatever is on the battlefield: the
+                // entering creature may say so of itself (Tatterkite).
+                let denied = crate::layers::compute_entering(self, obj, controller)
+                    .has(Keyword::CantHaveCounters);
                 let take = !denied
                     && self.choose_mid(
                         controller,
@@ -4387,27 +4583,31 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let mut cands: Vec<ObjId> = self
-                    .battlefield
-                    .iter()
-                    .copied()
-                    .filter(|id| {
-                        *id != obj
-                            && self.objects[*id].controller == controller
-                            && self.characteristics(*id).is_some_and(|c| {
-                                c.types.contains(kind) || also.is_some_and(|a| c.types.contains(a))
-                            })
-                    })
-                    .collect();
-                let eaten = self.choose_some(controller, &mut cands, Choice::Sacrifice);
-                // Sacrificed at once: each sees the others die (CR 603.10a).
-                let together = self.begin_together(eaten.len());
-                for id in &eaten {
-                    self.sacrifice(*id);
-                    self.enter_notes
-                        .push((obj, crate::state::EnterNote::Devoured(*id)));
-                }
-                self.end_together(together);
+                let eaten = self.as_before_entering(|st| {
+                    let mut cands: Vec<ObjId> = st
+                        .battlefield
+                        .iter()
+                        .copied()
+                        .filter(|id| {
+                            *id != obj
+                                && st.objects[*id].controller == controller
+                                && st.characteristics(*id).is_some_and(|c| {
+                                    c.types.contains(kind)
+                                        || also.is_some_and(|a| c.types.contains(a))
+                                })
+                        })
+                        .collect();
+                    let eaten = st.choose_some(controller, &mut cands, Choice::Sacrifice);
+                    // Sacrificed at once: each sees the others die (CR 603.10a).
+                    let together = st.begin_together(eaten.len());
+                    for id in &eaten {
+                        st.sacrifice(*id);
+                        st.enter_notes
+                            .push((obj, crate::state::EnterNote::Devoured(*id)));
+                    }
+                    st.end_together(together);
+                    eaten
+                });
                 let m = n * u32::try_from(eaten.len()).unwrap_or(0);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
@@ -4438,7 +4638,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        *id != obj && {
+                        !self.entering.contains(id) && {
                             let c = self.base_characteristics(&self.objects[*id]);
                             c.subtypes
                                 .iter()
@@ -4486,7 +4686,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        *id != obj
+                        !self.entering.contains(id)
                             && self
                                 .base_characteristics(&self.objects[*id])
                                 .types
@@ -4532,7 +4732,7 @@ impl GameState {
                     .iter()
                     .copied()
                     .filter(|id| {
-                        *id != obj
+                        !self.entering.contains(id)
                             && self
                                 .base_characteristics(&self.objects[*id])
                                 .types
@@ -4589,9 +4789,11 @@ impl GameState {
                     controller: Some(controller),
                     ..Default::default()
                 });
-                for effect in &c.ability.then {
-                    self.apply_effect(&mut ctx, effect);
-                }
+                self.as_before_entering(|st| {
+                    for effect in &c.ability.then {
+                        st.apply_effect(&mut ctx, effect);
+                    }
+                });
                 self.this_way = outer;
                 // "If you don't, put it into its owner's graveyard."
                 // (Lotus Vale): it never enters.
@@ -4655,12 +4857,24 @@ impl GameState {
                     && of != obj
                 {
                     let (def, except, sized) = (t.def, t.except, t.sized);
-                    let def = self.undesignated_def(def, Some(self.objects[obj].def));
+                    let def = self.undesignated_def(def, Some(obj));
                     self.emit(Event::Replaced { by: c.def });
-                    let s = &mut self.objects[obj];
-                    s.def = def;
-                    s.except = except;
-                    s.sized = sized;
+                    self.mark_copy(obj);
+                    if self.pool.is_face_down(self.objects[obj].def) {
+                        // CR 708.10: it enters as the face-down creature,
+                        // and is the copy once it is turned face up.
+                        self.face_status_mut(obj).under = Some(crate::state::Copiable {
+                            def,
+                            except,
+                            sized,
+                        });
+                    } else {
+                        let s = &mut self.objects[obj];
+                        s.def = def;
+                        s.except = except;
+                        s.sized = sized;
+                    }
+                    self.mark_back_copy(obj);
                     self.bump();
                     self.emit(Event::BecameCopy { obj, of: def });
                 }
@@ -4748,9 +4962,10 @@ impl GameState {
                 let def = self.objects[obj].def;
                 // The opponent can't pay tribute for a creature that can't
                 // have counters put on it (Solemnity's ruling).
-                let denied = self.counter_deniers > 0
-                    && crate::layers::compute_entering(self, obj, controller)
-                        .has(Keyword::CantHaveCounters);
+                // Asked of the layers whatever is on the battlefield: the
+                // entering creature may say so of itself (Tatterkite).
+                let denied = crate::layers::compute_entering(self, obj, controller)
+                    .has(Keyword::CantHaveCounters);
                 let chosen = match opponents.as_slice() {
                     _ if denied => None,
                     [] => None,
@@ -4854,7 +5069,8 @@ impl GameState {
             _ => None,
         };
         // "... and remove that many +1/+1 counters" (Ugin's Conjurant): once
-        // too, for all that damage (`damage_riders`).
+        // too, for all that damage (`damage_riders`). So does "When damage
+        // is prevented this way, ..." trigger (Phyrexian Vindicator).
         let counted_rider = match c.key {
             Key::Ability { source, ability }
                 if fixed_rider.is_none()
@@ -4863,7 +5079,10 @@ impl GameState {
                     && self.lifelink_batch.is_some()
                     && matches!(
                         c.ability.then.first(),
-                        Some(crate::card::Effect::RemoveCounters { .. })
+                        Some(
+                            crate::card::Effect::RemoveCounters { .. }
+                                | crate::card::Effect::Reflexive(_)
+                        )
                     ) =>
             {
                 Some((source, ability))
@@ -4953,26 +5172,12 @@ impl GameState {
             } else if ev_target.is_some() {
                 self.after_damage(after);
             } else {
-                // A draw the effects make isn't replaced by this ability
-                // again (CR 614.5).
-                let draw_key = match (c.key, c.ability.replacement) {
-                    (Key::Ability { source, ability }, Replacement::DrawEffects { .. }) => {
-                        Some((source, ability))
-                    }
-                    _ => None,
-                };
-                if let Some(k) = draw_key {
-                    self.replacing_draw.push(k);
-                }
                 if let (Key::Stored(i), Replaces::Draw { next: true, .. }) =
                     (c.key, &c.ability.replaces)
                 {
                     self.replacements[i].remaining = 0;
                 }
                 self.after_damage_now(after);
-                if draw_key.is_some() {
-                    self.replacing_draw.pop();
-                }
             }
         }
         if let Some(k) = fixed_rider.or(counted_rider)
@@ -5054,6 +5259,9 @@ impl GameState {
             effects,
             instead,
         } = after;
+        // These see what has changed, unlike the rest of the damage dealt at
+        // once (`GameState::damage_frozen`).
+        let judging = std::mem::replace(&mut self.damage_judging, false);
         let mut ctx = EffectCtx {
             targets,
             legal,
@@ -5103,6 +5311,7 @@ impl GameState {
         self.shield_counter_batch = counters;
         self.next_time_batch = next_time;
         self.damage_ahead = ahead;
+        self.damage_judging = judging;
         self.damage_riders = riders;
         // "instead put that many +1/+1 counters on Szadek" in the middle
         // of combat damage: what the effects changed is read afresh.
@@ -5131,19 +5340,13 @@ impl GameState {
         false
     }
 
-    /// Whether damage can be redirected to `t` (CR 614.9): a creature or
-    /// planeswalker on the battlefield, or a player still in the game.
+    /// Whether damage can be redirected to `t` (CR 614.9): a creature,
+    /// planeswalker or battle on the battlefield, or a player still in the
+    /// game.
     fn can_be_redirected_to(&self, t: Target) -> bool {
         match t {
             Target::Player(p) => self.player(p).lost.is_none(),
-            Target::Object(id) => {
-                self.objects
-                    .get(id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                    && self.characteristics(id).is_some_and(|c| {
-                        c.is_creature() || c.types.contains(crate::card::CardType::Planeswalker)
-                    })
-            }
+            Target::Object(id) => self.can_be_dealt_damage(id),
         }
     }
 
@@ -5152,7 +5355,19 @@ impl GameState {
     /// and "enters with counters" effects, whose order changes nothing;
     /// nor does compleated's among them (it takes from the counters the
     /// planeswalker's own rules give).
-    fn commute(candidates: &[Candidate]) -> bool {
+    /// An object's own exile and others that only exile it (Rest in Peace)
+    /// do the same too, but for one that keeps track of the card.
+    fn commute(&self, candidates: &[Candidate]) -> bool {
+        if candidates[0].key == Key::OwnExile
+            && candidates[1..].iter().all(|c| {
+                c.ability.replacement == Replacement::Instead(Zone::Exile)
+                    && c.ability.then.is_empty()
+                    && !c.ability.may
+                    && !self.pool.get(c.def).links_exile
+            })
+        {
+            return true;
+        }
         // Two doublings of a loss of life (two Bloodletters of Aclazotz):
         // nothing to ask, also while a cost is being paid.
         if candidates.iter().all(|c| {
@@ -5354,64 +5569,62 @@ impl GameState {
     /// has that ability, it is exiled, their life total becomes the
     /// starting one (CR 119.5: gained or lost), and they don't lose.
     pub(super) fn lose_instead(&mut self, p: PlayerId) -> bool {
-        self.lose_instead_sparing(p, &[])
+        let Some((src, kind)) = self.loss_replacement(p) else {
+            return false;
+        };
+        self.lose_instead_sparing(p, src, kind, &[]);
+        true
     }
 
-    /// The `ShuffleInsteadOfLosing` (Lich's Mirror) replacement of `p`'s
-    /// loss, if one would apply: its source.
-    pub(super) fn loss_shuffler(&self, p: PlayerId) -> Option<ObjId> {
-        if self.player_static_sources == 0 || !self.pool.loss_shufflers {
+    /// The permanent whose ability replaces `p`'s loss of the game, and
+    /// which kind it is; of several, the one `p` chooses (CR 616.1), but
+    /// for two that would shuffle everything away alike.
+    pub(super) fn loss_replacement(
+        &mut self,
+        p: PlayerId,
+    ) -> Option<(ObjId, crate::card::PlayerStaticKind)> {
+        use crate::card::PlayerStaticKind as K;
+        if self.player_static_sources == 0 || !self.pool.loss_replacers {
             return None;
         }
-        let mut first = None;
-        for (who, kind, src) in self.player_statics_of() {
-            if who != p
-                || !self
-                    .objects
-                    .get(src)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-            {
-                continue;
-            }
-            match kind {
-                // `lose_instead` takes the first that applies.
-                crate::card::PlayerStaticKind::ExileInsteadOfLosing if first.is_none() => {
-                    return None;
-                }
-                crate::card::PlayerStaticKind::ShuffleInsteadOfLosing if first.is_none() => {
-                    first = Some(src);
-                }
-                _ => {}
-            }
-        }
-        first
-    }
-
-    /// `lose_instead`, leaving the permanents in `spared` where they are
-    /// (they are put into the graveyard by the same check of state-based
-    /// actions instead, the choice Lich's Mirror's ruling gives).
-    pub(super) fn lose_instead_sparing(&mut self, p: PlayerId, spared: &[ObjId]) -> bool {
-        if self.player_static_sources == 0 {
-            return false;
-        }
-        let Some((src, kind)) = self
+        let found: Vec<(ObjId, K)> = self
             .player_statics_of()
-            .find(|(who, kind, src)| {
+            .filter(|(who, kind, src)| {
                 *who == p
-                    && matches!(
-                        kind,
-                        crate::card::PlayerStaticKind::ExileInsteadOfLosing
-                            | crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
-                    )
+                    && matches!(kind, K::ExileInsteadOfLosing | K::ShuffleInsteadOfLosing)
                     && self
                         .objects
                         .get(*src)
                         .is_some_and(|o| o.zone == Zone::Battlefield)
             })
             .map(|(_, kind, src)| (src, kind))
-        else {
-            return false;
-        };
+            .collect();
+        if found.len() < 2 || found.iter().all(|(_, k)| *k == K::ShuffleInsteadOfLosing) {
+            return found.first().copied();
+        }
+        let options = found
+            .iter()
+            .enumerate()
+            .map(|(index, (src, _))| Choice::Replacement {
+                index,
+                def: self.objects[*src].def,
+            })
+            .collect();
+        let k = self.choose_mid(p, DecisionKind::ChooseReplacement, options);
+        found.get(k).copied()
+    }
+
+    /// The replacement of `p`'s loss that `src` gives, leaving the
+    /// permanents in `spared` where they are (they are put into the
+    /// graveyard by the same check of state-based actions instead, the
+    /// choice the rulings of Lich's Mirror and Exquisite Archangel give).
+    pub(super) fn lose_instead_sparing(
+        &mut self,
+        p: PlayerId,
+        src: ObjId,
+        kind: crate::card::PlayerStaticKind,
+        spared: &[ObjId],
+    ) {
         let goal = if kind == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing {
             // Lich's Mirror: the hand, the graveyard, and every permanent
             // the player owns (tokens too, which then cease to exist),
@@ -5438,7 +5651,9 @@ impl GameState {
             self.draw_n(p, 7);
             20
         } else {
-            self.move_object(src, Zone::Exile, true);
+            if !spared.contains(&src) {
+                self.move_object(src, Zone::Exile, true);
+            }
             self.starting_life
         };
         let life = self.player(p).life;
@@ -5452,7 +5667,6 @@ impl GameState {
         if kind == crate::card::PlayerStaticKind::ExileInsteadOfLosing {
             self.player_mut(p).drew_from_empty_library = false;
         }
-        true
     }
 
     /// The static replacement abilities of permanents on the battlefield
@@ -5496,24 +5710,56 @@ impl GameState {
     /// Draw `n` cards, one at a time (CR 121.2), after the replacements
     /// of the whole instruction: "if you would draw one or more cards, you
     /// draw that many cards plus one instead" (Quantum Riddler).
-    pub(super) fn draw_n(&mut self, p: PlayerId, n: u32) -> Option<ObjId> {
-        let mut n = n;
-        let mut replaced = false;
-        if self.replacement_sources > 0 && n > 0 {
-            let found = self.event_replacements(|_, r, _, ctl| {
-                matches!(r.replaces, Replaces::DrawMany { whose } if who_ok(whose, ctl, p))
-            });
-            for (_, _, by, r) in found {
-                n = many(r.replacement, n);
-                replaced = true;
-                self.emit(Event::Replaced { by });
-            }
-        }
-        let mut drawn = None;
+    /// The cards drawn, but none that a replacement drew instead: "draw
+    /// two cards, then discard one of them" isn't about those (CR 121.6c).
+    pub(super) fn draw_n(&mut self, p: PlayerId, n: u32) -> SmallVec<[ObjId; 4]> {
+        let mut applied = Applied::new();
+        let n = self.draw_many(p, n, &mut applied);
+        let outer = self.replacing_draw.len();
+        self.replacing_draw.extend(applied_abilities(&applied));
+        let mut drawn = SmallVec::new();
         for _ in 0..n {
-            drawn = self.draw(p);
+            drawn.extend(self.draw(p));
         }
-        drawn.filter(|_| !replaced)
+        self.replacing_draw.truncate(outer);
+        if !applied.is_empty() {
+            drawn.clear();
+        }
+        drawn
+    }
+
+    /// How many cards `p` draws when an instruction would have them draw
+    /// `n` ("if you would draw one or more cards, you draw that many cards
+    /// plus one instead", Quantum Riddler). What applies is added to
+    /// `applied`; nothing there, or already replacing this draw, applies
+    /// again (CR 614.5).
+    fn draw_many(&mut self, p: PlayerId, n: u32, applied: &mut Applied) -> u32 {
+        if self.replacement_sources == 0 || n == 0 {
+            return n;
+        }
+        let found = self.event_replacements(
+            |_, r, _, ctl| matches!(r.replaces, Replaces::DrawMany { whose } if who_ok(whose, ctl, p)),
+        );
+        let mut count = n;
+        let mut now = Applied::new();
+        for (source, _, by, found) in found {
+            let Some(ability) = self.characteristics(source).and_then(|chars| {
+                chars.abilities.iter().copied().find(|id| {
+                    matches!(self.pool.ability(*id), AbilityDef::Replacement(own) if *own == found)
+                })
+            }) else {
+                continue;
+            };
+            let key = Key::Ability { source, ability };
+            if applied.contains(&key) || self.replacing_draw.contains(&(source, ability)) {
+                continue;
+            }
+            now.push(key);
+            count = many(found.replacement, count);
+            self.emit(Event::Replaced { by });
+        }
+        applied.extend(now);
+        count
     }
 
     /// How many cards `p` mills when an instruction would mill `n` (CR
@@ -5700,11 +5946,59 @@ impl GameState {
             .as_ref()
             .is_some_and(|w| w.entering_as.contains(&obj));
         if self.type_static_sources == 0 && !self.flags_of(o).has_type_statics() && !as_said {
-            let mut c = self.printed(o.def);
+            // (With a token copy's exceptions: "except it's an artifact in
+            // addition to its other types", CR 707.9b.)
+            let mut c = self.printed_with_except(o.def, o.except, o.sized);
             self.add_zone_types_for(controller, &mut c);
             return c;
         }
         crate::layers::compute_entering(self, obj, controller)
+    }
+
+    /// `entering_characteristics`, with what a replacement effect that has
+    /// already applied has it enter as ("and as a Mutant in addition to its
+    /// other types", Master Biomancer), which others then see (CR 614.12,
+    /// 616.1f: Metallic Mimic naming Mutant).
+    fn characteristics_entering_with(
+        &self,
+        obj: ObjId,
+        controller: PlayerId,
+        enter: &Enter,
+    ) -> crate::state::Characteristics {
+        let mut c = self.entering_characteristics(obj, controller);
+        if let Some(t) = enter.subtype
+            && !c.subtypes.contains(&t)
+        {
+            c.subtypes.push(t);
+        }
+        c
+    }
+
+    /// `f` as a permanent enters, with what enters at the same time left
+    /// off the battlefield while it runs: what `f` has chosen or done
+    /// happens before any of them enters (CR 614.12a, 614.13a: Lotus Vale
+    /// can't sacrifice a land, nor Rescuer Sphinx return a permanent,
+    /// entering with it), and an instruction inside `f` doesn't take them
+    /// to have entered (`apply_effect` releases held enters events).
+    fn as_before_entering<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        if !self.entering_together() {
+            return f(self);
+        }
+        let (before, together): (Vec<ObjId>, Vec<ObjId>) = self
+            .battlefield
+            .iter()
+            .copied()
+            .partition(|id| !self.entered_together(*id));
+        let held = self.held_enters.take();
+        let keep = std::mem::replace(&mut self.held_keep, false);
+        self.battlefield = before;
+        self.cbump();
+        let out = f(self);
+        self.battlefield.extend(together);
+        self.held_enters = held;
+        self.held_keep = keep;
+        self.cbump();
+        out
     }
 }
 
@@ -5720,6 +6014,14 @@ fn who_ok(whose: crate::card::Who, ctl: PlayerId, p: PlayerId) -> bool {
 
 /// A count after a replacement of "one or more": twice, three times,
 /// plus one, plus N.
+/// The static abilities among what applied to an event.
+fn applied_abilities(applied: &Applied) -> impl Iterator<Item = (ObjId, AbilityId)> + '_ {
+    applied.iter().filter_map(|k| match *k {
+        Key::Ability { source, ability } => Some((source, ability)),
+        _ => None,
+    })
+}
+
 fn many(r: Replacement, n: u32) -> u32 {
     match r {
         Replacement::Double => n.saturating_mul(2),

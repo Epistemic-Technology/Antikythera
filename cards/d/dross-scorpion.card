@@ -3,5 +3,5 @@ card "Dross Scorpion" {
   cost {4}
   type Artifact Creature — Scorpion
   pt 3/1
-  triggered whenever artifact creature dies: you may untap target artifact
+  triggered whenever this or artifact creature dies: you may untap target artifact
 }

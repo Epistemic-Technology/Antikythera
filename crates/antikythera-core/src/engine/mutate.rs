@@ -19,11 +19,14 @@
 
 use smallvec::SmallVec;
 
-use crate::card::{DefFlags, KeywordAction};
+use crate::card::{AbilitySet, DefFlags, KeywordAction, Modification};
 use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
 use crate::ids::ObjId;
-use crate::state::{AltCast, CastInfo, GameState, Merged, OBJ_MERGED, Target, Zone};
+use crate::state::{
+    Affected, AltCast, CastInfo, ContinuousEffect, Duration, GameState, Merged, OBJ_MERGED, Target,
+    Zone,
+};
 
 impl GameState {
     /// CR 702.140b-c: a resolving mutating creature spell (`spell`'s
@@ -116,10 +119,33 @@ impl GameState {
                 s.sized = ps;
                 s.kind = pk;
             }
+            self.face_status_below(perm, spell);
             self.merged[i].cards.insert(0, spell);
         } else {
             self.merged[i].cards.push(spell);
         }
+        self.read_components(i);
+        let top = self.objects[perm].def;
+        let m = &mut self.merged[i];
+        m.top = top;
+        m.mutations = m.mutations.saturating_add(1);
+        let n = u32::from(m.mutations);
+        self.join_abilities(i);
+        self.objects[perm].marks |= OBJ_MERGED;
+        self.count_permanent(perm, true);
+        self.cbump();
+        self.carry_spell_effects(spell, perm);
+        let player = self.objects[perm].controller;
+        self.emit(Event::Acted {
+            player,
+            obj: Some(perm),
+            action: KeywordAction::Mutates,
+            n,
+        });
+    }
+
+    /// The definitions and flags of entry `i`'s components, as they are now.
+    fn read_components(&mut self, i: usize) {
         let defs: SmallVec<[crate::card::CardRef; 3]> = self.merged[i]
             .cards
             .iter()
@@ -128,23 +154,130 @@ impl GameState {
         let flags = defs.iter().fold(DefFlags::default(), |f, d| {
             f.union(self.pool.get(*d).flags())
         });
-        let top = self.objects[perm].def;
         let m = &mut self.merged[i];
         m.defs = defs;
         m.flags = flags;
-        m.top = top;
-        m.mutations = m.mutations.saturating_add(1);
-        let n = u32::from(m.mutations);
-        self.objects[perm].marks |= OBJ_MERGED;
-        self.count_permanent(perm, true);
-        self.cbump();
-        let player = self.objects[perm].controller;
-        self.emit(Event::Acted {
-            player,
-            obj: Some(perm),
-            action: KeywordAction::Mutates,
-            n,
-        });
+    }
+
+    /// Entry `i`'s abilities, from its definitions.
+    fn join_abilities(&mut self, i: usize) {
+        let m = &self.merged[i];
+        let all: AbilitySet = std::iter::once(&m.top)
+            .chain(&m.defs)
+            .flat_map(|d| self.pool.get(*d).ability_ids.iter().copied())
+            .collect();
+        self.merged[i].abilities = all;
+    }
+
+    /// CR 702.140f: an effect that modifies the mutating creature spell
+    /// modifies the permanent it merged with: its color (Purelace), the
+    /// keywords and abilities it was given (Generator Servant's haste), a
+    /// type the permission it was cast by adds (The Tomb of Aclazotz).
+    fn carry_spell_effects(&mut self, spell: ObjId, perm: ObjId) {
+        if !self.spell_colors.is_empty() {
+            self.apply_spell_colors(spell, perm);
+        }
+        if !self.spell_grants.is_empty() {
+            self.apply_spell_grants(spell, perm);
+        }
+        let added = self
+            .grave_cast_spells
+            .iter()
+            .find(|(s, _)| *s == spell)
+            .and_then(|(_, r)| r.subtype);
+        if let Some(t) = added {
+            let timestamp = self.tick();
+            self.effects.push(ContinuousEffect {
+                source: Some(perm),
+                controller: self.objects[perm].controller,
+                timestamp,
+                duration: Duration::Permanent,
+                affected: Affected::Objects(smallvec::smallvec![perm]),
+                parts: smallvec::smallvec![Modification::AddSubtype(t)],
+            });
+            self.cbump();
+        }
+    }
+
+    /// CR 730.2i: the double-faced components under the merged permanent
+    /// `id`'s top one that can transform, each with its other face.
+    pub(super) fn components_turning(
+        &self,
+        id: ObjId,
+    ) -> SmallVec<[(ObjId, crate::card::CardRef); 1]> {
+        self.merged
+            .iter()
+            .find(|m| m.perm == id)
+            .map(|m| {
+                m.cards
+                    .iter()
+                    .filter_map(|c| {
+                        self.objects.get(*c)?;
+                        Some((*c, self.turns_to(*c)?))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// The permanent `id`'s top component turns to `top`, if it does, and
+    /// those under it to the faces `under` gives (CR 730.2i): it keeps the
+    /// abilities of the components under its top one (CR 702.140e).
+    pub(super) fn turn_faces(
+        &mut self,
+        id: ObjId,
+        top: Option<crate::card::CardRef>,
+        under: &[(ObjId, crate::card::CardRef)],
+    ) {
+        self.count_permanent(id, false);
+        let was = self.own_face(id);
+        if let Some(top) = top {
+            self.turn_component(id, top);
+        }
+        for (c, face) in under {
+            self.turn_component(*c, *face);
+        }
+        if let Some(i) = self.merged.iter().position(|m| m.perm == id) {
+            if !under.is_empty() {
+                self.read_components(i);
+            }
+            if let Some(top) = top
+                && self.merged[i].top == was
+            {
+                self.merged[i].top = top;
+            }
+            self.join_abilities(i);
+        }
+        self.count_permanent(id, true);
+    }
+
+    /// `id`, a permanent or a component of one, has `face` of its own card
+    /// up: under a copy effect it doesn't show (CR 712.9).
+    fn turn_component(&mut self, id: ObjId, face: crate::card::CardRef) {
+        if self.is_copy(id) {
+            let s = self.face_status_mut(id);
+            s.back_up = !s.back_up;
+        } else {
+            self.objects[id].def = face;
+        }
+    }
+
+    /// The permanent `perm`'s top card is now a component under it, the
+    /// object `below`: what was noted of that card's faces goes with it.
+    /// That it is flipped or has turned over stays the permanent's.
+    fn face_status_below(&mut self, perm: ObjId, below: ObjId) {
+        let Some(was) = self.face_status(perm).copied() else {
+            return;
+        };
+        let s = self.face_status_mut(perm);
+        s.copy = false;
+        s.back_up = false;
+        s.single = false;
+        s.under = None;
+        let s = self.face_status_mut(below);
+        s.copy = was.copy;
+        s.back_up = was.back_up;
+        s.single = was.single;
     }
 
     /// The index of `id`'s entry in `GameState::merged`, made (with no
@@ -157,6 +290,7 @@ impl GameState {
             perm: id,
             cards: SmallVec::new(),
             defs: SmallVec::new(),
+            abilities: AbilitySet::default(),
             top,
             mutations: 0,
             flags: DefFlags::default(),
@@ -272,7 +406,14 @@ impl GameState {
         let Some((defs, flags)) = src.map(|m| (m.defs.clone(), m.flags)) else {
             return;
         };
-        let Some(top) = self.objects.get(to).map(|o| o.def) else {
+        // A face-down permanent has them once it is face up (CR 708.10).
+        let Some(top) = self.objects.get(to).map(|o| {
+            if self.pool.is_face_down(o.def) {
+                self.face_up_def(to)
+            } else {
+                o.def
+            }
+        }) else {
             return;
         };
         self.count_permanent(to, false);
@@ -281,6 +422,7 @@ impl GameState {
         m.defs = defs;
         m.flags = flags;
         m.top = top;
+        self.join_abilities(i);
         if self
             .objects
             .get(to)

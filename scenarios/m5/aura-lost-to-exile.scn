@@ -1,0 +1,38 @@
+# CR 400.7f: "When enchanted creature dies, return this card to the
+# battlefield" finds the Aura only in its owner's graveyard.
+
+scenario "400.7f Screams from Within under Leyline of the Void: exiled, it isn't returned" {
+  battlefield A: "Leyline of the Void", "Phantom Warrior", "Hill Giant", 3 "Swamp"
+  battlefield B: "Screams from Within" on "Phantom Warrior"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Phantom Warrior"
+  run_to turn 2 upkeep
+  assert exile B contains "Screams from Within"
+}
+
+scenario "400.7f Skin Invasion under Leyline of the Void: exiled, it isn't returned" {
+  battlefield A: "Leyline of the Void", "Phantom Warrior", "Hill Giant", 3 "Swamp"
+  battlefield B: "Skin Invasion" on "Phantom Warrior"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Phantom Warrior"
+  run_to turn 2 upkeep
+  assert exile B contains "Skin Invasion"
+}
+
+scenario "400.7f Gift of Immortality under Leyline of the Void: exiled, it isn't returned" {
+  battlefield A: "Leyline of the Void", "Phantom Warrior", "Hill Giant", 3 "Swamp"
+  battlefield B: "Gift of Immortality" on "Phantom Warrior"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Phantom Warrior"
+  run_to turn 2 upkeep
+  assert exile B contains "Gift of Immortality"
+}
+
+scenario "400.7f Screams from Within in the graveyard is returned" {
+  battlefield A: "Phantom Warrior", "Hill Giant", 3 "Swamp"
+  battlefield B: "Screams from Within" on "Phantom Warrior"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Phantom Warrior"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Screams from Within"
+}

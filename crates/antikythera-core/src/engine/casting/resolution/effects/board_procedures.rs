@@ -33,7 +33,7 @@ impl GameState {
                 }
                 // Its rulings: they don't phase out if it has left already;
                 // it goes with them if it is a creature.
-                if source_there {
+                if self.not_left(ctx.source) {
                     let n = self.phase_out_until(&all, ctx.source, false);
                     if n > 0 && self.is_in(ctx.source, Zone::Battlefield) {
                         self.add_counters(ctx.source, CounterKind::Time, n);
@@ -41,7 +41,9 @@ impl GameState {
                 }
             }
             P::PhaseOutUntilLeaves => {
-                if source_there && let Some(id) = it {
+                if self.not_left(ctx.source)
+                    && let Some(id) = it
+                {
                     self.phase_out_until(&[id], ctx.source, true);
                 }
             }
@@ -266,7 +268,8 @@ impl GameState {
         let back: SmallVec<[ObjId; 2]> = self
             .phased_out
             .iter()
-            .filter(|x| !x.indirect && self.characteristics(x.id).is_some_and(|c| c.is_creature()))
+            .filter(|x| !x.indirect && !self.cant_phase_in(x))
+            .filter(|x| self.characteristics(x.id).is_some_and(|c| c.is_creature()))
             .map(|x| x.id)
             .collect();
         let out: Vec<ObjId> = self

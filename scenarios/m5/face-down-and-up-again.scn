@@ -1,0 +1,192 @@
+# What a permanent is again once turned face up (CR 708.7-708.11): its
+# normal copiable values, with whatever designation or copy exceptions it had.
+
+# CR 702.37e, 701.40b: only a morph cost turns up a card that was not manifested. Returned face down it isn't manifested.
+scenario "708.7 Shorecrasher Elemental returned face down can't be turned up for its mana cost" {
+  battlefield A: 4 "Island", "Shorecrasher Elemental"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shorecrasher Elemental" ability 1
+  turn 1 A: wait
+  illegal turn 1 postcombat_main A: unmorph "Shorecrasher Elemental"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "708.7 Deathmist Raptor returned face down can't be turned up for its mana cost" {
+  battlefield A: 4 "Forest", "Birchlore Rangers", "Skirk Alarmist"
+  battlefield B: "Forest"
+  graveyard A: "Deathmist Raptor"
+  hand A: "Birchlore Rangers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birchlore Rangers" face_down
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Alarmist" targeting "face-down creature"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  illegal turn 3 A: unmorph "Deathmist Raptor"
+  run_to turn 3 end
+  assert battlefield A contains "face-down creature"
+}
+
+# Yarus's ruling: "If a permanent card that would be returned ... can't be turned face up for some reason, ... it will stay face down ... Since it isn't disguised or cloaked, it won't have ward {2}." Neither manifested: no mana cost to turn it up.
+scenario "708.7 Yarus under Karlov Watchdog: the returned creature stays face down, with no way up" {
+  battlefield A: "Yarus, Roar of the Old Gods", 2 "Plains", 6 "Forest"
+  battlefield B: "Karlov Watchdog", 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Shock"
+  library A: "Grizzly Bears", 5 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 2 B: cast "Shock" targeting "face-down creature"
+  turn 2 postcombat_main B: check battlefield A contains "face-down creature"
+  illegal turn 3 A: unmorph "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield A contains "face-down creature"
+}
+
+# CR 708.11: only if it "would have" the ability after it's turned face up. A Frog has none.
+scenario "708.11 Hooded Hydra turned face up as a Frog without abilities gets no counters" {
+  battlefield A: 8 "Island", "Ixidor, Reality Sculptor"
+  hand A: "Hooded Hydra", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hooded Hydra" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 end
+  assert counters "Hooded Hydra" +1/+1 0
+  assert pt "Hooded Hydra" 1 1
+}
+
+scenario "708.11 Bubble Smuggler turned face up under Humility gets no counters" {
+  battlefield A: 3 "Island"
+  battlefield B: "Humility", 2 "Mountain"
+  hand A: "Bubble Smuggler"
+  hand B: "Break Open"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Bubble Smuggler" face_down
+  turn 1 postcombat_main B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 end
+  assert pt "Bubble Smuggler" 1 1
+  assert counters "Bubble Smuggler" +1/+1 0
+}
+
+# CR 718.3b: "Both a prototyped spell and the permanent it becomes have only its alternative set of power, toughness, and mana cost characteristics."
+scenario "708.8 a creature cast prototyped, turned face down and up again, is still the small one" {
+  battlefield A: 9 "Island", 3 "Plains", "Ixidor, Reality Sculptor"
+  battlefield B: 2 "Mountain"
+  hand A: "Combat Thresher", "Ixidron"
+  hand B: "Break Open"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Combat Thresher" prototyped
+  turn 1 A: wait
+  turn 1 A: check pt "Combat Thresher" 1 1
+  turn 1 A: cast "Ixidron"
+  turn 1 postcombat_main B: cast "Break Open" targeting newest A "face-down creature"
+  run_to turn 1 end
+  assert pt "Combat Thresher" 1 1
+}
+
+# CR 716.2b: "A Class retains its level even if it stops being a Class."
+scenario "708.8 a Class turned face down and up again keeps its level" {
+  battlefield A: 6 "Plains", 5 "Island", "Paladin Class", "Opalescence", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand A: "Ixidron"
+  hand B: "Break Open"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check pt oldest A "face-down creature" 2 2
+  turn 1 postcombat_main B: cast "Break Open" targeting oldest A "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains "Paladin Class"
+  # level 2: creatures you control get +1/+1
+  assert pt "face-down creature" 3 3
+}
+
+# CR 719.3b: "Once a permanent becomes solved, it stays solved until it leaves the battlefield."
+scenario "708.8 a solved Case turned face down and up again is still solved" {
+  battlefield A: 9 "Island", 3 "Plains", "Case of the Pilfered Proof", "Opalescence", 3 "Mistway Spy"
+  battlefield B: 2 "Mountain"
+  hand A: "Ixidron", "Thraben Inspector"
+  hand B: "Break Open"
+  start turn 1 A precombat_main
+  turn 3 A: cast "Ixidron"
+  turn 3 postcombat_main B: cast "Break Open" targeting oldest A "face-down creature"
+  turn 3 postcombat_main B: wait
+  turn 5 A: cast "Thraben Inspector"
+  run_to turn 5 end
+  assert battlefield A contains "Case of the Pilfered Proof"
+  # investigate makes one Clue, and one more for the solved Case
+  assert battlefield A contains 2 "Clue"
+}
+
+# 708.10, 614.1c: it enters as a copy, modified by its face-down status: a 2/2.
+scenario "708.10 Essence of the Wild: a creature cast face down enters as a face-down 2/2" {
+  battlefield A: 3 "Mountain", "Essence of the Wild"
+  hand A: "Battering Craghorn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  run_to turn 1 end
+  assert pt "face-down creature" 2 2
+  assert battlefield A contains 1 "Essence of the Wild"
+}
+
+# Turned face up "its copiable values become the values it copied" (708.10).
+scenario "708.10 Essence of the Wild: that creature turned face up is an Essence of the Wild" {
+  battlefield A: 3 "Mountain", "Essence of the Wild"
+  battlefield B: 2 "Mountain"
+  hand A: "Battering Craghorn"
+  hand B: "Break Open"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 postcombat_main B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Essence of the Wild"
+}
+
+# The token's copiable values are Wall of Deceit's "except it's a 1/1 green Frog"; face up again they are what they were (708.8).
+scenario "708.8 a 1/1 Frog token copy of Wall of Deceit, turned down and up, is a 1/1 Frog again" {
+  battlefield A: 9 "Island", "Forest", "Wall of Deceit"
+  hand A: "Croaking Counterpart"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Croaking Counterpart" targeting "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "face-down creature"
+  turn 3 A: unmorph "Wall of Deceit"
+  turn 3 A: unmorph "Wall of Deceit"
+  run_to turn 3 end
+  assert battlefield A contains 2 "Wall of Deceit"
+  assert pt any A "Wall of Deceit" 0 5
+  assert pt any A "Wall of Deceit" 1 1
+}
+
+scenario "708.10 Essence of the Wild: a manifested card enters as a face-down 2/2" {
+  battlefield A: 2 "Plains", "Essence of the Wild"
+  hand A: "Soul Summons"
+  library A: "Forest", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Essence of the Wild"
+  assert pt "face-down creature" 2 2
+}
+
+scenario "708.7 Ashcloud Phoenix, returned face down, is turned up for {4}{R}{R} only" {
+  battlefield A: 5 "Mountain", "Ashcloud Phoenix"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Ashcloud Phoenix"
+  turn 1 A: wait
+  illegal turn 3 A: unmorph "Ashcloud Phoenix"
+  run_to turn 3 end
+  assert battlefield A contains "face-down creature"
+}

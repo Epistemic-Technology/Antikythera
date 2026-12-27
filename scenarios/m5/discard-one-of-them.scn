@@ -1,0 +1,75 @@
+# "Draw N cards, then discard one of them": not a card a replacement of a draw gave (CR 121.6c, 614.11b).
+
+# CR 121.6c, 614.11b: "If the draw is replaced, the additional action is not performed on any cards that are drawn as a result".
+# The first draw is dredged; only the card drawn may be the one discarded ("draw two cards, then discard one of them").
+scenario "121.6c Krovikan Sorcerer: a dredged card isn't one of the cards drawn, so it can't be the one discarded" {
+  battlefield A: "Krovikan Sorcerer"
+  hand A: "Dark Ritual"
+  graveyard A: "Darkblast"
+  library A: 3 "Forest", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krovikan Sorcerer" ability 2 discarding "Dark Ritual"
+  turn 1 A: choose "Darkblast"
+  run_to turn 1 end
+  assert hand A contains "Darkblast"
+  assert graveyard A contains "Shock"
+  assert hand A count 1
+}
+
+# CR 121.6c, 614.11b: every one of the two draws was replaced by two draws, so none of the cards is discarded.
+scenario "121.6c Krovikan Sorcerer with Thought Reflection: four cards and no discard" {
+  battlefield A: "Krovikan Sorcerer", "Thought Reflection"
+  hand A: "Dark Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krovikan Sorcerer" ability 2 discarding "Dark Ritual"
+  run_to turn 1 end
+  assert hand A count 4
+  assert graveyard A count 1
+}
+
+# CR 121.6c: Tomorrow puts cards into the hand, none is drawn.
+scenario "121.6c Soldevi Sage with Tomorrow: three cards put into the hand, none of them drawn, none discarded" {
+  battlefield A: "Soldevi Sage", "Tomorrow, Azami's Familiar", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Soldevi Sage"
+  run_to turn 1 end
+  assert hand A count 3
+  assert graveyard A count 2
+}
+
+# CR 121.6c, 614.11b, 609.3: "draw three cards, then discard one of them"; Tomorrow puts cards into the hand instead. Compare Jace, Mirror Mage's ruling: "If the card draw ... is modified by a replacement effect, you don't reveal any card, even if the draw was replaced by one or more card draws."
+scenario "121.6c Casting of Bones with Tomorrow: nothing drawn, nothing discarded" {
+  battlefield A: "Casting of Bones" on "Grizzly Bears", "Grizzly Bears", "Tomorrow, Azami's Familiar", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 3
+  assert graveyard A count 3
+}
+
+# Nothing replaced: one of the two drawn is discarded, never the card held.
+scenario "121.6c Krovikan Sorcerer: one of the two cards drawn is discarded" {
+  battlefield A: "Krovikan Sorcerer"
+  hand A: "Dark Ritual", "Grizzly Bears"
+  library A: "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krovikan Sorcerer" ability 2 discarding "Dark Ritual"
+  run_to turn 1 end
+  assert hand A count 2
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A count 2
+}
+
+# The instruction itself was replaced ("you draw that many cards plus one
+# instead"). Jace, Mirror Mage's ruling: "If the card draw ... is modified by a
+# replacement effect, you don't reveal any card".
+scenario "121.6c Krovikan Sorcerer with Quantum Riddler: three cards and no discard" {
+  battlefield A: "Krovikan Sorcerer", "Quantum Riddler"
+  hand A: "Dark Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Krovikan Sorcerer" ability 2 discarding "Dark Ritual"
+  run_to turn 1 end
+  assert hand A count 3
+  assert graveyard A count 1
+}

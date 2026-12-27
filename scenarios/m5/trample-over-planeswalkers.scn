@@ -90,3 +90,66 @@ scenario "Thrasta: blocked by the planeswalker it attacks, the greater of toughn
   assert graveyard B contains "Jace, the Mind Sculptor"
   assert life B 17
 }
+
+# CR 702.19e: once the planeswalker has left combat the defending player takes
+# its place.
+scenario "702.19e the planeswalker leaves, unblocked Thrasta deals all of it to the player" {
+  # "if there are no blocking creatures when damage is assigned, all its damage is assigned to the
+  # defending player"
+  battlefield A: "Thrasta, Tempest's Roar", "Vampire Hexmage"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 13
+}
+
+scenario "702.19e the planeswalker leaves, blocked Thrasta must still kill the blocker" {
+  battlefield A: "Thrasta, Tempest's Roar", "Vampire Hexmage"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Hill Giant" 3, player B 4
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "702.19e planeswalker and blocker both gone, all 7 to the player" {
+  battlefield A: "Thrasta, Tempest's Roar", "Vampire Hexmage", "Mountain"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  turn 1 declare_blockers A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "702.19e the planeswalker leaves, less than lethal to the blocker isn't enough" {
+  battlefield A: "Thrasta, Tempest's Roar", "Vampire Hexmage"
+  battlefield B: "Jace Beleren" with 3 loyalty, "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 B: block "Thrasta, Tempest's Roar" with "Hill Giant"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  illegal turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Hill Giant" 2, player B 5
+  run_to turn 1 postcombat_main
+}
+
+scenario "702.19f plain trample, the planeswalker leaves: the player takes nothing" {
+  battlefield A: "Colossal Dreadmaw", "Vampire Hexmage"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Colossal Dreadmaw" at "Jace Beleren"
+  turn 1 declare_blockers A: activate "Vampire Hexmage" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 20
+}

@@ -1,0 +1,36 @@
+# "For the first time each turn" is about the permanent, not about how long
+# it has had the ability.
+
+scenario "Shimmering Glasskite: a time it was targeted without its ability counts" {
+  battlefield A: 2 "Island"
+  battlefield B: "Shimmering Glasskite"
+  hand A: "Dress Down"
+  battlefield A: 4 "Mountain"
+  hand A: 2 "Fists of the Anvil"
+  turn 1 A: cast "Dress Down"
+  turn 1 A: wait
+  turn 1 A: cast "Fists of the Anvil" targeting "Shimmering Glasskite"
+  turn 1 A: wait
+  turn 1 A: check power "Shimmering Glasskite" 6
+  turn 1 end A: wait
+  turn 1 end A: check graveyard A contains "Dress Down"
+  turn 1 end A: cast "Fists of the Anvil" targeting "Shimmering Glasskite"
+  turn 1 end A: wait
+  turn 1 end A: check power "Shimmering Glasskite" 10
+  run_to turn 2 precombat_main
+  assert graveyard A contains 2 "Fists of the Anvil"
+}
+
+scenario "Kira, Great Glass-Spinner: a creature targeted before Kira came isn't targeted for the first time" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Kira, Great Glass-Spinner"
+  hand B: 2 "Fists of the Anvil"
+  turn 1 upkeep B: cast "Fists of the Anvil" targeting "Grizzly Bears"
+  turn 1 A: cast "Kira, Great Glass-Spinner"
+  turn 1 A: wait
+  turn 1 postcombat_main B: cast "Fists of the Anvil" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Kira, Great Glass-Spinner"
+  assert pt "Grizzly Bears" 10 2
+}

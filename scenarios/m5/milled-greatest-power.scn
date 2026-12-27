@@ -1,0 +1,27 @@
+# CR 604.3: a characteristic-defining ability works in the graveyard; "among
+# creature cards" leaves out a Vehicle card.
+
+scenario "Discerning Taste: Tarmogoyf's power is read in the graveyard" {
+  # CR 604.3: its characteristic-defining ability works in every zone. Creature, land and instant: 3.
+  battlefield A: 3 "Swamp"
+  hand A: "Discerning Taste"
+  library A: "Tarmogoyf", "Forest", "Shock", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Discerning Taste"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert life A 23
+}
+
+scenario "Discerning Taste: a Vehicle card has power but is no creature card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Discerning Taste"
+  library A: "Smuggler's Copter", "Grizzly Bears", "Shock", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Discerning Taste"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Smuggler's Copter"
+  assert life A 22
+}

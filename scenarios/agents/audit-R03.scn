@@ -1,0 +1,1546 @@
+# Batch R03: Comprehensive Rules 701.28 to 701.36.
+
+# 701.28 Convert (shown with transform, CR 701.28a)
+
+scenario "R03 701.28a, 712.18 a detained creature that transforms is still detained" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hinterland Hermit", 2 "Forest"
+  hand A: "Inaction Injunction"
+  hand B: "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hinterland Hermit"
+  turn 2 B: cast "Moonmist"
+  illegal turn 2 B: attack "Hinterland Scourge"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hinterland Scourge"
+  assert life A 20
+}
+
+scenario "R03 701.28c a Clone of a double-faced permanent isn't one: Moonmist leaves it" {
+  battlefield A: 4 "Island", 2 "Forest", "Hinterland Hermit"
+  hand A: "Clone", "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hinterland Hermit"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hinterland Scourge"
+  assert battlefield A contains 1 "Hinterland Hermit"
+}
+
+scenario "R03 701.28d a double-faced permanent whose other face is an instant doesn't transform" {
+  # Moonmist: "Transform all Humans." Flamescroll Celebrant // Revel in
+  # Silence (an instant) stays; the Hermit beside it turns (CR 712.10).
+  battlefield A: 2 "Forest", "Flamescroll Celebrant", "Hinterland Hermit"
+  hand A: "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Flamescroll Celebrant"
+  assert battlefield A contains "Hinterland Scourge"
+}
+
+# 701.29 Fateseal
+
+scenario "R03 701.29a fatesealing is no scry" {
+  battlefield A: 5 "Island", "Matoya, Archon Elder", "Grizzly Bears"
+  hand A: "Spin into Myth"
+  library B: "Forest", "Island", "Swamp", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 1 A: scry "Forest", "Island"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  run_to turn 2 precombat_main
+  assert hand B contains "Swamp"
+}
+
+scenario "R03 701.29a one card in the library: fateseal 2 looks at that one" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  hand A: "Spin into Myth"
+  library B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 1 A: scry "Forest"
+  run_to turn 1 postcombat_main
+  assert library B count 1
+  assert known A "Forest"
+  assert unknown B "Forest"
+}
+
+scenario "R03 701.29a an empty library: nothing to fateseal, the rest still happens" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  hand A: "Spin into Myth"
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+  assert graveyard A contains "Spin into Myth"
+  assert not game_over
+}
+
+scenario "R03 701.29a a creature the opponent controls but you own goes to your library; you fateseal theirs" {
+  # The opponent controls Grizzly Bears with Control Magic.
+  battlefield A: 5 "Island", "Grizzly Bears"
+  battlefield B: "Control Magic" on "Grizzly Bears"
+  hand A: "Spin into Myth"
+  library A: "Swamp", "Swamp", "Swamp"
+  library B: "Forest", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 1 A: scry "Forest" in order top "Mountain"
+  run_to turn 2 precombat_main
+  assert hand B contains "Mountain"
+  assert library A contains "Grizzly Bears"
+  assert library A count 4
+  run_to turn 3 precombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R03 701.29a no search: Leonin Arbiter doesn't stop it" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  battlefield B: "Leonin Arbiter"
+  hand A: "Spin into Myth"
+  library B: "Forest", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 1 A: scry "Forest", "Mountain"
+  run_to turn 2 precombat_main
+  assert hand B contains "Plains"
+}
+
+scenario "R03 701.29a the opponent's own Sliver has Mesmeric Sliver's ability: they fateseal you" {
+  battlefield A: "Mesmeric Sliver"
+  battlefield B: "Forest", "Mountain"
+  hand B: "Metallic Sliver"
+  library A: "Island", "Swamp", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Metallic Sliver"
+  turn 2 B: scry "Island"
+  run_to turn 3 precombat_main
+  assert hand A contains "Swamp"
+  assert hand A lacks "Island"
+}
+
+scenario "R03 701.29a two Mesmeric Slivers: the entering Sliver fateseals twice, one after the other" {
+  battlefield A: 2 "Mesmeric Sliver", "Island"
+  hand A: "Metallic Sliver"
+  library B: "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Metallic Sliver"
+  turn 1 A: scry "Island"
+  turn 1 A: scry "Swamp"
+  run_to turn 2 precombat_main
+  assert hand B contains "Forest"
+}
+
+scenario "R03 701.29a declined, nobody looks" {
+  battlefield A: "Mesmeric Sliver", "Island"
+  hand A: "Metallic Sliver"
+  library B: "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Metallic Sliver"
+  turn 1 A: decline "Metallic Sliver"
+  run_to turn 1 postcombat_main
+  assert unknown A "Island"
+}
+
+# 701.30 Clash
+
+scenario "R03 701.30d an {X} in the revealed card's cost counts as 0; a modal double-faced card has its front's mana value" {
+  # Shatterskull Smashing {X}{R}{R}: 2 (CR 202.3e, 712.8a) beats 1.
+  battlefield A: 4 "Plains"
+  hand A: "Oaken Brawler"
+  library A: "Shatterskull Smashing", "Forest", "Forest"
+  library B: "Shock", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 1
+}
+
+scenario "R03 701.30d the same card ties with a mana value of 2" {
+  battlefield A: 4 "Plains"
+  hand A: "Oaken Brawler"
+  library A: "Shatterskull Smashing", "Forest", "Forest"
+  library B: "Grizzly Bears", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 0
+}
+
+scenario "R03 701.30d an adventurer card has only its normal mana value" {
+  # CR 715.4: Bonecrusher Giant {2}{R}, not with Stomp {1}{R} (5): ties at 3.
+  battlefield A: 4 "Plains"
+  hand A: "Oaken Brawler"
+  library A: "Bonecrusher Giant", "Forest", "Forest"
+  library B: "Hill Giant", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 0
+}
+
+scenario "R03 701.30d the greatest component of each hybrid symbol counts" {
+  # CR 202.3f: {2/W}{2/W}{2/W} is 6, more than Serra Angel's 5.
+  battlefield A: 4 "Plains"
+  hand A: "Oaken Brawler"
+  library A: "Spectral Procession", "Forest", "Forest"
+  library B: "Serra Angel", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 1
+}
+
+scenario "R03 701.30d a Room card has the mana value of both halves" {
+  # CR 202.3d, 709.4b: 3 and 5 make 8, more than Craw Wurm's 6.
+  battlefield A: 4 "Plains"
+  hand A: "Oaken Brawler"
+  library A: "Unholy Annex // Ritual Chamber", "Forest", "Forest"
+  library B: "Craw Wurm", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 1
+}
+
+scenario "R03 701.30d two lands: 0 and 0, nobody wins, both clashed" {
+  battlefield A: 5 "Plains", "Rebellion of the Flamekin", "Sylvan Echoes"
+  battlefield B: "Mountain", "Rebellion of the Flamekin", "Sylvan Echoes"
+  hand A: "Oaken Brawler"
+  library A: "Forest", "Forest"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 0
+  assert battlefield A contains 1 "Elemental Shaman"
+  assert battlefield B contains 1 "Elemental Shaman"
+  assert hand A count 0
+  assert hand B count 0
+}
+
+scenario "R03 701.30d your library empty, the opponent's isn't: the opponent wins, on their Sylvan Echoes too" {
+  battlefield A: 4 "Plains", "Sylvan Echoes"
+  battlefield B: "Sylvan Echoes"
+  hand A: "Oaken Brawler"
+  library A:
+  library B: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 0
+  assert hand B contains "Forest"
+}
+
+scenario "R03 701.30d both libraries empty: nobody wins" {
+  battlefield A: 4 "Plains", "Sylvan Echoes"
+  battlefield B: "Sylvan Echoes"
+  hand A: "Oaken Brawler"
+  library A:
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 0
+  assert not game_over
+}
+
+scenario "R03 701.30c the cards move before anything triggers: Sylvan Echoes draws the next one" {
+  battlefield A: 4 "Plains", "Sylvan Echoes"
+  hand A: "Oaken Brawler"
+  library A: "Serra Angel", "Island", "Swamp"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  turn 1 A: decline "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A lacks "Serra Angel"
+}
+
+scenario "R03 701.30a a card kept on top is drawn by Sylvan Echoes" {
+  battlefield A: 4 "Plains", "Sylvan Echoes"
+  hand A: "Oaken Brawler"
+  library A: "Serra Angel", "Island", "Swamp"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  turn 1 A: accept "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+}
+
+scenario "R03 701.30a clashing is no scry, search or draw" {
+  battlefield A: 4 "Plains", "Matoya, Archon Elder"
+  battlefield B: "Leonin Arbiter", "Narset, Parter of Veils"
+  hand A: "Oaken Brawler"
+  library A: "Serra Angel", "Island", "Swamp"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  turn 1 A: decline "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 1
+  assert hand A count 0
+}
+
+scenario "R03 701.30b Recross the Paths: the clash uses the card on top after the reveal" {
+  # The cards revealed for the land leave first; the next card (Craw Wurm)
+  # is what clashes, and wins.
+  battlefield A: 3 "Forest"
+  hand A: "Recross the Paths"
+  library A: "Shock", "Island", "Craw Wurm", "Swamp"
+  library B: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Recross the Paths"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert hand A contains "Recross the Paths"
+}
+
+scenario "R03 701.30b Recross the Paths: no land, everything goes to the bottom and still clashes" {
+  # Library: Shock, Shock: all revealed, put back on the bottom (they are the
+  # library), then the clash reveals one of them: 1 beats 0.
+  battlefield A: 3 "Forest"
+  hand A: "Recross the Paths"
+  library A: "Shock", "Shock"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Recross the Paths"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Recross the Paths"
+  assert library A count 2
+}
+
+scenario "R03 701.30b Springjack Knight: the target gone, there is no clash" {
+  # CR 608.2b: the ability doesn't resolve at all.
+  battlefield A: "Springjack Knight", "Grizzly Bears", "Sylvan Echoes"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: "Serra Angel", "Island", "Swamp"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Springjack Knight"
+  turn 1 declare_attackers A: trigger "Springjack Knight" targeting "Grizzly Bears"
+  turn 1 declare_attackers B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life B 18
+}
+
+scenario "R03 701.30b Broken Ambitions: the card kept on top in the clash is among the four milled" {
+  battlefield A: 1 "Island"
+  battlefield B: "Mountain"
+  hand A: "Broken Ambitions"
+  hand B: "Shock"
+  library A: "Craw Wurm", "Island"
+  library B: "Hill Giant", "Forest", "Forest", "Forest", "Swamp", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Broken Ambitions" x 0 targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains 3 "Forest"
+  assert library B count 2
+}
+
+scenario "R03 701.30b Broken Ambitions: on the bottom, it isn't milled" {
+  battlefield A: 1 "Island"
+  battlefield B: "Mountain"
+  hand A: "Broken Ambitions"
+  hand B: "Shock"
+  library A: "Craw Wurm", "Island"
+  library B: "Hill Giant", "Forest", "Forest", "Forest", "Swamp", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Broken Ambitions" x 0 targeting "Shock"
+  turn 2 B: decline "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert library B contains "Hill Giant"
+  assert graveyard B contains "Swamp"
+  assert library B count 2
+}
+
+scenario "R03 701.30d Fire Juggler has left: its ability still clashes" {
+  # The ability is independent of its source (CR 113.7a).
+  battlefield A: "Fire Juggler", "Sylvan Echoes"
+  battlefield B: "Hill Giant", "Mountain"
+  hand B: "Shock"
+  library A: "Craw Wurm", "Island"
+  library B: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fire Juggler"
+  turn 1 B: block "Fire Juggler" with "Hill Giant"
+  turn 1 declare_blockers B: cast "Shock" targeting "Fire Juggler"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fire Juggler"
+  assert hand A contains "Craw Wurm"
+}
+
+scenario "R03 701.30d a prototype card has its full mana value" {
+  # CR 718.3b concerns a prototyped spell or permanent only: 7 beats 6.
+  battlefield A: 4 "Plains"
+  hand A: "Oaken Brawler"
+  library A: "Blitz Automaton", "Forest", "Forest"
+  library B: "Craw Wurm", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oaken Brawler"
+  run_to turn 1 postcombat_main
+  assert counters "Oaken Brawler" +1/+1 1
+}
+
+scenario "R03 701.30d Captivating Glance: a tie is no win, the opponent takes the creature" {
+  battlefield A: "Hill Giant", "Captivating Glance" on "Hill Giant"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  library B: "Goblin Piker", "Forest", "Forest"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Captivating Glance"
+}
+
+# 701.34 Proliferate
+
+scenario "R03 701.34a a phased-out permanent can't be chosen" {
+  # CR 702.26b: a phased-out permanent is treated as though it doesn't exist.
+  battlefield A: 5 "Island", "Grizzly Bears" with 1 +1/+1
+  hand A: "Reality Ripple", "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Steady Progress"
+  run_to turn 3 precombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R03 701.34a Vorinclex: your proliferating doubles on the opponent's permanent and player" {
+  # Vorinclex: "If you would put one or more counters on a permanent or player,
+  # put twice that many"; the proliferating player puts them (CR 701.34a).
+  battlefield A: "Vorinclex, Monstrous Raider", 3 "Island"
+  battlefield B: "Serra Angel" with 1 -1/-1
+  poison B: 1
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  answer A: "Serra Angel"
+  answer A: "player B"
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Serra Angel" -1/-1 3
+  assert poison B 3
+}
+
+scenario "R03 701.34a Vorinclex: an opponent's proliferating gives half of one, none, and still counts" {
+  # "If an opponent would put one or more counters on a permanent or player,
+  # they put half that many ..., rounded down."
+  battlefield A: "Scheming Aspirant", "Grizzly Bears" with 1 +1/+1, 3 "Island"
+  battlefield B: "Vorinclex, Monstrous Raider", "Hill Giant" with 1 -1/-1
+  poison B: 1
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" -1/-1 1
+  assert poison B 1
+  assert life B 18
+  assert life A 22
+}
+
+scenario "R03 701.34a Doubling Season: only permanents you control, not players or the opponent's" {
+  battlefield A: "Doubling Season", "Jace Beleren" with 3 loyalty, 3 "Island"
+  battlefield B: "Serra Angel" with 1 -1/-1
+  energy A: 1
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  answer A: "Jace Beleren"
+  answer A: "Serra Angel"
+  answer A: "player A"
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 5
+  assert counters "Serra Angel" -1/-1 2
+  assert energy A 2
+}
+
+scenario "R03 701.34a Winding Constrictor: one more of each kind, on a creature and on you" {
+  # "that many plus one of each of those kinds of counters"
+  battlefield A: "Winding Constrictor", "Grizzly Bears" with 1 +1/+1 and 1 flying, "Jace Beleren" with 3 loyalty, 3 "Island"
+  energy A: 1
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+  assert counters "Grizzly Bears" flying 3
+  assert counters "Jace Beleren" loyalty 4
+  assert energy A 3
+}
+
+scenario "R03 701.34a Melira: neither poison on you nor -1/-1 counters on your creatures" {
+  battlefield A: "Melira, Sylvok Outcast", "Serra Angel" with 1 -1/-1, 3 "Island"
+  poison A: 1
+  energy A: 1
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  answer A: "Serra Angel"
+  answer A: "player A"
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Serra Angel" -1/-1 1
+  assert poison A 1
+  assert energy A 2
+}
+
+scenario "R03 701.34a Solemnity: a planeswalker still gets a counter, a creature and a player don't" {
+  battlefield A: "Solemnity", "Jace Beleren" with 3 loyalty, "Grizzly Bears" with 1 +1/+1, 3 "Island"
+  poison B: 1
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 4
+  assert counters "Grizzly Bears" +1/+1 1
+  assert poison B 1
+}
+
+scenario "R03 701.34a two Tekuthals: four proliferations, each one triggers" {
+  # Each replacement effect applies once to each event (CR 614.5): one
+  # becomes two, the other makes each of those two.
+  battlefield A: 2 "Tekuthal, Inquiry Dominus", "Mirror Gallery", "Scheming Aspirant", "Grizzly Bears" with 1 +1/+1, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 5
+  assert life B 12
+  assert life A 28
+}
+
+scenario "R03 701.34a Tekuthal: the second proliferation chooses anew" {
+  battlefield A: "Tekuthal, Inquiry Dominus", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 1 +1/+1, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  answer A: "Grizzly Bears"
+  answer A: done
+  answer A: "Hill Giant"
+  answer A: "Grizzly Bears"
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "R03 701.34a the tenth poison counter on both players at once: a draw" {
+  # The counters are given together; both lose at the next check (CR 104.4a).
+  battlefield A: 3 "Island"
+  poison A: 9
+  poison B: 9
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  answer A: "player B"
+  answer A: "player A"
+  turn 1 A: cast "Steady Progress"
+  run_to end
+  assert draw
+}
+
+scenario "R03 701.34a between Contagion Engine's two proliferations nobody loses yet" {
+  # State-based actions wait for the ability to finish resolving (CR 704.4):
+  # B at 9 gets the tenth, then the eleventh; A's ninth and tenth with it.
+  battlefield A: "Contagion Engine", 4 "Island"
+  poison A: 9
+  poison B: 9
+  start turn 1 A precombat_main
+  answer A: "player B"
+  answer A: done
+  answer A: "player A"
+  answer A: done
+  turn 1 A: activate "Contagion Engine"
+  run_to end
+  assert draw
+}
+
+scenario "R03 701.34a two kinds on one creature are put on it in one event" {
+  # "give each one additional counter of each kind": one event for the
+  # permanent, so "whenever one or more counters are put on" triggers once
+  # and, being the first time this turn, adds one +1/+1 counter.
+  battlefield A: "Stalwart Successor", "Grizzly Bears" with 1 flying and 1 +1/+1, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" flying 2
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+scenario "R03 701.34a Enduring Scalelord sees a counter on each of two other creatures" {
+  battlefield A: "Enduring Scalelord", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 1 +1/+1, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Enduring Scalelord" +1/+1 2
+}
+
+scenario "R03 701.34a Nest of Scarabs: you put the -1/-1 counters on the opponent's creatures" {
+  battlefield A: "Nest of Scarabs", 3 "Island"
+  battlefield B: "Serra Angel" with 1 -1/-1, "Hill Giant" with 1 -1/-1
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Insect"
+}
+
+scenario "R03 701.34a Nest of Scarabs: the opponent proliferating is not you putting them" {
+  battlefield A: "Nest of Scarabs"
+  battlefield B: "Serra Angel" with 1 -1/-1, 3 "Island"
+  hand B: "Steady Progress"
+  start turn 2 B precombat_main
+  answer B: "Serra Angel"
+  turn 2 B: cast "Steady Progress"
+  run_to turn 2 postcombat_main
+  assert counters "Serra Angel" -1/-1 2
+  assert battlefield A lacks "Insect"
+}
+
+scenario "R03 701.34a no target: a hexproof creature and a player with hexproof can be chosen" {
+  battlefield A: 3 "Island"
+  battlefield B: "Gladecover Scout" with 1 +1/+1, "Leyline of Sanctity"
+  poison B: 1
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  answer A: "Gladecover Scout"
+  answer A: "player B"
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Gladecover Scout" +1/+1 2
+  assert poison B 2
+}
+
+scenario "R03 701.34a poison, energy and rad on one player: one more of each" {
+  battlefield A: 3 "Island"
+  poison B: 1
+  energy B: 2
+  rad B: 3
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  answer A: "player B"
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert poison B 2
+  assert energy B 3
+  assert rad B 4
+}
+
+scenario "R03 701.34a +1/+1 and -1/-1 counters together during the resolution: one more of each" {
+  # No state-based action pairs them off (CR 122.3) before the spell is done
+  # (704.4). Doubling Season: two -1/-1 counters join the +1/+1 counter, then
+  # proliferate gives two of each: three and four, one -1/-1 left over.
+  battlefield A: "Doubling Season", "Serra Angel" with 1 +1/+1, 3 "Swamp"
+  hand A: "Grim Affliction"
+  start turn 1 A precombat_main
+  answer A: "Serra Angel"
+  turn 1 A: cast "Grim Affliction" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert counters "Serra Angel" -1/-1 1
+  assert counters "Serra Angel" +1/+1 0
+  assert pt "Serra Angel" 3 3
+}
+
+scenario "R03 701.34a the last time counter's trigger waits, then a proliferate finds no counter" {
+  # A permanent with no counter left can't be chosen (it no longer has one).
+  battlefield A: "Keldon Marauders" with 1 time, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 3 A
+  turn 3 upkeep A: wait one
+  turn 3 upkeep A: cast "Steady Progress"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Keldon Marauders"
+}
+
+scenario "R03 701.34a a time counter more keeps a vanishing creature a turn longer" {
+  battlefield A: "Keldon Marauders" with 1 time, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 2 B
+  turn 2 upkeep A: cast "Steady Progress"
+  run_to turn 3 precombat_main
+  assert counters "Keldon Marauders" time 1
+  run_to turn 5 precombat_main
+  assert graveyard A contains "Keldon Marauders"
+}
+
+scenario "R03 701.34a a battle's defense counters" {
+  battlefield A: "Invasion of Zendikar" with 3 defense, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  answer A: "Invasion of Zendikar"
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Zendikar" defense 4
+}
+
+scenario "R03 701.34a stun, shield and indestructible counters are kinds like any other" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant" with 1 stun and 1 shield and 1 indestructible
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  answer A: "Hill Giant"
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" stun 2
+  assert counters "Hill Giant" shield 2
+  assert counters "Hill Giant" indestructible 2
+}
+
+scenario "R03 701.34a Fuel for the Cause: its target gone, no proliferate" {
+  # CR 608.2b
+  battlefield A: 6 "Island", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Mountain"
+  hand A: "Fuel for the Cause", "Counterspell"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Fuel for the Cause" targeting "Shock"
+  turn 2 A: cast "Counterspell" targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert graveyard A contains "Fuel for the Cause"
+  assert life A 20
+}
+
+scenario "R03 701.34a the controller of a taken Karn's Bastion makes the choice" {
+  battlefield A: "Annex" on "Karn's Bastion", 4 "Island", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Karn's Bastion", "Hill Giant" with 1 +1/+1
+  start turn 1 A precombat_main
+  answer A: "Grizzly Bears"
+  answer A: done
+  turn 1 A: activate "Karn's Bastion"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R03 701.34a The Great Goblin: two Goblins get a counter, two triggers" {
+  battlefield A: "The Great Goblin", "Goblin Piker" with 1 +1/+1, "Goblin Guide" with 1 +1/+1, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "R03 701.34a Doubling Season first, then the opponent's Vorinclex: one counter" {
+  # CR 616.1; ruling: "you choose the order to apply those effects, no matter
+  # who controls the sources". One doubled is two, halved is one.
+  battlefield A: "Doubling Season", "Grizzly Bears" with 1 +1/+1, 3 "Island"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  turn 1 A: apply "Doubling Season"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "R03 701.34a the opponent's Vorinclex first: half of one is none, nothing to double" {
+  battlefield A: "Doubling Season", "Grizzly Bears" with 1 +1/+1, 3 "Island"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  turn 1 A: apply "Vorinclex, Monstrous Raider"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R03 701.34a Generous Patron: two opposing creatures, a card for each" {
+  battlefield A: "Generous Patron", 2 "Island"
+  battlefield B: "Hill Giant" with 1 stun, "Grizzly Bears" with 1 -1/-1
+  hand A: "Contentious Plan"
+  start turn 1 A precombat_main
+  answer A: "Hill Giant"
+  answer A: "Grizzly Bears"
+  turn 1 A: cast "Contentious Plan"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+}
+
+scenario "R03 701.34a a player controlled by another (Mindslaver): the controller chooses" {
+  # CR 723.5: the choices of the controlled player are made by the other. B's
+  # Plan, chosen by A, adds to B's own poison.
+  battlefield A: "Mindslaver", 4 "Island"
+  battlefield B: 2 "Island", "Hill Giant" with 1 +1/+1
+  poison B: 1
+  hand B: "Contentious Plan"
+  start turn 1 A precombat_main
+  answer A: "player B"
+  answer A: done
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: cast "Contentious Plan"
+  run_to turn 2 postcombat_main
+  assert poison B 2
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R03 701.34a Darksteel Reactor: the twentieth counter by proliferating wins" {
+  battlefield A: "Darksteel Reactor" with 19 charge, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to end
+  assert winner A
+}
+
+scenario "R03 701.34a a face-down creature with a counter gets another" {
+  battlefield A: 3 "Island", 1 "Forest", 3 "Island"
+  battlefield B: 3 "Plains"
+  hand A: "Battering Craghorn", "Slip Out the Back", "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Slip Out the Back" targeting "face-down creature"
+  turn 3 A: cast "Steady Progress"
+  run_to turn 3 postcombat_main
+  assert counters "face-down creature" +1/+1 2
+}
+
+scenario "R03 701.34a Tatterkite can't have counters; the rest is unaffected" {
+  # A counter can't be on it at all, so it is never chosen.
+  battlefield A: "Tatterkite", "Grizzly Bears" with 1 +1/+1, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Tatterkite" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+# 701.35 Detain
+
+scenario "R03 701.35a losing all abilities afterwards doesn't end the detaining" {
+  # Detain gives no ability; "can't attack" stays (CR 613.11, 701.35a).
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Inaction Injunction", "Frogify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Frogify" targeting "Hill Giant"
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert pt "Hill Giant" 1 1
+  assert life A 20
+}
+
+scenario "R03 701.35a losing all abilities afterwards: still can't block" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Inaction Injunction", "Frogify"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Frogify" targeting "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R03 701.35a losing all abilities, then given one: still can't be activated" {
+  # Frogify takes Prodigal Pyromancer's ability, Quicksilver Dagger gives one
+  # after it: an activated ability of a detained permanent.
+  battlefield A: 4 "Island"
+  battlefield B: "Prodigal Pyromancer", 2 "Island", "Mountain"
+  hand A: "Inaction Injunction", "Frogify"
+  hand B: "Quicksilver Dagger"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Prodigal Pyromancer"
+  turn 1 A: wait
+  turn 1 A: cast "Frogify" targeting "Prodigal Pyromancer"
+  turn 2 B: cast "Quicksilver Dagger" targeting "Prodigal Pyromancer"
+  turn 2 B: wait
+  turn 2 B: check cannot_activate "Prodigal Pyromancer"
+  turn 4 B: activate "Prodigal Pyromancer" targeting player A
+  run_to turn 4 postcombat_main
+  assert life A 19
+}
+
+scenario "R03 701.35a a detained creature that becomes a copy of another is still detained" {
+  battlefield A: "Tropical Island", "Volcanic Island", "Island", 2 "Tropical Island", "Serra Angel"
+  battlefield B: "Hill Giant"
+  hand A: "Inaction Injunction", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hill Giant"
+  turn 2 precombat_main A: cast "Cytoshape" targeting "Hill Giant"
+  turn 2 A: choose "Serra Angel"
+  illegal turn 2 B: attack "Serra Angel"
+  run_to turn 2 end
+  assert life A 20
+}
+
+scenario "R03 701.35a being detained isn't copied" {
+  # CR 707.2: other effects aren't copied. The hasty Clone attacks, the
+  # detained original doesn't.
+  lenient combat
+  battlefield A: 2 "Island"
+  battlefield B: "Raging Goblin", 4 "Island"
+  hand A: "Inaction Injunction"
+  hand B: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Raging Goblin"
+  turn 2 B: cast "Clone"
+  turn 2 B: copy "Raging Goblin"
+  turn 2 B: attack "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert untapped oldest B "Raging Goblin"
+  assert tapped newest B "Raging Goblin"
+}
+
+scenario "R03 701.35a phased out and in again, it is still detained" {
+  # CR 702.26d: phasing in, it is the same permanent and the effect goes on.
+  # B's creature phases in during B's untap step, before A's next turn.
+  battlefield A: 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Inaction Injunction", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Hill Giant"
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "R03 701.35a a creature mutated onto a detained one is detained" {
+  # CR 730.2b-c: the merged permanent is the same object.
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears", 3 "Forest"
+  hand A: "Inaction Injunction"
+  hand B: "Gemrazer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Grizzly Bears"
+  turn 2 B: cast "Gemrazer" mutated targeting "Grizzly Bears"
+  illegal turn 2 B: attack "Gemrazer"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Gemrazer"
+  assert life A 20
+}
+
+scenario "R03 701.35a a detained planeswalker's loyalty abilities can't be activated until your next turn" {
+  battlefield A: "Tundra", "Island", "Plains"
+  battlefield B: "Jace Beleren" with 3 loyalty
+  hand A: "Lyev Skyknight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lyev Skyknight"
+  turn 1 A: trigger "Lyev Skyknight" targeting "Jace Beleren"
+  illegal turn 2 B: activate "Jace Beleren" ability 1
+  turn 4 B: activate "Jace Beleren" ability 1
+  run_to turn 4 postcombat_main
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "R03 701.35a a detained Equipment stays attached but can't be moved" {
+  battlefield A: "Tundra", "Island", "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Bonesplitter" on "Grizzly Bears", "Forest"
+  hand A: "Lyev Skyknight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lyev Skyknight"
+  turn 1 A: trigger "Lyev Skyknight" targeting "Bonesplitter"
+  illegal turn 2 B: activate "Bonesplitter" targeting "Hill Giant"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert life A 16
+}
+
+scenario "R03 701.35a a detained creature's own Equipment ability can still be activated" {
+  # Equip is the Equipment's ability, not the creature's.
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", "Bonesplitter", "Forest"
+  hand A: "Inaction Injunction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hill Giant"
+  turn 2 B: activate "Bonesplitter" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert attached "Bonesplitter" to "Hill Giant"
+}
+
+scenario "R03 701.35a an ability an Equipment gives the detained creature can't be activated" {
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", "Viridian Longbow" on "Hill Giant"
+  hand A: "Inaction Injunction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hill Giant"
+  illegal turn 2 B: activate "Hill Giant" targeting player A
+  turn 4 B: activate "Hill Giant" targeting player A
+  run_to turn 4 postcombat_main
+  assert life A 19
+}
+
+scenario "R03 701.35a a detained Vehicle can't be crewed" {
+  battlefield A: "Tundra", "Island", "Plains"
+  battlefield B: "Smuggler's Copter", "Hill Giant"
+  hand A: "Lyev Skyknight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lyev Skyknight"
+  turn 1 A: trigger "Lyev Skyknight" targeting "Smuggler's Copter"
+  illegal turn 2 B: activate "Smuggler's Copter"
+  run_to turn 2 postcombat_main
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "R03 701.35a until your next turn: an extra turn right after ends it" {
+  battlefield A: 7 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Inaction Injunction", "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Time Warp" targeting player A
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R03 701.35a until your next turn: the opponent's extra turn doesn't end it" {
+  battlefield A: 2 "Island"
+  battlefield B: 5 "Island", "Hill Giant"
+  hand A: "Inaction Injunction"
+  hand B: "Time Warp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hill Giant"
+  turn 2 B: cast "Time Warp" targeting player B
+  illegal turn 3 B: attack "Hill Giant"
+  turn 5 B: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life A 20
+  run_to turn 5 postcombat_main
+  assert life A 17
+}
+
+scenario "R03 701.35a the controller's next turn: a copy the opponent makes lasts until theirs" {
+  # B copies the Injunction (Reverberate) onto A's creature: it is detained
+  # until B's next turn, turn 2, when it can block again. A's own runs until
+  # turn 3.
+  battlefield A: 2 "Island", "Hill Giant"
+  battlefield B: 2 "Mountain", "Grizzly Bears", "Serra Angel"
+  hand A: "Inaction Injunction"
+  hand B: "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Grizzly Bears"
+  turn 1 B: cast "Reverberate" targeting "Inaction Injunction"
+  turn 1 B: choose "Hill Giant"
+  illegal turn 1 A: attack "Hill Giant"
+  turn 2 B: attack "Serra Angel"
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 16
+}
+
+scenario "R03 701.35a the copy's detaining is over as the opponent's turn begins" {
+  battlefield A: 2 "Island", "Hill Giant"
+  battlefield B: 2 "Mountain", "Grizzly Bears", "Raging Goblin"
+  hand A: "Inaction Injunction"
+  hand B: "Reverberate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Grizzly Bears"
+  turn 1 B: cast "Reverberate" targeting "Inaction Injunction"
+  turn 1 B: choose "Hill Giant"
+  turn 2 B: attack "Raging Goblin"
+  turn 2 A: block "Raging Goblin" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+}
+
+scenario "R03 701.35a no player can activate a detained permanent's 'any player may activate' ability" {
+  # Ruling: "No one can activate any activated abilities ... of a detained
+  # permanent."
+  battlefield A: 5 "Island"
+  battlefield B: "Flailing Soldier", 2 "Mountain"
+  hand A: "Inaction Injunction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Flailing Soldier"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Flailing Soldier"
+  turn 2 B: check cannot_activate "Flailing Soldier"
+  turn 3 A: check can_activate "Flailing Soldier"
+  run_to turn 3 postcombat_main
+}
+
+scenario "R03 701.35a turning a detained morph face up is no activated ability" {
+  # CR 116.2b: a special action.
+  battlefield A: 2 "Island"
+  battlefield B: 8 "Plains"
+  hand A: "Inaction Injunction"
+  hand B: "Master of Pearls"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Master of Pearls" face_down
+  turn 3 A: cast "Inaction Injunction" targeting "face-down creature"
+  turn 4 B: unmorph "Master of Pearls"
+  illegal turn 4 B: attack "Master of Pearls"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains "Master of Pearls"
+  assert life A 20
+}
+
+scenario "R03 701.35a the detaining creature leaves: still detained" {
+  battlefield A: "Tundra", "Island", "Plains"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Lyev Skyknight"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lyev Skyknight"
+  turn 1 A: trigger "Lyev Skyknight" targeting "Hill Giant"
+  turn 2 B: cast "Shock" targeting "Lyev Skyknight"
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Lyev Skyknight"
+  assert life A 20
+}
+
+scenario "R03 701.35a 'attacks each combat if able': a detained Juggernaut isn't able" {
+  battlefield A: 2 "Island"
+  battlefield B: "Juggernaut"
+  hand A: "Inaction Injunction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Juggernaut"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  run_to turn 4 postcombat_main
+  assert life A 15
+}
+
+scenario "R03 701.35a an activated ability from the graveyard is of a new object" {
+  # CR 400.7: Slitherhead's scavenge works once it has died.
+  battlefield A: 2 "Island"
+  battlefield B: "Slitherhead", "Grizzly Bears", "Mountain"
+  hand A: "Inaction Injunction"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Slitherhead"
+  turn 2 B: cast "Shock" targeting "Slitherhead"
+  turn 2 B: wait
+  turn 2 B: activate "Slitherhead" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R03 701.35a a detained creature can be tapped for crewing, convoke or another permanent's cost" {
+  # Tapping it for something else's cost activates nothing of its own.
+  battlefield A: 4 "Island"
+  battlefield B: "Smuggler's Copter", "Hill Giant", "Grizzly Bears", 5 "Forest"
+  hand A: "Inaction Injunction", "Inaction Injunction"
+  hand B: "Siege Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Inaction Injunction" targeting "Grizzly Bears"
+  turn 2 B: activate "Smuggler's Copter"
+  turn 2 B: choose "Hill Giant"
+  turn 2 B: attack "Smuggler's Copter"
+  run_to turn 2 postcombat_main
+  assert tapped "Hill Giant"
+  assert life A 17
+}
+
+scenario "R03 701.35a a detained creature convokes" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears", 6 "Forest"
+  hand A: "Inaction Injunction"
+  hand B: "Siege Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Grizzly Bears"
+  turn 2 B: cast "Siege Wurm"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Siege Wurm"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "R03 701.35a being detained is no ability: Muraganda Petroglyphs still counts the creature" {
+  # "Creatures with no abilities get +2/+2." Detain says what the permanent
+  # can't do; it gives it no ability (CR 113.11, 701.35a).
+  battlefield A: 2 "Island", "Muraganda Petroglyphs"
+  battlefield B: "Grizzly Bears"
+  hand A: "Inaction Injunction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R03 701.35a turned face down, a detained creature is still detained" {
+  battlefield A: 4 "Island"
+  battlefield B: "Battering Craghorn"
+  hand A: "Inaction Injunction", "Backslide"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Battering Craghorn"
+  turn 1 A: wait
+  turn 1 A: cast "Backslide" targeting "Battering Craghorn"
+  illegal turn 2 B: attack "face-down creature"
+  run_to turn 2 postcombat_main
+  assert pt "face-down creature" 2 2
+  assert life A 20
+}
+
+scenario "R03 701.35a a detained Class can't gain a level" {
+  # CR 717.2a: "[Cost]: Level N" is an activated ability.
+  battlefield A: "Tundra", "Island", "Plains"
+  battlefield B: "Ranger Class", 4 "Forest"
+  hand A: "Lyev Skyknight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lyev Skyknight"
+  turn 1 A: trigger "Lyev Skyknight" targeting "Ranger Class"
+  turn 2 B: check cannot_activate "Ranger Class"
+  turn 4 B: check can_activate "Ranger Class"
+  run_to turn 4 postcombat_main
+}
+
+scenario "R03 701.35a a detained Room's locked door can be unlocked" {
+  # CR 709.5e, 116.2m: a special action, not an activated ability.
+  battlefield A: "Tundra", "Island", "Plains"
+  battlefield B: "Unholy Annex", 5 "Swamp"
+  hand A: "Lyev Skyknight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lyev Skyknight"
+  turn 1 A: trigger "Lyev Skyknight" targeting "Unholy Annex"
+  turn 2 B: unlock "Ritual Chamber"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Demon"
+}
+
+scenario "R03 701.35a the cost to ignore a detained Leonin Arbiter can be paid" {
+  # CR 116.2d: a special action.
+  battlefield A: 5 "Island"
+  battlefield B: "Leonin Arbiter"
+  hand A: "Inaction Injunction", "Evolving Wilds"
+  library A: "Swamp", "Plains", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Inaction Injunction" targeting "Leonin Arbiter"
+  turn 1 A: wait
+  turn 1 A: play "Evolving Wilds"
+  turn 1 A: ignore "Leonin Arbiter"
+  turn 1 A: activate "Evolving Wilds"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+}
+
+scenario "R03 701.35a detained by a creature the opponent took: until the opponent's next turn" {
+  # CR 701.35a: "Until the next turn of the controller of that spell or
+  # ability": B controls the ability of A's New Prahv Guildmage in turn 2, so
+  # Hill Giant stays detained through A's turn 3 and is free in turn 4.
+  battlefield A: "New Prahv Guildmage", "Hill Giant"
+  battlefield B: 3 "Mountain", "Tundra", 4 "Island", "Raging Goblin"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "New Prahv Guildmage"
+  turn 2 B: wait
+  turn 2 B: activate "New Prahv Guildmage" ability 2 targeting "Hill Giant"
+  illegal turn 3 A: attack "Hill Giant"
+  turn 4 B: attack "Raging Goblin"
+  turn 4 A: block "Raging Goblin" with "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Raging Goblin"
+}
+
+# 701.36 Populate
+
+scenario "R03 701.36a a creature token made a land isn't a creature token" {
+  # Imprisoned in the Moon: "loses all other card types".
+  battlefield A: "Plains", "1/1 green Squirrel creature"
+  battlefield B: "Imprisoned in the Moon" on "Squirrel"
+  hand A: "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Squirrel"
+}
+
+scenario "R03 701.36a, 707.2 a face-down token: the copy is a plain 2/2" {
+  # The token is a copy of Battering Craghorn, turned face down by
+  # Backslide; its copiable values are those of a face-down permanent
+  # (CR 707.2, 708.10): 2/2, no name, no abilities.
+  battlefield A: "Battering Craghorn", 5 "Island", "Plains"
+  hand A: "Quasiduplicate", "Backslide", "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Battering Craghorn"
+  turn 1 A: wait
+  turn 1 A: cast "Backslide" targeting newest "Battering Craghorn"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Battering Craghorn"
+  assert battlefield A contains 2 "face-down creature"
+  assert pt all "face-down creature" 2 2
+}
+
+scenario "R03 701.36a, 730.2d a card mutated over a creature token: no token to populate" {
+  # A merged permanent is a token only if its topmost component is one.
+  battlefield A: 3 "Forest", "Plains", "3/3 green Beast creature"
+  hand A: "Gemrazer", "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Beast"
+  turn 1 A: accept "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Gemrazer"
+  assert battlefield A lacks "Beast"
+}
+
+scenario "R03 701.36a, 730.2d a card mutated under a creature token: the copy has all the abilities" {
+  # The token on top: still a token, 3/3 with Gemrazer's reach and trample,
+  # which are copiable values (CR 730.2e, 707.2).
+  battlefield A: 3 "Forest", "Plains", "3/3 green Beast creature"
+  hand A: "Gemrazer", "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Beast"
+  turn 1 A: decline "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Beast"
+  assert pt all "Beast" 3 3
+  assert has newest A "Beast" trample
+  assert has newest A "Beast" reach
+}
+
+scenario "R03 701.36a a token you control but don't own: the copy is yours to keep" {
+  # CR 111.2: the player who creates a token owns it.
+  battlefield A: 3 "Mountain", "Plains"
+  battlefield B: "3/3 green Beast creature"
+  hand A: "Act of Treason", "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Beast"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Beast"
+  assert battlefield B contains 1 "Beast"
+}
+
+scenario "R03 701.36a the copy of a taken token has neither the haste nor the control effect" {
+  battlefield A: 3 "Mountain", "Plains"
+  battlefield B: "3/3 green Beast creature"
+  hand A: "Act of Treason", "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Beast"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert has oldest A "Beast" haste
+  assert has not newest A "Beast" haste
+}
+
+scenario "R03 701.36a a pump and Frogify aren't copied" {
+  # Ruling: "any noncopy effects that have changed its power, toughness,
+  # color, and so on".
+  battlefield A: "Forest", "Plains", "3/3 green Beast creature"
+  battlefield B: "Frogify" on "Beast"
+  hand A: "Giant Growth", "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Beast"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert pt oldest A "Beast" 4 4
+  assert pt newest A "Beast" 3 3
+  assert is newest A "Beast" green
+  assert is not newest A "Beast" blue
+}
+
+scenario "R03 701.36a, 707.2 a copy effect on the token is copied, and stays after it ends" {
+  # Cytoshape: the Beast is a Serra Angel until end of turn; the populated
+  # token was created as a Serra Angel.
+  battlefield A: 2 "Forest", "Island", "Plains", "3/3 green Beast creature"
+  battlefield B: "Serra Angel"
+  hand A: "Cytoshape", "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Beast"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Beast"
+  assert battlefield A contains 1 "Serra Angel"
+}
+
+scenario "R03 701.36a an Army token's counters aren't copied: a 0/0 that dies" {
+  battlefield A: "Plains", "0/0 black Zombie Army creature" with 3 +1/+1
+  hand A: "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Zombie Army"
+  assert pt "Zombie Army" 3 3
+}
+
+scenario "R03 701.36a, 702.128a an embalmed token: the copy is a white Zombie with no mana cost" {
+  battlefield A: 8 "Island", "Plains"
+  graveyard A: "Aven Initiate"
+  hand A: "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Aven Initiate"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Aven Initiate"
+  assert is newest A "Aven Initiate" Zombie
+  assert is newest A "Aven Initiate" white
+  assert is not newest A "Aven Initiate" blue
+  assert is newest A "Aven Initiate" Bird
+}
+
+scenario "R03 701.36a chosen on resolution: a token made in response can be the one" {
+  # Ruling: "You choose that creature token as you're taking the populate
+  # action."
+  battlefield A: "Growing Ranks", 2 "Plains"
+  hand A: "Raise the Alarm"
+  start turn 3 A
+  turn 3 upkeep A: cast "Raise the Alarm"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 3 "Soldier"
+}
+
+scenario "R03 701.36b the only token killed in response: nothing" {
+  battlefield A: "Growing Ranks", "1/1 green Squirrel creature"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 3 A
+  turn 3 upkeep B: cast "Shock" targeting "Squirrel"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Squirrel"
+}
+
+scenario "R03 701.36a a phased-out token can't be chosen" {
+  battlefield A: 2 "Island", "Plains", "3/3 green Beast creature"
+  hand A: "Reality Ripple", "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reality Ripple" targeting "Beast"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Beast"
+}
+
+scenario "R03 701.36a Chatterfang: that many Squirrels besides the populated token" {
+  battlefield A: "Plains", "Chatterfang, Squirrel General", "3/3 green Beast creature"
+  hand A: "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Beast"
+  assert battlefield A contains 1 "Squirrel"
+}
+
+scenario "R03 701.36a Chatterfang and Parallel Lives: two Beasts and two or four Squirrels" {
+  # CR 616.1: the player chooses the order; Parallel Lives first: two Beasts,
+  # then two Squirrels.
+  battlefield A: "Plains", "Parallel Lives", "Chatterfang, Squirrel General", "3/3 green Beast creature"
+  hand A: "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wake the Reflections"
+  turn 1 A: apply "Parallel Lives"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Beast"
+  assert battlefield A contains 2 "Squirrel"
+}
+
+scenario "R03 701.36a Determined Iteration doubled: both tokens gain haste and both are sacrificed" {
+  battlefield A: "Determined Iteration", "Parallel Lives", "3/3 green Beast creature"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Beast", "Beast", "Beast"
+  run_to turn 1 postcombat_main
+  assert life B 11
+  run_to turn 2 precombat_main
+  assert battlefield A contains 1 "Beast"
+}
+
+scenario "R03 701.36a, 707.8a a token copy of a double-faced card: the populated one transforms too" {
+  # CR 701.27c, 701.28c: a double-faced token can transform. Moonmist turns
+  # the card and both tokens.
+  battlefield A: 3 "Island", "Plains", 2 "Forest", "Hinterland Hermit"
+  hand A: "Quasiduplicate", "Wake the Reflections", "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Hinterland Hermit"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Hinterland Scourge"
+}
+
+scenario "R03 701.36a an animated token: the copy is a plain Clue" {
+  # Ensoul Artifact makes the Clue a 5/5 creature token, so it can be
+  # populated; the copy has only the Clue's copiable values.
+  battlefield A: "Plains", "Clue", "Ensoul Artifact" on "Clue"
+  hand A: "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Clue"
+  assert is oldest A "Clue" creature
+  assert is not newest A "Clue" creature
+}
+
+scenario "R03 701.36a a crewed Vehicle token is a creature token; the copy isn't crewed" {
+  battlefield A: "Plains", "3/2 colorless Vehicle artifact with crew 1", "Hill Giant"
+  hand A: "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vehicle"
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Vehicle"
+  assert is oldest A "Vehicle" creature
+  assert is not newest A "Vehicle" creature
+}
+
+scenario "R03 701.36b a Vehicle token not crewed can't be populated" {
+  battlefield A: "Plains", "3/2 colorless Vehicle artifact with crew 1", "Hill Giant"
+  hand A: "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wake the Reflections"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Vehicle"
+}
+
+scenario "R03 701.36a a token whose text says 'as this enters, choose': the copy chooses for itself" {
+  # Ruling: 'Any "as [this creature] enters the battlefield" ... abilities of
+  # the copied token will also work.' The chosen type isn't copied.
+  battlefield A: 3 "Island", "Plains", "Adaptive Automaton", "Goblin Piker", "Grizzly Bears"
+  hand A: "Quasiduplicate", "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Quasiduplicate" targeting "Adaptive Automaton"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: cast "Wake the Reflections"
+  turn 1 A: choose Bear
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Adaptive Automaton"
+  assert pt "Goblin Piker" 3 2
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "R03 701.36a a legendary token: one is kept, by choice" {
+  # CR 704.5j. The original Tuktuk the Returned is tapped; the copy isn't.
+  battlefield A: "Plains", "Tuktuk the Returned" tapped
+  hand A: "Wake the Reflections"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wake the Reflections"
+  turn 1 A: keep newest "Tuktuk the Returned"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Tuktuk the Returned"
+  assert untapped "Tuktuk the Returned"
+}

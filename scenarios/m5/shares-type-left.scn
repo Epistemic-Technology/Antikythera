@@ -1,0 +1,18 @@
+# "... shares a creature type with it" once it has left (CR 608.2h).
+
+scenario "Titan of Littjara: gone before the ability resolves, its last types count" {
+  # CR 608.2h: Illusion Bear as it last existed.
+  battlefield A: 6 "Island", "Grizzly Bears", "Krovikan Mist", "Hill Giant"
+  battlefield B: "Island"
+  hand A: "Titan of Littjara"
+  hand B: "Unsummon"
+  library A: 5 "Forest"
+  turn 1 A: cast "Titan of Littjara"
+  turn 1 A: choose Bear
+  turn 1 B: cast "Unsummon" targeting "Titan of Littjara" in response to trigger "Titan of Littjara"
+  turn 1 precombat_main A: discard "Forest"
+  run_to turn 1 begin_combat
+  assert library A count 3
+  assert graveyard A contains 1 "Forest"
+  assert hand A contains "Titan of Littjara"
+}

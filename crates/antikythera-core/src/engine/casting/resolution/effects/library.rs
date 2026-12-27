@@ -27,10 +27,12 @@ impl GameState {
                 ctx.created = None;
                 if let Some(&bottom) = self.player(p).library.first() {
                     let new = self.move_object(bottom, Zone::Graveyard, false);
+                    // Exiled instead (Rest in Peace), it is found there (CR
+                    // 400.7j).
                     if self
                         .objects
                         .get(new)
-                        .is_some_and(|o| o.zone == Zone::Graveyard)
+                        .is_some_and(|o| matches!(o.zone, Zone::Graveyard | Zone::Exile))
                     {
                         ctx.created = Some(new);
                     }
@@ -111,7 +113,7 @@ impl GameState {
                     n0
                 };
                 for _ in 0..n {
-                    let Some(top) = self.player(p).library.last().copied() else {
+                    let Some(top) = self.library_top_below_entering(p) else {
                         break;
                     };
                     let new = self.move_object(top, Zone::Exile, true);
@@ -179,24 +181,19 @@ impl GameState {
                 })
                 .collect()
         };
-        // "search your graveyard, hand, and/or library".
-        let elsewhere = *graveyard || more.as_ref().is_some_and(|m| m.hand);
         for p in searchers {
-            let libraries = self.libraries_searched(ctx, p, more.as_deref());
             // "Players can't search libraries." (Mindlock Orb, Leonin
             // Arbiter), "Spells and abilities your opponents control can't
             // cause their controller to search their library." (Ashiok,
-            // Dream Render): "then shuffle" still shuffles the library
-            // that would have been searched; "you may search ..., then
-            // shuffle": the player can't choose to search, so nothing is
-            // shuffled either (their rulings). A search of a graveyard or
-            // hand too still searches those. (A search that prints no
-            // shuffle leaves it to the instruction that does.)
-            if !elsewhere
+            // Dream Render): the library is still shuffled, but "you may
+            // search ..., then shuffle" neither searches nor shuffles, as
+            // the player can't choose to (their rulings). A search of a
+            // graveyard, hand, and/or library still searches the rest.
+            let libraries = self.search_libraries(ctx, p, more.as_deref());
+            if !*graveyard
+                && more.as_ref().is_none_or(|m| !m.hand)
                 && !libraries.is_empty()
-                && libraries
-                    .iter()
-                    .all(|lp| self.library_search_banned(ctx, p, *lp))
+                && libraries.iter().all(|lp| self.search_cap(p, *lp) == 0)
             {
                 if *may {
                     ctx.did = false;
@@ -419,10 +416,19 @@ impl GameState {
         ctx: &mut EffectCtx,
         what: Recipient,
         place: LibraryPlace,
+        any_order: bool,
     ) {
         let ts = self.recipients(ctx, what);
         let mut each: SmallVec<[(Target, LibraryPlace); 2]> = SmallVec::new();
-        for (ts, place) in self.owners_places(ts, what, place) {
+        // "on top of their library in any order" (Drafna's Restoration):
+        // the player following the instruction orders them (CR 608.2c),
+        // not their owner (CR 401.4).
+        let sorted = if any_order {
+            smallvec::smallvec![(self.order_cards(ctx.controller, &ts), place)]
+        } else {
+            self.owners_places(ts, what, place)
+        };
+        for (ts, place) in sorted {
             each.extend(
                 self.with_merged_siblings(&ctx.targets, ts)
                     .into_iter()
@@ -547,32 +553,18 @@ impl GameState {
         }
         let mut out: SmallVec<[Target; 2]> = SmallVec::new();
         for p in self.in_turn_order() {
-            let mut left: Vec<ObjId> = ts
+            let own: SmallVec<[Target; 2]> = ts
                 .iter()
-                .filter_map(|t| match t {
-                    Target::Object(id) => Some(*id),
-                    Target::Player(_) => None,
-                })
-                .filter(|id| {
+                .copied()
+                .filter(|t| {
                     // A token isn't kept in a library (CR 111.7).
-                    self.objects
+                    matches!(t, Target::Object(id) if self
+                        .objects
                         .get(*id)
-                        .is_some_and(|o| o.owner == p && o.kind != ObjKind::Token)
+                        .is_some_and(|o| o.owner == p && o.kind != ObjKind::Token))
                 })
                 .collect();
-            while !left.is_empty() {
-                let k = if left.len() == 1 || self.interchangeable(&left) {
-                    0
-                } else {
-                    let options: Vec<Choice> = left
-                        .iter()
-                        .map(|id| Choice::Target(Target::Object(*id)))
-                        .collect();
-                    self.choose_mid(p, DecisionKind::ChooseCard, options)
-                };
-                let id = left.remove(k.min(left.len() - 1));
-                out.push(Target::Object(id));
-            }
+            out.extend(self.order_cards(p, &own));
         }
         out.extend(
             ts.iter()
@@ -580,6 +572,26 @@ impl GameState {
                 .filter(|t| !out.contains(t))
                 .collect::<Vec<_>>(),
         );
+        out
+    }
+
+    /// `ts` in the order `p` picks them, one after another.
+    fn order_cards(&mut self, p: PlayerId, ts: &[Target]) -> SmallVec<[Target; 2]> {
+        let mut out: SmallVec<[Target; 2]> = SmallVec::new();
+        let mut left: Vec<ObjId> = ts.iter().filter_map(|t| t.object()).collect();
+        while !left.is_empty() {
+            let k = if left.len() == 1 || self.interchangeable(&left) {
+                0
+            } else {
+                let options: Vec<Choice> = left
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            let id = left.remove(k.min(left.len() - 1));
+            out.push(Target::Object(id));
+        }
         out
     }
 
@@ -683,8 +695,6 @@ impl GameState {
                 .filter_map(|m| self.lki.get(&m.old).map(|l| l.object.controller))
                 .collect()
         });
-        let banned_for_all = (self.player_static_sources > 0 || !self.rules.is_empty())
-            && self.rule_in_force(crate::card::RuleKind::NoSearch);
         let mut shufflers: SmallVec<[PlayerId; 4]> = SmallVec::new();
         let mut found: Vec<(ObjId, PlayerId)> = Vec::new();
         // CR 701.23i: they choose in turn order.
@@ -695,10 +705,7 @@ impl GameState {
             }
             // A player who can't search still shuffles, unless searching
             // was up to them (`search_effect`).
-            if banned_for_all
-                || self.search_banned(p)
-                || (p == ctx.controller && self.self_search_banned(p))
-            {
+            if self.search_cap(p, p) == 0 {
                 if !*may {
                     shufflers.push(p);
                 }
@@ -751,6 +758,7 @@ impl GameState {
                 found.push((id, p));
             }
         }
+        self.entering.extend(found.iter().map(|(id, _)| *id));
         for (id, p) in found {
             self.put_onto_battlefield_with(
                 id,
@@ -775,13 +783,8 @@ impl GameState {
     ) {
         // Signal the Clans.
         let p = ctx.controller;
-        let top_limit = self.search_limit_in(p, p);
-        // A player who can't search still shuffles.
-        if top_limit == 0 {
-            self.shuffle_library(p);
-            return;
-        }
-        self.log_event(crate::card::TurnEvent::Searched, p, 1);
+        self.note_search(p, p);
+        let top_limit = self.search_cap(p, p);
         let mut found: Vec<ObjId> = Vec::new();
         while found.len() < usize::from(n) {
             let options: Vec<Choice> = self
@@ -811,7 +814,6 @@ impl GameState {
             self.reveal_in_library(id);
             found.push(id);
         }
-        self.emit(Event::Searched { player: p });
         let names: Vec<&str> = found
             .iter()
             .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
@@ -1476,6 +1478,8 @@ impl GameState {
                 .iter()
                 .copied()
                 .partition(|id| matches(self, Some(f), *id) && enters(self, *id));
+            // The lands enter, and the rest are taken, at once.
+            self.entering.extend(&taken);
             for id in field {
                 let new = self.put_onto_battlefield_with(
                     id,
@@ -1504,6 +1508,7 @@ impl GameState {
                 ) == 1)
         {
             // CR 110.2a: under the controller's control.
+            self.entering.extend(&taken);
             for id in &taken {
                 // "If that card has mana value 3 or less, it enters
                 // with three additional +1/+1 counters on it."
@@ -1553,8 +1558,19 @@ impl GameState {
             ctx.did = !taken.is_empty();
             let e = self.exile_casts.get_or_insert_with(Box::default);
             e.ordered = true;
+            // Not cast after all, one goes with the rest.
+            let rest = if *rest_graveyard {
+                Some(crate::state::IfUncast::Graveyard)
+            } else if *rest_hand {
+                Some(crate::state::IfUncast::Hand)
+            } else if *rest_exile {
+                Some(crate::state::IfUncast::Exile)
+            } else {
+                (!*shuffle).then_some(crate::state::IfUncast::LibraryBottom)
+            };
             for id in taken.iter().rev() {
                 e.pending.push((p, *id, AltCast::Free));
+                e.if_uncast.extend(rest.map(|to| (*id, to)));
             }
         } else if *exile {
             // "You may exile a creature card from among them." (CR
@@ -1832,8 +1848,11 @@ impl GameState {
         // Top of the library is the end of the vector.
         let top: Vec<ObjId> = lib[lib.len() - n..].iter().rev().copied().collect();
         // The scrying player knows these cards where they end up.
+        // Of several, nobody else knows which goes where.
+        let bit = 1 << p.index().min(7);
         for id in &top {
-            self.objects[*id].revealed |= 1 << p.index().min(7);
+            let seen = &mut self.objects[*id].revealed;
+            *seen = if n > 1 { bit } else { *seen | bit };
         }
         let down = self.scry_down(p, &top, graveyard);
         for id in &down {
@@ -2070,7 +2089,7 @@ impl GameState {
 
     /// The libraries a search by `p` goes through: their own, or those
     /// `SearchMore::library` names.
-    fn libraries_searched(
+    fn search_libraries(
         &mut self,
         ctx: &EffectCtx,
         p: PlayerId,
@@ -2098,16 +2117,6 @@ impl GameState {
                 })
                 .collect(),
         }
-    }
-
-    /// Whether `p` can't search `library` for the resolving spell or
-    /// ability: nobody can, they can't, or its controller can't be made to
-    /// search their own (Ashiok, Dream Render).
-    fn library_search_banned(&self, ctx: &EffectCtx, p: PlayerId, library: PlayerId) -> bool {
-        (self.player_static_sources > 0 || !self.rules.is_empty())
-            && (self.rule_in_force(crate::card::RuleKind::NoSearch)
-                || self.search_banned(p)
-                || (p == ctx.controller && p == library && self.self_search_banned(p)))
     }
 
     /// `p` searches `lp`'s library (CR 701.19) for `count` cards matching
@@ -2143,8 +2152,7 @@ impl GameState {
         // "that player searches the top four cards of that library
         // instead" (Aven Mindcensor).
         // The other zones are searched where the library can't be.
-        let banned = self.library_search_banned(ctx, p, lp);
-        let top_limit = if banned { 0 } else { self.search_limit(p) };
+        let top_limit = self.search_cap(p, lp);
         // "an Aura card that could enchant that creature" (Sovereigns of
         // Lost Alara): the host, if it is still on the battlefield.
         let enchant_host: Option<Option<ObjId>> = match more.attach {
@@ -2240,10 +2248,41 @@ impl GameState {
                         options.push(Choice::Target(Target::Object(*id)));
                     }
                 }
+                // "exactly two cards ... that have different names": only a
+                // card that can be one of so many (one with another name for
+                // it), and the search doesn't stop short of them.
+                if more.exactly {
+                    let after = (*n as usize).saturating_sub(found.len() + 1);
+                    let ids: Vec<ObjId> = options
+                        .iter()
+                        .filter_map(|o| match o {
+                            Choice::Target(Target::Object(id)) => Some(*id),
+                            _ => None,
+                        })
+                        .collect();
+                    options.retain(|o| {
+                        let Choice::Target(Target::Object(first)) = o else {
+                            return false;
+                        };
+                        let mut with = vec![*first];
+                        for id in &ids {
+                            let same = |w: &ObjId| {
+                                let (a, b) = (self.objects[*w].def, self.objects[*id].def);
+                                self.pool.defs_share_name(a, b)
+                            };
+                            if with.len() <= after && !with.iter().any(same) {
+                                with.push(*id);
+                            }
+                        }
+                        with.len() > after
+                    });
+                }
                 if options.is_empty() {
                     break;
                 }
-                if quality || name.is_some() || *filter != bare {
+                if (quality || name.is_some() || *filter != bare)
+                    && !(more.exactly && !found.is_empty())
+                {
                     options.push(Choice::Decline);
                 }
                 let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
@@ -2265,20 +2304,18 @@ impl GameState {
         // found at all.
         let whole = !(graveyard || more.hand) || more.all;
         let from_library = whole
-            || (found.is_empty() && !banned)
+            || (found.is_empty() && top_limit > 0)
             || found.iter().any(|id| {
                 self.objects
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Library)
             });
-        // "If an opponent searched their library this turn" (CR 701.23).
-        if from_library && !banned {
-            self.log_event(crate::card::TurnEvent::Searched, p, 1);
-        }
         // "Whenever an opponent searches their library" (CR 701.19).
         // "Whenever an opponent searches their library": not another
         // player's library.
-        if from_library && !banned && lp == p {
+        if from_library && lp == p && top_limit > 0 {
+            // "If an opponent searched their library this turn" (CR 701.23).
+            self.log_event(crate::card::TurnEvent::Searched, p, 1);
             self.emit(Event::Searched { player: p });
             // "If you search your library this way, shuffle." / "When you
             // search your library this way, ..." (Prishe's Wanderings).
@@ -2376,6 +2413,8 @@ impl GameState {
             let c = self.pool.condition(c).clone();
             self.condition_for(&c, p, ctx.source, ctx.trigger_obj)
         });
+        // All found go where they go at once.
+        self.entering.extend(&found);
         for id in found {
             let to = match more.pick.as_ref() {
                 Some(pick) if picked.contains(&id) => &pick.chosen,
@@ -2482,7 +2521,8 @@ impl GameState {
                         if spec != Some(TargetSpec::Player) {
                             host_player = None;
                         }
-                        obj
+                        obj.map(Target::Object)
+                            .or_else(|| host_player.map(Target::Player))
                     } else {
                         let Ok(host) = self.aura_host_for(id, p) else {
                             continue;
@@ -2512,27 +2552,7 @@ impl GameState {
                             ..crate::engine::replace::Enter::default()
                         },
                     );
-                    if let Some(h) = host
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        && self.objects.contains_key(h)
-                    {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
-                    }
-                    // An Aura with "Enchant player" (a Curse): its player.
-                    if let Some(q) = host_player
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                    {
-                        self.objects[new].targets.clear();
-                        self.objects[new].targets.push(Target::Player(q));
-                        self.cbump();
-                    }
+                    self.enchant_as_entered(new, host);
                     ctx.created = Some(new);
                 }
                 SearchTo::TopOfLibrary => top.push(id),
@@ -2550,6 +2570,15 @@ impl GameState {
                 }
                 SearchTo::Graveyard => {
                     let new = self.move_object(id, Zone::Graveyard, true);
+                    // "it" is found in the public zone it went to instead
+                    // (Rest in Peace; CR 400.7j).
+                    if let Some(m) = self
+                        .this_way
+                        .as_mut()
+                        .and_then(|log| log.moved.iter_mut().rev().find(|m| m.old == id))
+                    {
+                        m.milled = true;
+                    }
                     ctx.created = Some(new);
                 }
                 // "Search your library for a ... card ..., exile that card,
@@ -2845,6 +2874,7 @@ impl GameState {
             // "onto the battlefield under your control and the rest into
             // their owners' graveyards".
             PileForm::ExiledToBattlefield => {
+                self.entering.extend(&chosen);
                 for id in chosen {
                     self.put_onto_battlefield(id, me);
                 }
@@ -2865,7 +2895,7 @@ impl GameState {
                         continue;
                     }
                     if self.pool.get(o.def).is_land() {
-                        if self.active_player != me || !self.may_play_another_land(me) {
+                        if !self.may_play_land_resolving(me, card) {
                             continue;
                         }
                         let k = self.choose_mid(
@@ -2931,8 +2961,12 @@ impl GameState {
         p: PlayerId,
         cards: Vec<ObjId>,
     ) {
-        for id in self.order_for_bottom(p, cards) {
-            let new = self.move_object(id, Zone::Library, false);
+        let ordered = self.order_for_bottom(p, cards);
+        let placed: Vec<ObjId> = ordered
+            .into_iter()
+            .map(|id| self.move_object(id, Zone::Library, false))
+            .collect();
+        for new in placed {
             // The player who ordered them knows them there.
             if let Some(o) = self.objects.get_mut(new)
                 && o.zone == Zone::Library

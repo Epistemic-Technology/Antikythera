@@ -35,6 +35,7 @@ Repeating is safe because the random generator is part of the state.
 
 - Effects can run several times, so they must depend only on the state and the answers.
 - An effect that can ask must be listed in `Effect::asks`. If the engine had made no copy, a debug build fails with "mid-event decision without a snapshot"; a release build takes the first option.
+- An effect that puts onto the battlefield a card it doesn't name needs `ENTERS_UNKNOWN`: the card may choose as it enters or meet the legend rule. A permanent that turns into a legend where it is (transforms, flips, is turned face up, phases in, stops being a copy) needs no fact: `legends_may_meet` compares every name each permanent could come to have.
 - While such a question is open, the state shown is the one from before the action. Cards the player has just looked at are marked as seen.
 
 ## Loops
