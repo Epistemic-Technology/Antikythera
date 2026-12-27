@@ -1105,7 +1105,7 @@ impl GameState {
             }
         }
         // "Target creature blocks this creature this turn if able".
-        for (b, a) in &self.block_demands {
+        for (b, a, _) in &self.block_demands {
             if blockers.contains(b) && attackers.contains(a) {
                 reqs.pairs.push((*b, *a));
             }

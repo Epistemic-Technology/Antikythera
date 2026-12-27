@@ -317,7 +317,7 @@ impl GameState {
                 self.end_together(together);
             }
             P::CastExiledAnyColor => {
-                let cards: Vec<ObjId> = self.exiled_with(ctx.source).collect();
+                let cards: Vec<ObjId> = self.exiled_by(ctx.source, ctx.lent).collect();
                 for c in cards {
                     let rider = CastRider {
                         spend: SpendAs::AnyColor,
@@ -339,8 +339,10 @@ impl GameState {
                 if !self.is_in(new, Zone::Exile) {
                     return;
                 }
-                let others: Vec<ObjId> =
-                    self.exiled_with(ctx.source).filter(|c| *c != new).collect();
+                let others: Vec<ObjId> = self
+                    .exiled_by(ctx.source, ctx.lent)
+                    .filter(|c| *c != new)
+                    .collect();
                 self.cast_some_free(p, &others, 1, |_| true);
             }
             P::StormSpell => {
@@ -369,7 +371,7 @@ impl GameState {
                     }
                 }
                 let mut rest: Vec<ObjId> = self
-                    .exiled_with(ctx.source)
+                    .exiled_by(ctx.source, ctx.lent)
                     .filter(|c| !cast.contains(c))
                     .collect();
                 rand::seq::SliceRandom::shuffle(rest.as_mut_slice(), &mut self.rng);

@@ -1123,6 +1123,7 @@ impl GameState {
         let mut done = 0;
         let mut picked: Vec<(PlayerId, ObjId)> = Vec::new();
         let mut returning: Vec<ObjId> = Vec::new();
+        let mut putting: Vec<ObjId> = Vec::new();
         // Permanents that leave the battlefield: all chosen first, then they
         // leave at once (CR 603.10a).
         let mut leaving: SmallVec<[ObjId; 4]> = SmallVec::new();
@@ -1374,43 +1375,7 @@ impl GameState {
                 | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::ThisWayToBattlefield { .. }
                 | ChooseAct::ExiledThisWayToBattlefield
-                | ChooseAct::OwnedExileToBattlefield => {
-                    let (tapped, counter, many) = match act {
-                        ChooseAct::HandToBattlefield {
-                            tapped,
-                            counter,
-                            counters,
-                            ..
-                        } => (tapped, counter, u32::from(counters.max(1))),
-                        ChooseAct::AnyGraveyardToBattlefieldTapped => (true, None, 1),
-                        _ => (false, None, 1),
-                    };
-                    // "under your control": a card from another graveyard.
-                    // A milled card is put by the controller, so under their
-                    // control (CR 110.2a; Gyruda's from any player's mill).
-                    let controller = match act {
-                        ChooseAct::ThisWayToBattlefield { .. }
-                        | ChooseAct::MilledToBattlefield
-                        | ChooseAct::ExiledThisWayToBattlefield
-                        | ChooseAct::OwnedExileToBattlefield
-                        | ChooseAct::AnyGraveyardToBattlefield
-                        | ChooseAct::AnyGraveyardToBattlefieldTapped => p,
-                        _ => self.objects[id].owner,
-                    };
-                    let new = self.put_onto_battlefield_with(
-                        id,
-                        controller,
-                        crate::engine::replace::Enter {
-                            tapped,
-                            counters: counter.map(|k| (k, many)),
-                            ..crate::engine::replace::Enter::default()
-                        },
-                    );
-                    ctx.created = Some(new);
-                    // "Put any number of ... onto the battlefield. They gain
-                    // haste": the cards put, as a group (`ThoseObjects`).
-                    picked.push((controller, new));
-                }
+                | ChooseAct::OwnedExileToBattlefield => putting.push(id),
                 // An illegal target by now: nothing to attach to (CR
                 // 608.2b).
                 ChooseAct::AttachToTarget(at) => {
@@ -1449,6 +1414,9 @@ impl GameState {
             done += 1;
         }
         self.leave_together(ctx, act, &leaving);
+        if !putting.is_empty() {
+            picked = self.put_together(ctx, act, p, &putting);
+        }
         if let ChooseAct::GraveyardToBattlefield {
             tapped, counter, ..
         } = act
@@ -1503,6 +1471,58 @@ impl GameState {
             self.exile_from_stack(ctx.source);
         }
         done
+    }
+
+    /// Put the cards chosen for a `ChooseAct` onto the battlefield at once,
+    /// all chosen before the first enters: none can be revealed or
+    /// discarded for another entering with it (CR 614.13c, 702.38a). The
+    /// permanents put, each with its controller ("They gain haste").
+    fn put_together(
+        &mut self,
+        ctx: &mut EffectCtx,
+        act: crate::card::ChooseAct,
+        p: PlayerId,
+        cards: &[ObjId],
+    ) -> Vec<(PlayerId, ObjId)> {
+        use crate::card::ChooseAct;
+        let (tapped, counter, many) = match act {
+            ChooseAct::HandToBattlefield {
+                tapped,
+                counter,
+                counters,
+                ..
+            } => (tapped, counter, u32::from(counters.max(1))),
+            ChooseAct::AnyGraveyardToBattlefieldTapped => (true, None, 1),
+            _ => (false, None, 1),
+        };
+        let enter = crate::engine::replace::Enter {
+            tapped,
+            counters: counter.map(|k| (k, many)),
+            ..crate::engine::replace::Enter::default()
+        };
+        let mut put = Vec::with_capacity(cards.len());
+        self.entering.extend(cards);
+        for &id in cards {
+            // "under your control": a card from another graveyard. A milled
+            // card is put by the controller, so under their control (CR
+            // 110.2a; Gyruda's from any player's mill).
+            let controller = match act {
+                ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::MilledToBattlefield
+                | ChooseAct::ExiledThisWayToBattlefield
+                | ChooseAct::OwnedExileToBattlefield
+                | ChooseAct::AnyGraveyardToBattlefield
+                | ChooseAct::AnyGraveyardToBattlefieldTapped => p,
+                _ => match self.objects.get(id) {
+                    Some(o) => o.owner,
+                    None => continue,
+                },
+            };
+            let new = self.put_onto_battlefield_with(id, controller, enter);
+            ctx.created = Some(new);
+            put.push((controller, new));
+        }
+        put
     }
 
     /// Return the chosen graveyard cards to the battlefield at once, under

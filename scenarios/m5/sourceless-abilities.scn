@@ -1,0 +1,47 @@
+# CR 728.1, 725.2, 113.8: the abilities of rad counters and of the monarch have no source, so they aren't "from a colorless
+# source" or "from a noncreature source".
+scenario "728.1 the rad ability has no source, so it isn't from a colorless source" {
+  rad A: 2
+  battlefield A: "Abstruse Archaic", "Island"
+  library A: "Shock", "Shock", "Shock", "Shock", "Shock"
+  illegal turn 1 A: activate "Abstruse Archaic" targeting auto
+  run_to turn 1 end
+  assert life A 18
+  assert rad A 0
+  assert graveyard A count 2
+}
+
+scenario "728.1 the rad ability has no source, so it isn't from a noncreature source" {
+  rad A: 2
+  battlefield B: 3 "Forest"
+  hand B: "Emerald Dragon"
+  library A: "Shock", "Shock", "Shock", "Shock", "Shock"
+  illegal turn 1 precombat_main B: cast "Dissonant Wave" targeting auto
+  run_to turn 1 end
+  assert life A 18
+}
+
+# 725.2: "These triggered abilities have no source": the monarch's draw.
+scenario "725.2 the monarch's draw has no source either: Abstruse Archaic can't copy it" {
+  battlefield A: "Abstruse Archaic", 5 "Plains"
+  hand A: "Palace Sentinels"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Palace Sentinels"
+  illegal turn 1 end A: activate "Abstruse Archaic" targeting auto
+  run_to turn 2 upkeep
+  assert monarch A
+  assert hand A count 1
+}
+
+# The same activation is offered for a triggered ability with a colorless source.
+scenario "Abstruse Archaic copies the triggered ability of a colorless artifact" {
+  battlefield A: "Abstruse Archaic", 3 "Island"
+  hand A: "Ichor Wellspring"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ichor Wellspring"
+  turn 1 A: activate "Abstruse Archaic" targeting "Ichor Wellspring"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}

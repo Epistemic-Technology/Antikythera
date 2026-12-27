@@ -1,0 +1,125 @@
+# A level is a designation any permanent can have (CR 716.2b), as being solved
+# is (CR 719.3b): it stays with the permanent whatever it is a copy of or has
+# merged with, and the abilities had at two levels are the same ones.
+
+scenario "716.2a a token entering again after a level is gained the same turn: once each turn is still once" {
+  # Caretaker's Talent: "This ability triggers only once each turn"; the level 2 token is the second.
+  battlefield A: "Caretaker's Talent", 3 "Plains"
+  hand A: "Raise the Alarm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: wait
+  turn 1 A: check hand A count 1
+  turn 1 A: activate "Caretaker's Talent"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Soldier"
+  assert hand A count 1
+}
+
+scenario "716.2a Scavenger's Talent: once each turn, a level gained in between" {
+  battlefield A: "Scavenger's Talent", 2 "Swamp", 2 "Mountain", 2 "Grizzly Bears"
+  hand A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting oldest "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Food"
+  turn 1 A: activate "Scavenger's Talent"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 2 "Grizzly Bears"
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "716.2b a creature that gained a level as a copy of a Class keeps the level" {
+  # "A level is a designation that any permanent can have": made a Class again, it is level 2.
+  battlefield B: "Opalescence", "Paladin Class"
+  battlefield A: "Hill Giant", "Grizzly Bears", 9 "Plains", "Forest", "Island"
+  hand A: 2 "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: choose "Paladin Class"
+  turn 1 A: cast "Cytoshape" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  run_to turn 3 precombat_main
+  assert pt "Grizzly Bears" 2 2
+  turn 3 begin_combat A: choose "Paladin Class"
+  turn 3 begin_combat A: cast "Cytoshape" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "716.2b a creature mutated over a Class: the merged permanent has the level abilities and the level" {
+  # CR 730.2f and 702.140e: it has all abilities from under it, and it is the same object.
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 11 "Plains"
+  hand A: "Vulpikeet"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: wait
+  turn 1 A: cast "Vulpikeet" mutated targeting "Paladin Class"
+  turn 1 A: accept "Vulpikeet"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  # Its own +1/+1 and the mutate counter.
+  turn 1 A: check pt "Vulpikeet" 4 5
+  turn 1 A: activate "Vulpikeet"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "716.2b a creature mutated over a level 1 Class can gain level 2" {
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 6 "Plains"
+  hand A: "Vulpikeet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vulpikeet" mutated targeting "Paladin Class"
+  turn 1 A: accept "Vulpikeet"
+  turn 1 A: wait
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  turn 1 A: activate "Vulpikeet"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "716.2b a Class that is a copy of a creature as its level ability resolves is level 2 afterwards" {
+  # "This Class" is that permanent whatever it is by then (CR 201.5), and any permanent can have a level.
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 3 "Plains", "Forest", 2 "Island"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Paladin Class"
+  turn 1 A: cast "Cytoshape" targeting "Paladin Class" in response to trigger "Paladin Class"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 3 3
+}
+
+scenario "716.2a a Class with a creature mutated under it gains level 2 and keeps the creature's abilities" {
+  battlefield A: "Opalescence", "Paladin Class", "Grizzly Bears", 6 "Plains"
+  hand A: "Vulpikeet"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vulpikeet" mutated targeting "Paladin Class"
+  turn 1 A: decline "Vulpikeet"
+  turn 1 A: wait
+  turn 1 A: check has "Paladin Class" flying
+  turn 1 A: activate "Paladin Class"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  assert has "Paladin Class" flying
+}
+
+
+scenario "719.3b a Case that is a copy of a creature as it is solved is solved afterwards" {
+  battlefield A: "Opalescence", "Case of the Filched Falcon", "Mind Stone", "Sol Ring", "Bonesplitter", "Grizzly Bears", "Forest", 5 "Island"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Cytoshape" targeting "Case of the Filched Falcon" in response to trigger "Case of the Filched Falcon"
+  turn 1 end A: choose "Grizzly Bears"
+  turn 3 A: activate "Case of the Filched Falcon" targeting "Mind Stone"
+  run_to turn 3 postcombat_main
+  assert counters "Mind Stone" +1/+1 4
+}

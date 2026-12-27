@@ -1,0 +1,87 @@
+# What speaks of planeswalkers' loyalty abilities leaves alone those of a
+# permanent that is none (CR 606.2), and the loyalty counters removed are
+# those of the total cost (CR 606.5).
+
+# Way of the Mind Sculptor: "if you removed two or more loyalty counters to
+# activate it". 606.5: Carth's [+1] is combined with the ability's cost.
+scenario "606.5 Carth the Lion: a [-3] removes two counters, a [-2] one: Way of the Mind Sculptor" {
+  battlefield A: "Carth the Lion", "Way of the Mind Sculptor", "Liliana of the Veil"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Liliana of the Veil" loyalty 2
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+# 606.2: a loyalty ability is one with a loyalty symbol in its cost; Robaran
+# Mercenaries is no planeswalker, so what speaks of planeswalkers' loyalty
+# abilities doesn't touch it.
+scenario "606.2 Robaran Mercenaries under The Immortal Sun: its loyalty ability isn't a planeswalker's" {
+  battlefield A: "Robaran Mercenaries", "Gideon Blackblade", "Grizzly Bears"
+  battlefield B: "The Immortal Sun"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Gideon Blackblade"
+  turn 1 A: activate "Robaran Mercenaries" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Robaran Mercenaries" loyalty 1
+}
+
+scenario "606.5 Robaran Mercenaries: Carth adds nothing to a loyalty ability of a creature" {
+  battlefield A: "Robaran Mercenaries", "Gideon Blackblade", "Carth the Lion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Robaran Mercenaries" ability 1 targeting "Carth the Lion"
+  turn 1 A: wait
+  turn 1 A: activate "Gideon Blackblade" ability 1 targeting "Carth the Lion"
+  run_to turn 1 begin_combat
+  assert counters "Robaran Mercenaries" loyalty 1
+  assert counters "Gideon Blackblade" loyalty 6
+}
+
+# Luxior: "Equipped permanent isn't a planeswalker ... (Loyalty abilities can
+# still be activated.)"
+scenario "606.2 Luxior: the equipped permanent isn't a planeswalker, so The Immortal Sun doesn't stop it" {
+  battlefield A: "Jace Beleren", "Luxior, Giada's Gift" on "Jace Beleren"
+  battlefield B: "The Immortal Sun"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+}
+
+scenario "606.5 Luxior: Carth adds nothing to the equipped permanent's cost" {
+  battlefield A: "Jace Beleren", "Luxior, Giada's Gift" on "Jace Beleren", "Carth the Lion"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 5
+}
+
+# 606.2, Luxior.
+scenario "606.2 Luxior and The Chain Veil: only a loyalty ability of a planeswalker spares the 2 life" {
+  battlefield A: "Jace Beleren", "Luxior, Giada's Gift" on "Jace Beleren", "The Chain Veil"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 2 upkeep
+  assert life A 18
+}
+
+# 606.5: Way of the Mind Sculptor and the counters really removed.
+scenario "606.5 Carth the Lion: a [-2] removes one counter, no card for Way of the Mind Sculptor" {
+  battlefield A: "Way of the Mind Sculptor", "Carth the Lion", "Sorin, Solemn Visitor"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sorin, Solemn Visitor" ability 2
+  run_to turn 1 begin_combat
+  assert counters "Sorin, Solemn Visitor" loyalty 3
+  assert hand A count 0
+}
+
+# A [0] ability of a planeswalker is a loyalty ability too (CR 606.2).
+scenario "606.2 The Chain Veil: a planeswalker's [0] ability spares the 2 life" {
+  battlefield A: "Jace, the Mind Sculptor", "The Chain Veil"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, the Mind Sculptor" ability 2
+  run_to turn 2 upkeep
+  assert life A 20
+}

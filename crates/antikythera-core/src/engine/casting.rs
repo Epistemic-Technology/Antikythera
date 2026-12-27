@@ -1542,7 +1542,10 @@ impl GameState {
                 )
                 .unwrap_or(u32::MAX);
             }
-            CountExpr::ExiledWith(f) => self.count_exiled_with(ctx.source, f.as_ref(), you),
+            CountExpr::ExiledWith(f) => self
+                .exiled_by(ctx.source, ctx.lent)
+                .filter(|id| self.card_matches(*id, f.as_ref(), you))
+                .count(),
             CountExpr::NotedNumber => return self.noted_number(ctx.source),
             CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
                 return self.exiled_with_count(ctx.source, expr);
@@ -2448,7 +2451,7 @@ impl GameState {
                 return self
                     .linked_exiles
                     .iter()
-                    .filter(|l| l.source == ctx.source)
+                    .filter(|l| l.is_of(ctx.source, ctx.lent))
                     .filter_map(|l| self.objects.get(l.card))
                     .filter(|o| o.zone == Zone::Exile)
                     .map(|o| self.mana_value(o))
@@ -2604,7 +2607,7 @@ impl GameState {
             CountExpr::DevotionChosen => {
                 let c = match ctx.chosen {
                     Chosen::Color(c) => Some(c),
-                    _ => self.chosen_color_of(ctx.source),
+                    _ => self.chosen_color_of(ctx),
                 };
                 return c.map_or(0, |c| {
                     self.devotion(you, crate::mana::ColorSet::default().with(c))
@@ -4023,7 +4026,7 @@ impl GameState {
             // "a creature card with mana value X exiled with Ashiok": the
             // mana value too (X filled in above).
             ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => self
-                .exiled_with(ctx.source)
+                .exiled_by(ctx.source, ctx.lent)
                 .filter(|id| {
                     let o = &self.objects[*id];
                     let c = self.zone_characteristics(*id, o);
@@ -5751,15 +5754,15 @@ impl GameState {
     }
 
     /// The prepare spell a prepared permanent's copy has (CR 722.3c): the
-    /// one it became prepared with (`GameState::prepared_spells`); for a
-    /// permanent that isn't prepared, its copiable values' own, else (it
-    /// has since become a copy of something without one) its card's.
+    /// one it became prepared with (`GameState::prepared_spells`), none if
+    /// it phased in prepared without one; for a permanent that isn't
+    /// prepared, its copiable values' own, else (it has since become a copy
+    /// of something without one) its card's.
     pub fn prepare_spell(&self, id: ObjId) -> Option<crate::card::CardRef> {
         let o = &self.objects[id];
-        if o.prepared()
-            && let Some((_, f)) = self.prepared_spells.iter().find(|(p, _)| *p == id)
-        {
-            return Some(*f);
+        if o.prepared() {
+            let entry = self.prepared_spells.iter().find(|(p, _)| *p == id);
+            return entry.map(|(_, f)| *f);
         }
         [o.def, o.card]
             .into_iter()
@@ -6477,6 +6480,7 @@ impl GameState {
                         on_return: None,
                         host: None,
                         shelved: None,
+                        lent: false,
                     });
                 }
             }
@@ -7825,7 +7829,7 @@ impl GameState {
                     continue;
                 }
                 // "X is the mana value of that card": none exiled, no X.
-                if ab.cost.x_exiled_mv && self.exiled_with(id).next().is_none() {
+                if ab.cost.x_exiled_mv && self.exiled_by(id, self.lent(id, *a)).next().is_none() {
                     continue;
                 }
                 // "You may pay {0} rather than pay the equip cost": as for
@@ -7994,7 +7998,7 @@ impl GameState {
                 if ab.is_loyalty() {
                     let mut net = ab.cost.loyalty;
                     if self.player_static_sources > 0 {
-                        net += i32::from(self.loyalty_cost_add(p));
+                        net += i32::from(self.loyalty_cost_add(p, id));
                     }
                     let need = u32::try_from(-net).unwrap_or(0);
                     if o.counters(CounterKind::Loyalty) < need
@@ -8261,7 +8265,10 @@ impl GameState {
     ) {
         self.consecutive_passes = 0;
         let def = self.objects[source].def;
-        if matches!(self.pool.ability(ability), AbilityDef::Activated(a) if a.cost.loyalty != 0) {
+        // "a loyalty ability of a planeswalker" (The Chain Veil).
+        if matches!(self.pool.ability(ability), AbilityDef::Activated(a) if a.is_loyalty())
+            && self.is_planeswalker(source)
+        {
             self.log_event(crate::card::TurnEvent::LoyaltyActivated, player, 1);
         }
         if matches!(self.pool.ability(ability),
@@ -8709,7 +8716,7 @@ impl GameState {
                     .map_or(0, |o| o.counters(CounterKind::Loyalty));
                 // Carth's additional [+1] nets against the -X (CR 606.4).
                 let add = if self.player_static_sources > 0 {
-                    u32::from(self.loyalty_cost_add(caster))
+                    u32::from(self.loyalty_cost_add(caster, source))
                 } else {
                     0
                 };
@@ -9885,7 +9892,7 @@ impl GameState {
         // cost is netted before any counter moves (its ruling: [-2] with
         // Carth removes one counter and puts none on).
         let loyalty_add = if ab.is_loyalty() && self.player_static_sources > 0 {
-            i32::from(self.loyalty_cost_add(controller))
+            i32::from(self.loyalty_cost_add(controller, sa.source))
         } else {
             0
         };
@@ -11307,7 +11314,10 @@ impl GameState {
             several.push(replicated);
         }
         for _ in 0..storms + next_storms {
-            several.push(u32::try_from(self.cast_this_turn.len().saturating_sub(1)).unwrap_or(0));
+            several.push(match self.cast_this_turn.len() {
+                0 | 1 => resolution::NO_COPIES,
+                n => u32::try_from(n - 1).unwrap_or(1),
+            });
         }
         // "When you do, copy this spell for each creature sacrificed this
         // way." (Plumb the Forbidden): X is the number its additional
@@ -11837,92 +11847,55 @@ impl GameState {
                 let tapped = self.exile_casts.as_ref().is_some_and(|e| {
                     e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.tapped)
                 });
-                let with_extra = |mut e: super::replace::Enter| {
-                    e.tapped |= tapped;
-                    if extra > 0 {
-                        e.add_counters(CounterKind::PlusOnePlusOne, extra)
-                    } else {
-                        e
-                    }
+                // Every way it was cast has its say in how it enters (CR
+                // 608.3a, 614.1c): the counters of the permission, those of
+                // impending, sneak's "tapped and attacking".
+                let mut enter = super::replace::Enter {
+                    tapped,
+                    counters,
+                    ..Default::default()
                 };
-                if counters.is_some() {
-                    // "that creature enters with a finality counter on it"
-                    // (the permission it was cast from a graveyard by).
-                    let new = self.put_onto_battlefield_with(
-                        spell,
-                        obj.controller,
-                        with_extra(super::replace::Enter {
-                            counters,
-                            ..Default::default()
-                        }),
-                    );
-                    if let Some(t) = added_type
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                    {
-                        let timestamp = self.tick();
-                        self.effects.push(ContinuousEffect {
-                            source: Some(new),
-                            controller: obj.controller,
-                            timestamp,
-                            duration: Duration::Permanent,
-                            affected: Affected::Objects(smallvec::smallvec![new]),
-                            parts: smallvec::smallvec![Modification::AddSubtype(t)],
-                        });
-                        self.cbump();
-                    }
-                } else if (extra > 0 || tapped)
-                    && obj.alt != AltCast::Sneak
-                    && obj.alt != AltCast::Impending
-                {
-                    let finality = self
+                // "If you cast a spell this way, that creature enters with
+                // a finality counter on it." (CR 122.1h).
+                if counters.is_none()
+                    && self
                         .exile_casts
                         .as_ref()
-                        .is_some_and(|e| e.finality.contains(&spell));
-                    self.put_onto_battlefield_with(
-                        spell,
-                        obj.controller,
-                        with_extra(super::replace::Enter {
-                            counters: finality.then_some((CounterKind::Finality, 1)),
-                            ..Default::default()
-                        }),
-                    );
-                } else if obj.alt == AltCast::Sneak {
-                    self.enter_sneaking(spell, obj.controller);
-                } else if obj.alt == AltCast::Impending
-                    && let Some(n) = def.impending.as_deref().map(|i| i.0)
+                        .is_some_and(|e| e.finality.contains(&spell))
+                {
+                    enter = enter.add_counters(CounterKind::Finality, 1);
+                }
+                if obj.alt == AltCast::Impending
+                    && let Some(i) = def.impending.as_deref()
                 {
                     // CR 702.176a: "it enters with N time counters".
-                    self.put_onto_battlefield_with(
-                        spell,
-                        obj.controller,
-                        with_extra(super::replace::Enter {
-                            tapped: false,
-                            counters: Some((CounterKind::Time, n)),
-                            haste: false,
-                            prepared: false,
-                            ..Default::default()
-                        }),
-                    );
-                } else if self
-                    .exile_casts
-                    .as_ref()
-                    .is_some_and(|e| e.finality.contains(&spell))
+                    enter = enter.add_counters(CounterKind::Time, i.0);
+                }
+                if obj.alt == AltCast::Sneak {
+                    enter.tapped = true;
+                    enter.attacking_at = self.sneaking_at(spell);
+                }
+                let new = self.put_onto_battlefield_with(
+                    spell,
+                    obj.controller,
+                    enter.add_counters(CounterKind::PlusOnePlusOne, extra),
+                );
+                if let Some(t) = added_type
+                    && self
+                        .objects
+                        .get(new)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
                 {
-                    // "If you cast a spell this way, that creature enters
-                    // with a finality counter on it." (CR 122.1h).
-                    self.put_onto_battlefield_with(
-                        spell,
-                        obj.controller,
-                        super::replace::Enter {
-                            counters: Some((CounterKind::Finality, 1)),
-                            ..Default::default()
-                        },
-                    );
-                } else {
-                    self.put_onto_battlefield(spell, obj.controller);
+                    let timestamp = self.tick();
+                    self.effects.push(ContinuousEffect {
+                        source: Some(new),
+                        controller: obj.controller,
+                        timestamp,
+                        duration: Duration::Permanent,
+                        affected: Affected::Objects(smallvec::smallvec![new]),
+                        parts: smallvec::smallvec![Modification::AddSubtype(t)],
+                    });
+                    self.cbump();
                 }
                 if let Some(outer) = paid_outer {
                     self.end_this_way(outer);
@@ -12171,21 +12144,9 @@ impl GameState {
     /// tapped and attacking what the returned creature was attacking.
     #[cold]
     #[inline(never)]
-    fn enter_sneaking(&mut self, spell: ObjId, controller: PlayerId) {
-        let at = self
-            .ninjutsu
-            .iter()
-            .position(|(s, _)| *s == spell)
-            .map(|i| self.ninjutsu.remove(i).1);
-        self.put_onto_battlefield_with(
-            spell,
-            controller,
-            super::replace::Enter {
-                tapped: true,
-                attacking_at: at,
-                ..Default::default()
-            },
-        );
+    fn sneaking_at(&mut self, spell: ObjId) -> Option<Target> {
+        let i = self.ninjutsu.iter().position(|(s, _)| *s == spell)?;
+        Some(self.ninjutsu.remove(i).1)
     }
 
     /// CR 702.96a: an overloaded spell's effects, once for each object
@@ -13132,8 +13093,18 @@ impl GameState {
 
     /// The color `source` chose as it entered (CR 607.2a), if it is still
     /// that object.
-    pub(super) fn chosen_color_of(&self, source: ObjId) -> Option<Color> {
-        self.objects.get(source).and_then(|o| o.chosen.color())
+    pub(super) fn chosen_color_of(&self, ctx: &EffectCtx) -> Option<Color> {
+        // Chosen for another ability (CR 607.5a).
+        if ctx.lent.is_some() {
+            return None;
+        }
+        self.objects.get(ctx.source).and_then(|o| o.chosen.color())
+    }
+
+    /// `chosen_color_of` for `ability` of `source`.
+    pub(super) fn chosen_color_for(&self, source: ObjId, ability: AbilityId) -> Option<Color> {
+        let color = self.objects.get(source)?.chosen.color()?;
+        self.lent(source, ability).is_none().then_some(color)
     }
 
     /// The player chooses a color, creature type, or basic land type (as
@@ -14838,14 +14809,14 @@ impl GameState {
                 self.linked_exiles
                     .retain(|l| objects.get(l.card).is_some_and(|o| o.zone == Zone::Exile));
                 out.extend(
-                    self.exiled_with_or_before(ctx.source)
+                    self.exiled_with_or_before(ctx.source, ctx.lent)
                         .into_iter()
                         .map(Target::Object),
                 );
             }
             Recipient::ExiledCardOwner => {
                 for l in &self.linked_exiles {
-                    if l.source != ctx.source {
+                    if !l.is_of(ctx.source, ctx.lent) {
                         continue;
                     }
                     if let Some(o) = self.objects.get(l.card)
@@ -14917,7 +14888,7 @@ impl GameState {
                     filter
                 };
                 out.extend(
-                    self.exiled_with(ctx.source)
+                    self.exiled_by(ctx.source, ctx.lent)
                         .filter(|id| {
                             let o = &self.objects[*id];
                             let c = self.zone_characteristics(*id, o);
@@ -17567,7 +17538,9 @@ impl GameState {
                 self.add_poison_effect(ctx, *count, *who, *rad);
             }
             Effect::Proliferate { times } => self.proliferate_effect(ctx, *times),
-            Effect::BecomeStage(stage) => self.become_stage(ctx.source, *stage),
+            Effect::BecomeStage { stage, case } => {
+                self.become_stage(ctx.source, *stage, *case);
+            }
             Effect::BecomeMonarch { who } => self.become_monarch_effect(ctx, *who),
             Effect::TakeInitiative { who } => self.take_initiative_effect(ctx, *who),
             Effect::Venture { undercity } => self.venture(ctx.controller, *undercity),
@@ -18461,7 +18434,7 @@ impl GameState {
             CardSet::LinkedCreatures => self
                 .linked_exiles
                 .iter()
-                .filter(|l| l.source == ctx.source)
+                .filter(|l| l.is_of(ctx.source, ctx.lent))
                 .map(|l| l.card)
                 .filter(|id| {
                     self.objects.get(*id).is_some_and(|o| {

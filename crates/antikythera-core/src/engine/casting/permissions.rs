@@ -1242,15 +1242,19 @@ impl GameState {
             let Some(face) = self.prepare_spell(id) else {
                 continue;
             };
-            if self.castable(
-                p,
-                self.pool.get(face),
-                id,
-                sorcery_timing,
-                sources,
-                changers,
-            ) {
+            let def = self.pool.get(face);
+            if self.castable(p, def, id, sorcery_timing, sources, changers) {
                 options.push(Choice::CastFace { card: id, face: 0 });
+            }
+            // CR 118.9: the copy for an alternative cost a permanent gives
+            // (Fist of Suns).
+            if self.pool.alt_grants
+                && !changers.is_empty()
+                && self.as_face(id, face, || {
+                    self.granted_alt_castable(p, def, id, sorcery_timing, sources, changers)
+                })
+            {
+                options.push(Choice::CastFaceAlt { card: id, face: 0 });
             }
         }
     }

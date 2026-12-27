@@ -272,22 +272,23 @@ impl GameState {
     /// `Effect::RestartGame`.
     pub(in crate::engine::casting) fn restart_game_effect(&mut self, ctx: &EffectCtx) {
         // CR 727: done once this resolution has finished
-        // (`restart_game`). What stays in exile is chosen now: every
-        // card linked to the source (CR 607.2a, 727.5), whether or not
-        // the source is still on the battlefield; its non-Aura
-        // permanent cards then enter, and the rest remain in exile
-        // (Karn Liberated's rulings).
-        let (keep, stay): (Vec<ObjId>, Vec<ObjId>) = self
-            .exiled_with(ctx.source)
+        // (`restart_game`). What stays in exile is chosen now: the
+        // non-Aura permanent cards linked to the source (CR 607.2a,
+        // 727.5), whether or not the source is still on the battlefield.
+        // Any other card exiled with it goes into its owner's deck like
+        // the rest (CR 727.2; Karn Liberated's ruling: "Only non-Aura
+        // permanent cards ... will remain in exile").
+        let keep: Vec<ObjId> = self
+            .exiled_by(ctx.source, ctx.lent)
             .filter(|id| self.objects[*id].kind == ObjKind::Card)
-            .partition(|id| {
+            .filter(|id| {
                 let d = self.pool.get(self.objects[*id].card);
                 d.types.is_permanent_type() && !d.subtypes.iter().any(|t| t == "Aura")
-            });
+            })
+            .collect();
         self.restart = Some(Box::new(crate::state::Restart {
             by: ctx.controller,
             keep,
-            stay,
         }));
     }
 

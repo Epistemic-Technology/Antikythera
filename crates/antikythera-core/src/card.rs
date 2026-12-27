@@ -10077,7 +10077,12 @@ pub enum Effect {
     /// CR 719.3a: stage 1): the source becomes that stage of its card
     /// (`CardDef::stages`) if it is at an earlier one, gaining the
     /// abilities the stage adds (CR 716.2b, 719.3b).
-    BecomeStage(u8),
+    BecomeStage {
+        stage: u8,
+        /// A Case's "solved", not a Class's level: designations apart, and
+        /// the source may be neither card by now (CR 716.2b, 719.3b).
+        case: bool,
+    },
     /// "You become the monarch" (CR 725): `You`, or for the monarch's own
     /// combat-damage trigger `TriggeringController` (CR 725.2).
     BecomeMonarch {
@@ -16783,7 +16788,7 @@ impl SpendWays {
         if ab.is_equip() {
             w.0 |= Self::EQUIP;
         }
-        if ab.sorcery_speed && matches!(ab.effects.first(), Some(Effect::BecomeStage(_))) {
+        if ab.sorcery_speed && matches!(ab.effects.first(), Some(Effect::BecomeStage { .. })) {
             w.0 |= Self::CLASS_LEVEL;
         }
         w
@@ -19717,6 +19722,8 @@ pub struct CardPool {
     /// (`CardDef::links_exile`): borrowed by another permanent, it is
     /// linked there too (CR 607.2a; Robaran Mercenaries' ruling).
     links_exile: Vec<bool>,
+    /// Per ability: the definition it is printed on (`ability_owner`).
+    owner: Vec<Option<CardRef>>,
     /// Whether any ability does: until one is registered, nothing looks
     /// for granters.
     pub granter_abilities: bool,
@@ -20033,6 +20040,7 @@ impl CardPool {
             counts_owner: Vec::new(),
             names_granter: Vec::new(),
             links_exile: Vec::new(),
+            owner: Vec::new(),
             keeps_batch: Vec::new(),
             granter_abilities: false,
             history: 0,
@@ -20538,6 +20546,7 @@ impl CardPool {
         self.names_granter.push(facts.names_granter);
         self.keeps_batch.push(facts.keeps_batch);
         self.links_exile.push(false);
+        self.owner.push(None);
         self.abilities.push(a);
         self.counts_owner.push(None);
         id
@@ -20547,6 +20556,13 @@ impl CardPool {
     /// it, whichever card that is.
     pub fn ability_links_exile(&self, id: AbilityId) -> bool {
         self.links_exile[id.0 as usize]
+    }
+
+    /// The definition ability `id` is printed on, also when another object
+    /// has it ("has all activated abilities of ..."); `None` for one an
+    /// effect grants, and one whose text is changed.
+    pub fn ability_owner(&self, id: AbilityId) -> Option<CardRef> {
+        self.owner.get(id.0 as usize).copied().flatten()
     }
 
     /// Whether batched ability `id` names its batch's objects
@@ -21194,6 +21210,9 @@ impl CardPool {
             for a in &def.ability_ids {
                 self.counts_owner[a.0 as usize] = Some(r);
             }
+        }
+        for a in &def.ability_ids {
+            self.owner[a.0 as usize] = Some(r);
         }
         if def.links_exile {
             for a in &def.ability_ids {

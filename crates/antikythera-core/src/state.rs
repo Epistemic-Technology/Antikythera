@@ -1174,15 +1174,13 @@ pub struct NameRule {
 /// player stays the active player.
 /// A pending restart of the game (CR 727): the player whose ability
 /// restarted it (the new game's starting player, CR 727.1a) and the cards
-/// left in exile (CR 727.5): `keep`, to be put onto the battlefield under
-/// that player's control as the ability finishes resolving (Karn
-/// Liberated's non-Aura permanent cards), and `stay`, the others the
-/// effect exempts, which remain in exile (Karn's rulings).
+/// left in exile (CR 727.5), to be put onto the battlefield under that
+/// player's control as the ability finishes resolving: Karn Liberated's
+/// non-Aura permanent cards.
 #[derive(Clone, Debug)]
 pub struct Restart {
     pub by: PlayerId,
     pub keep: Vec<ObjId>,
-    pub stay: Vec<ObjId>,
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -2137,6 +2135,21 @@ pub struct LinkedExile {
     /// its definition then if the end of a copy effect can bring the
     /// ability back (`GameState::shelve_links`).
     pub shelved: Option<(ObjId, Option<CardRef>)>,
+    /// Exiled by an ability the permanent `shelved` names had from another
+    /// card, the definition there (`GameState::lent`): only that card's
+    /// abilities are linked to it (CR 607.5), none of the permanent's own.
+    pub lent: bool,
+}
+
+impl LinkedExile {
+    /// Whether the card was exiled with `source` for an ability of its own,
+    /// or for one it has from the card `lent` (`GameState::lent`).
+    pub fn is_of(&self, source: ObjId, lent: Option<CardRef>) -> bool {
+        match lent {
+            None => self.source == source,
+            Some(_) => self.lent && self.shelved == Some((source, lent)),
+        }
+    }
 }
 
 impl Moved {
@@ -3052,8 +3065,9 @@ pub struct GameState {
     pub mana_spent_this_turn: [u16; 4],
     pub mana_spent_before_cast: [u16; 4],
     /// "Target creature blocks this creature this turn if able": (blocker,
-    /// attacker) requirements for this turn (CR 509.1c).
-    pub block_demands: Vec<(ObjId, ObjId)>,
+    /// attacker) requirements for this turn, or only this combat if `true`
+    /// ("this combat if able", provoke; CR 509.1c).
+    pub block_demands: Vec<(ObjId, ObjId, bool)>,
     /// "Target creature can't block this creature this turn": (blocker,
     /// attacker) restrictions for this turn (CR 509.1b).
     pub block_bans: Vec<(ObjId, ObjId)>,
@@ -3707,6 +3721,16 @@ pub struct GameState {
     /// most boards: zone changes, copies and the layers check it only
     /// when it isn't.
     pub merged: Vec<Merged>,
+    /// The levels permanents have gained (CR 716.2b) and, marked `true`,
+    /// those that are solved (CR 719.3b), each as the index in
+    /// `CardDef::stages` of what a Class or Case with it is. "A level is a
+    /// designation that any permanent can have": it stays with the
+    /// permanent whatever it is a copy of or has merged with.
+    pub designated: Vec<(ObjId, bool, u8)>,
+    /// The unlocked doors (left, right) of permanents that were Rooms until
+    /// a copy effect began or ended (CR 709.5c), for when one is a Room
+    /// again. A Room's own are its definition's (`CardDef::doors`).
+    pub doors_kept: Vec<(ObjId, [bool; 2])>,
     /// Merged permanents that have left the battlefield: the object the
     /// top card became and those its other components became (CR 730.3).
     /// An effect that finds the object the permanent became finds them
@@ -3736,6 +3760,12 @@ pub struct GameState {
     /// with" it resolves (`CardDef::links_exile`): that permanent, so what
     /// the resolution exiles is linked to it (CR 607.2a).
     pub linking: Option<ObjId>,
+    /// While an ability resolves that isn't one its source has of its own
+    /// now: the source, the card the ability is printed on, and whether
+    /// the source only had it from that card (`GameState::lent`), rather
+    /// than before it became a copy of something else. What it exiles is
+    /// linked to that card's abilities alone (CR 607.2a, 607.5).
+    pub linking_for: Option<(ObjId, CardRef, bool)>,
     /// While "This ability can't cause the total number of +1/+0 counters
     /// on this creature to be greater than four." (Clockwork Swarm) puts
     /// its counters: the permanent, the kind and the most it may have.
@@ -7387,6 +7417,14 @@ impl GameState {
         }
     }
 
+    /// Whether `id` is a planeswalker now: "planeswalkers' loyalty
+    /// abilities" aren't those of a permanent that is none (CR 606.2,
+    /// Luxior, Giada's Gift).
+    pub fn is_planeswalker(&self, id: ObjId) -> bool {
+        self.characteristics(id)
+            .is_some_and(|c| c.types.contains(CardType::Planeswalker))
+    }
+
     /// `activation_silenced` for a mana ability.
     pub fn mana_silenced(&self, p: PlayerId, source: ObjId) -> bool {
         self.activation_silenced(p, source, true, false)
@@ -7413,7 +7451,9 @@ impl GameState {
                 }
                 // "Players can't activate planeswalkers' loyalty
                 // abilities." (The Immortal Sun).
-                crate::card::PlayerStaticKind::NoLoyaltyAbilities => loyalty,
+                crate::card::PlayerStaticKind::NoLoyaltyAbilities => {
+                    loyalty && self.is_planeswalker(source)
+                }
                 // "Players can't ... activate abilities of cards in
                 // graveyards." (Ashes of the Abhorrent).
                 crate::card::PlayerStaticKind::CantCastFrom {
@@ -10355,6 +10395,9 @@ impl GameState {
         let o = self.objects.get(id);
         let zone = o.and_then(|o| match o.zone {
             Zone::Stack => o.cast.cast_from(),
+            // CR 722.3c: a prepared permanent stands for the copy of its
+            // prepare spell, which is cast from exile.
+            Zone::Battlefield if o.prepared() => Some(Zone::Exile),
             z => Some(z),
         });
         if zone == Some(Zone::Hand) && o.is_some_and(|o| o.owner != p) {
@@ -14973,6 +15016,11 @@ impl GameState {
                                 | crate::card::STACK_FROM_PERMANENT)
                             != 0
                     {
+                        // CR 113.8, 725.2, 728.1: a designation's or rad
+                        // counters' ability has no source to be anything.
+                        if self.desig.inherent.contains(&Some(sa.source)) {
+                            return false;
+                        }
                         return self.characteristics_or_lki(sa.source).is_some_and(|c| {
                             (quals & crate::card::STACK_FROM_COLORLESS == 0
                                 || c.colors.count() == 0)

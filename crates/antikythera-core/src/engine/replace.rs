@@ -4683,7 +4683,9 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let me = self.base_characteristics(&self.objects[obj]);
+                // As it will be on the battlefield (CR 614.12: a Bear too
+                // under Xenograft naming Bear).
+                let me = self.characteristics_entering_with(obj, controller, &enter);
                 let mut cands: Vec<ObjId> = self
                     .player(controller)
                     .hand

@@ -31,7 +31,7 @@ impl GameState {
                     Mana::Colored(c)
                 }
                 // Ruling: no chosen color, no mana.
-                Mana::Chosen => match self.chosen_color_of(ctx.source) {
+                Mana::Chosen => match self.chosen_color_of(ctx) {
                     Some(c) => Mana::Colored(c),
                     None => continue,
                 },
@@ -49,7 +49,7 @@ impl GameState {
         mana: &[crate::mana::Mana],
     ) {
         let p = ctx.controller;
-        let chosen = self.chosen_color_of(ctx.source);
+        let chosen = self.chosen_color_of(ctx);
         let options: Vec<Choice> = mana
             .iter()
             .filter_map(|m| match m {
@@ -96,7 +96,7 @@ impl GameState {
         // chosen color ..." (Radiant Lotus): with no color the
         // source chose, the one this resolution chose (CR 608.2d:
         // the controller's, even when another player adds it).
-        let chosen = self.chosen_color_of(ctx.source).or(match ctx.chosen {
+        let chosen = self.chosen_color_of(ctx).or(match ctx.chosen {
             Chosen::Color(c) => Some(c),
             _ => None,
         });
@@ -180,7 +180,7 @@ impl GameState {
     ) {
         let p = ctx.controller;
         let colors = if matches!(effect, Effect::AddManaExiledColors) {
-            self.exiled_colors(ctx.source)
+            self.exiled_colors(ctx)
         } else {
             self.color_among_choices(effect, p, ctx.source)
         };
@@ -208,7 +208,7 @@ impl GameState {
         let p = ctx.controller;
         let seen = match effect {
             Effect::AddManaColorsAmong(filter) => self.colors_among(p, filter, ctx.source),
-            _ => self.exiled_colors(ctx.source),
+            _ => self.exiled_colors(ctx),
         };
         for col in seen.iter() {
             self.player_mut(p).mana_pool.add(Mana::Colored(col));

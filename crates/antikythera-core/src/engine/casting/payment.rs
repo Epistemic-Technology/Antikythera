@@ -2414,16 +2414,16 @@ impl GameState {
                 match self.pool.ability(*a) {
                     // The color chosen as it entered; none, no mana.
                     AbilityDef::TapForMana(Mana::Chosen) => {
-                        if let Some(c) = o.chosen.color() {
+                        if let Some(c) = self.chosen_color_for(id, *a) {
                             list.push((id, Mana::Colored(c)));
                         }
                     }
                     AbilityDef::TapForMana(m) => list.push((id, *m)),
                     // `activated {T}: add {C}`: the same as `mana {C}`.
-                    AbilityDef::Activated(a) => {
-                        if let Some(m) = a.plain_tap_mana() {
+                    AbilityDef::Activated(ab) => {
+                        if let Some(m) = ab.plain_tap_mana() {
                             if m == Mana::Chosen {
-                                if let Some(c) = o.chosen.color() {
+                                if let Some(c) = self.chosen_color_for(id, *a) {
                                     list.push((id, Mana::Colored(c)));
                                 }
                             } else {
@@ -2462,7 +2462,7 @@ impl GameState {
                 for a in &c.abilities {
                     match self.pool.ability(*a) {
                         AbilityDef::SacForMana(Mana::Chosen) => {
-                            if let Some(c) = o.chosen.color() {
+                            if let Some(c) = self.chosen_color_for(id, *a) {
                                 out.push((id, Mana::Colored(c)));
                             }
                         }
@@ -5077,6 +5077,7 @@ impl GameState {
                     on_return: None,
                     host: None,
                     shelved: None,
+                    lent: false,
                 });
             }
         }
@@ -5300,6 +5301,7 @@ impl GameState {
                     }
                     let mut ctx = EffectCtx {
                         counts: pool.counts_owner(a),
+                        lent: self.lent(perm, a),
                         ..EffectCtx::new(perm, p)
                     };
                     for e in &ab.effects {
@@ -5489,6 +5491,7 @@ impl GameState {
                 _ => Chosen::None,
             },
             counts: pool.counts_owner(a),
+            lent: self.lent(id, a),
             ..EffectCtx::new(id, p)
         };
         for e in ab.effects.iter().filter(|e| !e.adds_mana()) {
