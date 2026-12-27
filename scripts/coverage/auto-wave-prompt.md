@@ -86,10 +86,12 @@ assigned and landed. New faults need new audits. What that wave taught:
   Launch eight to ten at a time.
 - Agents run an iter build, their own scenarios and fmt. The lead runs
   the gate, corpus, tests and clippy once on the merged batch
-  (`lverify.sh` there), pushes, and lets CI run the debug tests. CI
-  stops at the first failing test binary: after a red run, run
-  `AKY_VERIFY_CACHE=1 target/debug/aky scenario scenarios` before
-  pushing the fix.
+  (`lverify.sh` there), then runs the two debug tests before pushing:
+  `cargo test -p antikythera-scenario --test cache_equivalence --test
+  corpus` takes about 5 minutes on a quiet machine (it once failed to
+  finish in 90 with thirty agents queued for the cargo slots, so run it
+  when the batch's agents are done). CI stops at the first failing
+  test binary, so a red run may hide a second failure.
 - Audit lists split by rule section name the same fault twice. Merge
   duplicate rows across lists (card and mechanic) before assigning.
 - A branch that conflicts with the batch goes back to its author to
