@@ -108,18 +108,17 @@ impl GameState {
         // source, with this event (`damage_at_once`).
         let mut totals: [Option<(u32, u32)>; 2] = [None; 2];
         for w in &watchers {
-            let mut abilities: SmallVec<[AbilityId; 8]> =
-                w.chars.abilities.iter().copied().collect();
+            let mut by_keyword: SmallVec<[AbilityId; 2]> = SmallVec::new();
             // Only the keywords that stand for triggered abilities have
             // one (`CardPool::keyword_trigger`).
             if w.chars.keywords.intersects(KeywordSet::TRIGGERED) {
                 for k in w.chars.keywords.iter() {
                     if let Some(id) = self.pool.keyword_trigger(k) {
-                        abilities.push(id);
+                        by_keyword.push(id);
                     }
                 }
             }
-            for ability in abilities {
+            for ability in w.chars.abilities.iter().copied().chain(by_keyword) {
                 let t = match self.pool.ability(ability) {
                     AbilityDef::Triggered(t)
                         if t.from_exile == w.in_exile
@@ -2064,6 +2063,7 @@ impl GameState {
 
     /// Permanents whose abilities see `event`, with the characteristics they
     /// had at the right moment.
+    #[allow(clippy::too_many_lines)] // one block per place abilities work
     fn watchers(&self, event: &Event) -> Vec<Watcher> {
         // CR 603.10a: abilities that trigger when a player sacrifices a
         // permanent look back too (one of several sacrificed at once sees
@@ -2125,16 +2125,31 @@ impl GameState {
         // have been granted).
         let watching = (!grants).then(|| self.watching_permanents());
         let looked_at: &[ObjId] = watching.as_deref().unwrap_or(&self.battlefield);
+        // With abilities granted every permanent is looked at, though few
+        // have a triggered one: read in place, and copied for those.
+        let view = (grants && !self.damage_judging).then(|| self.battlefield_chars());
         out.extend(looked_at.iter().filter_map(|id| {
             let o = &self.objects[*id];
-            if !grants && !self.may_watch_bit(o.def, o.except, bit) {
-                return None;
-            }
+            let chars = match &view {
+                Some(view) => {
+                    let c = view.get(*id, o)?;
+                    let triggered = c.keywords.intersects(KeywordSet::TRIGGERED)
+                        || c.abilities
+                            .iter()
+                            .any(|a| matches!(self.pool.ability(*a), AbilityDef::Triggered(_)));
+                    if !triggered {
+                        return None;
+                    }
+                    *c
+                }
+                None if !grants && !self.may_watch_bit(o.def, o.except, bit) => return None,
+                None => self.characteristics(*id)?,
+            };
             Some(Watcher {
                 source: *id,
                 controller: o.controller,
                 tapped: o.tapped,
-                chars: self.characteristics(*id)?,
+                chars,
                 in_graveyard: false,
                 in_exile: false,
                 delayed: false,
