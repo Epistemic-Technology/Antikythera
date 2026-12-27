@@ -135,3 +135,46 @@ scenario "fix-qa Yixlid Jailer: Grist is still a creature card" {
   assert battlefield A contains "Grist, the Hunger Tide"
   assert counters "Grist, the Hunger Tide" loyalty 3
 }
+
+# Ruling: replacement effects of how a permanent enters apply to a card put
+# onto the battlefield from the graveyard (CR 614.12).
+scenario "fix-qa Yixlid Jailer: Triskelion returns with its counters" {
+  battlefield A: "Yixlid Jailer", 4 "Swamp"
+  graveyard A: "Triskelion"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Triskelion"
+  run_to turn 1 end
+  assert pt "Triskelion" 4 4
+}
+
+scenario "fix-qa Yixlid Jailer: Rimewood Falls returns tapped" {
+  battlefield A: "Yixlid Jailer", 6 "Plains"
+  graveyard A: "Rimewood Falls"
+  hand A: "Sun Titan"
+  turn 1 A: cast "Sun Titan"
+  turn 1 A: trigger "Sun Titan" targeting "Rimewood Falls"
+  run_to turn 1 end
+  assert tapped "Rimewood Falls"
+}
+
+# "Enters as a copy", then the copy's own counters.
+scenario "fix-qa Yixlid Jailer: a returned Clone of Triskelion has its counters" {
+  battlefield A: "Yixlid Jailer", 4 "Swamp", "Triskelion"
+  graveyard A: "Clone"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Clone"
+  turn 1 A: copy "Triskelion"
+  run_to turn 1 end
+  assert pt newest A "Triskelion" 4 4
+}
+
+# A card that can't enter (Grafdigger's Cage) stays, without abilities.
+scenario "fix-qa Yixlid Jailer: a card that stays in the graveyard has no abilities" {
+  battlefield A: "Yixlid Jailer", "Grafdigger's Cage", 6 "Swamp"
+  graveyard A: "Reassembling Skeleton"
+  hand A: "Zombify"
+  turn 1 A: cast "Zombify" targeting "Reassembling Skeleton"
+  illegal turn 1 postcombat_main A: activate "Reassembling Skeleton"
+  run_to turn 1 end
+  assert graveyard A contains "Reassembling Skeleton"
+}
