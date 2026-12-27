@@ -3304,9 +3304,12 @@ pub struct GameState {
     /// of Perfection): each upkeep then looks for one.
     pub refining: bool,
     /// An object whose card, or one of its faces, has an "As this
-    /// transforms" ability has been in this game in any zone (Curse of
-    /// Leeches; `CardDef::as_transforms`). Never cleared.
+    /// transforms" ability that asks something has been in this game in any
+    /// zone (Curse of Leeches; `CardDef::as_transforms`). Never cleared.
     pub as_transforms_cards: bool,
+    /// Likewise one with "enter as a copy of enchanted creature" (Infinite
+    /// Reflection; `Replacement::EnterAsCopy`).
+    pub enter_as_host_cards: bool,
     /// Cards in graveyards with a triggered ability that works there
     /// (CR 113.6k), so trigger detection skips the graveyards without any.
     pub graveyard_trigger_cards: u32,
@@ -7945,18 +7948,31 @@ impl GameState {
     }
 
     /// Whether a permanent whose card has an "As this transforms" ability
-    /// is on the battlefield (`CardPool::transforms_ask`).
+    /// that asks something (`CardPool::transforms_ask`) could transform
+    /// during `action`: one on the battlefield, one phased out, which may
+    /// phase in on the wrong face (CR 702.145f), or a component of a merged
+    /// permanent (CR 730.2i). One that isn't there yet can enter and turn
+    /// over at once only as something resolves.
     #[cold]
     #[inline(never)]
-    fn transforming_may_ask(&self) -> bool {
-        self.battlefield.iter().any(|id| {
-            let card = self.pool.get(self.objects[*id].card);
-            card.as_transforms.is_some()
-                || card
-                    .faces
-                    .iter()
-                    .any(|f| self.pool.get(*f).as_transforms.is_some())
-        })
+    fn transforming_may_ask(&self, action: Option<&crate::decision::Choice>) -> bool {
+        let phased = self.phased_out.iter().map(|x| &x.id);
+        let merged = self.merged.iter().flat_map(|m| m.cards.iter());
+        (!self.stack.is_empty() && !self.stack_stays(action))
+            || self
+                .battlefield
+                .iter()
+                .chain(phased)
+                .chain(merged)
+                .filter_map(|id| self.objects.get(*id))
+                .any(|o| {
+                    let card = self.pool.get(o.card);
+                    card.asks_as_it_transforms()
+                        || card
+                            .faces
+                            .iter()
+                            .any(|f| self.pool.get(*f).asks_as_it_transforms())
+                })
     }
 
     /// Whether a card exiled "until this leaves the battlefield" (CR
@@ -8167,7 +8183,15 @@ impl GameState {
             // step's change of day and night included.
             || (self.as_transforms_cards
                 && self.pool.transforms_ask
-                && self.transforming_may_ask())
+                && self.transforming_may_ask(action))
+            // What enters as a copy of a Clone that copied nothing (Mystic
+            // Reflection, Infinite Reflection) may then copy something
+            // itself (CR 616.1f), by whatever it enters.
+            || (self.enters_choice_cards > 0
+                && ((self.enter_as_host_cards && self.replacement_sources > 0)
+                    || self.replacements.iter().any(|r| {
+                        r.ability.replacement == crate::card::Replacement::EnterAsCopyOfChosen
+                    })))
             // What Guile exiles may be played, and Cover of Winter's
             // prevention is divided.
             || (self.pool.one_off_statics

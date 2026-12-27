@@ -947,6 +947,7 @@ impl GameState {
             suspended_count: 0,
             refining: false,
             as_transforms_cards: false,
+            enter_as_host_cards: false,
             graveyard_trigger_cards: 0,
             graveyard_static_cards: 0,
             exile_works_cards: 0,
@@ -5441,11 +5442,21 @@ impl GameState {
                     .all(|x| !phasing.contains(&x))
             })
             .collect();
+        if direct.is_empty() && back.is_empty() {
+            return;
+        }
         for id in direct {
             self.phase_out(id, false);
         }
         if !back.is_empty() {
             self.phase_in(back);
+        }
+        // CR 702.145c, f: a permanent with its wrong face up for the time
+        // of day turns over immediately, not at the state-based actions of
+        // the upkeep, whose triggers its other face may have. So does one
+        // whose abilities come back as what took them away phases out.
+        if self.mark_sources > 0 {
+            self.turn_day_and_nightbound();
         }
     }
 

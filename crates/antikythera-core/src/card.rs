@@ -19926,6 +19926,16 @@ impl CardDef {
         })
     }
 
+    /// Whether something is asked as a permanent transforms into this face
+    /// (Curse of Leeches; `as_transforms`).
+    pub(crate) fn asks_as_it_transforms(&self) -> bool {
+        self.as_transforms.as_ref().is_some_and(|effects| {
+            effects
+                .iter()
+                .any(|e| e.asks() || matches!(e, Effect::BecomeCopy { .. }))
+        })
+    }
+
     /// Each way of casting this as an instant or sorcery: the single spell
     /// ability, or one entry per mode.
     pub fn spell_variants(&self) -> Vec<(&[TargetSpec], &[Effect])> {

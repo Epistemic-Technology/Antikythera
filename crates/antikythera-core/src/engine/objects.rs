@@ -205,10 +205,16 @@ impl GameState {
         // battlefield for.
         if self.pool.transforms_ask && !self.as_transforms_cards {
             let d = self.pool.get(def);
-            self.as_transforms_cards = d.as_transforms.is_some()
+            self.as_transforms_cards = d.asks_as_it_transforms()
                 || d.faces
                     .iter()
-                    .any(|f| self.pool.get(*f).as_transforms.is_some());
+                    .any(|f| self.pool.get(*f).asks_as_it_transforms());
+        }
+        if !self.enter_as_host_cards && self.pool.get(def).flags().has_replacements() {
+            self.enter_as_host_cards = self.pool.get(def).abilities.iter().any(|a| {
+                matches!(a, crate::card::AbilityDef::Replacement(r)
+                    if r.replacement == crate::card::Replacement::EnterAsCopy { attached: true })
+            });
         }
         // A Saga with read ahead chooses its chapter as it enters (CR
         // 702.155b), however it gets there.

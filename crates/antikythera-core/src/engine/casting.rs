@@ -14041,6 +14041,38 @@ impl GameState {
         tapped
     }
 
+    /// CR 616.1f, 707.5: another effect has just made `obj`, entering under
+    /// `controller`, a copy of `of` (Mystic Reflection, Infinite
+    /// Reflection). If that is a Clone that copied nothing, its own ability
+    /// now applies to the event `enter`, as in `choose_copy_on_entering`.
+    pub(super) fn copy_as_what_it_became(
+        &mut self,
+        obj: ObjId,
+        controller: PlayerId,
+        of: ObjId,
+        enter: &mut crate::engine::replace::Enter,
+    ) {
+        let mut card = self.objects[obj].def;
+        if self.pool.get(card).enters_as_copy().is_none() || self.entering_without_abilities(obj) {
+            return;
+        }
+        // CR 616.1b: under whose control is settled already.
+        self.enter_notes
+            .push((obj, crate::state::EnterNote::Under(controller)));
+        let mut copied: SmallVec<[ObjId; 2]> = smallvec::smallvec![of];
+        while let Some((next, way)) = self.copy_one_entering(obj, controller, card, &copied) {
+            copied.push(next);
+            enter.tapped |= way.tapped;
+            card = self.objects[obj].def;
+        }
+        self.enter_notes
+            .retain(|(o, n)| *o != obj || !matches!(n, crate::state::EnterNote::Under(_)));
+        // Those of the copy effects before were dropped.
+        for (_, k, n) in self.except_counters.iter().filter(|c| c.0 == obj) {
+            *enter = enter.add_counters(*k, *n);
+        }
+    }
+
     /// One "enter as a copy" ability of `card`, as which `obj` would enter:
     /// the permanent chosen, not one of those `copied` already, and how it
     /// was copied.

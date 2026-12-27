@@ -4980,11 +4980,16 @@ impl GameState {
                     _ => there(c.source),
                 };
                 let mut ev = ev;
-                if let Proposed::ZoneChange { obj, enter, .. } = &mut ev
+                if let Proposed::ZoneChange {
+                    obj,
+                    controller,
+                    enter,
+                    ..
+                } = &mut ev
                     && let Some((of, t)) = of
                     && of != *obj
                 {
-                    let obj = *obj;
+                    let (obj, controller) = (*obj, *controller);
                     let (def, except, sized) = (t.def, t.except, t.sized);
                     let def = self.undesignated_def(def, Some(obj));
                     for (k, n) in self.drop_copy_extras(obj) {
@@ -5005,10 +5010,14 @@ impl GameState {
                         s.def = def;
                         s.except = except;
                         s.sized = sized;
+                        // "... until end of turn" (Cursed Mirror): this
+                        // copy effect outlasts it.
+                        self.copy_eot_pending.retain(|p| p.0 != obj);
                     }
                     self.mark_back_copy(obj);
                     self.bump();
                     self.emit(Event::BecameCopy { obj, of: def });
+                    self.copy_as_what_it_became(obj, controller, of, enter);
                 }
                 Outcome::Event(ev)
             }

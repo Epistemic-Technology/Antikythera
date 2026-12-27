@@ -2147,11 +2147,7 @@ impl CardPool {
         let coin_ignorers = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
         });
-        let transforms_ask = def.as_transforms.as_ref().is_some_and(|effects| {
-            effects
-                .iter()
-                .any(|e| e.asks() || matches!(e, Effect::BecomeCopy { .. }))
-        });
+        let transforms_ask = def.asks_as_it_transforms();
         let each_type_grants = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.each_type))
         });

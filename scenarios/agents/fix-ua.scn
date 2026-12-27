@@ -1,0 +1,294 @@
+# Faults of audit U00: Curse of Leeches // Leeching Lurker turning over
+# however it comes to, daybound and nightbound permanents phasing in, and
+# what enters as a copy of a Clone that copied nothing.
+
+# ---- "As this permanent transforms into Curse of Leeches, attach it to a
+# player": asked however it comes to transform ----
+
+# CR 702.26b, 702.145f: phased out it doesn't transform; phasing in by day it
+# does, and its controller is asked then.
+scenario "fix-ua Leeching Lurker: phasing in by day" {
+  battlefield A: "Leeching Lurker", "Island", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Slip Out the Back", "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Slip Out the Back" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 end A: choose "player B"
+  run_to turn 3 draw
+  assert daynight day
+  assert battlefield A contains "Curse of Leeches"
+  assert life B 18
+  assert life A 18
+}
+
+# CR 502.1, 502.2: it phases in by day and turns over; then night falls, as
+# no spell was cast on turn 2, and it turns back.
+scenario "fix-ua Leeching Lurker: phasing in by day as night falls" {
+  battlefield A: "Leeching Lurker", "Island", "Mountain"
+  hand A: "Slip Out the Back", "Shock"
+  turn 1 A: cast "Slip Out the Back" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 end A: choose "player A"
+  run_to turn 3 draw
+  assert daynight night
+  assert battlefield A contains "Leeching Lurker"
+  assert life A 20
+}
+
+scenario "fix-ua Leeching Lurker: phasing in by an instant" {
+  battlefield A: "Leeching Lurker", 3 "Island", "Mountain"
+  hand A: "Slip Out the Back", "Shock", "Time and Tide"
+  turn 1 A: cast "Slip Out the Back" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 A: cast "Time and Tide"
+  turn 2 A: choose "player B"
+  run_to turn 2 end
+  assert daynight day
+  assert battlefield A contains "Curse of Leeches"
+}
+
+scenario "fix-ua Leeching Lurker: phasing in as Oubliette leaves" {
+  battlefield A: "Leeching Lurker", 3 "Swamp", "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Oubliette", "Shock"
+  hand B: "Disenchant"
+  turn 1 A: cast "Oubliette"
+  turn 1 A: trigger "Oubliette" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Disenchant" targeting "Oubliette"
+  turn 2 A: choose "player B"
+  run_to turn 2 end
+  assert daynight day
+  assert battlefield A contains "Curse of Leeches"
+}
+
+# Without nightbound it stays as it is when day comes, and turns over once it
+# has it again.
+scenario "fix-ua Leeching Lurker: getting nightbound back by day" {
+  battlefield A: "Leeching Lurker", 2 "Island", "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Kasmina's Transmutation", "Shock"
+  hand B: "Disenchant"
+  turn 1 A: cast "Kasmina's Transmutation" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: check battlefield A contains "Leeching Lurker"
+  turn 2 B: cast "Disenchant" targeting "Kasmina's Transmutation"
+  turn 2 A: choose "player B"
+  run_to turn 2 end
+  assert battlefield A contains "Curse of Leeches"
+}
+
+# CR 707.8a: the token is double-faced and enters with its back face up; it
+# has nightbound, by day, and turns over at once.
+scenario "fix-ua Leeching Lurker: a token copy that enters by day" {
+  battlefield A: "Leeching Lurker", 5 "Island", "Mountain"
+  hand A: "Kasmina's Transmutation", "Shock", "Cackling Counterpart"
+  turn 1 A: cast "Kasmina's Transmutation" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 A: cast "Cackling Counterpart" targeting "Leeching Lurker"
+  turn 2 A: choose "player B"
+  run_to turn 2 end
+  assert battlefield A contains "Leeching Lurker"
+  assert battlefield A contains "Curse of Leeches"
+}
+
+scenario "fix-ua Leeching Lurker: a token copy made by night, both turning by day" {
+  battlefield A: "Leeching Lurker", 3 "Island", "Mountain"
+  hand A: "Shock", "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 end A: choose "player B"
+  turn 1 end A: choose "player B"
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Curse of Leeches"
+  # Shock, then both in B's upkeep.
+  assert life B 16
+  assert life A 22
+}
+
+# CR 730.2i: the merged permanent's double-faced component turns over.
+scenario "fix-ua Leeching Lurker: with a creature merged under it" {
+  battlefield A: "Leeching Lurker", 4 "Island", "Mountain"
+  hand A: "Shock", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Leeching Lurker"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 end A: choose "player B"
+  run_to turn 2 draw
+  assert battlefield A contains "Curse of Leeches"
+  assert life B 17
+}
+
+# Under the Heron it turns over too, but the permanent is no Aura and can't be
+# attached to a player (CR 701.3b): nothing is asked.
+scenario "fix-ua Leeching Lurker: merged under another creature" {
+  battlefield A: "Leeching Lurker", 4 "Island", "Mountain"
+  hand A: "Shock", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Leeching Lurker"
+  turn 1 A: accept "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 draw
+  assert daynight day
+  assert battlefield A contains "Dreamtail Heron"
+  assert life B 18
+}
+
+# ---- Phasing in with the wrong face up (CR 502.1, 702.145c, f) ----
+
+# CR 702.145f: "This happens immediately and isn't a state-based action.": in
+# the untap step, so the Curse's trigger is there as the upkeep begins.
+scenario "fix-ua Leeching Lurker: phasing in by day, its trigger that upkeep" {
+  battlefield A: "Leeching Lurker", "Island", "Mountain"
+  battlefield B: "Mountain", "Leyline of Punishment"
+  hand A: "Slip Out the Back", "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Slip Out the Back" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 end A: choose "player A"
+  run_to turn 3 draw
+  assert battlefield A contains "Curse of Leeches"
+  # Shock, then the trigger: with the Leyline A gains nothing.
+  assert life A 17
+}
+
+# CR 702.145c: phased out by day and in by night, it is the creature as the
+# upkeep begins: no trigger.
+scenario "fix-ua Curse of Leeches: phasing in by night, no trigger that upkeep" {
+  battlefield A: 6 "Plains", 3 "Swamp"
+  battlefield B: "The Celestus", 3 "Island", "Leyline of Punishment"
+  hand A: "Curse of Leeches", "Teferi's Protection"
+  turn 1 A: cast "Curse of Leeches" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Teferi's Protection"
+  turn 2 B: check daynight day
+  turn 2 B: activate "The Celestus"
+  run_to turn 3 draw
+  assert daynight night
+  assert battlefield A contains "Leeching Lurker"
+  assert life A 20
+}
+
+# ---- Entering as a copy of a Clone that copied nothing (CR 616.1f, 707.5) --
+
+# Mystic Reflection's ruling: any "as [this permanent] enters" abilities of
+# the chosen creature work.
+scenario "fix-ua Mystic Reflection on a Clone that copied nothing" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Clone", "Mystic Reflection", "Grizzly Bears"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 5 5
+}
+
+scenario "fix-ua Mystic Reflection on a Clone: nothing copied again" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem"
+  battlefield B: "Hill Giant"
+  hand A: "Clone", "Mystic Reflection", "Grizzly Bears"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: copy nothing
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Clone"
+}
+
+# With nothing on the stack: a land that is a creature.
+scenario "fix-ua Mystic Reflection on a Clone: a creature land played" {
+  battlefield A: 12 "Island", "Glorious Anthem"
+  battlefield B: "Serra Angel"
+  hand A: "Clone", "Mystic Reflection", "Dryad Arbor"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 5 5
+}
+
+# Spark Double's own exception comes with it: a +1/+1 counter.
+scenario "fix-ua Mystic Reflection on a Spark Double that copied nothing" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem", "Hill Giant"
+  hand A: "Spark Double", "Mystic Reflection", "Grizzly Bears"
+  turn 1 A: cast "Spark Double"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Spark Double"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt newest A "Hill Giant" 5 5
+  assert counters newest A "Hill Giant" +1/+1 1
+}
+
+# CR 616.1b: whose it will be is settled first, and that player chooses.
+scenario "fix-ua Mystic Reflection on a Clone, the Bears stolen as they enter" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem", "Clone"
+  battlefield B: 6 "Island", "Serra Angel"
+  hand A: "Mystic Reflection", "Grizzly Bears"
+  hand B: "Gather Specimens"
+  turn 1 A: cast "Mystic Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Gather Specimens" in response to "Grizzly Bears"
+  turn 1 B: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert battlefield B contains 2 "Serra Angel"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+# The same by Infinite Reflection: "Nontoken creatures you control enter as a
+# copy of enchanted creature."
+scenario "fix-ua Infinite Reflection on a Clone that copied nothing" {
+  battlefield A: 12 "Island", 2 "Forest", "Glorious Anthem"
+  battlefield B: "Serra Angel"
+  hand A: "Clone", "Infinite Reflection", "Grizzly Bears"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  turn 1 A: wait
+  turn 1 A: cast "Infinite Reflection" targeting "Clone"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 5 5
+  assert battlefield A contains "Clone"
+}
+
+# Essence of the Wild applies after Cursed Mirror's own copying, which made
+# it a creature: as that ends with the turn, the later copy effect stays.
+scenario "fix-ua Essence of the Wild outlasts Cursed Mirror's copy until end of turn" {
+  battlefield A: "Essence of the Wild", 3 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Cursed Mirror"
+  turn 1 A: cast "Cursed Mirror"
+  turn 1 A: copy "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Essence of the Wild"
+}
