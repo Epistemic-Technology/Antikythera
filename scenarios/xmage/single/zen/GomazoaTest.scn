@@ -97,3 +97,26 @@ scenario "GomazoaTest.testWithAetherplasm" {
   assert library A contains 1 "Fortress Crab"
   assert hand B contains 1 "Aetherplasm"
 }
+
+scenario "GomazoaTest.testWithBalduvianWarlord" {
+  # from cards/single/zen/GomazoaTest.java
+  lenient combat
+  battlefield A: "Fortress Crab"
+  battlefield A: "Wishcoin Crab"
+  battlefield A: "Balduvian Warlord"
+  battlefield B: "Gomazoa"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Fortress Crab" at player B
+  turn 1 A: attack "Wishcoin Crab" at player B
+  turn 1 B: block "Fortress Crab" with "Gomazoa"
+  turn 1 declare_blockers A: activate "Balduvian Warlord" targeting any "Gomazoa"
+  target A: "Wishcoin Crab"
+  turn 1 declare_blockers A: wait
+  turn 1 declare_blockers B: wait
+  turn 1 declare_blockers B: activate "Gomazoa" targeting auto
+  run_through turn 1 end
+  assert library B contains 1 "Gomazoa"
+  assert battlefield A contains 1 "Fortress Crab"
+  assert library A contains 1 "Wishcoin Crab"
+}

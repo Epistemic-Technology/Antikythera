@@ -2,6 +2,28 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "DontUntapTest.testTritonTactics" {
+  # from cards/rules/DontUntapTest.java
+  lenient combat
+  hand A: "Triton Tactics"
+  battlefield A: "Island"
+  battlefield A: "Soulmender"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 4 postcombat_main A: activate "Soulmender" targeting auto
+  turn 4 B: attack "Silvercoat Lion"
+  turn 4 declare_attackers A: cast "Triton Tactics" any_cost targeting any "Soulmender"
+  turn 4 A: block "Silvercoat Lion" with "Soulmender"
+  run_through turn 6 draw
+  assert graveyard A contains 1 "Triton Tactics"
+  assert pt any A "Soulmender" 1 1
+  assert pt any B "Silvercoat Lion" 2 2
+  assert tapped all "Silvercoat Lion"
+  assert life A 21
+  assert life B 20
+}
+
 scenario "DontUntapTest.TestAjaniVengeantFirst" {
   # from cards/rules/DontUntapTest.java
   lenient combat
