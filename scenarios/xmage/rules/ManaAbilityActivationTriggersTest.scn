@@ -2,6 +2,52 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "ManaAbilityActivationTriggersTest.test_TezzeretBetrayerOfFlesh_ManaAbilityIsFirst_NoDiscountForNext" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Tezzeret, Betrayer of Flesh"
+  battlefield A: "Sol Ring"
+  battlefield A: "Mind Stone"
+  hand A: "Millstone"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Sol Ring"
+  turn 1 precombat_main A: activate "Mind Stone" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check hand A contains 1 "Millstone"
+  turn 1 precombat_main A: check cannot_cast "Millstone"
+  run_through turn 1 precombat_main
+  assert hand A count 2
+}
+
+scenario "ManaAbilityActivationTriggersTest.test_TezzeretBetrayerOfFlesh_SacrificedArtifactIsFirst_NoDiscountForNext" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Tezzeret, Betrayer of Flesh"
+  battlefield A: "Mind Stone"
+  battlefield A: "Millstone"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Mind Stone" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_activate "Millstone"
+  run_through turn 1 precombat_main
+  assert hand A count 1
+}
+
+scenario "ManaAbilityActivationTriggersTest.test_TezzeretBetrayerOfFlesh_ManaAbilityWhilePaying_DiscountKept" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Tezzeret, Betrayer of Flesh"
+  battlefield A: "Executioner's Capsule"
+  battlefield A: "Charcoal Diamond" tapped
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Executioner's Capsule" targeting any "Grizzly Bears"
+  run_through turn 1 postcombat_main
+  assert graveyard B contains 1 "Grizzly Bears"
+}
+
 scenario "ManaAbilityActivationTriggersTest.test_RingsOfBrighthearth_NonManaAbility_Copy" {
   # from cards/rules/ManaAbilityActivationTriggersTest.java
   battlefield A: "Rings of Brighthearth"

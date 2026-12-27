@@ -1,0 +1,34 @@
+# Converted from XMage's cards/single/gtc/DiluvianPrimordialTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DiluvianPrimordialTest.test_MDFC" {
+  # from cards/single/gtc/DiluvianPrimordialTest.java
+  hand A: "Diluvian Primordial"
+  battlefield A: 7 "Island"
+  graveyard B: "Valakut Awakening"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Diluvian Primordial" any_cost targeting auto
+  target A: "Valakut Awakening"
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert exile B contains 1 "Valakut Awakening"
+}
+
+scenario "DiluvianPrimordialTest.test_Split" {
+  # from cards/single/gtc/DiluvianPrimordialTest.java
+  hand A: "Diluvian Primordial"
+  battlefield A: 7 "Island"
+  graveyard B: "Fire // Ice"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Diluvian Primordial" any_cost targeting auto
+  target A: "Fire // Ice"
+  answer A: yes
+  answer A: "Cast Ice"
+  target A: "Diluvian Primordial"
+  run_through turn 1 begin_combat
+  assert exile B contains 1 "Fire // Ice"
+  assert tapped all "Diluvian Primordial"
+}

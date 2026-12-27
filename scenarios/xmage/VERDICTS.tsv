@@ -125,7 +125,6 @@ PhyrexianManaTest.testKrrikTriggeredAbility	engine	K'rrik's life can't pay a cos
 MorningtidesLightTest.test_ReturnsTappedUnderOwners	engine	`run_through turn N cleanup` stops after the next turn's untap step
 CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand	rules	CR 702.102a: fuse applies only to a card cast from its owner's own hand; Wear // Tear's ruling: cast from any zone other than your hand, a split card with fuse can't have both halves cast. The test fuses it from the opponent's hand with Mindclaw Shaman
 DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either
-AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob	prompt	with one legal pick the engine takes it unasked
 AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern	prompt	payment picks which mana the source makes
 DawnhandDissidentTest.testBasic	prompt	payment picks which creatures the counters come from ("Remove counters from among creatures you control" picks the creatures, KNOWN-ISSUES.md)
 AutumnsVeilTest.test_WhiteCounter	prompt	a cost that can't be paid isn't asked about
@@ -182,3 +181,4 @@ ThievesAuctionTest.test_ModalDoubleFaced_BackFace	prompt	the last card left in t
 ThievesAuctionTest.test_TransformingDoubleFaced_BackFace	prompt	the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
 KnowledgePoolTest.testKnowledgePool	prompt	with no other card exiled with Knowledge Pool there is no spell to cast, so nothing is asked; passes without the no
 IdolOfEnduranceTest.testIdolTwice	engine	Two activations of Idol of Endurance allow only one spell
+CrewTest.testHeartOfKiran	prompt	crewing by a loyalty counter is offered as its own ability, and the only planeswalker is taken unasked

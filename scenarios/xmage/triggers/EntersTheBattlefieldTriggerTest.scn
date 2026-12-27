@@ -22,6 +22,25 @@ scenario "EntersTheBattlefieldTriggerTest.testDrawCardsAddedCounters" {
   assert life B 20
 }
 
+scenario "EntersTheBattlefieldTriggerTest.testDiluvianPrimordial" {
+  # from cards/triggers/EntersTheBattlefieldTriggerTest.java
+  lenient targets
+  battlefield A: 7 "Island"
+  hand A: "Diluvian Primordial"
+  graveyard B: "Lightning Bolt"
+  hand B: "Clever Impersonator"
+  battlefield B: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Diluvian Primordial" any_cost targeting auto
+  target A: "Lightning Bolt"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Diluvian Primordial"
+  assert exile B contains 1 "Lightning Bolt"
+  assert life A 20
+  assert life B 17
+}
+
 scenario "EntersTheBattlefieldTriggerTest.testScionOfVituGhaziConditionNotTrue" {
   # from cards/triggers/EntersTheBattlefieldTriggerTest.java
   battlefield A: 2 "Plains"
