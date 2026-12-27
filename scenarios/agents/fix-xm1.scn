@@ -47,3 +47,32 @@ scenario "a manifested land doesn't turn landfall on" {
   run_through turn 1 precombat_main
   assert pt "Hill Giant" 5 5
 }
+
+# "If a cycling ability of another nonland card would cause you to draw a
+# card": Notion Thief makes the opponent's cycling ability have you draw (CR
+# 614.6: the modified event occurs instead), whoever controls the ability.
+scenario "Unpredictable Cyclone replaces a draw taken from an opponent's cycling" {
+  battlefield A: "Unpredictable Cyclone", "Notion Thief"
+  battlefield B: "Mountain"
+  hand B: "Desert Cerodon"
+  library A: "Swamp", "Goblin Piker", 5 "Swamp"
+  library B: 5 "Mountain"
+  turn 1 postcombat_main B: activate "Desert Cerodon"
+  answer A: yes
+  run_through turn 1 end
+  assert battlefield A contains 1 "Goblin Piker"
+  assert hand A count 0
+  assert hand B count 0
+}
+
+scenario "an opponent's cycling that has them draw is theirs" {
+  battlefield A: "Unpredictable Cyclone"
+  battlefield B: "Mountain"
+  hand B: "Desert Cerodon"
+  library A: "Goblin Piker", 5 "Swamp"
+  library B: 5 "Mountain"
+  turn 1 postcombat_main B: activate "Desert Cerodon"
+  run_through turn 1 end
+  assert battlefield A lacks "Goblin Piker"
+  assert hand B contains 1 "Mountain"
+}

@@ -638,7 +638,7 @@ impl GameState {
     /// back in a random order, with no card drawn (its ruling).
     fn cast_like_cycled(&mut self, ctx: &mut EffectCtx) {
         let p = ctx.controller;
-        let Some((_, types)) = self.resolving_cycled_card(p) else {
+        let Some((_, types)) = self.resolving_cycled_card() else {
             return;
         };
         let mut rest = Vec::new();

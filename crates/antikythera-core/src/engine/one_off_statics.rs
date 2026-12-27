@@ -41,15 +41,17 @@ impl GameState {
             .any(|(_, source)| self.objects[source].chosen.player() == Some(p))
     }
 
-    /// The card whose cycling ability, controlled by `p`, is resolving, as
-    /// the object it was in the hand, and its card types (CR 702.29a).
+    /// The card whose cycling ability is resolving, as the object it was in
+    /// the hand, and its card types (CR 702.29a). Whoever controls the
+    /// ability: with its draw replaced by another player's (Plagiarize), it
+    /// causes that player to draw (CR 614.6).
     #[cold]
-    pub(super) fn resolving_cycled_card(&self, p: PlayerId) -> Option<(ObjId, TypeSet)> {
+    pub(super) fn resolving_cycled_card(&self) -> Option<(ObjId, TypeSet)> {
         self.this_way.as_ref()?;
         let o = self.objects.get(*self.stack.last()?)?;
         let a = o.ability?;
         let cycling = matches!(self.pool.ability(a.ability), AbilityDef::Activated(x) if x.cycling);
-        if !cycling || o.controller != p {
+        if !cycling {
             return None;
         }
         let types = match self.lki.get(&a.source) {
