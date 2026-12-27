@@ -76,6 +76,32 @@ Opus-only wave; its lists, notes and scripts are in
    (`aky-cards coverage --scenarios`), a sweep-fault agent on a debug
    sweep. Say in the report what you chose.
 
+## Where the last wave left off (2026-12-27)
+
+Main has Modern at 99.6% (95 cards open, all one-offs in
+`docs/coverage-backlog.md`), Legacy at 91.6%, and about 300 audit faults
+fixed. Ready to assign, in
+`~/.local/state/coverage-wave/wave-2026-12-26/assign-f.md`: fix lists
+f3, f22, f24-f29, b2, c2, c3, d1, d2 and card lists h6-h8. What that
+wave taught:
+
+- With two cargo slots, thirty build agents wait hours for a build.
+  Launch eight to ten at a time.
+- Agents run an iter build, their own scenarios and fmt. The lead runs
+  the gate, corpus, tests and clippy once on the merged batch
+  (`lverify.sh` there), pushes, and lets CI run the debug tests. CI
+  stops at the first failing test binary: after a red run, run
+  `AKY_VERIFY_CACHE=1 target/debug/aky scenario scenarios` before
+  pushing the fix.
+- Audit lists split by rule section name the same fault twice. Merge
+  duplicate rows across lists (card and mechanic) before assigning.
+- A branch that conflicts with the batch goes back to its author to
+  merge the batch branch, with the names of the branches that touched
+  its area. Compile after every merge: several broke with no textual
+  conflict.
+- Remove a worktree as soon as its branch has landed; thirty of them
+  filled the disk.
+
 ## Running it
 
 - Every Agent call names its `model`: `sonnet` for card batches, `opus`
