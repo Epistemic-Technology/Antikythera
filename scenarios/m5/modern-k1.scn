@@ -194,6 +194,7 @@ scenario "Guile: a copy of a spell is exiled and can't be played" {
   start turn 1 A precombat_main
   turn 1 A: cast "Divination"
   turn 1 B: cast "Reverberate" targeting "Divination" in response to "Divination"
+  turn 1 A: wait one
   turn 1 A: cast "Counterspell" targeting B "Divination"
   run_to turn 1 begin_combat
   assert hand A count 2
