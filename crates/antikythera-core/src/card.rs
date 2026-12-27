@@ -8795,6 +8795,10 @@ pub enum Effect {
     /// permanent just made (`GameState::tapped_produced`); of several
     /// kinds, the one it made most of (the engine picks).
     AddManaProduced,
+    /// "add an additional one mana of any type that land produced for each
+    /// other land you control with the same name as it" (Sasaya's Essence):
+    /// `AddManaProduced`, once for each (`GameState::produced_times`).
+    AddManaProducedNamesakes,
     /// "Add one mana of any of the exiled cards' colors." (Pit of
     /// Offerings, CR 607.2a): one mana of a color among the cards its
     /// source exiled that are still in exile (its controller chooses);
@@ -17426,7 +17430,11 @@ pub struct SpellGrant {
     pub ripple: u8,
     /// "Each instant and sorcery spell you cast has replicate. The
     /// replicate cost is equal to its mana cost." (Djinn Illuminatus, CR
-    /// 702.56): the spell's own mana cost as its replicate cost.
+    /// 702.56): the spell's own mana cost as its replicate cost. With
+    /// `counters`: "As an additional cost to cast creature spells, you may
+    /// pay any amount of mana. If you do, that creature enters with that
+    /// many additional +1/+1 counters on it." (Chorus of the Conclave):
+    /// {1} any number of times, and no copies.
     #[serde(default)]
     pub replicate: bool,
     /// "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for
@@ -17641,6 +17649,12 @@ pub struct EntersCopy {
     /// kind if the copied permanent's controller is the entering one's.
     #[serde(default)]
     pub counter_if_yours: Option<CounterKind>,
+    /// "As this creature enters or is turned face up, you may choose
+    /// another creature on the battlefield. If you do, until this creature
+    /// is turned face down, it becomes a copy of that creature, except ..."
+    /// (Vesuvan Shapeshifter; CR 708.8, 611.2b).
+    #[serde(default)]
+    pub face_up: bool,
 }
 
 /// What else a triggered mana ability (`AbilityDef::ManaTrigger`) says
@@ -18584,6 +18598,10 @@ pub struct CardDef {
     /// permanent its additional cost sacrificed (the spell's X).
     #[serde(default)]
     pub copy_per_sacrificed: bool,
+    /// "While you're searching your library, you may cast this card from
+    /// your library." (Panglacial Wurm; `GameState::cast_while_searching`).
+    #[serde(default)]
+    pub cast_while_searching: bool,
     /// Dredge N (CR 702.52): "If you would draw a card, you may mill N
     /// cards instead. If you do, return this card from your graveyard to
     /// your hand." 0: none.
@@ -22270,6 +22288,7 @@ impl Builder {
             ripple: 0,
             gravestorm: false,
             copy_per_sacrificed: false,
+            cast_while_searching: false,
             splice: None,
             splice_instant_sorcery: false,
             alt_cost: None,
@@ -22937,6 +22956,13 @@ impl Builder {
     #[must_use]
     pub fn gravestorm(mut self) -> Self {
         self.0.gravestorm = true;
+        self
+    }
+
+    /// `CardDef::cast_while_searching`.
+    #[must_use]
+    pub fn cast_while_searching(mut self) -> Self {
+        self.0.cast_while_searching = true;
         self
     }
 

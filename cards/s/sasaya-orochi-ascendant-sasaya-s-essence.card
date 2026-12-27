@@ -1,0 +1,12 @@
+card "Sasaya, Orochi Ascendant // Sasaya's Essence" {
+  oracle_id f07f3bf0-e1c8-4a24-87c7-1d6d0b5bd242
+  layout flip
+  cost {1}{G}{G}
+  type Legendary Creature — Snake Monk
+  pt 2/3
+  activated part reveal hand: procedure flip if seven land cards in hand
+  face "Sasaya's Essence" {
+    type Legendary Enchantment
+    triggered whenever land you control is tapped for mana passive additional: add produced per namesake
+  }
+}

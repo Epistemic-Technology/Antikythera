@@ -1215,9 +1215,32 @@ impl GameState {
         if self.cost_change_sources == 0 {
             return None;
         }
+        // "you may pay any amount of mana" (Chorus of the Conclave).
+        if self.replicate_is_counters(spell) {
+            return Some(crate::mana::ManaCost::generic(1));
+        }
         let mut granted = false;
         self.for_spell_grants(o.controller, def, spell, |g| granted |= g.replicate);
         granted.then(|| def.mana_cost.clone())
+    }
+
+    /// Whether what `spell` is asked as its replicate is the mana paid for
+    /// that many +1/+1 counters (Chorus of the Conclave), not a replicate
+    /// of its own or one given to it (Hatchery Sliver), which goes first.
+    pub(crate) fn replicate_is_counters(&self, spell: ObjId) -> bool {
+        let Some(o) = self.objects.get(spell) else {
+            return false;
+        };
+        let def = self.pool.get(o.def);
+        if self.cost_change_sources == 0 || def.replicate.is_some() {
+            return false;
+        }
+        let (mut granted, mut mana) = (false, false);
+        self.for_spell_grants(o.controller, def, spell, |g| {
+            granted |= g.replicate && g.counters == 0;
+            mana |= g.replicate && g.counters > 0;
+        });
+        mana && !granted
     }
 
     /// The mana a spell being cast costs with X fixed: its mana cost (or

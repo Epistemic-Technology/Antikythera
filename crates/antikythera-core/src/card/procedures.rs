@@ -111,6 +111,10 @@ procedures! {
     /// The Book of Vile Darkness: the exiled cards are this card and those
     /// its cost exiled.
     CreateVecna: "create Vecna of exiled" => "create Vecna, a legendary 8/8 black Zombie God creature token with indestructible and all triggered abilities of the exiled cards";
+    /// Xanathar, Guild Kingpin (`GameState::shared_tops`).
+    PlayTheirTop: "play their top any mana this turn" => "until end of turn, that player can't cast spells, you may look at the top card of their library any time, you may play the top card of their library, and you may spend mana as though it were mana of any color to cast spells this way";
+    /// Garth One-Eye: the names are `GARTH` (`effects/procedures/one_offs`).
+    CopyNamedCard: "copy unchosen Garth card" => "choose a card name that hasn't been chosen from among Disenchant, Braingeyser, Terror, Shivan Dragon, Regrowth, and Black Lotus. Create a copy of the card with the chosen name. You may cast the copy";
     /// God-Eternal Kefnet: the card revealed.
     CopyCastForLess: "copy that card cast for two less" => "copy that card and you may cast the copy. That copy costs {2} less to cast";
     /// Heliod's Punishment, about the Aura that granted the ability.
@@ -302,6 +306,10 @@ procedures! {
     /// Amplifire.
     RevealUntilDoubleBase: "reveal until creature double base" => "reveal cards from the top of your library until you reveal a creature card. Until your next turn, this creature's base power becomes twice that card's power and its base toughness becomes twice that card's toughness. Put the revealed cards on the bottom of your library in a random order";
     /// Nezumi Graverobber.
+    /// Tyvar the Bellicose: what `Event::ManaAbilityResolved` counted.
+    CountersForMana: "put plus counters equal to mana produced" => "put a number of +1/+1 counters on it equal to the amount of mana {this} produced";
+    /// Sasaya, Orochi Ascendant.
+    FlipIfSevenLands: "flip if seven land cards in hand" => "if you have seven or more land cards in your hand, flip {this}";
     FlipIfGraveyardEmpty: "flip if that graveyard is empty" => "if no cards are in that graveyard, flip this creature";
     /// Strongarm Tactics.
     DiscardCreatureOrLose: "discard creature or lose life" => "each player discards a card. Then each player who didn't discard a creature card this way loses 4 life";

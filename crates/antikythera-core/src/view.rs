@@ -200,8 +200,21 @@ impl GameState {
             } else {
                 0
             };
+            let bits = self
+                .shared_tops
+                .iter()
+                .filter(|(_, q)| *q == p)
+                .fold(bits, |b, (who, _)| b | 1 << who.index().min(7));
             self.objects[top].revealed |= bits;
         }
+    }
+
+    /// Whether `card` is the top card of a library `p` may play the top card
+    /// of this turn (`shared_tops`).
+    pub(crate) fn shared_top(&self, p: PlayerId, card: ObjId) -> bool {
+        self.shared_tops
+            .iter()
+            .any(|(who, q)| *who == p && self.player(*q).library.last() == Some(&card))
     }
 
     /// Whether the top card of `owner`'s library is revealed ("Play with
@@ -264,6 +277,7 @@ impl GameState {
             Zone::Library if self.top_hidden == Some(id) => Self::seen_by(o, viewer),
             Zone::Library => {
                 Self::seen_by(o, viewer)
+                    || (!self.shared_tops.is_empty() && self.shared_top(viewer, id))
                     || (o.owner == viewer
                         && self.player(viewer).library.last() == Some(&id)
                         && self.may_look(viewer).0)

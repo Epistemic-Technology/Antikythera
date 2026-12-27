@@ -241,7 +241,10 @@ impl GameState {
             if self.linked_durations > 0 && self.expire_linked() {
                 self.sync_control();
             }
-            if self.top_play_sources > 0 || !self.top_grants.is_empty() {
+            if self.top_play_sources > 0
+                || !self.top_grants.is_empty()
+                || !self.shared_tops.is_empty()
+            {
                 self.note_seen_tops();
             }
             if !self.phased_out.is_empty() {

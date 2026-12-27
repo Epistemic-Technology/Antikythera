@@ -1,0 +1,8 @@
+card "Chorus of the Conclave" {
+  oracle_id e4e6ffab-3f0c-43f8-b1c3-b59c7fcb095d
+  cost {4}{G}{G}{W}{W}
+  type Legendary Creature — Dryad
+  pt 3/8
+  keywords forestwalk
+  spells creature you cast pay mana for counters
+}

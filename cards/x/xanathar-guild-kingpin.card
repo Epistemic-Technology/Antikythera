@@ -1,0 +1,7 @@
+card "Xanathar, Guild Kingpin" {
+  oracle_id 1a168ba5-8e11-41dd-8f8a-8cb23bbde056
+  cost {4}{U}{B}
+  type Legendary Creature — Beholder
+  pt 5/6
+  triggered at beginning of your upkeep: choose target opponent; target 1 procedure play their top any mana this turn
+}

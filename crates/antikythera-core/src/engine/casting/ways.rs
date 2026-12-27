@@ -222,6 +222,11 @@ impl GameState {
         // permanent's permission to cast the cards exiled with it).
         let more = self.linked_permission(p, id);
         rider.spend = rider.spend.or(more.spend);
+        // "you may spend mana as though it were mana of any color to cast
+        // spells this way" (Xanathar, Guild Kingpin).
+        if self.shared_top(p, id) {
+            rider.spend = rider.spend.or(crate::card::SpendAs::AnyColor);
+        }
         rider
     }
 

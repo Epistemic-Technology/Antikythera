@@ -77,7 +77,7 @@ impl GameState {
             C::ExileMechtitan => self.mechtitan_parts(p, this).len() >= 4,
             C::SacrificeNonEldrazi => self.may_sacrifice_for(this, PaidFor::CastOrActivate),
             // "Remove all", "up to three": none is payable too.
-            C::AimCounters | C::SacrificeUpToThree => true,
+            C::AimCounters | C::SacrificeUpToThree | C::RevealHand => true,
             // Their own land creatures under Angel of Jubilation: enough of
             // the others.
             C::SacrificeHalfLands => {
@@ -134,6 +134,7 @@ impl GameState {
                 self.remove_counters(this, CounterKind::Aim, n);
             }
             C::LifePerHandCard => self.pay_life(p, self.hand_life(p)),
+            C::RevealHand => self.reveal_hand(p),
             C::PlaneswalkerLoyalty => self.pay_loyalty(p, 1),
             C::LoyaltyX => self.pay_loyalty(p, self.x_of(this)),
             C::ExileAndPay => {

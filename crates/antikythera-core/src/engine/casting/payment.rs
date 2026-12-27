@@ -5275,6 +5275,7 @@ impl GameState {
                 }
             }
         }
+        let mut fired: SmallVec<[ObjId; 2]> = SmallVec::new();
         for id in boosted {
             let mut made = crate::mana::ManaPool::default();
             for &(src, mana) in plan {
@@ -5289,8 +5290,18 @@ impl GameState {
                 .find(|(src, _)| *src == id)
                 .and_then(|&(_, mana)| self.restriction_on(id, mana));
             self.fire_mana_triggers(id, base, held.as_deref());
+            let n = self.tapped_total(id);
+            self.emit(Event::ManaAbilityResolved { source: id, n });
+            fired.push(id);
         }
         for obj in for_mana {
+            if !fired.contains(&obj) {
+                let n = plan.iter().filter(|(src, _)| *src == obj).count();
+                self.emit(Event::ManaAbilityResolved {
+                    source: obj,
+                    n: u32::try_from(n).unwrap_or(u32::MAX),
+                });
+            }
             self.emit(Event::TappedForMana { obj });
             self.emit(Event::PaidByManaAbility {
                 player: p,
@@ -5374,6 +5385,8 @@ impl GameState {
                         }
                         self.tapped_produced = made;
                         self.fire_mana_triggers(perm, base, None);
+                        let n = self.tapped_total(perm);
+                        self.emit(Event::ManaAbilityResolved { source: perm, n });
                         self.emit(Event::TappedForMana { obj: perm });
                         self.emit(Event::PaidByManaAbility {
                             player: p,
@@ -5659,6 +5672,12 @@ impl GameState {
                 produced.colorless = after.colorless.saturating_sub(before.colorless);
                 self.tapped_produced = produced;
                 self.fire_mana_triggers(act.id, restricted, None);
+                let n = self.tapped_total(act.id);
+                self.emit(Event::ManaAbilityResolved { source: act.id, n });
+            } else if self.mana_trigger_sources > 0 {
+                let own = act.mana.iter().take(act.own);
+                let n = own.fold(0u32, |n, m| n.saturating_add(m.1));
+                self.emit_planned_mana(p, act.id, n, act.tap && act.boosted);
             }
             self.note_artifact_ability(p, act.id);
             // CR 106.11a: "Whenever you tap this creature for mana".

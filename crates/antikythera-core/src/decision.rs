@@ -978,6 +978,13 @@ impl Decision {
             K::Multikicker { spell } => {
                 format!("Choose how many times to kick {}.", obj(spell))
             }
+            // The mana paid for counters (Chorus of the Conclave).
+            K::Replicate { spell } if state.replicate_is_counters(spell) => {
+                format!(
+                    "Choose how much mana to pay as you cast {} for that many +1/+1 counters.",
+                    obj(spell)
+                )
+            }
             K::Replicate { spell } => {
                 format!("Choose how many times to replicate {}.", obj(spell))
             }

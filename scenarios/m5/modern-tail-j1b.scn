@@ -1,0 +1,694 @@
+# The rest of a list of Modern cards with one-off forms.
+
+scenario "Garth One-Eye: Terror's copy is cast for its cost, and the name can't be chosen again" {
+  battlefield A: "Garth One-Eye", 6 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Garth One-Eye"
+  turn 1 A: choose "Terror"
+  turn 1 A: wait
+  turn 1 A: cast "Terror" targeting "Grizzly Bears"
+  turn 3 A: activate "Garth One-Eye"
+  illegal turn 3 A: choose "Terror"
+  run_to turn 3 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert exile A count 0
+  assert graveyard A count 0
+  assert battlefield A lacks "Shivan Dragon"
+}
+
+scenario "Garth One-Eye: a permanent spell's copy becomes a token (CR 608.3f), at instant speed" {
+  battlefield A: "Garth One-Eye", 6 "Mountain"
+  turn 2 upkeep A: activate "Garth One-Eye"
+  turn 2 upkeep A: choose "Shivan Dragon"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Shivan Dragon"
+}
+
+scenario "Garth One-Eye: the Lotus copy gives three mana" {
+  battlefield A: "Garth One-Eye"
+  hand A: "Hill Giant"
+  battlefield A: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Garth One-Eye"
+  turn 1 A: choose "Black Lotus"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A lacks "Black Lotus"
+  assert graveyard A count 0
+}
+
+scenario "Garth One-Eye: Braingeyser's copy pays for its X" {
+  battlefield A: "Garth One-Eye", 5 "Island"
+  library A: 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Garth One-Eye"
+  turn 1 A: choose "Braingeyser"
+  turn 1 A: wait
+  turn 1 A: cast "Braingeyser" x 3 targeting player A
+  run_to turn 1 begin_combat
+  assert hand A count 3
+}
+
+scenario "Garth One-Eye: blinked, it remembers nothing (rulings)" {
+  battlefield A: "Garth One-Eye", 4 "Swamp", "Lightning Greaves"
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Garth One-Eye"
+  turn 1 A: choose "Terror"
+  turn 1 A: choose "cast the copy of Terror"
+  turn 1 A: wait
+  turn 1 A: cast "Terror" targeting "Grizzly Bears"
+  turn 1 A: cast "Cloudshift" targeting "Garth One-Eye"
+  turn 1 A: activate "Lightning Greaves" targeting "Garth One-Eye"
+  turn 1 A: activate "Garth One-Eye"
+  turn 1 A: choose "Terror"
+  turn 1 A: choose "cast the copy of Terror"
+  turn 1 A: wait
+  turn 1 A: cast "Terror" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Garth One-Eye: Regrowth's copy, and Disenchant's" {
+  battlefield A: "Garth One-Eye", 3 "Forest", 2 "Plains"
+  battlefield B: "Sol Ring"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Garth One-Eye"
+  turn 1 A: choose "Regrowth"
+  turn 1 A: wait
+  turn 1 A: cast "Regrowth" targeting "Shock"
+  turn 3 A: activate "Garth One-Eye"
+  turn 3 A: choose "Disenchant"
+  turn 3 A: wait
+  turn 3 A: cast "Disenchant" targeting "Sol Ring"
+  run_to turn 3 begin_combat
+  assert hand A contains "Shock"
+  assert graveyard B contains "Sol Ring"
+}
+
+scenario "Garth One-Eye: with every name chosen, the ability does nothing (rulings)" {
+  battlefield A: "Garth One-Eye"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Garth One-Eye"
+  turn 1 A: choose "Terror"
+  turn 3 A: activate "Garth One-Eye"
+  turn 3 A: choose "Disenchant"
+  turn 5 A: activate "Garth One-Eye"
+  turn 5 A: choose "Regrowth"
+  turn 7 A: activate "Garth One-Eye"
+  turn 7 A: choose "Braingeyser"
+  turn 9 A: activate "Garth One-Eye"
+  turn 9 A: choose "Shivan Dragon"
+  turn 11 A: activate "Garth One-Eye"
+  turn 11 A: choose "Black Lotus"
+  turn 13 A: activate "Garth One-Eye"
+  run_to turn 13 begin_combat
+  assert battlefield A count 2
+  assert tapped "Garth One-Eye"
+}
+
+scenario "Chorus of the Conclave: mana paid as the creature spell is cast is counters" {
+  battlefield A: "Chorus of the Conclave", 6 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" replicated 3
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 3
+  assert pt "Grizzly Bears" 5 5
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert untapped_count "Forest" 1
+}
+
+scenario "Chorus of the Conclave: nothing paid, no counters; no more than the mana there is" {
+  battlefield A: "Chorus of the Conclave", 4 "Forest"
+  hand A: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" replicated 0
+  illegal turn 1 A: cast "Grizzly Bears" replicated 1
+  turn 1 A: cast "Grizzly Bears" replicated 0
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert counters oldest "Grizzly Bears" +1/+1 0
+}
+
+scenario "Chorus of the Conclave: not a noncreature spell, nor another player's creature spell" {
+  battlefield A: "Chorus of the Conclave", 6 "Mountain"
+  battlefield B: 5 "Forest"
+  hand A: "Shock"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert life B 18
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Chorus of the Conclave: convoke pays for counters too (rulings)" {
+  battlefield A: "Chorus of the Conclave", 5 "Forest", 3 "Llanowar Elves"
+  hand A: "Siege Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Siege Wurm" replicated 2
+  run_to turn 1 begin_combat
+  assert counters "Siege Wurm" +1/+1 2
+  assert tapped "Chorus of the Conclave"
+}
+
+scenario "Chorus of the Conclave: Doubling Season doubles the counters; the spell countered, nothing" {
+  battlefield A: "Chorus of the Conclave", "Doubling Season", 4 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" replicated 2
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "Chorus of the Conclave: gone in response, the counters are still put" {
+  battlefield A: "Chorus of the Conclave", 4 "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Grizzly Bears"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" replicated 2
+  turn 1 B: cast "Murder" targeting "Chorus of the Conclave"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Chorus of the Conclave"
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Panglacial Wurm: cast while its controller searches, and the search goes on" {
+  battlefield A: 9 "Forest"
+  library A: "Forest", "Panglacial Wurm", "Swamp", "Island"
+  hand A: "Rampant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  turn 1 A: cast "Panglacial Wurm"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Panglacial Wurm"
+  assert battlefield A contains "Swamp"
+  assert graveyard A contains "Rampant Growth"
+  assert library A count 2
+  assert untapped_count "Forest" 0
+}
+
+scenario "Panglacial Wurm: on the stack as the search effect finishes, so it can be countered" {
+  battlefield A: 9 "Forest"
+  battlefield B: 2 "Island"
+  library A: "Panglacial Wurm", "Swamp"
+  hand A: "Rampant Growth"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rampant Growth"
+  turn 1 A: wait
+  turn 1 A: cast "Panglacial Wurm"
+  turn 1 B: cast "Counterspell" targeting "Panglacial Wurm" in response to "Panglacial Wurm"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Panglacial Wurm"
+  assert battlefield A contains "Swamp"
+}
+
+scenario "Panglacial Wurm: a second one cast in the same search (rulings), a third too dear" {
+  battlefield A: 16 "Forest"
+  library A: 3 "Panglacial Wurm", "Swamp"
+  hand A: "Rampant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Panglacial Wurm"
+  assert library A contains "Panglacial Wurm"
+  assert battlefield A contains "Swamp"
+}
+
+scenario "Panglacial Wurm: declined, it stays and may be found" {
+  battlefield A: 9 "Forest"
+  library A: "Panglacial Wurm", "Swamp"
+  hand A: "Worldly Tutor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldly Tutor"
+  turn 1 A: wait
+  turn 1 A: decline "Panglacial Wurm"
+  turn 1 A: choose "Panglacial Wurm"
+  run_to turn 1 begin_combat
+  assert library A count 2
+  assert untapped_count "Forest" 8
+}
+
+scenario "Panglacial Wurm: too little mana, no question; a fetch land's search in an opponent's turn" {
+  battlefield A: 7 "Forest", "Evolving Wilds"
+  battlefield B: "Forest"
+  library A: "Panglacial Wurm", "Swamp", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 2 upkeep A: activate "Evolving Wilds"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Panglacial Wurm"
+  assert library A count 2
+}
+
+scenario "Panglacial Wurm: not while an opponent searches your library (rulings)" {
+  battlefield A: 7 "Forest"
+  battlefield B: 5 "Island"
+  library A: "Panglacial Wurm", "Grizzly Bears"
+  hand B: "Bribery"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Bribery" targeting player A
+  turn 2 B: choose "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert library A contains "Panglacial Wurm"
+  assert battlefield B contains "Grizzly Bears"
+  assert untapped_count "Forest" 7
+}
+
+scenario "Panglacial Wurm: an opponent's Rule of Law stops the cast" {
+  battlefield A: 9 "Forest"
+  battlefield B: "Rule of Law"
+  library A: "Panglacial Wurm", "Swamp"
+  hand A: "Rampant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 begin_combat
+  assert library A contains "Panglacial Wurm"
+  assert battlefield A contains "Swamp"
+}
+
+scenario "Panglacial Wurm: a cast trigger waits for the search to end" {
+  battlefield A: 9 "Forest", "Beast Whisperer"
+  library A: "Panglacial Wurm", "Swamp", "Shock"
+  hand A: "Rampant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Panglacial Wurm"
+  assert battlefield A contains "Swamp"
+  assert hand A contains "Shock"
+}
+
+scenario "Vesuvan Shapeshifter: enters as a copy with the upkeep ability, turns face down, then up as another copy" {
+  battlefield A: 7 "Island"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Vesuvan Shapeshifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vesuvan Shapeshifter"
+  turn 1 A: copy "Hill Giant"
+  turn 3 upkeep A: accept "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A count 8
+  turn 3 A: unmorph "Vesuvan Shapeshifter"
+  turn 3 A: copy "Serra Angel"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Vesuvan Shapeshifter: turned face up with nothing chosen, it is a 0/0 and dies" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Vesuvan Shapeshifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vesuvan Shapeshifter" face_down
+  turn 3 A: unmorph "Vesuvan Shapeshifter"
+  turn 3 A: copy nothing
+  run_to turn 3 begin_combat
+  assert graveyard A contains "Vesuvan Shapeshifter"
+}
+
+scenario "Vesuvan Shapeshifter: turned face up as a copy, the copied creature's enters ability doesn't trigger (rulings)" {
+  battlefield A: 6 "Island"
+  battlefield B: "Elvish Visionary"
+  library A: "Forest", "Forest", "Forest"
+  hand A: "Vesuvan Shapeshifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vesuvan Shapeshifter" face_down
+  turn 3 A: unmorph "Vesuvan Shapeshifter"
+  turn 3 A: copy "Elvish Visionary"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Elvish Visionary"
+  assert hand A count 1
+}
+
+scenario "Vesuvan Shapeshifter: entering, the copied creature's enters ability triggers (rulings)" {
+  battlefield A: 5 "Island"
+  battlefield B: "Elvish Visionary"
+  library A: "Forest"
+  hand A: "Vesuvan Shapeshifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vesuvan Shapeshifter"
+  turn 1 A: copy "Elvish Visionary"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+scenario "Vesuvan Shapeshifter: a Clone of the copy has the upkeep ability but no morph once face down (rulings)" {
+  battlefield A: 12 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Vesuvan Shapeshifter", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vesuvan Shapeshifter"
+  turn 1 A: copy "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy A "Hill Giant"
+  turn 3 upkeep A: accept "Hill Giant"
+  turn 3 upkeep A: accept "Hill Giant"
+  illegal turn 3 A: unmorph "Clone"
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A count 14
+}
+
+scenario "Vesuvan Shapeshifter: declined at upkeep, it stays a copy" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Vesuvan Shapeshifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vesuvan Shapeshifter"
+  turn 1 A: copy "Hill Giant"
+  turn 3 upkeep A: decline "Hill Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Vesuvan Shapeshifter: turned face up as a Hooded Hydra, its counters are put (rulings)" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hooded Hydra", "Glorious Anthem"
+  hand A: "Vesuvan Shapeshifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vesuvan Shapeshifter" face_down
+  turn 3 A: unmorph "Vesuvan Shapeshifter"
+  turn 3 A: copy "Hooded Hydra"
+  run_to turn 3 begin_combat
+  assert counters A "Hooded Hydra" +1/+1 5
+}
+
+scenario "Vesuvan Shapeshifter: of two, one copies the other's uncopied self and then chooses for itself" {
+  battlefield A: 6 "Island", "Glorious Anthem"
+  battlefield B: "Vesuvan Shapeshifter", "Hill Giant", "Glorious Anthem"
+  hand A: "Vesuvan Shapeshifter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vesuvan Shapeshifter" face_down
+  turn 3 A: unmorph "Vesuvan Shapeshifter"
+  turn 3 A: copy "Vesuvan Shapeshifter"
+  turn 3 A: copy "Hill Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Xanathar, Guild Kingpin: the chosen opponent can't cast, and their top card is cast with any mana" {
+  battlefield A: "Xanathar, Guild Kingpin", 4 "Swamp"
+  battlefield B: 2 "Mountain"
+  library B: "Hill Giant", "Shock", "Forest"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  illegal turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert known A "Shock"
+  assert unknown B "Shock"
+  assert tapped_count "Swamp" 4
+}
+
+scenario "Xanathar, Guild Kingpin: a land from the top, under the land limit, and the next card after it" {
+  battlefield A: "Xanathar, Guild Kingpin", "Swamp"
+  library B: "Mountain", "Shock", "Forest"
+  start turn 1 A upkeep
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Mountain"
+  assert life B 18
+  assert graveyard B contains "Shock"
+  assert known A "Forest"
+  assert library B contains "Forest"
+}
+
+scenario "Xanathar, Guild Kingpin: all of it ends with the turn" {
+  battlefield A: "Xanathar, Guild Kingpin", 4 "Swamp"
+  battlefield B: "Mountain"
+  library B: "Forest", "Shock", "Forest"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 17
+  assert unknown A "Shock"
+}
+
+scenario "Xanathar, Guild Kingpin: the opponent responds in the upkeep; Xanathar killed, the ability still works" {
+  battlefield A: "Xanathar, Guild Kingpin", "Swamp"
+  battlefield B: 3 "Swamp"
+  library B: "Shock", "Forest"
+  hand B: "Murder"
+  start turn 1 A upkeep
+  turn 1 upkeep B: cast "Murder" targeting "Xanathar, Guild Kingpin"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Xanathar, Guild Kingpin"
+  assert life B 18
+}
+
+scenario "Xanathar, Guild Kingpin: your own library's top card isn't yours to play, nor by any mana your other spells" {
+  battlefield A: "Xanathar, Guild Kingpin", 4 "Swamp"
+  library A: "Shock", "Shock", "Shock"
+  library B: "Forest", "Forest"
+  hand A: "Lightning Bolt"
+  start turn 1 A upkeep
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+scenario "Sasaya, Orochi Ascendant: seven land cards revealed, it flips" {
+  battlefield A: "Sasaya, Orochi Ascendant"
+  hand A: 7 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sasaya, Orochi Ascendant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sasaya's Essence"
+  assert known B "Forest"
+}
+
+scenario "Sasaya, Orochi Ascendant: six land cards, the ability may be activated and does nothing (rulings)" {
+  battlefield A: "Sasaya, Orochi Ascendant"
+  hand A: 6 "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sasaya, Orochi Ascendant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sasaya, Orochi Ascendant"
+  assert known B "Shock"
+}
+
+scenario "Sasaya, Orochi Ascendant: one of the seven gone in response, it doesn't flip (rulings)" {
+  battlefield A: "Sasaya, Orochi Ascendant"
+  battlefield B: "Swamp"
+  hand A: 7 "Forest"
+  hand B: "Funeral Charm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sasaya, Orochi Ascendant"
+  turn 1 B: cast "Funeral Charm" mode 1 targeting player A
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sasaya, Orochi Ascendant"
+  assert hand A count 6
+}
+
+scenario "Sasaya's Essence: four Forests, one tapped makes four green (rulings)" {
+  battlefield A: "Sasaya, Orochi Ascendant", 4 "Forest", "Mountain"
+  battlefield B: "Forest", "Forest"
+  hand A: 7 "Forest", "Craw Wurm", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sasaya, Orochi Ascendant"
+  turn 1 A: wait
+  turn 1 A: cast "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield A contains "Hill Giant"
+  assert tapped_count "Forest" 3
+}
+
+scenario "Sasaya's Essence: a second Mossfire Valley's mana may be of either type (rulings)" {
+  battlefield A: "Sasaya, Orochi Ascendant", 3 "Mossfire Valley", "Mountain"
+  hand A: 7 "Forest", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sasaya, Orochi Ascendant"
+  turn 1 A: wait
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert tapped_count "Mossfire Valley" 1
+}
+
+scenario "Sasaya's Essence: a Brushland tapped for white makes only white more (rulings)" {
+  battlefield A: "Sasaya, Orochi Ascendant", 2 "Brushland"
+  hand A: 7 "Forest", "Savannah Lions", "White Knight", "Watchwolf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sasaya, Orochi Ascendant"
+  turn 1 A: wait
+  turn 1 A: cast "White Knight"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Watchwolf"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "White Knight"
+  assert tapped_count "Brushland" 1
+}
+
+scenario "Sasaya's Essence: a land alone in its name makes no more" {
+  battlefield A: "Sasaya, Orochi Ascendant", "Forest", "Mountain"
+  battlefield B: 3 "Forest"
+  hand A: 7 "Island", "Trained Armodon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sasaya, Orochi Ascendant"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Trained Armodon"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Sasaya's Essence"
+}
+
+scenario "Tazri, Stalwart Survivor: creatures with another activated ability tap for their own colors, for creatures' abilities" {
+  battlefield A: "Tazri, Stalwart Survivor", "Shivan Dragon", "Hill Giant", "Prodigal Sorcerer"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Shivan Dragon" ability 2
+  illegal turn 1 A: cast "Shock" targeting player B
+  turn 1 A: activate "Shivan Dragon" ability 1
+  run_to turn 1 begin_combat
+  assert pt "Shivan Dragon" 6 5
+  assert tapped "Shivan Dragon"
+}
+
+scenario "Tazri, Stalwart Survivor: a creature with no other activated ability can't be tapped for mana" {
+  battlefield A: "Tazri, Stalwart Survivor", "Hill Giant", "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Hill Giant"
+  run_to turn 1 begin_combat
+  assert untapped "Hill Giant"
+}
+
+scenario "Tazri, Stalwart Survivor: cycling is another activated ability, but the mana can't pay for cycling (rulings)" {
+  battlefield A: "Tazri, Stalwart Survivor", "Goblin Balloon Brigade", 2 "Drannith Stinger"
+  hand A: "Disciple of Malice"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drannith Stinger"
+  illegal turn 1 A: activate "Disciple of Malice"
+  turn 1 A: activate "Goblin Balloon Brigade" ability 1
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert tapped_count "Drannith Stinger" 1
+  assert has "Goblin Balloon Brigade" flying
+}
+
+scenario "Tazri, Stalwart Survivor: a multicolored creature gives the choice of its colors" {
+  battlefield A: "Tazri, Stalwart Survivor", "Spiritmonger", "Drudge Skeletons"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Spiritmonger" ability 3
+  turn 1 A: choose black
+  turn 1 A: activate "Drudge Skeletons" ability 1
+  run_to turn 1 begin_combat
+  assert tapped "Spiritmonger"
+}
+
+scenario "Tazri, Stalwart Survivor: mills five, the creature cards with other than mana abilities to hand" {
+  battlefield A: "Tazri, Stalwart Survivor", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Prodigal Sorcerer", "Llanowar Elves", "Disciple of Malice", "Grizzly Bears", "Rod of Ruin", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tazri, Stalwart Survivor"
+  run_to turn 1 begin_combat
+  assert hand A contains "Prodigal Sorcerer"
+  assert hand A contains "Disciple of Malice"
+  assert hand A count 2
+  assert graveyard A count 3
+}
+
+scenario "Tyvar the Bellicose: attacking Elves gain deathtouch, others don't" {
+  battlefield A: "Tyvar the Bellicose", "Llanowar Elves", "Grizzly Bears"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Llanowar Elves", "Grizzly Bears"
+  turn 1 B: block "Llanowar Elves" with "Craw Wurm"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Tyvar the Bellicose: a mana creature tapped to pay for a spell gets its counter before the spell resolves (rulings)" {
+  battlefield A: "Tyvar the Bellicose", "Llanowar Elves", "Mountain"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Llanowar Elves" +1/+1 1
+}
+
+scenario "Tyvar the Bellicose: once each turn for each creature, and again the next turn" {
+  battlefield A: "Tyvar the Bellicose", "Llanowar Elves", "Elvish Mystic", "Voyaging Satyr", 2 "Forest"
+  hand A: "Grizzly Bears", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert battlefield A count 8
+}
+
+scenario "Tyvar the Bellicose: the amount one ability makes, two for a Sol Ring of a creature" {
+  battlefield A: "Tyvar the Bellicose", "Palladium Myr"
+  hand A: "Mind Stone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 begin_combat
+  assert counters "Palladium Myr" +1/+1 2
+}
+
+scenario "Tyvar the Bellicose: activated by hand, an amount counted as it resolves; a second activation the same turn does nothing more" {
+  battlefield A: "Tyvar the Bellicose", "Elvish Archdruid", "Seeker of Skybreak"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elvish Archdruid"
+  turn 1 A: wait
+  turn 1 A: activate "Seeker of Skybreak" targeting "Elvish Archdruid"
+  turn 1 A: wait
+  turn 1 A: activate "Elvish Archdruid"
+  run_to turn 1 begin_combat
+  assert counters "Elvish Archdruid" +1/+1 3
+  assert counters "Seeker of Skybreak" +1/+1 0
+}
+
+scenario "Tyvar the Bellicose: a triggered mana ability of a creature resolves too; the tapped creature's is its own" {
+  battlefield A: "Tyvar the Bellicose", "Zhur-Taa Ancient", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Zhur-Taa Ancient" +1/+1 1
+}
+
+scenario "Tyvar the Bellicose: mana twice as much is what the creature produced" {
+  battlefield A: "Tyvar the Bellicose", "Llanowar Elves", "Mana Reflection"
+  hand A: "Elvish Visionary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Elvish Visionary"
+  assert counters "Llanowar Elves" +1/+1 2
+}
+
+scenario "Tyvar the Bellicose: a creature's mana ability with no {T}, and an opponent's creature's not at all" {
+  battlefield A: "Tyvar the Bellicose", "Wild Cantor", "Orcish Lumberjack", "Forest"
+  battlefield B: "Llanowar Elves"
+  hand B: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Orcish Lumberjack"
+  turn 2 B: cast "Llanowar Elves"
+  run_to turn 2 begin_combat
+  assert counters "Orcish Lumberjack" +1/+1 3
+  assert counters oldest "Llanowar Elves" +1/+1 0
+}

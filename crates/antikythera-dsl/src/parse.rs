@@ -3321,6 +3321,9 @@ impl P {
             return Ok(Effect::AddMana(vec![Mana::Chosen]));
         }
         // CR 106.12: "add one mana of any type that land produced".
+        if self.eat_words(&["produced", "per", "namesake"]) {
+            return Ok(Effect::AddManaProducedNamesakes);
+        }
         if self.eat_word("produced") {
             return Ok(Effect::AddManaProduced);
         }
@@ -6594,6 +6597,11 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::KeepsDamage)
             }
+            "cast" if self.at_words(&["cast", "while", "searching", "library"]) => {
+                self.pos += 4;
+                self.end_stmt()?;
+                Ok(Ability::CastWhileSearching)
+            }
             "can" if self.at_words(&["can", "be", "your", "commander"]) => {
                 self.pos += 4;
                 self.end_stmt()?;
@@ -8738,9 +8746,11 @@ impl P {
             }
             "enters"
                 if self.at_words(&["enters", "as"])
+                    || self.at_words(&["enters", "or", "turned", "face", "up", "as", "copy"])
                     || self.at_words(&["enters", "tapped", "as", "copy"]) =>
             {
                 self.pos += 1;
+                let face_up = self.eat_words(&["or", "turned", "face", "up"]);
                 let tapped = self.eat_word("tapped");
                 self.expect_word("as")?;
                 self.expect_word("copy")?;
@@ -8794,6 +8804,7 @@ impl P {
                         cond: None,
                         until_eot,
                         counter_if_yours,
+                        face_up,
                     },
                 ))
             }
@@ -9451,6 +9462,15 @@ impl P {
         } else {
             antikythera_core::card::SpellFrom::Anywhere
         };
+        // `spells creature you cast pay mana for counters` (Chorus of the
+        // Conclave).
+        if whose == Who::You
+            && cond.is_none()
+            && self.eat_words(&["pay", "mana", "for", "counters"])
+        {
+            self.end_stmt()?;
+            return Ok(Ability::PayManaForCounters(filter));
+        }
         // `spells white permanent you cast pay life for {W}` (Defiler of
         // Faith).
         if whose == Who::You && cond.is_none() && self.eat_words(&["pay", "life", "for"]) {
@@ -11001,7 +11021,11 @@ impl P {
                 let what = H::BlockedWithColorThisTurn(color);
                 return Ok(StaticCond::SourceHistory { what, not });
             }
-            let forms: [(&[&str], H); 10] = [
+            let forms: [(&[&str], H); 11] = [
+                (
+                    &["has", "another", "activated", "ability"],
+                    H::AnotherActivated,
+                ),
                 (&["was", "blocked", "this", "turn"], H::WasBlockedThisTurn),
                 (&["attacked", "this", "turn"], H::AttackedThisTurn),
                 (

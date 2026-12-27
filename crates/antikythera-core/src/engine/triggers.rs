@@ -81,6 +81,7 @@ impl GameState {
             Event::CountersAdded { n, .. }
             | Event::CountersRemoved { n, .. }
             | Event::Milled { n, .. }
+            | Event::ManaAbilityResolved { n, .. }
             | Event::Acted { n, .. } => *n,
             // "you gain that much life" after a player loses or gains life.
             Event::LifeChange { delta, .. } => delta.unsigned_abs(),

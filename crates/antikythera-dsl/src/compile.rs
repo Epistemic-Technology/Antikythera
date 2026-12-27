@@ -1694,6 +1694,9 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Ascend) => {
                     b = b.marks(antikythera_core::card::Marks::ASCEND);
                 }
+                Ability::CastWhileSearching => {
+                    b = b.cast_while_searching();
+                }
                 Ability::KeepsDamage => {
                     b = b.marks(antikythera_core::card::Marks::KEEPS_DAMAGE);
                 }
@@ -2749,6 +2752,12 @@ impl Compiler<'_> {
             // "When you do, exile that card." (Superior Spider-Man): the
             // reflexive ability the engine triggers once the copy has
             // entered (CR 603.12), about the card copied.
+            // Turning it face up asks (`CardDef::choose_face_up`).
+            if let Ability::EntersAsCopy(_, way) = unlabeled(a)
+                && way.face_up
+            {
+                b = b.choose_face_up();
+            }
             if let Ability::EntersAsCopy(_, way) = unlabeled(a)
                 && way.exile_copied
             {
@@ -2805,6 +2814,7 @@ impl Compiler<'_> {
                     | Ability::DeckUpTo(_)
                     | Ability::Companion(_)
                     | Ability::KeepsDamage
+                    | Ability::CastWhileSearching
                     | Ability::Uncounterable
                     | Ability::Uncopyable
                     | Ability::EveryNonbasicLandType
@@ -5025,6 +5035,7 @@ impl Compiler<'_> {
                     | H::AttackedThisCombat
                     | H::DamagedOpponentThisTurn
                     | H::AttackedOrBlockedThisTurn
+                    | H::AnotherActivated
                     | H::AttackedThisTurn
                     | H::WasBlockedThisTurn
                     | H::BlockedWithColorThisTurn(_) => {}
@@ -8744,6 +8755,7 @@ impl Compiler<'_> {
                 times: *times,
             }),
             Effect::AddManaProduced => out.push(CoreEffect::AddManaProduced),
+            Effect::AddManaProducedNamesakes => out.push(CoreEffect::AddManaProducedNamesakes),
             Effect::AddManaExiledColors => out.push(CoreEffect::AddManaExiledColors),
             Effect::AddManaOneOfTimes { mana, count, each } => {
                 let mut colors = antikythera_core::mana::ColorSet::COLORLESS;
@@ -14864,6 +14876,9 @@ impl Compiler<'_> {
             Ability::DeckAnyNumber | Ability::CommanderLine { .. } | Ability::DeckUpTo(_) | Ability::Companion(_) => {
                 return self.err("a deck-building rule is not an ability");
             }
+            Ability::CastWhileSearching => {
+                return self.err("`cast while searching` is a property of the card");
+            }
             Ability::KeepsDamage => {
                 return self.err("\"damage isn't removed\" is a property of the card");
             }
@@ -16167,6 +16182,33 @@ counters: 0,
                 per_caster: false,
                 per_spell: None,
             }),
+            // Cast as with replicate {1}, for counters instead of copies.
+            Ability::PayManaForCounters(filter) => {
+                AbilityDef::CostChange(antikythera_core::card::CostChange {
+                    spells: self.filter(filter),
+                    whose: Who::You,
+                    generic: 0,
+                    cond: None,
+                    grant: Some(Box::new(antikythera_core::card::SpellGrant {
+                        replicate: true,
+                        counters: 1,
+                        ..antikythera_core::card::SpellGrant::default()
+                    })),
+                    per: None,
+                    first: false,
+                    from: antikythera_core::card::SpellFrom::Anywhere,
+                    floor: 0,
+                    off_turn: false,
+                    less_colors: ColorSet::default(),
+                    more_colors: ColorSet::default(),
+                    less_colored_only: false,
+                    target: None,
+                    pay_life: ColorSet::default(),
+                    pay_life_all: false,
+                    per_caster: false,
+                    per_spell: None,
+                })
+            }
             Ability::PayLifeFor { filter, color, all } => {
                 AbilityDef::CostChange(antikythera_core::card::CostChange {
                     spells: self.filter(filter),
@@ -17897,6 +17939,7 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::SourceHistory(
             antikythera_core::card::SourceHistory::DamagedOpponentThisTurn
             | antikythera_core::card::SourceHistory::AttackedOrBlockedThisTurn
+            | antikythera_core::card::SourceHistory::AnotherActivated
             | antikythera_core::card::SourceHistory::AttackedThisTurn
             | antikythera_core::card::SourceHistory::WasBlockedThisTurn
             | antikythera_core::card::SourceHistory::BlockedWithColorThisTurn(_),

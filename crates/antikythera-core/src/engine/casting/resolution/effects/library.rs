@@ -2215,7 +2215,17 @@ impl GameState {
         // "that player searches the top four cards of that library
         // instead" (Aven Mindcensor).
         // The other zones are searched where the library can't be.
-        let top_limit = self.search_cap(p, lp);
+        let mut top_limit = self.search_cap(p, lp);
+        // "While you're searching your library" (Panglacial Wurm): before
+        // a card is found.
+        let cast_searching = if lp == p && top_limit > 0 {
+            self.cast_while_searching(p)
+        } else {
+            0
+        };
+        if top_limit != usize::MAX {
+            top_limit = top_limit.saturating_sub(cast_searching);
+        }
         // "an Aura card that could enchant that creature" (Sovereigns of
         // Lost Alara): the host, if it is still on the battlefield.
         let enchant_host: Option<Option<ObjId>> = match more.attach {
@@ -2372,6 +2382,7 @@ impl GameState {
         // found at all.
         let whole = !(graveyard || more.hand) || more.all;
         let from_library = whole
+            || cast_searching > 0
             || (found.is_empty() && top_limit > 0)
             || found.iter().any(|id| {
                 self.objects

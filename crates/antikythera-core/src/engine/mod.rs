@@ -1101,6 +1101,7 @@ impl GameState {
             exile_on_resolve: Vec::new(),
             exile_then_on_resolve: Vec::new(),
             top_grants: Vec::new(),
+            shared_tops: smallvec::SmallVec::new(),
             grave_turn_grants: Vec::new(),
             grave_cast_spells: Vec::new(),
             starting_life: 20,
@@ -6294,6 +6295,7 @@ impl GameState {
         self.granted_graveyard_cast.clear();
         self.granted_graveyard_play.clear();
         self.top_grants.clear();
+        self.shared_tops.clear();
         self.loyalty_any_time.clear();
         self.loyalty_twice.clear();
         self.loyalty_again.clear();

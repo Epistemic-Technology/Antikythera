@@ -85,6 +85,9 @@ cost_parts! {
     AimCounters: "remove all aim counters from granter" => "Remove all aim counters from Hankyu";
     /// The Book of Vile Darkness.
     ExileVecnas: "exile this Eye and Hand of Vecna" => "Exile {this} and artifacts you control named Eye of Vecna and Hand of Vecna";
+    /// Sasaya, Orochi Ascendant: the hand stays revealed until the ability
+    /// has resolved, which any number of cards does (its ruling).
+    RevealHand: "reveal hand" => "Reveal your hand";
     /// Hand of Vecna's equip.
     LifePerHandCard: "pay 1 life per card in hand" => "Pay 1 life for each card in your hand";
     /// Heart of Kiran's other crew cost.

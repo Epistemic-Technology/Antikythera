@@ -25,6 +25,7 @@ use crate::card::{
     AbilityDef, AbilityId, ActivatedAbility, CountExpr, CounterKind, Effect, EffectCond, Num,
     SacCost, Who,
 };
+use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ManaPool, ManaRequirement};
 use crate::mana::{ColorSet, Mana};
@@ -1015,7 +1016,16 @@ impl GameState {
             // "One mana of any type that land produced": of a permanent
             // making one kind, that kind; of one making mana each of one
             // known kind (Rakdos Carnarium's {B}{R}), any of those kinds.
-            if matches!(effects, [Effect::AddManaProduced]) {
+            // Sasaya's Essence: as many as the lands of that name.
+            let copies = match effects {
+                [Effect::AddManaProduced] => Some(1),
+                [Effect::AddManaProducedNamesakes] => Some(self.other_namesake_lands(p, tapped)),
+                _ => None,
+            };
+            if copies == Some(0) {
+                continue;
+            }
+            if let Some(copies) = copies {
                 if all.count_ones() != 1
                     && !(times == 1
                         && amount(own) > 1
@@ -1026,7 +1036,7 @@ impl GameState {
                     }
                     tie = Tie::Same;
                 }
-                add_run_from(&mut out, all, 1, snow);
+                add_run_from(&mut out, all, copies, snow);
                 continue;
             }
             let (made, made_tie, rest) = self.mana_made(p, b.source, b.ability, effects)?;
@@ -1041,6 +1051,24 @@ impl GameState {
             return None;
         }
         (!out.is_empty()).then_some((out, tie))
+    }
+
+    /// How many lands `p` controls other than `land` have its name (CR
+    /// 201.2a: a land with no name shares none).
+    pub(super) fn other_namesake_lands(&self, p: PlayerId, land: ObjId) -> u32 {
+        let Some(name) = self.characteristics_or_lki(land).map(|c| c.name) else {
+            return 0;
+        };
+        let n = self
+            .battlefield
+            .iter()
+            .filter(|id| **id != land && self.objects[**id].controller == p)
+            .filter(|id| {
+                self.characteristics(**id)
+                    .is_some_and(|c| c.is_land() && self.pool.shares_name(c.name, name))
+            })
+            .count();
+        u32::try_from(n).unwrap_or(u32::MAX)
     }
 
     /// CR 605.4a: the triggered mana abilities of `tapped`, just tapped for
@@ -1121,12 +1149,57 @@ impl GameState {
                 lent: self.lent(src, a),
                 ..EffectCtx::new(src, p)
             };
+            let before = self.unspent_mana(p);
             for e in pool.ability(a).effects() {
                 self.apply_effect(&mut ctx, e);
             }
+            self.emit(Event::ManaAbilityResolved {
+                source: src,
+                n: self.unspent_mana(p).saturating_sub(before),
+            });
             // Its damage has had its results before whatever is being paid
             // for goes on.
             self.settle_damage();
+        }
+    }
+
+    /// How much mana the permanent `tapped` made as it was just tapped for
+    /// mana (`tapped_produced`, as `fire_mana_triggers` left it), the
+    /// multipliers counted and what other mana abilities added not.
+    pub(super) fn tapped_total(&self, tapped: ObjId) -> u32 {
+        self.tapped_produced
+            .total()
+            .saturating_mul(self.mana_boosts(tapped).1)
+    }
+
+    /// `Event::ManaAbilityResolved` for a planned activation of `source`
+    /// making `n` mana itself, and, `boosted`, for the triggered mana
+    /// abilities the planner foresaw (`boost_outs`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn emit_planned_mana(&mut self, p: PlayerId, source: ObjId, n: u32, boosted: bool) {
+        if !boosted {
+            self.emit(Event::ManaAbilityResolved { source, n });
+            return;
+        }
+        let (triggers, times) = self.mana_boosts(source);
+        self.emit(Event::ManaAbilityResolved {
+            source,
+            n: n.saturating_mul(times),
+        });
+        for b in triggers {
+            let effects = self.pool.ability(b.ability).effects();
+            let n = match effects {
+                [Effect::AddManaProduced] => 1,
+                [Effect::AddManaProducedNamesakes] => self.other_namesake_lands(p, source),
+                _ => self
+                    .mana_made(p, b.source, b.ability, effects)
+                    .map_or(0, |(made, ..)| amount(&made)),
+            };
+            self.emit(Event::ManaAbilityResolved {
+                source: b.source,
+                n,
+            });
         }
     }
 
@@ -1526,7 +1599,9 @@ impl GameState {
             // type" is of a tap for mana, which an ability resolving on
             // its own doesn't have (CR 106.7: "no type of mana can be
             // defined this way").
-            Effect::AddManaCommander { .. } | Effect::AddManaProduced => (0, 0),
+            Effect::AddManaCommander { .. }
+            | Effect::AddManaProduced
+            | Effect::AddManaProducedNamesakes => (0, 0),
             // "Add {U}. If you played a land this turn, add {B} instead."
             // (River of Tears): the branch that would happen now.
             Effect::Instead {

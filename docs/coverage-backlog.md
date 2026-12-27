@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 419
+- A card that waits on two features is listed under each. About 411
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -30,17 +30,17 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 20 | 49 |
-| Mana and payment | 8 | 10 |
+| Casting and costs | 19 | 44 |
+| Mana and payment | 6 | 8 |
 | Targets and filters | 19 | 35 |
-| Triggered abilities | 24 | 47 |
+| Triggered abilities | 23 | 46 |
 | Replacement and prevention | 14 | 26 |
 | Continuous effects and characteristics | 21 | 19 |
-| Copying | 10 | 12 |
-| Zones, digs and searches | 13 | 14 |
+| Copying | 9 | 11 |
+| Zones, digs and searches | 12 | 13 |
 | Combat | 15 | 25 |
 | Counters and tokens | 11 | 24 |
-| Card faces, face-down and merged permanents | 6 | 5 |
+| Card faces, face-down and merged permanents | 4 | 3 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
 | Keyword mechanics | 18 | 51 |
@@ -58,10 +58,10 @@ what to build next.
 6. Experience counters on players (8; counters and tokens)
 7. Counts of this turn's tallies (8; counts, conditions and one-off effects)
 8. Keywords that `has`, `gains` and a granting static don't take (7; keyword mechanics)
-9. Cost changes by a count, a target or a property the cost modifier can't take (7; casting and costs)
-10. Comparisons with every other player (7; players, life and multiplayer)
-11. Random choices (7; choices and randomness)
-12. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
+9. Comparisons with every other player (7; players, life and multiplayer)
+10. Random choices (7; choices and randomness)
+11. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
+12. Cost changes by a count, a target or a property the cost modifier can't take (6; casting and costs)
 13. A life or mana cost scaled by a count (6; casting and costs)
 14. Single-card forms worked out but not written (6; triggered abilities)
 15. Prevention with a variable amount or a branch on the source (6; replacement and prevention)
@@ -80,34 +80,25 @@ what to build next.
   First Avenger (unattach an Equipment); Hidden Retreat (a hand card put on
   top); Caller of the Hunt (choose a creature type).
 - **Cost changes by a count, a target or a property the cost modifier can't
-  take.** [7] A reduction or increase whose amount or whose filter has no
+  take.** [6] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
   one spell; "pay {0} for the first equip or exile cast each turn". Cards:
   Cavern-Hoard Dragon (the greatest number of artifacts an opponent controls);
   Korvold, Gleeful Glutton (card types among permanents sacrificed this turn);
   Seal of the Guildpact (per chosen color); Game Over (any player at half
   life); Loreseeker's Stone (per card in hand, on an activation); Mistform
-  Warchief (sharing a creature type); Chorus of the Conclave (any amount of
-  mana announced as an additional cost of a creature spell because of a
-  permanent, CR 601.2b, with that many counters as it enters: `Defiler`'s `pay
-  life for` is the nearest, but it asks yes or no; `spell_counters` could
-  carry the counters).
-- **Free or {1} casts with filters.** [3] A cast without paying the mana cost,
+  Warchief (sharing a creature type).
+- **Free or {1} casts with filters.** [1] A cast without paying the mana cost,
   or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
-  cap. Cards: Garth One-Eye (six card names, each once per Garth, so a list on
-  the object; a copy of a card made from its name and cast, paying; Black
-  Lotus has no card file); Panglacial Wurm; Temporal Aperture (free casts for
+  cap. Cards: Temporal Aperture (free casts for
   the rest of the turn).
-- **Casting or playing other players' cards.** [5] Permissions over cards
+- **Casting or playing other players' cards.** [4] Permissions over cards
   owned by other players, from their library, hand, graveyard or exile. A free
   cast from a revealed hand is `cast free ... spell from hand of that player`
   (Mindclaw Shaman), a copy of one cast free `cast free copy of ... spell from
   hand of that player` (Reversal of Fortune). Cards: Ian Malcolm, Chaotician;
-  Share the Spoils; Whispersteel Dagger; Cmdr. Troi, Outgoing Empath;
-  Xanathar, Guild Kingpin (`TopPlay` reads only your own library; missing are
-  the chosen opponent's, looking at its top card at any time, mana as though
-  of any color, and that player's cast ban, all until end of turn).
+  Share the Spoils; Whispersteel Dagger; Cmdr. Troi, Outgoing Empath.
 - **A life or mana cost scaled by a count.** [6] Including a cost equal to the
   permanent's own mana cost: `unless you pay its mana cost` now parses (the
   source's mana cost, `Cost::own_mana` in `UnlessPaysCost`; Disruption Aura),
@@ -138,14 +129,6 @@ what to build next.
   others' effects may need checking). Cards: Marshland Bloodcaster (life equal
   to mana value); Scourge of Nel Toth (mana and sacrifices, from the
   graveyard); Dream Halls (an alternative cost for every spell).
-- **Paying any amount of mana or life.** [1] "Pay any amount of mana" is `pay
-  any mana` (`pay any {R}`), its amount `that much` after it, and "pay any
-  amount of life" by its controller is `pay any life`, but neither in turn
-  order by each player, as a cost, or read by these cards' other parts. Cards:
-  Chorus of the Conclave (any amount of mana announced as an additional cost
-  of a creature spell because of a permanent, CR 601.2b, with that many
-  counters as it enters: `Defiler`'s `pay life for` is the nearest, but it
-  asks yes or no; `spell_counters` could carry the counters).
 - **Cast bans and limits.** [3] A "can't cast" or a limit on casting in a form
   the ban lacks. "Cast only during the declare blockers step" is also missing,
   with no card named. Cards: Innocuous Researcher (until your next turn); Hand
@@ -200,19 +183,7 @@ what to build next.
   the riot replacement in `replace.rs` ("Nontoken creatures you control have
   riot") find the entering spell there, once for each mana spent. The other
   two abilities are in the language.
-- **A granted mana ability of the creature's own colors, with restrictions.**
-  [1] Cards: Tazri, Stalwart Survivor. Three parts: a grant of "{T}: Add one
-  mana of any of this creature's colors" whose colors are read from the
-  creature as it is activated (`mana_made_into` and `effect_kinds` in
-  `ability_mana.rs` too); "Activate only if this creature has another activated
-  ability", judged over the abilities it has now, this ability aside, and
-  including ones that work from other zones (its ruling: cycling counts); and
-  mana spent only on abilities of creatures on the battlefield. Then "creature
-  cards with activated abilities that aren't mana abilities from among the
-  milled cards" (`StatusQuals::has_nonmana_activated` exists).
 - **"That much mana of any one color".** [1] Cards: Photon, Mighty Marvel.
-- **A mana ability resolving as a trigger.** [1] See the trigger's entry under
-  Triggered abilities. Cards: Tyvar the Bellicose.
 
 ## Targets and filters
 
@@ -370,16 +341,6 @@ what to build next.
 - **A trigger on a creature exploiting.** [1] (`whenever creature you
   control exploits a nontoken creature` exists now.) Cards: Henry Wu, InGen
   Geneticist.
-- **A trigger on a mana ability resolving, with the mana produced.** [1] "A
-  mana ability of this creature resolves", using the amount of mana produced.
-  Cards: Tyvar the Bellicose. No event carries the amount: `TappedForMana` has
-  only the object, comes only for {T} abilities, and mostly only while
-  `mana_trigger_sources` is above 0. A new event with the object and the amount
-  (after replacements, without what triggered mana abilities add) is needed at
-  the four places a mana ability resolves: the plain sources and the restricted
-  units in `pay_from_barred`'s helpers, the planned activations
-  there, all in `payment.rs`, and `finish_activation` in
-  `casting.rs`. Emit it only while a pool flag says some card has the trigger.
 - **"Whenever you give a gift".** A permanent's gift is given by its own
   enters trigger, so there is no event to trigger on. Cards: none named.
 - **"Whenever you discover" and "discover again for the same value".** Cards:
@@ -579,8 +540,6 @@ what to build next.
   whatever it enchants).
 - **A copy of an exiled card applied as the permanent transforms.** [1] Cards:
   Ludevic, Necrogenius // Olag, Ludevic's Hubris.
-- **A copy until turned face down.** [1] A copy effect that ends when the
-  permanent is turned face down. Cards: Vesuvan Shapeshifter.
 
 ## Zones, digs and searches
 
@@ -609,13 +568,6 @@ what to build next.
   Sudden Salvation.
 - **Counts over all players' or another player's zones.** [1] Cards in all
   hands; a count taken per player. Cards: Collapsing Borders.
-- **Casting this card from the library while searching.** [1] Cards:
-  Panglacial Wurm (nothing is built: a player searching their own library must
-  be offered the cast before finding a card, at `GameState::note_search` and
-  its callers in `library.rs`, and the spell put on the stack and paid for
-  there and then, mid-resolution; a cast an effect allows now waits in
-  `exile_casts.pending` until the resolution ends, too late for a mana source
-  the search or the rest of the effect changes).
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
   card comes back as an Aura enchantment with enchant and an ability it grants
   the enchanted permanent. Cards: Old-Growth Troll (a face for the returned
@@ -756,22 +708,11 @@ what to build next.
   a spell this way, its owner draws a card" is a repeating form of the
   one-shot `when you play a card this way` of Fires of Mount Doom; the cards go back to the hand at the next end
   step).
-- **Choices "as this is turned face up".** [1] A copy made as the permanent is
-  turned face up, until it is turned face down again, with a granted upkeep
-  trigger ("you may turn this creature face down"). A named choice made as it
-  enters or turns face up (`as this enters or turned face up becomes choice`)
-  is done. Cards: Vesuvan Shapeshifter.
 - **A card returned to the battlefield as an Aura.** [1] A creature that dies
   and returns as an Aura with new abilities. Cards: Bronzehide Lion
   (not tried: a definition of its own for the returned object, as
   `CardPool::with_text` makes one for changed text, would give it the Aura's
   type, `enchant creature you control` and abilities).
-- **Seven land cards in hand.** [1] A cost of revealing the hand (a new `part`
-  in `card/cost_parts.rs`) and a condition on seven land cards in it. The back
-  face needs `Effect::AddManaProduced` once for each other land with the
-  tapped land's name; `engine/ability_mana.rs` matches that effect alone when
-  it works out what a payment can use, and has to count the same number.
-  Cards: Sasaya, Orochi Ascendant // Sasaya's Essence.
 - **Turning a permanent face up as one of two effects.** [1] "Turn that
   creature face up or put a +1/+1 counter on it". Cards: Experimental Lab //
   Staff Room.

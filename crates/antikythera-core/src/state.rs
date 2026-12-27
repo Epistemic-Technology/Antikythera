@@ -3629,6 +3629,10 @@ pub struct GameState {
     /// Permissions to play from the top of a library until end of turn
     /// (`Effect::TopPermission`), by player.
     pub top_grants: Vec<(PlayerId, crate::card::TopPlay)>,
+    /// "Until end of turn, ... you may look at the top card of their library
+    /// any time, you may play the top card of their library" (Xanathar,
+    /// Guild Kingpin): the player who may and whose library.
+    pub shared_tops: SmallVec<[(PlayerId, PlayerId); 1]>,
     /// Permissions to cast spells from a graveyard until end of turn
     /// (`Effect::GraveCastTurn`): the player, the cards, the rider.
     pub grave_turn_grants: Vec<(PlayerId, crate::card::ObjFilter, crate::card::GraveRider)>,
@@ -10046,6 +10050,22 @@ impl GameState {
             })
     }
 
+    /// How many activated abilities the characteristics `c` have, mana
+    /// abilities (a basic land type's too, CR 305.6) included.
+    fn count_activated(&self, c: &Characteristics) -> usize {
+        use crate::card::AbilityDef;
+        let listed = c.abilities.iter().filter(|a| {
+            matches!(
+                self.pool.ability(**a),
+                AbilityDef::Activated(_)
+                    | AbilityDef::TapForMana(_)
+                    | AbilityDef::SacForMana(_)
+                    | AbilityDef::RestrictedMana { .. }
+            )
+        });
+        c.land_mana().count() + listed.count()
+    }
+
     /// Whether a card has freerunning: the alternative cost with its
     /// condition (CR 702.173a).
     pub fn has_freerunning(&self, def: CardRef) -> bool {
@@ -13166,6 +13186,9 @@ impl GameState {
                 .iter()
                 .any(|&(o, p)| o == source && p != you),
             H::AttackedThisTurn => self.attackers_this_turn.contains(&source),
+            H::AnotherActivated => self
+                .characteristics(source)
+                .is_some_and(|c| self.count_activated(&c) >= 2),
             H::AttackedOrBlockedThisTurn => {
                 self.attackers_this_turn.contains(&source)
                     || self.blockers_this_turn.contains(&source)

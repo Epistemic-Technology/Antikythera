@@ -21,7 +21,63 @@ const VECNA_BARE: &str = "Vecna, a legendary 8/8 black Zombie God creature with 
 /// The Equipment of Helm of Kaldra's text.
 const KALDRA: [&str; 3] = ["Helm of Kaldra", "Sword of Kaldra", "Shield of Kaldra"];
 
+/// The card names of Garth One-Eye, in its order.
+const GARTH: [&str; 6] = [
+    "Disenchant",
+    "Braingeyser",
+    "Terror",
+    "Shivan Dragon",
+    "Regrowth",
+    "Black Lotus",
+];
+
 impl GameState {
+    /// Garth One-Eye. The names chosen stay with the object, whoever
+    /// controls it (its rulings), as a mode chosen once does
+    /// (`modes_chosen`).
+    #[cold]
+    #[inline(never)]
+    fn copy_garth_card(&mut self, ctx: &EffectCtx) {
+        let p = ctx.controller;
+        let Some(ability) = self
+            .pool
+            .lookup("Garth One-Eye")
+            .and_then(|d| self.pool.get(d).ability_ids.iter().next().copied())
+        else {
+            return;
+        };
+        let left: Vec<(usize, crate::card::CardRef)> = GARTH
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| {
+                !self
+                    .modes_chosen
+                    .iter()
+                    .any(|e| e.0 == ctx.source && e.1 == ability && usize::from(e.2) == *i)
+            })
+            .filter_map(|(i, n)| Some((i, self.pool.lookup(n)?)))
+            .collect();
+        let Some(garth) = self
+            .pool
+            .lookup("Garth One-Eye")
+            .filter(|_| !left.is_empty())
+        else {
+            return;
+        };
+        let k = self.choose_mid_labeled(
+            p,
+            DecisionKind::ChooseOption { def: garth },
+            left.iter().map(|(i, _)| Choice::Mode(*i)).collect(),
+            left.iter().map(|(i, _)| GARTH[*i].to_string()).collect(),
+        );
+        let Some((i, def)) = left.get(k).copied() else {
+            return;
+        };
+        self.modes_chosen
+            .push((ctx.source, ability, u8::try_from(i).unwrap_or(0), false));
+        self.cast_created_copy(def, p);
+    }
+
     /// The Book of Vile Darkness. The triggered abilities are part of the
     /// token's copiable values, so one that triggers as it enters does (the
     /// card's rulings): with the three cards exiled the token's definition
@@ -172,6 +228,22 @@ impl GameState {
                 }
             }
             P::CreateVecna => self.create_vecna(ctx),
+            P::PlayTheirTop => {
+                let Some(q) = them else { return };
+                self.cast_bans.push(crate::state::CastBanEffect {
+                    player: q,
+                    spells: crate::card::ObjFilter::default(),
+                    duration: Duration::UntilEndOfTurn,
+                    starts: None,
+                });
+                // The mana is a permission's rider (`permission_rider`).
+                self.exile_casts.get_or_insert_with(Box::default).riders = true;
+                if !self.shared_tops.contains(&(me, q)) {
+                    self.shared_tops.push((me, q));
+                }
+                self.bump();
+            }
+            P::CopyNamedCard => self.copy_garth_card(ctx),
             // The copy is created in and cast from the hand (rulings); a
             // card that has left it is copied as it was there.
             P::CopyCastForLess => {

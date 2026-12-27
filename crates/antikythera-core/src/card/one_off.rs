@@ -92,6 +92,9 @@ one_offs! {
     /// permanent entering set off are followed by it
     /// (`GameState::note_entering_triggers`).
     EnteringTriggers: "whenever a permanent entering triggers an ability" => "whenever a permanent entering causes a triggered ability to trigger", WATCH_TRIGGERED;
+    /// Tyvar the Bellicose: "that much" is the mana the ability made
+    /// (`Event::ManaAbilityResolved`).
+    ManaAbilityResolves: "whenever mana ability of this resolves" => "whenever a mana ability of {this} resolves", WATCH_ACT;
     /// Path of Mettle.
     TwoKeenAttack: "whenever you attack with 2 or more keen creatures" => "whenever you attack with at least two creatures that have first strike, double strike, vigilance, and/or haste", WATCH_ATTACK;
 }
