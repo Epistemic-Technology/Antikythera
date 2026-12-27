@@ -505,6 +505,13 @@ impl GameState {
         {
             self.suspend_triggers(&mut fired);
         }
+        if let Event::StepBegin {
+            step: crate::turn::Step::Upkeep,
+        } = event
+            && self.refining
+        {
+            self.refine_triggers(&mut fired);
+        }
         // CR 603.7: delayed triggered abilities, each once.
         let delayed_from = fired.len();
         if let Event::StepBegin { step } = event
@@ -2016,6 +2023,33 @@ impl GameState {
         }
     }
 
+    /// The abilities of the cards Uvilda, Dean of Perfection exiled: only
+    /// she puts refine counters on cards in exile.
+    #[cold]
+    #[inline(never)]
+    fn refine_triggers(&self, fired: &mut SmallVec<[PendingTrigger; 2]>) {
+        let active = self.active_player;
+        let ability = self.pool.builtin(crate::card::Builtin::RefineUpkeep);
+        for id in &self.player(active).exile {
+            let o = &self.objects[*id];
+            if o.counters(crate::card::CounterKind::Refine) > 0 {
+                fired.push(PendingTrigger {
+                    trigger_other: None,
+                    controller: active,
+                    ability: StackAbility {
+                        ability,
+                        source: *id,
+                        def: o.def,
+                        trigger_obj: None,
+                        trigger_player: None,
+                        trigger_amount: 0,
+                    },
+                    timestamp: 0,
+                });
+            }
+        }
+    }
+
     /// Cheap pre-check: could anything have a triggered ability that sees
     /// this event?
     pub(super) fn any_trigger_sources(&self, event: &Event) -> bool {
@@ -2030,6 +2064,7 @@ impl GameState {
         if self.trigger_sources > 0
             || !self.delayed_triggers.is_empty()
             || self.suspended_count > 0
+            || self.refining
             || self.graveyard_trigger_cards > 0
             || self.exile_works_cards > 0
             || self.trigger_grants_exist()

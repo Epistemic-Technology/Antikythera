@@ -1863,7 +1863,10 @@ impl P {
         if !of_choice && self.eat_words(&["opponent", "at", "random"]) {
             return Ok(ChoiceKind::RandomOpponent);
         }
-        if !of_choice && self.eat_word("opponent") {
+        if !of_choice
+            && !self.at_words(&["opponent", "and", "card", "name"])
+            && self.eat_word("opponent")
+        {
             return Ok(ChoiceKind::Player { opponent: true });
         }
         if !of_choice && self.eat_word("player") {
@@ -1993,6 +1996,11 @@ impl P {
             return Ok(ChoiceKind::Number { min, max });
         }
         // "choose a card name", "choose a nonland card name".
+        if self.eat_words(&["opponent", "and", "card", "name", "except", "basic", "land"]) {
+            return Ok(ChoiceKind::CardNameOf(
+                antikythera_core::card::NameKind::OpponentAndNotBasicLand,
+            ));
+        }
         if self.at_words(&["card", "name", "except", "basic", "land"]) {
             self.pos += 5;
             return Ok(ChoiceKind::CardNameOf(
@@ -4287,6 +4295,13 @@ impl P {
         self.returned = None;
         self.chose_card = None;
         self.returned_controller = false;
+        // A sentence with a line of its own (`OneOffStatic`).
+        if let Some(s) = self.seat_words(
+            antikythera_core::card::OneOffStatic::ALL,
+            antikythera_core::card::OneOffStatic::words,
+        ) {
+            return self.player_static(antikythera_core::card::PlayerStaticKind::OneOff(s));
+        }
         let w = self.word_at(0).unwrap_or_default();
         match w.as_str() {
             "spend" if self.at_words(&["spend", "only", "mana", "from"]) => {
@@ -43164,6 +43179,10 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             "life",
         ]) {
             return Ok(Replaces::GainLifeByOwn);
+        }
+        // Unpredictable Cyclone.
+        if self.eat_words(&["you", "draw", "by", "cycling", "another", "nonland", "card"]) {
+            return Ok(Replaces::DrawByCycling);
         }
         if self.at_words(&["a", "player", "gains", "life"]) {
             self.pos += 4;

@@ -1,0 +1,8 @@
+card "Cover of Winter" {
+  oracle_id f85a157f-d7ec-4e61-97df-2ca851b6c666
+  cost {2}{W}
+  type Snow Enchantment
+  cumulative upkeep {S}
+  combat shield per age counter
+  activated {S}: put 1 age counter on this
+}

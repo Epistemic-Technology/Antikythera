@@ -1,0 +1,329 @@
+# Modern cards with a form of their own: Booby Trap, Cover of Winter, Guile,
+# Quicksilver Fountain and Unpredictable Cyclone.
+
+scenario "Booby Trap: the chosen player draws the chosen card" {
+  battlefield A: 6 "Plains"
+  hand A: "Booby Trap"
+  library B: "Hill Giant", "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  run_to turn 2 precombat_main
+  assert known A "Hill Giant"
+  assert life B 20
+  assert battlefield A contains "Booby Trap"
+  run_to turn 4 precombat_main
+  assert life B 10
+  assert life A 20
+  assert graveyard A contains "Booby Trap"
+}
+
+# "each card is revealed as it's drawn. If Booby Trap's ability triggers, it
+# will go on the stack once the card-drawing effect has concluded." (ruling);
+# "only the first ability to resolve causes ... damage to be dealt".
+scenario "Booby Trap: two of them drawn by one spell are 10 damage, once" {
+  battlefield A: 6 "Plains"
+  hand A: "Booby Trap"
+  hand B: "Divination"
+  battlefield B: 3 "Island"
+  library B: "Forest", "Shock", "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  turn 2 B: cast "Divination"
+  run_to turn 2 begin_combat
+  assert life B 10
+  assert hand B contains 2 "Shock"
+}
+
+scenario "Booby Trap: gone before the trigger resolves, no damage (ruling)" {
+  battlefield A: 6 "Plains"
+  hand A: "Booby Trap"
+  battlefield B: "Forest", "Forest"
+  hand B: "Naturalize"
+  library B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  turn 2 draw B: cast "Naturalize" targeting "Booby Trap"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Booby Trap"
+  assert life B 20
+}
+
+scenario "Booby Trap: its controller's draws are neither revealed nor counted" {
+  battlefield A: 6 "Plains"
+  hand A: "Booby Trap"
+  library A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Booby Trap"
+  turn 1 A: choose "Shock"
+  run_to turn 3 precombat_main
+  assert hand A contains "Shock"
+  assert unknown B "Shock"
+  assert life A 20
+  assert battlefield A contains "Booby Trap"
+}
+
+# Ruling: with two age counters, an unblocked 1/1 and an unblocked 4/4 deal 2.
+scenario "Cover of Winter: X of each creature's damage" {
+  battlefield A: "Cover of Winter", 2 "Snow-Covered Plains"
+  battlefield B: "Raging Goblin", "Serra Angel"
+  start turn 2 B
+  turn 2 upkeep A: activate "Cover of Winter"
+  turn 2 upkeep A: activate "Cover of Winter"
+  turn 2 B: attack "Raging Goblin", "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert counters "Cover of Winter" age 2
+  assert life A 18
+}
+
+scenario "Cover of Winter: no counters, nothing prevented; its cumulative upkeep" {
+  battlefield A: "Cover of Winter", "Plains"
+  battlefield B: "Serra Angel"
+  start turn 2 B
+  turn 2 B: attack "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert life A 16
+  run_to turn 3 draw
+  assert graveyard A contains "Cover of Winter"
+}
+
+# Ruling: "you decide how to divide the prevention effect".
+scenario "Cover of Winter: the controller divides the prevention of a trampler's damage" {
+  battlefield A: "Cover of Winter", 2 "Snow-Covered Plains", "Grizzly Bears"
+  battlefield B: "Colossal Dreadmaw"
+  start turn 2 B
+  turn 2 upkeep A: activate "Cover of Winter"
+  turn 2 upkeep A: activate "Cover of Winter"
+  turn 2 B: attack "Colossal Dreadmaw"
+  turn 2 A: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 2 B: assign "Colossal Dreadmaw" to "Grizzly Bears" 2, player A 4
+  turn 2 A: choose "prevent 1 of the 2 damage to Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 1
+  assert life A 17
+}
+
+# Ruling: X in each combat damage step. Its own creatures' damage to the
+# attacker isn't prevented, nor is damage that isn't combat damage.
+scenario "Cover of Winter: double strike, the blocker's damage, and a Shock" {
+  battlefield A: "Cover of Winter", "Snow-Covered Plains", "Hill Giant"
+  battlefield B: "Boros Swiftblade", "Boros Swiftblade", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 upkeep A: activate "Cover of Winter"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: attack "Boros Swiftblade", "Boros Swiftblade"
+  turn 2 A: block "Boros Swiftblade" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 0
+  assert graveyard B contains 1 "Boros Swiftblade"
+}
+
+scenario "Guile: a spell you would counter is exiled and cast free" {
+  battlefield A: "Guile", 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Cancel"
+  hand B: "Hill Giant"
+  start turn 1 B
+  turn 1 B: cast "Hill Giant"
+  turn 1 A: cast "Cancel" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B count 0
+}
+
+scenario "Guile: exiling is mandatory, playing it is not" {
+  battlefield A: "Guile", 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Mana Leak"
+  hand B: "Hill Giant"
+  start turn 1 B
+  turn 1 B: cast "Hill Giant"
+  turn 1 A: cast "Mana Leak" targeting "Hill Giant"
+  turn 1 A: decline "Hill Giant"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Guile: an opponent's counter is as usual, and so is a spell that can't be countered" {
+  battlefield A: "Guile", 4 "Mountain"
+  battlefield B: 3 "Island", 6 "Forest"
+  hand A: "Hill Giant"
+  hand B: "Cancel", "Carnage Tyrant"
+  battlefield A: 3 "Island"
+  hand A: "Cancel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 B: cast "Cancel" targeting "Hill Giant"
+  turn 2 B: cast "Carnage Tyrant"
+  turn 2 A: cast "Cancel" targeting "Carnage Tyrant"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Carnage Tyrant"
+}
+
+# "that spell wasn't countered" (ruling): nothing that asks whether it was
+# "countered this way" happens a second time.
+scenario "Guile: with Transcendent Dragon the spell is cast once" {
+  battlefield A: "Guile", 6 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Transcendent Dragon"
+  hand B: "Hill Giant"
+  start turn 1 B
+  turn 1 B: cast "Hill Giant"
+  turn 1 A: cast "Transcendent Dragon"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert exile B count 0
+}
+
+# A copy of a spell exiled ceases to exist (CR 707.10a, 704.5e).
+scenario "Guile: a copy of a spell is exiled and can't be played" {
+  battlefield A: "Guile", 5 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Divination", "Counterspell"
+  hand B: "Reverberate"
+  library A: 6 "Forest"
+  library B: 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 B: cast "Reverberate" targeting "Divination" in response to "Divination"
+  turn 1 A: cast "Counterspell" targeting B "Divination"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert hand B count 0
+  assert exile A count 0
+  assert exile B count 0
+  assert graveyard A count 2
+}
+
+# "You may play that card": a land face too (CR 305.1, 712.11).
+scenario "Guile: a modal double-faced card's land may be played" {
+  battlefield A: "Guile", 2 "Mountain", 2 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Shatterskull Smashing", "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shatterskull Smashing" x 0
+  turn 1 A: cast "Counterspell" targeting "Shatterskull Smashing"
+  turn 1 A: choose "mode 2"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Shatterskull, the Hammer Pass"
+}
+
+scenario "Guile: three blockers or none, and it goes back to the library" {
+  battlefield A: "Guile"
+  battlefield B: "Hill Giant", "Hill Giant", "Swamp", "Swamp", "Swamp"
+  hand B: "Murder"
+  start turn 1 A
+  turn 1 A: attack "Guile"
+  illegal turn 1 B: block "Guile" with "Hill Giant"
+  illegal turn 1 B: block "Guile" with "Hill Giant"
+  turn 2 B: cast "Murder" targeting "Guile"
+  run_to turn 2 begin_combat
+  assert life B 14
+  assert graveyard A count 0
+  assert library A contains "Guile"
+}
+
+scenario "Quicksilver Fountain: each player floods a land of theirs" {
+  battlefield A: "Quicksilver Fountain", "Forest", "Island"
+  battlefield B: "Mountain", "Swamp"
+  start turn 2 B upkeep
+  turn 2 upkeep B: trigger "Quicksilver Fountain" targeting "Swamp"
+  run_to turn 2 precombat_main
+  assert counters "Swamp" flood 1
+  assert is "Swamp" Island
+  assert is not "Swamp" Swamp
+  assert is "Mountain" Mountain
+  run_to turn 3 precombat_main
+  assert is "Forest" Island
+  assert is not "Forest" Forest
+}
+
+# Ruling: it stays an Island even if the Fountain leaves.
+scenario "Quicksilver Fountain: the flood outlasts the Fountain" {
+  battlefield A: "Quicksilver Fountain"
+  battlefield B: "Forest", "Plains"
+  hand B: "Disenchant"
+  battlefield B: "Plains"
+  start turn 2 B upkeep
+  turn 2 upkeep B: trigger "Quicksilver Fountain" targeting "Forest"
+  turn 2 B: cast "Disenchant" targeting "Quicksilver Fountain"
+  run_to turn 4 precombat_main
+  assert graveyard A contains "Quicksilver Fountain"
+  assert is "Forest" Island
+  assert is not "Forest" Forest
+}
+
+scenario "Quicksilver Fountain: once every land is an Island the counters go" {
+  battlefield A: "Quicksilver Fountain", "Island"
+  battlefield B: "Forest", "Island"
+  start turn 2 B upkeep
+  run_to turn 2 end_combat
+  assert is "Forest" Island
+  run_to turn 3 upkeep
+  assert counters "Forest" flood 0
+  assert is "Forest" Forest
+  assert is not "Forest" Island
+}
+
+scenario "Unpredictable Cyclone: cycling digs for a card of that type" {
+  battlefield A: "Unpredictable Cyclone", 2 "Island"
+  hand A: "Miscalculation"
+  library A: "Forest", "Hill Giant", "Lightning Bolt", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Miscalculation"
+  target A: player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert hand A count 0
+  assert exile A count 0
+  assert library A count 3
+}
+
+scenario "Unpredictable Cyclone: declined, that card goes to the bottom with the rest" {
+  battlefield A: "Unpredictable Cyclone", 2 "Island"
+  hand A: "Miscalculation"
+  library A: "Forest", "Hill Giant", "Lightning Bolt", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Miscalculation"
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert library A count 4
+  assert hand A count 0
+}
+
+# Ruling: "You won't draw a card."
+scenario "Unpredictable Cyclone: a library without such a card is put back" {
+  battlefield A: "Unpredictable Cyclone", 2 "Island"
+  hand A: "Miscalculation"
+  library A: "Forest", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Miscalculation"
+  run_to turn 1 begin_combat
+  assert library A count 2
+  assert hand A count 0
+}
+
+scenario "Unpredictable Cyclone: a land's cycling, another draw and an opponent's cycling draw" {
+  battlefield A: "Unpredictable Cyclone", 5 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Drifting Meadow", "Divination"
+  hand B: "Miscalculation"
+  library A: "Forest", "Hill Giant", "Shock", "Opt"
+  library B: "Forest", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drifting Meadow"
+  turn 1 A: cast "Divination"
+  turn 1 B: activate "Miscalculation"
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert hand B contains "Forest"
+}

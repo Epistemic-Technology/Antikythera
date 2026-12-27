@@ -6990,6 +6990,34 @@ impl GameState {
             });
         }
         self.suspend_last_removed(card);
+        // "When the last refine counter is removed from this card" (Uvilda,
+        // Dean of Perfection).
+        if k == CounterKind::Refine && self.objects[card].counters(k) == 0 {
+            let (owner, def) = (self.objects[card].owner, self.objects[card].def);
+            let ability = self.pool.builtin(crate::card::Builtin::RefineCast);
+            self.queue_builtin(owner, ability, card, def);
+        }
+    }
+
+    /// "You may cast it. It costs {4} less to cast this way." (Uvilda, Dean
+    /// of Perfection): `card`, in exile, as the ability resolves, for the
+    /// rest of its cost. Not cast, it stays there (ruling).
+    #[cold]
+    pub(super) fn cast_refined(&mut self, card: ObjId, p: PlayerId) {
+        let e = self.exile_casts.get_or_insert_with(Box::default);
+        e.riders = true;
+        let rider = crate::card::CastRider {
+            less: 4,
+            ..crate::card::CastRider::default()
+        };
+        e.effect_riders.push((p, card, rider));
+        if self
+            .offer_exile_cast_face(card, AltCast::None, p, &|_, _| true, card)
+            .is_none()
+            && let Some(e) = self.exile_casts.as_mut()
+        {
+            e.effect_riders.retain(|r| r.1 != card);
+        }
     }
 
     /// CR 702.62a: once the last time counter is removed from a card
@@ -13478,6 +13506,17 @@ impl GameState {
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
                 return Chosen::Player(players.get(k).copied().unwrap_or(first));
             }
+            // "choose an opponent and a card name other than a basic land
+            // card name" (Booby Trap): one after the other.
+            ChoiceKind::CardNameOf(crate::card::NameKind::OpponentAndNotBasicLand) => {
+                let who = self.choose_kind(p, ChoiceKind::Player { opponent: true }, def);
+                let name = ChoiceKind::CardNameOf(crate::card::NameKind::NotBasicLand);
+                let name = self.choose_kind(p, name, def);
+                return match (who.player(), name.card_ref()) {
+                    (Some(who), Some(name)) => Chosen::card_for(who, name),
+                    _ => name,
+                };
+            }
             // "choose two colors": a color, then another (`choose white`,
             // `choose blue` in scenarios).
             ChoiceKind::TwoColors => {
@@ -13595,7 +13634,9 @@ impl GameState {
                         ChoiceKind::CardNameOf(only) => match only {
                             NameKind::Creature => is(CardType::Creature),
                             NameKind::Land => is(CardType::Land),
-                            NameKind::NotBasicLand => !(is(CardType::Land) && basic),
+                            NameKind::NotBasicLand | NameKind::OpponentAndNotBasicLand => {
+                                !(is(CardType::Land) && basic)
+                            }
                             NameKind::Artifact => is(CardType::Artifact),
                             NameKind::NonartifactNonland => {
                                 !is(CardType::Artifact) && !is(CardType::Land)

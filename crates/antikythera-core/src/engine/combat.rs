@@ -2771,6 +2771,11 @@ impl GameState {
         self.new_damage();
         // One life gain a lifelink source (CR 120.3f, 510.2).
         let damage = self.begin_simultaneous_damage();
+        let shields = if self.pool.one_off_statics {
+            self.raise_combat_shields(&assigned)
+        } else {
+            Vec::new()
+        };
         if self.group_shield_up() {
             self.damage_ahead.clone_from(&assigned);
         }
@@ -2783,6 +2788,10 @@ impl GameState {
             self.deal_damage(source, target, amount, true);
         }
         self.damage_ahead.clear();
+        if !shields.is_empty() {
+            self.replacements
+                .retain(|e| !shields.contains(&e.timestamp));
+        }
         self.combat_redirects.clear();
         self.end_simultaneous_damage(damage);
         self.give_priority(self.active_player);

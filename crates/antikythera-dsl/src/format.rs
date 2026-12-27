@@ -1245,6 +1245,7 @@ impl Fmt {
                 let kind = Self::damage_kind(r);
                 format!("{kind}{}", self.damage_event(r, targets, ""))
             }
+            Replaces::DrawByCycling => "you draw by cycling another nonland card".to_string(),
             Replaces::GainLifeByOwn => {
                 "a spell or ability causes its controller to gain life".to_string()
             }
@@ -18333,6 +18334,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 K::LifeCantChange => "your life total can't change".to_string(),
                 K::DamageAsInfect => "damage to you as infect".to_string(),
                 K::LifeFloor { n, .. } => format!("life floor {n}"),
+                K::OneOff(s) => s.words().to_string(),
                 K::LoyaltyFloor => "loyalty floor of chosen type".to_string(),
                 K::Silence {
                     players: antikythera_core::card::RulePlayers::Opponents,
@@ -18577,6 +18579,9 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         }
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::Land) => {
             "land card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::OpponentAndNotBasicLand) => {
+            "opponent and card name except basic land".to_string()
         }
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NotBasicLand) => {
             "card name except basic land".to_string()

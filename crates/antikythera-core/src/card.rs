@@ -36,7 +36,7 @@ mod procedures;
 mod seats;
 pub use combat_forms::CombatTrigger;
 pub use nested::Held;
-pub use one_off::OneOffTrigger;
+pub use one_off::{OneOffStatic, OneOffTrigger};
 pub use procedures::{EnterPrice, Procedure};
 pub use seats::{SeatCond, SeatCount, SeatTrigger};
 
@@ -676,6 +676,14 @@ pub enum Builtin {
     /// If the spell has any targets, you may choose new targets for the
     /// copy." (a delayed trigger that stays).
     Epic,
+    /// Uvilda, Dean of Perfection: "At the beginning of your upkeep, if
+    /// this card is exiled, remove a refine counter from it", which the
+    /// card she exiled has.
+    RefineUpkeep,
+    /// Uvilda, Dean of Perfection: "When the last refine counter is
+    /// removed from this card, if it's exiled, you may cast it. It costs
+    /// {4} less to cast this way."
+    RefineCast,
 }
 
 /// Where `Effect::CastFree` without a named card takes it from.
@@ -3760,7 +3768,7 @@ impl ObjFilter {
             // "Spells of the chosen type" (a card type).
             crate::state::Chosen::CardType(t) => f.types = f.types.with(t),
             // "spell with the chosen name".
-            crate::state::Chosen::Card(_) => {
+            crate::state::Chosen::Card(_) | crate::state::Chosen::CardFor(_) => {
                 f.set_named(chosen.card_ref().map(|d| (pool.def_name(d), true)), pool);
             }
             // "with mana value of the chosen quality" (odd or even).
@@ -12826,6 +12834,9 @@ pub enum NameKind {
     NotBasicLand,
     /// "Choose an artifact card name." (Dispossess).
     Artifact,
+    /// "choose an opponent and a card name other than a basic land card
+    /// name" (Booby Trap): `Chosen::CardFor`.
+    OpponentAndNotBasicLand,
     /// "Choose a nonartifact, nonland card name." (Lost Legacy).
     NonartifactNonland,
     /// "Choose a noncreature, nonland card name." (Council of the
@@ -12934,6 +12945,9 @@ pub enum PlayerStaticKind {
     /// the source chose as it entered (`name`: a card name, for the
     /// printed wording only).
     ProtectionFromChosen { name: bool },
+    /// A sentence one card prints, with a line in the table of
+    /// `card/one_off.rs`.
+    OneOff(OneOffStatic),
     /// "Players can't activate planeswalkers' loyalty abilities." (The
     /// Immortal Sun; CR 606): no player may activate a loyalty ability.
     NoLoyaltyAbilities,
@@ -14269,6 +14283,10 @@ pub enum Replaces {
         #[serde(default)]
         next: bool,
     },
+    /// "If a cycling ability of another nonland card would cause you to
+    /// draw a card" (Unpredictable Cyclone; CR 702.29a): the resolving
+    /// ability is one, of a card other than the source.
+    DrawByCycling,
     /// A player would draw one or more cards: one event for each
     /// instruction to draw (CR 121.2), "you draw that many cards plus one
     /// instead" (Quantum Riddler).
@@ -20118,6 +20136,9 @@ pub struct CardPool {
     /// coins and ignore one." (Krark's Thumb): a coin flip may then ask
     /// which to ignore (`GameState::may_need_mid_decision`).
     pub coin_ignorers: bool,
+    /// Whether some card has a static ability of the table in
+    /// `card/one_off.rs` (`PlayerStaticKind::OneOff`).
+    pub one_off_statics: bool,
     /// Whether some card asks something as it transforms ("attach it to a
     /// player", Curse of Leeches; `CardDef::as_transforms`).
     pub transforms_ask: bool,
@@ -20223,7 +20244,7 @@ pub struct CardPool {
     /// but granted with the rest of its activated abilities
     /// (`Modification::AddActivatedOf`).
     basic_mana: [AbilityId; 5],
-    builtins: [AbilityId; 17],
+    builtins: [AbilityId; Builtin::RefineCast as usize + 1],
     /// A face-down permanent's or spell's characteristics (CR 708.2a): a
     /// nameless, colorless 2/2 creature with no abilities; and the same
     /// with ward {2}, for disguise (CR 702.168b).
@@ -20397,6 +20418,7 @@ impl CardPool {
             static_player_grants: false,
             coin_ignorers: false,
             transforms_ask: false,
+            one_off_statics: false,
             timestamps_matter: false,
             worlds: false,
             loss_replacers: false,
@@ -20429,7 +20451,7 @@ impl CardPool {
             exploit: AbilityId(0),
             decayed: AbilityId(0),
             basic_mana: [AbilityId(0); 5],
-            builtins: [AbilityId(0); 17],
+            builtins: [AbilityId(0); Builtin::RefineCast as usize + 1],
             face_down: CardRef(0),
             face_down_ward: CardRef(0),
             face_down_artifact: CardRef(0),
@@ -20747,6 +20769,25 @@ impl CardPool {
                 targets: Vec::new(),
                 effects: vec![Effect::CastExiled(ExileCast::Suspend)],
             }));
+        for (builtin, what) in [
+            (Builtin::RefineUpkeep, Procedure::RefineTurn),
+            (Builtin::RefineCast, Procedure::RefinedCast),
+        ] {
+            pool.builtins[builtin as usize] =
+                pool.register(AbilityDef::Triggered(TriggeredAbility {
+                    free_targets: 0,
+                    limit: crate::card::TurnLimit::None,
+                    from_graveyard: false,
+                    from_exile: false,
+                    trigger: TriggerSpec::Reflexive,
+                    condition: None,
+                    targets: Vec::new(),
+                    effects: vec![Effect::Procedure {
+                        what,
+                        who: Recipient::You,
+                    }],
+                }));
+        }
         pool.builtins[Builtin::BlitzSacrifice as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {
                 free_targets: 0,

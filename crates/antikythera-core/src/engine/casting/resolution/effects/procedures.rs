@@ -317,6 +317,13 @@ impl GameState {
             | P::NamesakesPlayOne
             | P::PoolSpell
             | P::StormSpell
+            | P::CastLikeCycled
+            | P::RefineFromHand
+            | P::RefineTurn
+            | P::CastOpponentsTops
+            | P::RefinedCast
+            | P::FloodThatLand
+            | P::DrainFloods
             | P::CastOneMilled
             | P::BaseSpellsYouOwn => self.graveyards_procedure(ctx, what, &named),
             P::CreaturesOutOfTime
@@ -2668,7 +2675,7 @@ impl GameState {
     }
 
     /// Whether `c` has the name chosen (CR 201.4: any of a card's names).
-    fn has_chosen_name(&self, c: ObjId, name: Chosen) -> bool {
+    pub(in crate::engine) fn has_chosen_name(&self, c: ObjId, name: Chosen) -> bool {
         let Some(want) = name.card_ref() else {
             return false;
         };

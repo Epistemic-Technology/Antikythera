@@ -351,6 +351,10 @@ pub enum Chosen {
     /// definition per name), in three bytes (`Chosen::card`) so the
     /// object stays small.
     Card([u8; 3]),
+    /// A player and a card name ("choose an opponent and a card name",
+    /// Booby Trap): the definition in the low 20 bits, as `Card` has it,
+    /// the player in the high 4.
+    CardFor([u8; 3]),
     /// Odd (`true`) or even, for "with mana value of the chosen quality".
     Parity(bool),
     /// Land (`true`) or nonland, for "a card of the chosen kind"
@@ -431,9 +435,23 @@ impl Chosen {
         Chosen::Card([a, b, c])
     }
 
+    /// A player and a card name chosen together (`Chosen::CardFor`).
+    pub fn card_for(p: PlayerId, def: crate::card::CardRef) -> Self {
+        debug_assert!(
+            def.0 < 1 << 20 && p.index() < 16,
+            "a card pool of over 1M definitions, or a game of over 16 players"
+        );
+        let player = u32::try_from(p.index()).unwrap_or(0) << 20;
+        let [a, b, c, _] = (def.0 | player).to_le_bytes();
+        Chosen::CardFor([a, b, c])
+    }
+
     /// The card name chosen, as its definition.
     pub const fn card_ref(self) -> Option<crate::card::CardRef> {
         match self {
+            Chosen::CardFor([a, b, c]) => {
+                Some(crate::card::CardRef(u32::from_le_bytes([a, b, c & 15, 0])))
+            }
             Chosen::Card([a, b, c]) => Some(crate::card::CardRef(u32::from_le_bytes([a, b, c, 0]))),
             _ => None,
         }
@@ -450,6 +468,7 @@ impl Chosen {
     pub const fn player(self) -> Option<PlayerId> {
         match self {
             Chosen::Player(p) => Some(p),
+            Chosen::CardFor([_, _, c]) => Some(PlayerId(c >> 4)),
             _ => None,
         }
     }
@@ -3251,6 +3270,9 @@ pub struct GameState {
     pub exile_casts: Option<Box<ExileCasts>>,
     /// Suspended cards in exile, so upkeeps skip the scan without any.
     pub suspended_count: u32,
+    /// A card has been exiled with refine counters this game (Uvilda, Dean
+    /// of Perfection): each upkeep then looks for one.
+    pub refining: bool,
     /// Cards in graveyards with a triggered ability that works there
     /// (CR 113.6k), so trigger detection skips the graveyards without any.
     pub graveyard_trigger_cards: u32,
@@ -5098,7 +5120,9 @@ impl GameState {
                 || self.exile_works_cards > 0
                 || self.lookback.is_some()
                 || self.trigger_grants_exist())
-            || ((!self.delayed_triggers.is_empty() || self.suspended_count > 0)
+            || ((!self.delayed_triggers.is_empty()
+                || self.suspended_count > 0
+                || self.refining)
                 && matches!(event, Event::StepBegin { .. }))
             // "Whenever a creature blocks this turn": a delayed trigger
             // may watch any event (rare: only while one waits).
@@ -8112,6 +8136,9 @@ impl GameState {
             // it to a player.": whenever it may transform, the untap
             // step's change of day and night included.
             || (self.pool.transforms_ask && self.transforming_may_ask())
+            // What Guile exiles may be played, and Cover of Winter's
+            // prevention is divided.
+            || (self.pool.one_off_statics && self.one_off_static_may_ask(action))
             // "flip two coins and ignore one" (Krark's Thumb) asks which
             // as a coin is flipped, by whatever resolves.
             || (self.pool.coin_ignorers
@@ -8424,7 +8451,10 @@ impl GameState {
     /// be in force: what `player_statics_of` gives, whatever its
     /// conditions say now (an action may change that). With such
     /// abilities granted, any could be.
-    fn player_static_in_play(&self, is: impl Fn(crate::card::PlayerStaticKind) -> bool) -> bool {
+    pub(crate) fn player_static_in_play(
+        &self,
+        is: impl Fn(crate::card::PlayerStaticKind) -> bool,
+    ) -> bool {
         if self.player_static_sources == 0 && self.granted_player_statics == 0 {
             return false;
         }
@@ -8524,7 +8554,7 @@ impl GameState {
     /// (it goes on top, CR 601.2a, 602.2a; a mana ability resolves at once,
     /// and `may_need_mid_decision` judges it by itself), or choosing a
     /// target for one being cast (CR 601.2c).
-    fn stack_stays(&self, action: Option<&crate::decision::Choice>) -> bool {
+    pub(crate) fn stack_stays(&self, action: Option<&crate::decision::Choice>) -> bool {
         use crate::decision::Choice;
         match action {
             Some(Choice::Pass) => {
@@ -15834,7 +15864,7 @@ fn replaces_kind(r: &crate::card::Replaces) -> u16 {
         R::Damage { .. } | R::DamageToAndBy { .. } => 1,
         R::GainLife { .. } | R::GainLifeByOwn => 1 << 1,
         R::LoseLife { .. } => 1 << 2,
-        R::Draw { .. } => 1 << 3,
+        R::Draw { .. } | R::DrawByCycling => 1 << 3,
         R::ToGraveyard { .. }
         | R::FilteredToGraveyard { .. }
         | R::ThisToGraveyard

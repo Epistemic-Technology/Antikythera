@@ -4617,6 +4617,9 @@ impl GameState {
             if first && self.reveals_first_draw(p, new, false) {
                 self.reveal_in_library(new);
             }
+            if self.pool.one_off_statics && self.reveals_every_draw(p) {
+                self.reveal_in_library(new);
+            }
             if first && self.dredge_cards > 0 {
                 self.may_reveal_first_draw(p, new);
             }

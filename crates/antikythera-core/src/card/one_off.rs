@@ -4,8 +4,8 @@
 //! `engine/one_off.rs`.
 
 use super::{
-    WATCH_ACT, WATCH_ATTACK, WATCH_CAST, WATCH_COUNTERS, WATCH_DAMAGE, WATCH_LIFE_CHANGE,
-    WATCH_STEP_BEGIN, WATCH_TARGETED, WATCH_TRIGGERED,
+    WATCH_ACT, WATCH_ATTACK, WATCH_CAST, WATCH_COUNTERS, WATCH_DAMAGE, WATCH_DRAW,
+    WATCH_LIFE_CHANGE, WATCH_STEP_BEGIN, WATCH_TARGETED, WATCH_TRIGGERED,
 };
 use serde::{Deserialize, Serialize};
 
@@ -104,6 +104,51 @@ one_offs! {
     ManaAbilityResolves: "whenever mana ability of this resolves" => "whenever a mana ability of {this} resolves", WATCH_ACT;
     /// Path of Mettle.
     TwoKeenAttack: "whenever you attack with 2 or more keen creatures" => "whenever you attack with at least two creatures that have first strike, double strike, vigilance, and/or haste", WATCH_ATTACK;
+    /// Booby Trap: by the player and the card name it chose.
+    ChosenPlayerDrawsName: "when the chosen player draws card with chosen name" => "when the chosen player draws a card with the chosen name", WATCH_DRAW;
+    /// Quicksilver Fountain: judged again as it resolves
+    /// (`Procedure::DrainFloods`, CR 603.4).
+    AllLandsIslands: "at beginning of each end step while all lands are Islands" => "at the beginning of each end step, if all lands on the battlefield are Islands", WATCH_STEP_BEGIN;
+}
+
+macro_rules! one_off_statics {
+    ($($(#[$doc:meta])* $name:ident: $words:literal => $text:literal;)*) => {
+        /// A static ability of its own that acts on what its controller
+        /// or a player they chose does (`PlayerStaticKind::OneOff`).
+        #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+        pub enum OneOffStatic {
+            $($(#[$doc])* $name,)*
+        }
+
+        impl OneOffStatic {
+            pub const ALL: &'static [OneOffStatic] = &[$(OneOffStatic::$name),*];
+
+            /// The card language's words.
+            pub const fn words(self) -> &'static str {
+                match self {
+                    $(OneOffStatic::$name => $words,)*
+                }
+            }
+
+            /// The Oracle text, without its capital and final period;
+            /// `{this}` is the source.
+            pub const fn text(self) -> &'static str {
+                match self {
+                    $(OneOffStatic::$name => $text,)*
+                }
+            }
+        }
+    };
+}
+
+// What each does is in `engine/one_off_statics.rs`.
+one_off_statics! {
+    /// Guile.
+    CounteringExiles: "countering exiles to play free" => "if a spell or ability you control would counter a spell, instead exile that spell and you may play that card without paying its mana cost";
+    /// Booby Trap.
+    ChosenRevealsDraws: "chosen player reveals draws" => "the chosen player reveals each card they draw";
+    /// Cover of Winter.
+    CombatShieldPerAge: "combat shield per age counter" => "if a creature would deal combat damage to you and/or one or more creatures you control, prevent X of that damage, where X is the number of age counters on {this}";
 }
 
 impl OneOffTrigger {

@@ -2001,6 +2001,7 @@ pool_caps! {
     static_player_grants,
     coin_ignorers,
     transforms_ask,
+    one_off_statics,
     timestamps_matter,
     worlds,
     loss_replacers,
@@ -2133,6 +2134,15 @@ impl CardPool {
             matches!(a, AbilityDef::Static(sa)
                 if sa.affected.relation != Relation::This && sa.parts.iter().any(Modification::sets))
         });
+        let one_off_statics = def.abilities.iter().any(|a| {
+            matches!(
+                a,
+                AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::OneOff(_),
+                    ..
+                }
+            )
+        });
         let coin_ignorers = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
         });
@@ -2244,6 +2254,7 @@ impl CardPool {
             static_player_grants: facts.grants_player_static,
             coin_ignorers,
             transforms_ask,
+            one_off_statics,
             timestamps_matter,
             worlds,
             loss_replacers,

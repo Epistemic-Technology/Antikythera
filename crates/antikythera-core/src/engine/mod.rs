@@ -15,6 +15,7 @@ mod loops;
 mod mutate;
 mod objects;
 mod one_off;
+mod one_off_statics;
 mod replace;
 mod sba;
 mod seats;
@@ -944,6 +945,7 @@ impl GameState {
             desig: crate::state::Designations::default(),
             exile_casts: None,
             suspended_count: 0,
+            refining: false,
             graveyard_trigger_cards: 0,
             graveyard_static_cards: 0,
             exile_works_cards: 0,

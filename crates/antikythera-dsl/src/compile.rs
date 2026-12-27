@@ -14215,6 +14215,7 @@ impl Compiler<'_> {
             },
             Replaces::GainLife { whose } => CoreReplaces::GainLife { whose: *whose },
             Replaces::GainLifeByOwn => CoreReplaces::GainLifeByOwn,
+            Replaces::DrawByCycling => CoreReplaces::DrawByCycling,
             Replaces::LoseLife { whose, .. } => CoreReplaces::LoseLife { whose: *whose },
             Replaces::Draw {
                 whose,
@@ -14342,7 +14343,10 @@ impl Compiler<'_> {
                 ),
                 _ if matches!(replaces, CoreReplaces::GainLifeByOwn) => false,
                 O::StealDraw | O::DrawEffects { .. } => {
-                    matches!(replaces, CoreReplaces::Draw { .. })
+                    matches!(
+                        replaces,
+                        CoreReplaces::Draw { .. } | CoreReplaces::DrawByCycling
+                    )
                 }
                 O::Instead(_) => {
                     !matches!(replaces, CoreReplaces::EntersUncast { .. })

@@ -1,0 +1,90 @@
+# Uvilda, Dean of Perfection // Nassari, Dean of Expression.
+
+scenario "Uvilda: three upkeeps on, the card is cast for {4} less" {
+  battlefield A: "Uvilda, Dean of Perfection", "Mountain"
+  hand A: "Lava Axe"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  run_to turn 2 precombat_main
+  assert counters "Lava Axe" refine 3
+  run_to turn 5 precombat_main
+  assert counters "Lava Axe" refine 1
+  assert life B 20
+  target A: player B
+  run_to turn 7 precombat_main
+  assert life B 15
+  assert graveyard A contains "Lava Axe"
+  assert tapped "Mountain"
+}
+
+# Ruling: "you won't be able to cast it later".
+scenario "Uvilda: not cast then, it stays exiled with no counters" {
+  battlefield A: "Uvilda, Dean of Perfection", 5 "Mountain"
+  hand A: "Lava Axe"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  turn 7 upkeep A: decline "Lava Axe"
+  illegal turn 7 A: cast "Lava Axe" targeting player B
+  run_to turn 9 precombat_main
+  assert exile A contains "Lava Axe"
+  assert counters "Lava Axe" refine 0
+  assert life B 20
+}
+
+# Ruling: the reduction doesn't touch colored mana.
+scenario "Uvilda: the colored mana is still owed; and she needn't be there" {
+  battlefield A: "Uvilda, Dean of Perfection", "Island"
+  battlefield B: "Mountain"
+  hand A: "Lava Axe"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  turn 2 B: cast "Shock" targeting "Uvilda, Dean of Perfection"
+  run_to turn 7 precombat_main
+  assert exile A contains "Lava Axe"
+  assert counters "Lava Axe" refine 0
+  assert life B 20
+}
+
+scenario "Uvilda: the second of two cards, and a permanent card isn't offered" {
+  battlefield A: "Uvilda, Dean of Perfection"
+  hand A: "Hill Giant", "Shock", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  turn 1 A: choose "Opt"
+  run_to turn 1 begin_combat
+  assert exile A contains "Opt"
+  assert hand A count 2
+}
+
+scenario "Uvilda: declining to exile, and a hand with no such card" {
+  battlefield A: "Uvilda, Dean of Perfection"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Uvilda, Dean of Perfection"
+  answer A: no
+  run_to turn 1 begin_combat
+  assert exile A count 0
+  assert hand A count 1
+}
+
+scenario "Nassari: an opponent's top card cast with any mana, and a counter for it" {
+  battlefield A: "Nassari, Dean of Expression", 2 "Mountain"
+  library B: "Grizzly Bears", "Shock"
+  run_to turn 1 precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Nassari, Dean of Expression" +1/+1 1
+}
+
+scenario "Nassari: not cast this turn, it can't be cast later; a spell from the hand is no counter" {
+  battlefield A: "Nassari, Dean of Expression", 3 "Mountain"
+  hand A: "Shock"
+  library B: "Grizzly Bears", "Forest", "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert exile B contains "Grizzly Bears"
+  assert counters "Nassari, Dean of Expression" +1/+1 0
+}
