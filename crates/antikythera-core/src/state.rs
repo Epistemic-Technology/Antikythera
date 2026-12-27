@@ -19,6 +19,7 @@ use crate::event::Event;
 use crate::ids::{IdMap, ObjId, PlayerId, Timestamp};
 use crate::mana::{ColorSet, ManaPool};
 use crate::turn::Step;
+pub(crate) use static_kinds::StaticKinds;
 
 mod stack;
 pub use stack::{
@@ -27,6 +28,7 @@ pub use stack::{
 };
 
 mod pending;
+mod static_kinds;
 pub use pending::{DamageAssignment, Flow, MidDecision};
 
 mod player;
@@ -1666,6 +1668,10 @@ pub struct DerivedCache(
     /// The permanents trigger detection looks at
     /// (`GameState::watching_permanents`), and whether the list is current.
     pub(crate) RefCell<(bool, Vec<ObjId>)>,
+    /// The kinds of player-level statics in play
+    /// (`GameState::static_in_play`), for `cversion` + 1 (0: not worked
+    /// out).
+    pub(crate) std::cell::Cell<(u64, StaticKinds)>,
 );
 
 /// A current borrow of the characteristics cache
@@ -5511,7 +5517,7 @@ impl GameState {
     pub fn rule_in_force(&self, kind: RuleKind) -> bool {
         let both = matches!(kind, RuleKind::NoDraw | RuleKind::NoLifeGain);
         self.rules.iter().any(|r| r.kind == kind)
-            || self.player_static_sources > 0
+            || self.static_in_play(StaticKinds::RULE)
                 && self.player_statics().any(|(_, k)| {
                     k == crate::card::PlayerStaticKind::Rule(kind)
                         || both
@@ -5597,7 +5603,7 @@ impl GameState {
     /// The permanent whose static ability skips `p`'s `step` (CR 500.11): "Skip
     /// your draw step.", "Players skip their upkeep steps."
     pub fn step_skipped_by(&self, p: PlayerId, step: crate::turn::Step) -> Option<ObjId> {
-        if self.player_static_sources == 0 {
+        if !self.static_in_play(StaticKinds::SKIP_STEP) {
             return None;
         }
         self.player_statics_of()
@@ -5624,7 +5630,15 @@ impl GameState {
                     .any(|(q, n)| *q == p && self.tallied(crate::card::TurnEvent::Cast, p) >= *n)
             || self.player_static_sources > 0
                 && (self.cant_cast_spells(p)
-                    || self.tallied(crate::card::TurnEvent::Cast, p) >= 1
+                    || self.static_in_play(StaticKinds::CAST_LIMIT)
+                        && self.cast_limited(p))
+    }
+
+    /// `cast_forbidden`, by a static ability that counts spells or attacks.
+    #[cold]
+    #[inline(never)]
+    fn cast_limited(&self, p: PlayerId) -> bool {
+        self.tallied(crate::card::TurnEvent::Cast, p) >= 1
                         && self.player_statics_of().any(|(who, kind, src)| {
                             matches!(kind, crate::card::PlayerStaticKind::CastLimit(ps)
                             if self.rule_players_include(ps, who, src, p))
@@ -5641,7 +5655,7 @@ impl GameState {
                     || self.tallied(crate::card::TurnEvent::Attacked, p) >= 1
                         && self.player_statics_of().any(|(who, kind, _)| {
                             who != p && kind == crate::card::PlayerStaticKind::AttackersCantCast
-                        }))
+                        })
     }
 
     /// Who makes `p`'s choices and decisions now (CR 723.5): the player
@@ -5684,7 +5698,7 @@ impl GameState {
     /// 'The "legend rule" doesn't apply to Spiders you control.' (CR
     /// 704.5j): permanent `id` matches such an ability's filter.
     pub fn legend_rule_exempt(&self, id: ObjId) -> bool {
-        self.player_static_sources > 0 && {
+        self.static_in_play(StaticKinds::NO_LEGEND_RULE) && {
             let Some(o) = self.objects.get(id) else {
                 return false;
             };
@@ -5703,7 +5717,7 @@ impl GameState {
 
     pub fn legend_rule_off(&self, p: PlayerId) -> bool {
         !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::NoLegendRule)
-            || self.player_static_sources > 0
+            || self.static_in_play(StaticKinds::NO_LEGEND_RULE)
                 && self.player_statics().any(|(who, kind)| {
                     matches!(kind, crate::card::PlayerStaticKind::NoLegendRule { yours }
                         if !yours || who == p)
@@ -5742,7 +5756,7 @@ impl GameState {
 
     /// Whether `p` can't play lands: "You can't play lands." (CR 305.1).
     pub fn lands_banned(&self, p: PlayerId) -> bool {
-        self.player_static_sources > 0
+        self.static_in_play(StaticKinds::LANDS_BANNED)
             && self.player_statics_of().any(|(who, kind, src)| match kind {
                 crate::card::PlayerStaticKind::CantPlayLands(ps) => {
                     self.rule_players_include(ps, who, src, p)
@@ -6298,7 +6312,7 @@ impl GameState {
     /// though those creatures had haste (`PlayerStaticKind::
     /// ActivateAsHaste`, CR 302.6).
     pub fn activates_as_haste(&self, p: PlayerId) -> bool {
-        self.player_static_sources > 0
+        self.static_in_play(StaticKinds::AS_HASTE)
             && self.player_statics().any(|(who, kind)| {
                 who == p && kind == crate::card::PlayerStaticKind::ActivateAsHaste
             })
@@ -6513,7 +6527,7 @@ impl GameState {
     /// `kind` (a kind without data: "The top card of your library has
     /// plot.").
     pub fn has_player_static(&self, p: PlayerId, kind: crate::card::PlayerStaticKind) -> bool {
-        self.player_static_sources > 0
+        self.static_in_play(StaticKinds::of(kind))
             && self.player_statics().any(|(who, k)| who == p && k == kind)
     }
 
@@ -6795,7 +6809,8 @@ impl GameState {
         let rule = (!self.player_rules.is_empty()
             && self.player_rule(p, PlayerRuleKind::LifeFloorOne))
         .then_some(1);
-        let stat = (self.player_static_sources > 0)
+        let stat = self
+            .static_in_play(StaticKinds::LIFE_FLOOR)
             .then(|| {
                 self.player_statics()
                     .filter_map(|(who, kind)| match kind {
@@ -6838,7 +6853,7 @@ impl GameState {
     /// (Karn's Sylex; its rulings: 0 life may still be paid, and life paid
     /// as a spell or ability resolves isn't affected).
     pub fn cost_life_banned(&self) -> bool {
-        self.player_static_sources > 0
+        self.static_in_play(StaticKinds::COST_BAN)
             && self.player_statics().any(|(_, k)| {
                 matches!(
                     k,
@@ -6852,7 +6867,7 @@ impl GameState {
     /// ("Players can't pay life ... to cast spells or activate
     /// abilities.", Yasharn, Implacable Earth).
     pub fn mana_cost_life_banned(&self) -> bool {
-        self.player_static_sources > 0
+        self.static_in_play(StaticKinds::COST_BAN)
             && self.player_statics().any(|(_, k)| {
                 matches!(
                     k,
@@ -6866,7 +6881,7 @@ impl GameState {
     /// abilities.", Yasharn; "... sacrifice creatures ...", Angel of
     /// Jubilation).
     pub fn cost_sac_banned(&self, id: ObjId) -> bool {
-        self.player_static_sources > 0
+        self.static_in_play(StaticKinds::COST_BAN)
             && self.player_statics().any(|(_, k)| match k {
                 crate::card::PlayerStaticKind::CantPayLifeOrSacrifice { creatures } => {
                     self.characteristics(id).is_some_and(|c| {
@@ -7473,7 +7488,7 @@ impl GameState {
     /// Whether `p` can't cast spells now: an opponent's "Your opponents
     /// can't cast spells during your turn." during that opponent's turn.
     pub fn cant_cast_spells(&self, p: PlayerId) -> bool {
-        self.player_static_sources > 0
+        self.static_in_play(StaticKinds::SILENCE)
             && self.player_statics_of().any(|(who, kind, src)| match kind {
                 crate::card::PlayerStaticKind::Silence {
                     players, during, ..
@@ -7547,7 +7562,7 @@ impl GameState {
         mana: bool,
         loyalty: bool,
     ) -> bool {
-        self.player_static_sources > 0
+        self.static_in_play(StaticKinds::SILENCE)
             && self.player_statics_of().any(|(who, kind, src)| match kind {
                 crate::card::PlayerStaticKind::OnlyManaLoyalty(players) => {
                     !mana && !loyalty && self.rule_players_include(players, who, src, p)
@@ -14920,7 +14935,7 @@ impl GameState {
                 // can't be the targets of spells or abilities your opponents
                 // control." (Tomik, Distinguished Advokist).
                 if targeting
-                    && self.player_static_sources > 0
+                    && self.static_in_play(StaticKinds::LANDS_UNTARGETABLE)
                     && matches!(obj.zone, Zone::Graveyard | Zone::Battlefield)
                     && self.player_statics().any(|(who, k)| {
                         who != caster

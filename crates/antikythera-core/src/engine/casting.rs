@@ -71,7 +71,8 @@ impl GameState {
         let ps = self.player(p);
         let sources = LazySources::new(self, p);
         let changers = self.cost_changers();
-        let free_from_hand = (self.player_static_sources > 0 && self.may_cast_free(p))
+        let free_from_hand = (self.static_in_play(crate::state::StaticKinds::CAST_FREE)
+            && self.may_cast_free(p))
             || self.next_spell_free.iter().any(|(who, ..)| *who == p);
         for id in &ps.hand {
             let def = self.pool.get(self.objects[*id].def);

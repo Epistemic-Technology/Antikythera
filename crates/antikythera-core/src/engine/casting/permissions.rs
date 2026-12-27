@@ -11,7 +11,7 @@ use super::{CostBasis, EffectCtx, Sources, Spend, without};
 use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, Layout, SacCost};
 use crate::decision::{Choice, GRANTED_PROTOTYPED, GRANTED_WHOLE};
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{AltCast, BorrowedUse, GameState, Zone};
+use crate::state::{AltCast, BorrowedUse, GameState, StaticKinds, Zone};
 use smallvec::SmallVec;
 
 /// One permission to play the top card of a library
@@ -1729,7 +1729,7 @@ impl GameState {
                 return Some(FreeUse::Any);
             }
         }
-        if self.player_static_sources == 0 {
+        if !self.static_in_play(StaticKinds::CAST_FREE) {
             return None;
         }
         for src in self.battlefield.iter().chain(self.emblems.iter()) {
@@ -2314,7 +2314,8 @@ impl GameState {
                     .characteristics(id)
                     .is_some_and(|c| f.matches(id, p, &c, Some(id), Some(p)))
         }) || self.loyalty_twice_walkers.contains(&id)
-            || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, true));
+            || (self.static_in_play(StaticKinds::ACTIVATE_RULE)
+                && self.activate_rule(p, id, ab, true));
         let again = self.loyalty_again.iter().filter(|q| **q == p).count();
         used < usize::from(twice) + 1 + again
     }
@@ -2906,7 +2907,7 @@ impl GameState {
         if (ab.sorcery_speed || loyalty)
             && !sorcery_timing
             && !(loyalty && self.loyalty_any_time_for(p, source))
-            && !(self.player_static_sources > 0
+            && !(self.static_in_play(StaticKinds::ACTIVATE_RULE)
                 && self.objects[source].zone == Zone::Battlefield
                 && self.activate_rule(p, source, ab, false))
         {
@@ -3149,7 +3150,7 @@ impl GameState {
         }
         if k.once_ever() {
             !self.uses_spent(&self.activated_ever, id, a, 1) || self.exhaust_again(k, id)
-        } else if self.player_static_sources > 0
+        } else if self.static_in_play(StaticKinds::ACTIVATE_RULE)
             && k == ActivatedKeyword::Boast
             && let AbilityDef::Activated(ab) = self.pool.ability(a)
             && self.activate_rule(self.objects[id].controller, id, ab, true)

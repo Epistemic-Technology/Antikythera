@@ -182,6 +182,7 @@ impl GameState {
         }
         let report = self
             .player_statics_difference()
+            .or_else(|| self.static_kinds_difference())
             .or_else(|| self.cda_difference())
             .or_else(|| self.mana_cache_difference());
         CHECKING.with(|c| c.set(false));
@@ -201,6 +202,16 @@ impl GameState {
             format!(
                 "player-static sources cache differs from a fresh scan\n  cached {:?}\n  fresh {fresh:?}\n",
                 cached.1
+            )
+        })
+    }
+
+    fn static_kinds_difference(&self) -> Option<String> {
+        let (at, cached) = self.cache.9.get();
+        let fresh = self.static_kinds_fresh();
+        (at == self.cversion + 1 && cached != fresh).then(|| {
+            format!(
+                "kinds of player statics cache differs from a fresh scan\n  cached {cached:?}\n  fresh {fresh:?}\n"
             )
         })
     }
