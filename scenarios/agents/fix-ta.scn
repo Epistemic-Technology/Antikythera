@@ -164,3 +164,38 @@ scenario "Sen Triplets: Heartwood Crafter's mana casts a spell of that hand" {
   assert hand A contains "Pithing Needle"
   assert hand B lacks "Sol Ring"
 }
+
+# CR 612.1: "target non-Swamp land", "is a Swamp".
+scenario "Quicksilver Fountain: its text changed by Mind Bend" {
+  battlefield A: "Quicksilver Fountain", 2 "Island"
+  battlefield B: "Forest", "Swamp"
+  hand A: "Mind Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Bend" targeting "Quicksilver Fountain"
+  turn 1 A: choose Island
+  turn 1 A: choose Swamp
+  run_to turn 2 precombat_main
+  assert counters "Forest" flood 1
+  assert is "Forest" Swamp
+  assert is not "Forest" Island
+}
+
+# Its other ability too: "if all lands on the battlefield are Swamps".
+scenario "Quicksilver Fountain: changed by Mind Bend, the counters go once all lands are Swamps" {
+  battlefield A: "Quicksilver Fountain", "Island"
+  battlefield B: "Forest", "Swamp"
+  hand A: "Mind Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Bend" targeting "Quicksilver Fountain"
+  turn 1 A: choose Island
+  turn 1 A: choose Swamp
+  run_to turn 3 precombat_main
+  assert is "Forest" Swamp
+  assert is "Island" Swamp
+  assert is not "Island" Island
+  run_to turn 4 upkeep
+  assert counters "Forest" flood 0
+  assert counters "Island" flood 0
+  assert is "Forest" Forest
+  assert is "Island" Island
+}

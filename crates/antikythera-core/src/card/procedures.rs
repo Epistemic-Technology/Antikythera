@@ -7,6 +7,8 @@
 //! controller. What each does is in
 //! `engine/casting/resolution/effects/procedures.rs`.
 
+use super::one_off::{land_in, with_land_in};
+use crate::mana::Color;
 use serde::{Deserialize, Serialize};
 
 macro_rules! procedures {
@@ -798,8 +800,19 @@ procedures! {
     CastLikeCycled: "exile until like cycled then may cast" => "exile cards from the top of your library until you exile a card that shares a card type with the cycled card. You may cast that card without paying its mana cost. Then put the exiled cards that weren't cast this way on the bottom of your library in a random order";
     /// Quicksilver Fountain: the player whose upkeep it is chooses the land.
     FloodThatLand: "is flooded into Island" => "that player puts a flood counter on {who}. That land is an Island for as long as it has a flood counter on it";
+    /// The same with its land type word changed (CR 612.1;
+    /// `Procedure::with_land`).
+    FloodIntoPlains: "is flooded into Plains" => "that player puts a flood counter on {who}. That land is a Plains for as long as it has a flood counter on it";
+    FloodIntoSwamp: "is flooded into Swamp" => "that player puts a flood counter on {who}. That land is a Swamp for as long as it has a flood counter on it";
+    FloodIntoMountain: "is flooded into Mountain" => "that player puts a flood counter on {who}. That land is a Mountain for as long as it has a flood counter on it";
+    FloodIntoForest: "is flooded into Forest" => "that player puts a flood counter on {who}. That land is a Forest for as long as it has a flood counter on it";
     /// Quicksilver Fountain (`OneOffTrigger::AllLandsIslands`).
     DrainFloods: "drain the floods" => "remove all flood counters from them";
+    /// The same once all lands are of the type its changed text names.
+    DrainFloodsPlains: "drain the floods of Plains" => "remove all flood counters from them";
+    DrainFloodsSwamps: "drain the floods of Swamps" => "remove all flood counters from them";
+    DrainFloodsMountains: "drain the floods of Mountains" => "remove all flood counters from them";
+    DrainFloodsForests: "drain the floods of Forests" => "remove all flood counters from them";
     /// Uvilda, Dean of Perfection.
     RefineFromHand: "refine from hand" => "you may exile an instant or sorcery card from your hand and put three refine counters on it. It gains \"At the beginning of your upkeep, if this card is exiled, remove a refine counter from it\" and \"When the last refine counter is removed from this card, if it's exiled, you may cast it. It costs {4} less to cast this way.\"";
     /// Nassari, Dean of Expression.
@@ -1066,5 +1079,39 @@ impl Procedure {
             Procedure::LosesTwoThen => Some("{2}"),
             _ => None,
         }
+    }
+}
+
+/// Procedures that are the same but for the basic land type they name, by
+/// its color's place in `Color::ALL`.
+const BY_LAND: [[Procedure; 5]; 2] = [
+    [
+        Procedure::FloodIntoPlains,
+        Procedure::FloodThatLand,
+        Procedure::FloodIntoSwamp,
+        Procedure::FloodIntoMountain,
+        Procedure::FloodIntoForest,
+    ],
+    [
+        Procedure::DrainFloodsPlains,
+        Procedure::DrainFloods,
+        Procedure::DrainFloodsSwamps,
+        Procedure::DrainFloodsMountains,
+        Procedure::DrainFloodsForests,
+    ],
+];
+
+impl Procedure {
+    /// The basic land type a text-changing effect can replace in it (CR
+    /// 612.1), by its color.
+    #[must_use]
+    pub fn land(self) -> Option<Color> {
+        BY_LAND.iter().find_map(|row| land_in(row, self))
+    }
+
+    /// The same naming the land type of `to`.
+    #[must_use]
+    pub fn with_land(self, to: Color) -> Self {
+        with_land_in(&BY_LAND, self, to)
     }
 }

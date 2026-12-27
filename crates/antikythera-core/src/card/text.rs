@@ -23,7 +23,8 @@ use serde::ser::{self, Serialize};
 
 use super::{
     AbilityDef, AbilityId, AbilitySet, CardDef, CardPool, CardRef, Effect, Keyword, KeywordSet,
-    ManyTargets, ObjFilter, SacCost, StaticCondition, Subtype, SubtypeSet, TargetSpec,
+    ManyTargets, ObjFilter, OneOffTrigger, Procedure, SacCost, StaticCondition, Subtype,
+    SubtypeSet, TargetSpec,
 };
 use crate::mana::{Color, ColorSet};
 
@@ -956,6 +957,20 @@ impl Mapper<'_> {
                 }
                 to != k
             }
+            V::Variant(ty @ ("Procedure" | "OneOffTrigger"), _, Held::Nothing) => {
+                let new = if *ty == "Procedure" {
+                    let of = read::<Procedure>(v.clone());
+                    of.and_then(|x| self.other_land(x, x.land(), Procedure::with_land))
+                } else {
+                    let of = read::<OneOffTrigger>(v.clone());
+                    of.and_then(|x| self.other_land(x, x.land(), OneOffTrigger::with_land))
+                };
+                let has = new.is_some();
+                if let Some(new) = new {
+                    *v = new;
+                }
+                has
+            }
             V::Variant(ty, name, held) => {
                 let (ty, name) = (*ty, *name);
                 match held {
@@ -976,6 +991,20 @@ impl Mapper<'_> {
                 }
             }
         }
+    }
+
+    /// `x`, an instruction or event of its own that names the basic land
+    /// type `land`, naming what that becomes; `None` if nothing changes.
+    fn other_land<T: Serialize>(
+        &self,
+        x: T,
+        land: Option<Color>,
+        with: fn(T, Color) -> T,
+    ) -> Option<V> {
+        let to = land
+            .map(|c| self.map.land(c))
+            .filter(|to| land != Some(*to))?;
+        write(&with(x, to))
     }
 
     fn newtype(
