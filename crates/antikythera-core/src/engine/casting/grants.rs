@@ -12,7 +12,7 @@ use crate::card::{
 use crate::decision::{Choice, GRANTED_PROTOTYPED, GRANTED_WHOLE};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaCost;
-use crate::state::{AltCast, GameState, Zone};
+use crate::state::{AltCast, GameState, StaticKinds, Zone};
 
 /// A granted way's cost (`GrantedWay`): the card's mana cost, or one
 /// written.
@@ -75,7 +75,7 @@ impl GameState {
     /// in a game without such cards.
     #[inline]
     pub(in crate::engine) fn card_grants_live(&self) -> bool {
-        self.pool.card_grants && self.player_static_sources > 0
+        self.pool.card_grants && self.static_in_play(StaticKinds::CARD_GRANT)
             || !self.grave_turn_grants.is_empty()
     }
 
@@ -138,7 +138,7 @@ impl GameState {
                 }
             }
         }
-        if self.pool.card_grants && self.player_static_sources > 0 {
+        if self.pool.card_grants && self.static_in_play(StaticKinds::CARD_GRANT) {
             for (src, a, g) in self.grants_with_source_as(card, face) {
                 if let GrantedWay::Cast(r) = g
                     && r.arrived.is_none_or(|a| self.arrived_this_turn(o, a))
@@ -264,7 +264,7 @@ impl GameState {
         card: ObjId,
         face: Option<crate::card::CardRef>,
     ) {
-        if !(self.pool.card_grants && self.player_static_sources > 0) {
+        if !(self.pool.card_grants && self.static_in_play(StaticKinds::CARD_GRANT)) {
             return;
         }
         if self
@@ -329,7 +329,7 @@ impl GameState {
             || o.alt != AltCast::None
             || o.cast.flashback()
             || o.cast.cast_from() != Some(Zone::Graveyard)
-            || !(self.pool.card_grants && self.player_static_sources > 0)
+            || !(self.pool.card_grants && self.static_in_play(StaticKinds::CARD_GRANT))
         {
             return None;
         }
@@ -407,7 +407,7 @@ impl GameState {
         let until_eot =
             self.granted_flashback.contains(&id) || self.granted_graveyard_cast.contains(&id);
         let granted = self.pool.card_grants
-            && self.player_static_sources > 0
+            && self.static_in_play(StaticKinds::CARD_GRANT)
             && (self.granted_flashback(id).is_some()
                 || self.granted_discard_way(id).is_some()
                 || (discarded && self.granted_mayhem(id).is_some())

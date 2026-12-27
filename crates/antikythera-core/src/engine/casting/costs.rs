@@ -9,7 +9,7 @@ use super::{CostBasis, EffectCtx, grants};
 use crate::card::{AbilityDef, ActivatedAbility, ActivatedKeyword, Cost};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
-use crate::state::{AltCast, Characteristics, GameState, Target, Zone};
+use crate::state::{AltCast, Characteristics, GameState, StaticKinds, Target, Zone};
 use smallvec::SmallVec;
 
 /// {3}: what a face-down spell costs (CR 702.37c).
@@ -1390,18 +1390,19 @@ impl GameState {
             req.add(&self.pool.get(o.def).mana_cost.requirements(x));
         }
         // CR 601.2f (by way of 602.2b): increases first, then reductions.
-        if self.player_static_sources > 0 {
+        let changes = self.static_in_play(StaticKinds::ACTIVATION_COST);
+        if changes {
             self.static_activation_cost(source, ab, p, CostPass::More, &mut req);
-            if !targets.is_empty() && self.target_taxed(ab) {
-                self.static_target_cost(p, source, ab, targets, true, &mut req);
-            }
+        }
+        if !targets.is_empty() && self.target_taxed(ab) {
+            self.static_target_cost(p, source, ab, targets, true, &mut req);
         }
         let before = req.generic;
         // CR 601.2f: the player applies reductions in any order. One that
         // "can't reduce the mana in that cost to less than one mana"
         // (Training Grounds) stops only its own reduction there, so it does
         // most before the others.
-        if self.player_static_sources > 0 {
+        if changes {
             self.static_activation_cost(source, ab, p, CostPass::LessToOne, &mut req);
         }
         if ab.keyword == Some(ActivatedKeyword::PowerUp)
@@ -1414,7 +1415,7 @@ impl GameState {
         if let Some(r) = &ab.reduction {
             self.reduce_activation(source, r, &mut req);
         }
-        if self.player_static_sources > 0 {
+        if changes {
             self.static_activation_cost(source, ab, p, CostPass::Less, &mut req);
         }
         if x > 0
@@ -1652,7 +1653,7 @@ impl GameState {
     #[inline]
     pub(in crate::engine) fn mana_taxes_in_play(&self) -> bool {
         self.pool.mana_ability_taxes
-            && self.player_static_sources > 0
+            && self.static_in_play(StaticKinds::ACTIVATION_COST)
             && self.battlefield.iter().any(|id| {
                 self.flags_of(&self.objects[*id]).has_player_static()
                     && self
@@ -1703,7 +1704,7 @@ impl GameState {
     #[inline]
     pub(in crate::engine) fn target_costs_in_play(&self) -> bool {
         self.pool.activation_target_costs
-            && self.player_static_sources > 0
+            && self.static_in_play(StaticKinds::TARGET_COST)
             && self.battlefield.iter().any(|id| {
                 self.flags_of(&self.objects[*id]).has_player_static()
                     && self.printed_in_force(*id).iter().any(|a| {

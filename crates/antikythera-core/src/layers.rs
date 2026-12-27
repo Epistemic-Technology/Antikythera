@@ -949,7 +949,11 @@ fn pass(
     if through == Layer::L7dSwitchPt {
         restore_rules(&mut work, &live);
     }
-    if state.pool.mana_for_life {
+    // The masks are of the abilities the layers leave, but for a pass that
+    // ends before they were worked out again.
+    if state.pool.mana_for_life
+        && (through < Layer::L7aCda || masks.iter().any(|m| m & Layer::FOR_LIFE != 0))
+    {
         mana_for_life(&mut work);
     }
 

@@ -2193,6 +2193,10 @@ impl Layer {
         1 << self as u16
     }
 
+    /// In a set of layers, beside theirs: "Mana abilities of this land cost
+    /// an additional 1 life" (`AbilityDef::ManaForLife`), read after them.
+    pub(crate) const FOR_LIFE: u16 = 1 << 15;
+
     pub const ALL: [Layer; 10] = [
         Layer::L1Copy,
         Layer::L2Control,
@@ -3901,7 +3905,7 @@ impl ObjFilter {
     }
 
     #[allow(clippy::too_many_lines)] // one check per qualifier
-    fn matches_one(
+    pub(crate) fn matches_one(
         &self,
         obj: crate::ids::ObjId,
         obj_controller: crate::ids::PlayerId,
@@ -3977,10 +3981,14 @@ impl ObjFilter {
         if !c.keywords.contains_all(self.keywords) || c.keywords.intersects(self.not_keywords) {
             return false;
         }
-        if c.subtypes.iter().any(|s| self.not_subtypes.contains(s))
-            || self.subtypes.iter().any(|s| !c.has_subtype(*s))
-            || (c.every_creature_type() && self.not_subtypes.iter().any(|s| s.is_creature_type()))
+        if !self.not_subtypes.is_empty()
+            && (c.subtypes.iter().any(|s| self.not_subtypes.contains(s))
+                || (c.every_creature_type()
+                    && self.not_subtypes.iter().any(|s| s.is_creature_type())))
         {
+            return false;
+        }
+        if !self.subtypes.is_empty() && self.subtypes.iter().any(|s| !c.has_subtype(*s)) {
             return false;
         }
         if !self.any_types.is_empty() && !c.types.intersects(self.any_types) {
@@ -20809,8 +20817,8 @@ impl CardPool {
         self.asks[self.first_ability(id).0 as usize]
     }
 
-    /// The layers static ability `id` has parts in (`Layer::bit`); 0 if it
-    /// is not a static ability. The layer pass reads it for every ability
+    /// The layers static ability `id` has parts in (`Layer::bit`);
+    /// `Layer::FOR_LIFE` for that ability, 0 for any other. The layer pass reads it for every ability
     /// of every object in every layer.
     #[inline]
     pub fn static_layers(&self, id: AbilityId) -> u16 {
