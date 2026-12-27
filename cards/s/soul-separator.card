@@ -1,0 +1,12 @@
+card "Soul Separator" {
+  oracle_id f1da52a4-08a0-4427-a461-a1dc6627b98e
+  cost {3}
+  type Artifact
+  activated {5}, {T}, sacrifice this: exile target creature card from your graveyard; create token copy of that card target 1 with exceptions; create 1 "black Zombie creature"; created with pt count equal power of that target 1 and count equal toughness of that target 1
+  except {
+    pt 1/1
+    pt apart
+    subtypes Spirit
+    keywords flying
+  }
+}

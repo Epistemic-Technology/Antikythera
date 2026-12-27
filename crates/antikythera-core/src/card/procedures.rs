@@ -108,6 +108,13 @@ procedures! {
     HalfCounteredCopy: "half countered copy" => "create a token that's a copy of it";
     /// Helm of Kaldra: every Equipment of those names (CR 201.4).
     CreateKaldra: "create kaldra" => "if you control Equipment named Helm of Kaldra, Sword of Kaldra, and Shield of Kaldra, create Kaldra, a legendary 4/4 colorless Avatar creature token. Attach those Equipment to it";
+    /// The Book of Vile Darkness: the exiled cards are this card and those
+    /// its cost exiled.
+    CreateVecna: "create Vecna of exiled" => "create Vecna, a legendary 8/8 black Zombie God creature token with indestructible and all triggered abilities of the exiled cards";
+    /// God-Eternal Kefnet: the card revealed.
+    CopyCastForLess: "copy that card cast for two less" => "copy that card and you may cast the copy. That copy costs {2} less to cast";
+    /// Heliod's Punishment, about the Aura that granted the ability.
+    DestroyWithoutTasks: "destroyed without task counters" => "if it has no task counters on it, destroy {who}";
     /// Multiple Choice, line by line: each knows of the last.
     MultipleChoiceOne: "multiple choice one" => "if X is 1, scry 1, then draw a card";
     MultipleChoiceTwo: "multiple choice two" => "if X is 2, you may choose a player. They return a creature they control to its owner's hand";

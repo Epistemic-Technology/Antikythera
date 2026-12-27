@@ -11612,7 +11612,9 @@ impl Compiler<'_> {
             Effect::ReduceMaxHandSize(n) => out.push(CoreEffect::ReduceMaxHandSize { by: *n }),
             // CR 111.3: the token is created with that size, so it is fixed
             // before the `create` this follows.
-            Effect::CreatedPt { power, toughness } => {
+            Effect::CreatedPt {
+                power, toughness, ..
+            } => {
                 // "If that creature dies this way, create ..." (Kalitas,
                 // Bloodchief of Ghet) holds the `create`.
                 let list = match out.last_mut() {
@@ -13702,9 +13704,10 @@ impl Compiler<'_> {
             Trigger::CausedToDiscard => TriggerSpec::CausedToDiscard,
             Trigger::DiscardedByOpponent => TriggerSpec::DiscardedByOpponent,
             Trigger::LandToGraveyardByOpponent => TriggerSpec::LandToGraveyardByOpponent,
-            Trigger::RevealsFirstDraw { filter, yours } => TriggerSpec::RevealsFirstDraw {
+            Trigger::RevealsFirstDraw { filter, yours, may } => TriggerSpec::RevealsFirstDraw {
                 filter: self.filter(filter),
                 yours: *yours,
+                may: *may,
             },
             Trigger::Discards { whose, filter } => TriggerSpec::Discards {
                 whose: *whose,
@@ -14575,6 +14578,7 @@ impl Compiler<'_> {
             }
             // Protection from each card type, the source's choice picking
             // one (CR 702.16).
+            Mod::AsLastExiled => unreachable!("compiled with its static ability"),
             Mod::ProtectionFromExiledTypes => {
                 Modification::ProtectionFromExiledTypes(crate::render::CARD_TYPES.map(|t| {
                     self.pool.register_ability(AbilityDef::Protection(
@@ -15722,6 +15726,19 @@ impl Compiler<'_> {
                                         Modification::AddLandType(*c)
                                     });
                                 }
+                                continue;
+                            }
+                            // Duplicant: its creature types and its power
+                            // and toughness, in two layers.
+                            if *m == Mod::AsLastExiled {
+                                let Some(own) = self.card.subtypes.last().cloned() else {
+                                    return self.err("`as last creature card exiled` keeps a creature type");
+                                };
+                                if filter.relation != antikythera_core::card::Relation::This {
+                                    return self.err("`as last creature card exiled` is about `this`");
+                                }
+                                parts.push(Modification::LastExiledTypes(self.subtype(&own)));
+                                parts.push(Modification::LastExiledPt);
                                 continue;
                             }
                             // "has defender, and loses all other abilities": the
@@ -19357,7 +19374,8 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     // types." (Mirror Golem): what its abilities exile.
     if def.abilities.iter().any(|a| {
         matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| matches!(m,
-            antikythera_core::card::Modification::ProtectionFromExiledTypes(_))))
+            antikythera_core::card::Modification::ProtectionFromExiledTypes(_)
+                | antikythera_core::card::Modification::LastExiledPt)))
     }) {
         def.links_exile = true;
     }
@@ -20359,6 +20377,7 @@ fn core_rider(rider: Option<&crate::ast::Rider>) -> antikythera_core::card::Cast
             free_equipment: r.free_equipment,
             tapped: r.tapped,
             unless_own_creature: r.unless_own_creature,
+            less: 0,
         }
     })
 }

@@ -1,0 +1,9 @@
+card "God-Eternal Kefnet" {
+  oracle_id 41d11144-32fc-4e45-a8db-3edb9dc0ce80
+  cost {2}{U}{U}
+  type Legendary Creature — Zombie God
+  pt 4/5
+  keywords flying
+  triggered whenever you may reveal instant or sorcery card as first draw each turn: procedure copy that card cast for two less
+  triggered when this dies or is put into exile from battlefield: you may put this into library 3 from top
+}

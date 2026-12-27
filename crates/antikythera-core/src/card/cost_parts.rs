@@ -83,6 +83,8 @@ cost_parts! {
     /// Hankyu: the counters are on the Equipment granting the ability, and
     /// the number removed is the ability's X.
     AimCounters: "remove all aim counters from granter" => "Remove all aim counters from Hankyu";
+    /// The Book of Vile Darkness.
+    ExileVecnas: "exile this Eye and Hand of Vecna" => "Exile {this} and artifacts you control named Eye of Vecna and Hand of Vecna";
     /// Hand of Vecna's equip.
     LifePerHandCard: "pay 1 life per card in hand" => "Pay 1 life for each card in your hand";
     /// Heart of Kiran's other crew cost.

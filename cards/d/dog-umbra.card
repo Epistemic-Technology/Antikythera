@@ -1,0 +1,9 @@
+card "Dog Umbra" {
+  oracle_id e475c96f-6cf8-4139-92fd-f68ecaae4893
+  cost {1}{W}
+  type Enchantment — Aura
+  keywords flash
+  enchant creature
+  static as long as attached is an opponent controls, enchanted: has can't attack, can't block
+  replace destroy enchanted aslongas attached is you control: umbra armor
+}

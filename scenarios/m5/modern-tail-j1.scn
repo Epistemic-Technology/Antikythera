@@ -1,0 +1,514 @@
+# The last Modern cards (2026-12-27): Thought Prison, Heliod's Punishment,
+# Dog Umbra, Mindlink Mech, Soul Separator, Duplicant and The Book of Vile
+# Darkness.
+
+scenario "Thought Prison: a shared color or a shared mana value deals 2 damage, both together still 2" {
+  # Rulings: it triggers only once per spell.
+  battlefield A: 5 "Island"
+  battlefield B: 3 "Forest", 2 "Plains", "Mountain", "Memnite"
+  hand A: "Thought Prison"
+  hand B: "Grizzly Bears", "Giant Growth", "Runeclaw Bear", "Glory Seeker", "Shock"
+  turn 1 A: cast "Thought Prison"
+  turn 1 A: trigger "Thought Prison" targeting player B
+  turn 1 precombat_main A: choose "Grizzly Bears"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: check life B 20
+  turn 2 B: cast "Giant Growth" targeting "Memnite"
+  turn 2 B: wait
+  turn 2 B: check life B 18
+  turn 2 B: cast "Glory Seeker"
+  turn 2 B: wait
+  turn 2 B: check life B 16
+  turn 2 B: cast "Runeclaw Bear"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert life B 14
+}
+
+scenario "Thought Prison: its controller's own spell counts too" {
+  battlefield A: 5 "Island", 2 "Forest"
+  hand A: "Thought Prison", "Runeclaw Bear"
+  hand B: "Grizzly Bears"
+  turn 1 A: cast "Thought Prison"
+  turn 1 A: trigger "Thought Prison" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 20
+}
+
+scenario "Heliod's Punishment: the creature loses its abilities and can't attack or block" {
+  battlefield A: "Heliod's Punishment" on "Prodigal Sorcerer" with 2 task
+  battlefield B: "Prodigal Sorcerer"
+  illegal turn 2 B: attack "Prodigal Sorcerer"
+  turn 2 B: activate "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert counters "Heliod's Punishment" task 1
+  assert attached "Heliod's Punishment" to "Prodigal Sorcerer"
+  assert life A 20
+}
+
+scenario "Heliod's Punishment: the last task counter removed destroys it, and the abilities are back" {
+  battlefield A: "Heliod's Punishment" on "Prodigal Sorcerer" with 1 task
+  battlefield B: "Prodigal Sorcerer"
+  turn 2 B: activate "Prodigal Sorcerer"
+  turn 4 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Heliod's Punishment"
+  assert life A 20
+  run_to turn 4 postcombat_main
+  assert life A 19
+}
+
+scenario "Heliod's Punishment: it enters with four task counters" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Heliod's Punishment"
+  turn 1 A: cast "Heliod's Punishment" targeting "Grizzly Bears"
+  turn 2 B: activate "Grizzly Bears"
+  illegal turn 2 B: activate "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Heliod's Punishment" task 4
+  run_to turn 2 postcombat_main
+  assert counters "Heliod's Punishment" task 3
+}
+
+scenario "Heliod's Punishment: gone in response, the ability does nothing" {
+  battlefield A: "Heliod's Punishment" on "Grizzly Bears" with 1 task, 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Disenchant"
+  turn 2 B: activate "Grizzly Bears"
+  turn 2 precombat_main A: cast "Disenchant" targeting "Heliod's Punishment"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Heliod's Punishment"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Heliod's Punishment: two of them, only the last one's ability, which counts its own (rulings)" {
+  battlefield A: "Heliod's Punishment" on "Grizzly Bears" with 3 task, 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Heliod's Punishment"
+  turn 1 A: cast "Heliod's Punishment" targeting "Grizzly Bears"
+  turn 2 B: activate "Grizzly Bears"
+  illegal turn 2 B: activate "Grizzly Bears" ability 2
+  run_to turn 2 postcombat_main
+  assert counters oldest "Heliod's Punishment" task 3
+  assert counters newest "Heliod's Punishment" task 3
+}
+
+scenario "Dog Umbra: another player's creature can't attack or block, and isn't saved" {
+  battlefield A: 2 "Swamp", "Dog Umbra" on "Hill Giant", "Raging Goblin"
+  battlefield B: "Hill Giant"
+  hand A: "Doom Blade"
+  turn 1 A: attack "Raging Goblin"
+  illegal turn 1 B: block "Raging Goblin" with "Hill Giant"
+  illegal turn 2 B: attack "Hill Giant"
+  turn 2 end A: cast "Doom Blade" targeting "Hill Giant"
+  run_to turn 3 upkeep
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Dog Umbra"
+  assert life B 19
+}
+
+scenario "Dog Umbra: your creature may attack, and the Aura is destroyed in its place" {
+  battlefield A: "Dog Umbra" on "Hill Giant", "Hill Giant"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  turn 1 A: attack "Hill Giant"
+  turn 1 end_combat B: cast "Doom Blade" targeting "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Dog Umbra"
+}
+
+scenario "Dog Umbra: it changes as the creature changes controllers (rulings)" {
+  battlefield A: "Dog Umbra" on "Hill Giant", 3 "Mountain", 2 "Swamp"
+  battlefield B: "Hill Giant", 2 "Swamp"
+  hand A: "Act of Treason"
+  hand B: "Doom Blade"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 end_combat B: cast "Doom Blade" targeting "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Dog Umbra"
+}
+
+scenario "Mindlink Mech: a copy of the creature that crewed it, 4/3 with flying, until end of turn" {
+  battlefield A: "Mindlink Mech", "Prodigal Sorcerer"
+  turn 1 A: activate "Mindlink Mech"
+  run_to turn 1 postcombat_main
+  assert pt any "Prodigal Sorcerer" 4 3
+  assert has oldest "Prodigal Sorcerer" flying
+  assert is oldest "Prodigal Sorcerer" vehicle
+  assert is oldest "Prodigal Sorcerer" artifact
+  assert is oldest "Prodigal Sorcerer" wizard
+  assert is oldest "Prodigal Sorcerer" creature
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mindlink Mech"
+  assert is not "Mindlink Mech" creature
+}
+
+scenario "Mindlink Mech: it targets only a creature that crewed it, and no legend" {
+  battlefield A: "Mindlink Mech", "Isamaru, Hound of Konda", "Grizzly Bears"
+  turn 1 A: activate "Mindlink Mech"
+  turn 1 precombat_main A: choose "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert is "Mindlink Mech" creature
+  assert tapped "Isamaru, Hound of Konda"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Mindlink Mech: the second crew of a turn doesn't trigger" {
+  battlefield A: "Mindlink Mech", "Isamaru, Hound of Konda", "Grizzly Bears"
+  turn 1 A: activate "Mindlink Mech"
+  turn 1 precombat_main A: choose "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: activate "Mindlink Mech"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert battlefield A contains "Mindlink Mech"
+}
+
+scenario "Mindlink Mech: the creature gone in response, it stays itself (CR 608.2b)" {
+  battlefield A: "Mindlink Mech", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Mindlink Mech"
+  turn 1 A: wait one
+  turn 1 precombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mindlink Mech"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Soul Separator: a 1/1 flying Spirit copy, and a Zombie of the card's size" {
+  battlefield A: "Soul Separator", 5 "Swamp"
+  graveyard A: "Craw Wurm"
+  turn 1 A: activate "Soul Separator" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Craw Wurm"
+  assert graveyard A contains "Soul Separator"
+  assert pt "Craw Wurm" 1 1
+  assert has "Craw Wurm" flying
+  assert is "Craw Wurm" spirit
+  assert is "Craw Wurm" wurm
+  assert is "Craw Wurm" green
+  assert pt "Zombie" 6 4
+  assert is "Zombie" black
+}
+
+scenario "Soul Separator: what defines the card's size counts in the graveyard, a negative power is kept" {
+  # Rulings: as it last existed in your graveyard; CR 107.1b.
+  battlefield A: "Soul Separator", 5 "Swamp"
+  graveyard A: "Sage of Ancient Lore"
+  hand A: "Island", "Island", "Island"
+  turn 1 A: activate "Soul Separator" targeting "Sage of Ancient Lore"
+  run_to turn 1 postcombat_main
+  assert pt "Sage of Ancient Lore" 1 1
+  # three cards in hand as the Zombie's size is set; the Spirit's trigger draws later
+  assert pt "Zombie" 3 3
+  assert hand A count 4
+}
+
+scenario "Soul Separator: a negative power" {
+  battlefield A: "Soul Separator", 5 "Swamp"
+  graveyard A: "Char-Rumbler"
+  turn 1 A: activate "Soul Separator" targeting "Char-Rumbler"
+  run_to turn 1 postcombat_main
+  assert pt "Zombie" -1 3
+  assert pt "Char-Rumbler" 1 1
+}
+
+scenario "Soul Separator: Doubling Season doubles both tokens, each with its size" {
+  battlefield A: "Soul Separator", 5 "Swamp", "Doubling Season"
+  graveyard A: "Craw Wurm"
+  turn 1 A: activate "Soul Separator" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Craw Wurm"
+  assert pt all "Craw Wurm" 1 1
+  assert battlefield A contains 2 "Zombie"
+  assert pt all "Zombie" 6 4
+}
+
+scenario "Soul Separator: the card gone in response, no tokens (CR 608.2b)" {
+  battlefield A: "Soul Separator", 5 "Swamp"
+  battlefield B: "Swamp"
+  graveyard A: "Craw Wurm"
+  hand B: "Cremate"
+  library B: "Island", "Island", "Island"
+  turn 1 A: activate "Soul Separator" targeting "Craw Wurm"
+  turn 1 precombat_main B: cast "Cremate" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Zombie"
+  assert battlefield A lacks "Craw Wurm"
+}
+
+scenario "Duplicant: power, toughness and creature types of the exiled card, and still a Shapeshifter" {
+  battlefield A: 6 "Island"
+  battlefield B: "Serra Angel" with 1 +1/+1
+  hand A: "Duplicant"
+  turn 1 A: cast "Duplicant"
+  turn 1 A: trigger "Duplicant" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert pt "Duplicant" 4 4
+  assert is "Duplicant" angel
+  assert is "Duplicant" shapeshifter
+  assert is "Duplicant" artifact
+  assert is not "Duplicant" white
+  assert has not "Duplicant" flying
+}
+
+scenario "Duplicant: a characteristic-defining ability of the exiled card counts, for its owner" {
+  # Rulings: Crusader of Odric's ability applies while the card is in
+  # exile. CR 109.5: "you" on a card there is its owner.
+  battlefield A: 6 "Island", "Memnite"
+  battlefield B: "Crusader of Odric", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Duplicant"
+  hand B: "Shock"
+  turn 1 A: cast "Duplicant"
+  turn 1 A: trigger "Duplicant" targeting "Crusader of Odric"
+  run_to turn 1 postcombat_main
+  assert pt "Duplicant" 3 3
+  assert is "Duplicant" soldier
+}
+
+scenario "Duplicant: the exiled card's power follows the graveyards it counts" {
+  battlefield A: 7 "Island", "Mountain"
+  battlefield B: "Tarmogoyf"
+  graveyard B: "Forest"
+  hand A: "Duplicant", "Shock"
+  turn 1 A: cast "Duplicant"
+  turn 1 A: trigger "Duplicant" targeting "Tarmogoyf"
+  turn 1 A: wait
+  turn 1 A: check pt "Duplicant" 1 2
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert pt "Duplicant" 2 3
+}
+
+scenario "Duplicant: a card that isn't a creature card changes nothing" {
+  battlefield A: 6 "Island"
+  battlefield B: "Mishra's Factory", "Forest"
+  hand A: "Duplicant"
+  turn 1 A: cast "Duplicant"
+  turn 1 precombat_main B: activate "Mishra's Factory" ability 1
+  turn 1 A: trigger "Duplicant" targeting "Mishra's Factory"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Mishra's Factory"
+  assert pt "Duplicant" 2 4
+  assert is not "Duplicant" "Assembly-Worker"
+  assert is "Duplicant" shapeshifter
+}
+
+scenario "Duplicant: counters and other effects apply on top (rulings), a changeling gives every type" {
+  battlefield A: 6 "Island", "Forest"
+  battlefield B: "Woodland Changeling"
+  hand A: "Duplicant", "Giant Growth"
+  turn 1 A: cast "Duplicant"
+  turn 1 A: trigger "Duplicant" targeting "Woodland Changeling"
+  turn 1 A: wait
+  turn 1 A: cast "Giant Growth" targeting "Duplicant"
+  run_to turn 1 postcombat_main
+  assert pt "Duplicant" 5 5
+  assert is "Duplicant" goblin
+  assert is "Duplicant" shapeshifter
+}
+
+scenario "Duplicant: blinked, it is a new object that exiled nothing yet (CR 400.7)" {
+  battlefield A: 9 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Duplicant", "Ghostly Flicker"
+  turn 1 A: cast "Duplicant"
+  turn 1 A: trigger "Duplicant" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Ghostly Flicker" targeting "Duplicant", any "Island"
+  turn 1 A: accept "Duplicant"
+  turn 1 A: decline "Duplicant"
+  run_to turn 1 postcombat_main
+  assert pt "Duplicant" 2 4
+  assert exile B contains "Serra Angel"
+}
+
+scenario "The Book of Vile Darkness: a Zombie only after losing 2 or more life" {
+  battlefield A: "The Book of Vile Darkness", "Mountain", 2 "Forest"
+  hand A: "Shock"
+  turn 3 A: cast "Shock" targeting player A
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Zombie"
+  run_to turn 4 upkeep
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "The Book of Vile Darkness: Vecna enters with the abilities, so Eye of Vecna's triggers (rulings)" {
+  battlefield A: "The Book of Vile Darkness", "Eye of Vecna", "Hand of Vecna"
+  hand A: 3 "Island"
+  library A: 5 "Swamp"
+  turn 1 A: activate "The Book of Vile Darkness"
+  run_to turn 1 begin_combat
+  assert exile A contains "The Book of Vile Darkness"
+  assert exile A contains "Eye of Vecna"
+  assert exile A contains "Hand of Vecna"
+  assert life A 18
+  assert hand A count 4
+  assert has "Vecna" indestructible
+  assert is "Vecna" legendary
+  assert is "Vecna" god
+  assert is "Vecna" black
+  run_to turn 1 postcombat_main
+  assert pt "Vecna" 12 12
+  run_to turn 2 upkeep
+  # The Book's own, from Vecna: 2 life lost this turn.
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "The Book of Vile Darkness: without the Hand it can't be activated (CR 118.3)" {
+  battlefield A: "The Book of Vile Darkness", "Eye of Vecna"
+  battlefield B: "Hand of Vecna"
+  illegal turn 1 A: activate "The Book of Vile Darkness"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Eye of Vecna"
+}
+
+scenario "The Book of Vile Darkness: Doubling Season's second Vecna triggers too, then the legend rule" {
+  battlefield A: "The Book of Vile Darkness", "Eye of Vecna", "Hand of Vecna", "Doubling Season"
+  library A: 5 "Swamp"
+  turn 1 A: activate "The Book of Vile Darkness"
+  run_to turn 1 postcombat_main
+  assert life A 16
+  assert battlefield A contains 1 "Vecna"
+}
+
+scenario "God-Eternal Kefnet: the first card drawn, revealed, is copied and the copy cast for {2} less" {
+  battlefield A: "God-Eternal Kefnet", 2 "Island"
+  library A: "Divination", "Forest", "Forest", "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep A: accept "Divination"
+  turn 3 draw A: cast "Divination"
+  run_to turn 3 begin_combat
+  # Whether to reveal is asked as the draw step begins. Divination for {U}: two cards more, and the card itself stays.
+  assert hand A count 3
+  assert hand A contains "Divination"
+  assert tapped_count "Island" 1
+  assert graveyard A count 0
+  assert known B "Divination"
+}
+
+scenario "God-Eternal Kefnet: not revealed, nothing happens and the card stays hidden" {
+  battlefield A: "God-Eternal Kefnet", 2 "Island"
+  library A: "Divination", "Forest", "Forest", "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep A: decline "Divination"
+  run_to turn 3 begin_combat
+  assert hand A count 1
+  assert untapped_count "Island" 2
+  assert unknown B "Divination"
+}
+
+scenario "God-Eternal Kefnet: revealed but not cast, the copy ceases to exist" {
+  battlefield A: "God-Eternal Kefnet", 2 "Island"
+  library A: "Divination", "Forest", "Forest", "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep A: accept "Divination"
+  turn 3 draw A: decline "Divination"
+  run_to turn 3 begin_combat
+  assert hand A count 1
+  assert untapped_count "Island" 2
+}
+
+scenario "God-Eternal Kefnet: a creature card isn't copied, and the second card drawn isn't the first" {
+  battlefield A: "God-Eternal Kefnet", 4 "Island"
+  library A: "Grizzly Bears", "Shock", "Forest"
+  hand A: "Opt"
+  start turn 3 A upkeep
+  turn 3 A: cast "Opt"
+  run_to turn 3 begin_combat
+  assert hand A count 2
+  assert life B 20
+  assert unknown B "Grizzly Bears"
+  assert unknown B "Shock"
+}
+
+scenario "God-Eternal Kefnet: on another player's turn too, a sorcery at any time (rulings)" {
+  battlefield A: "God-Eternal Kefnet", 3 "Island"
+  battlefield B: "Forest"
+  library A: "Divination", "Forest", "Forest"
+  hand A: "Opt"
+  turn 2 upkeep A: cast "Opt"
+  turn 2 upkeep A: accept "Divination"
+  turn 2 upkeep A: cast "Divination"
+  run_to turn 2 precombat_main
+  assert hand A count 3
+}
+
+scenario "God-Eternal Kefnet: only generic mana is reduced, and the colors are still paid (CR 601.2f)" {
+  battlefield A: "God-Eternal Kefnet", "Mountain"
+  library A: "Lightning Strike", "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep A: accept "Lightning Strike"
+  turn 3 draw A: wait
+  turn 3 draw A: cast "Lightning Strike" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 17
+  assert tapped "Mountain"
+  assert hand A contains "Lightning Strike"
+}
+
+scenario "God-Eternal Kefnet: another player's draws aren't revealed" {
+  battlefield A: "God-Eternal Kefnet"
+  battlefield B: "Mountain"
+  library B: "Lightning Bolt", "Forest"
+  start turn 2 B upkeep
+  run_to turn 2 begin_combat
+  assert unknown A "Lightning Bolt"
+  assert untapped "Mountain"
+}
+
+scenario "God-Eternal Kefnet: the card gone in response is copied as it was in the hand (rulings)" {
+  battlefield A: "God-Eternal Kefnet", 2 "Mountain"
+  library A: "Lightning Bolt", "Forest"
+  start turn 3 A upkeep
+  turn 3 upkeep A: accept "Lightning Bolt"
+  turn 3 draw A: cast "Lightning Bolt" targeting player B
+  turn 3 draw A: wait
+  turn 3 draw A: wait
+  turn 3 draw A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 14
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert hand A count 0
+}
+
+scenario "God-Eternal Kefnet: dies and goes third from the top" {
+  battlefield A: "God-Eternal Kefnet"
+  battlefield B: 3 "Swamp"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "God-Eternal Kefnet"
+  run_to turn 1 begin_combat
+  assert library A contains "God-Eternal Kefnet"
+  assert graveyard A lacks "God-Eternal Kefnet"
+}
+
+scenario "God-Eternal Kefnet: two of them, one reveal, a copy from each" {
+  battlefield A: "God-Eternal Kefnet", 4 "Island", 2 "Mountain"
+  hand A: "Spark Double"
+  library A: "Lightning Strike", "Forest"
+  turn 1 A: cast "Spark Double"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "God-Eternal Kefnet"
+  turn 3 upkeep A: accept "Lightning Strike"
+  turn 3 draw A: wait
+  turn 3 draw A: cast "Lightning Strike" targeting player B
+  turn 3 draw A: wait
+  turn 3 draw A: wait
+  turn 3 draw A: cast "Lightning Strike" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 14
+  assert hand A contains "Lightning Strike"
+}

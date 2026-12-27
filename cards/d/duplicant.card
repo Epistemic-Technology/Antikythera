@@ -1,0 +1,8 @@
+card "Duplicant" {
+  oracle_id ea86abfa-6cab-4ef0-8463-34136fc25b59
+  cost {6}
+  type Artifact Creature — Shapeshifter
+  pt 2/4
+  label "Imprint" triggered when this enters: you may exile target nontoken creature
+  static this: as last creature card exiled
+}

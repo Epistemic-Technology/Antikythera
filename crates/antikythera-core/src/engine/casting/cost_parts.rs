@@ -11,6 +11,9 @@ use crate::state::{Characteristics, GameState, ObjKind, Zone};
 /// What a player gives up two of at once.
 type Pairs = fn(&Characteristics, &Characteristics) -> bool;
 
+/// The other artifacts of The Book of Vile Darkness's text.
+pub(super) const VECNAS: [&str; 2] = ["Eye of Vecna", "Hand of Vecna"];
+
 /// The other two of Urborg Panther's cost.
 const NIGHTSTALKERS: [&str; 2] = ["Feral Shadow", "Breathstealer"];
 
@@ -91,6 +94,12 @@ impl GameState {
                     && NIGHTSTALKERS
                         .iter()
                         .all(|n| !self.creatures_named(p, n, this).is_empty())
+            }
+            C::ExileVecnas => {
+                self.is_in(this, Zone::Battlefield)
+                    && VECNAS
+                        .iter()
+                        .all(|n| !self.artifacts_named(p, n, this).is_empty())
             }
             C::CreatureCardOrLife => {
                 self.payable_cost_life(p) >= 4
@@ -261,6 +270,21 @@ impl GameState {
                     picks.extend(self.choose_cost_picks(p, cands, 1, None, true));
                 }
                 self.sacrifice_for_cost_together(picks);
+            }
+            C::ExileVecnas => {
+                let mut picks = vec![this];
+                for n in VECNAS {
+                    let cands = self.artifacts_named(p, n, this);
+                    picks.extend(self.choose_cost_picks(p, cands, 1, None, false));
+                }
+                let together = self.begin_together(picks.len());
+                for c in picks {
+                    let new = self.move_object(c, Zone::Exile, true);
+                    if c != this && self.is_in(new, Zone::Exile) {
+                        self.link_exile(this, new, false);
+                    }
+                }
+                self.end_together(together);
             }
             C::SacrificeUpToThree => {
                 let mut cands = self.sacrificable(p, |_| true);
@@ -590,6 +614,19 @@ impl GameState {
         let mut own = self.sacrificable(p, Characteristics::is_creature);
         own.retain(|c| *c != this && self.name_of(*c) == name);
         own
+    }
+
+    /// The other artifacts `p` controls with that name.
+    fn artifacts_named(&self, p: PlayerId, name: &str, this: ObjId) -> Vec<ObjId> {
+        self.permanents_of(p)
+            .filter(|c| {
+                *c != this
+                    && self.name_of(*c) == name
+                    && self
+                        .characteristics(*c)
+                        .is_some_and(|x| x.types.contains(CardType::Artifact))
+            })
+            .collect()
     }
 
     fn is_island(&self, c: &Characteristics) -> bool {

@@ -1,0 +1,7 @@
+card "The Book of Vile Darkness" {
+  oracle_id fcc666bc-6fea-44e0-94bc-462c742db528
+  cost {B}{B}{B}
+  type Legendary Artifact — Book
+  triggered at beginning of your end step if lost 2 life this turn: create 1 "2/2 black Zombie creature"
+  activated {T}, part exile this Eye and Hand of Vecna: procedure create Vecna of exiled
+}

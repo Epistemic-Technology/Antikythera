@@ -401,6 +401,11 @@ touch the most played cards come first.
 
 ### Copying
 
+- **Vecna lacks a copied Eye's or Hand's abilities as copiable values.** When
+  what The Book of Vile Darkness exiled as "Eye of Vecna" or "Hand of Vecna"
+  was only a copy (a Sculpting Steel), Vecna gets the triggered abilities of
+  the three just after entering, by a grant: an enters trigger among them
+  doesn't happen, and a copy of Vecna lacks them (`create_vecna`).
 - **An ability that an "except" gives a copy is listed under the copied
   card's name.** Hulkling, Young Avenger, a copy of Typhoid Rats that keeps
   his name, triggers as "Typhoid Rats": `GameState::name_of` a stack ability

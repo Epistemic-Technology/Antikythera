@@ -4238,6 +4238,15 @@ pub enum Modification {
     /// each keyword of the set that a creature card in any graveyard has
     /// (layer 6).
     GraveyardCreatureKeywords(KeywordSet),
+    /// "This creature has the ... creature types of the last creature card
+    /// exiled with it. It's still a Shapeshifter." (Duplicant; CR 607.2a):
+    /// those types and this one replace its creature types (layer 4), while
+    /// such a card stays exiled. `LastExiledPt` is the rest of the sentence.
+    LastExiledTypes(Subtype),
+    /// "... has the power [and] toughness ... of the last creature card
+    /// exiled with it": its base power and toughness (layer 7b, by its
+    /// rulings), what defines a * on the card counted now.
+    LastExiledPt,
     /// "has '{T}: Add {G}.'": an ability granted (layer 6), registered in
     /// the pool.
     AddAbility(AbilityId),
@@ -4372,6 +4381,7 @@ impl Modification {
             | Modification::SetLandType(_)
             | Modification::AddSubtype(_)
             | Modification::SetCreatureType(_)
+            | Modification::LastExiledTypes(_)
             | Modification::ChosenLandType
             | Modification::AddChosenType
             | Modification::SetChosenCreatureType
@@ -4408,9 +4418,9 @@ impl Modification {
             | Modification::RemoveAllAbilities
             | Modification::RemoveAllButManaAbilities => Layer::L6Ability,
             Modification::CdaPt { granted: false, .. } => Layer::L7aCda,
-            Modification::SetPt { .. } | Modification::CdaPt { granted: true, .. } => {
-                Layer::L7bSetPt
-            }
+            Modification::SetPt { .. }
+            | Modification::LastExiledPt
+            | Modification::CdaPt { granted: true, .. } => Layer::L7bSetPt,
             Modification::ModifyPt { .. } | Modification::ModifyPtPer { .. } => Layer::L7cModifyPt,
             Modification::SwitchPt => Layer::L7dSwitchPt,
         }
@@ -4446,6 +4456,8 @@ impl Modification {
                 | Modification::RemoveAllAbilities
                 | Modification::RemoveAllButManaAbilities
                 | Modification::SetPt { .. }
+                | Modification::LastExiledTypes(_)
+                | Modification::LastExiledPt
         )
     }
 
@@ -6184,6 +6196,10 @@ pub struct CastRider {
     /// generic mana more, judged by the targets chosen.
     #[serde(default)]
     pub unless_own_creature: u8,
+    /// "That copy costs {2} less to cast." (God-Eternal Kefnet; CR 601.2f):
+    /// a reduction of the generic mana.
+    #[serde(default)]
+    pub less: u8,
 }
 
 impl CastRider {
@@ -15509,7 +15525,13 @@ pub enum TriggerSpec {
     /// "Reveal the first card you draw each turn. Whenever you reveal a
     /// basic land card this way" (Rowen), `yours`: "... on each of your
     /// turns" (Keranos): the turn's first card drawn, as it is drawn.
-    RevealsFirstDraw { filter: ObjFilter, yours: bool },
+    /// `may`: "You may reveal the first card you draw each turn as you draw
+    /// it." (God-Eternal Kefnet), asked as it is drawn.
+    RevealsFirstDraw {
+        filter: ObjFilter,
+        yours: bool,
+        may: bool,
+    },
     /// "Whenever one or more cards leave your graveyard", "... creature
     /// cards ..." (CR 603.2c, 603.10a): once for the matching cards that
     /// leave the controller's graveyard together, however they leave;
@@ -19035,6 +19057,10 @@ pub struct CardDef {
     /// order cards arrive there in matters (`GameState::grave_order_cards`).
     #[serde(skip)]
     pub grave_order: Option<u32>,
+    /// Filled in by `CardPool::add`: has a `TriggerSpec::RevealsFirstDraw`
+    /// that asks, so a draw may (`GameState::dredge_cards`).
+    #[serde(skip)]
+    pub may_reveal_draw: bool,
     /// Filled in by `CardPool::add`: has an `AbilityDef::TargetedLife`
     /// ("Spells your opponents cast that target this creature cost an
     /// additional 3 life"), so a targeting decision looks for one in play.
@@ -20197,6 +20223,7 @@ impl CardDef {
         self.hand_static = old.hand_static;
         self.pick_cost = old.pick_cost;
         self.grave_order = old.grave_order;
+        self.may_reveal_draw = old.may_reveal_draw;
         self.targeted_life = old.targeted_life;
         self.mana_req = old.mana_req;
         self.step_static = old.step_static;
@@ -22123,6 +22150,7 @@ impl Builder {
             hand_static: false,
             pick_cost: false,
             grave_order: None,
+            may_reveal_draw: false,
             targeted_life: false,
             mana_req: crate::mana::ManaRequirement::default(),
             spent: SpentUse::default(),

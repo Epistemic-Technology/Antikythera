@@ -170,7 +170,11 @@ impl GameState {
         // draw then asks (CR 702.52a) with no action in between.
         // "Land cards in your graveyard have dredge 2." (The Necrobloom):
         // counted the same way.
-        if self.pool.get(def).dredge > 0 || self.pool.get(def).land_dredge > 0 {
+        // So does a card that lets a player reveal what they draw.
+        if self.pool.get(def).dredge > 0
+            || self.pool.get(def).land_dredge > 0
+            || self.pool.get(def).may_reveal_draw
+        {
             self.dredge_cards += 1;
         }
         self.grave_order_cards += u32::from(self.pool.get(def).grave_order.is_some());
@@ -4528,8 +4532,11 @@ impl GameState {
                     }
                 }
             }
-            if first && self.reveals_first_draw(p, new) {
+            if first && self.reveals_first_draw(p, new, false) {
                 self.reveal_in_library(new);
+            }
+            if first && self.dredge_cards > 0 {
+                self.may_reveal_first_draw(p, new);
             }
             // The move bumped before the count changed, and what it ran
             // may have cached characteristics since ("as long as you've
@@ -4550,10 +4557,43 @@ impl GameState {
         }
     }
 
+    /// "You may reveal the first card you draw each turn as you draw it."
+    /// (God-Eternal Kefnet): asked for an instant or sorcery card only, as
+    /// revealing another does nothing; one all players know already is
+    /// revealed without asking. One answer serves every such permanent: the
+    /// ability of each lets the player cast its copy or not.
+    #[cold]
+    #[inline(never)]
+    fn may_reveal_first_draw(&mut self, p: PlayerId, card: ObjId) {
+        use crate::decision::{Choice, DecisionKind};
+        let Some(o) = self.objects.get(card).filter(|o| o.zone == Zone::Hand) else {
+            return;
+        };
+        let (def, known) = (o.def, o.revealed == u8::MAX);
+        let types = self.base_characteristics(o).types;
+        if known
+            || !(types.contains(crate::card::CardType::Instant)
+                || types.contains(crate::card::CardType::Sorcery))
+            || !self.reveals_first_draw(p, card, true)
+        {
+            return;
+        }
+        // The player sees what they decide about.
+        self.objects[card].revealed |= 1 << p.index().min(7);
+        let k = self.choose_mid(
+            p,
+            DecisionKind::YouMay { def },
+            vec![Choice::Accept, Choice::Decline],
+        );
+        if k == 0 {
+            self.reveal_in_library(card);
+        }
+    }
+
     /// Whether a permanent of `p`'s reveals the first card they draw in
     /// this turn, just drawn (`TriggerSpec::RevealsFirstDraw`): whatever
-    /// the card is.
-    fn reveals_first_draw(&self, p: PlayerId, card: ObjId) -> bool {
+    /// the card is; or (`may`) lets them reveal it.
+    fn reveals_first_draw(&self, p: PlayerId, card: ObjId, may: bool) -> bool {
         // Gated like the trigger itself: something watches draws.
         self.any_trigger_sources(&Event::Draw { player: p, card })
             && self.battlefield.iter().any(|id| {
@@ -4563,8 +4603,8 @@ impl GameState {
                             matches!(self.pool.ability(*a),
                                 crate::card::AbilityDef::Triggered(t)
                                     if matches!(t.trigger,
-                                        crate::card::TriggerSpec::RevealsFirstDraw { yours, .. }
-                                            if !yours || self.active_player == p))
+                                        crate::card::TriggerSpec::RevealsFirstDraw { yours, may: m, .. }
+                                            if m == may && (!yours || self.active_player == p)))
                         })
                     })
             })

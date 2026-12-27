@@ -9905,6 +9905,10 @@ fn token_description_plain(
     s
 }
 
+/// Stands for the "with" of `created with pt ...` until the sentence joins
+/// the `create` before it.
+const CREATED_WITH: &str = "\u{4}with";
+
 #[allow(clippy::too_many_lines)] // one clause per exception
 fn except_text(card: &Card, current: Option<&Ability>) -> String {
     let Some(x) = &card.except else {
@@ -14720,7 +14724,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         // "Its power is equal to that card's power and its toughness is
         // equal to that card's toughness." (Ritual of the Returned).
-        Effect::CreatedPt { power, toughness } => {
+        Effect::CreatedPt {
+            power,
+            toughness,
+            with,
+        } => {
             // "equal to this creature's power" (Gemini Engine): the
             // source named, "its" being the token.
             let mention = ctx.source_mentioned;
@@ -14734,6 +14742,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let (p, t) = (phrase(power), phrase(toughness));
             ctx.source_mentioned = mention;
+            // Joined to the `create` before it by `card_text`.
+            if *with {
+                return Clause::imperative(format!("{CREATED_WITH} power {p} and toughness {t}"));
+            }
             Clause::imperative(format!("its power is {p} and its toughness is {t}"))
         }
         Effect::Monstrosity(n) => Clause::imperative(format!("monstrosity {}", digits(*n))),
@@ -37316,6 +37328,18 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             );
             format!("{t}{}", same_phrase(&rel, ctx.card, false))
         }
+        // "Whenever a player casts a spell that shares a color or mana value
+        // with the exiled card" (Thought Prison).
+        Trigger::CastsFiltered { whose, filter, .. }
+            if matches!(filter.same, Some(SameRef::ExiledColorOrValue(_))) =>
+        {
+            let who = match whose {
+                Who::You => "you cast",
+                Who::Opponents => "an opponent casts",
+                Who::Any => "a player casts",
+            };
+            format!("whenever {who} {}", a_spell(filter, ctx.card))
+        }
         Trigger::CastsFiltered { whose, filter, .. } => {
             let mut base = filter.clone();
             // "Whenever enchanted player casts a spell with the chosen
@@ -40953,6 +40977,8 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
         Mod::ProtectionFromChosenType => {
             format!("{} protection from the chosen card type", v("has", "have"))
         }
+        // `static_text` prints the sentence it stands for.
+        Mod::AsLastExiled => String::new(),
         Mod::ProtectionFromExiledTypes => format!(
             "{} protection from each of the exiled card's card types",
             v("has", "have")
@@ -41014,6 +41040,32 @@ pub(crate) fn also_subtypes(filter: &Filter, mods: &[Mod]) -> Option<Vec<String>
 
 #[allow(clippy::too_many_lines)] // one case per kind of static
 fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) -> String {
+    if *mods == [Mod::AsLastExiled] {
+        let this = this_ref(card);
+        let own = card.subtypes.last().map_or("", String::as_str);
+        return format!(
+            "As long as a card exiled with {this} is a creature card, {this} has the power, toughness, and creature types of the last creature card exiled with it. It's still {}.",
+            with_article(own)
+        );
+    }
+    // "Enchanted creature can't attack or block. It loses all abilities and
+    // has \"...\"" (Heliod's Punishment): what it can't do is a sentence of
+    // its own before a loss and a quoted ability.
+    if filter.enchanted
+        && let Some(k) = mods.iter().position(|m| *m == Mod::RemoveAllAbilities)
+        && k > 0
+        && matches!(&mods[k + 1..], [Mod::AddAbility(_)])
+        && mods[..k].iter().all(|m| {
+            matches!(m, Mod::AddKeywords(ks)
+                if ks.iter().all(|k| matches!(k, Keyword::CantAttack | Keyword::CantBlock)))
+        })
+    {
+        let first = static_text(filter, &mods[..k], card, lookup);
+        let rest = static_text(filter, &mods[k..], card, lookup);
+        if let Some(rest) = rest.strip_prefix(&format!("Enchanted {} ", enchanted_noun(card))) {
+            return format!("{first} It {rest}");
+        }
+    }
     // `static each non-Human creature you control: has may assign combat
     // damage as though it weren't blocked`: "For each non-Human creature
     // you control, you may have that creature assign its combat damage as
@@ -45230,6 +45282,16 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             } else {
                 format!("enchanted {}", enchanted_noun(card))
             };
+            // "As long as another player controls enchanted creature" (Dog
+            // Umbra).
+            if *f
+                == (Filter {
+                    who: Some(Who::Opponents),
+                    ..Default::default()
+                })
+            {
+                return format!("another player controls {noun}");
+            }
             // "As long as you control enchanted creature".
             if *f
                 == (Filter {
@@ -53492,6 +53554,9 @@ fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
         {
             text = format!("{head}: Choose one. Activate only once each turn.\n{modes}");
         }
+        if text.has(CREATED_WITH) {
+            text = text.replace(&format!(". {CREATED_WITH}"), " with");
+        }
         // "This land enters tapped. As it enters, choose a color." is one
         // line.
         // "{X}: ... Spend only black mana on X." after an activated ability
@@ -53521,7 +53586,7 @@ fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
             // Whenever you reveal a land card this way, draw a card.
             // Whenever you reveal a nonland card this way, ..." (Keranos).
             Ability::Triggered {
-                trigger: Trigger::RevealsFirstDraw { yours, .. },
+                trigger: Trigger::RevealsFirstDraw { yours, may, .. },
                 ..
             } => {
                 let again = i > 0
@@ -53538,7 +53603,13 @@ fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
                     } else {
                         "each turn"
                     };
-                    text = format!("Reveal the first card you draw {when}. {text}");
+                    text = if *may {
+                        format!(
+                            "You may reveal the first card you draw {when} as you draw it. {text}"
+                        )
+                    } else {
+                        format!("Reveal the first card you draw {when}. {text}")
+                    };
                 }
                 again
             }
@@ -53631,6 +53702,31 @@ fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
                     && let Some((_, rest)) = text.cut(", ")
                 {
                     let _ = write!(last, " Otherwise, {rest}");
+                    i += 1;
+                    continue;
+                }
+                false
+            }
+            // "As long as another player controls enchanted creature, it
+            // can't attack or block. Otherwise, this Aura has umbra armor."
+            // (Dog Umbra): under the opposite of the static before it.
+            Ability::Replacement(r)
+                if i > 0
+                    && r.outcome == Outcome::UmbraArmor
+                    && matches!(
+                        (&card.abilities[i - 1], r.cond.as_deref()),
+                        (
+                            Ability::Static {
+                                condition: Some(StaticCond::AttachedIs(a)),
+                                ..
+                            },
+                            Some(StaticCond::AttachedIs(b)),
+                        ) if *a == Filter { who: Some(Who::Opponents), ..Filter::default() }
+                            && *b == Filter { who: Some(Who::You), ..Filter::default() }
+                    ) =>
+            {
+                if let Some(last) = lines.last_mut() {
+                    let _ = write!(last, " Otherwise, {} has umbra armor.", this_ref(card));
                     i += 1;
                     continue;
                 }

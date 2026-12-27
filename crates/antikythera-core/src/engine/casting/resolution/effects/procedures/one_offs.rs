@@ -2,19 +2,79 @@
 //! more delayed or created by one ability of one card.
 
 use crate::card::{
-    AbilityDef, CounterKind, Effect, Modification, Num, PlayUntil, Procedure, Recipient, Subtype,
+    AbilityDef, AbilityId, CounterKind, Effect, Modification, Num, PlayUntil, Procedure, Recipient,
+    Subtype,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
+use crate::engine::casting::cost_parts::VECNAS;
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaCost;
-use crate::state::{Duration, GameState, Target, Zone};
+use crate::state::{Duration, GameState, ObjKind, Target, Zone};
 use smallvec::{SmallVec, smallvec};
+
+/// The token of The Book of Vile Darkness, with the triggered abilities of
+/// that card, Eye of Vecna and Hand of Vecna, and with none.
+const VECNA_WHOLE: &str = "Vecna, a legendary 8/8 black Zombie God creature with indestructible and all triggered abilities of the exiled cards";
+const VECNA_BARE: &str = "Vecna, a legendary 8/8 black Zombie God creature with indestructible";
 
 /// The Equipment of Helm of Kaldra's text.
 const KALDRA: [&str; 3] = ["Helm of Kaldra", "Sword of Kaldra", "Shield of Kaldra"];
 
 impl GameState {
+    /// The Book of Vile Darkness. The triggered abilities are part of the
+    /// token's copiable values, so one that triggers as it enters does (the
+    /// card's rulings): with the three cards exiled the token's definition
+    /// has them. Cards that only were copies of those are looked at in exile
+    /// (the same rulings), where they have their own triggered abilities:
+    /// those the token gets as it is created. A token exiled is no card.
+    #[cold]
+    #[inline(never)]
+    fn create_vecna(&mut self, ctx: &mut EffectCtx) {
+        let cards: Vec<ObjId> = self
+            .current_object(ctx.source)
+            .into_iter()
+            .chain(self.exiled_with(ctx.source))
+            .filter(|c| self.is_in(*c, Zone::Exile) && self.objects[*c].kind != ObjKind::Token)
+            .collect();
+        let has = |n: &&str| {
+            let def = self.pool.lookup(n);
+            cards.iter().any(|c| Some(self.objects[*c].def) == def)
+        };
+        let whole = has(&"The Book of Vile Darkness") && VECNAS.iter().all(|n| has(n));
+        let Some(token) = self
+            .pool
+            .lookup(if whole { VECNA_WHOLE } else { VECNA_BARE })
+        else {
+            return;
+        };
+        let gains: Vec<AbilityId> = if whole {
+            Vec::new()
+        } else {
+            cards
+                .iter()
+                .flat_map(|c| {
+                    self.card_chars(*c)
+                        .abilities
+                        .iter()
+                        .copied()
+                        .collect::<Vec<_>>()
+                })
+                .filter(|a| matches!(self.pool.ability(*a), AbilityDef::Triggered(_)))
+                .collect()
+        };
+        self.create_token_effect(ctx, token, Num::N(1), Recipient::You, false, None);
+        if gains.is_empty() {
+            return;
+        }
+        for t in ctx.created_tokens.clone() {
+            if self.is_in(t, Zone::Battlefield) && self.objects[t].def == token {
+                let parts = gains.iter().map(|a| Modification::AddAbility(*a)).collect();
+                self.effect_on(ctx, t, parts, Duration::Permanent);
+            }
+        }
+    }
+
     /// The procedures of this module: `it` and `them` are the object and
     /// the player `who` names.
     #[cold]
@@ -109,6 +169,31 @@ impl GameState {
                             self.attach(g, kaldra);
                         }
                     }
+                }
+            }
+            P::CreateVecna => self.create_vecna(ctx),
+            // The copy is created in and cast from the hand (rulings); a
+            // card that has left it is copied as it was there.
+            P::CopyCastForLess => {
+                let Some(card) = ctx.trigger_obj else { return };
+                let Some(def) = self
+                    .objects
+                    .get(card)
+                    .or_else(|| self.lki.get(&card).map(|l| &l.object))
+                    .map(|o| o.def)
+                else {
+                    return;
+                };
+                self.cast_hand_copy_for_less(card, def, me);
+            }
+            P::DestroyWithoutTasks => {
+                if let Some(aura) = it
+                    && self
+                        .objects
+                        .get(aura)
+                        .is_some_and(|o| o.counters(CounterKind::Task) == 0)
+                {
+                    self.destroy(aura);
                 }
             }
             P::MultipleChoiceOne if ctx.x == 1 || ctx.x >= 4 => {

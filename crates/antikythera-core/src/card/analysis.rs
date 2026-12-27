@@ -1159,7 +1159,8 @@ impl DefFlags {
                     p,
                     Modification::CdaPt { count, .. }
                         | Modification::ModifyPtPer { count, .. } if count.reads_life()
-                )) || s.condition.as_ref().is_some_and(StaticCondition::reads_life))
+                )) || s.parts.contains(&Modification::LastExiledPt)
+                    || s.condition.as_ref().is_some_and(StaticCondition::reads_life))
             }),
         );
         flags.set(
@@ -1311,6 +1312,8 @@ impl DefFlags {
                             || matches!(m, Modification::AddActivatedOf(c) if c.reads_exile())
                             || matches!(m, Modification::ExiledKeywords(_)
                                 | Modification::ExiledCreatureKeywords(_)
+                                | Modification::LastExiledTypes(_)
+                                | Modification::LastExiledPt
                                 | Modification::ProtectionFromExiledTypes(_))))
             }),
         );
@@ -1477,6 +1480,7 @@ pub(super) struct DefFacts {
     pub other_casts: bool,
     pub pick_cost: bool,
     pub grave_order: Option<u32>,
+    pub may_reveal_draw: bool,
     pub targeted_life: bool,
 }
 
@@ -1501,6 +1505,7 @@ impl DefFacts {
             other_casts: def.other_casts,
             pick_cost: def.pick_cost,
             grave_order: def.grave_order,
+            may_reveal_draw: def.may_reveal_draw,
             targeted_life: def.targeted_life,
         }
     }
@@ -1524,6 +1529,7 @@ impl DefFacts {
         def.other_casts = self.other_casts;
         def.pick_cost = self.pick_cost;
         def.grave_order = self.grave_order;
+        def.may_reveal_draw = self.may_reveal_draw;
         def.targeted_life = self.targeted_life;
     }
 }
@@ -1603,7 +1609,9 @@ impl CardPool {
                 if filter.combat_with.is_some()))
         });
         let hand_reader = |a: &AbilityDef| {
-            matches!(a, AbilityDef::Static(sa) if sa.parts.iter().any(|m| matches!(
+            matches!(a, AbilityDef::Static(sa) if sa.parts.contains(&Modification::LastExiledPt)
+                // (What defines a * on the exiled card may count the hand.)
+                || sa.parts.iter().any(|m| matches!(
                 m,
                 // Through a multiple ("twice the number of cards in your
                 // hand", Masumaro, First to Live).
@@ -1846,6 +1854,10 @@ impl CardPool {
                 .is_some_and(|k| self.conditions[usize::from(k)].asks_graveyard()),
             _ => false,
         });
+        let may_reveal_draw = def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Triggered(t)
+                if matches!(t.trigger, TriggerSpec::RevealsFirstDraw { may: true, .. }))
+        });
         let grave_order = def.abilities.iter().find_map(|a| match a {
             AbilityDef::Triggered(t) => match t.condition {
                 Some(Condition::Static(i)) => match self.condition(i) {
@@ -1944,6 +1956,7 @@ impl CardPool {
             other_casts,
             pick_cost,
             grave_order,
+            may_reveal_draw,
             targeted_life,
         }
     }

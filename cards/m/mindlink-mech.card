@@ -1,0 +1,16 @@
+card "Mindlink Mech" {
+  oracle_id 009a4073-5946-4131-928c-c5c373745344
+  cost {2}{U}
+  type Artifact — Vehicle
+  pt 4/3
+  keywords flying
+  triggered whenever this becomes crewed first time each turn: until end of turn, this becomes a copy of target nonlegendary creature crewed it with exceptions until end of turn
+  crew 1
+  except {
+    pt 4/3
+    pt apart
+    type Artifact
+    subtypes Vehicle
+    keywords flying
+  }
+}

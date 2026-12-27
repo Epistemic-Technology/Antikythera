@@ -26157,12 +26157,17 @@ impl P {
             }
             // `created pt <num> and <num>`: "Its power is equal to ... and
             // its toughness is equal to ...", after a `create`.
-            "created" if self.at_word("pt") => {
+            "created" if self.at_word("pt") || self.at_words(&["with", "pt"]) => {
+                let with = self.eat_word("with");
                 self.pos += 1;
                 let power = self.num()?;
                 self.expect_word("and")?;
                 let toughness = self.num()?;
-                Ok(Effect::CreatedPt { power, toughness })
+                Ok(Effect::CreatedPt {
+                    power,
+                    toughness,
+                    with,
+                })
             }
             "monstrosity" => Ok(Effect::Monstrosity(self.num()?)),
             // CR 701.60a.
@@ -38637,7 +38642,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         ]) {
             return Ok(Trigger::CastsTargeting);
         }
-        if self.eat_words(&["you", "reveal"]) {
+        let may = self.at_words(&["you", "may", "reveal"]);
+        if may || self.at_words(&["you", "reveal"]) {
+            self.pos += 2 + usize::from(may);
             let filter = self.filter()?;
             for w in ["card", "as", "first", "draw", "each"] {
                 self.expect_word(w)?;
@@ -38646,7 +38653,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             if !yours {
                 self.expect_word("turn")?;
             }
-            return Ok(Trigger::RevealsFirstDraw { filter, yours });
+            return Ok(Trigger::RevealsFirstDraw { filter, yours, may });
         }
         if self.eat_words(&[
             "you",
@@ -44028,6 +44035,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "card", "type"]) => {
                 Ok(Mod::ProtectionFromChosenType)
+            }
+            "as" if self.eat_words(&["last", "creature", "card", "exiled"]) => {
+                Ok(Mod::AsLastExiled)
             }
             "has" | "have"
                 if self.eat_words(&["protection", "from", "exiled", "card", "types"]) =>

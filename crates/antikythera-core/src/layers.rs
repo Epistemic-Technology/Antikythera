@@ -1378,6 +1378,17 @@ fn apply_parts(work: &mut Work<'_>, l: &Live, layer: Layer) -> bool {
             }
             continue;
         }
+        // Duplicant's: from the card its source exiled last.
+        if matches!(part, Modification::LastExiledPt) {
+            if let Some(part) = l.source.and_then(|s| last_exiled_pt(work, s)) {
+                for t in &targets {
+                    if let Some(&wi) = work.index.get(t) {
+                        apply(work, wi, &part);
+                    }
+                }
+            }
+            continue;
+        }
         // "Equipped creature has base power and toughness X/X,
         // where X is your life total" (CR 613.4b): set in layer 7b
         // from the count of the static ability's source and
@@ -2471,6 +2482,87 @@ fn static_masks(work: &Work<'_>) -> Masks {
         .collect()
 }
 
+/// "the last creature card exiled with it" (Duplicant), while it is there.
+fn last_exiled_creature(state: &GameState, source: ObjId) -> Option<ObjId> {
+    state
+        .exiled_with(source)
+        .filter(|c| {
+            let o = &state.objects[*c];
+            !o.exiled_face_down() && state.base_characteristics(o).is_creature()
+        })
+        .last()
+}
+
+/// `Modification::LastExiledTypes`, the `k`th of `parts`, as the creature
+/// types of the card and the one it keeps; nothing with no such card.
+#[cold]
+#[inline(never)]
+fn last_exiled_types(
+    state: &GameState,
+    source: ObjId,
+    parts: &mut SmallVec<[Modification; 2]>,
+    k: usize,
+) {
+    let Modification::LastExiledTypes(keeps) = parts.remove(k) else {
+        unreachable!("the caller found it there");
+    };
+    let Some(card) = last_exiled_creature(state, source) else {
+        return;
+    };
+    let c = state.base_characteristics(&state.objects[card]);
+    // Changeling works in every zone (CR 702.73a, 604.3).
+    if c.keywords.contains(crate::card::Keyword::Changeling) {
+        parts.push(Modification::AllCreatureTypes);
+        return;
+    }
+    parts.push(Modification::SetCreatureType(keeps));
+    parts.extend(
+        c.subtypes
+            .iter()
+            .filter(|s| s.is_creature_type())
+            .map(|s| Modification::AddSubtype(*s)),
+    );
+}
+
+/// `Modification::LastExiledPt`: the card's power and toughness, one a
+/// characteristic-defining ability of its sets counted from its owner in
+/// this pass (CR 604.3, 109.5).
+#[cold]
+#[inline(never)]
+fn last_exiled_pt(work: &Work<'_>, source: ObjId) -> Option<Modification> {
+    let state = work.state;
+    let card = last_exiled_creature(state, source)?;
+    let o = &state.objects[card];
+    let c = state.base_characteristics(o);
+    let (mut power, mut toughness) = (c.power(), c.toughness());
+    for a in &c.abilities {
+        let AbilityDef::Static(sa) = state.pool.ability(*a) else {
+            continue;
+        };
+        for part in &sa.parts {
+            if let Modification::CdaPt {
+                count,
+                sets,
+                plus_toughness,
+                ..
+            } = part
+            {
+                let n = per_count(work, Some(card), Some(o.owner), count);
+                if sets.power() {
+                    power = n;
+                }
+                if sets.toughness() {
+                    toughness = n.saturating_add(*plus_toughness);
+                }
+            }
+        }
+    }
+    Some(Modification::SetPt {
+        power: PtValue::Fixed(power),
+        toughness: PtValue::Fixed(toughness),
+    })
+}
+
 /// "as long as a card exiled with it has flying" (Urborg Scavengers; CR
 /// 607.2a): `Modification::ExiledKeywords` as the keywords of the cards the
 /// source exiled.
@@ -2487,9 +2579,17 @@ fn exiled_keyword_parts(
                 | Modification::ExiledCreatureKeywords(_)
                 | Modification::GraveyardCreatureKeywords(_)
                 | Modification::ProtectionFromExiledTypes(_)
+                | Modification::LastExiledTypes(_)
+                | Modification::LastExiledPt
         )
     }) {
         read_off_board();
+    }
+    if let Some(k) = parts
+        .iter()
+        .position(|p| matches!(p, Modification::LastExiledTypes(_)))
+    {
+        last_exiled_types(work.state, source, &mut parts, k);
     }
     for p in &mut parts {
         let st = work.state;
@@ -3983,6 +4083,8 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::AddChosenColor
         | Modification::ExiledKeywords(_)
         | Modification::ExiledCreatureKeywords(_)
+        | Modification::LastExiledTypes(_)
+        | Modification::LastExiledPt
         | Modification::GraveyardCreatureKeywords(_)
         | Modification::ProtectionFromChosen
         | Modification::ProtectionFromChosenParity(_)

@@ -6394,9 +6394,12 @@ pub enum Trigger {
     /// `whenever you reveal land card as first draw each turn`, `... each
     /// of your turns` (Rowen, Keranos): "Reveal the first card you draw
     /// each turn. Whenever you reveal a land card this way, ...".
+    /// `whenever you may reveal ...`: "You may reveal the first card you
+    /// draw each turn as you draw it. Whenever ..." (God-Eternal Kefnet).
     RevealsFirstDraw {
         filter: Filter,
         yours: bool,
+        may: bool,
     },
     /// `whenever one or more cards leave your graveyard`, `... creature
     /// cards leave your graveyard`: once for the cards leaving together
@@ -7025,6 +7028,11 @@ pub enum Mod {
     /// `has protection from exiled card types`: "has protection from each
     /// of the exiled card's card types" (Mirror Golem).
     ProtectionFromExiledTypes,
+    /// `as last creature card exiled`: "As long as a card exiled with this
+    /// creature is a creature card, this creature has the power, toughness,
+    /// and creature types of the last creature card exiled with it. It's
+    /// still a Shapeshifter." (Duplicant), a sentence of its own.
+    AsLastExiled,
     /// `has protection from each color among permanent you control`
     /// (Empty-Shrine Kannushi; `Modification::ProtectionFromColorsYouControl`).
     ProtectionFromColorsYouControl,
@@ -10080,10 +10088,14 @@ pub enum Effect {
     /// toughness of that target 1`, after a `create`: "Its power is equal
     /// to that card's power and its toughness is equal to that card's
     /// toughness." (Ritual of the Returned): the created tokens' base
-    /// power and toughness, fixed as they are created.
+    /// power and toughness, fixed as they are created. `created with pt
+    /// ...`: "Create a black Zombie creature token with power equal to that
+    /// card's power and toughness equal to that card's toughness." (Soul
+    /// Separator; wording only).
     CreatedPt {
         power: Num,
         toughness: Num,
+        with: bool,
     },
     /// `empower jace 3`: "Empower Jace 3." (needs the token "Jace
     /// planeswalker").

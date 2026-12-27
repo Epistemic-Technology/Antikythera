@@ -1795,9 +1795,16 @@ impl Fmt {
             Effect::ReduceMaxHandSize(n) => {
                 format!("maximum hand size reduced by {n} for the rest of the game")
             }
-            Effect::CreatedPt { power, toughness } => {
-                format!("created pt {} and {}", num(*power), num(*toughness))
-            }
+            Effect::CreatedPt {
+                power,
+                toughness,
+                with,
+            } => format!(
+                "created {}pt {} and {}",
+                if *with { "with " } else { "" },
+                num(*power),
+                num(*toughness)
+            ),
             Effect::Monstrosity(n) => format!("monstrosity {}", num(*n)),
             Effect::Suspect { what, on: true } => format!("suspect {}", self.recipient(*what, t)),
             Effect::Suspect { what, on: false } => {
@@ -12997,8 +13004,13 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             "when a spell or ability an opponent controls causes you to discard this".to_string()
         }
         Trigger::LandToGraveyardByOpponent => "whenever a spell or ability an opponent controls causes land to be put into your graveyard from battlefield".to_string(),
-        Trigger::RevealsFirstDraw { filter: f, yours } => format!(
-            "whenever you reveal {} card as first draw {}",
+        Trigger::RevealsFirstDraw {
+            filter: f,
+            yours,
+            may,
+        } => format!(
+            "whenever you {}reveal {} card as first draw {}",
+            if *may { "may " } else { "" },
             filter(f),
             if *yours { "each of your turns" } else { "each turn" }
         ),
@@ -14028,6 +14040,7 @@ fn modification(m: &Mod) -> String {
             "has protection from other than chosen number".to_string()
         }
         Mod::ProtectionFromChosenType => "has protection from chosen card type".to_string(),
+        Mod::AsLastExiled => "as last creature card exiled".to_string(),
         Mod::ProtectionFromExiledTypes => "has protection from exiled card types".to_string(),
         Mod::ProtectionFromColorsYouControl => {
             "has protection from each color among permanent you control".to_string()

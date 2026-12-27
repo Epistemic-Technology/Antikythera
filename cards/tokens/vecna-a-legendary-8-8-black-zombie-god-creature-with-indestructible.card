@@ -1,0 +1,7 @@
+token "Vecna, a legendary 8/8 black Zombie God creature with indestructible" {
+  name "Vecna"
+  type Legendary Creature — Zombie God
+  pt 8/8
+  color black
+  keywords indestructible
+}

@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 427
+- A card that waits on two features is listed under each. About 419
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -30,22 +30,22 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 20 | 50 |
+| Casting and costs | 20 | 49 |
 | Mana and payment | 8 | 10 |
 | Targets and filters | 19 | 35 |
-| Triggered abilities | 24 | 51 |
+| Triggered abilities | 24 | 47 |
 | Replacement and prevention | 14 | 26 |
-| Continuous effects and characteristics | 21 | 21 |
+| Continuous effects and characteristics | 21 | 19 |
 | Copying | 10 | 12 |
-| Zones, digs and searches | 14 | 15 |
+| Zones, digs and searches | 13 | 14 |
 | Combat | 15 | 25 |
-| Counters and tokens | 12 | 25 |
+| Counters and tokens | 11 | 24 |
 | Card faces, face-down and merged permanents | 6 | 5 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
 | Keyword mechanics | 18 | 51 |
 | Choices and randomness | 7 | 25 |
-| Counts, conditions and one-off effects | 8 | 18 |
+| Counts, conditions and one-off effects | 8 | 17 |
 | Wording families and the rest | 17 | 52 |
 
 ## The features with the most cards waiting
@@ -73,15 +73,12 @@ what to build next.
 
 ## Casting and costs
 
-- **One-off cost parts, each needing a cost form of its own.** [5] Cost
+- **One-off cost parts, each needing a cost form of its own.** [4] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it (`part <words>`, `card/cost_parts.rs`, holds one-off
   parts). Cards: Seasoned Tactician (exile the top N cards); Captain America,
   First Avenger (unattach an Equipment); Hidden Retreat (a hand card put on
-  top); Caller of the Hunt (choose a creature type); The Book of Vile Darkness
-  (a part exiling this, an artifact named Eye of Vecna and one named Hand of
-  Vecna; also a Vecna token that gets the triggered abilities of the three as
-  they were on the battlefield, which no token form takes).
+  top); Caller of the Hunt (choose a creature type).
 - **Cost changes by a count, a target or a property the cost modifier can't
   take.** [7] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
@@ -297,26 +294,9 @@ what to build next.
 
 ## Triggered abilities
 
-- **Single-card forms worked out but not written.** [6] The one-off triggers
+- **Single-card forms worked out but not written.** [2] The one-off triggers
   and instructions they would use go in the tables of `card/one_off.rs` and
   `card/procedures.rs`. Cards:
-  Dog Umbra ("As long as another player controls enchanted creature, it can't
-  attack or block. Otherwise, Dog Umbra has umbra armor": a static condition
-  on the enchanted creature's controller, and its negation on a `replace
-  destroy enchanted` line; `Replacement.cond` exists in the core, the parser
-  takes no condition there);
-  Heliod's Punishment ("loses all abilities and has '{T}: Remove a task
-  counter from this Aura. Then if it has no task counters on it, destroy this
-  Aura.'": inside a granted ability `granter` is no subject of a `then if`
-  condition in `parse.rs`; a procedure reading the granter would do);
-  Mindlink Mech (the trigger is in, `whenever this becomes crewed first time
-  each turn`; left: `becomes a copy of target nonlegendary creature that
-  crewed it this turn` until end of turn with exceptions, the filter `crewed
-  it` in a target);
-  God-Eternal Kefnet (a may-reveal in `draw_now`, `engine/objects.rs`, asked
-  with `choose_mid` as `dredge` does and queueing the trigger itself; then a
-  copy of the card in hand cast for {2} less, for which `offer_exile_cast_by`
-  has no reduced-cost `AltCast`);
   Rampaging Raptor (a target "planeswalker that player controls or battle that
   player protects": `protector` in `ObjFilter::status` is judged from the
   effect's controller, not from the damaged player);
@@ -369,8 +349,7 @@ what to build next.
   nonbasic-land opponent form with a self-type condition.)
 - **A trigger on a Vehicle becoming crewed.** [2] "Whenever this Vehicle becomes
   crewed" exists now (`whenever this becomes crewed`); what is left is the rest
-  of each card: "for the first time each turn" and copying a crewing creature
-  (Mindlink Mech). Cards: Ghost Ark; Mighty Servant of Leuk-o.
+  of each card. Cards: Ghost Ark; Mighty Servant of Leuk-o.
 - **Batched discard and life-loss triggers with a filter.** [1] "One or more"
   discards or life losses as one event, filtered by card type or by an exact
   amount. Cards: Emet-Selch of the Third Seat.
@@ -502,18 +481,13 @@ what to build next.
 
 - **Text-changing effects.** [3] `change text of <object>: color word or land
   type` exists (Mind Bend). Cards: Crystal Spray; Magical Hack; Alter Reality.
-- **Variable power and toughness forms.** [5] Power and toughness from an
-  exiled, revealed or linked card (the last exiled creature's power, toughness
-  and types; a card exiled as the permanent enters; twice a revealed card's);
-  "+X/+Y" or a create or becomes with two different amounts; "becomes an X/X"
-  with a count; base toughness alone; base power and toughness from another
-  creature. Cards: Soul Separator; Aspect of Wolf; Veiled Sentry; Obuun, Mul
-  Daya Ancestor; Duplicant (last exiled creature's power, toughness and types:
-  one static with a part in layer 4 and one in 7b, both read from the last
-  entry of `linked_exiles` in `layers.rs` `apply_to`, and a `Mod` that lowers
-  to both; the layers read an exiled card's characteristic-defining power and toughness
-  as printed inside a pass, `GameState::cda_off_battlefield`, so an exiled
-  Tarmogoyf would give 0/1).
+- **Variable power and toughness forms.** [3] Power and toughness from a
+  revealed or linked card (twice a revealed card's); "+X/+Y" or a becomes with
+  two different amounts; "becomes an X/X" with a count; base toughness alone;
+  base power and toughness from another creature. The last exiled creature
+  card's power, toughness and types (`as last creature card exiled`) and a
+  token created with a count's power and toughness exist. Cards: Aspect of
+  Wolf; Veiled Sentry; Obuun, Mul Daya Ancestor.
 - **Conditions on colors, names and types on the battlefield.** [3] A permanent
   of each color; same name; six card types; all colors; {W}{U} spent. Cards:
   Spirit of Resistance; Sceptre of Eternal Glory; Jenson Carthalion, Druid
@@ -610,14 +584,6 @@ what to build next.
 
 ## Zones, digs and searches
 
-- **A cast trigger whose spell shares something with the exiled card.** [1]
-  *(wording)* Cards: Thought Prison (it parses as `label "Imprint" triggered
-  when this enters: target player procedure reveal hand imprint nonland` and
-  `triggered whenever a player casts spell that shares color or mana value with
-  exiled card: this deals 2 damage to that player`, and plays right; the last
-  `Trigger::CastsFiltered` arm of `trigger_text` in `render.rs` prints "casts a
-  that shares a color or mana value spell with the exiled card", so it needs
-  the relation after the noun, as `a_spell` has it).
 - **Conditions on things that left or entered a zone this turn, by type.** [3]
   Also "cards put into exile this turn" as a count (no card named). Cards:
   That's Rough Buddy; Tale of Momo; The Lady of Otaria.
@@ -776,8 +742,6 @@ what to build next.
   counters among players (`that much` and a count's amount of poison
   counters given now parse: Etali, Primal Sickness). Cards: Vishgraz, the
   Doomhive.
-- **A token with the exiled artifacts' triggered abilities.** [1] Cards: The
-  Book of Vile Darkness.
 - **Legendary named tokens.** "Create Mowu, a legendary ... token". Cards:
   none named.
 - **The Everywhere land token.** Cards: none named.
@@ -997,11 +961,10 @@ what to build next.
 - **Conditions the language lacks, one per card.** [1] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Equinox (an "if it ..." check on the
   spell to be countered).
-- **Counts and amounts the language lacks, one per card.** [2] Each card needs
+- **Counts and amounts the language lacks, one per card.** [1] Each card needs
   a count or variable amount of its own. Also named without a card: "the number
   of times you descended" and a spell's number of colors. Cards: Willowdusk,
-  Essence Seer (the greater of two counts); Soul Separator (independent X and
-  Y; a sized token holds one number).
+  Essence Seer (the greater of two counts).
 - **A total or count over the things an effect just handled.** [2] An amount
   read from the objects the effect exiled, tapped, sacrificed, discarded,
   destroyed or targeted, or from the counters it removed. Cards: Stitcher

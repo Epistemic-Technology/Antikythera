@@ -120,6 +120,9 @@ impl GameState {
             | P::OpponentsLoseShields
             | P::HalfCounteredCopy
             | P::CreateKaldra
+            | P::CreateVecna
+            | P::CopyCastForLess
+            | P::DestroyWithoutTasks
             | P::MultipleChoiceOne
             | P::MultipleChoiceTwo
             | P::MultipleChoiceThree

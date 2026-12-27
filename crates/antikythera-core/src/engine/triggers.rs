@@ -4545,11 +4545,16 @@ impl GameState {
                     && (!*enchanted || self.attached_player_of(w.source) == Some(*player)))
                 .then_some((Some(*card), Some(*player)))
             }
-            (TriggerSpec::RevealsFirstDraw { filter, yours }, Event::Draw { player, card }) => {
+            (TriggerSpec::RevealsFirstDraw { filter, yours, may }, Event::Draw { player, card }) => {
                 // The tally already counts this card (`draw_now`).
                 if *player != w.controller
                     || (*yours && *player != self.active_player)
                     || self.tallied(crate::card::TurnEvent::Drew, *player) != 1
+                    || (*may
+                        && self
+                            .objects
+                            .get(*card)
+                            .is_none_or(|o| o.revealed != u8::MAX))
                 {
                     return None;
                 }

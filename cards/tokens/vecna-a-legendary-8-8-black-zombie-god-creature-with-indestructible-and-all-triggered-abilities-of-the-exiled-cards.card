@@ -1,0 +1,11 @@
+token "Vecna, a legendary 8/8 black Zombie God creature with indestructible and all triggered abilities of the exiled cards" {
+  name "Vecna"
+  type Legendary Creature — Zombie God
+  pt 8/8
+  color black
+  keywords indestructible
+  triggered at beginning of your end step if lost 2 life this turn: create 1 "2/2 black Zombie creature"
+  triggered when this enters: you draw 1 card, and you lose 2 life
+  triggered at beginning of your upkeep: you may pay {2}; if you do, you draw 1 card, and you lose 2 life
+  triggered at beginning of your combat: procedure equipped creature or Vecna gets hand size
+}

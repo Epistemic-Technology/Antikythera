@@ -289,6 +289,8 @@ const READS: &[(&str, &[(&str, &str)])] = &[
             ("Modification", "ExiledKeywords"),
             ("Modification", "ExiledCreatureKeywords"),
             ("Modification", "ProtectionFromExiledTypes"),
+            ("Modification", "LastExiledTypes"),
+            ("Modification", "LastExiledPt"),
         ],
     ),
     (

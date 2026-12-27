@@ -8245,18 +8245,32 @@ impl GameState {
         let mut next = 0;
         while let Some(&host) = hosts.get(next) {
             next += 1;
+            let mut wiped: Option<crate::ids::Timestamp> = None;
             for gear in self.battlefield.iter().copied() {
                 if self.objects[gear].attached_to == Some(host)
                     && self.characteristics(gear).is_some_and(|c| {
                         c.abilities.iter().any(|s| {
-                            matches!(self.pool.ability(*s), AbilityDef::Static(st)
-                                if st.parts.contains(&Modification::AddAbility(a)))
+                            let AbilityDef::Static(st) = self.pool.ability(*s) else {
+                                return false;
+                            };
+                            let gives = st.parts.contains(&Modification::AddAbility(a));
+                            if gives && st.parts.contains(&Modification::RemoveAllAbilities) {
+                                wiped = wiped.max(Some(self.objects[gear].timestamp));
+                            }
+                            gives
                         })
                     })
                     && !out.contains(&gear)
                 {
                     out.push(gear);
                 }
+            }
+            // One that makes the host lose all abilities takes those older
+            // ones gave (Heliod's Punishment's rulings; CR 613.7).
+            if let Some(t) = wiped {
+                out.retain(|g| {
+                    self.objects[*g].attached_to != Some(host) || self.objects[*g].timestamp >= t
+                });
             }
             // Gained until end of turn (Quicksilver Elemental).
             for lent in &self.lent_granters {
@@ -12344,6 +12358,35 @@ impl GameState {
             ..crate::card::CastRider::default()
         };
         e.effect_riders.push((p, copy, rider));
+    }
+
+    /// Create a copy of a card, `def`, in `p`'s hand, which they may cast
+    /// for {2} less, or it ceases to exist (CR 707.12, 704.5e). The
+    /// decision names `shown`.
+    #[cold]
+    pub(super) fn cast_hand_copy_for_less(
+        &mut self,
+        shown: ObjId,
+        def: crate::card::CardRef,
+        p: PlayerId,
+    ) {
+        let copy = self.new_object(def, p, Zone::Hand);
+        self.objects[copy].cast = self.objects[copy].cast.copied();
+        self.player_mut(p).hand.push(copy);
+        let e = self.exile_casts.get_or_insert_with(Box::default);
+        e.shown.push((copy, shown));
+        e.riders = true;
+        let rider = crate::card::CastRider {
+            less: 2,
+            ..crate::card::CastRider::default()
+        };
+        e.effect_riders.push((p, copy, rider));
+        if self
+            .offer_exile_cast_face(copy, AltCast::None, p, &|_, _| true, shown)
+            .is_none()
+        {
+            self.remove_from_game(copy);
+        }
     }
 
     /// `cast_copy` of `cards`, which `what` names; `more` is generic mana

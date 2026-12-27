@@ -215,6 +215,7 @@ impl GameState {
                 free_equipment: a.free_equipment || b.free_equipment,
                 tapped: a.tapped && b.tapped,
                 unless_own_creature: a.unless_own_creature.min(b.unless_own_creature),
+                less: a.less.max(b.less),
             })
             .unwrap_or_default();
         // "Mana of any type can be spent to cast those spells." (a
@@ -549,6 +550,9 @@ impl GameState {
                     req.reduce_color(c, n, false);
                 }
             }
+        }
+        if b.rider.less > 0 {
+            adjust_generic(&mut req, -i32::from(b.rider.less));
         }
         if let Some(tc) = own_target {
             adjust_generic(&mut req, tc.0.min(0));

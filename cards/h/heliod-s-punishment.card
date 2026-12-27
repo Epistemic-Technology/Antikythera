@@ -1,0 +1,8 @@
+card "Heliod's Punishment" {
+  oracle_id ac5d5133-6f5c-43b7-82da-24802246e5a4
+  cost {1}{W}
+  type Enchantment — Aura
+  enchant creature
+  enters with 4 task counters
+  static enchanted: has can't attack, can't block, loses all abilities, has ability { activated {T}: remove 1 task counter from granter; then granter procedure destroyed without task counters }
+}
