@@ -11,11 +11,13 @@ use antikythera_core::card::CardPool;
 use antikythera_core::card::{
     AbilityDef, AbilityId, CardRef, CardType, CounterKind, Keyword, Supertype,
 };
-use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
+use antikythera_core::decision::{
+    Choice, ChoiceId, Decision, DecisionKind, GRANTED_PROTOTYPED, StepResult,
+};
 use antikythera_core::engine::{Engine, PlayerSetup, Setup, SetupPermanent};
 use antikythera_core::event::Event;
 use antikythera_core::ids::{ObjId, PlayerId};
-use antikythera_core::state::{GameResult, GameState, ObjKind, Target, Zone};
+use antikythera_core::state::{AltCast, GameResult, GameState, ObjKind, Target, Zone};
 use antikythera_core::turn::Step;
 
 use crate::ast::{
@@ -76,6 +78,30 @@ pub fn check_legality(on: bool) {
 
 /// How `XMage` names a permanent or card that must be a copy.
 const ONLY_COPY: &str = "[only copy]";
+
+/// `ability N`: the `n`th activated ability `id` has. One it has only at a
+/// level, a station level or max speed keeps its printed place, so that
+/// "ability 3" is the same ability at every level.
+fn nth_activated(st: &GameState, id: ObjId, n: usize) -> Option<AbilityId> {
+    let now = st.characteristics(id)?;
+    let activated = |a: &AbilityId| matches!(st.pool.ability(*a), AbilityDef::Activated(_));
+    let mut has: Vec<AbilityId> = now.abilities.iter().copied().filter(activated).collect();
+    let printed = &st.pool.get(st.objects[id].def).ability_ids;
+    let own = |a: &AbilityId| st.pool.ability(*a).self_grant().filter(activated);
+    if !printed.iter().any(|a| own(a).is_some()) {
+        return has.get(n - 1).copied();
+    }
+    let mut places: Vec<Option<AbilityId>> = Vec::new();
+    for a in printed {
+        let Some(a) = own(a).or(Some(*a).filter(activated)) else {
+            continue;
+        };
+        let at = has.iter().position(|x| *x == a);
+        places.push(at.map(|i| has.remove(i)));
+    }
+    places.extend(has.into_iter().map(Some));
+    places.get(n - 1).copied().flatten()
+}
 
 fn fail<T>(line: usize, message: impl Into<String>) -> Res<T> {
     Err(Failure {
@@ -333,6 +359,8 @@ struct Runner {
     wait_from: std::collections::HashMap<usize, usize>,
     /// `lenient combat`.
     lenient_combat: bool,
+    /// Where the scenario began.
+    began: Position,
     /// `lenient targets`.
     lenient_targets: bool,
     /// `lenient targets own`.
@@ -346,12 +374,13 @@ struct Runner {
 
 /// The card a definition set up by one face's name belongs to: a double-
 /// faced card's front for its back (CR 712.8a), a Room for one of its doors
-/// (CR 709.5). Any other definition is its own card.
+/// (CR 709.5), a flip card for its flipped half (CR 710.4). Any other
+/// definition is its own card.
 fn whole_card(pool: &CardPool, def: CardRef) -> CardRef {
     use antikythera_core::card::Layout;
     let d = pool.get(def);
     match d.layout {
-        Layout::Transform | Layout::ModalDfc => d
+        Layout::Transform | Layout::ModalDfc | Layout::Flip => d
             .faces
             .first()
             .copied()
@@ -506,6 +535,10 @@ impl Runner {
             lenient_own: sc.setup.lenient_own,
             targeting: None,
             picking: [false; 2],
+            began: Position {
+                turn: setup.turn_number,
+                step: setup.step,
+            },
             engine,
             fired: vec![false; actions.len()],
             held: std::collections::HashSet::new(),
@@ -899,11 +932,26 @@ impl Runner {
                         .map(|at| at.blockers.to_vec())
                         .unwrap_or_default();
                     let mut amounts = Vec::new();
+                    let mut taken = Vec::new();
                     while amounts.len() < blockers.len()
-                        && let Some((_, Queued::X(n))) = self.answers[p].front().cloned()
+                        && let Some((line, Queued::X(n))) = self.answers[p].front().cloned()
                     {
                         self.answers[p].pop_front();
                         amounts.push(n);
+                        taken.push((line, Queued::X(n)));
+                    }
+                    // Asked a recipient at a time, they answer each of
+                    // those questions in turn.
+                    let want: Vec<(Target, u32)> = blockers
+                        .iter()
+                        .map(|b| Target::Object(*b))
+                        .zip(amounts.iter().copied())
+                        .collect();
+                    if let Some((idx, false)) = next_division(d, &want) {
+                        for x in taken.into_iter().rev() {
+                            self.answers[p].push_front(x);
+                        }
+                        return Ok(Some(idx_u32(idx)));
                     }
                     let found = d.options.iter().position(|c| match c {
                         Choice::Division(parts) => blockers.iter().zip(&amounts).all(|(b, n)| {
@@ -1774,6 +1822,27 @@ impl Runner {
     /// action whose decision was never offered at all (for example a block
     /// when the player has no untapped creature) counts as satisfied.
     fn check_overdue(&mut self, pos: Position) -> Res<()> {
+        // An `illegal` line for the upkeep, which was over as the scenario
+        // began, when an additional upkeep step has begun after all: it
+        // would pass without being judged there.
+        if pos.step == Step::Upkeep
+            && self.began.turn == pos.turn
+            && self.began.step > Step::Upkeep
+            && let Some(a) = self.actions.iter().find(|a| {
+                a.illegal
+                    && a.turn == pos.turn
+                    && a.step == Some(Step::Upkeep)
+                    && a.upkeep.is_none()
+            })
+        {
+            return fail(
+                a.line,
+                format!(
+                    "illegal {} is for an upkeep step that was over when the scenario began; for an additional one give its number (`upkeep 2`)",
+                    a.action.kind_name()
+                ),
+            );
+        }
         for i in 0..self.actions.len() {
             if self.fired[i] {
                 continue;
@@ -1791,6 +1860,16 @@ impl Runner {
                 let combats = self.state().combats_this_turn;
                 overdue = combats > n
                     || (combats == n && overdue)
+                    || pos.step >= antikythera_core::turn::Step::End;
+            }
+            // `upkeep N`: the same, for an upkeep step that may come after
+            // the main phases.
+            if let Some(n) = a.upkeep
+                && a.turn == pos.turn
+            {
+                let upkeeps = self.state().upkeeps_this_turn;
+                overdue = upkeeps > n
+                    || (upkeeps == n && overdue)
                     || pos.step >= antikythera_core::turn::Step::End;
             }
             // Lenient: an attack or block there was no legal way to make is
@@ -1848,6 +1927,7 @@ impl Runner {
                     && a.player == player
                     && a.turn == pos.turn
                     && a.combat.is_none_or(|n| self.state().combats_this_turn == n)
+                    && a.upkeep.is_none_or(|n| self.state().upkeeps_this_turn == n)
                     && (if any_step {
                         a.step.is_none() || a.step == Some(pos.step)
                     } else {
@@ -2393,6 +2473,7 @@ impl Runner {
             !*fired
                 && b.turn == a.turn
                 && b.combat == a.combat
+                && b.upkeep == a.upkeep
                 && (b.player == a.player || a.illegal)
                 && b.step.is_some_and(|s| {
                     a.step.is_none_or(|t| s == t)
@@ -2990,15 +3071,15 @@ impl Runner {
             let Action::Apply(source) = &self.actions[i].action else {
                 unreachable!()
             };
-            let found = d
-                .options
-                .iter()
-                .position(|c| match c {
+            // "rebound": one of a spell's own ways to leave the stack. The
+            // labels first: they tell those ways from a replacement ability
+            // of the spell's own, which has only its name (Nexus of Fate).
+            let found = d.labels.iter().position(|l| l == source).or_else(|| {
+                d.options.iter().position(|c| match c {
                     Choice::Replacement { def, .. } => self.state().pool.get(*def).name == *source,
                     _ => false,
                 })
-                // "rebound": one of a spell's own ways to leave the stack.
-                .or_else(|| d.labels.iter().position(|l| l == source));
+            });
             if let Some(idx) = found {
                 self.fired[i] = true;
                 return idx_u32(idx);
@@ -3259,8 +3340,14 @@ impl Runner {
             };
             let action = &self.actions[i].action;
             let found = d.options.iter().position(|c| match (c, action) {
-                (Choice::TurnFaceUp(id), Action::TurnFaceUp(..))
-                | (Choice::Suspend(id), Action::Suspend(..))
+                // By the card it is, or what it would be face up.
+                (Choice::TurnFaceUp(id), Action::TurnFaceUp(..)) => {
+                    let st = self.state();
+                    [st.objects[*id].card, st.face_up_def(*id)]
+                        .iter()
+                        .any(|c| st.pool.get(*c).name == *name)
+                }
+                (Choice::Suspend(id), Action::Suspend(..))
                 | (Choice::Foretell(id), Action::Foretell(_))
                 | (Choice::Plot(id), Action::Plot(_))
                 | (Choice::IgnoreSearchBan(id), Action::IgnoreSearchBan(_)) => {
@@ -3439,6 +3526,9 @@ impl Runner {
                             &["activate"]
                         };
                         let cast = verbs[0] == "cast";
+                        if let Some(n) = nth {
+                            self.check_ability_number(a.line, name, n)?;
+                        }
                         let can = d.options.iter().any(|c| {
                             // A face by its own name (a split half, an
                             // adventure, a prepare spell).
@@ -3457,25 +3547,21 @@ impl Runner {
                                     return true;
                                 }
                             }
+                            // An aftermath half, by its own name: the cast
+                            // offered is of the card (CR 702.127a).
+                            if cast
+                                && let Choice::Cast(id) = c
+                                && self.aftermath_in_graveyard(*id, name)
+                            {
+                                return true;
+                            }
                             // `ability N`: the Nth activated ability the
                             // permanent has.
                             if let Some(n) = nth {
                                 let st = self.state();
                                 return matches!(c, Choice::Activate { source, ability, .. }
                                 if st.name_of(*source) == *name
-                                    && st.characteristics(*source).is_some_and(|ch| {
-                                        ch.abilities
-                                            .iter()
-                                            .copied()
-                                            .filter(|a| {
-                                                matches!(
-                                                    st.pool.ability(*a),
-                                                    AbilityDef::Activated(_)
-                                                )
-                                            })
-                                            .nth(n - 1)
-                                            == Some(*ability)
-                                    }));
+                                    && nth_activated(st, *source, n) == Some(*ability));
                             }
                             let text = self.describe_choice(c);
                             verbs
@@ -3703,7 +3789,12 @@ impl Runner {
                                 .ok_or(e)?,
                             Ok(id) => id,
                         };
-                        if *alternative {
+                        if *alternative && self.has_offering(id) {
+                            Choice::CastOffered {
+                                card: id,
+                                how: AltCast::Free,
+                            }
+                        } else if *alternative {
                             Choice::CastFreePrototyped(id)
                         } else {
                             Choice::CastFree(id)
@@ -3761,12 +3852,29 @@ impl Runner {
                             *from_graveyard,
                         )?)
                     } else if *harmonized {
-                        Choice::CastHarmonize {
-                            card: self.in_graveyard(a.line, whose, name)?,
-                            tap: match tapping {
-                                Some(t) => Some(self.creature_of(a.line, whose, t, &[])?),
-                                None => None,
-                            },
+                        let tap = match tapping {
+                            Some(t) => Some(self.creature_of(a.line, whose, t, &[])?),
+                            None => None,
+                        };
+                        // A half or a back face, by its own name; for the
+                        // card's own harmonize cost before one given to it.
+                        match self.harmonized_face(d, name, tap) {
+                            Some(c) => c,
+                            None => {
+                                let card = self.in_graveyard(a.line, whose, name)?;
+                                let of = |given| Choice::CastHarmonize {
+                                    card,
+                                    tap,
+                                    face: None,
+                                    given,
+                                };
+                                let own = of(false);
+                                if !d.options.contains(&own) && d.options.contains(&of(true)) {
+                                    of(true)
+                                } else {
+                                    own
+                                }
+                            }
                         }
                     } else if *disturbed {
                         // By either face's name.
@@ -3893,6 +4001,24 @@ impl Runner {
                 }
                 _ => unreachable!("filtered to play/cast"),
             };
+            // Offering (CR 702.48a): written `alternative`, with the
+            // sacrifice unless that is the only alternative there is.
+            let option = match option {
+                Choice::CastAlt(id)
+                    if self.has_offering(id)
+                        && (costs.1.is_some() || !d.options.contains(&option)) =>
+                {
+                    let of = |how| Choice::CastOffered { card: id, how };
+                    if !d.options.contains(&of(AltCast::None))
+                        && d.options.contains(&of(AltCast::Granted))
+                    {
+                        of(AltCast::Granted)
+                    } else {
+                        of(AltCast::None)
+                    }
+                }
+                o => o,
+            };
             let (Choice::PlayLand(id)
             | Choice::Cast(id)
             | Choice::CastFace { card: id, .. }
@@ -3907,6 +4033,7 @@ impl Runner {
             | Choice::CastPermitted(id)
             | Choice::CastFlashback(id)
             | Choice::CastEscaped(id)
+            | Choice::CastOffered { card: id, .. }
             | Choice::CastSneak(id)
             | Choice::CastWebSlinging(id)
             | Choice::CastImpending(id)
@@ -3919,6 +4046,17 @@ impl Runner {
             | Choice::CastHarmonize { card: id, .. }) = option
             else {
                 unreachable!()
+            };
+            // `alternative granted`: not the card's own alternative cost.
+            let option = match (&a.action, option) {
+                (
+                    Action::Cast {
+                        granted: Some(face),
+                        ..
+                    },
+                    Choice::CastAlt(card),
+                ) => Choice::CastFaceAlt { card, face: *face },
+                (_, option) => option,
             };
             // `any_cost`: not castable the way written, so whichever way
             // the card is offered.
@@ -3946,8 +4084,13 @@ impl Runner {
                                     | Choice::CastPermitted(x)
                                     | Choice::CastFlashback(x)
                                     | Choice::CastEscaped(x)
+                                    | Choice::CastOffered { card: x, .. }
                                     | Choice::CastImpending(x)
                                     | Choice::CastAlt(x)
+                                    | Choice::CastFaceAlt {
+                                        card: x,
+                                        face: GRANTED_PROTOTYPED..,
+                                    }
                                     | Choice::CastFace { card: x, .. } if *x == id
                             )
                         })
@@ -3975,13 +4118,17 @@ impl Runner {
                 Some(_)
                     if any_cost
                         && matches!(option, Choice::Cast(_))
-                        && self.state().def_of(id).is_some_and(|def| def.offering)
+                        && self.has_offering(id)
                         && matches!(
                             self.answers[d.player.index()].front(),
                             Some((_, Queued::YesNo(true)))
                         ) =>
                 {
-                    index_of(d, &Choice::CastAlt(id)).or(found)
+                    let offered = Choice::CastOffered {
+                        card: id,
+                        how: AltCast::None,
+                    };
+                    index_of(d, &offered).or(found)
                 }
                 other => other,
             };
@@ -4434,14 +4581,7 @@ impl Runner {
             // `ability N`: the Nth activated ability the permanent has.
             let nth_match = |s: ObjId, ability: AbilityId| match nth {
                 None => true,
-                Some(n) => st.characteristics(s).is_some_and(|c| {
-                    c.abilities
-                        .iter()
-                        .copied()
-                        .filter(|a| matches!(st.pool.ability(*a), AbilityDef::Activated(_)))
-                        .nth(n - 1)
-                        == Some(ability)
-                }),
+                Some(n) => nth_activated(st, s, n) == Some(ability),
             };
             let fits = |c: &Choice| match c {
                 Choice::Activate {
@@ -4945,6 +5085,7 @@ impl Runner {
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastEscaped(id)
+                | Choice::CastOffered { card: id, .. }
                 | Choice::CastFaceDown(id)
                 | Choice::CastFace { card: id, .. }
                 | Choice::CastFaceAlt { card: id, .. }
@@ -5060,6 +5201,7 @@ impl Runner {
                 | Choice::CastPermitted(id)
                 | Choice::CastFlashback(id)
                 | Choice::CastEscaped(id)
+                | Choice::CastOffered { card: id, .. }
                 | Choice::CastAlt(id)
                 | Choice::CastFree(id) => st.name_of(*id) == name,
                 Choice::CastFace { card, face } => st
@@ -5219,14 +5361,39 @@ impl Runner {
             }
             self.attack_queue = Some(legal);
         }
-        let queue = self.attack_queue.clone().unwrap_or_default();
+        let mut queue = self.attack_queue.clone().unwrap_or_default();
         let line = self.line_of_kind(pos, d.player, "attack");
         if d.options.iter().any(|c| matches!(c, Choice::Attackers(_))) {
             self.attack_queue = None;
-            let idx = d.options.iter().position(|c| match c {
-                Choice::Attackers(set) => same_set(set, &queue),
-                _ => false,
-            });
+            let offered = |queue: &[ObjId]| {
+                d.options.iter().position(|c| match c {
+                    Choice::Attackers(set) => same_set(set, queue),
+                    _ => false,
+                })
+            };
+            let mut idx = offered(&queue);
+            // `illegal attack "X" at "Y"` holds too if X can't be declared
+            // with the others at all: they attack without it.
+            if idx.is_none() {
+                let barred: Vec<ObjId> = self
+                    .attack_targets
+                    .iter()
+                    .filter(|(id, _, illegal)| *illegal && queue.contains(id))
+                    .map(|(id, ..)| *id)
+                    .collect();
+                let rest: Vec<ObjId> = queue
+                    .iter()
+                    .copied()
+                    .filter(|id| !barred.contains(id))
+                    .collect();
+                if !barred.is_empty()
+                    && let Some(i) = offered(&rest)
+                {
+                    self.attack_targets.retain(|(id, ..)| !barred.contains(id));
+                    queue = rest;
+                    idx = Some(i);
+                }
+            }
             // Unscripted, declare no attackers; when a creature must attack
             // (CR 508.1d) that is not offered, so take the first declaration.
             if idx.is_none() && queue.is_empty() {
@@ -5453,6 +5620,23 @@ impl Runner {
             .map_or(0, idx_u32)
     }
 
+    /// Whether the division `want` can be made from here, `idx` being the
+    /// option that begins it: tried on a copy of the game.
+    fn division_completes(&self, idx: usize, want: &[(Target, u32)]) -> bool {
+        let mut probe = self.engine.clone();
+        let mut idx = idx;
+        loop {
+            match probe.step(idx_u32(idx)) {
+                Ok(StepResult::Decision(d)) => match next_division(d, want) {
+                    Some((_, true)) => return true,
+                    Some((next, false)) => idx = next,
+                    None => return false,
+                },
+                _ => return false,
+            }
+        }
+    }
+
     fn assign_damage(&mut self, d: &Decision, pos: Position, attacker: ObjId) -> Res<ChoiceId> {
         let name = self.state().name_of(attacker).to_string();
         let idxs = self.matching(
@@ -5528,15 +5712,17 @@ impl Runner {
         let mut want = division.clone();
         want.retain(|(_, n)| *n > 0);
         want.sort_by_key(|(t, n)| (format!("{t:?}"), *n));
-        let found = d.options.iter().position(|c| match c {
-            Choice::Division(div) => {
-                let mut have = div.clone();
-                have.retain(|(_, n)| *n > 0);
-                have.sort_by_key(|(t, n)| (format!("{t:?}"), *n));
-                have == want
+        let found = match next_division(d, &want) {
+            // Asked a recipient at a time: the line answers until all of
+            // the damage is divided.
+            Some((idx, false)) if !a.illegal => {
+                self.fired[i] = false;
+                return Ok(idx_u32(idx));
             }
-            _ => false,
-        });
+            Some((idx, false)) => self.division_completes(idx, &want).then_some(idx),
+            Some((idx, true)) => Some(idx),
+            None => None,
+        };
         match (a.illegal, found) {
             (true, Some(_)) => fail(
                 a.line,
@@ -5692,6 +5878,31 @@ impl Runner {
         })
     }
 
+    fn has_offering(&self, id: ObjId) -> bool {
+        self.state()
+            .def_of(id)
+            .is_some_and(|def| def.offering.is_some())
+    }
+
+    /// `cast "Fire" from graveyard harmonized`: a face of that name offered
+    /// so, tapping `tap`.
+    fn harmonized_face(&self, d: &Decision, name: &str, by: Option<ObjId>) -> Option<Choice> {
+        let st = self.state();
+        d.options
+            .iter()
+            .find(|c| {
+                matches!(c, Choice::CastHarmonize { card, tap, face: Some(face), .. }
+                    if *tap == by
+                        && st
+                            .pool
+                            .get(st.objects[*card].def)
+                            .faces
+                            .get(usize::from(*face))
+                            .is_some_and(|f| st.pool.get(*f).name == name))
+            })
+            .cloned()
+    }
+
     /// `cast "Rampant Growth"`: a copy of the prepare spell of that name
     /// of a permanent `p` controls (CR 722.3c), offered while it is
     /// prepared, whatever the permanent has become a copy of since.
@@ -5813,6 +6024,51 @@ impl Runner {
             })
     }
 
+    /// Whether `id` is a card in a graveyard with an aftermath half named
+    /// `name`.
+    fn aftermath_in_graveyard(&self, id: ObjId, name: &str) -> bool {
+        let st = self.state();
+        st.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Graveyard)
+            && st.def_of(id).is_some_and(|def| {
+                def.faces.iter().any(|f| {
+                    let f = st.pool.get(*f);
+                    f.name == name && f.keywords.contains(Keyword::Aftermath)
+                })
+            })
+    }
+
+    /// `cannot_activate "X" ability N` would pass without testing anything
+    /// if N is past X's last activated ability, now or as printed (it may
+    /// have lost them). One past it says that X hasn't been given another;
+    /// more is an error.
+    fn check_ability_number(&self, line: usize, name: &str, n: usize) -> Res<()> {
+        let st = self.state();
+        let most = st
+            .objects
+            .iter()
+            .filter(|(id, _)| st.name_of(*id) == name)
+            .map(|(id, o)| {
+                let printed = st.pool.get(o.def).abilities.iter();
+                let printed = printed.filter(|a| matches!(a, AbilityDef::Activated(_)));
+                let now = st.characteristics(id).map_or(0, |ch| {
+                    let all = ch.abilities.iter().copied();
+                    all.filter(|a| matches!(st.pool.ability(*a), AbilityDef::Activated(_)))
+                        .count()
+                });
+                now.max(printed.count())
+            })
+            .max();
+        match most {
+            Some(most) if most + 1 < n => fail(
+                line,
+                format!("\"{name}\" has no activated ability {n}: it has {most}"),
+            ),
+            _ => Ok(()),
+        }
+    }
+
     fn in_graveyard(&self, line: usize, p: PlayerId, name: &str) -> Res<ObjId> {
         self.state()
             .player(p)
@@ -5823,13 +6079,7 @@ impl Runner {
             // 702.127a).
             .find(|id| {
                 let st = self.state();
-                st.name_of(*id) == name
-                    || st.def_of(*id).is_some_and(|def| {
-                        def.faces.iter().any(|f| {
-                            let f = st.pool.get(*f);
-                            f.name == name && f.keywords.contains(Keyword::Aftermath)
-                        })
-                    })
+                st.name_of(*id) == name || self.aftermath_in_graveyard(*id, name)
             })
             // One in another player's graveyard that they may cast ("you
             // may cast a spell from among those cards", Locke).
@@ -6772,6 +7022,11 @@ impl Runner {
             Choice::CastEscaped(id) => {
                 format!("cast {} from graveyard escaped", self.describe_ids(&[*id]))
             }
+            Choice::CastOffered { card, how } => format!(
+                "cast {}{} alternative",
+                self.describe_ids(&[*card]),
+                if *how == AltCast::Free { " free" } else { "" }
+            ),
             Choice::CastFree(id) => format!("cast {} free", self.describe_ids(&[*id])),
             Choice::CastFreePrototyped(id) => {
                 format!("cast {} free prototyped", self.describe_ids(&[*id]))
@@ -6791,14 +7046,18 @@ impl Runner {
             }
             Choice::CastAwaken(id) => format!("cast {} awakened", self.describe_ids(&[*id])),
             Choice::CastDisturb(id) => format!("cast {} disturbed", self.describe_ids(&[*id])),
-            Choice::CastHarmonize { card, tap } => match tap {
-                Some(c) => format!(
-                    "cast {} harmonized tapping {}",
-                    self.describe_ids(&[*card]),
-                    self.describe_ids(&[*c])
-                ),
-                None => format!("cast {} harmonized", self.describe_ids(&[*card])),
-            },
+            Choice::CastHarmonize {
+                card, tap, face, ..
+            } => {
+                let of = match face {
+                    Some(i) => format!("face {i} of {}", self.describe_ids(&[*card])),
+                    None => self.describe_ids(&[*card]),
+                };
+                match tap {
+                    Some(c) => format!("cast {of} harmonized tapping {}", self.describe_ids(&[*c])),
+                    None => format!("cast {of} harmonized"),
+                }
+            }
             Choice::Suspend(id) => format!("suspend {}", self.describe_ids(&[*id])),
             Choice::Foretell(id) => format!("foretell {}", self.describe_ids(&[*id])),
             Choice::Plot(id) => format!("plot {}", self.describe_ids(&[*id])),
@@ -6913,6 +7172,34 @@ impl ZoneFree for antikythera_core::state::PlayerState {
             Zone::Battlefield | Zone::Stack | Zone::Command | Zone::PhasedOut => &[],
         }
     }
+}
+
+/// The option of a combat damage division that gives `want`, and true; or,
+/// asked a recipient at a time (`Flow::AssignDamage`), the one that gives
+/// the next recipient what `want` does, and false.
+fn next_division(d: &Decision, want: &[(Target, u32)]) -> Option<(usize, bool)> {
+    let total = |div: &[(Target, u32)]| div.iter().map(|(_, n)| *n).sum::<u32>();
+    let to =
+        |div: &[(Target, u32)], t: Target| div.iter().find(|(x, _)| *x == t).map_or(0, |(_, n)| *n);
+    if want.is_empty() {
+        let none = |c: &Choice| matches!(c, Choice::Division(div) if div.is_empty());
+        return d.options.iter().position(none).map(|i| (i, true));
+    }
+    // All of the damage: some option gives it all.
+    let power = d.options.iter().filter_map(|c| match c {
+        Choice::Division(div) => Some(total(div)),
+        _ => None,
+    });
+    let power = power.max()?;
+    if total(want) != power {
+        return None;
+    }
+    d.options.iter().enumerate().find_map(|(i, c)| match c {
+        Choice::Division(div) if div.iter().all(|(t, n)| to(want, *t) == *n) => {
+            (!div.is_empty()).then_some((i, total(div) == power))
+        }
+        _ => None,
+    })
 }
 
 fn index_of(d: &Decision, c: &Choice) -> Option<ChoiceId> {
@@ -7203,6 +7490,34 @@ mod tests {
         );
         let m = run(r#""Shock" sacrificing "Grizzly Bears" targeting player B"#).expect("no cost");
         assert!(m.contains("never asked"), "{m}");
+    }
+
+    /// `cannot_activate "X" ability N`: one past the last ability, it has no
+    /// other; further past tests nothing.
+    #[test]
+    fn a_check_of_an_ability_it_lacks_fails() {
+        let run = |check: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  battlefield A: "Prodigal Sorcerer" tapped
+  start turn 1 A precombat_main
+  turn 1 A: check {check}
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        assert_eq!(
+            run(r#"cannot_activate "Prodigal Sorcerer" ability 1"#),
+            None
+        );
+        assert_eq!(
+            run(r#"cannot_activate "Prodigal Sorcerer" ability 2"#),
+            None
+        );
+        let m = run(r#"cannot_activate "Prodigal Sorcerer" ability 3"#).expect("no ability 3");
+        assert!(m.contains("no activated ability 3"), "{m}");
     }
 
     /// `paying_life N` that nothing asked about: fine where life was the

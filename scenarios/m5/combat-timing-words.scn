@@ -1,0 +1,91 @@
+# "Only before/after ..." a point of the combat phase, "if you've been attacked this
+# step" (CR 506.8, 508.6).
+
+# 506.8f: "only during combat after blockers are declared", the declare blockers step skipped: "the spell may not be cast during that combat phase".
+scenario "506.8f Chaotic Strike: with no attackers, not in the end of combat step" {
+  battlefield A: "Hill Giant", 2 "Mountain"
+  hand A: "Chaotic Strike"
+  start turn 1 A precombat_main
+  illegal turn 1 end_combat A: cast "Chaotic Strike" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chaotic Strike"
+}
+
+scenario "506.8f Chaotic Strike: the first combat had blockers, the second no attackers" {
+  battlefield A: "Hill Giant", "Aggravated Assault", 7 "Mountain"
+  hand A: "Chaotic Strike"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: activate "Aggravated Assault"
+  illegal turn 1 end_combat combat 2 A: cast "Chaotic Strike" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Chaotic Strike"
+}
+
+# The first combat's attackers have been declared: in the upkeep steps Obeka
+# gives after combat the card can't be cast any more, so Wild Evocation (cast
+# this turn, so it triggers only in those) leaves it in the hand.
+scenario "506.8d Master Warcraft: not in an additional upkeep after the first combat's attack" {
+  battlefield A: "Obeka, Splitter of Seconds", 6 "Mountain"
+  hand A: "Wild Evocation", "Master Warcraft"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wild Evocation"
+  turn 1 A: attack "Obeka, Splitter of Seconds"
+  run_to turn 1 end
+  assert life B 18
+  assert known B "Master Warcraft"
+  assert hand A contains "Master Warcraft"
+}
+
+# "only during the declare attackers step and only if you've been attacked this step" (508.6: attacked = attackers were declared attacking you).
+scenario "506.8/508.6 Rally the Troops: attacked this step, though the attacker has gone" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Grizzly Bears" tapped, "Island", "Plains"
+  hand B: "Unsummon", "Rally the Troops"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  turn 2 declare_attackers B: cast "Unsummon" targeting "Hill Giant"
+  turn 2 declare_attackers B: wait
+  turn 2 declare_attackers B: cast "Rally the Troops"
+  run_to turn 2 end_combat
+  assert graveyard B contains "Rally the Troops"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "506.8/508.4 Rally the Troops: a token that entered attacking you never attacked you" {
+  battlefield A: "Hill Giant", "Fire Navy Trebuchet"
+  battlefield B: "Jace Beleren", "Plains"
+  hand B: "Rally the Troops"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  # The Boulder attacks B, the player.
+  illegal turn 1 declare_attackers B: cast "Rally the Troops"
+  turn 1 declare_attackers B: wait
+  illegal turn 1 declare_attackers B: cast "Rally the Troops"
+  run_to turn 1 end_combat
+  assert life B 18
+  assert hand B contains "Rally the Troops"
+}
+
+# "Activate only during your turn, before attackers are declared": the same (CR 506.8d, 506.8g).
+scenario "506.8d Stern Marshal: in an upkeep step added after combat it is too late" {
+  battlefield A: "Obeka, Splitter of Seconds", 2 "Stern Marshal"
+  start turn 1 A upkeep
+  turn 1 upkeep 1 A: activate "Stern Marshal" targeting "Obeka, Splitter of Seconds"
+  turn 1 A: attack "Obeka, Splitter of Seconds"
+  illegal turn 1 upkeep 2 A: activate "Stern Marshal" targeting "Obeka, Splitter of Seconds"
+  illegal turn 1 upkeep 3 A: activate "Stern Marshal" targeting "Obeka, Splitter of Seconds"
+  run_to turn 1 end
+  assert life B 16
+}
+
+scenario "506.8e Stern Marshal: the combat phase skipped, not after the precombat main phase" {
+  battlefield A: "Stern Marshal", "Obeka, Splitter of Seconds"
+  battlefield B: 2 "Plains"
+  hand B: "Moment of Silence"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: cast "Moment of Silence" targeting player A
+  illegal turn 1 postcombat_main A: activate "Stern Marshal" targeting "Obeka, Splitter of Seconds"
+  run_to turn 1 end
+  assert life B 20
+}

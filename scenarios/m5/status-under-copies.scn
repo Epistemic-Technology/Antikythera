@@ -1,0 +1,256 @@
+# A permanent keeps its status whatever it is a copy of (CR 110.5c), and a
+# copy effect's values are modified by that status (CR 707.3, 708.10): a
+# flipped permanent that becomes a copy of a flip card is that card's flipped
+# half, and a face-down one stays a face-down 2/2 until it is turned face up.
+# Status itself isn't copied (CR 707.2).
+
+scenario "110.5c example: Dimir Doppelganger flipped as Jushi Apprentice, then Runeclaw Bear, then Stabwhisker" {
+  battlefield A: "Dimir Doppelganger", 14 "Watery Grave"
+  graveyard A: "Jushi Apprentice", "Runeclaw Bear", "Nezumi Shortfang"
+  hand A: 9 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Dimir Doppelganger" targeting "Jushi Apprentice"
+  turn 1 A: wait
+  turn 1 A: check pt "Jushi Apprentice" 1 2
+  turn 1 A: activate "Jushi Apprentice" ability 1
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Tomoya the Revealer"
+  turn 1 A: check pt "Tomoya the Revealer" 2 3
+  turn 1 A: check tapped "Tomoya the Revealer"
+  turn 1 A: activate "Tomoya the Revealer" ability 2 targeting "Runeclaw Bear"
+  turn 1 A: wait
+  turn 1 A: check pt "Runeclaw Bear" 2 2
+  turn 1 A: check is not "Runeclaw Bear" legendary
+  turn 1 A: check tapped "Runeclaw Bear"
+  turn 1 A: activate "Runeclaw Bear" targeting "Nezumi Shortfang"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Stabwhisker the Odious"
+  turn 1 A: check battlefield A lacks "Nezumi Shortfang"
+  turn 1 A: check pt "Stabwhisker the Odious" 3 3
+  turn 1 A: check is "Stabwhisker the Odious" legendary
+  run_to turn 2 draw
+  # Stabwhisker's own trigger works: B's hand is empty, 3 life.
+  assert life B 17
+}
+
+scenario "110.5c Cytoshape turns flipped Tomoya into a copy of Nezumi Shortfang: Stabwhisker" {
+  battlefield A: "Jushi Apprentice", 3 "Island", "Nezumi Shortfang"
+  hand A: 9 "Swamp"
+  battlefield B: "Forest", "Breeding Pool", "Island"
+  hand B: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jushi Apprentice"
+  turn 1 begin_combat B: cast "Cytoshape" targeting "Tomoya the Revealer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Stabwhisker the Odious"
+  assert battlefield A contains "Nezumi Shortfang"
+  assert pt "Stabwhisker the Odious" 3 3
+}
+
+scenario "110.5c a flipped creature turned face down and up again is still flipped" {
+  battlefield A: "Jushi Apprentice", 10 "Volcanic Island"
+  hand A: 9 "Swamp", "Ixidron", "Skirk Alarmist"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jushi Apprentice"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Tomoya the Revealer"
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 A: check pt "Ixidron" 1 1
+  turn 1 A: cast "Skirk Alarmist"
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Alarmist" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Tomoya the Revealer"
+  assert battlefield A lacks "Jushi Apprentice"
+  assert tapped "Tomoya the Revealer"
+}
+
+scenario "110.5c Akki Lavarunner told to flip while it is a copy of Grizzly Bears is Tok-Tok at end of turn" {
+  battlefield A: "Akki Lavarunner", "Grizzly Bears"
+  battlefield B: "Forest", "Breeding Pool", "Island"
+  hand B: "Cytoshape"
+  start turn 1 A
+  turn 1 A: attack "Akki Lavarunner"
+  turn 1 combat_damage B: cast "Cytoshape" targeting "Akki Lavarunner" in response to trigger "Akki Lavarunner"
+  turn 1 combat_damage B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Tok-Tok, Volcano Born"
+}
+
+# CR 707.2: status isn't copied: the copy of a flipped permanent is unflipped.
+scenario "707.2 a Clone of flipped Tomoya is an unflipped Jushi Apprentice" {
+  battlefield A: "Jushi Apprentice", 9 "Island"
+  hand A: 9 "Swamp", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jushi Apprentice"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy A "Tomoya the Revealer"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Tomoya the Revealer"
+  assert battlefield A contains 1 "Jushi Apprentice"
+  assert pt "Jushi Apprentice" 1 2
+}
+# Flipped while a copy of another flip card until end of turn: it goes back
+# to its own card, still flipped.
+scenario "110.5c flipped as a copy of Jushi Apprentice, then itself again: Tok-Tok" {
+  battlefield A: "Akki Lavarunner", "Jushi Apprentice", "Forest", "Breeding Pool", 6 "Island"
+  hand A: 9 "Swamp", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: choose "Jushi Apprentice"
+  turn 1 A: cast "Cytoshape" targeting "Akki Lavarunner"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Jushi Apprentice"
+  turn 1 A: activate "Jushi Apprentice"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Tomoya the Revealer"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Tok-Tok, Volcano Born"
+  assert battlefield A contains "Jushi Apprentice"
+}
+
+# ==== Face down (CR 708) ====================================================
+
+scenario "708.10 a face-down creature that becomes a copy stays a face-down 2/2" {
+  # CR 708.10: its copiable values are the copy's "as modified by its face-down status".
+  battlefield A: 3 "Mountain", "Forest", "Island", "Breeding Pool"
+  battlefield B: "Serra Angel"
+  hand A: "Canyon Lurkers", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "face-down creature"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 begin_combat
+  assert pt A "face-down creature" 2 2
+  assert has not A "face-down creature" flying
+}
+
+scenario "708.10 a face-down copy turned face up has the values it copied" {
+  battlefield A: 6 "Island", 2 "Breeding Pool", "Forest", "Ixidor, Reality Sculptor"
+  battlefield B: "Serra Angel"
+  hand A: "Canyon Lurkers", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "face-down creature"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: activate "Ixidor, Reality Sculptor" targeting "face-down creature"
+  run_to turn 1 begin_combat
+  assert pt A "Serra Angel" 4 4
+  run_to turn 2 upkeep
+  assert pt A "Canyon Lurkers" 5 2
+}
+
+scenario "708.10 a face-down copy of a card without morph has no morph cost" {
+  # CR 702.37e: "If the permanent wouldn't have a morph cost if it were face up, it can't be turned face up this way."
+  battlefield A: 7 "Mountain", "Forest", "Island", "Breeding Pool"
+  battlefield B: "Serra Angel"
+  hand A: "Canyon Lurkers", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "face-down creature"
+  turn 1 A: choose "Serra Angel"
+  illegal turn 1 begin_combat A: unmorph "Canyon Lurkers"
+  run_to turn 1 postcombat_main
+  assert pt A "face-down creature" 2 2
+}
+
+scenario "708.10 a face-down copy of a creature with morph is turned up for the copied morph cost" {
+  # Exalted Angel: Morph {2}{W}{W}; the face-down card is Canyon Lurkers, Morph {3}{R}.
+  battlefield A: 3 "Mountain", "Forest", "Island", "Breeding Pool", 4 "Plains"
+  battlefield B: "Exalted Angel"
+  hand A: "Canyon Lurkers", "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Canyon Lurkers" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "face-down creature"
+  turn 1 A: choose "Exalted Angel"
+  turn 1 begin_combat A: unmorph "Canyon Lurkers"
+  run_to turn 1 postcombat_main
+  assert pt A "Exalted Angel" 4 5
+}
+
+scenario "Wall of Deceit: a Clone of it turned face down is turned up as the Wall" {
+  battlefield A: 7 "Island"
+  battlefield B: "Wall of Deceit", 2 "Mountain"
+  hand A: "Clone"
+  hand B: "Break Open"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy B "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A lacks "Clone"
+  assert pt A "Wall of Deceit" 0 5
+}
+
+scenario "Wall of Deceit: a Clone of it turned face down has the morph cost {U}" {
+  battlefield A: 8 "Island"
+  battlefield B: "Wall of Deceit"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy B "Wall of Deceit"
+  turn 1 A: wait
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 postcombat_main A: unmorph "Wall of Deceit"
+  run_to turn 1 end
+  assert pt A "Wall of Deceit" 0 5
+}
+
+# The same for a creature turned face down by Ixidron, and one with exceptions
+# of its own (CR 707.9b): turned up it is the 7/7 it was.
+scenario "707.3 a Quicksilver Gargantuan turned face down by Ixidron is turned up as the 7/7 copy" {
+  battlefield A: 12 "Island"
+  battlefield B: "Grizzly Bears", 2 "Mountain"
+  hand A: "Quicksilver Gargantuan", "Ixidron"
+  hand B: "Break Open"
+  turn 1 A: cast "Quicksilver Gargantuan"
+  turn 1 A: copy B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt A "Grizzly Bears" 7 7
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: check pt A "face-down creature" 2 2
+  turn 1 begin_combat B: cast "Break Open" targeting A "face-down creature"
+  run_to turn 1 end
+  assert pt A "Grizzly Bears" 7 7
+}
+# CR 707.2's second example: the copy of a face-down creature is face up; its
+# controller can't turn it up for the copied card's morph cost, nor for its own mana cost.
+scenario "707.2 a Clone of a face-down creature is a face-up nameless 2/2" {
+  battlefield A: 8 "Island", 5 "Swamp"
+  hand A: "Grinning Demon", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grinning Demon" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy A "face-down creature"
+  illegal turn 1 begin_combat A: unmorph "Clone"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "face-down creature"
+  assert pt all A "face-down creature" 2 2
+}
+# CR 701.40g, 709.5d: a manifested Room turned face up has both doors locked.
+scenario "709.5d a manifested Room turned face up may have a door unlocked" {
+  battlefield A: 2 "Plains", 4 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "Unholy Annex // Ritual Chamber", "Island", "Island", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  turn 3 A: check life A 20
+  turn 3 A: check battlefield A lacks "Demon"
+  turn 3 A: unlock "Ritual Chamber"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Demon"
+  assert life A 20
+}

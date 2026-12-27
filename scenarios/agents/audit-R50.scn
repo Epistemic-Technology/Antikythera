@@ -1,0 +1,1006 @@
+# R50: Comprehensive Rules sections 310 (Battles), 311 (Planes), 312 (Phenomena).
+# 311 and 312 are Planechase only: nothing in the card pool uses them.
+
+scenario "R50 310.1 a battle can't be cast on the opponent's turn" {
+  # 310.1: cast "during a main phase of their turn when the stack is empty".
+  battlefield A: 3 "Plains"
+  hand A: "Invasion of Dominaria"
+  start turn 2 B
+  illegal turn 2 A: cast "Invasion of Dominaria"
+  run_to turn 2 end
+  assert hand A contains "Invasion of Dominaria"
+}
+
+scenario "R50 310.1 a battle can't be cast in combat" {
+  battlefield A: 3 "Plains"
+  hand A: "Invasion of Dominaria"
+  illegal turn 1 begin_combat A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert hand A contains "Invasion of Dominaria"
+}
+
+scenario "R50 310.1 a battle can't be cast with a spell on the stack" {
+  battlefield A: 3 "Plains", "Mountain"
+  hand A: "Invasion of Dominaria", "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 A: cast "Invasion of Dominaria" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A contains "Invasion of Dominaria"
+}
+
+scenario "R50 310.1 with Vedalken Orrery a battle is cast on the opponent's turn, and they can't attack it" {
+  # 310.9b: "A battle's protector can never attack it."
+  battlefield A: 3 "Plains", "Vedalken Orrery"
+  battlefield B: "Hill Giant"
+  hand A: "Invasion of Dominaria"
+  start turn 2 B
+  turn 2 upkeep A: cast "Invasion of Dominaria"
+  illegal turn 2 B: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 2 end
+  # 4 life gained, and the Giant attacked the player instead.
+  assert life A 21
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 310.2 a countered battle spell goes to the graveyard, no trigger" {
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Invasion of Dominaria"
+  hand B: "Counterspell"
+  turn 1 A: cast "Invasion of Dominaria"
+  turn 1 B: cast "Counterspell" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert graveyard A contains "Invasion of Dominaria"
+  assert life A 20
+}
+
+scenario "R50 310.4b Solemnity doesn't stop a battle's defense counters" {
+  # Solemnity: "Counters can't be put on artifacts, creatures, enchantments, or lands."
+  battlefield A: 3 "Plains"
+  battlefield B: "Solemnity"
+  hand A: "Invasion of Dominaria"
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert battlefield A contains "Invasion of Dominaria"
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 310.4b Pir adds one to a battle's defense counters" {
+  # 614.1c: entering with counters is a replacement effect Pir sees.
+  battlefield A: 3 "Plains", "Pir, Imaginative Rascal"
+  hand A: "Invasion of Dominaria"
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 6
+}
+
+scenario "R50 310.4b an opponent's Vorinclex halves a battle's defense counters, rounded down" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Invasion of Zendikar"
+  turn 1 A: cast "Invasion of Zendikar"
+  run_to turn 1 end
+  assert counters "Invasion of Zendikar" defense 1
+}
+
+scenario "R50 310.4b a battle returned from the graveyard has its counters and its trigger" {
+  battlefield A: 6 "Plains"
+  graveyard A: "Invasion of Dominaria"
+  hand A: "Sun Titan"
+  turn 1 A: cast "Sun Titan"
+  turn 1 A: trigger "Sun Titan" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+  assert life A 24
+}
+
+scenario "R50 310.4b cascade casts a battle front face up" {
+  battlefield A: 2 "Mountain", 2 "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Invasion of Dominaria", 10 "Plains"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+  assert life A 24
+}
+
+scenario "R50 310.4c doubling the counters doubles the defense" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, 5 "Island"
+  hand A: "Deepglow Skate"
+  turn 1 A: cast "Deepglow Skate"
+  turn 1 A: trigger "Deepglow Skate" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 6
+}
+
+scenario "R50 310.5 creatures attack a battle and the player in one combat" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 2
+  assert life B 18
+}
+
+scenario "R50 310.5 raid: attacking only a battle is attacking" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant", 4 "Mountain"
+  hand A: "Mardu Heart-Piercer"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 postcombat_main A: cast "Mardu Heart-Piercer"
+  turn 1 postcombat_main A: trigger "Mardu Heart-Piercer" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "R50 310.5 exalted: a creature attacking a battle alone" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Sublime Archangel", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 1
+}
+
+scenario "R50 310.6 lifelink gains life for damage to a battle; deathtouch does nothing to it" {
+  # 120.3f, 120.3h.
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Vampire Nighthawk"
+  turn 1 A: attack "Vampire Nighthawk" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 3
+  assert life A 22
+}
+
+scenario "R50 310.6 Fog prevents combat damage to a battle" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  battlefield B: "Forest"
+  hand B: "Fog"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 declare_attackers B: cast "Fog"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 310.6 doubled damage removes twice the counters" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Grizzly Bears", "Gratuitous Violence"
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 1
+}
+
+scenario "R50 310.6 Torbran adds nothing against your own Siege" {
+  # Torbran: "an opponent or a permanent an opponent controls": the Siege is yours, though they protect it.
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Torbran, Thane of Red Fell", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 3
+}
+
+scenario "R50 310.6 Torbran adds 2 against an opponent's Siege, though you protect it" {
+  battlefield A: "Torbran, Thane of Red Fell", "Mountain"
+  battlefield B: "Invasion of Dominaria" with 5 defense
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 1
+}
+
+scenario "R50 310.6 Palisade Giant takes the damage your creature deals your own Siege" {
+  # "All damage that would be dealt to you and other permanents you control is dealt to this creature instead."
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant", "Palisade Giant"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 5
+  assert damage "Palisade Giant" 3
+}
+
+scenario "R50 310.6 Into the Fire hits every battle, creature and planeswalker" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, 3 "Mountain"
+  battlefield B: "Invasion of Kamigawa" with 4 defense, "Hill Giant"
+  hand A: "Into the Fire"
+  turn 1 A: cast "Into the Fire" mode 1
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 3
+  assert counters "Invasion of Kamigawa" defense 2
+  assert damage "Hill Giant" 2
+  assert life B 20
+}
+
+scenario "R50 310.6 excess damage to a battle is what goes beyond its defense" {
+  # 120.4a: Nahiri's Warcrafting deals 5 to a battle with defense 2: X is 3.
+  battlefield A: 3 "Mountain", "Invasion of Dominaria" with 2 defense
+  hand A: "Nahiri's Warcrafting"
+  library A: "Island", "Swamp", "Forest", "Hill Giant", 5 "Plains"
+  turn 1 A: cast "Nahiri's Warcrafting" targeting "Invasion of Dominaria"
+  turn 1 A: choose "Forest"
+  run_to turn 1 end
+  assert exile A contains "Forest"
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R50 310.6 no excess: a battle with defense 5 takes exactly 5" {
+  battlefield A: 3 "Mountain", "Invasion of Dominaria" with 5 defense
+  hand A: "Nahiri's Warcrafting"
+  library A: "Island", "Swamp", "Forest", 5 "Plains"
+  turn 1 A: cast "Nahiri's Warcrafting" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert exile A count 0
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R50 310.6 combat damage to a battle isn't combat damage to a player" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Scroll Thief"
+  turn 1 A: attack "Scroll Thief" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 4
+  assert hand A count 0
+}
+
+scenario "R50 310.7 with a defeat trigger countered, a waiting enters trigger keeps the Siege with defense 0" {
+  # 310.7: "isn't the source of an ability which has triggered but not yet left the stack".
+  battlefield A: 5 "Plains", 2 "Mountain"
+  battlefield B: "Island"
+  hand A: "Invasion of Dominaria", "Lightning Bolt", "Shock"
+  hand B: "Stifle"
+  turn 1 A: cast "Invasion of Dominaria"
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria" in response to trigger "Invasion of Dominaria"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria" in response to "Lightning Bolt"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Stifle" targeting "Invasion of Dominaria"
+  turn 1 B: wait one
+  turn 1 B: check battlefield A contains "Invasion of Dominaria"
+  turn 1 B: check counters "Invasion of Dominaria" defense 0
+  run_to turn 1 end
+  assert life A 24
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+scenario "R50 310.7 defeated with its enters trigger still waiting, both resolve" {
+  battlefield A: 3 "Plains", 2 "Mountain"
+  hand A: "Invasion of Dominaria", "Lightning Bolt", "Shock"
+  turn 1 A: cast "Invasion of Dominaria"
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria" in response to trigger "Invasion of Dominaria"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria" in response to "Lightning Bolt"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+  assert life A 24
+}
+
+scenario "R50 310.7 a destroyed Siege is not defeated" {
+  battlefield A: "Invasion of Dominaria" with 5 defense
+  battlefield B: "Plains", 2 "Swamp"
+  hand B: "Vindicate"
+  start turn 2 B
+  turn 2 B: cast "Vindicate" targeting "Invasion of Dominaria"
+  run_to turn 2 end
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+scenario "R50 310.9b a Siege's controller can't attack one its opponent controls" {
+  # The Siege B controls is protected by A.
+  battlefield A: "Hill Giant"
+  battlefield B: "Invasion of Dominaria" with 5 defense
+  illegal turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 310.9c the protector, not the Siege's controller, blocks" {
+  battlefield A: "Craw Wurm"
+  battlefield B: "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 2 A: block "Hill Giant" with "Craw Wurm"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 310.9d swampwalk against a battle looks at the protector's lands" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Bog Wraith"
+  battlefield B: "Swamp", "Craw Wurm"
+  turn 1 A: attack "Bog Wraith" at "Invasion of Dominaria"
+  illegal turn 1 B: block "Bog Wraith" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+scenario "R50 310.9d swampwalk against a battle ignores its controller's lands" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Bog Wraith", "Swamp"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Bog Wraith" at "Invasion of Dominaria"
+  turn 1 B: block "Bog Wraith" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Bog Wraith"
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 310.9d Sea Serpent may attack its controller's Siege if the protector controls an Island" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Sea Serpent", "Island"
+  battlefield B: "Island"
+  turn 1 A: attack "Sea Serpent" at "Invasion of Dominaria"
+  run_to turn 1 combat_damage
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R50 310.9d Sea Serpent can't attack a Siege whose protector controls no Island" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Sea Serpent", "Island"
+  illegal turn 1 A: attack "Sea Serpent" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 310.9d an unblocked Abyssal Nightstalker makes the protector discard" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Abyssal Nightstalker"
+  hand A: "Shock"
+  hand B: "Forest"
+  turn 1 A: attack "Abyssal Nightstalker" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert hand A contains "Shock"
+}
+
+scenario "R50 508.5 the Siege gone, the defending player is still its last protector" {
+  # Nightstalker's trigger waits as the Siege is returned to hand.
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Abyssal Nightstalker"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Boomerang", "Forest"
+  turn 1 A: attack "Abyssal Nightstalker" at "Invasion of Dominaria"
+  turn 1 declare_blockers B: cast "Boomerang" targeting "Invasion of Dominaria" in response to trigger "Abyssal Nightstalker"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert hand A contains "Shock"
+}
+
+scenario "R50 506.4c an attacker whose battle left may still be blocked" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  battlefield B: 2 "Island", "Craw Wurm"
+  hand B: "Boomerang"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 declare_attackers B: cast "Boomerang" targeting "Invasion of Dominaria"
+  turn 1 B: block "Hill Giant" with "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R50 506.4c an attacker whose battle left is still an attacking creature, and hits nobody" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant", "Grizzly Bears"
+  battlefield B: 2 "Island", 3 "Plains"
+  hand B: "Boomerang", "Kill Shot"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  turn 1 declare_attackers B: cast "Boomerang" targeting "Invasion of Dominaria"
+  turn 1 declare_blockers B: cast "Kill Shot" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "R50 506.4c double strike: the first hit defeats the Siege, the second hits nothing" {
+  battlefield A: "Invasion of Dominaria" with 1 defense, "Boros Swiftblade"
+  turn 1 A: attack "Boros Swiftblade" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Faithkeeper"
+  assert life B 20
+}
+
+scenario "R50 508.1 Ghostly Prison doesn't tax an attack on a battle" {
+  # "Creatures can't attack you unless ...": attacking a battle isn't attacking its protector.
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  battlefield B: "Ghostly Prison"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+scenario "R50 508.1 Archangel of Tithes doesn't tax an attack on a battle" {
+  # "attack you or planeswalkers you control".
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  battlefield B: "Archangel of Tithes"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+scenario "R50 508.1 Blazing Archon's controller can't be attacked, the battle they protect can" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  battlefield B: "Blazing Archon"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+scenario "R50 508.1d Juggernaut, unable to attack the player, must attack the battle" {
+  battlefield A: "Invasion of Dominaria" with 9 defense, "Juggernaut"
+  battlefield B: "Blazing Archon"
+  run_to turn 1 postcombat_main
+  assert tapped "Juggernaut"
+  assert counters "Invasion of Dominaria" defense 4
+}
+
+scenario "R50 508.1d Juggernaut may attack a battle rather than the player" {
+  battlefield A: "Invasion of Dominaria" with 9 defense, "Juggernaut"
+  turn 1 A: attack "Juggernaut" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 4
+  assert life B 20
+}
+
+scenario "R50 508.1d a creature that must attack Gideon Jura can't attack a battle" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  battlefield B: "Gideon Jura" with 6 loyalty
+  start turn 2 B
+  turn 2 B: activate "Gideon Jura" ability 1 targeting player A
+  illegal turn 3 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 3 postcombat_main
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 508.4 a creature put onto the battlefield attacking may attack a battle" {
+  # "its controller chooses which defending player, planeswalker ... or battle a defending player protects it's attacking".
+  battlefield A: "Invasion of Dominaria" with 9 defense, "Geist of Saint Traft"
+  turn 1 A: attack "Geist of Saint Traft" at player B
+  turn 1 A: choose "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 508.4 its creator attacking a battle, the token may attack the player" {
+  battlefield A: "Invasion of Dominaria" with 9 defense, "Geist of Saint Traft"
+  turn 1 A: attack "Geist of Saint Traft" at "Invasion of Dominaria"
+  turn 1 A: choose "player B"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert counters "Invasion of Dominaria" defense 7
+}
+
+scenario "R50 310.9a donated, a Siege is protected by the player who gave it away" {
+  # 310.11, 310.12a: only an opponent of its controller can protect it.
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Grizzly Bears", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Harmless Offering"
+  turn 1 A: cast "Harmless Offering" targeting player B, "Invasion of Dominaria"
+  illegal turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  turn 2 B: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Invasion of Dominaria"
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+scenario "R50 310.11 control changing for a turn moves the protector and moves it back" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Grizzly Bears"
+  battlefield B: 5 "Mountain"
+  hand B: "Zealous Conscripts"
+  start turn 2 B
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "Invasion of Dominaria"
+  turn 2 B: attack "Zealous Conscripts" at "Invasion of Dominaria"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Invasion of Dominaria"
+  assert counters "Invasion of Dominaria" defense 2
+  turn 3 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b the Siege's controller as it's defeated casts it, its owner's card or not" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Plains", 2 "Swamp"
+  battlefield B: 5 "Mountain"
+  hand B: "Zealous Conscripts"
+  hand A: "Vindicate"
+  start turn 2 B
+  turn 2 B: cast "Zealous Conscripts"
+  turn 2 B: trigger "Zealous Conscripts" targeting "Invasion of Dominaria"
+  turn 2 B: attack "Zealous Conscripts" at "Invasion of Dominaria"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Serra Faithkeeper"
+  turn 3 A: cast "Vindicate" targeting "Serra Faithkeeper"
+  run_to turn 3 end
+  assert graveyard A contains "Invasion of Dominaria"
+}
+
+scenario "R50 506.4 a battle whose controller changes is removed from combat" {
+  # 506.4: "A permanent is removed from combat ... if its controller or protector changes".
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant"
+  battlefield B: 6 "Island", "Vedalken Orrery", "Grizzly Bears"
+  hand B: "Confiscate"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 declare_attackers B: cast "Confiscate" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Invasion of Dominaria"
+  assert counters "Invasion of Dominaria" defense 5
+  assert life B 20
+  assert life A 20
+  turn 2 B: attack "Grizzly Bears" at "Invasion of Dominaria"
+  run_to turn 2 postcombat_main
+  assert counters "Invasion of Dominaria" defense 3
+}
+
+scenario "R50 506.4 a battle that phases out is removed from combat, and phases in with its counters" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant", 4 "Plains"
+  hand A: "Clever Concealment"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 declare_blockers A: cast "Clever Concealment" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Hill Giant"
+  turn 3 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 3 postcombat_main
+  assert counters "Invasion of Dominaria" defense 2
+  assert life A 20
+}
+
+scenario "R50 506.4 a battle that becomes something else is removed from combat" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant", 6 "Island"
+  battlefield B: "Storm Crow"
+  hand A: "Mirrorform"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 declare_blockers A: cast "Mirrorform" targeting "Storm Crow"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains 2 "Storm Crow"
+  assert damage all A "Storm Crow" 0
+}
+
+scenario "R50 310.12b no longer a Siege, its last defense counter leaving does nothing" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, 6 "Island"
+  battlefield B: "Hex Parasite", 6 "Swamp", "Storm Crow"
+  hand A: "Mirrorform"
+  turn 1 A: cast "Mirrorform" targeting "Storm Crow"
+  turn 1 end B: activate "Hex Parasite" x 5 targeting A "Storm Crow"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Storm Crow"
+  assert power "Hex Parasite" 1
+  assert exile A count 0
+}
+
+scenario "R50 310.9g a Siege that becomes a copy of another keeps its counters and its protector" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, 6 "Island", "Hill Giant"
+  battlefield B: "Invasion of Kamigawa" with 4 defense
+  hand A: "Mirrorform"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 postcombat_main A: cast "Mirrorform" targeting "Invasion of Kamigawa"
+  run_to turn 1 end
+  assert counters A "Invasion of Kamigawa" defense 2
+  # The Giant became a copy too, without defense counters (310.7).
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "R50 310.12b a double-faced card copying another Siege is cast as its own back face" {
+  # The copy effect ends as the card is exiled: the card is Invasion of Dominaria again (400.7, 712.8a).
+  battlefield A: "Invasion of Dominaria" with 2 defense, 6 "Island", "Mountain"
+  battlefield B: "Invasion of Kamigawa" with 4 defense
+  hand A: "Mirrorform", "Shock"
+  turn 1 A: cast "Mirrorform" targeting "Invasion of Kamigawa"
+  turn 1 postcombat_main A: cast "Shock" targeting A "Invasion of Kamigawa"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+  assert battlefield A lacks "Rooftop Saboteurs"
+}
+
+scenario "R50 310.6 damage to a battle that is a creature is marked and removes counters" {
+  # 120.3e and 120.3h: both results.
+  battlefield A: "Invasion of Shandalar" with 4 defense, "Liquimetal Coating", "Karn, Silver Golem", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Shandalar"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, Silver Golem" targeting "Invasion of Shandalar"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Invasion of Shandalar"
+  run_to turn 1 postcombat_main
+  assert pt "Invasion of Shandalar" 5 5
+  assert damage "Invasion of Shandalar" 2
+  assert counters "Invasion of Shandalar" defense 2
+}
+
+scenario "R50 310.6 lethal damage to a battle that is a creature destroys it, not defeats it" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Liquimetal Coating", "Karn, Silver Golem", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, Silver Golem" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b destroyed by the same damage that defeats it, it stays in the graveyard" {
+  # 704.3: it's destroyed before its trigger goes on the stack; the card in the graveyard is a new object (400.7).
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Liquimetal Coating", "Karn, Silver Golem", 2 "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, Silver Golem" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b Drannith Magistrate: the Siege is exiled and can't be cast" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Mountain"
+  battlefield B: "Drannith Magistrate"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert exile A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b Rule of Law: a second spell this turn, it can't be cast" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Mountain", "Rule of Law"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert exile A contains "Invasion of Dominaria"
+}
+
+scenario "R50 310.12b Rule of Law: defeated in combat, it's the first spell of the turn" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Hill Giant", "Rule of Law"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b an opponent's Teferi, Time Raveler: it can't be cast as the trigger resolves" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Hill Giant"
+  battlefield B: "Teferi, Time Raveler" with 4 loyalty
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 end
+  assert exile A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b Nevermore naming the back face stops the cast" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, 2 "Mountain", 3 "Plains"
+  hand A: "Nevermore", "Lightning Bolt"
+  turn 1 A: cast "Nevermore"
+  turn 1 A: choose "Serra Faithkeeper"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert exile A contains "Invasion of Dominaria"
+}
+
+scenario "R50 310.12b Nevermore naming the front face doesn't stop the cast" {
+  # 712.11c: "Only the face that will be face up on the stack is evaluated to determine if it can be cast."
+  battlefield A: "Invasion of Dominaria" with 3 defense, 2 "Mountain", 3 "Plains"
+  hand A: "Nevermore", "Lightning Bolt"
+  turn 1 A: cast "Nevermore"
+  turn 1 A: choose "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b Thorn of Amethyst's tax is paid to cast a noncreature back face" {
+  # 118.9d: cost increases apply though it's cast without paying its mana cost.
+  battlefield A: "Invasion of Belenon" with 3 defense, "Hill Giant", "Plains", "Thorn of Amethyst"
+  turn 1 A: attack "Hill Giant" at "Invasion of Belenon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Belenon War Anthem"
+  assert tapped "Plains"
+}
+
+scenario "R50 310.12b Thorn of Amethyst's tax unpayable, the card stays in exile" {
+  battlefield A: "Invasion of Belenon" with 3 defense, "Hill Giant", "Thorn of Amethyst"
+  turn 1 A: attack "Hill Giant" at "Invasion of Belenon"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Invasion of Belenon"
+}
+
+scenario "R50 310.12b Thorn of Amethyst doesn't tax a creature back face" {
+  # Only the back face's characteristics count: the front face isn't a creature.
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Hill Giant", "Thorn of Amethyst"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b Vexing Bauble counters it: no mana was spent" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Hill Giant"
+  battlefield B: "Vexing Bauble"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Invasion of Dominaria"
+}
+
+scenario "R50 712.8c the back face spell has its front face's mana value" {
+  # Chalice with three counters sees Serra Faithkeeper as mana value 3.
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Hill Giant"
+  battlefield B: "Chalice of the Void" with 3 charge
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Invasion of Dominaria"
+}
+
+scenario "R50 712.8c Chalice of the Void with no counters doesn't counter the back face" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Hill Giant"
+  battlefield B: "Chalice of the Void"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b the back face is a card played from exile" {
+  battlefield A: "Invasion of Dominaria" with 3 defense, "Hill Giant", "Prosper, Tome-Bound"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Faithkeeper"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "R50 310.12b prowess sees a noncreature back face cast" {
+  battlefield A: "Invasion of Belenon" with 1 defense, "Monastery Swiftspear"
+  turn 1 A: attack "Monastery Swiftspear" at "Invasion of Belenon"
+  run_to turn 1 postcombat_main
+  # +1/+1 from prowess, +1/+1 from Belenon War Anthem.
+  assert pt "Monastery Swiftspear" 3 4
+}
+
+scenario "R50 310.12b prowess ignores a creature back face" {
+  battlefield A: "Invasion of Dominaria" with 1 defense, "Monastery Swiftspear"
+  turn 1 A: attack "Monastery Swiftspear" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Faithkeeper"
+  assert pt "Monastery Swiftspear" 1 2
+}
+
+scenario "R50 310.12b defeated on the opponent's turn, it's cast then" {
+  battlefield A: "Invasion of Belenon" with 2 defense, "Mountain"
+  hand A: "Shock"
+  start turn 2 B
+  turn 2 upkeep A: cast "Shock" targeting "Invasion of Belenon"
+  run_to turn 2 draw
+  assert battlefield A contains "Belenon War Anthem"
+}
+
+scenario "R50 310.12b the defeat trigger copied: it's cast once" {
+  battlefield A: "Invasion of Dominaria" with 2 defense, "Mountain", 2 "Island", "Strionic Resonator"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Serra Faithkeeper"
+  assert exile A count 0
+}
+
+scenario "R50 310.12b exiled in response by Release to the Wind, only the front face may be cast" {
+  # The trigger finds a new object in exile and does nothing (400.7); Release's permission casts it with its front face up (712.11).
+  battlefield A: "Invasion of Dominaria" with 2 defense, "Mountain", 3 "Island"
+  hand A: "Shock", "Release to the Wind"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  turn 1 A: cast "Release to the Wind" targeting "Invasion of Dominaria" in response to trigger "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Invasion of Dominaria"
+  turn 1 A: check battlefield A lacks "Serra Faithkeeper"
+  turn 1 postcombat_main A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+  assert life A 24
+}
+
+scenario "R50 310.7 the turn ended with the defeat trigger on the stack, the Siege goes to the graveyard" {
+  battlefield A: "Invasion of Dominaria" with 2 defense, 2 "Mountain", "Sundial of the Infinite"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  turn 1 A: wait one
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Invasion of Dominaria"
+  assert battlefield A lacks "Serra Faithkeeper"
+}
+
+scenario "R50 310.12b Aether Snap defeats every Siege at once" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Invasion of Belenon" with 4 defense, 6 "Swamp"
+  battlefield B: "Invasion of Kamigawa" with 4 defense
+  hand A: "Aether Snap"
+  turn 1 A: cast "Aether Snap"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+  assert battlefield A contains "Belenon War Anthem"
+  assert battlefield B contains "Rooftop Saboteurs"
+}
+
+scenario "R50 310.12b the last defense counter removed as a cost defeats the Siege" {
+  battlefield A: "Invasion of Dominaria" with 1 defense, "Power Conduit", "Grizzly Bears"
+  turn 1 A: activate "Power Conduit" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "R50 310.12b the last defense counter moved to another Siege defeats the first" {
+  battlefield A: "Invasion of Dominaria" with 1 defense, "Invasion of Belenon" with 4 defense, "Nesting Grounds", "Plains"
+  turn 1 A: activate "Nesting Grounds" targeting "Invasion of Dominaria", "Invasion of Belenon"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+  assert counters "Invasion of Belenon" defense 5
+}
+
+scenario "R50 310.12b all but one defense counter removed isn't a defeat" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hex Parasite", 5 "Swamp"
+  turn 1 A: activate "Hex Parasite" x 4 targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 1
+  assert power "Hex Parasite" 5
+}
+
+scenario "R50 712.14 a blinked back face returns as the Siege, with counters and its trigger" {
+  battlefield A: "Serra Faithkeeper", "Plains"
+  hand A: "Ephemerate"
+  turn 1 A: cast "Ephemerate" targeting "Serra Faithkeeper"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+  assert life A 24
+}
+
+scenario "R50 712.8a a back face returned to hand is the battle card, cast front face up" {
+  battlefield A: "Serra Faithkeeper", 2 "Island", 3 "Plains"
+  hand A: "Boomerang"
+  turn 1 A: cast "Boomerang" targeting "Serra Faithkeeper"
+  turn 1 A: wait
+  turn 1 A: cast "Invasion of Dominaria"
+  run_to turn 1 end
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+scenario "R50 310.6 toxic: no poison for combat damage to a battle" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Jawbone Duelist"
+  turn 1 A: attack "Jawbone Duelist" at "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 3
+  assert poison B 0
+}
+
+scenario "R50 310.6 combat damage to a battle its protector the monarch defends doesn't take the monarchy" {
+  # 724.2: "combat damage to the monarch".
+  battlefield A: "Invasion of Dominaria" with 9 defense, "Hill Giant"
+  battlefield B: 4 "Swamp"
+  hand B: "Marchesa's Decree"
+  start turn 2 B
+  turn 2 B: cast "Marchesa's Decree"
+  turn 3 A: attack "Hill Giant" at "Invasion of Dominaria"
+  run_to turn 3 end
+  assert counters "Invasion of Dominaria" defense 6
+  assert monarch B
+  # "Whenever a creature attacks you or a planeswalker you control": a battle is neither.
+  assert life A 20
+}
+
+scenario "R50 508.5 annihilator with the Siege gone in response: its last protector sacrifices" {
+  battlefield A: "Invasion of Dominaria" with 9 defense, "Ulamog's Crusher"
+  battlefield B: 2 "Island", "Hill Giant", "Grizzly Bears"
+  hand B: "Boomerang"
+  turn 1 A: attack "Ulamog's Crusher" at "Invasion of Dominaria"
+  turn 1 declare_attackers B: cast "Boomerang" targeting "Invasion of Dominaria" in response to trigger "Ulamog's Crusher"
+  turn 1 declare_attackers B: choose "Hill Giant"
+  turn 1 declare_attackers B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Ulamog's Crusher"
+  assert life B 20
+}
+
+scenario "R50 702.19b a blocked trampler whose battle left assigns nothing past its blocker" {
+  battlefield A: "Invasion of Dominaria" with 9 defense, "Colossal Dreadmaw"
+  battlefield B: 2 "Island", "Grizzly Bears"
+  hand B: "Boomerang"
+  turn 1 A: attack "Colossal Dreadmaw" at "Invasion of Dominaria"
+  turn 1 B: block "Colossal Dreadmaw" with "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Boomerang" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "R50 310.5 two battles attacked at once are both defeated" {
+  battlefield A: "Invasion of Dominaria" with 2 defense, "Invasion of Belenon" with 3 defense, "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears" at "Invasion of Dominaria"
+  turn 1 A: attack "Hill Giant" at "Invasion of Belenon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Faithkeeper"
+  assert battlefield A contains "Belenon War Anthem"
+}
+
+scenario "R50 310.5 a back face that enters during combat isn't attacking" {
+  battlefield A: "Invasion of Zendikar" with 1 defense, "Boros Swiftblade"
+  turn 1 A: attack "Boros Swiftblade" at "Invasion of Zendikar"
+  run_to turn 1 postcombat_main
+  assert untapped "Awakened Skyclave"
+  assert life B 20
+}
+
+scenario "R50 300.1 Mirage Mirror can't target a battle" {
+  # "target artifact, creature, enchantment, or land".
+  battlefield A: "Mirage Mirror", 2 "Island", "Invasion of Dominaria" with 5 defense
+  illegal turn 1 A: activate "Mirage Mirror" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+}
+
+scenario "R50 300.1 Show and Tell can't put a battle card onto the battlefield" {
+  battlefield A: 3 "Island"
+  hand A: "Show and Tell", "Invasion of Dominaria"
+  turn 1 A: cast "Show and Tell"
+  run_to turn 1 end
+  assert hand A contains "Invasion of Dominaria"
+}
+
+scenario "R50 205.3q Siege is a battle type, not a creature type" {
+  hand A: "Cavern of Souls"
+  turn 1 A: play "Cavern of Souls"
+  illegal turn 1 A: choose Siege
+  run_to turn 1 end
+  assert battlefield A contains "Cavern of Souls"
+}
+
+scenario "R50 310.12b defeated by the opponent's spell, its controller casts it" {
+  battlefield A: "Invasion of Dominaria" with 2 defense
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 upkeep B: cast "Shock" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Faithkeeper"
+}
+
+scenario "R50 310.9b Teferi's Protection saves the protector, not the battle they protect" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant", "Grizzly Bears"
+  battlefield B: 3 "Plains"
+  hand B: "Teferi's Protection"
+  turn 1 upkeep B: cast "Teferi's Protection"
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Invasion of Dominaria" defense 2
+}
+
+scenario "R50 508.1b the player, a planeswalker and a battle attacked in one declaration" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Hill Giant", "Grizzly Bears", "Storm Crow"
+  battlefield B: "Gideon Jura" with 6 loyalty
+  turn 1 A: attack "Hill Giant" at "Invasion of Dominaria"
+  turn 1 A: attack "Grizzly Bears" at "Gideon Jura"
+  turn 1 A: attack "Storm Crow" at player B
+  run_to turn 1 postcombat_main
+  assert counters "Invasion of Dominaria" defense 2
+  assert counters "Gideon Jura" loyalty 4
+  assert life B 19
+}
+
+scenario "R50 310.10 an Equipment attached to a battle that is a creature comes off as it stops being one" {
+  battlefield A: "Invasion of Dominaria" with 5 defense, "Liquimetal Coating", "Karn, Silver Golem", "Mountain", "Lightning Greaves"
+  turn 1 A: activate "Liquimetal Coating" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: activate "Karn, Silver Golem" targeting "Invasion of Dominaria"
+  turn 1 A: wait
+  turn 1 A: activate "Lightning Greaves" targeting "Invasion of Dominaria"
+  run_to turn 1 postcombat_main
+  assert attached "Lightning Greaves" to "Invasion of Dominaria"
+  assert has "Invasion of Dominaria" haste
+  run_to turn 2 upkeep
+  assert battlefield A contains "Lightning Greaves"
+  assert has not "Invasion of Dominaria" haste
+}
+
+scenario "R50 310.12b an Aura on the defeated Siege goes to the graveyard" {
+  battlefield A: "Invasion of Dominaria" with 2 defense, "Mountain"
+  battlefield B: "Confiscate" on "Invasion of Dominaria"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Invasion of Dominaria"
+  run_to turn 1 end
+  assert graveyard B contains "Confiscate"
+  assert battlefield B contains "Serra Faithkeeper"
+}

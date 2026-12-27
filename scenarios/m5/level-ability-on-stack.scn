@@ -1,0 +1,37 @@
+# CR 113.7a: a triggered ability on the stack stays there when its source
+# loses the station or class level that gave it.
+
+scenario "Sledge-Class Seedship: its counters removed with the trigger on the stack, the trigger still resolves" {
+  # CR 113.7a; no longer a creature, it leaves combat (CR 506.4).
+  battlefield A: "Sledge-Class Seedship" with 7 charge
+  battlefield B: "Vampire Hexmage"
+  hand A: "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sledge-Class Seedship"
+  turn 1 declare_attackers B: activate "Vampire Hexmage" targeting "Sledge-Class Seedship"
+  turn 1 declare_attackers A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+  assert life B 20
+  assert is not "Sledge-Class Seedship" creature
+}
+
+scenario "Specimen Freighter: its counters removed with the trigger on the stack, four cards are still milled" {
+  battlefield A: "Specimen Freighter" with 9 charge
+  battlefield B: "Vampire Hexmage"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Specimen Freighter"
+  turn 1 declare_attackers B: activate "Vampire Hexmage" targeting "Specimen Freighter"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 5
+}
+
+scenario "Lord of Shatterskull Pass: its level counters removed with the trigger on the stack, it still deals 6" {
+  battlefield A: "Lord of Shatterskull Pass" with 6 level
+  battlefield B: "Vampire Hexmage", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Lord of Shatterskull Pass"
+  turn 1 declare_attackers B: activate "Vampire Hexmage" targeting "Lord of Shatterskull Pass"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}

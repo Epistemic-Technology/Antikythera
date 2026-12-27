@@ -1,0 +1,43 @@
+# CR 111.4: a token whose effect gives it no name is named after its subtypes
+# "plus the word 'Token'": Nesting Dragon's are Dragon Egg Tokens. (Here, as in
+# the log, they are shown without the word.)
+
+scenario "R33 111.4 Dragon Egg Token isn't named Dragon Egg" {
+  battlefield A: "Nesting Dragon", 3 "Swamp", "Forest"
+  battlefield B: "Dragon Egg"
+  hand A: "Mountain", "Maelstrom Pulse"
+  turn 1 A: play "Mountain"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Dragon Egg"
+  turn 1 A: cast "Maelstrom Pulse" targeting B "Dragon Egg"
+  run_to turn 1 end
+  assert graveyard B contains "Dragon Egg"
+  assert battlefield A contains "Dragon Egg"
+}
+
+scenario "R33 111.4 Goblin Wizard Tokens aren't named Goblin Wizard" {
+  battlefield A: 4 "Mountain", 2 "Swamp"
+  battlefield B: "Goblin Wizard"
+  hand A: "Goblin Wizardry", "Echoing Decay"
+  turn 1 A: cast "Goblin Wizardry"
+  turn 1 A: wait
+  turn 1 A: cast "Echoing Decay" targeting B "Goblin Wizard"
+  run_to turn 1 end
+  assert graveyard B contains "Goblin Wizard"
+  assert battlefield A contains 2 "Goblin Wizard"
+}
+
+scenario "CR 111.4 two Dragon Egg Tokens share a name, not with the card" {
+  battlefield A: 3 "Swamp", "Forest", "Dragon Egg"
+  battlefield B: "Nesting Dragon"
+  hand A: "Maelstrom Pulse"
+  hand B: 2 "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: play "Mountain"
+  turn 4 B: play "Mountain"
+  turn 5 A: check battlefield B contains 2 "Dragon Egg"
+  turn 5 A: cast "Maelstrom Pulse" targeting B "Dragon Egg"
+  run_to turn 5 end
+  assert battlefield B contains 0 "Dragon Egg"
+  assert battlefield A contains "Dragon Egg"
+}

@@ -1,0 +1,43 @@
+# CR 113.7a, 608.2h: a copy of a spell has ceased to exist when the trigger
+# about its damage resolves; its controller is known as it last existed.
+
+scenario "Crag Saurian: a copy of a spell has its own controller" {
+  # CR 707.10: the copy is controlled by the player who made it
+  battlefield A: "Crag Saurian", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Twincast" targeting "Shock" in response to "Shock"
+  turn 1 B: choose "Crag Saurian"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert battlefield B contains "Crag Saurian"
+}
+
+scenario "Phyrexian Obliterator: damage from a copied spell makes its controller sacrifice" {
+  battlefield A: "Phyrexian Obliterator", "Mountain"
+  battlefield B: 5 "Island"
+  hand A: "Shock"
+  hand B: "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Twincast" targeting "Shock" in response to "Shock"
+  turn 1 B: choose "Phyrexian Obliterator"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 3
+}
+
+scenario "Belltower Sphinx: damage from a copied spell mills its controller" {
+  battlefield A: "Belltower Sphinx", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Twincast"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Twincast" targeting "Shock" in response to "Shock"
+  turn 1 B: choose "Belltower Sphinx"
+  run_to turn 1 postcombat_main
+  assert graveyard B count 3
+}

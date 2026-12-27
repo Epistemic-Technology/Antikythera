@@ -72,7 +72,7 @@ impl GameState {
         };
         let watchers = self.watchers(event);
         let event_amount = match event {
-            Event::Damage { amount, .. } => *amount,
+            Event::Damage { amount, .. } | Event::ExcessDamage { amount, .. } => *amount,
             Event::CountersAdded { n, .. }
             | Event::CountersRemoved { n, .. }
             | Event::Milled { n, .. }
@@ -142,6 +142,10 @@ impl GameState {
                     (TriggerSpec::DealsDamageTo { .. }, Event::Damage { source, .. }) => {
                         Some(*source)
                     }
+                    // Two cards put into the graveyard manifesting dread.
+                    (TriggerSpec::ManifestsDread { .. }, Event::ManifestedDread { also, .. }) => {
+                        *also
+                    }
                     _ => None,
                 };
                 if let Some(cond) = t.condition
@@ -179,30 +183,18 @@ impl GameState {
                 let attackers = if let TriggerSpec::AttacksWithFilter { .. } = t.trigger {
                     let n = self.own_attackers(w.controller, &t.trigger, trigger_player);
                     Some(u32::try_from(n.len()).unwrap_or(0))
-                } else if let (
-                    TriggerSpec::DealtExcess { .. },
-                    Event::Damage {
-                        source,
-                        target: Target::Object(obj),
-                        amount,
-                        ..
-                    },
-                ) = (&t.trigger, event)
-                {
-                    // "X is that excess damage" (Fall of Cair Andros).
-                    Some(self.excess_damage(*source, *obj, *amount))
                 } else {
                     None
                 };
-                let (mut copies, limit) = (chapter_copies(&t.trigger, event), t.limit);
+                let (mut copies, limit) = (self.trigger_copies(&t.trigger, event), t.limit);
                 // A source of "triggers an additional time" leaving in the
                 // same event still counts (CR 603.10a, `extra_triggers`).
-                if (self.player_static_sources > 0 || self.lookback.is_some())
-                    && !w.in_graveyard
-                    && !w.in_exile
-                {
+                // An ability working in a graveyard or exile isn't a
+                // permanent's, so it can only be stopped.
+                if self.player_static_sources > 0 || self.lookback.is_some() {
                     match self.extra_triggers(w, event, &t.trigger) {
-                        Some(n) => copies += n,
+                        Some(n) if !w.in_graveyard && !w.in_exile => copies += n,
+                        Some(_) => {}
                         // Torpor Orb: it doesn't trigger at all.
                         None => continue,
                     }
@@ -269,9 +261,12 @@ impl GameState {
                 };
                 // "one or more creatures you control deal combat damage to
                 // a player": once per player dealt damage together.
-                // "Whenever one or more loyalty counters are removed": by
-                // damage dealt at once, one removal (Chandra, Fire Artisan;
-                // CR 603.2c, 510.2, 120.3c).
+                // "Whenever one or more loyalty counters are removed": those one
+                // instruction takes off one at a time, their player choosing
+                // each kind, are one removal (Render Inert on Chandra, Fire
+                // Artisan; CR 122.1, 603.2c). `lifelink_batch` is open for as
+                // long as an instruction is carried out. Damage removes them
+                // all together once it is dealt (`removal_result`).
                 let per_damage = once_per_damage(&t.trigger)
                     || (self.lifelink_batch.is_some()
                         && matches!(
@@ -298,11 +293,14 @@ impl GameState {
                 // "exile that many cards": those put on the bottom.
                 let event_amount = match (&t.trigger, event) {
                     (TriggerSpec::ScriesToBottom, Event::Scried { down, .. }) => *down,
-                    // "draw that many cards": the spell's targets.
-                    (TriggerSpec::CastsTargeting, Event::Cast { spell, .. }) => self
-                        .objects
-                        .get(*spell)
-                        .map_or(0, |o| u32::try_from(o.targets.len()).unwrap_or(u32::MAX)),
+                    // "draw that many cards": the spell's targets, not
+                    // those declined (CR 115.6).
+                    (TriggerSpec::CastsTargeting, Event::Cast { spell, .. }) => {
+                        self.objects.get(*spell).map_or(0, |o| {
+                            let chosen = o.targets.iter().filter(|t| !t.is_none()).count();
+                            u32::try_from(chosen).unwrap_or(u32::MAX)
+                        })
+                    }
                     _ => event_amount,
                 };
                 // "Whenever one or more creatures you control attack, create
@@ -392,7 +390,7 @@ impl GameState {
                 // many times something would have it trigger (CR 101.2).
                 if limit != crate::card::TurnLimit::None {
                     copies = (0..copies)
-                        .filter(|_| self.count_trigger(limit, w.source, ability))
+                        .filter(|_| self.count_trigger(limit, w.source, ability, w.controller))
                         .count();
                     if copies == 0 {
                         continue;
@@ -497,6 +495,11 @@ impl GameState {
             && !self.delayed_triggers.is_empty()
         {
             self.delayed_leave_triggers(*old, *to, &mut fired);
+            // Hushbringer: each was about the creature that died, so it can
+            // never trigger now.
+            if fired.len() > delayed_from && self.stops_delayed(event) {
+                fired.truncate(delayed_from);
+            }
         }
         // "When Merieke Ri Berit leaves the battlefield or becomes
         // untapped": the source untapping.
@@ -597,6 +600,12 @@ impl GameState {
         }
     }
 
+    /// Whether `player` has taken the action of this "Do this only once each
+    /// turn" ability this turn (CR 603.2h).
+    pub(super) fn done_once(&self, key: (ObjId, AbilityId), player: PlayerId) -> bool {
+        self.done_this_turn.contains(&(key.0, key.1, player))
+    }
+
     /// "This ability triggers only once each turn.": whether it may
     /// trigger again this turn, counting it if so.
     #[inline]
@@ -605,6 +614,7 @@ impl GameState {
         limit: crate::card::TurnLimit,
         source: ObjId,
         ability: AbilityId,
+        controller: PlayerId,
     ) -> bool {
         let key = (source, ability);
         if limit == crate::card::TurnLimit::Ever {
@@ -615,10 +625,10 @@ impl GameState {
             self.activated_ever.push(key);
             return true;
         }
-        // CR 603.2h: "Do this only once each turn." triggers only while it
-        // hasn't been done this turn.
+        // CR 603.2h: "Do this only once each turn." triggers only while its
+        // source's controller hasn't done it this turn.
         if limit == crate::card::TurnLimit::Do {
-            return !self.limited_this_turn.contains(&key);
+            return !self.done_once(key, controller);
         }
         let crate::card::TurnLimit::Triggers(n) = limit else {
             return true;
@@ -706,8 +716,11 @@ impl GameState {
                 AbilityDef::Triggered(t) => match &t.trigger {
                     // "the end step on your next turn".
                     TriggerSpec::OnNextTurn(inner) => match &**inner {
-                        TriggerSpec::BeginningOfStep { step: s, .. } => {
-                            *s == step && active == dt.controller && self.turn_number > dt.turn
+                        // "the next turn's upkeep": any player's.
+                        TriggerSpec::BeginningOfStep { step: s, whose } => {
+                            *s == step
+                                && (active == dt.controller || *whose == Who::Any)
+                                && self.turn_number > dt.turn
                         }
                         _ => false,
                     },
@@ -879,14 +892,23 @@ impl GameState {
             };
             // "Whenever a creature with the chosen name deals combat damage
             // to a player this turn": what the creating ability chose.
+            let outer = self.watch_chosen;
             if dt.chosen != crate::state::Chosen::None {
                 self.watch_chosen = Some((source, dt.chosen));
             }
             let fired_on = self.fires(spec, event, &w);
-            self.watch_chosen = None;
+            self.watch_chosen = outer;
             let Some((trigger_obj, trigger_player)) = fired_on else {
                 continue;
             };
+            // "Creatures entering or dying don't cause abilities to
+            // trigger.": delayed ones neither (CR 603.7).
+            if (self.player_static_sources > 0 || self.lookback.is_some())
+                && matches!(event, Event::ZoneChange { .. })
+                && self.extra_triggers(&w, event, spec).is_none()
+            {
+                continue;
+            }
             // "When you cast a spell with the chosen name for the first
             // time this turn" (Medomai's Prophecy): not if that player cast
             // one with its name earlier this turn, before the delayed
@@ -1099,12 +1121,38 @@ impl GameState {
         }
     }
 
+    /// Whether an ability stops the creature dying in `event` from causing
+    /// a delayed triggered ability to trigger (Hushbringer).
+    #[cold]
+    #[inline(never)]
+    fn stops_delayed(&self, event: &Event) -> bool {
+        let Event::ZoneChange { old, def, .. } = event else {
+            return false;
+        };
+        if self.player_static_sources == 0 && self.lookback.is_none() {
+            return false;
+        }
+        let w = Watcher {
+            source: *old,
+            controller: self.active_player,
+            tapped: false,
+            chars: self.printed(*def),
+            in_graveyard: false,
+            in_exile: false,
+            delayed: true,
+        };
+        self.extra_triggers(&w, event, &TriggerSpec::Dies(TriggerObj::This))
+            .is_none()
+    }
+
     /// CR 603.2d: how many additional times a triggered ability of `w`
     /// triggers on `event` ("If a triggered ability of another Elemental
     /// you control triggers, it triggers an additional time"): one for
     /// each such ability whose filter the watcher matches. `None`: an
     /// enters trigger an ability stops ("Creatures entering don't cause
-    /// abilities to trigger.", CR 603.6a).
+    /// abilities to trigger.", CR 603.6a): any ability, though it works in
+    /// a graveyard or exile or is a delayed one, unless only "abilities of
+    /// permanents your opponents control" are stopped.
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_lines)] // the look-back and the cause
@@ -1184,6 +1232,8 @@ impl GameState {
                         .get(l.characteristics.def)
                         .flags()
                         .has_player_static()
+                        // From under a merged permanent's top card.
+                        || !self.merged.is_empty()
                 })
                 .map(|l| {
                     let attached = self
@@ -1199,18 +1249,14 @@ impl GameState {
             _ => self
                 .battlefield
                 .iter()
-                .filter(|id| {
-                    self.pool
-                        .get(self.objects[**id].def)
-                        .flags()
-                        .has_player_static()
-                })
+                .filter(|id| self.flags_of(&self.objects[**id]).has_player_static())
                 .filter_map(|&id| {
                     let o = &self.objects[id];
                     Some((id, o.controller, self.characteristics(id)?, o.attached_to))
                 })
                 .collect(),
         };
+        let off_battlefield = w.in_graveyard || w.in_exile || w.delayed;
         let mut n = 0;
         for (id, controller, c, attached_to) in sources {
             for &a in &c.abilities {
@@ -1235,10 +1281,11 @@ impl GameState {
                             k.covers(*kind) && e.matches(*obj, *ctl, c, Some(id), Some(controller))
                         })
                     })
-                    && ((
+                    && ((*suppress && off_battlefield && *filter == crate::card::ObjFilter::default())
+                        || (!(*suppress && off_battlefield)
                         // "another creature you control of the chosen type"
                         // (Roaming Throne): what this permanent chose.
-                        self.with_source_chosen(filter, id).matches(
+                        && self.with_source_chosen(filter, id).matches(
                             w.source,
                             w.controller,
                             &w.chars,
@@ -1800,7 +1847,7 @@ impl GameState {
         let mut n = 0;
         for &id in &self.battlefield {
             let o = &self.objects[id];
-            if !self.pool.get(o.def).flags().has_player_static() {
+            if !self.flags_of(o).has_player_static() {
                 continue;
             }
             let Some(pc) = self.characteristics(id) else {
@@ -1888,9 +1935,7 @@ impl GameState {
             // A face-down permanent put into a graveyard is its card there
             // ("When Kozilek is put into a graveyard from anywhere", CR
             // 603.6c).
-            || matches!(event, Event::ZoneChange { new, def, to: Zone::Graveyard, .. }
-                if self.pool.is_face_down(*def)
-                    && self.objects.get(*new).is_some_and(|o| self.pool.get(o.def).has_triggers()))
+            || self.face_down_card_triggers(event)
     }
 
     /// Permanents whose abilities see `event`, with the characteristics they
@@ -2367,11 +2412,14 @@ impl GameState {
             };
             // "Whenever a land an opponent controls with the same name as
             // the exiled card enters" (CR 607.2a).
+            // "another creature with the same name" as the source (Pirated
+            // Copy).
             let exiled;
-            let f = if f
-                .same
-                .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
-            {
+            let f = if f.same.is_some_and(|s| {
+                matches!(s.of, crate::card::SameOf::Exiled(_))
+                    || (s.of == crate::card::SameOf::Source
+                        && s.what == crate::card::SameWhat::Name)
+            }) {
                 exiled = self.with_same_of(f, Some(w.source));
                 &exiled
             } else {
@@ -2394,6 +2442,22 @@ impl GameState {
                             .as_deref()
                             .is_some_and(|g| g.relation == crate::card::Relation::This))))
             .then_some(o.controller)
+        };
+        // "enchanted creature or another modified creature you control" (One
+        // with the Kami): only the first side asks for the attachment, so
+        // one that has left may match the other side whole.
+        let or_side = |f: &crate::card::ObjFilter, old: ObjId, l: &crate::state::LastKnown| {
+            f.or.as_deref().is_some_and(|g| {
+                !g.enchanted
+                    && g.matches(
+                        old,
+                        l.object.controller,
+                        &l.characteristics,
+                        Some(w.source),
+                        Some(w.controller),
+                    )
+                    && (!g.needs_state() || self.lki_status_ok(g, old, l))
+            })
         };
         let on_battlefield = |what: &TriggerObj, obj: ObjId| -> Option<PlayerId> {
             match what {
@@ -2484,7 +2548,7 @@ impl GameState {
                             &l.characteristics,
                             Some(w.source),
                             Some(w.controller),
-                        ) && (!f.enchanted || enchants(*old))
+                        ) && (!f.enchanted || enchants(*old) || or_side(f, *old, l))
                             && (!f.status.damaged_by_source
                                 || self.damaged_by_this_turn.contains(&(w.source, *old)))
                             // "Whenever a creature dealt damage by equipped
@@ -2640,7 +2704,7 @@ impl GameState {
                             &l.characteristics,
                             Some(w.source),
                             Some(w.controller),
-                        ) && (!f.enchanted || enchants(*old))
+                        ) && (!f.enchanted || enchants(*old) || or_side(f, *old, l))
                             && (!f.needs_state() || self.lki_status_ok(f, *old, l))
                             // "Whenever a creature blocking this creature dies".
                             && self.combat_with_last(f.combat_with, w.source, *old)
@@ -2971,8 +3035,11 @@ impl GameState {
                 if s.zone != crate::state::Zone::Stack
                     || s.kind == crate::state::ObjKind::Ability
                     || s.controller != w.controller
-                    || s.targets.is_empty()
-                    || s.targets.iter().any(|t| *t != Target::Object(*obj))
+                    // (A declined target is none, CR 115.6.)
+                    || !s.targets.contains(&Target::Object(*obj))
+                    || s.targets
+                        .iter()
+                        .any(|t| !t.is_none() && *t != Target::Object(*obj))
                 {
                     return None;
                 }
@@ -2987,34 +3054,26 @@ impl GameState {
             }
             (
                 TriggerSpec::OpponentsCreaturesExcessNoncombat,
-                Event::Damage {
-                    source,
-                    target: Target::Object(obj),
-                    amount,
-                    combat: false,
+                Event::ExcessDamage {
+                    obj, combat: false, ..
                 },
             ) => {
                 let o = self.objects.get(*obj)?;
-                if o.controller == w.controller || o.zone != crate::state::Zone::Battlefield {
-                    return None;
-                }
-                (self.excess_damage(*source, *obj, *amount) > 0)
-                    .then_some((Some(*obj), Some(o.controller)))
+                // "creatures": a planeswalker's or battle's isn't one's.
+                (o.controller != w.controller
+                    && o.zone == crate::state::Zone::Battlefield
+                    && self.characteristics(*obj)?.is_creature())
+                .then_some((Some(*obj), Some(o.controller)))
             }
             (
                 TriggerSpec::DealtExcess { filter, noncombat },
-                Event::Damage {
-                    source,
-                    target: Target::Object(obj),
-                    amount,
-                    combat,
-                },
+                Event::ExcessDamage { obj, combat, .. },
             ) => {
                 if *noncombat && *combat {
                     return None;
                 }
                 let p = filter_on_battlefield(filter, *obj)?;
-                (self.excess_damage(*source, *obj, *amount) > 0).then_some((Some(*obj), Some(p)))
+                Some((Some(*obj), Some(p)))
             }
             (
                 TriggerSpec::NoncombatDamageEqualToughness,
@@ -3323,7 +3382,7 @@ impl GameState {
                     .is_some_and(|c| c.has_subtype(crate::card::Subtype::CASE));
                 (case && whose_ok(*whose, o.controller)).then_some((Some(*obj), Some(o.controller)))
             }
-            (TriggerSpec::ManifestsDread { whose }, Event::ManifestedDread { player, milled }) => {
+            (TriggerSpec::ManifestsDread { whose }, Event::ManifestedDread { player, milled, .. }) => {
                 whose_ok(*whose, *player).then_some((*milled, Some(*player)))
             }
             // CR 122.6: "Whenever you put one or more +1/+1 counters on a
@@ -3445,7 +3504,7 @@ impl GameState {
                     before,
                     ..
                 },
-            ) => (*obj == w.source && chapters_crossed(*mask, *before, *n) != 0)
+            ) => (*obj == w.source && self.chapters_reached(*obj, *mask, *before, *n) != 0)
                 .then_some((Some(*obj), Some(w.controller))),
             // "Whenever a face-down permanent you control is turned face up"
             // (CR 708.8): it was face down until now; the rest of the filter
@@ -3486,6 +3545,11 @@ impl GameState {
                     ..
                 },
             ) => {
+                // "Whenever a creature becomes the target": a creature
+                // permanent, no card in a graveyard or spell (CR 109.2).
+                if matches!(event, Event::Targeted { .. }) && !self.is_in(*obj, Zone::Battlefield) {
+                    return None;
+                }
                 let p = on_battlefield(what, *obj)?;
                 Some((Some(*obj), Some(p)))
             }
@@ -3734,9 +3798,7 @@ impl GameState {
                 if !whose_ok(*whose, *player) {
                     return None;
                 }
-                if *from != crate::card::SpellFrom::Anywhere
-                    && !from.allows(self.objects.get(*spell).and_then(|o| o.cast.cast_from()))
-                {
+                if !self.from_ok(*from, *spell, *player) {
                     return None;
                 }
                 // "Whenever you cast a permanent spell using mana produced
@@ -3863,7 +3925,8 @@ impl GameState {
             }
             (TriggerSpec::TargetedFirstTime, Event::Targeted { target, by }) => {
                 let by_ctl = self.objects.get(*by)?.controller;
-                (*target == w.source).then_some((Some(*by), Some(by_ctl)))
+                (*target == w.source && !self.targeted_this_turn.contains(target))
+                    .then_some((Some(*by), Some(by_ctl)))
             }
             (
                 TriggerSpec::TargetedBy {
@@ -3907,6 +3970,10 @@ impl GameState {
                                 }))
                     });
                 if !spell {
+                    // (A permanent, CR 109.2, as for `BecomesTarget`.)
+                    if !self.is_in(*target, Zone::Battlefield) {
+                        return None;
+                    }
                     on_battlefield(what, *target)?;
                 }
                 // "Whenever this creature becomes the target of a spell an
@@ -4152,7 +4219,8 @@ impl GameState {
                 let o = self.objects.get(*spell)?;
                 let from = o.cast.cast_from();
                 let ok = if *nth == crate::card::SpellOrdinal::NotFromHand {
-                    from != Some(Zone::Hand)
+                    // An opponent's hand isn't yours (Silent-Blade Oni).
+                    from != Some(Zone::Hand) || o.owner != *player
                 } else {
                     from == Some(Zone::Graveyard) && o.owner == *player
                 };
@@ -4292,7 +4360,7 @@ impl GameState {
             .then_some((Some(*card), Some(*player))),
             (TriggerSpec::CastsTargeting, Event::Cast { spell, .. }) => {
                 let o = self.objects.get(*spell)?;
-                (o.controller == w.controller && !o.targets.is_empty())
+                (o.controller == w.controller && o.targets.iter().any(|t| !t.is_none()))
                     .then_some((Some(*spell), Some(o.controller)))
             }
             // CR 701.9: judged as the card is discarded, still in the hand.
@@ -5014,7 +5082,15 @@ impl GameState {
             (TriggerSpec::TapsForMana { what, whose }, Event::TappedForMana { obj }) => {
                 let p = match what {
                     TriggerObj::This => (*obj == w.source).then_some(w.controller)?,
-                    TriggerObj::Filter(f) => matches_now(f, *obj)?,
+                    // Sacrificed for the same ability ("{T}, Sacrifice this
+                    // land: Add {C}{C}"), as it last existed (CR 106.12).
+                    TriggerObj::Filter(f) => {
+                        let (p, c) = self.mana_tapped(*obj)?;
+                        (f.matches(*obj, p, &c, Some(w.source), Some(w.controller))
+                            && ((*obj == w.source && f.or_this())
+                                || self.tapped_status_ok(f, *obj)))
+                        .then_some(p)?
+                    }
                 };
                 let ok = match whose {
                     Who::You => p == w.controller,
@@ -5105,7 +5181,8 @@ impl GameState {
                                 .is_some_and(|c| c.is_creature())
                     } else {
                         let d = self.objects.get(w.source)?.chosen.card_ref()?;
-                        self.name_of_or_lki(*source) == self.pool.get(d).name
+                        self.pool
+                            .shares_name(self.pool.def_name(d), self.current_name(*source))
                     };
                 ok.then_some((Some(*source), Some(*player)))
             }
@@ -5146,7 +5223,8 @@ impl GameState {
                     // creature sacrificed to pay the cost).
                     crate::card::ActivationKind::OfChosenName => {
                         let d = self.objects.get(w.source)?.chosen.card_ref()?;
-                        self.name_of_or_lki(*source) == self.pool.get(d).name
+                        self.pool
+                            .shares_name(self.pool.def_name(d), self.current_name(*source))
                     }
                     // A creature is a permanent (CR 109.2): not a creature
                     // card cycled from a hand.
@@ -5274,6 +5352,7 @@ impl GameState {
     /// done; the caller re-enters the loop (which may yield a decision).
     pub(super) fn put_triggers_on_stack(&mut self) -> bool {
         if self.pending_triggers.is_empty() {
+            self.trigger_rounds = (0, self.next_timestamp);
             return false;
         }
         let mut p = self.active_player;
@@ -5301,8 +5380,7 @@ impl GameState {
         let mut fired: SmallVec<[PendingTrigger; 1]> = SmallVec::new();
         for &id in &self.battlefield {
             let o = &self.objects[id];
-            if !self.pool.get(o.def).flags().has_state_trigger() && self.granted_state_triggers == 0
-            {
+            if !self.flags_of(o).has_state_trigger() && self.granted_state_triggers == 0 {
                 continue;
             }
             let Some(chars) = self.characteristics(id) else {
@@ -5331,9 +5409,13 @@ impl GameState {
                 // CR 603.4: its intervening "if" is judged as it would
                 // trigger too ("When you have 10 or less life, if this
                 // permanent is an enchantment", Opal Avenger).
-                if t.condition
-                    .is_some_and(|c| !self.condition_holds(c, id, None, None))
-                {
+                if t.condition.is_some_and(|c| match c {
+                    // One it has only at a level (CR 721.2a).
+                    Condition::While(i) => {
+                        !self.condition_for(self.pool.condition(i), o.controller, id, None)
+                    }
+                    c => !self.condition_holds(c, id, None, None),
+                }) {
                     continue;
                 }
                 fired.push(PendingTrigger {
@@ -5414,6 +5496,16 @@ impl GameState {
                     .and_then(|l| self.objects.get(l.moved_to?))
                     .is_none_or(|new| new.timestamp < t.timestamp)
         };
+        // An effect's delayed trigger about another object, waiting for a
+        // step: "return it and this Aura to their owners' hands at end of
+        // combat" (Contempt) doesn't find an Aura that has left since, only
+        // a source gone before the trigger was made (Shifty Doppelganger).
+        if sa.trigger_obj.is_some_and(|o| o != sa.source)
+            && tr.trigger.watch_mask() == crate::card::WATCH_STEP_BEGIN
+            && !self.pool.get(sa.def).ability_ids.contains(&sa.ability)
+        {
+            return self.delayed_after_move.contains(&(sa.source, sa.ability));
+        }
         // An Aura put into the graveyard for having nothing to enchant left
         // after the ability triggered; what it enchanted, before.
         let aura = sa.trigger_obj.is_some_and(|host| {
@@ -5453,6 +5545,15 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one carry-over per kind of state
     pub(super) fn put_trigger(&mut self, i: usize) {
         let t = self.pending_triggers.remove(i);
+        // One that triggered since this round began is of the next. Two
+        // abilities that each trigger on the other going on the stack
+        // (two Scalelord Reckoners) never let a player have priority.
+        if t.timestamp >= self.trigger_rounds.1 {
+            self.trigger_rounds = (self.trigger_rounds.0 + 1, self.next_timestamp);
+            if self.trigger_rounds.0 >= crate::state::MAX_RESOLUTIONS_PER_TURN {
+                self.resolutions_this_turn = crate::state::MAX_RESOLUTIONS_PER_TURN;
+            }
+        }
         let def = t.ability.def;
         let attacking = self
             .attack_caused
@@ -5655,50 +5756,21 @@ impl GameState {
 
     // ----- resolution --------------------------------------------------------------
 
-    /// The excess damage (CR 120.4a) in `amount` damage `source` just dealt
-    /// creature `obj`: the damage is marked as the event is emitted, so the
-    /// excess is what went beyond lethal damage given the damage marked
-    /// before it (1 from a deathtouch source, CR 702.2c). For a
-    /// planeswalker, `GameState::damage_excess`; 0 for
-    /// anything else.
-    pub(super) fn excess_damage(&self, source: ObjId, obj: ObjId, amount: u32) -> u32 {
-        let Some(o) = self.objects.get(obj) else {
-            return 0;
-        };
-        let Some(c) = self.characteristics(obj) else {
-            return 0;
-        };
-        // A planeswalker: beyond its loyalty before the damage, or for one
-        // that is a creature too beyond the lesser of the two (CR 120.10),
-        // as the damage was dealt.
-        if c.is_planeswalker() {
-            return self.damage_excess;
-        }
-        if !c.is_creature() {
-            return 0;
-        }
-        let (deathtouch, wither) =
-            self.characteristics_or_lki(source)
-                .map_or((false, false), |s| {
-                    (
-                        s.has(crate::card::Keyword::Deathtouch),
-                        s.has(crate::card::Keyword::Wither)
-                            || s.has(crate::card::Keyword::Infect)
-                            // "All damage is dealt as though its source
-                            // had wither." (Everlasting Torment)
-                            || (self.player_static_sources > 0
-                                && self.rule_in_force(crate::card::RuleKind::AllDamageWither)),
-                    )
-                });
-        let prior = if wither {
-            o.damage
-        } else {
-            o.damage.saturating_sub(amount)
-        };
-        let t = self.lethal_damage(obj, &c);
-        let lethal = t.saturating_sub(prior);
-        let lethal = if deathtouch { lethal.min(1) } else { lethal };
-        amount.saturating_sub(lethal)
+    /// The source of the ability `id` on the stack and what it had chosen,
+    /// if it has become a copy of something else since the ability was put
+    /// there: the ability still refers to that choice (Mirror of the
+    /// Forebears activated in response to itself, its ruling).
+    #[cold]
+    pub(super) fn choice_before_copy(&self, id: ObjId) -> Option<(ObjId, crate::state::Chosen)> {
+        let sa = self.objects.get(id)?.ability?;
+        // A flipped permanent is noted as its card (`copiable`).
+        let def = self.pool.unchanged_text(sa.def);
+        let def = self.pool.flip_card(def).unwrap_or(def);
+        self.temp_copies
+            .iter()
+            .rev()
+            .find(|t| t.obj == sa.source && t.def == def)
+            .map(|t| (sa.source, t.chosen))
     }
 
     /// CR 608.2 for an ability object (triggered or activated) on top of
@@ -5818,11 +5890,14 @@ impl GameState {
                     }
                     None => true,
                 },
-            entered_left: sa
-                .trigger_obj
-                .is_some_and(|o| !self.objects.contains_key(o))
-                && matches!(self.pool.ability(sa.ability),
-                    AbilityDef::Triggered(t) if t.trigger.on_entering()),
+            object_left: sa.trigger_obj.is_some_and(|o| {
+                !self.objects.contains_key(o)
+                    && self
+                        .lki
+                        .get(&o)
+                        .is_none_or(|l| l.object.zone == Zone::Battlefield)
+            }) && matches!(self.pool.ability(sa.ability),
+                    AbilityDef::Triggered(t) if t.trigger.object_stays()),
             cast_left: sa
                 .trigger_obj
                 .filter(|o| !self.objects.contains_key(*o))
@@ -5878,7 +5953,10 @@ impl GameState {
             .get(sa.source)
             .map(|o| o.def)
             .or_else(|| self.lki.get(&sa.source).map(|l| l.object.def))
-            .is_some_and(|d| self.pool.get(d).links_exile);
+            .is_some_and(|d| self.pool.get(d).links_exile)
+            // "has all activated abilities of ...": a borrowed pair of
+            // linked abilities is linked on the borrower.
+            || self.pool.ability_links_exile(sa.ability);
         let outer_linking = if links {
             self.linking.replace(sa.source)
         } else {
@@ -5952,14 +6030,23 @@ impl GameState {
                 // Not one put onto the battlefield attacking since: it was
                 // never declared (CR 508.4; Lightmine Field's rulings).
                 .filter(|a| self.attackers_this_turn.contains(&a.id))
-                .filter(|a| match a.attacking {
-                    Target::Player(q) if each => Some(q) == attacked,
-                    Target::Player(q) => match whose {
-                        Who::Any => true,
-                        Who::You => q == controller,
-                        Who::Opponents => q != controller,
-                    },
-                    Target::Object(_) => false,
+                // What it was declared as attacking, whatever it attacks
+                // now (CR 508.7a).
+                .filter(|a| {
+                    let declared = self
+                        .player_attackers_this_turn
+                        .get(self.combat_attacks_from..);
+                    let at = declared.into_iter().flatten().filter(|(id, _)| *id == a.id);
+                    at.into_iter().any(|(_, q)| {
+                        if each {
+                            return Some(*q) == attacked;
+                        }
+                        match whose {
+                            Who::Any => true,
+                            Who::You => *q == controller,
+                            Who::Opponents => *q != controller,
+                        }
+                    })
                 })
                 .map(|a| a.id),
         );
@@ -6021,8 +6108,13 @@ impl GameState {
                 match trigger {
                     // The filter says whose (see `trigger_matches`).
                     TriggerSpec::AttacksWithFilter { filter, player, .. } => {
+                        // As declared (CR 508.7a).
                         (!*player
-                            || matches!(a.attacking, Target::Player(q) if Some(q) == attacked))
+                            || attacked.is_some_and(|q| {
+                                self.player_attackers_this_turn
+                                    .get(self.combat_attacks_from..)
+                                    .is_some_and(|d| d.contains(&(a.id, q)))
+                            }))
                             && self.characteristics(a.id).is_some_and(|ch| {
                                 filter.matches(a.id, by, &ch, None, Some(controller))
                             })
@@ -6427,6 +6519,9 @@ impl GameState {
         if !self.trigger_others.is_empty() {
             self.trigger_others.retain(|(s, _)| *s != id);
         }
+        if !self.ninjutsu.is_empty() {
+            self.ninjutsu.retain(|(s, _)| *s != id);
+        }
         if !self.divisions.is_empty() {
             self.divisions.retain(|(s, _)| *s != id);
         }
@@ -6454,14 +6549,42 @@ impl GameState {
     }
 }
 
-/// How many times a triggered ability triggers on `event`: once, but a
-/// chapter ability once for each chapter number its lore counters reach
-/// (CR 714.2c).
+impl GameState {
+    /// The chapter numbers in `mask` that `n` lore counters put on `saga`,
+    /// with `before` of them, make trigger (`chapters_crossed`). The turn a
+    /// Saga with read ahead entered, only the one that is exactly its
+    /// number of lore counters (CR 702.155a).
+    fn chapters_reached(&self, saga: ObjId, mask: u16, before: u32, n: u32) -> u16 {
+        let ahead = n > 1
+            && self
+                .objects
+                .get(saga)
+                .is_some_and(|o| self.pool.get(o.def).read_ahead)
+            && self.entered_this_turn.iter().any(|(_, id)| *id == saga);
+        if ahead {
+            chapters_crossed(mask, before.saturating_add(n) - 1, 1)
+        } else {
+            chapters_crossed(mask, before, n)
+        }
+    }
+
+    /// How many times a triggered ability triggers on `event`: a chapter
+    /// ability once for each chapter number its lore counters reach (CR
+    /// 714.2c), any other as `chapter_copies` says.
+    fn trigger_copies(&self, trigger: &TriggerSpec, event: &Event) -> usize {
+        match (trigger, event) {
+            (TriggerSpec::Chapter(mask), Event::CountersAdded { obj, n, before, .. }) => {
+                self.chapters_reached(*obj, *mask, *before, *n).count_ones() as usize
+            }
+            _ => chapter_copies(trigger, event),
+        }
+    }
+}
+
+/// How many times a triggered ability other than a chapter ability triggers
+/// on `event`: once, or once for each counter.
 fn chapter_copies(trigger: &TriggerSpec, event: &Event) -> usize {
     match (trigger, event) {
-        (TriggerSpec::Chapter(mask), Event::CountersAdded { n, before, .. }) => {
-            chapters_crossed(*mask, *before, *n).count_ones() as usize
-        }
         (
             TriggerSpec::CountersRemoved {
                 one_or_more: false, ..
@@ -6503,7 +6626,11 @@ fn once_per_batch(spec: &TriggerSpec) -> bool {
         TriggerSpec::EntersBatch(_)
             | TriggerSpec::LeavesBatch { .. }
             | TriggerSpec::LeavesGraveyard(_)
-            | TriggerSpec::DiscardsBatch { .. }
+            // "Whenever a player discards one or more cards" is once for
+            // each player (`once_per_player`).
+            | TriggerSpec::DiscardsBatch {
+                whose: Who::You | Who::Opponents
+            }
             | TriggerSpec::CausedToDiscard
             | TriggerSpec::SacrificesBatch(_)
             | TriggerSpec::Batch(_)
@@ -6525,6 +6652,9 @@ fn once_per_player(spec: &TriggerSpec) -> bool {
             // at the same time (CR 119.3, 120.3a; "each creature deals 1
             // damage to its controller").
             | TriggerSpec::LosesLife { .. }
+            // "Whenever a player discards one or more cards"; "one or more
+            // players" is a `Batch`.
+            | TriggerSpec::DiscardsBatch { whose: Who::Any }
     ) || matches!(spec, TriggerSpec::Combat(c) if c.per_player())
 }
 

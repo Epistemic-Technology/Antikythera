@@ -1,0 +1,37 @@
+# CR 109.2: "a creature" is a creature permanent, not a card or a spell.
+
+scenario "Cowardice: a creature card targeted in the graveyard is not returned to hand" {
+  battlefield A: "Cowardice", 3 "Plains", 2 "Swamp"
+  hand A: "Hero of the Dunes"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hero of the Dunes"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A count 0
+}
+
+scenario "Battle Mammoth: a creature spell that is countered is not a permanent" {
+  battlefield A: "Battle Mammoth", 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Hill Giant"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 B: cast "Counterspell" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 0
+}
+
+scenario "Shapers' Sanctuary: a creature card exiled from the graveyard is not a creature you control" {
+  battlefield A: "Shapers' Sanctuary"
+  battlefield B: "Swamp"
+  graveyard A: "Hill Giant"
+  hand B: "Cremate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Cremate" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert hand A count 0
+}

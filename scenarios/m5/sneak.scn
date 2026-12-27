@@ -79,3 +79,49 @@ scenario "sneak: cast for its mana cost, no pump" {
   run_to turn 1 postcombat_main
   assert power "Grizzly Bears" 2
 }
+
+# CR 608.2h: dead by then, she is judged as she last existed.
+scenario "sneak: Karai killed with her trigger on the stack, her sneak cost was still paid" {
+  battlefield A: "Grizzly Bears", 2 "Plains", 2 "Swamp"
+  battlefield B: 3 "Swamp"
+  graveyard A: "Serra Angel"
+  hand A: "Karai, Future of the Foot"
+  hand B: "Murder"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: cast "Karai, Future of the Foot" sneaked sacrificing "Grizzly Bears"
+  turn 1 combat_damage A: trigger "Karai, Future of the Foot" targeting "Serra Angel"
+  turn 1 combat_damage B: cast "Murder" targeting "Karai, Future of the Foot"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Karai, Future of the Foot"
+  assert battlefield A contains "Serra Angel"
+}
+
+# CR 118.9d, 601.2f: an additional cost is paid with an alternative one too, by
+# another creature than the one returned.
+scenario "sneak: a creature card with an additional sacrifice cost" {
+  battlefield A: "Ninja Teen", 7 "Swamp", "Grizzly Bears", "Raging Goblin"
+  graveyard A: "Demon of Catastrophes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ninja Teen"
+  turn 1 A: wait
+  turn 1 A: activate "Ninja Teen"
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_blockers A: cast "Demon of Catastrophes" from graveyard sneaked sacrificing "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Demon of Catastrophes"
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Raging Goblin"
+}
+
+scenario "sneak: the creature returned can't also be sacrificed for the additional cost" {
+  battlefield A: "Ninja Teen", 7 "Swamp", "Grizzly Bears"
+  graveyard A: "Demon of Catastrophes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ninja Teen"
+  turn 1 A: wait
+  turn 1 A: activate "Ninja Teen"
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_blockers A: check cannot_cast "Demon of Catastrophes"
+  run_to turn 3 postcombat_main
+}

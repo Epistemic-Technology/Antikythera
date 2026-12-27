@@ -1,0 +1,1501 @@
+# Rules audit R04: CR 701.37 to 701.44.
+
+# CR 701.37 Monstrosity
+
+# 701.37a "put N +1/+1 counters on it": a counter doubler applies.
+scenario "R04 701.37a Nessian Asp: monstrosity 4 under Doubling Season puts eight counters" {
+  battlefield A: "Nessian Asp", "Doubling Season", 7 "Forest"
+  turn 1 A: activate "Nessian Asp"
+  run_to turn 1 postcombat_main
+  assert counters "Nessian Asp" +1/+1 8
+  assert pt "Nessian Asp" 12 13
+}
+
+# The ability on the stack is about the permanent; as it resolves the permanent is an Arbor Colossus,
+# whose "When this creature becomes monstrous" sees it.
+scenario "R04 701.37a the Asp becomes an Arbor Colossus in response: the Colossus's trigger sees it become monstrous" {
+  battlefield A: "Nessian Asp", 7 "Forest", 3 "Tropical Island"
+  battlefield B: "Arbor Colossus", "Serra Angel"
+  hand A: "Cytoshape"
+  turn 1 A: activate "Nessian Asp"
+  turn 1 A: cast "Cytoshape" targeting "Nessian Asp"
+  turn 1 A: choose "Arbor Colossus"
+  run_to turn 1 postcombat_main
+  assert pt A "Arbor Colossus" 10 10
+  assert graveyard B contains "Serra Angel"
+}
+
+# "This permanent" of a borrowed monstrosity ability is the one that has it now.
+scenario "R04 701.37a Necrotic Ooze becomes monstrous with the Lion's ability, once" {
+  battlefield A: "Necrotic Ooze", 10 "Savannah"
+  graveyard A: "Fleecemane Lion"
+  turn 1 A: activate "Necrotic Ooze"
+  turn 1 A: wait
+  turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 postcombat_main
+  assert pt "Necrotic Ooze" 5 4
+  assert has not "Necrotic Ooze" hexproof
+  assert tapped all "Savannah"
+}
+
+# 603.3a: the trigger is controlled by whoever controls the Dragon as it becomes monstrous.
+scenario "R04 701.37a Stormbreath Dragon stolen in response: the thief's trigger hits its owner" {
+  battlefield A: "Stormbreath Dragon", 7 "Mountain"
+  battlefield B: 5 "Mountain"
+  hand A: "Hill Giant", "Hill Giant", "Hill Giant"
+  hand B: "Act of Aggression", "Shock"
+  turn 1 A: activate "Stormbreath Dragon"
+  turn 1 B: cast "Act of Aggression" targeting "Stormbreath Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Stormbreath Dragon"
+  assert counters "Stormbreath Dragon" +1/+1 3
+  assert life A 17
+  assert life B 20
+}
+
+# An opponent's Vorinclex halves the counters, rounded down: one becomes none, and the Lion is monstrous without it.
+scenario "R04 701.37a Fleecemane Lion against Vorinclex: no counter, monstrous all the same" {
+  battlefield A: "Fleecemane Lion", 5 "Savannah"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  turn 1 A: activate "Fleecemane Lion"
+  run_to turn 1 postcombat_main
+  assert counters "Fleecemane Lion" +1/+1 0
+  assert has "Fleecemane Lion" hexproof
+  assert has "Fleecemane Lion" indestructible
+}
+
+# Experiment Kraj borrows the ability but not the trigger: X counters, and no Hydras.
+scenario "R04 701.37a Experiment Kraj becomes monstrous with Hydra Broodmaster's ability" {
+  battlefield A: "Experiment Kraj", "Hydra Broodmaster" with 1 +1/+1, 5 "Forest"
+  turn 1 A: activate "Experiment Kraj" ability 2 x 2
+  run_to turn 1 postcombat_main
+  assert counters "Experiment Kraj" +1/+1 2
+  assert counters "Hydra Broodmaster" +1/+1 1
+  assert battlefield A lacks "Hydra"
+}
+
+# 701.37b "Once a permanent becomes monstrous, it stays monstrous until it leaves the battlefield": a change of control doesn't end it.
+scenario "R04 701.37b Nessian Asp: still monstrous for the player who takes it" {
+  battlefield A: "Nessian Asp", 7 "Forest"
+  battlefield B: 10 "Taiga"
+  hand B: "Act of Treason"
+  turn 1 A: activate "Nessian Asp"
+  turn 2 B: cast "Act of Treason" targeting "Nessian Asp"
+  turn 2 B: wait
+  turn 2 B: activate "Nessian Asp"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Nessian Asp"
+  assert counters "Nessian Asp" +1/+1 4
+  assert untapped_count "Taiga" 0
+}
+
+# 702.26d: phasing out isn't leaving the battlefield, so the designation stays.
+scenario "R04 701.37b Nessian Asp: phased out and in, it is still monstrous" {
+  battlefield A: "Nessian Asp", 7 "Tropical Island", 2 "Island"
+  hand A: "Reality Ripple"
+  turn 1 A: activate "Nessian Asp"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Nessian Asp"
+  turn 3 A: activate "Nessian Asp"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Nessian Asp"
+  run_to turn 3 postcombat_main
+  assert counters "Nessian Asp" +1/+1 4
+  assert tapped all "Tropical Island"
+}
+
+# Monstrous is a designation of the permanent, not a copiable value: a monstrous Asp that becomes
+# a copy of an ordinary Fleecemane Lion is a monstrous Lion.
+scenario "R04 701.37b a monstrous Asp that becomes a Fleecemane Lion is a monstrous Lion" {
+  battlefield A: "Nessian Asp", 7 "Forest", 3 "Tropical Island"
+  battlefield B: "Fleecemane Lion"
+  hand A: "Cytoshape"
+  turn 1 A: activate "Nessian Asp"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Nessian Asp"
+  turn 1 A: choose "Fleecemane Lion"
+  run_to turn 1 postcombat_main
+  assert pt A "Fleecemane Lion" 7 7
+  assert has A "Fleecemane Lion" hexproof
+  assert has A "Fleecemane Lion" indestructible
+  assert has not B "Fleecemane Lion" hexproof
+  run_to turn 2 upkeep
+  assert pt "Nessian Asp" 8 9
+}
+
+# 730.2: a merged permanent is the same object, so the designation stays; the Asp's text is still there.
+scenario "R04 701.37b a monstrous Asp mutated is still monstrous" {
+  battlefield A: "Nessian Asp", 18 "Tropical Island"
+  hand A: "Dreamtail Heron"
+  turn 1 A: activate "Nessian Asp"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Nessian Asp"
+  turn 1 A: wait
+  turn 1 A: activate "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 7 8
+  assert tapped all "Tropical Island"
+}
+
+# 701.37b: any permanent can be monstrous. The Asp is only a land as the ability resolves.
+scenario "R04 701.37b the Asp made a land in response becomes monstrous all the same" {
+  battlefield A: "Nessian Asp", 9 "Savannah"
+  battlefield B: 3 "Island", "Vedalken Orrery"
+  hand A: "Disenchant"
+  hand B: "Imprisoned in the Moon"
+  turn 1 A: activate "Nessian Asp"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Nessian Asp"
+  turn 1 postcombat_main A: check is not "Nessian Asp" creature
+  turn 1 postcombat_main A: check counters "Nessian Asp" +1/+1 4
+  turn 1 postcombat_main A: cast "Disenchant" targeting "Imprisoned in the Moon"
+  turn 3 A: activate "Nessian Asp"
+  run_to turn 3 postcombat_main
+  assert pt "Nessian Asp" 8 9
+}
+
+# Turned face down and up again it is the same permanent, still monstrous.
+scenario "R04 701.37b a monstrous Lion turned face down and up again is still monstrous" {
+  battlefield A: "Fleecemane Lion", 5 "Savannah", 5 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Ixidron"
+  hand B: "Break Open"
+  turn 1 A: activate "Fleecemane Lion"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 2 B: check pt "face-down creature" 3 3
+  turn 2 B: check has not "face-down creature" hexproof
+  turn 2 B: cast "Break Open" targeting "face-down creature"
+  run_to turn 2 postcombat_main
+  assert pt "Fleecemane Lion" 4 4
+  assert has "Fleecemane Lion" hexproof
+}
+
+# Not a copiable value: every other creature becomes a Lion, none of them monstrous.
+scenario "R04 701.37b Mirrorweave on a monstrous Lion: the others are ordinary Lions" {
+  battlefield A: "Fleecemane Lion", 5 "Savannah", 4 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Mirrorweave"
+  turn 1 A: activate "Fleecemane Lion"
+  turn 1 A: wait
+  turn 1 A: cast "Mirrorweave" targeting "Fleecemane Lion"
+  run_to turn 1 postcombat_main
+  assert pt A "Fleecemane Lion" 4 4
+  assert has A "Fleecemane Lion" hexproof
+  assert pt B "Fleecemane Lion" 3 3
+  assert has not B "Fleecemane Lion" hexproof
+}
+
+# 701.37c with a copied trigger: X is the same in the copy.
+scenario "R04 701.37c Hydra Broodmaster: the becomes-monstrous trigger copied, X still 2" {
+  battlefield A: "Hydra Broodmaster", "Strionic Resonator", 7 "Forest"
+  turn 1 A: activate "Hydra Broodmaster" x 2
+  turn 1 A: activate "Strionic Resonator" targeting "Hydra Broodmaster"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Hydra"
+  assert pt all "Hydra" 2 2
+}
+
+# 701.37c: X is the X of the monstrosity, not the number of counters that were put.
+scenario "R04 701.37c Hydra Broodmaster with Hardened Scales: three counters, X is 2" {
+  battlefield A: "Hydra Broodmaster", "Hardened Scales", 5 "Forest"
+  turn 1 A: activate "Hydra Broodmaster" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Hydra Broodmaster" +1/+1 3
+  assert battlefield A contains 2 "Hydra"
+  assert pt all "Hydra" 2 2
+}
+
+# 701.37c: no counter can be put, X is still 2.
+scenario "R04 701.37c Hydra Broodmaster under Solemnity: X is still 2" {
+  battlefield A: "Hydra Broodmaster", "Solemnity", 5 "Forest"
+  turn 1 A: activate "Hydra Broodmaster" x 2
+  run_to turn 1 postcombat_main
+  assert counters "Hydra Broodmaster" +1/+1 0
+  assert battlefield A contains 2 "Hydra"
+  assert pt all "Hydra" 2 2
+}
+
+# CR 701.38 Vote
+
+# A copied ability holds a vote of its own.
+scenario "R04 701.38a Orchard Elemental's trigger copied: two votes are held" {
+  battlefield A: "Strionic Resonator", 8 "Forest"
+  hand A: "Orchard Elemental"
+  turn 1 A: cast "Orchard Elemental"
+  turn 1 A: activate "Strionic Resonator" targeting "Orchard Elemental"
+  turn 1 A: choose "1"
+  turn 1 B: choose "2"
+  turn 1 A: choose "2"
+  turn 1 B: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Orchard Elemental" +1/+1 2
+  assert life A 29
+}
+
+# 723.5: the player who controls another makes that player's choices, votes included.
+scenario "R04 701.38a Mindslaver: the controlling player casts both votes" {
+  battlefield A: "Mindslaver", 4 "Island", "Grizzly Bears"
+  battlefield B: 2 "Swamp", "Hill Giant"
+  hand B: "Tyrant's Choice"
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: cast "Tyrant's Choice"
+  turn 2 A: choose "1"
+  turn 2 A: choose "1"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert life A 20
+}
+
+# The vote is held by the ability's controller even when another player has the creature: votes start with them.
+scenario "R04 701.38a Lieutenants of the Guard stolen in response: the votes are about it, the Soldiers are yours" {
+  battlefield A: 5 "Plains"
+  battlefield B: 5 "Mountain"
+  hand A: "Lieutenants of the Guard"
+  hand B: "Act of Aggression"
+  turn 1 A: cast "Lieutenants of the Guard"
+  turn 1 B: cast "Act of Aggression" targeting "Lieutenants of the Guard" in response to trigger "Lieutenants of the Guard"
+  turn 1 A: choose "2"
+  turn 1 B: choose "1"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Soldier"
+  assert counters "Lieutenants of the Guard" +1/+1 1
+  assert battlefield B contains "Lieutenants of the Guard"
+}
+
+# 701.38c: "each player chooses" without the word vote isn't voting.
+scenario "R04 701.38c Brago's Representative gives no second choice for Eye of Doom" {
+  battlefield A: "Brago's Representative", "Grizzly Bears", "Hill Giant", 6 "Plains"
+  battlefield B: "Serra Angel", "Craw Wurm"
+  hand A: "Eye of Doom"
+  turn 1 A: cast "Eye of Doom"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 B: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Eye of Doom"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Brago's Representative"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+}
+
+# 701.38d, and the two cards add up.
+scenario "R04 701.38d Ballot Broker and Brago's Representative together: three votes" {
+  battlefield A: "Ballot Broker", "Brago's Representative", 6 "Forest"
+  hand A: "Orchard Elemental"
+  turn 1 A: cast "Orchard Elemental"
+  turn 1 A: choose "1"
+  turn 1 A: choose "2"
+  turn 1 A: choose "1"
+  turn 1 B: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Orchard Elemental" +1/+1 4
+  assert life A 26
+}
+
+# CR 701.39 Bolster
+
+# The creature with the least toughness is chosen even if it can't have counters.
+scenario "R04 701.39a Tatterkite has the least toughness: chosen, and nothing gets counters" {
+  battlefield A: "Tatterkite", "Grizzly Bears", 3 "Forest"
+  hand A: "Cached Defenses"
+  turn 1 A: cast "Cached Defenses"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cached Defenses"
+  assert counters "Tatterkite" +1/+1 0
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# Toughness is read as you bolster: the Bears are in the graveyard by then, so Tarmogoyf is 1/2 and the Birds alone are least.
+scenario "R04 701.39a Enduring Victory: the creature it destroys grows Tarmogoyf before you bolster" {
+  battlefield A: "Tarmogoyf", "Birds of Paradise", 5 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Enduring Victory"
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Enduring Victory" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Birds of Paradise" +1/+1 1
+  assert counters "Tarmogoyf" +1/+1 0
+}
+
+# "Choose", not "target": shroud is no bar.
+scenario "R04 701.39a a creature with shroud can be bolstered" {
+  battlefield A: "Grizzly Bears", "Whispersilk Cloak" on "Grizzly Bears", "Hill Giant", 3 "Forest"
+  hand A: "Cached Defenses"
+  turn 1 A: cast "Cached Defenses"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+}
+
+# Damage doesn't lower toughness (CR 120.3e).
+scenario "R04 701.39a marked damage doesn't count: toughness 2 is less than a damaged 3" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 3 "Forest", "Mountain"
+  hand A: "Shock", "Cached Defenses"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Cached Defenses"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert pt "Hill Giant" 3 3
+}
+
+# An uncrewed Vehicle isn't a creature.
+scenario "R04 701.39a an uncrewed Vehicle isn't bolstered, a crewed one is" {
+  battlefield A: "Shadowed Caravel", "Hill Giant", 6 "Forest"
+  hand A: "Cached Defenses", "Cached Defenses"
+  turn 1 A: cast "Cached Defenses"
+  turn 1 A: wait
+  turn 1 A: check pt "Hill Giant" 6 6
+  turn 1 A: activate "Shadowed Caravel"
+  turn 1 A: wait
+  turn 1 A: cast "Cached Defenses"
+  run_to turn 1 postcombat_main
+  assert counters "Shadowed Caravel" +1/+1 3
+  assert pt "Hill Giant" 6 6
+}
+
+# Phased-out permanents are treated as though they don't exist (CR 702.26d).
+scenario "R04 701.39a a phased-out creature isn't among those you control" {
+  battlefield A: "Birds of Paradise", "Grizzly Bears", 3 "Forest", 2 "Island"
+  hand A: "Reality Ripple", "Cached Defenses"
+  turn 1 A: cast "Reality Ripple" targeting "Birds of Paradise"
+  turn 1 A: wait
+  turn 1 A: cast "Cached Defenses"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+}
+
+# Bolster 0 puts no counters, so there is nothing for Hardened Scales to add to.
+scenario "R04 701.39a bolster 0 puts nothing, even with Hardened Scales" {
+  battlefield A: "Dragonscale General", "Hardened Scales"
+  run_to turn 2 upkeep
+  assert counters "Dragonscale General" +1/+1 0
+}
+
+scenario "R04 701.39a bolster under Doubling Season" {
+  battlefield A: "Grizzly Bears", "Doubling Season", 3 "Forest"
+  hand A: "Cached Defenses"
+  turn 1 A: cast "Cached Defenses"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 6
+}
+
+# Each bolster chooses as it resolves (Dromoka's ruling).
+scenario "R04 701.39a Dromoka with two Dragons attacking: the second bolster finds another creature" {
+  battlefield A: "Dromoka, the Eternal", "Shivan Dragon", "Birds of Paradise", "Grizzly Bears"
+  turn 1 A: attack "Dromoka, the Eternal", "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert pt "Birds of Paradise" 2 3
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "R04 701.39a toughness as it is now: an Aura raises it, a -1/-1 counter lowers it" {
+  battlefield A: "Birds of Paradise", "Holy Strength" on "Birds of Paradise", "Grizzly Bears", "Hill Giant" with 2 -1/-1, 3 "Forest"
+  hand A: "Cached Defenses"
+  turn 1 A: cast "Cached Defenses"
+  run_to turn 1 postcombat_main
+  assert pt "Birds of Paradise" 1 3
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 4 4
+}
+
+# CR 701.40 Manifest
+
+# A replacement effect sees a nontoken creature that wasn't cast (Containment Priest), even for a land card.
+scenario "R04 701.40a a manifested land card is exiled by Containment Priest" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Containment Priest"
+  hand A: "Soul Summons"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "face-down creature"
+  assert exile A contains "Forest"
+}
+
+# 701.40a "a manifested permanent for as long as it remains face down": turned face up, then face down by
+# Ixidron, it is no longer a manifested permanent and can't be turned up for its mana cost.
+scenario "R04 701.40a turned face up and then face down by Ixidron, it isn't a manifested permanent any more" {
+  battlefield A: 2 "Plains", 5 "Volcanic Island", 8 "Mountain"
+  hand A: "Soul Summons", "Ixidron"
+  library A: "Hill Giant", "Island", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: unmorph "Hill Giant"
+  turn 1 A: check pt "Hill Giant" 3 3
+  turn 3 A: cast "Ixidron"
+  illegal turn 3 postcombat_main A: unmorph "Hill Giant"
+  run_to turn 3 end
+  assert battlefield A contains "face-down creature"
+  assert battlefield A lacks "Hill Giant"
+}
+
+# 708.2b: a face-down permanent can't be turned face down, so Ixidron changes nothing about a manifested one.
+scenario "R04 701.40a Ixidron leaves a manifested permanent manifested" {
+  battlefield A: 2 "Plains", 5 "Volcanic Island", 8 "Mountain"
+  hand A: "Soul Summons", "Ixidron"
+  library A: "Hill Giant", "Island", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 3 A: cast "Ixidron"
+  turn 3 postcombat_main A: unmorph "Hill Giant"
+  run_to turn 3 end
+  assert pt "Hill Giant" 3 3
+}
+
+# Kozilek's ruling: a player with one card in hand manifests that card; a card is drawn for each card manifested.
+scenario "R04 701.40a Kozilek: one card in each hand, two manifested, two drawn" {
+  battlefield A: 9 "Wastes"
+  hand A: "Kozilek, the Broken Reality", "Forest"
+  hand B: "Shock"
+  turn 1 A: cast "Kozilek, the Broken Reality"
+  turn 1 A: trigger "Kozilek, the Broken Reality" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "face-down creature"
+  assert battlefield B contains 1 "face-down creature"
+  assert pt B "face-down creature" 2 2
+  assert pt A "face-down creature" 5 4
+  assert hand A count 2
+  assert hand B count 0
+}
+
+# 701.40a "no name": it can't be named (Reflector-style bans aside), and its mana value is 0.
+scenario "R04 701.40a a manifested card has mana value 0 whatever the card" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Swamp"
+  hand A: "Soul Summons"
+  hand B: "Fatal Push"
+  library A: "Craw Wurm", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main B: cast "Fatal Push" targeting "face-down creature"
+  run_to turn 1 end
+  assert graveyard A contains "Craw Wurm"
+}
+
+# 701.40b: a special action, so split second (CR 702.61b) doesn't stop it.
+scenario "R04 701.40b turned face up with a split second spell on the stack" {
+  battlefield A: 2 "Plains", 4 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Sudden Shock"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 2 B: cast "Sudden Shock" targeting "face-down creature"
+  turn 2 precombat_main A: unmorph "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 2
+}
+
+# 701.40b "a manifested permanent you control": the thief may look at it and turn it up; the first player gets it back face up.
+scenario "R04 701.40b a stolen manifested creature is turned face up by its new controller" {
+  battlefield A: 2 "Plains"
+  battlefield B: 7 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Act of Treason"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 2 B: check unknown B "Hill Giant"
+  turn 2 B: cast "Act of Treason" targeting "face-down creature"
+  turn 2 B: wait
+  turn 2 B: check known B "Hill Giant"
+  turn 2 B: unmorph "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+# The mana cost {X}{X} paid with X = 0; Ballista's counters come only as it enters, so it dies.
+scenario "R04 701.40b a manifested Walking Ballista turned up for {X}{X} with X 0 is a 0/0" {
+  battlefield A: 2 "Plains"
+  hand A: "Soul Summons"
+  library A: "Walking Ballista", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: unmorph "Walking Ballista"
+  run_to turn 1 end
+  assert graveyard A contains "Walking Ballista"
+}
+
+# {2}{W/P}: the Phyrexian symbol of the mana cost may be paid with life (CR 107.4f).
+scenario "R04 701.40b a manifested Porcelain Legionnaire turned up with two mana and 2 life" {
+  battlefield A: 2 "Plains", 2 "Forest"
+  hand A: "Soul Summons"
+  library A: "Porcelain Legionnaire", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: unmorph "Porcelain Legionnaire"
+  run_to turn 1 end
+  assert battlefield A contains "Porcelain Legionnaire"
+  assert life A 18
+}
+
+# 701.40b only creature cards: a Vehicle card isn't one, whatever its power and toughness.
+scenario "R04 701.40b a manifested Vehicle can't be turned up for its mana cost" {
+  battlefield A: 6 "Plains"
+  hand A: "Soul Summons"
+  library A: "Smuggler's Copter", "Island"
+  turn 1 A: cast "Soul Summons"
+  illegal turn 1 postcombat_main A: unmorph "Smuggler's Copter"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+# The cost is the card's mana cost: a reduction for creature spells is no help.
+scenario "R04 701.40b the mana cost isn't reduced by what makes creature spells cheaper" {
+  battlefield A: 2 "Plains", 3 "Mountain", "Ruby Medallion"
+  hand A: "Soul Summons"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Soul Summons"
+  illegal turn 1 postcombat_main A: unmorph "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "face-down creature"
+}
+
+# An adventurer card has only its creature characteristics here (715.4): {1}{U}{U}.
+scenario "R04 701.40b a manifested adventurer card is turned up for the creature's cost" {
+  battlefield A: 2 "Plains", 3 "Island"
+  hand A: "Soul Summons"
+  library A: "Brazen Borrower", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: unmorph "Brazen Borrower"
+  run_to turn 1 end
+  assert pt "Brazen Borrower" 3 1
+}
+
+# 704.5j: turned face up, the legendary permanent has its name and supertype again.
+scenario "R04 701.40b a manifested Isamaru turned face up beside another: the legend rule" {
+  battlefield A: "Isamaru, Hound of Konda", 3 "Plains"
+  hand A: "Soul Summons"
+  library A: "Isamaru, Hound of Konda", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: check battlefield A contains 1 "Isamaru, Hound of Konda"
+  turn 1 postcombat_main A: unmorph "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+  assert graveyard A contains "Isamaru, Hound of Konda"
+}
+
+# 708.11: "As this creature is turned face up" applies whichever cost was paid. {X}{G}{G} with X 0.
+scenario "R04 701.40c a manifested Hooded Hydra turned up for its mana cost gets its five counters" {
+  battlefield A: 2 "Plains", 2 "Forest"
+  hand A: "Soul Summons"
+  library A: "Hooded Hydra", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 postcombat_main A: unmorph "Hooded Hydra"
+  run_to turn 1 end
+  assert pt "Hooded Hydra" 5 5
+}
+
+# One at a time: each has entered by itself.
+scenario "R04 701.40e Ethereal Ambush: two searches for Threats Around Every Corner" {
+  battlefield A: "Threats Around Every Corner", 5 "Tropical Island"
+  hand A: "Ethereal Ambush"
+  library A: "Hill Giant", "Shock", "Island", "Swamp", "Grizzly Bears"
+  turn 1 A: cast "Ethereal Ambush"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Swamp"
+  assert library A count 1
+}
+
+# 701.40f: "a rule or effect prohibits the face-down object from entering the battlefield, that card isn't manifested ...
+# it remains in its previous zone." The face-down object is a creature card.
+scenario "R04 701.40f Soul Summons under Grafdigger's Cage: the card stays on top, unseen" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Soul Summons"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "face-down creature"
+  assert library A count 2
+  assert unknown B "Hill Giant"
+}
+
+# "Nonland permanent cards ... can't enter": a land card turned face down is a creature card.
+scenario "R04 701.40f a land card isn't manifested under Weathered Runestone" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Weathered Runestone"
+  hand A: "Soul Summons"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "face-down creature"
+  assert library A count 2
+}
+
+# Ghastly Conscription manifests from exile, which the Cage doesn't mind.
+scenario "R04 701.40f Ghastly Conscription works under Grafdigger's Cage: the cards come from exile" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Grafdigger's Cage"
+  graveyard B: "Hill Giant", "Shock"
+  hand A: "Ghastly Conscription"
+  turn 1 A: cast "Ghastly Conscription" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "face-down creature"
+  assert graveyard B count 1
+}
+
+# 701.62a: every card looked at that wasn't manifested goes to the graveyard, the one the Cage stopped too.
+scenario "R04 701.40f Threats Around Every Corner under Grafdigger's Cage: nothing enters, so no search" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Threats Around Every Corner"
+  library A: "Grizzly Bears", "Swamp", "Island"
+  turn 1 A: cast "Threats Around Every Corner"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Island"
+  assert graveyard A contains "Swamp"
+  assert graveyard A contains "Grizzly Bears"
+  assert library A count 1
+}
+
+# "Whenever you manifest dread" is about following the instruction (its ruling), even if the card can't be manifested (701.62b). Both cards go to the graveyard (701.62a), and the Analyst takes one.
+scenario "R04 701.40f Paranormal Analyst with Manifest Dread under the Cage takes one of the two cards" {
+  battlefield A: "Paranormal Analyst", 2 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Manifest Dread"
+  library A: "Hill Giant", "Shock", "Island"
+  turn 1 A: cast "Manifest Dread"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert graveyard A contains "Hill Giant"
+  assert library A count 1
+}
+
+# The Aura has nothing to be attached to: it goes to the graveyard (704.5m).
+scenario "R04 701.40f Cloudform under the Cage: nothing manifested, the Aura is put into the graveyard" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Cloudform"
+  library A: "Hill Giant", "Shock"
+  turn 1 A: cast "Cloudform"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cloudform"
+  assert library A count 2
+}
+
+# Only instants and sorceries stay face down (701.40g). A land card told to turn face up does.
+scenario "R04 701.40g Break Open turns a manifested land face up, and Mastery of the Unseen sees it" {
+  battlefield A: 2 "Plains", "Mastery of the Unseen", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "Forest", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert is not "Forest" creature
+  assert life A 22
+}
+
+# 704.5m: the Aura turned face up is attached to nothing.
+scenario "R04 701.40g a manifested Pacifism turned face up goes to the graveyard" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: 2 "Mountain", "Hill Giant"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "Pacifism", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Pacifism"
+}
+
+# It has no loyalty counters: those come only as it enters (704.5i).
+scenario "R04 701.40g a manifested Jace Beleren turned face up has no loyalty and goes to the graveyard" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "Jace Beleren", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+}
+
+# 704.5v: a Siege with no defense counters; it isn't "defeated", so nothing is cast.
+scenario "R04 701.40g a manifested Siege turned face up has no defense and goes to the graveyard" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "Invasion of Zendikar", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Invasion of Zendikar"
+  assert battlefield A lacks "Awakened Skyclave"
+}
+
+# 701.40g: the instant is revealed as it stays face down, and nothing triggers.
+scenario "R04 701.40g Mastery of the Unseen: a manifested instant told to turn up is revealed, no life" {
+  battlefield A: 2 "Plains", "Mastery of the Unseen"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "Lightning Bolt", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: check unknown B "Lightning Bolt"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert life A 20
+  assert known B "Lightning Bolt"
+}
+
+# A Class turned face up is level 1 (CR 716.2d: a Class without a level is level 1); its enters trigger doesn't happen.
+scenario "R04 701.40g a manifested Class turned face up is level 1 and can gain level 2" {
+  battlefield A: 2 "Plains", 4 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open", "Shock"
+  library A: "Bandit's Talent", "Island", "Island", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  turn 1 postcombat_main A: activate "Bandit's Talent"
+  run_to turn 2 draw
+  assert life B 18
+}
+
+# A Saga turned face up has no lore counters; it gets its first in its controller's next precombat main phase (714.3c).
+scenario "R04 701.40g a manifested Saga turned face up starts with chapter I on the next turn" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "History of Benalia", "Island", "Island", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  turn 1 postcombat_main A: check battlefield A contains "History of Benalia"
+  turn 1 postcombat_main A: check battlefield A lacks "Knight"
+  run_to turn 3 postcombat_main
+  assert counters "History of Benalia" lore 1
+  assert battlefield A contains 1 "Knight"
+}
+
+# A Vehicle card turned face up is no creature until crewed, and keeps the damage and tapped status.
+scenario "R04 701.40g a manifested Vehicle turned face up can be crewed" {
+  battlefield A: 2 "Plains", "Skirk Alarmist", "Grizzly Bears"
+  hand A: "Soul Summons"
+  library A: "Smuggler's Copter", "Island", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Skirk Alarmist" targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: check is not "Smuggler's Copter" creature
+  turn 1 A: activate "Smuggler's Copter"
+  turn 1 A: wait
+  turn 1 A: check is "Smuggler's Copter" creature
+  run_to turn 2 upkeep
+  assert graveyard A contains "Smuggler's Copter"
+}
+
+# A Case turned face up is an unsolved Case; it is solved at its controller's end step like any other (CR 719.3a).
+scenario "R04 701.40g a manifested Case turned face up can be solved" {
+  battlefield A: 2 "Plains", 3 "Bonesplitter", 4 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "Case of the Filched Falcon", "Island", "Island", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  turn 3 A: activate "Case of the Filched Falcon" targeting oldest "Bonesplitter"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Case of the Filched Falcon"
+}
+
+# CR 701.41 Support
+
+# "Other": the permanent itself is a creature under Opalescence, and still no target.
+scenario "R04 701.41a Together Forever as a creature can't support itself" {
+  battlefield A: 2 "Plains", "Opalescence", "Grizzly Bears"
+  hand A: "Together Forever"
+  turn 1 A: cast "Together Forever"
+  illegal turn 1 precombat_main A: trigger "Together Forever" targeting "Together Forever"
+  turn 1 A: trigger "Together Forever" targeting "Grizzly Bears", "Opalescence"
+  run_to turn 1 postcombat_main
+  assert pt "Together Forever" 2 2
+  assert pt "Grizzly Bears" 3 3
+}
+
+# The enchanted creature isn't the Aura: it is an "other target creature".
+scenario "R04 701.41a Captured by Lagacs may support the creature it enchants" {
+  battlefield A: "Forest", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Captured by Lagacs"
+  turn 1 A: cast "Captured by Lagacs" targeting "Hill Giant"
+  turn 1 A: trigger "Captured by Lagacs" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 4 4
+}
+
+# One counter for each support: a copied ability is a second one and may use the same targets.
+scenario "R04 701.41a Relief Captain's support copied: a second counter on the same creatures" {
+  battlefield A: 6 "Plains", "Strionic Resonator", "Grizzly Bears", "Hill Giant"
+  hand A: "Relief Captain"
+  turn 1 A: cast "Relief Captain"
+  turn 1 A: trigger "Relief Captain" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Strionic Resonator" targeting "Relief Captain"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Hill Giant" 5 5
+  assert pt "Relief Captain" 3 2
+}
+
+scenario "R04 701.41a Lead by Example with no targets, and with Doubling Season" {
+  battlefield A: 4 "Forest", "Doubling Season", "Grizzly Bears", "Hill Giant"
+  hand A: "Lead by Example"
+  turn 1 A: cast "Lead by Example" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Hill Giant" 5 5
+}
+
+# Support aimed at a creature the opponent makes untargetable: the other still gets its counter; both gone: no draw.
+scenario "R04 701.41a Shoulder to Shoulder with no targets still draws; with its only target gone it does nothing" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Shoulder to Shoulder", "Shoulder to Shoulder"
+  hand B: "Unsummon"
+  library A: "Swamp", "Forest", "Mountain"
+  turn 1 A: cast "Shoulder to Shoulder" targeting "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Grizzly Bears" in response to "Shoulder to Shoulder"
+  turn 1 postcombat_main A: cast "Shoulder to Shoulder" targeting none, none
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Swamp"
+  assert hand A count 2
+}
+
+# "You put counters": supporting with Hardened Scales only helps creatures you control.
+scenario "R04 701.41a support with Hardened Scales: yours gets two, the opponent's one" {
+  battlefield A: 2 "Forest", "Hardened Scales", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Lead by Example"
+  turn 1 A: cast "Lead by Example" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Hill Giant" 4 4
+}
+
+# Support on a permanent targets: protection from white stops a white creature's.
+scenario "R04 701.41a Relief Captain can't support a creature with protection from white" {
+  battlefield A: 4 "Plains", "Black Knight", "Grizzly Bears"
+  hand A: "Relief Captain"
+  turn 1 A: cast "Relief Captain"
+  illegal turn 1 A: trigger "Relief Captain" targeting "Black Knight"
+  turn 1 A: trigger "Relief Captain" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Black Knight" 2 2
+  assert pt "Grizzly Bears" 3 3
+}
+
+# CR 701.42 Meld
+
+# The copied trigger finds nothing left to exile.
+scenario "R04 701.42a Graf Rats's trigger copied: one Chittering Host" {
+  battlefield A: "Graf Rats", "Midnight Scavengers", "Strionic Resonator", 2 "Swamp"
+  turn 1 begin_combat A: activate "Strionic Resonator" targeting "Graf Rats"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Chittering Host"
+  assert exile A count 0
+}
+
+# One object represented by two cards enters: one trigger.
+scenario "R04 701.42a the melded permanent enters as one object" {
+  battlefield A: "Graf Rats", "Midnight Scavengers", "Soul Warden"
+  graveyard A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chittering Host"
+  assert life A 21
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# It enters the battlefield, so "enter tapped" applies, and it wasn't cast.
+scenario "R04 701.42a a melded creature enters tapped under Authority of the Consuls" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Authority of the Consuls"
+  run_to turn 1 postcombat_main
+  assert tapped "Chittering Host"
+  assert life B 21
+}
+
+scenario "R04 701.42a Containment Priest exiles the melded creature: both cards stay in exile" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Containment Priest"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Chittering Host"
+  assert exile A contains "Graf Rats"
+  assert exile A contains "Midnight Scavengers"
+}
+
+# They are melded from exile, not from a graveyard or library.
+scenario "R04 701.42a Grafdigger's Cage doesn't stop a meld" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Grafdigger's Cage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chittering Host"
+}
+
+# Midnight Scavengers is a Grizzly Bears this turn, so nothing named Midnight Scavengers is there: no trigger.
+scenario "R04 701.42a the card is Midnight Scavengers but the permanent is a Grizzly Bears: no meld" {
+  battlefield A: "Graf Rats", "Midnight Scavengers", "Grizzly Bears", 3 "Tropical Island"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Midnight Scavengers"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Graf Rats"
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert exile A count 0
+}
+
+# Which creature named Midnight Scavengers is exiled is the player's choice: the card, not the Clone.
+scenario "R04 701.42a with a Clone of Midnight Scavengers beside the card, the player may choose the card" {
+  battlefield A: "Graf Rats", "Midnight Scavengers", 4 "Island"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Midnight Scavengers"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Chittering Host"
+  assert battlefield A contains "Midnight Scavengers"
+  assert exile A count 0
+}
+
+# The new object isn't attacking, and it enters untapped though both were tapped.
+scenario "R04 701.42a Hanweir Garrison melded while attacking: the Township isn't in combat" {
+  battlefield A: "Hanweir Garrison", "Hanweir Battlements", 5 "Mountain"
+  turn 1 A: attack "Hanweir Garrison"
+  turn 1 declare_blockers A: activate "Hanweir Battlements" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hanweir, the Writhing Township"
+  assert untapped "Hanweir, the Writhing Township"
+  assert life B 18
+}
+
+# Permanents melded are "one permanent leaves", and are found as both cards by a delayed return (712.21c).
+scenario "R04 701.42a Chittering Host is one creature that dies: one trigger" {
+  battlefield A: "Graf Rats", "Midnight Scavengers", "Blood Artist"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 postcombat_main B: cast "Murder" targeting "Chittering Host"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert graveyard A count 2
+}
+
+# Meld: the Scavengers' own Aura and counters are gone with the old object.
+scenario "R04 701.42a an Aura on Graf Rats doesn't follow into Chittering Host" {
+  battlefield A: "Graf Rats" with 2 +1/+1, "Holy Strength" on "Graf Rats", "Midnight Scavengers"
+  run_to turn 1 postcombat_main
+  assert counters "Chittering Host" +1/+1 0
+  assert graveyard A contains "Holy Strength"
+}
+
+# A face-down Midnight Scavengers has no name.
+scenario "R04 701.42a a manifested Midnight Scavengers has no name: no meld" {
+  battlefield A: "Graf Rats", 2 "Plains"
+  hand A: "Soul Summons"
+  library A: "Midnight Scavengers", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Graf Rats"
+  assert battlefield A contains "face-down creature"
+}
+
+# Under Dress Down Graf Rats has no meld ability; Titania's counterpart rule is the same.
+scenario "R04 701.42a without its ability Graf Rats doesn't meld" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: "Humility"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Graf Rats"
+  assert battlefield A contains "Midnight Scavengers"
+}
+
+# "both own and control", checked again as the trigger resolves (603.4).
+scenario "R04 701.42a Midnight Scavengers taken in response: no meld, nothing exiled" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  turn 1 begin_combat B: cast "Act of Aggression" targeting "Midnight Scavengers"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Graf Rats"
+  assert battlefield B contains "Midnight Scavengers"
+  assert exile A count 0
+}
+
+# The melded planeswalker enters, so its loyalty is doubled.
+scenario "R04 701.42a Urza, Planeswalker melded under Doubling Season enters with fourteen loyalty" {
+  battlefield A: "Urza, Lord Protector", "The Mightstone and Weakstone", 7 "Island", "Doubling Season"
+  turn 1 A: activate "Urza, Lord Protector"
+  run_to turn 1 postcombat_main
+  assert counters "Urza, Planeswalker" loyalty 14
+}
+
+# The Township is a creature and no land: Courser of Kruphix sees nothing, Soul Warden sees one creature.
+scenario "R04 701.42a Hanweir, the Writhing Township entering is one creature and no land" {
+  battlefield A: "Hanweir Garrison", "Hanweir Battlements", 5 "Mountain", "Courser of Kruphix", "Soul Warden"
+  turn 1 A: activate "Hanweir Battlements" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hanweir, the Writhing Township"
+  assert life A 21
+}
+
+# Rings of Brighthearth: the second resolution finds neither card.
+scenario "R04 701.42a Hanweir Battlements's ability copied melds once" {
+  battlefield A: "Hanweir Garrison", "Hanweir Battlements", 7 "Mountain", "Rings of Brighthearth"
+  turn 1 A: activate "Hanweir Battlements" ability 2
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hanweir, the Writhing Township"
+  assert exile A count 0
+}
+
+scenario "R04 701.42b two pairs meld into two Chittering Hosts" {
+  battlefield A: 2 "Graf Rats", 2 "Midnight Scavengers"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Chittering Host"
+  assert exile A count 0
+}
+
+scenario "R04 701.42b two Graf Rats and one Midnight Scavengers: one Host, one Rats left alone" {
+  battlefield A: 2 "Graf Rats", "Midnight Scavengers"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Chittering Host"
+  assert battlefield A contains 1 "Graf Rats"
+  assert exile A count 0
+}
+
+# The rules' example: a real Midnight Scavengers and a token copy of Graf Rats. "Midnight Scavengers remains
+# exiled and the exiled token ceases to exist."
+scenario "R04 701.42c Midnight Scavengers and a token Graf Rats: both exiled, no meld" {
+  battlefield A: "Graf Rats", "Midnight Scavengers", 5 "Underground Sea"
+  hand A: "Cackling Counterpart", "Altar's Reap"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cackling Counterpart" targeting "Graf Rats"
+  turn 1 A: wait
+  turn 1 A: cast "Altar's Reap" sacrificing "Graf Rats"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Chittering Host"
+  assert battlefield A lacks "Graf Rats"
+  assert battlefield A lacks "Midnight Scavengers"
+  assert exile A contains "Midnight Scavengers"
+  assert exile A count 1
+}
+
+# CR 701.43 Exert
+
+# 502.1 phasing in comes before untapping, so the "next untap step" still holds it.
+scenario "R04 701.43a Gust Walker exerted, phased out and in: it stays tapped in that untap step" {
+  battlefield A: "Gust Walker", 2 "Island"
+  hand A: "Reality Ripple"
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  turn 1 postcombat_main A: cast "Reality Ripple" targeting "Gust Walker"
+  run_to turn 3 upkeep
+  assert tapped "Gust Walker"
+  run_to turn 5 upkeep
+  assert untapped "Gust Walker"
+}
+
+# 614.10a: "next" waits for the first occurrence that isn't skipped.
+scenario "R04 701.43a exert waits out a skipped untap step" {
+  battlefield A: "Gust Walker", 3 "Island"
+  hand A: "Savor the Moment"
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  turn 1 postcombat_main A: cast "Savor the Moment"
+  run_to turn 2 upkeep
+  assert tapped "Gust Walker"
+  run_to turn 4 upkeep
+  assert untapped any "Island"
+  assert tapped "Gust Walker"
+  run_to turn 6 upkeep
+  assert untapped "Gust Walker"
+}
+
+scenario "R04 701.43a the next untap step is the extra turn's" {
+  battlefield A: "Gust Walker", 5 "Island"
+  hand A: "Time Warp"
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  turn 1 postcombat_main A: cast "Time Warp" targeting player A
+  run_to turn 2 upkeep
+  assert tapped "Gust Walker"
+  run_to turn 4 upkeep
+  assert untapped "Gust Walker"
+}
+
+# CR 122.1d: a stun counter is removed only if the permanent would become untapped; exert says it doesn't.
+scenario "R04 701.43a exerted with stun counters: no counter is removed in that untap step" {
+  battlefield A: "Gust Walker"
+  battlefield B: 2 "Island"
+  hand B: "Freeze in Place"
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  turn 2 B: cast "Freeze in Place" targeting "Gust Walker"
+  run_to turn 3 upkeep
+  assert counters "Gust Walker" stun 3
+  assert tapped "Gust Walker"
+  run_to turn 5 upkeep
+  assert counters "Gust Walker" stun 2
+}
+
+# Exert is a cost: a copy of the ability has no cost, so nothing more is exerted.
+scenario "R04 701.43a a copy of Steward of Solidarity's ability exerts nothing" {
+  battlefield A: "Steward of Solidarity", "Resolute Survivors", "Rings of Brighthearth", 2 "Plains"
+  turn 1 A: activate "Steward of Solidarity"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Warrior"
+  assert life B 19
+  assert life A 21
+}
+
+# 701.43b/a: a permanent that changed into something else is still the one exerted.
+scenario "R04 701.43a an exerted creature turned into a land stays tapped" {
+  battlefield A: "Gust Walker"
+  battlefield B: 3 "Island"
+  hand B: "Imprisoned in the Moon"
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Gust Walker"
+  run_to turn 3 upkeep
+  assert is "Gust Walker" land
+  assert tapped "Gust Walker"
+  run_to turn 5 upkeep
+  assert untapped "Gust Walker"
+}
+
+# 701.43c: Oketra-style blink: the new object was never exerted.
+scenario "R04 701.43a exerted, then blinked: the new object untaps as usual" {
+  battlefield A: "Gust Walker", "Plains", "Imposing Sovereign"
+  battlefield B: "Imposing Sovereign"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Gust Walker"
+  run_to turn 2 upkeep
+  assert tapped "Gust Walker"
+  run_to turn 3 upkeep
+  assert untapped "Gust Walker"
+}
+
+# 701.43b: exerted while untapped (vigilance) and tapped before the untap step: it doesn't untap then.
+scenario "R04 701.43b exerted with vigilance, then tapped by Icy Manipulator: it stays tapped once" {
+  battlefield A: "Gust Walker", "Serra's Blessing"
+  battlefield B: "Icy Manipulator", "Island"
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  turn 1 postcombat_main A: check untapped "Gust Walker"
+  turn 2 B: activate "Icy Manipulator" targeting "Gust Walker"
+  run_to turn 3 upkeep
+  assert tapped "Gust Walker"
+  run_to turn 5 upkeep
+  assert untapped "Gust Walker"
+}
+
+# 701.43d: the option is an ability of the creature; without abilities there is nothing to accept.
+scenario "R04 701.43d Gust Walker without abilities can't be exerted" {
+  battlefield A: "Gust Walker", 2 "Island"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Gust Walker"
+  turn 1 A: attack "Gust Walker"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  run_to turn 3 upkeep
+  assert untapped "Gust Walker"
+}
+
+# A new object hasn't been exerted this turn.
+scenario "R04 701.43d Combat Celebrant blinked between combats may be exerted again" {
+  battlefield A: "Combat Celebrant", "Fervor", "Plains"
+  hand A: "Cloudshift"
+  turn 1 declare_attackers combat 1 A: attack "Combat Celebrant"
+  turn 1 declare_attackers combat 1 A: accept "Combat Celebrant"
+  turn 1 end_combat combat 1 A: cast "Cloudshift" targeting "Combat Celebrant"
+  turn 1 declare_attackers combat 2 A: attack "Combat Celebrant"
+  turn 1 declare_attackers combat 2 A: accept "Combat Celebrant"
+  run_to turn 1 end
+  assert life B 12
+  assert tapped "Combat Celebrant"
+}
+
+# 701.43d: exert is paid beside an attack tax.
+scenario "R04 701.43d exerting under Propaganda: both costs" {
+  battlefield A: "Gust Walker", 2 "Island"
+  battlefield B: "Propaganda"
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped all "Island"
+  run_to turn 3 upkeep
+  assert tapped "Gust Walker"
+}
+
+# 701.43d, 707.2: a Clone of Gust Walker has the ability and is the creature exerted.
+scenario "R04 701.43d a Clone of Gust Walker is exerted by itself" {
+  battlefield A: "Fervor", 4 "Island"
+  battlefield B: "Gust Walker"
+  hand A: "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy B "Gust Walker"
+  turn 1 A: attack "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  run_to turn 3 upkeep
+  assert life B 17
+  assert tapped A "Gust Walker"
+}
+
+# 701.43d, 607.2h: "When you do" is about that creature's own exertion.
+scenario "R04 701.43d two Gust Walkers, one exerted: only its trigger happens" {
+  battlefield A: 2 "Gust Walker"
+  turn 1 A: attack "Gust Walker", "Gust Walker"
+  turn 1 declare_attackers A: accept "Gust Walker"
+  turn 1 declare_attackers A: decline "Gust Walker"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  run_to turn 3 upkeep
+  assert tapped_count "Gust Walker" 1
+}
+
+# CR 701.44 Explore
+
+# CR 712.8a: in the library a modal double-faced card has only its front face's characteristics.
+scenario "R04 701.44a a card with a land on its back face isn't a land card" {
+  battlefield A: "Nicanzil, Current Conductor", 2 "Forest"
+  hand A: "Merfolk Branchwalker"
+  library A: "Bala Ged Recovery", "Island"
+  turn 1 A: cast "Merfolk Branchwalker"
+  turn 1 A: decline "Bala Ged Recovery"
+  run_to turn 1 postcombat_main
+  assert pt "Merfolk Branchwalker" 3 2
+  assert counters "Nicanzil, Current Conductor" +1/+1 1
+  assert library A contains "Bala Ged Recovery"
+  assert known B "Bala Ged Recovery"
+}
+
+scenario "R04 701.44a Dryad Arbor is a land card" {
+  battlefield A: "Wildgrowth Walker", 2 "Forest"
+  hand A: "Merfolk Branchwalker"
+  library A: "Dryad Arbor", "Island"
+  turn 1 A: cast "Merfolk Branchwalker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dryad Arbor"
+  assert known B "Dryad Arbor"
+  assert pt "Merfolk Branchwalker" 2 1
+  assert life A 23
+}
+
+scenario "R04 701.44a the explored card put into the graveyard is exiled under Rest in Peace" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Rest in Peace"
+  hand A: "Merfolk Branchwalker"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Merfolk Branchwalker"
+  turn 1 A: accept "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert pt "Merfolk Branchwalker" 3 2
+}
+
+# Ruling: "If you control two copies of Twists and Turns ... instead you scry 1, then scry 1 again, then that creature explores."
+scenario "R04 701.44a two Twists and Turns: scry 1 twice, then explore" {
+  battlefield A: 2 "Twists and Turns", 2 "Forest", "Wildgrowth Walker"
+  hand A: "Merfolk Branchwalker"
+  library A: "Hill Giant", "Shock", "Island", "Swamp"
+  turn 1 A: cast "Merfolk Branchwalker"
+  turn 1 A: scry "Hill Giant"
+  turn 1 A: scry "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert library A count 3
+  assert life A 23
+}
+
+# "It explores, then it explores again": each is replaced.
+scenario "R04 701.44a Twists and Turns with Jadelight Ranger: a scry before each explore" {
+  battlefield A: "Twists and Turns", 3 "Forest"
+  hand A: "Jadelight Ranger"
+  library A: "Hill Giant", "Island", "Shock", "Swamp", "Plains"
+  turn 1 A: cast "Jadelight Ranger"
+  turn 1 A: scry "Hill Giant"
+  turn 1 A: scry "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A contains "Swamp"
+  assert pt "Jadelight Ranger" 2 1
+}
+
+scenario "R04 701.44a exploring under Doubling Season: two counters" {
+  battlefield A: "Doubling Season", 2 "Forest"
+  hand A: "Merfolk Branchwalker"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Merfolk Branchwalker"
+  run_to turn 1 postcombat_main
+  assert counters "Merfolk Branchwalker" +1/+1 2
+}
+
+scenario "R04 701.44a Panharmonicon: the Branchwalker explores twice" {
+  battlefield A: "Panharmonicon", "Wildgrowth Walker", 2 "Forest"
+  hand A: "Merfolk Branchwalker"
+  library A: "Island", "Swamp", "Plains"
+  turn 1 A: cast "Merfolk Branchwalker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A contains "Swamp"
+  assert life A 26
+}
+
+# Leyline of the Void: the card goes to exile, the counter is still put, and it is a nonland card explored.
+scenario "R04 701.44a Map: the explorer is the creature, the reveal its controller's, a tapped creature may explore" {
+  battlefield A: "Map", "Grizzly Bears" tapped, "Forest"
+  battlefield B: "Leyline of the Void"
+  library A: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Map" targeting "Grizzly Bears"
+  turn 1 A: accept "Shock"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  assert exile A contains "Shock"
+}
+
+# The land card is put into the hand, not drawn: a player who can't draw more cards still gets it.
+scenario "R04 701.44a the land explored isn't drawn: Spirit of the Labyrinth doesn't stop it" {
+  battlefield A: 3 "Forest", "Island"
+  battlefield B: "Spirit of the Labyrinth"
+  hand A: "Merfolk Branchwalker", "Opt"
+  library A: "Swamp", "Mountain", "Plains"
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: cast "Merfolk Branchwalker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert hand A contains "Mountain"
+}
+
+# Each instance is a separate ability: two Wizards... the explorer's controller at resolution reveals (701.44a).
+scenario "R04 701.44a the Branchwalker stolen with its trigger on the stack: its new controller explores" {
+  battlefield A: 2 "Forest"
+  battlefield B: 5 "Mountain", "Wildgrowth Walker"
+  hand A: "Merfolk Branchwalker"
+  hand B: "Act of Aggression"
+  library A: "Swamp", "Plains"
+  library B: "Mountain", "Plains"
+  turn 1 A: cast "Merfolk Branchwalker"
+  turn 1 B: cast "Act of Aggression" targeting "Merfolk Branchwalker" in response to trigger "Merfolk Branchwalker"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Mountain"
+  assert hand A count 0
+  assert life B 23
+}
+
+# "+1/+1 counter" replaced: Hardened Scales.
+scenario "R04 701.44a exploring with Hardened Scales: two counters" {
+  battlefield A: 2 "Forest", "Hardened Scales"
+  hand A: "Merfolk Branchwalker"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Merfolk Branchwalker"
+  run_to turn 1 postcombat_main
+  assert pt "Merfolk Branchwalker" 4 3
+}
+
+# The Map's target is no creature as the ability resolves: illegal, so nobody explores (608.2b).
+scenario "R04 701.44a the Map's target made a land in response: no exploring" {
+  battlefield A: "Map", "Grizzly Bears", "Forest"
+  battlefield B: "Vedalken Orrery", 3 "Island"
+  hand B: "Imprisoned in the Moon"
+  library A: "Mountain", "Island"
+  turn 1 A: activate "Map" targeting "Grizzly Bears"
+  turn 1 B: cast "Imprisoned in the Moon" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert unknown B "Mountain"
+}
+
+# A face-down creature explores; the counter stays when it is turned face up (708.8).
+scenario "R04 701.44a a manifested creature explores, and keeps the counter face up" {
+  battlefield A: "Map", 2 "Plains", 5 "Mountain"
+  hand A: "Soul Summons"
+  library A: "Hill Giant", "Shock", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: activate "Map" targeting "face-down creature"
+  turn 1 A: decline "Shock"
+  turn 1 postcombat_main A: unmorph "Hill Giant"
+  run_to turn 1 end
+  assert pt "Hill Giant" 4 4
+}
+
+# 701.44b: it explored though the counter couldn't be put; the card may still go to the graveyard.
+scenario "R04 701.44b exploring under Solemnity: no counter, the card binned, and it explored" {
+  battlefield A: "Wildgrowth Walker", "Solemnity", 2 "Forest"
+  hand A: "Merfolk Branchwalker"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Merfolk Branchwalker"
+  turn 1 A: accept "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Merfolk Branchwalker" 2 1
+  assert pt "Wildgrowth Walker" 1 3
+  assert graveyard A contains "Hill Giant"
+  assert life A 23
+}
+
+# No card is revealed, so neither "explores a land card" nor "explores a nonland card" happened.
+scenario "R04 701.44b Nicanzil: exploring with an empty library is neither a land nor a nonland card" {
+  battlefield A: "Nicanzil, Current Conductor", "Wildgrowth Walker", 2 "Forest"
+  hand A: "Merfolk Branchwalker", "Island"
+  library A:
+  turn 1 A: cast "Merfolk Branchwalker"
+  run_to turn 1 postcombat_main
+  assert pt "Merfolk Branchwalker" 3 2
+  assert counters "Nicanzil, Current Conductor" +1/+1 0
+  assert hand A contains "Island"
+  assert life A 23
+}
+
+# 701.44b: "explores" is after the whole process: Lurking Chupacabra's target is chosen with the counter already on.
+scenario "R04 701.44b the Chupacabra's trigger comes after the counter" {
+  battlefield A: "Lurking Chupacabra", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Merfolk Branchwalker"
+  library A: "Hill Giant", "Island"
+  turn 1 A: cast "Merfolk Branchwalker"
+  turn 1 A: trigger "Lurking Chupacabra" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Merfolk Branchwalker" 3 2
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# 701.44c: it left under B's control, so B is the player who explores and whose Walker sees it.
+scenario "R04 701.44c stolen and then killed: the last controller explores" {
+  battlefield A: 2 "Forest"
+  battlefield B: 6 "Mountain", "Wildgrowth Walker"
+  hand A: "Merfolk Branchwalker"
+  hand B: "Act of Aggression", "Shock"
+  library A: "Swamp", "Plains"
+  library B: "Mountain", "Plains"
+  turn 1 A: cast "Merfolk Branchwalker"
+  turn 1 B: cast "Act of Aggression" targeting "Merfolk Branchwalker" in response to trigger "Merfolk Branchwalker"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting "Merfolk Branchwalker"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Merfolk Branchwalker"
+  assert hand B contains "Mountain"
+  assert hand A count 0
+  assert life B 23
+}

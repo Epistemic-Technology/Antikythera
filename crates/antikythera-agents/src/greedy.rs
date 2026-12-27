@@ -176,7 +176,10 @@ impl GreedyAgent {
                     | Effect::DestroyNoRegen { .. }
                     | Effect::GainControl { .. }
                     | Effect::Tap { .. }
-            )
+            ) || matches!(e, Effect::Together(all) if matches!(
+                all.first(),
+                Some(Effect::Destroy { .. } | Effect::DestroyNoRegen { .. })
+            ))
         });
         match t {
             Target::Player(p) => {

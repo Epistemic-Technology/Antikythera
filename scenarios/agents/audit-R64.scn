@@ -1,0 +1,1591 @@
+# Rules audit R64: CR 602 Activating Activated Abilities.
+
+# 602.1a Example: "The activation cost of an ability that reads '{2}, {T}: You gain 1 life' is two mana of any type plus tapping the permanent that has the ability."
+scenario "R64 602.1a Fountain of Youth costs two mana of any type and its own tap" {
+  battlefield A: "Fountain of Youth", "Forest", "Swamp", 2 "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountain of Youth"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Fountain of Youth"
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert tapped "Fountain of Youth"
+  assert untapped_count "Wastes" 2
+}
+
+
+scenario "R64 602.1a one mana doesn't pay for Fountain of Youth" {
+  battlefield A: "Fountain of Youth", "Forest"
+  battlefield B: 3 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Fountain of Youth"
+  run_to turn 1 begin_combat
+  assert life A 20
+}
+
+# 602.1a: "An ability's activation cost must be paid by the player who is activating it."
+scenario "R64 602.1a the opponent using Excavation pays with their own land and mana, and draws" {
+  battlefield A: "Excavation", 2 "Forest"
+  battlefield B: "Island", "Swamp"
+  library B: "Shock", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: activate A "Excavation" sacrificing "Island"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 2 "Forest"
+  assert untapped_count "Forest" 2
+  assert graveyard B count 1
+  assert hand B contains "Shock"
+  assert hand A count 0
+}
+
+
+scenario "R64 602.1a the opponent destroying Aether Storm pays the 4 life" {
+  battlefield A: "Aether Storm"
+  start turn 2 B precombat_main
+  turn 2 B: activate A "Aether Storm"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert life B 16
+  assert graveyard A contains "Aether Storm"
+}
+
+# 118.3: a player with 3 life can't pay 4.
+scenario "R64 602.1a an opponent at 3 life can't destroy Aether Storm, whatever its controller's life" {
+  battlefield A: "Aether Storm"
+  life B 3
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate A "Aether Storm"
+  run_to turn 2 begin_combat
+  assert battlefield A contains "Aether Storm"
+}
+
+
+scenario "R64 602.1a the opponent shrinking Oona's Prowler discards their own card" {
+  battlefield A: "Oona's Prowler"
+  hand A: "Shock"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 B: activate A "Oona's Prowler"
+  run_to turn 1 begin_combat
+  assert power "Oona's Prowler" 1
+  assert hand A contains "Shock"
+  assert graveyard B contains "Forest"
+}
+
+# "Activated abilities of creatures you control cost {2} less to activate": the creature is A's, whoever activates.
+scenario "R64 602.1a Training Grounds makes its controller's Squallmonger cheaper for the opponent too" {
+  battlefield A: "Training Grounds", "Squallmonger"
+  battlefield B: "Island"
+  start turn 1 A precombat_main
+  turn 1 B: activate A "Squallmonger"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 19
+  assert tapped "Island"
+}
+
+# "Abilities you activate that aren't mana abilities cost {2} less": the activating player's Zirda counts.
+scenario "R64 602.1a Zirda helps the player who activates another player's Squallmonger" {
+  battlefield A: "Squallmonger", "Plains"
+  battlefield B: "Zirda, the Dawnwaker", "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Squallmonger"
+  turn 1 B: activate A "Squallmonger"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 19
+  assert untapped "Plains"
+}
+
+
+scenario "R64 602.1b a creature that lost its abilities has none for the opponent to activate" {
+  battlefield A: "Squallmonger", "Lignify" on "Squallmonger"
+  battlefield B: 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 B: activate A "Squallmonger"
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+# "Only your opponents may activate this ability and only as a sorcery": the opponent's own main phase.
+scenario "R64 602.1b Detention Vortex: neither its controller nor, on another's turn, the opponent" {
+  battlefield A: 3 "Plains", "Detention Vortex" on "Hill Giant"
+  battlefield B: "Hill Giant", 3 "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Detention Vortex"
+  illegal turn 1 B: activate A "Detention Vortex"
+  turn 2 B: activate A "Detention Vortex"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Detention Vortex"
+  assert tapped all "Mountain"
+}
+
+# The text says when, for whoever activates: "during any upkeep step".
+scenario "R64 602.1b Infinite Hourglass: any player in any upkeep, nobody in a main phase" {
+  battlefield A: "Infinite Hourglass" with 2 time, 3 "Plains"
+  battlefield B: 3 "Mountain"
+  start turn 2 B
+  turn 2 upkeep A: activate "Infinite Hourglass"
+  turn 2 upkeep B: activate A "Infinite Hourglass"
+  illegal turn 2 precombat_main B: activate A "Infinite Hourglass"
+  run_to turn 2 begin_combat
+  assert counters "Infinite Hourglass" time 0
+}
+
+# "This text is not part of the ability's effect"; 707.10: "a copy of an activated ability isn't activated".
+scenario "R64 602.1b a copy of a once-each-turn ability isn't an activation and has its effect" {
+  battlefield A: "Rings of Brighthearth", "Snarling Wolf", 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Snarling Wolf"
+  turn 1 A: accept "Rings of Brighthearth"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Snarling Wolf"
+  run_to turn 1 begin_combat
+  assert pt "Snarling Wolf" 5 5
+}
+
+
+scenario "R64 602.1b a sorcery-speed ability is copied with Lithoform Engine while it is on the stack" {
+  battlefield A: "Lithoform Engine", "Heirloom Epic", 6 "Plains"
+  library A: "Shock", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heirloom Epic"
+  turn 1 A: activate "Lithoform Engine" ability 1 targeting "Heirloom Epic"
+  run_to turn 1 begin_combat
+  assert hand A count 2
+}
+
+# 602.1b/602.1e: "that modification applies to the total cost of that ability, even if that cost is increased";
+# Epic's ruling: effects that increase the cost "will increase ... the total number of creatures you can tap",
+# "even one you haven't controlled continuously".
+scenario "R64 602.1e Heirloom Epic under Suppression Field: six creatures pay the six mana" {
+  battlefield A: "Suppression Field", "Heirloom Epic", 6 "Hill Giant"
+  library A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Heirloom Epic"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shock"
+  assert tapped_count "Hill Giant" 6
+}
+
+
+scenario "R64 602.1e Heirloom Epic under Suppression Field: five creatures aren't enough" {
+  battlefield A: "Suppression Field", "Heirloom Epic", 5 "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Heirloom Epic"
+  run_to turn 1 begin_combat
+  assert untapped_count "Hill Giant" 5
+}
+
+# "You may spend mana as though it were mana of any color to activate those abilities": {1}{G} and {2} more.
+scenario "R64 602.1e Drana and Linvala pay the increased cost with mana of any color" {
+  battlefield A: "Drana and Linvala", 4 "Island"
+  battlefield B: "Snarling Wolf", "Suppression Field"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Drana and Linvala"
+  run_to turn 1 begin_combat
+  assert pt "Drana and Linvala" 5 6
+  assert tapped_count "Island" 4
+}
+
+
+scenario "R64 602.1e Drana and Linvala: three lands don't pay the increased cost" {
+  battlefield A: "Drana and Linvala", 3 "Island"
+  battlefield B: "Snarling Wolf", "Suppression Field"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Drana and Linvala"
+  run_to turn 1 begin_combat
+  assert pt "Drana and Linvala" 3 4
+}
+
+# 602.1b: text after the colon "may define some aspect of the activation cost"; 601.2f: increases first, then reductions;
+# 118.7c: the {4}{B} reduction leaves {2} of {6}{B}.
+scenario "R64 602.1b Kami of Jealous Thirst after three draws costs only Suppression Field's {2}" {
+  battlefield A: "Kami of Jealous Thirst", "Suppression Field", 3 "Island"
+  hand A: "Ancestral Recall"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancestral Recall" targeting player A
+  turn 1 A: wait
+  turn 1 A: activate "Kami of Jealous Thirst"
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert life B 18
+  assert tapped_count "Island" 3
+}
+
+
+scenario "R64 602.1b Kami of Jealous Thirst after three draws still owes Suppression Field's {2}" {
+  battlefield A: "Kami of Jealous Thirst", "Suppression Field", 2 "Island"
+  hand A: "Ancestral Recall"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ancestral Recall" targeting player A
+  turn 1 A: wait
+  illegal turn 1 A: activate "Kami of Jealous Thirst"
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+# 602.1c: keyword abilities with a colon, loyalty abilities and abilities of cards in hand are all activated.
+scenario "R64 602.1c cycling, equip, crew, a loyalty ability and unearth are each activated abilities" {
+  battlefield A: "Bonesplitter", "Hill Giant", "Jace Beleren" with 3 loyalty, 3 "Swamp", 4 "Island", "Smuggler's Copter"
+  battlefield B: "Burning-Tree Shaman"
+  hand A: "Glassdust Hulk"
+  graveyard A: "Dregscape Zombie"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Glassdust Hulk"
+  turn 1 A: wait
+  turn 1 A: check life A 19
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check life A 18
+  turn 1 A: activate "Jace Beleren" ability 1
+  turn 1 A: wait
+  turn 1 A: check life A 17
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 A: wait
+  turn 1 A: check life A 16
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 begin_combat
+  assert life A 15
+}
+
+# Special actions and casting from a graveyard activate nothing (116.2, 702.34a).
+scenario "R64 602.1c turning a creature face up, suspending, foretelling and flashback are not activations" {
+  battlefield A: 12 "Mountain", 3 "Island"
+  battlefield B: "Burning-Tree Shaman"
+  hand A: "Battering Craghorn", "Rift Bolt", "Augury Raven"
+  graveyard A: "Firebolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battering Craghorn" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "Battering Craghorn"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: foretell "Augury Raven"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 18
+  assert is "Battering Craghorn" goat
+  assert exile A count 3
+}
+
+
+scenario "R64 602.1c a mana ability is activated but Burning-Tree Shaman passes over it" {
+  battlefield A: "Lion's Eye Diamond"
+  battlefield B: "Burning-Tree Shaman"
+  graveyard A: "Firebolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lion's Eye Diamond"
+  turn 1 A: choose red
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert graveyard A contains "Lion's Eye Diamond"
+}
+
+# 602.2: "Only an object's controller (or its owner, if it doesn't have a controller) can activate its activated ability"
+scenario "R64 602.2 a player can't activate the ability of an opponent's permanent" {
+  battlefield A: "Prodigal Sorcerer", "Fountain of Youth"
+  battlefield B: 2 "Island"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate A "Prodigal Sorcerer"
+  illegal turn 2 B: activate A "Fountain of Youth"
+  run_to turn 2 begin_combat
+  assert untapped "Prodigal Sorcerer"
+  assert life B 20
+}
+
+
+scenario "R64 602.2 a stolen creature is its controller's to use, not its owner's" {
+  battlefield A: "Control Magic" on "Prodigal Sorcerer"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  illegal turn 1 B: activate A "Prodigal Sorcerer"
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 19
+}
+
+
+scenario "R64 602.2 a stolen creature that died is its owner's to unearth, not its last controller's" {
+  battlefield A: "Control Magic" on "Dregscape Zombie", "Goblin Bombardment", "Swamp"
+  battlefield B: "Dregscape Zombie", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Dregscape Zombie" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: activate "Dregscape Zombie"
+  turn 2 B: activate "Dregscape Zombie"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Dregscape Zombie"
+  assert life B 19
+}
+
+# 602.2a: "Its controller is the player who activated the ability."
+scenario "R64 602.2a Fountain of Youth taken in response still gives its activator the life" {
+  battlefield A: "Fountain of Youth", 2 "Forest"
+  battlefield B: 5 "Mountain"
+  hand B: "Word of Seizing"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountain of Youth"
+  turn 1 B: cast "Word of Seizing" targeting "Fountain of Youth"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Fountain of Youth"
+  assert life A 21
+  assert life B 20
+}
+
+# 602.2a: the ability is "an object that's not a card" and not a spell.
+scenario "R64 602.2a an ability on the stack is no target for Counterspell" {
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: check cannot_cast "Counterspell"
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+# 602.2b, 601.2c before 601.2h: the target is chosen before the cost is paid.
+scenario "R64 602.2b Goblin Bombardment may sacrifice the creature it targets, and then deals nothing" {
+  battlefield A: "Goblin Bombardment", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Hill Giant" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert life B 20
+  assert life A 20
+}
+
+# 601.2f: the total cost is locked in before Zirda is sacrificed to pay it: {2}{B} less {2}.
+scenario "R64 602.2b Ecstatic Awakener sacrificing Zirda still pays the reduced cost" {
+  battlefield A: "Zirda, the Dawnwaker", "Ecstatic Awakener", "Swamp"
+  library A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ecstatic Awakener" sacrificing "Zirda, the Dawnwaker"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Zirda, the Dawnwaker"
+  assert hand A contains "Shock"
+  assert battlefield A contains "Awoken Demon"
+}
+
+# Likewise an increase stays owed though its source is what is sacrificed.
+scenario "R64 602.2b Auratog sacrificing Suppression Field owes its {2}" {
+  battlefield A: "Auratog", "Suppression Field", "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Auratog"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Suppression Field"
+}
+
+
+scenario "R64 602.2b Auratog sacrificing Suppression Field with the {2}" {
+  battlefield A: "Auratog", "Suppression Field", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Auratog" sacrificing "Suppression Field"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Suppression Field"
+  assert pt "Auratog" 3 4
+  assert tapped_count "Plains" 2
+}
+
+# 601.2g: mana abilities are activated before costs are paid: tap the Mystic for mana, then sacrifice it.
+scenario "R64 602.2b Ecstatic Awakener taps Elvish Mystic for mana and then sacrifices it" {
+  battlefield A: "Elvish Mystic", "Ecstatic Awakener", 2 "Swamp"
+  library A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ecstatic Awakener" sacrificing "Elvish Mystic"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Elvish Mystic"
+  assert battlefield A contains "Awoken Demon"
+}
+
+# But a creature sacrificed for the mana is gone before the cost is paid.
+scenario "R64 602.2b Ecstatic Awakener can't sacrifice Blood Pet for mana and for the cost" {
+  battlefield A: "Blood Pet", "Ecstatic Awakener", 2 "Swamp"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Ecstatic Awakener"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Blood Pet"
+}
+
+# 601.2i: what triggers on the activation goes on the stack above the ability.
+scenario "R64 602.2b Burning-Tree Shaman kills a player at 1 life before the Fountain's life arrives" {
+  battlefield A: "Fountain of Youth", 2 "Forest"
+  battlefield B: "Burning-Tree Shaman"
+  life A 1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountain of Youth"
+  run_to end
+  assert winner B
+}
+
+# 601.2c: "a second target creature" can't be the first.
+scenario "R64 602.2b Leech Bonder can't move a counter from a creature onto itself" {
+  battlefield A: "Leech Bonder" tapped with 2 -1/-1, "Island"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Leech Bonder" targeting "Leech Bonder", "Leech Bonder"
+  run_to turn 1 begin_combat
+  assert counters "Leech Bonder" -1/-1 2
+}
+
+# 602.3: "one of their controller's opponents does something the controller would normally do ... such as choose targets".
+# Cuombajj Witches's ruling: "Even though the opponent chooses a target, you control the ability." So A's hexproof creature can be chosen.
+scenario "R64 602.3 Cuombajj Witches: the opponent may choose the Witches' controller's hexproof creature" {
+  battlefield A: "Cuombajj Witches", "Slippery Bogle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cuombajj Witches" targeting auto
+  target A: player B
+  target B: "Slippery Bogle"
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert graveyard A contains "Slippery Bogle"
+}
+
+# Each is its own instance of "target" (601.2c), so both may be the same creature.
+scenario "R64 602.3 Cuombajj Witches: both players choose the same creature" {
+  battlefield A: "Cuombajj Witches"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Cuombajj Witches" targeting auto
+  target A: "Grizzly Bears"
+  target B: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# "An opponent can't target a creature they control with hexproof": with nothing else, there is no legal target.
+scenario "R64 602.3 Magus of the Arena can't be activated when the opponent has only a hexproof creature" {
+  battlefield A: "Magus of the Arena", 3 "Mountain"
+  battlefield B: "Slippery Bogle"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Magus of the Arena"
+  run_to turn 1 begin_combat
+  assert untapped "Magus of the Arena"
+}
+
+
+scenario "R64 602.3 Magus of the Arena: the opponent has to choose the creature that can be targeted" {
+  battlefield A: "Magus of the Arena", 3 "Mountain"
+  battlefield B: "Slippery Bogle", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Arena" targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Slippery Bogle"
+  assert graveyard B contains "Hill Giant"
+  assert damage "Magus of the Arena" 3
+}
+
+# The ability is A's, so the ward of the creature B chose taxes A.
+scenario "R64 602.3 Magus of the Arena: the opponent chooses their creature with ward and the controller owes it" {
+  battlefield A: "Magus of the Arena", 3 "Mountain"
+  battlefield B: "Purple Worm", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Arena" targeting auto
+  target B: "Purple Worm"
+  run_to turn 1 begin_combat
+  assert damage "Purple Worm" 0
+  assert untapped "Purple Worm"
+  assert battlefield A contains "Magus of the Arena"
+  assert damage "Magus of the Arena" 0
+  assert tapped "Magus of the Arena"
+}
+
+
+scenario "R64 602.3 Echo Chamber can't be activated while the opponent controls no creature" {
+  battlefield A: "Echo Chamber", 4 "Plains", "Hill Giant"
+  battlefield B: "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Echo Chamber"
+  run_to turn 1 begin_combat
+  assert untapped "Echo Chamber"
+}
+
+
+scenario "R64 602.3 Echo Chamber: the creature the opponent chose, sacrificed in response, leaves nothing to copy" {
+  battlefield A: "Echo Chamber", 4 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Goblin Bombardment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Echo Chamber" targeting auto
+  target B: "Grizzly Bears"
+  turn 1 B: activate "Goblin Bombardment" sacrificing "Grizzly Bears" targeting player A
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+}
+
+# 602.3b: "the ability's controller goes first, then the other player": B may answer A's choice; Diaochan herself is a fair answer.
+scenario "R64 602.3b Diaochan: the opponent answers with Diaochan, and both are destroyed" {
+  battlefield A: "Diaochan, Artful Beauty"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Diaochan, Artful Beauty" targeting auto
+  target A: "Serra Angel"
+  target B: "Diaochan, Artful Beauty"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A contains "Diaochan, Artful Beauty"
+}
+
+
+scenario "R64 602.3b Diaochan: both players may choose the same creature, and nothing else dies" {
+  battlefield A: "Diaochan, Artful Beauty"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Diaochan, Artful Beauty" targeting auto
+  target A: "Serra Angel"
+  target B: "Serra Angel"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Diaochan, Artful Beauty"
+}
+
+# Diaochan is red: a creature with protection from red can't be anybody's choice (702.16b).
+scenario "R64 602.3 Diaochan: neither player can choose a creature with protection from red" {
+  battlefield A: "Diaochan, Artful Beauty"
+  battlefield B: "Silver Knight"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Diaochan, Artful Beauty" targeting auto
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Silver Knight"
+  assert graveyard A contains "Diaochan, Artful Beauty"
+}
+
+# Magus of the Arena's ruling: "If either target leaves the battlefield before the ability resolves, the ability taps the remaining target, but no damage is dealt."
+scenario "R64 602.3 Magus of the Arena: the opponent sacrifices the creature they chose" {
+  battlefield A: "Magus of the Arena", "Hill Giant", 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Goblin Bombardment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Magus of the Arena" targeting auto
+  target A: "Hill Giant"
+  target B: "Grizzly Bears"
+  turn 1 B: activate "Goblin Bombardment" sacrificing "Grizzly Bears" targeting player A
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+  assert damage "Hill Giant" 0
+}
+
+# 602.4: "Activating an ability that alters costs won't affect spells and abilities that are already on the stack."
+scenario "R64 602.4 shrinking Agatha in response doesn't raise the cost of the ability already activated" {
+  battlefield A: "Agatha of the Vile Cauldron" with 2 +1/+1, "Rootwalla", "Forest"
+  battlefield B: "Merrow Grimeblotter" tapped, 2 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rootwalla"
+  turn 1 B: activate "Merrow Grimeblotter" targeting "Agatha of the Vile Cauldron"
+  run_to turn 1 begin_combat
+  assert power "Agatha of the Vile Cauldron" 1
+  assert pt "Rootwalla" 4 4
+}
+
+# 602.5: prohibited abilities. Interdict: "That permanent's activated abilities can't be activated this turn."
+scenario "R64 602.5 Interdict stops new activations, not the one already on the stack" {
+  battlefield A: "Walking Ballista" with 4 +1/+1
+  battlefield B: 2 "Island"
+  hand B: "Interdict"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 B: cast "Interdict" targeting "Walking Ballista"
+  illegal turn 1 begin_combat A: activate "Walking Ballista" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+
+scenario "R64 602.5 Interdict's ban ends with the turn" {
+  battlefield A: "Walking Ballista" with 4 +1/+1
+  battlefield B: 2 "Island"
+  hand B: "Interdict"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Walking Ballista" ability 2 targeting player B
+  turn 1 B: cast "Interdict" targeting "Walking Ballista"
+  turn 2 upkeep A: activate "Walking Ballista" ability 2 targeting player B
+  run_to turn 2 precombat_main
+  assert life B 19
+}
+
+# Mana abilities are activated abilities too, and Interdict makes no exception for them.
+scenario "R64 602.5 Interdict on Mutavault's ability: it can't be tapped for mana this turn either" {
+  battlefield A: "Mutavault", "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Bonesplitter"
+  hand B: "Interdict"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault" ability 2
+  turn 1 B: cast "Interdict" targeting "Mutavault"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Bonesplitter"
+  turn 3 A: cast "Bonesplitter"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Bonesplitter"
+}
+
+
+scenario "R64 602.5 Null Rod arriving in response doesn't stop Fountain of Youth's ability, only the next" {
+  battlefield A: "Fountain of Youth", 4 "Forest"
+  battlefield B: 2 "Island", "Vedalken Orrery"
+  hand B: "Null Rod"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountain of Youth"
+  turn 1 B: cast "Null Rod"
+  illegal turn 3 A: activate "Fountain of Youth"
+  run_to turn 3 begin_combat
+  assert life A 21
+}
+
+# Cursed Totem bans mana abilities of creatures: Mutavault can become a creature but then makes no mana.
+scenario "R64 602.5 Cursed Totem: Mutavault, once a creature, can't tap for mana" {
+  battlefield A: "Mutavault", "Forest", "Cursed Totem"
+  hand A: "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Bonesplitter"
+  turn 1 A: activate "Mutavault" ability 2
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert is "Mutavault" creature
+}
+
+# "Activated abilities of artifacts" are those of permanents: a card in hand or a graveyard isn't stopped (109.2).
+scenario "R64 602.5 Null Rod doesn't stop cycling an artifact card, nor Linvala an opponent's unearth" {
+  battlefield A: "Island", "Swamp"
+  battlefield B: "Null Rod", "Linvala, Keeper of Silence"
+  hand A: "Glassdust Hulk"
+  graveyard A: "Dregscape Zombie"
+  library A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Glassdust Hulk"
+  turn 1 A: wait
+  turn 1 A: activate "Dregscape Zombie"
+  run_to turn 1 begin_combat
+  assert hand A contains "Shock"
+  assert battlefield A contains "Dregscape Zombie"
+}
+
+# "Activated abilities of sources with the chosen name" has no zone: the card in hand is a source.
+scenario "R64 602.5 Pithing Needle naming a card stops cycling it from the hand" {
+  battlefield A: 4 "Island"
+  hand A: "Pithing Needle", "Glassdust Hulk"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pithing Needle"
+  turn 1 A: choose "Glassdust Hulk"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Glassdust Hulk"
+  run_to turn 1 begin_combat
+  assert hand A contains "Glassdust Hulk"
+}
+
+# Arrest stops the creature's own abilities, not another permanent's that uses it.
+scenario "R64 602.5 an arrested creature may still be tapped to crew and be equipped" {
+  battlefield A: "Prodigal Sorcerer", "Smuggler's Copter", "Bonesplitter", "Island"
+  battlefield B: "Arrest" on "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Prodigal Sorcerer"
+  turn 1 A: activate "Bonesplitter" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: activate "Smuggler's Copter"
+  run_to turn 1 begin_combat
+  assert is "Smuggler's Copter" creature
+  assert tapped "Prodigal Sorcerer"
+  assert attached "Bonesplitter" to "Prodigal Sorcerer"
+}
+
+# Grand Abolisher names artifacts, creatures and enchantments: lands, planeswalkers and cards in hand are free.
+scenario "R64 602.5 Grand Abolisher doesn't stop an opponent's land or cycling" {
+  battlefield A: "Grand Abolisher"
+  battlefield B: "Mutavault", 2 "Island", "Fountain of Youth"
+  hand B: "Glassdust Hulk"
+  library B: "Shock", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 B: activate "Fountain of Youth"
+  turn 1 B: activate "Glassdust Hulk"
+  turn 1 B: activate "Mutavault" ability 2
+  run_to turn 1 begin_combat
+  assert is "Mutavault" creature
+  assert hand B contains "Shock"
+}
+
+# 602.5a (302.6): only a creature's {T} and {Q} abilities wait.
+scenario "R64 602.5a an artifact that came this turn may be tapped for its ability" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Icy Manipulator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Icy Manipulator"
+  turn 1 A: wait
+  turn 1 A: activate "Icy Manipulator" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+}
+
+
+scenario "R64 602.5a an artifact that came this turn and is a creature may not" {
+  battlefield A: 5 "Plains", "March of the Machines"
+  battlefield B: "Hill Giant"
+  hand A: "Icy Manipulator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Icy Manipulator"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Icy Manipulator"
+  turn 3 A: activate "Icy Manipulator" targeting "Hill Giant"
+  run_to turn 3 begin_combat
+  assert tapped "Hill Giant"
+}
+
+# Its tap symbol needs an artifact creature unsick even for mana.
+scenario "R64 602.5a a mana rock that came this turn makes no mana once March of the Machines has made it a creature" {
+  battlefield A: 2 "Plains", "March of the Machines"
+  hand A: "Mind Stone", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Bonesplitter"
+  turn 3 A: cast "Bonesplitter"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Bonesplitter"
+}
+
+
+scenario "R64 602.5a Mutavault played this turn makes mana as a land but not as a creature" {
+  battlefield A: "Forest"
+  hand A: "Mutavault", "Bonesplitter"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mutavault"
+  turn 1 A: check can_cast "Bonesplitter"
+  turn 1 A: activate "Mutavault" ability 2
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert is "Mutavault" creature
+  assert untapped "Mutavault"
+}
+
+# The untap symbol waits as the tap symbol does.
+scenario "R64 602.5a a new creature tapped for Springleaf Drum can't pay {Q}" {
+  battlefield A: 6 "Plains", "Springleaf Drum", "Fountain of Youth"
+  hand A: "Patrol Signaler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patrol Signaler"
+  turn 1 A: wait
+  turn 1 A: activate "Springleaf Drum"
+  illegal turn 1 A: activate "Patrol Signaler"
+  run_to turn 1 begin_combat
+  assert tapped "Patrol Signaler"
+  assert battlefield A lacks "Kithkin Soldier"
+}
+
+
+scenario "R64 602.5a with Thousand-Year Elixir the same creature may pay {Q}, but still can't attack" {
+  battlefield A: 6 "Plains", "Springleaf Drum", "Thousand-Year Elixir"
+  hand A: "Patrol Signaler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patrol Signaler"
+  turn 1 A: wait
+  turn 1 A: activate "Springleaf Drum"
+  turn 1 A: activate "Patrol Signaler"
+  illegal turn 1 A: attack "Patrol Signaler"
+  run_to turn 1 postcombat_main
+  assert untapped "Patrol Signaler"
+  assert battlefield A contains "Kithkin Soldier"
+}
+
+# "abilities of creatures you control": not the opponent's.
+scenario "R64 602.5a Thousand-Year Elixir does nothing for its controller's opponent" {
+  battlefield A: 3 "Island"
+  battlefield B: "Thousand-Year Elixir"
+  hand A: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Prodigal Sorcerer"
+  run_to turn 1 begin_combat
+  assert untapped "Prodigal Sorcerer"
+}
+
+# "continuously since their most recent turn began": taken and given back during A's turn, B's creature is sick until B's next turn.
+scenario "R64 602.5a a creature lost and regained during the opponent's turn waits for its controller's next turn" {
+  battlefield A: 4 "Island"
+  battlefield B: "Prodigal Sorcerer", 2 "Plains"
+  hand A: "Control Magic"
+  hand B: "Disenchant"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Control Magic" targeting "Prodigal Sorcerer"
+  turn 3 begin_combat B: cast "Disenchant" targeting "Control Magic"
+  illegal turn 3 postcombat_main B: activate "Prodigal Sorcerer"
+  turn 4 upkeep B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 4 precombat_main
+  assert battlefield B contains "Prodigal Sorcerer"
+  assert life A 19
+}
+
+# "their most recent turn", not any turn: a creature that came on the player's own turn waits through the opponent's.
+scenario "R64 602.5a a creature cast on one's own turn can't tap during the opponent's next turn" {
+  battlefield A: 3 "Island"
+  hand A: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  illegal turn 2 A: activate "Prodigal Sorcerer"
+  turn 3 upkeep A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 19
+}
+
+
+scenario "R64 602.5a Dryad Arbor played this turn makes no mana" {
+  hand A: "Dryad Arbor", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: play "Dryad Arbor"
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  turn 3 A: cast "Llanowar Elves"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+}
+
+# The ability granted to the creature is the creature's.
+scenario "R64 602.5a abilities granted to a new creature by Hermetic Study and Umbral Mantle wait" {
+  battlefield A: 9 "Island", "Umbral Mantle", "Springleaf Drum"
+  hand A: "Coral Merfolk", "Hermetic Study"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coral Merfolk"
+  turn 1 A: wait
+  turn 1 A: cast "Hermetic Study" targeting "Coral Merfolk"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Coral Merfolk"
+  turn 1 A: activate "Umbral Mantle" targeting "Coral Merfolk"
+  turn 1 A: wait
+  turn 1 A: activate "Springleaf Drum"
+  illegal turn 1 A: activate "Coral Merfolk"
+  run_to turn 1 begin_combat
+  assert tapped "Coral Merfolk"
+  assert pt "Coral Merfolk" 2 1
+}
+
+# Control, not the ability, has to be old: a creature that becomes a copy this turn may use the new ability.
+scenario "R64 602.5a a creature controlled since the turn began uses an ability it got this turn" {
+  battlefield A: "Grizzly Bears", "Forest", "Island", "Forest"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: activate A "Prodigal Sorcerer" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+
+scenario "R64 602.5a Necrotic Ooze that came this turn can't use a {T} ability it has, but can use one without" {
+  battlefield A: 7 "Swamp"
+  graveyard A: "Prodigal Sorcerer", "Walking Ballista", "Pit Imp"
+  hand A: "Necrotic Ooze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Necrotic Ooze"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Necrotic Ooze" ability 1
+  turn 1 A: activate "Necrotic Ooze" ability 4
+  run_to turn 1 begin_combat
+  assert pt "Necrotic Ooze" 5 3
+}
+
+# 702.26e: a permanent that phased out and in is the same permanent under the same control.
+scenario "R64 602.5a a creature that phased in as the turn began may tap" {
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: 2 "Island"
+  hand B: "Reality Ripple"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Reality Ripple" targeting "Prodigal Sorcerer"
+  turn 3 upkeep A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 precombat_main
+  assert life B 19
+}
+
+# 602.5b: "the restriction continues to apply to that object even if its controller changes."
+scenario "R64 602.5b Snarling Wolf used by one player can't be used again that turn by the next" {
+  battlefield A: "Snarling Wolf", 2 "Forest"
+  battlefield B: 5 "Mountain", 4 "Forest"
+  hand B: "Word of Seizing"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Word of Seizing" targeting "Snarling Wolf"
+  illegal turn 1 declare_attackers B: activate "Snarling Wolf"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Snarling Wolf"
+  assert pt "Snarling Wolf" 3 3
+}
+
+
+scenario "R64 602.5b no more than twice each turn, counted across both controllers" {
+  battlefield A: "Pit Imp", "Swamp"
+  battlefield B: 5 "Mountain", 4 "Swamp"
+  hand B: "Word of Seizing"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pit Imp"
+  turn 1 begin_combat B: cast "Word of Seizing" targeting "Pit Imp"
+  turn 1 end_combat B: activate "Pit Imp"
+  turn 1 end_combat B: wait
+  illegal turn 1 end_combat B: activate "Pit Imp"
+  run_to turn 1 postcombat_main
+  assert power "Pit Imp" 2
+}
+
+
+scenario "R64 602.5b Possessed Goat's once-only ability stays used under a new controller" {
+  battlefield A: "Possessed Goat", 3 "Swamp"
+  battlefield B: 4 "Island", 4 "Swamp"
+  hand A: "Shock"
+  hand B: "Control Magic", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Possessed Goat" discarding "Shock"
+  turn 2 B: cast "Control Magic" targeting "Possessed Goat"
+  illegal turn 4 B: activate "Possessed Goat"
+  run_to turn 4 begin_combat
+  assert battlefield B contains "Possessed Goat"
+  assert counters "Possessed Goat" +1/+1 3
+}
+
+
+scenario "R64 602.5b an activation that is countered was still the turn's one" {
+  battlefield A: "Snarling Wolf", 6 "Forest"
+  battlefield B: 2 "Forest"
+  hand B: "Bind"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Snarling Wolf"
+  turn 1 B: cast "Bind" targeting "Snarling Wolf"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Snarling Wolf"
+  turn 2 A: activate "Snarling Wolf"
+  run_to turn 2 begin_combat
+  assert pt "Snarling Wolf" 3 3
+}
+
+
+scenario "R64 602.5b losing the ability and getting it back in the same turn doesn't renew it" {
+  battlefield A: "Snarling Wolf", 8 "Forest"
+  hand A: "Lignify", "Naturalize"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: cast "Lignify" targeting "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: cast "Naturalize" targeting "Lignify"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Snarling Wolf"
+  run_to turn 1 begin_combat
+  assert pt "Snarling Wolf" 3 3
+  assert graveyard A contains "Lignify"
+}
+
+# The restriction is on the ability, whichever mode was chosen.
+scenario "R64 602.5b Skinshifter: another mode is still a second activation" {
+  battlefield A: "Skinshifter", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skinshifter" mode 3
+  turn 1 A: wait
+  illegal turn 1 A: activate "Skinshifter" mode 1
+  run_to turn 1 begin_combat
+  assert pt "Skinshifter" 0 8
+}
+
+# Two objects of one name each have their own.
+scenario "R64 602.5b a creature that became a copy of a Wolf already used this turn may use its own" {
+  battlefield A: "Snarling Wolf", "Grizzly Bears", 6 "Forest", "Island"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: activate "Snarling Wolf"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Snarling Wolf"
+  run_to turn 1 begin_combat
+  assert pt all "Snarling Wolf" 3 3
+}
+
+# 602.5c: "that restriction applies only to that ability as acquired from that object. It doesn't apply to other, identically worded abilities."
+scenario "R64 602.5c Experiment Kraj uses the once-each-turn ability of each of two Wolves" {
+  battlefield A: "Experiment Kraj", 2 "Snarling Wolf" with 1 +1/+1, 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Experiment Kraj" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Experiment Kraj" ability 3
+  turn 1 A: wait
+  illegal turn 1 A: activate "Experiment Kraj" ability 2
+  illegal turn 1 A: activate "Experiment Kraj" ability 3
+  run_to turn 1 begin_combat
+  assert pt "Experiment Kraj" 8 10
+}
+
+
+scenario "R64 602.5c Experiment Kraj using a Wolf's ability leaves the Wolf its own" {
+  battlefield A: "Experiment Kraj", "Snarling Wolf" with 1 +1/+1, 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Experiment Kraj" ability 2
+  turn 1 A: wait
+  illegal turn 1 A: activate "Experiment Kraj" ability 2
+  turn 1 A: activate "Snarling Wolf"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Snarling Wolf"
+  run_to turn 1 begin_combat
+  assert pt "Experiment Kraj" 6 8
+  assert pt "Snarling Wolf" 4 4
+}
+
+
+scenario "R64 602.5c Necrotic Ooze with two Wolves and a Frilled Sandwalla in graveyards has three uses" {
+  battlefield A: "Necrotic Ooze", 8 "Forest"
+  graveyard A: "Snarling Wolf", "Frilled Sandwalla"
+  graveyard B: "Snarling Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Necrotic Ooze" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Necrotic Ooze" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Necrotic Ooze" ability 3
+  turn 1 A: wait
+  illegal turn 1 A: activate "Necrotic Ooze" ability 1
+  illegal turn 1 A: activate "Necrotic Ooze" ability 2
+  illegal turn 1 A: activate "Necrotic Ooze" ability 3
+  run_to turn 1 begin_combat
+  assert pt "Necrotic Ooze" 10 9
+}
+
+# The same ability from the same object, lost and acquired again, is still restricted.
+scenario "R64 602.5c Experiment Kraj losing and regaining the Wolf's ability can't use it twice" {
+  battlefield A: "Experiment Kraj", "Snarling Wolf" with 1 +1/+1, "Hill Giant", "Power Conduit", 6 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Experiment Kraj" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Power Conduit" mode 2 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check counters "Snarling Wolf" +1/+1 0
+  turn 1 A: activate "Experiment Kraj" ability 1 targeting "Snarling Wolf"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Experiment Kraj" ability 2
+  run_to turn 1 begin_combat
+  assert counters "Snarling Wolf" +1/+1 1
+  assert pt "Experiment Kraj" 6 8
+}
+
+# 602.5d: "the player must follow the timing rules for casting a sorcery spell, though the ability isn't actually a sorcery."
+scenario "R64 602.5d Leyline of Anticipation gives spells flash, not equip" {
+  battlefield A: "Leyline of Anticipation", "Bonesplitter", "Hill Giant", 4 "Forest"
+  hand A: "Rampant Growth"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Bonesplitter"
+  turn 2 A: cast "Rampant Growth"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Rampant Growth"
+}
+
+
+scenario "R64 602.5d a player who can't cast spells may still activate as a sorcery" {
+  battlefield A: "Bonesplitter", "Hill Giant", "Forest"
+  battlefield B: "Plains"
+  hand B: "Silence"
+  start turn 1 A
+  turn 1 upkeep B: cast "Silence"
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert attached "Bonesplitter" to "Hill Giant"
+}
+
+
+scenario "R64 602.5d Teferi, Time Raveler limits spells, not activated abilities" {
+  battlefield A: "Teferi, Time Raveler" with 4 loyalty
+  battlefield B: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 B: activate "Prodigal Sorcerer" targeting "Teferi, Time Raveler"
+  run_to turn 1 begin_combat
+  assert counters "Teferi, Time Raveler" loyalty 3
+}
+
+
+scenario "R64 602.5d not over an ability on the stack, but again once it has resolved" {
+  battlefield A: "Bonesplitter", "Hill Giant", "Prodigal Sorcerer", 2 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: check cannot_activate "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert attached "Bonesplitter" to "Hill Giant"
+}
+
+# 602.5e: Diamond Lion's ruling: "you can't activate the ability intending to use the mana to cast a spell from your hand."
+scenario "R64 602.5e Diamond Lion's mana isn't there while a spell is being cast" {
+  battlefield A: "Diamond Lion"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert hand A contains "Lightning Bolt"
+  assert battlefield A contains "Diamond Lion"
+}
+
+
+scenario "R64 602.5e Diamond Lion activated first pays for a flashback, on the opponent's turn too" {
+  battlefield A: "Diamond Lion"
+  hand A: "Shock"
+  graveyard A: "Think Twice"
+  library A: "Forest", "Island"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Diamond Lion"
+  turn 2 A: choose blue
+  turn 2 A: cast "Think Twice" from graveyard
+  run_to turn 2 begin_combat
+  assert hand A contains "Forest"
+  assert graveyard A contains "Shock"
+}
+
+# 605.1: a mana ability is one "regardless of ... timing restrictions (such as 'Activate only as an instant')";
+# 702.61b: mana abilities may be activated under split second.
+scenario "R64 602.5e Lion's Eye Diamond under split second" {
+  battlefield A: "Lion's Eye Diamond", "Prodigal Sorcerer"
+  battlefield B: 2 "Island"
+  hand B: "Trickbind"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Trickbind" targeting "Prodigal Sorcerer"
+  turn 1 A: activate "Lion's Eye Diamond" in response to "Trickbind"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Lion's Eye Diamond"
+  assert life B 20
+}
+
+# 605.1a: a mana ability's "cost and effect don't move any card to or from a library": Chromatic Sphere's draws, so it uses the stack.
+scenario "R64 602.5e Chromatic Sphere's ability can be countered" {
+  battlefield A: "Chromatic Sphere", "Forest"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  library A: "Shock", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chromatic Sphere"
+  turn 1 B: cast "Stifle" targeting "Chromatic Sphere"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Chromatic Sphere"
+  assert hand A count 0
+  assert graveyard B contains "Stifle"
+}
+
+
+scenario "R64 602.1b a creature that became a copy of Squallmonger is open to the opponent" {
+  battlefield A: "Grizzly Bears", "Forest", "Forest", "Island"
+  battlefield B: 2 "Island", "Squallmonger"
+  hand A: "Cytoshape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Squallmonger"
+  turn 1 A: wait
+  turn 1 begin_combat B: activate A "Squallmonger"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 19
+}
+
+# A ban on "creatures your opponents control" follows the permanent, so it stops its controller and everybody else.
+scenario "R64 602.5 Linvala's controller can't activate the opponent's Squallmonger either" {
+  battlefield A: "Squallmonger", 2 "Forest"
+  battlefield B: "Linvala, Keeper of Silence", 2 "Plains"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Squallmonger"
+  illegal turn 1 B: activate A "Squallmonger"
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+# 602.2a: the activating player is the one who "activates an ability", not the source's controller.
+scenario "R64 602.2a Harsh Mentor punishes the opponent for activating its controller's own Squallmonger" {
+  battlefield A: "Squallmonger", "Harsh Mentor", 2 "Forest"
+  battlefield B: 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Squallmonger"
+  turn 1 A: wait
+  turn 1 A: check life A 19
+  turn 1 A: check life B 19
+  turn 1 begin_combat B: activate A "Squallmonger"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 16
+}
+
+# 602.2a, 113.7a: the ability on the stack has its own text, whatever becomes of its source.
+scenario "R64 602.2a Prodigal Sorcerer losing its ability in response still deals its damage" {
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: 2 "Island"
+  hand B: "Merfolk Trickster"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Merfolk Trickster"
+  run_to turn 1 begin_combat
+  assert no_abilities "Prodigal Sorcerer"
+  assert life B 19
+}
+
+
+scenario "R64 602.2a a Wolf blinked in response isn't the one the ability pumps, and is free to activate its own" {
+  battlefield A: "Snarling Wolf", 4 "Forest", "Plains"
+  hand A: "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Snarling Wolf"
+  turn 1 A: cast "Cloudshift" targeting "Snarling Wolf"
+  turn 1 A: wait
+  turn 1 A: check pt "Snarling Wolf" 1 1
+  turn 1 A: activate "Snarling Wolf"
+  run_to turn 1 begin_combat
+  assert pt "Snarling Wolf" 3 3
+}
+
+# "you" is the ability's controller: "target creature you control" stays legal though the Equipment changed hands.
+scenario "R64 602.2a Bonesplitter taken in response to its equip ability is attached all the same" {
+  battlefield A: "Bonesplitter", "Hill Giant", "Forest"
+  battlefield B: 5 "Mountain", "Grizzly Bears"
+  hand B: "Word of Seizing"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bonesplitter" targeting "Hill Giant"
+  turn 1 B: cast "Word of Seizing" targeting "Bonesplitter"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Bonesplitter"
+  assert attached "Bonesplitter" to "Hill Giant"
+  assert power "Hill Giant" 5
+}
+
+# 601.2c, 601.2i: what triggers on being targeted goes above the ability.
+scenario "R64 602.2b Frost Walker chosen for equip is sacrificed before the equip ability resolves" {
+  battlefield A: "Frost Walker", "Bonesplitter", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bonesplitter" targeting "Frost Walker"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Frost Walker"
+  assert battlefield A contains "Bonesplitter"
+  assert tapped "Forest"
+}
+
+# 602.5b: a different ability of the same object has its own restriction.
+scenario "R64 602.5b Wolfbitten Captive transformed may use its other face's ability the same turn" {
+  battlefield A: "Wolfbitten Captive", 8 "Forest"
+  hand A: "Moonmist"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wolfbitten Captive"
+  turn 1 A: wait
+  turn 1 A: cast "Moonmist"
+  turn 1 A: wait
+  turn 1 A: activate "Krallenhorde Killer"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Krallenhorde Killer"
+  run_to turn 1 begin_combat
+  assert pt "Krallenhorde Killer" 8 8
+}
+
+# 400.7: a blinked Goat is a new object, so "Activate only once" starts afresh.
+scenario "R64 602.5b Possessed Goat blinked may be possessed again" {
+  battlefield A: "Possessed Goat", 7 "Plains"
+  hand A: "Shock", "Forest", "Cloudshift"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Possessed Goat" discarding "Shock"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Possessed Goat"
+  turn 1 A: cast "Cloudshift" targeting "Possessed Goat"
+  turn 1 A: wait
+  turn 1 A: activate "Possessed Goat" discarding "Forest"
+  run_to turn 1 begin_combat
+  assert counters "Possessed Goat" +1/+1 3
+  assert graveyard A contains "Forest"
+}
+
+
+scenario "R64 602.5c Marvin has the once-each-turn ability of each of two Wolves" {
+  battlefield A: "Marvin, Murderous Mimic", 2 "Snarling Wolf", 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marvin, Murderous Mimic"
+  turn 1 A: wait
+  turn 1 A: activate "Marvin, Murderous Mimic"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Marvin, Murderous Mimic"
+  run_to turn 1 begin_combat
+  assert pt "Marvin, Murderous Mimic" 6 6
+}
+
+# Which of the two abilities was used is remembered: with that Wolf gone, only the unused one's is left ...
+scenario "R64 602.5c Marvin with the Wolf whose ability he used gone still has the other Wolf's" {
+  battlefield A: "Marvin, Murderous Mimic", "Snarling Wolf", "Frilled Sandwalla", "Goblin Bombardment", 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marvin, Murderous Mimic" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Snarling Wolf" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Marvin, Murderous Mimic"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Marvin, Murderous Mimic"
+  run_to turn 1 begin_combat
+  assert pt "Marvin, Murderous Mimic" 6 6
+}
+
+
+scenario "R64 602.5c Marvin after using one of two Wolves' abilities, the second Wolf dying: no more uses" {
+  battlefield A: "Marvin, Murderous Mimic", 2 "Snarling Wolf", "Goblin Bombardment", 8 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Marvin, Murderous Mimic"
+  turn 1 A: wait
+  turn 1 A: activate "Marvin, Murderous Mimic"
+  turn 1 A: wait
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Snarling Wolf" targeting player B
+  turn 1 A: wait
+  illegal turn 1 A: activate "Marvin, Murderous Mimic"
+  run_to turn 1 begin_combat
+  assert pt "Marvin, Murderous Mimic" 6 6
+}
+
+# Each creature that has the ability has its own use of it.
+scenario "R64 602.5c two creatures with the same Wolf's ability from Agatha's Soul Cauldron use it once each" {
+  battlefield A: "Agatha's Soul Cauldron", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 1 +1/+1, 8 "Forest"
+  graveyard A: "Snarling Wolf"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Agatha's Soul Cauldron" targeting "Snarling Wolf"
+  turn 1 A: trigger "Agatha's Soul Cauldron" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Grizzly Bears"
+  turn 1 A: activate "Hill Giant"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Hill Giant"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 5 5
+  assert pt "Hill Giant" 7 7
+}
+
+# 602.5a: what counts is control since the turn began, not when it became a creature.
+scenario "R64 602.5a Icy Manipulator, made a creature this turn, was here when the turn began and may tap" {
+  battlefield A: 5 "Island", "Icy Manipulator"
+  battlefield B: "Hill Giant"
+  hand A: "March of the Machines"
+  start turn 1 A precombat_main
+  turn 1 A: cast "March of the Machines"
+  turn 1 A: wait
+  turn 1 A: activate "Icy Manipulator" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert is "Icy Manipulator" creature
+  assert tapped "Hill Giant"
+}
+
+# "Ignore this rule for creatures with haste": only while they have it.
+scenario "R64 602.5a a new Raging Goblin may use Hermetic Study's ability, but not without its haste" {
+  battlefield A: 5 "Island", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Raging Goblin", "Hermetic Study"
+  hand B: "Merfolk Trickster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: cast "Hermetic Study" targeting "Raging Goblin"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Raging Goblin"
+  turn 1 begin_combat B: cast "Merfolk Trickster"
+  illegal turn 1 postcombat_main A: activate "Raging Goblin"
+  run_to turn 1 end
+  assert has not "Raging Goblin" haste
+  assert life B 20
+}
+
+# The ability is the Equipment's, not the creature's: a new creature may wear it and the Equipment be used.
+scenario "R64 602.5a equipping a new creature with Lightning Greaves lets it tap at once" {
+  battlefield A: 3 "Island", "Lightning Greaves"
+  hand A: "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Prodigal Sorcerer"
+  turn 1 A: activate "Lightning Greaves" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+# 602.5: a ban on sources of a name goes by the object that has the ability.
+scenario "R64 602.5 Phyrexian Revoker naming Prodigal Sorcerer doesn't stop Necrotic Ooze with its ability" {
+  battlefield A: "Necrotic Ooze", "Prodigal Sorcerer", 2 "Swamp"
+  graveyard A: "Prodigal Sorcerer"
+  hand A: "Phyrexian Revoker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Phyrexian Revoker"
+  turn 1 A: choose "Prodigal Sorcerer"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Prodigal Sorcerer"
+  turn 1 A: activate "Necrotic Ooze" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+# The arrested creature still has its ability, so Kraj has it.
+scenario "R64 602.5 Experiment Kraj uses the ability of an arrested creature" {
+  battlefield A: "Experiment Kraj", "Prodigal Sorcerer" with 1 +1/+1
+  battlefield B: "Arrest" on "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Prodigal Sorcerer"
+  turn 1 A: activate "Experiment Kraj" ability 2 targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+}
+
+
+scenario "R64 602.5 Experiment Kraj has nothing from a creature that lost its abilities" {
+  battlefield A: "Experiment Kraj", "Prodigal Sorcerer" with 1 +1/+1, "Lignify" on "Prodigal Sorcerer"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Experiment Kraj" ability 2
+  turn 1 A: check can_activate "Experiment Kraj" ability 1
+  run_to turn 1 begin_combat
+  assert life B 20
+}
+
+# Interdict: "from an artifact, creature, enchantment, or land", so a permanent's: not a card in hand being cycled (109.2).
+scenario "R64 602.5 Interdict can't target the cycling ability of an artifact creature card" {
+  battlefield A: "Island", "Forest"
+  battlefield B: 4 "Island"
+  hand A: "Glassdust Hulk"
+  hand B: "Interdict", "Squelch"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Glassdust Hulk"
+  turn 1 B: check cannot_cast "Interdict"
+  turn 1 B: check can_cast "Squelch"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+}
+
+# The ban is on that permanent, not its name or its next life (400.7).
+scenario "R64 602.5 Fountain of Youth returned to hand and recast is free of Interdict" {
+  battlefield A: "Fountain of Youth", 6 "Island"
+  battlefield B: 2 "Island"
+  hand A: "Hurkyl's Recall"
+  hand B: "Interdict"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Fountain of Youth"
+  turn 1 B: cast "Interdict" targeting "Fountain of Youth"
+  turn 1 A: wait
+  turn 1 A: cast "Hurkyl's Recall" targeting player A
+  turn 1 A: wait
+  turn 1 A: cast "Fountain of Youth"
+  turn 1 A: wait
+  turn 1 A: activate "Fountain of Youth"
+  run_to turn 1 begin_combat
+  assert life A 21
+}
+
+# 602.5e: "Activate only as an instant" needs priority: not while Mana Leak asks for {3}.
+scenario "R64 602.5e Diamond Lion can't pay for Mana Leak as it resolves" {
+  battlefield A: "Diamond Lion", 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Mana Leak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Mana Leak" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Diamond Lion"
+}
+
+
+scenario "R64 602.5e Diamond Lion activated in response pays for Mana Leak" {
+  battlefield A: "Diamond Lion", 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Mana Leak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Mana Leak" targeting "Grizzly Bears"
+  turn 1 A: activate "Diamond Lion" in response to "Mana Leak"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Diamond Lion"
+}
+
+
+scenario "R64 602.5e Chromatic Sphere can't be activated while a spell is being cast" {
+  battlefield A: "Chromatic Sphere", "Forest"
+  hand A: "Shock"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Shock"
+  turn 1 A: activate "Chromatic Sphere"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert hand A contains "Forest"
+}
+
+# "Activate only once each turn and only if this permanent is a creature": judged as it is activated.
+scenario "R64 602.1b Chronatog Totem's {0} ability waits for the Totem to be a creature" {
+  battlefield A: "Chronatog Totem", 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Chronatog Totem" ability 3
+  turn 1 A: activate "Chronatog Totem" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Chronatog Totem" ability 3
+  turn 1 A: wait
+  illegal turn 1 A: activate "Chronatog Totem" ability 3
+  run_to turn 1 begin_combat
+  assert pt "Chronatog Totem" 4 5
+}
+
+# Heirloom Epic's ruling: a creature tapped for its mana ability can't be tapped again rather than pay another mana.
+scenario "R64 602.1e Heirloom Epic: a mana creature pays one mana, not two" {
+  battlefield A: "Heirloom Epic", 2 "Elvish Mystic", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Heirloom Epic"
+  run_to turn 1 begin_combat
+  assert untapped "Heirloom Epic"
+}
+
+# 602.1b: a permission printed on a face-down permanent isn't there (708.2a).
+scenario "R64 602.1b a manifested Squallmonger has no ability for the opponent to activate" {
+  battlefield A: 2 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Soul Summons"
+  library A: "Squallmonger", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  illegal turn 1 begin_combat B: activate A "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+  assert life B 20
+}
+
+# 602.5a: a Vehicle is under the rule only while it is a creature.
+scenario "R64 602.5a a Vehicle that came this turn may be tapped for its ability until it is crewed" {
+  battlefield A: 2 "Plains", "Hill Giant", "Glorious Anthem"
+  hand A: "Unlicensed Hearse"
+  graveyard B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unlicensed Hearse"
+  turn 1 A: wait
+  turn 1 A: check can_activate "Unlicensed Hearse" ability 1
+  turn 1 A: activate "Unlicensed Hearse" ability 2
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Unlicensed Hearse" ability 1
+  run_to turn 1 begin_combat
+  assert is "Unlicensed Hearse" creature
+  assert graveyard B contains "Shock"
+}
+
+# 602.5, 602.1c: loyalty, equip and crew are activated abilities, so all are banned; mana abilities of artifacts too.
+scenario "R64 602.5 Clarion Conqueror stops loyalty abilities, equip, crew and Mind Stone's mana" {
+  battlefield A: "Jace Beleren" with 3 loyalty, "Bonesplitter", "Smuggler's Copter", "Hill Giant", "Mind Stone", "Forest"
+  battlefield B: "Clarion Conqueror"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Jace Beleren"
+  turn 1 A: check cannot_activate "Bonesplitter"
+  turn 1 A: check cannot_activate "Smuggler's Copter"
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Jace Beleren" loyalty 3
+}

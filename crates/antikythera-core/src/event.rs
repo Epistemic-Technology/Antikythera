@@ -133,6 +133,8 @@ pub enum Event {
     ManifestedDread {
         player: PlayerId,
         milled: Option<ObjId>,
+        /// The other one, when neither could be manifested.
+        also: Option<ObjId>,
     },
     CollectedEvidence {
         player: PlayerId,
@@ -281,6 +283,13 @@ pub enum Event {
     Damage {
         source: ObjId,
         target: Target,
+        amount: u32,
+        combat: bool,
+    },
+    /// The damage dealt at once to a permanent was more than enough by
+    /// `amount` (CR 120.10). `combat`: all of it was combat damage.
+    ExcessDamage {
+        obj: ObjId,
         amount: u32,
         combat: bool,
     },
@@ -542,7 +551,7 @@ impl Event {
             | Event::EnteredBlocking { .. }
             | Event::Blocked { .. }
             | Event::Unblocked { .. } => WATCH_BLOCK,
-            Event::Damage { .. } => WATCH_DAMAGE,
+            Event::Damage { .. } | Event::ExcessDamage { .. } => WATCH_DAMAGE,
             Event::LifeChange { .. } => WATCH_LIFE_CHANGE,
             Event::Cast { .. } | Event::SpellCopied { .. } | Event::LandPlayed { .. } => WATCH_CAST,
             Event::Targeted { .. }

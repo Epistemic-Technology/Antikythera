@@ -2,7 +2,7 @@
 //! the payment: the offer describes the card it would cast where it is,
 //! the payment the spell on the stack, and both read `cost_of`.
 
-use super::{Sources, Spend, adjust_generic};
+use super::{Barred, Sources, Spend, adjust_generic};
 use crate::card::{AbilityDef, CardDef, Cost, Keyword, SacCost, TargetSpec};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
@@ -46,6 +46,9 @@ pub(in crate::engine) struct CostBasis<'a> {
     /// Generic mana the creature tapped for harmonize takes off, its
     /// power (CR 702.180a).
     pub less: u32,
+    /// The permanent sacrificed for emerge or offering, which makes it
+    /// cheaper (CR 702.119a, 702.48c), once known.
+    pub given: Option<ObjId>,
     /// What the permission it is cast by adds (`CastRider`: "mana of any
     /// type can be spent to cast that spell").
     pub rider: crate::card::CastRider,
@@ -85,6 +88,8 @@ pub(in crate::engine) enum Weighed {
     Splice(crate::card::CardRef),
     /// One more target, for strive.
     Target,
+    /// A permanent sacrificed for its offering (CR 702.48a).
+    Offering,
 }
 
 impl GameState {
@@ -112,7 +117,7 @@ impl GameState {
             cast: o.cast,
             stack: true,
             targets: CostTargets::Chosen,
-            less: if o.alt == AltCast::Harmonize {
+            less: if o.alt.kept() == AltCast::Harmonize {
                 self.harmonized
                     .iter()
                     .find(|(s, ..)| *s == spell)
@@ -120,6 +125,7 @@ impl GameState {
             } else {
                 0
             } + self.hand_exile_less(spell),
+            given: None,
             rider: match &self.exile_casts {
                 Some(e) if e.riders => e
                     .rider_spells
@@ -354,7 +360,7 @@ impl GameState {
     fn granted_spend(&self, b: &CostBasis, changers: &[ObjId]) -> crate::card::SpendAs {
         let mut spend = crate::card::SpendAs::Normal;
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && g.spend != crate::card::SpendAs::Normal
@@ -406,6 +412,7 @@ impl GameState {
             } else {
                 0
             },
+            given: None,
             rider: match &self.exile_casts {
                 Some(e) if e.riders => self.permission_rider(p, id),
                 _ => crate::card::CastRider::default(),
@@ -447,6 +454,7 @@ impl GameState {
         if let Some(tc) = own_target.filter(|tc| tc.0 > 0) {
             adjust_generic(&mut req, tc.0);
         }
+        let before = req.generic;
         if def.self_cost.is_some()
             || def.grave_more.is_some()
             || def.cond_cost.is_some()
@@ -472,7 +480,16 @@ impl GameState {
                                 .sacrifices_for(crate::card::PaidFor::CastOrActivate),
                         )
                         .iter()
-                        .filter(|c| !sources.iter().any(|(s, _)| s == *c))
+                        // A creature may make its mana and then be
+                        // sacrificed (Torgaar with Birds of Paradise),
+                        // unless that mana takes it too.
+                        .filter(|c| {
+                            if def.additional.gives_up_chosen() {
+                                !self.leaves_for_mana(**c)
+                            } else {
+                                !sources.iter().any(|(s, _)| s == *c)
+                            }
+                        })
                         .count();
                     u32::try_from(n).unwrap_or(0)
                 }
@@ -530,6 +547,16 @@ impl GameState {
         if b.less > 0 {
             adjust_generic(&mut req, -i32::try_from(b.less).unwrap_or(i32::MAX));
         }
+        if let Some(c) = b.given {
+            if b.weighed == Weighed::Offering || self.offered.contains(&b.id) {
+                self.reduce_for_offering(&mut req, c);
+            } else {
+                self.reduce_for_emerge(&mut req, c);
+            }
+        }
+        if b.x > 0 {
+            self.color_x(def, b.x, before, &mut req);
+        }
         // CR 601.2f: "each spell that would cost less than three mana to
         // cast costs three mana to cast", after every other change.
         let floor = if self.pool.cost_floors && !changers.is_empty() {
@@ -551,26 +578,40 @@ impl GameState {
         req
     }
 
-    /// `cost_of`'s parts before the cost changes: X's color, the optional
-    /// costs chosen, the mode's, and the additional costs' mana.
+    /// CR 107.3: "Spend only black mana on X." X is paid as that many
+    /// symbols of the color, but it is generic mana until the total cost is
+    /// determined (CR 601.2f; the rulings of the Familiars): what reductions
+    /// took off the generic part, `before` them, came off X first, as the
+    /// player would have it. `def` is the card with the ability.
+    #[inline(never)]
+    pub(in crate::engine) fn color_x(
+        &self,
+        def: &crate::card::CardDef,
+        x: u32,
+        before: u32,
+        req: &mut ManaRequirement,
+    ) {
+        let color = def
+            .ability_ids
+            .iter()
+            .find_map(|a| match self.pool.ability(*a) {
+                AbilityDef::XManaColor(c) => Some(*c),
+                _ => None,
+            });
+        if let Some(color) = color {
+            let left = x
+                .saturating_sub(before.saturating_sub(req.generic))
+                .min(req.generic);
+            req.generic -= left;
+            req.colored[color as usize] += left;
+        }
+    }
+
+    /// `cost_of`'s parts before the cost changes: the optional costs
+    /// chosen, the mode's, and the additional costs' mana.
     #[inline(never)]
     fn add_chosen_costs(&self, b: &CostBasis, req: &mut ManaRequirement) {
-        let (def, x) = (b.def, b.x);
-        // CR 107.3: "Spend only black mana on X." X is then paid as that
-        // many black symbols.
-        if x > 0
-            && req.generic >= x
-            && let Some(c) = def
-                .ability_ids
-                .iter()
-                .find_map(|a| match self.pool.ability(*a) {
-                    AbilityDef::XManaColor(c) => Some(*c),
-                    _ => None,
-                })
-        {
-            req.generic -= x;
-            req.colored[c as usize] += x;
-        }
+        let def = b.def;
         // Nothing is chosen, spliced, targeted, or replicated before the
         // cast, but a kicker may be weighed (`kicker_payable_as`).
         if b.stack || b.cast.kicked() {
@@ -1075,15 +1116,24 @@ impl GameState {
             // own delve (Dig Through Time under Lier, Disciple of the
             // Drowned).
             all.retain(|(id, _)| *id != b.id);
+            if keywords.contains(Keyword::Delve) {
+                self.spare_from_delve(&mut all, p, b.id, def, b.alt, b.x);
+            }
         }
         Some(all)
     }
 
-    /// The creatures an emerge (or offering) cost of `b`'s way sacrifices
-    /// from: the card's own (`AltCast::AltCost`), or a granted emerge's
-    /// (Herigast, Erupting Nullkite: `AltCast::Granted`).
+    /// The permanents an emerge cost of `b`'s way, or its offering,
+    /// sacrifices from: the card's own (`AltCast::AltCost`), or a granted
+    /// emerge's (Herigast, Erupting Nullkite: `AltCast::Granted`).
     fn emerge_filter(&self, b: &CostBasis, def: &CardDef) -> Option<crate::card::ObjFilter> {
-        if b.alt == AltCast::AltCost && (def.emerge || def.offering) {
+        if b.weighed == Weighed::Offering {
+            return match &def.offering.as_deref()?.sacrifice {
+                Some(SacCost::Filter(f)) => Some(f.clone()),
+                _ => None,
+            };
+        }
+        if b.alt == AltCast::AltCost && def.emerge {
             let alt = self.card_def(b).alt_cost.as_deref()?;
             let Some(SacCost::Filter(f)) = &alt.cost.sacrifice else {
                 return None;
@@ -1111,6 +1161,25 @@ impl GameState {
         .contains(&true)
     }
 
+    /// Whether `b`'s spell, with an additional "waterbend {X}", could be
+    /// paid for with an X greater than 0 where 0 can't be: artifacts and
+    /// creatures pay the waterbend cost's mana but not what Trinisphere
+    /// adds to a cheaper total (CR 601.2f, 701.67b).
+    #[cold]
+    #[inline(never)]
+    fn some_bend_payable(&self, b: &CostBasis, sources: &Sources, changers: &[ObjId]) -> bool {
+        let floor = self.cost_floor(b.p, b.def, b.id, changers, b.x);
+        b.def.additional.mana.has_x()
+            && (1..=floor).any(|x| {
+                let b = CostBasis { x, ..*b };
+                let all = self.basis_sources(&b, sources);
+                let srcs = all.as_ref().unwrap_or(sources);
+                let ps = self.player(b.p);
+                let req = self.cost_of(&b, changers);
+                self.payable(b.p, srcs, &ps.mana_pool, &req, ps.life, Some(b.id))
+            })
+    }
+
     /// CR 601.2f-h: whether `p` could pay for casting `b`'s way now, from
     /// `sources` (`mana_sources`) as payment would: its total cost
     /// (`cost_of`) with either of two additional costs ("sacrifice a
@@ -1128,10 +1197,33 @@ impl GameState {
         changers: &[ObjId],
     ) -> bool {
         let (p, def, id) = (b.p, b.def, b.id);
+        // "X can't be 0." (Mind Grind): no way to cast it that makes X 0,
+        // and the least it costs is for X of 1 (CR 601.2b).
+        let nonzero;
+        let b = if def.x_nonzero {
+            if b.alt.x_is_zero() {
+                return false;
+            }
+            nonzero = CostBasis {
+                x: b.x.max(1),
+                ..*b
+            };
+            &nonzero
+        } else {
+            b
+        };
         let all = self.basis_sources(b, sources);
         let srcs = all.as_ref().unwrap_or(sources);
         let ps = self.player(p);
         let req = self.cost_of(b, changers);
+        let life = self.way_life(b, changers);
+        // A card is exiled from the graveyard for one part of the cost.
+        if matches!(b.alt, AltCast::Escape | AltCast::GrantedEscape)
+            && def.additional.exile_cards.is_some()
+            && Self::grave_kept(&self.grave_parts(p, id, def, b.alt, b.x), &[]).is_none()
+        {
+            return false;
+        }
         // CR 106.6: "Spend only mana produced by basic lands to cast this
         // spell." Only those sources, and none of the pool.
         if let Some((from, this_way)) = &def.spend_from
@@ -1147,7 +1239,7 @@ impl GameState {
         if b.alt == AltCast::AltCost
             && let Some(alt) = self.card_def(b).alt_cost.as_deref()
             && alt.cost.taps_chosen()
-            && !self.cost_option_payable(p, &alt.whole_cost(), id, srcs, req, false)
+            && !self.cost_option_payable(p, &alt.whole_cost(), id, srcs, req, def.additional.life)
         {
             return false;
         }
@@ -1156,23 +1248,24 @@ impl GameState {
         if let Some(f) = self.emerge_filter(b, def)
             && let Some(printed) = &def.printed
         {
-            let pays = |req: &ManaRequirement, c: &Cost| {
+            let pays = |b: &CostBasis, c: &Cost| {
                 !self
                     .emerge_options(
-                        p,
+                        b,
+                        changers,
                         &f,
-                        id,
-                        req,
                         srcs,
                         Spend::Spell(printed, id, crate::card::SpendWays::default()),
+                        life + c.life,
                     )
                     .is_empty()
                     && self.additional_payable(p, c, id)
             };
-            return pays(&req, &def.additional)
-                || def.additional_or.as_deref().is_some_and(|c| {
-                    pays(&self.cost_of(&CostBasis { other: true, ..*b }, changers), c)
-                });
+            return pays(b, &def.additional)
+                || def
+                    .additional_or
+                    .as_deref()
+                    .is_some_and(|c| pays(&CostBasis { other: true, ..*b }, c));
         }
         if def.additional_or.is_some() || def.additional.taps_chosen() {
             let option = |other: bool, c: &Cost| {
@@ -1181,7 +1274,7 @@ impl GameState {
                 } else {
                     self.cost_of(&CostBasis { other, ..*b }, changers)
                 };
-                self.cost_option_payable(p, c, id, srcs, r, false)
+                self.cost_option_payable(p, c, id, srcs, r, life)
             };
             if !(option(false, &def.additional)
                 || def
@@ -1191,11 +1284,24 @@ impl GameState {
             {
                 return false;
             }
-        } else if !(self.payable(p, srcs, &ps.mana_pool, &req, ps.life, Some(id))
-            || self.restricted_mana_possible()
-                && (self.some_x_payable(b, sources, changers) || self.payable_kicked(b)))
+        } else if !(self.payable_barred(
+            p,
+            srcs,
+            &ps.mana_pool,
+            &req,
+            ps.life,
+            Barred {
+                source: Some(id),
+                life: life + def.additional.life,
+                ..Barred::default()
+            },
+        ) || self.restricted_mana_possible()
+            && (self.some_x_payable(b, sources, changers) || self.payable_kicked(b))
+            || self.pool.cost_floors
+                && def.additional.waterbend
+                && self.some_bend_payable(b, sources, changers))
             || !self.additional_payable(p, &def.additional, id)
-            || !self.chosen_cost_leaves_mana(p, &def.additional, id, srcs, &req, None)
+            || !self.chosen_cost_leaves_mana(p, &def.additional, id, srcs, &req, None, life)
         {
             return false;
         }

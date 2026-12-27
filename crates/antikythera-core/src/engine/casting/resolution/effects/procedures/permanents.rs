@@ -12,7 +12,7 @@ use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
 use crate::state::{
     Affected, AltCast, Characteristics, ContinuousEffect, Duration, GameState, ObjKind, Target,
-    TempCopy, Zone,
+    Zone,
 };
 use smallvec::smallvec;
 
@@ -330,7 +330,7 @@ impl GameState {
                 let Some(c) = self.characteristics(id) else {
                     return;
                 };
-                let duration = Duration::UntilEndOfYourNextUpkeep(me, self.turn_number);
+                let duration = Duration::UntilEndOfYourNextUpkeep(me, self.upkeeps_begun);
                 self.effect_on(
                     ctx,
                     this,
@@ -717,20 +717,9 @@ impl GameState {
             .collect();
         for id in lands {
             if id != of {
-                let o = &self.objects[id];
-                let (def, except, sized) = (o.def, o.except, o.sized);
+                let before = self.before_copy(id);
                 self.become_copy(id, of, None);
-                let copied = self.objects[id].def;
-                self.temp_copies.push(TempCopy {
-                    obj: id,
-                    def,
-                    except,
-                    sized,
-                    copied,
-                    next_turn_of: None,
-                    linked: None,
-                    end_step: false,
-                });
+                self.temp_copy(id, before, None, None, false);
             }
             self.effect_on(
                 ctx,

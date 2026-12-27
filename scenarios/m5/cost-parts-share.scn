@@ -1,0 +1,280 @@
+# CR 118.3, 601.2h: a permanent or card that pays one part of a cost doesn't
+# also pay another, the mana usually (`Barred`, `GameState::rest_held`).
+
+scenario "702.166a bargain: sacrificing 'Treasure' isn't offered when its mana is needed" {
+  # With only the Swamp left the {1}{B} can't be paid, so it may not be the bargain.
+  battlefield A: "Swamp", "Treasure"
+  battlefield B: "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" sacrificing "Treasure" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "702.167a craft: a Treasure sacrificed for mana can't be the material too" {
+  # CR 118.3, 601.2h, 602.2b: {2}{U} needs the Treasure's mana, so there is no material left to exile.
+  battlefield A: 2 "Island", "Treasure", "Lodestone Needle"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lodestone Needle"
+}
+
+scenario "702.122a crew: a creature can't be tapped for mana and for crew" {
+  # Suppression Field: crew costs {2} more. The Elves and one land make the mana, and nobody is left.
+  battlefield A: "Sleek Schooner", "Llanowar Elves", "Wastes", "Suppression Field"
+  illegal turn 1 A: activate "Sleek Schooner"
+  run_to turn 1 postcombat_main
+  assert is not "Sleek Schooner" creature
+}
+
+scenario "702.122a crew 2 isn't paid by a 1-power creature beside one tapped for mana" {
+  battlefield A: "Mobile Homestead", "Llanowar Elves", "Memnite", "Wastes", "Suppression Field"
+  illegal turn 1 A: activate "Mobile Homestead"
+  run_to turn 1 begin_combat
+  assert is not "Mobile Homestead" creature
+}
+
+scenario "702.171a saddle 2 isn't paid by a 1-power creature beside one tapped for mana" {
+  battlefield A: "Bridled Bighorn", "Llanowar Elves", "Memnite", "Wastes", "Suppression Field"
+  illegal turn 1 A: activate "Bridled Bighorn"
+  run_to turn 1 begin_combat
+  assert untapped "Memnite"
+}
+
+scenario "Grim Hireling: a Treasure sacrificed for {B} can't also be one of the X" {
+  # "{B}, Sacrifice X Treasures". CR 601.2g-h, 602.2b: the mana ability is
+  # activated (and the Treasure sacrificed) before the costs are paid, so with
+  # three Treasures and no other mana X is at most 2.
+  battlefield A: "Grim Hireling", 3 "Treasure"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Grim Hireling" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Krav, the Unredeemed: a creature sacrificed for {B} can't also be one of the X" {
+  # "{B}, Sacrifice X creatures": Blood Pet's {B} takes it away, so two creatures are left (Krav himself is one)
+  battlefield A: "Krav, the Unredeemed", "Blood Pet", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Krav, the Unredeemed" x 3 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "702.78a a creature needed for the spell's mana can't also pay for conspire" {
+  battlefield A: "Forest", "Llanowar Elves", "Grizzly Bears"
+  battlefield B: "Mind Stone", "Icy Manipulator"
+  hand A: "Gleeful Sabotage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gleeful Sabotage" conspired targeting "Mind Stone"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Mind Stone"
+  assert battlefield B contains "Icy Manipulator"
+}
+
+# CR 702.133a, 601.2h: with two cards in hand X can be at most 1.
+scenario "702.133a: Channeled Force with jump-start: X can't take the card jump-start needs" {
+  battlefield A: 2 "Mountain", 2 "Island", "Niv-Mizzet, Supreme"
+  battlefield B: "Hill Giant"
+  hand A: "Forest", "Swamp"
+  graveyard A: "Channeled Force"
+  illegal turn 1 A: cast "Channeled Force" from graveyard x 2 targeting player A, "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+# {6}{B}{B} less {2} for each: three sacrificed leave {B}{B}, which two of them made before leaving.
+scenario "118.3 Torgaar: two of the three creatures sacrificed pay the {B}{B} first" {
+  battlefield A: 3 "Birds of Paradise"
+  hand A: "Torgaar, Famine Incarnate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torgaar, Famine Incarnate" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Torgaar, Famine Incarnate"
+  assert graveyard A contains 3 "Birds of Paradise"
+}
+
+# Simian Spirit Guide exiled for {R} isn't in the hand to be discarded.
+scenario "118.10 Simian Spirit Guide can't pay Tormenting Voice's {1} and its discard" {
+  battlefield A: "Mountain"
+  hand A: "Tormenting Voice", "Simian Spirit Guide"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Tormenting Voice" discarding "Simian Spirit Guide"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+# Underworld Breach's three other cards and Corpse Lunge's creature card are two costs: four cards beside the Lunge.
+scenario "118.10 Underworld Breach: a card exiled for escape isn't the one exiled for Corpse Lunge" {
+  battlefield A: "Underworld Breach", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Corpse Lunge", "Craw Wurm", 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Corpse Lunge" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Corpse Lunge"
+}
+
+# One -1/-1 counter pays for the mana or for Quillspike's cost, not both.
+scenario "118.10 Quillspike: Channeler Initiate's only counter can't pay both the mana and the cost" {
+  battlefield A: "Quillspike", "Channeler Initiate" with 1 -1/-1
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Quillspike"
+  run_to turn 1 postcombat_main
+  assert counters "Channeler Initiate" -1/-1 1
+  assert pt "Quillspike" 1 1
+}
+
+scenario "118.10 two Simian Spirit Guides pay Saproling Cluster's {1} and its discard" {
+  battlefield A: "Saproling Cluster"
+  hand A: 2 "Simian Spirit Guide"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Saproling Cluster"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Saproling"
+  assert exile A contains "Simian Spirit Guide"
+  assert graveyard A contains "Simian Spirit Guide"
+}
+
+scenario "118.10 Underworld Breach: Stitched Drake with three other cards can't escape" {
+  battlefield A: "Underworld Breach", 3 "Island"
+  graveyard A: "Stitched Drake", "Craw Wurm", 2 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Stitched Drake" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Stitched Drake"
+}
+
+scenario "118.10 Underworld Breach: Corpse Lunge's creature card is still exiled for it" {
+  battlefield A: "Underworld Breach", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Corpse Lunge", "Craw Wurm", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Corpse Lunge" from graveyard targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile A count 4
+}
+
+scenario "118.3 Rottenmouth Viper: five Birds of Paradise, one of them making the {B}" {
+  battlefield A: 5 "Birds of Paradise"
+  hand A: "Rottenmouth Viper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rottenmouth Viper" x 5
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rottenmouth Viper"
+}
+
+scenario "118.7 Torgaar: a Birds of Paradise sacrificed and six Swamps" {
+  battlefield A: "Birds of Paradise", 6 "Swamp"
+  hand A: "Torgaar, Famine Incarnate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torgaar, Famine Incarnate" x 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Torgaar, Famine Incarnate"
+}
+
+# The other way about: what is enough for both parts is still offered.
+scenario "702.166a bargain: a Treasure is sacrificed beside two Swamps" {
+  battlefield A: 2 "Swamp", "Treasure"
+  battlefield B: "Serra Angel"
+  hand A: "Candy Grapple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Candy Grapple" sacrificing "Treasure" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "702.167a craft: an artifact is left for the material" {
+  battlefield A: 2 "Island", "Treasure", "Ornithopter", "Lodestone Needle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lodestone Needle"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Ornithopter"
+}
+
+scenario "702.122a crew: the creature that makes no mana crews" {
+  battlefield A: "Sleek Schooner", "Llanowar Elves", "Memnite", "Wastes", "Suppression Field"
+  turn 1 A: activate "Sleek Schooner"
+  run_to turn 1 begin_combat
+  assert is "Sleek Schooner" creature
+  assert tapped "Memnite"
+  assert tapped "Llanowar Elves"
+}
+
+scenario "Grim Hireling: X is 2 with three Treasures" {
+  battlefield A: "Grim Hireling", 3 "Treasure"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Grim Hireling" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+  assert pt "Hill Giant" 1 1
+}
+
+scenario "702.78a conspire is paid with creatures the mana can spare" {
+  battlefield A: 2 "Forest", "Llanowar Elves", "Grizzly Bears"
+  battlefield B: "Mind Stone", "Icy Manipulator"
+  hand A: "Gleeful Sabotage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gleeful Sabotage" conspired targeting "Mind Stone"
+  run_to turn 1 begin_combat
+  assert tapped "Llanowar Elves"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "118.10 Elvish Spirit Guide: the other card is discarded for Tormenting Voice" {
+  battlefield A: "Mountain"
+  hand A: "Tormenting Voice", "Elvish Spirit Guide", "Island"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tormenting Voice" discarding "Island"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Elvish Spirit Guide"
+  assert graveyard A contains "Island"
+}
+
+scenario "118.10 Quillspike: with two counters one makes the mana and one is the cost" {
+  battlefield A: "Quillspike", "Channeler Initiate" with 2 -1/-1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Quillspike"
+  run_to turn 1 postcombat_main
+  assert counters "Channeler Initiate" -1/-1 0
+  assert pt "Quillspike" 4 4
+}
+
+# Ruthless Technomancer sacrifices X artifacts: the Treasure whose {B} pays
+# isn't one of them.
+scenario "Ruthless Technomancer: a Treasure making the {B} isn't among the X" {
+  battlefield A: "Ruthless Technomancer", 2 "Wastes", 2 "Treasure"
+  graveyard A: "Ornithopter", "Memnite"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Ruthless Technomancer" x 2 targeting "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Treasure"
+}
+
+# A Treasure token sacrificed for mana is in the graveyard until state-based
+# actions are checked, but is no card (CR 108.2b): escape exiles cards.
+scenario "702.138a escape: the Treasure that paid isn't one of the cards exiled" {
+  battlefield A: "Swamp", "Treasure", 2 "Wastes"
+  graveyard A: "Cling to Dust", 5 "Forest"
+  graveyard B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cling to Dust" from graveyard targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert exile A count 5
+  assert exile A contains 5 "Forest"
+}
+
+scenario "Rottenmouth Viper: five Treasures are sacrificed, the sixth makes the {B}" {
+  skip "known issue: Treasures aren't weighed for a discount by permanents sacrificed"
+  battlefield A: 6 "Treasure"
+  hand A: "Rottenmouth Viper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rottenmouth Viper" x 5
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Rottenmouth Viper"
+}

@@ -8,8 +8,11 @@ use crate::card::{
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
-use crate::ids::ObjId;
-use crate::state::{Duration, GameState, ObjKind, ReplacementEffect, RuleEffect, Target, Zone};
+use crate::ids::{ObjId, PlayerId};
+use crate::state::{
+    Duration, GameState, HeldCreatures, ObjKind, ReplacementEffect, RuleEffect, SkipPart, SkipSpan,
+    StepSkip, Target, Zone,
+};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -94,26 +97,57 @@ impl GameState {
                 continue;
             };
             let ps = self.player_mut(p);
-            match what {
-                crate::card::SkipWhat::DrawStep => ps.skip_draw += 1,
-                crate::card::SkipWhat::CombatPhase => ps.skip_combat += 1,
+            let (part, span) = match what {
+                crate::card::SkipWhat::DrawStep => (SkipPart::Draw, SkipSpan::Next),
+                crate::card::SkipWhat::CombatPhase => (SkipPart::Combat, SkipSpan::Next),
                 crate::card::SkipWhat::CombatPhaseThisTurn => {
-                    ps.skip_combat_this_turn += 1;
+                    (SkipPart::Combat, SkipSpan::NextThisTurn)
                 }
-                crate::card::SkipWhat::CombatsNextTurn => {
-                    ps.skip_combats_turns = ps.skip_combats_turns.saturating_add(1);
+                crate::card::SkipWhat::CombatsNextTurn => (SkipPart::Combat, SkipSpan::NextTurn),
+                crate::card::SkipWhat::CreatureUntap => {
+                    ps.creatures_held = HeldCreatures::All;
+                    continue;
                 }
-                crate::card::SkipWhat::CreatureUntap
-                | crate::card::SkipWhat::ControlledCreatureUntap => {
-                    ps.skip_creature_untap = ps.skip_creature_untap.saturating_add(1);
+                crate::card::SkipWhat::ControlledCreatureUntap => {
+                    ps.creatures_held = ps.creatures_held.max(HeldCreatures::Own);
+                    continue;
                 }
                 crate::card::SkipWhat::UntapStep => {
                     ps.skip_untap = ps.skip_untap.saturating_add(1);
+                    continue;
+                }
+                // The extra turn this spell has just made, wherever in the
+                // order it comes (CR 500.7), or skipped with it.
+                crate::card::SkipWhat::UntapOfThatTurn => {
+                    if self.extra_turns.last() == Some(&p) {
+                        self.skip_untap_extra.push(self.extra_turns.len() - 1);
+                    }
+                    continue;
                 }
                 crate::card::SkipWhat::Turns(_) => {
                     ps.skip_turns = ps.skip_turns.saturating_add(turns);
+                    continue;
                 }
-            }
+            };
+            self.skip_part(ctx, p, part, span);
+        }
+    }
+
+    /// Notes a step or phase `p` skips (`GameState::step_skips`).
+    fn skip_part(&mut self, ctx: &EffectCtx, p: PlayerId, part: SkipPart, span: SkipSpan) {
+        let def = self
+            .objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def));
+        debug_assert!(def.is_some(), "a skip effect without a source");
+        if let Some(def) = def {
+            self.step_skips.push(StepSkip {
+                player: p,
+                part,
+                span,
+                def,
+            });
         }
     }
 
@@ -175,7 +209,12 @@ impl GameState {
         step: crate::turn::Step,
         n: Num,
         after_phase: bool,
+        yours: bool,
     ) {
+        // CR 500.10a: "you get" adds nothing to another player's turn.
+        if yours && self.active_player != ctx.controller {
+            return;
+        }
         // CR 500.8, 500.10: added directly after the current step or
         // phase, the most recently added first.
         let n = self.eval_num(n, ctx) as usize;
@@ -213,11 +252,12 @@ impl GameState {
                     "combat phase".to_string(),
                 ],
             );
-            self.player_mut(p).fate_skip |= match k {
-                0 => crate::state::FATE_SKIP_DRAW,
-                1 => crate::state::FATE_SKIP_MAIN,
-                _ => crate::state::FATE_SKIP_COMBAT,
+            let part = match k {
+                0 => SkipPart::Draw,
+                1 => SkipPart::Main,
+                _ => SkipPart::Combat,
             };
+            self.skip_part(ctx, p, part, SkipSpan::ThisTurn);
         }
     }
 
@@ -673,16 +713,36 @@ impl GameState {
             .copied()
             .filter(|id| self.objects.get(*id).is_some_and(|o| o.ability.is_none()));
         let mut all: Vec<ObjId> = self.battlefield.iter().copied().chain(spells).collect();
-        for sa in self
-            .stack
-            .iter()
-            .filter_map(|id| self.objects.get(*id)?.ability)
-            .chain(self.delayed_triggers.iter().map(|d| d.ability))
-        {
-            for id in std::iter::once(sa.source).chain(sa.trigger_obj) {
-                if !all.contains(&id) {
-                    all.push(id);
-                }
+        // "any object referred to by an object on the stack, by a prevention
+        // or replacement effect that's waiting to apply, or by a delayed
+        // triggered ability that's waiting to trigger (even if that object
+        // is no longer in the zone it used to be in); or a face-up object
+        // in the command zone" (CR 120.7, 609.7a).
+        let object = |t: &Target| match t {
+            Target::Object(id) => Some(*id),
+            Target::Player(_) => None,
+        };
+        let mut referred: Vec<ObjId> = Vec::new();
+        for o in self.stack.iter().filter_map(|id| self.objects.get(*id)) {
+            referred.extend(
+                o.ability
+                    .iter()
+                    .flat_map(|sa| std::iter::once(sa.source).chain(sa.trigger_obj)),
+            );
+            referred.extend(o.targets.iter().filter_map(object));
+        }
+        for d in &self.delayed_triggers {
+            referred.extend(std::iter::once(d.ability.source).chain(d.ability.trigger_obj));
+        }
+        for r in self.replacements.iter().filter(|r| r.remaining > 0) {
+            referred.extend(r.chosen);
+            referred.extend(r.target.iter().chain(&r.redirect).filter_map(object));
+            referred.extend(r.then_targets.iter().filter_map(|(t, _)| object(t)));
+        }
+        referred.extend(&self.emblems);
+        for id in referred {
+            if !all.contains(&id) {
+                all.push(id);
             }
         }
         let def_of = |st: &Self, id: ObjId| {

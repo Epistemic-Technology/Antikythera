@@ -1,0 +1,12 @@
+# CR 118.6a: an unpayable cost, reduced, is still unpayable.
+
+# Dream Devourer: "Its foretell cost is equal to its mana cost reduced by {2}." No mana cost, reduced, is still none.
+scenario "118.6a Dream Devourer: a foretold Ancestral Vision can't be cast for its foretell cost" {
+  battlefield A: "Dream Devourer", 6 "Island"
+  hand A: "Ancestral Vision"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Ancestral Vision"
+  illegal turn 3 A: cast "Ancestral Vision" from exile targeting player A
+  run_to turn 3 postcombat_main
+  assert exile A contains "Ancestral Vision"
+}

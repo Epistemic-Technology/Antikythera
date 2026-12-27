@@ -1,0 +1,31 @@
+# CR 118.8c: a spell to be cast "if able" whose mandatory additional cost asks
+# for a card of a stated quality in a hidden zone may be declined.
+
+# 118.8c: "If an effect instructs a player to cast a spell 'if able,' and that spell has a mandatory additional cost that includes
+# actions involving cards with a stated quality in a hidden zone, the player isn't required to cast that spell".
+scenario "118.8c Spelltwine: Disaster Radius's copy needn't be cast though a creature card is in hand" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  graveyard A: "Disaster Radius"
+  graveyard B: "Divination"
+  hand A: "Spelltwine", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spelltwine" targeting "Disaster Radius", "Divination"
+  turn 1 A: decline "Disaster Radius"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert hand A count 3
+}
+
+# The seed reveals Living Destiny.
+scenario "118.8c Wild Evocation: Living Destiny needn't be cast though a creature card is in hand" {
+  battlefield B: "Wild Evocation"
+  hand A: "Living Destiny", "Craw Wurm"
+  seed 2
+  start turn 1 A upkeep
+  turn 1 upkeep A: decline "Living Destiny"
+  run_to turn 1 precombat_main
+  assert hand A contains "Living Destiny"
+  assert hand A contains "Craw Wurm"
+  assert life A 20
+}

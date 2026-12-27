@@ -1,0 +1,28 @@
+# "Planeswalker that was activated this turn" (CR 700.10).
+
+# CR 700.10: "the permanent was the source of an ability that was activated
+# this turn". Cut Short's ruling: "This includes its loyalty abilities and any
+# other activated abilities it may have." (Gideon is indestructible on his
+# controller's turn: a legal target, not destroyed.)
+scenario "700.10 a planeswalker's other activated ability counts for Cut Short" {
+  battlefield A: 3 "Plains"
+  hand A: "Cut Short"
+  battlefield B: "Gideon Blackblade", "Dragon Mantle" on "Gideon Blackblade", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Gideon Blackblade" ability 3
+  turn 2 begin_combat A: check untapped "Gideon Blackblade"
+  turn 2 begin_combat A: check pt "Gideon Blackblade" 5 4
+  turn 2 end A: cast "Cut Short" targeting "Gideon Blackblade"
+  run_to turn 2 cleanup
+  assert graveyard A contains "Cut Short"
+  assert battlefield B contains "Gideon Blackblade"
+}
+
+scenario "700.10 a planeswalker no ability of which was activated is no target for Cut Short" {
+  battlefield A: 3 "Plains"
+  hand A: "Cut Short"
+  battlefield B: "Gideon Blackblade", "Mountain"
+  start turn 2 B precombat_main
+  illegal turn 2 end A: cast "Cut Short" targeting "Gideon Blackblade"
+  run_to turn 3 upkeep
+}

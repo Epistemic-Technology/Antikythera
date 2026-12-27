@@ -1,0 +1,56 @@
+# CR 730.3e: with a token on top, what replaces a "card" being put into a zone
+# moves the components that are cards, and the token goes where it was going.
+
+scenario "730.3e merge: Leyline of the Void with a token on top: the token dies and the card is exiled" {
+  # "If the merged permanent is a token but some of its components are cards, the merged permanent and its token components are put into the appropriate zone, and the components that are cards are moved by the replacement effect."
+  battlefield A: 4 "Island", "2/2 green Wolf creature", "Zulaport Cutthroat"
+  battlefield B: 3 "Swamp", "Leyline of the Void"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Wolf"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 end B: cast "Murder" targeting "Wolf"
+  run_to turn 2 untap
+  assert exile A contains "Dreamtail Heron"
+  assert graveyard A count 0
+  assert life B 19
+}
+
+scenario "730.3e merge: Rest in Peace with a token on top: the token is exiled with the card" {
+  battlefield A: 4 "Island", "2/2 green Wolf creature"
+  battlefield B: 3 "Swamp", "Rest in Peace"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Wolf"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 end B: cast "Murder" targeting "Wolf"
+  run_to turn 2 untap
+  assert exile A contains "Dreamtail Heron"
+  assert graveyard A count 0
+}
+
+scenario "730.3e merge: without a replacement the card under a token goes to the graveyard" {
+  battlefield A: 4 "Island", "2/2 green Wolf creature"
+  battlefield B: 3 "Swamp"
+  hand A: "Dreamtail Heron"
+  hand B: "Murder"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Wolf"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 end B: cast "Murder" targeting "Wolf"
+  run_to turn 2 untap
+  assert graveyard A contains "Dreamtail Heron"
+  assert exile A count 0
+}
+
+# CR 702.131b, 702.140e.
+scenario "702.131b: a merged permanent keeps ascend from the card underneath" {
+  battlefield A: "Snubhorn Sentry", 4 "Swamp", 4 "Forest"
+  hand A: "Cavern Whisperer", "Forest"
+  turn 1 A: cast "Cavern Whisperer" mutated targeting "Snubhorn Sentry"
+  turn 1 A: wait
+  turn 1 A: check blessing A no
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert blessing A yes
+  assert pt "Cavern Whisperer" 7 4
+}

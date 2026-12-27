@@ -1,0 +1,2083 @@
+# Audit R53: CR 401 to 403 (library, hand, battlefield).
+# CR 400's scenarios are in audit-R52.
+
+# ---- 401 Library
+
+scenario "R53 401.2 a shuffled library: a card both players knew on top is known to nobody" {
+  battlefield A: "Lantern of Insight"
+  library A: "Hill Giant", "Craw Wurm", "Shock", "Island"
+  seed 3
+  turn 1 A: check known B "Hill Giant"
+  turn 1 A: activate "Lantern of Insight" targeting player A
+  run_to turn 1 postcombat_main
+  assert unknown B "Hill Giant"
+  assert unknown A "Hill Giant"
+}
+
+scenario "R53 401.2 players can't look at a library: neither its owner nor the opponent knows a card there" {
+  library A: "Hill Giant", "Craw Wurm"
+  library B: "Serra Angel", "Shock"
+  run_to turn 1 precombat_main
+  assert unknown A "Hill Giant"
+  assert unknown B "Hill Giant"
+  assert unknown A "Serra Angel"
+  assert unknown B "Serra Angel"
+}
+
+scenario "R53 401.2 Mnemonic Nexus: cards known in the graveyard are unknown once shuffled into the library" {
+  hand A: "Mnemonic Nexus"
+  battlefield A: 4 "Island"
+  graveyard B: "Hill Giant"
+  graveyard A: "Craw Wurm"
+  hand B: "Shock"
+  turn 1 A: cast "Mnemonic Nexus"
+  run_to turn 1 postcombat_main
+  assert library B contains "Hill Giant"
+  assert unknown A "Hill Giant"
+  assert unknown B "Hill Giant"
+  assert unknown B "Craw Wurm"
+  # Hands aren't mentioned.
+  assert hand B contains "Shock"
+}
+
+scenario "R53 401.3 the number of cards in either library is open: milled to exactly the count" {
+  # Any player may count any library; Traumatize-style halves are of that count.
+  hand A: "Traumatize", 5 "Island"
+  battlefield A: 5 "Island"
+  library B: "Shock", "Shock", "Shock", "Shock", "Shock", "Hill Giant", "Hill Giant"
+  turn 1 A: cast "Traumatize" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 3
+  assert library B count 4
+}
+
+scenario "R53 401.3 an empty library is counted as zero" {
+  hand A: "Traumatize"
+  battlefield A: 5 "Island"
+  library B:
+  turn 1 A: cast "Traumatize" targeting player B
+  run_to turn 1 postcombat_main
+  assert library B count 0
+  assert not game_over
+}
+
+scenario "R53 401.4 Plow Under: the lands' owner, not the caster, arranges them" {
+  # CR 401.4: "the owner of those cards may arrange them in any order".
+  hand A: "Plow Under"
+  battlefield A: 5 "Forest"
+  battlefield B: "Mountain", "Swamp"
+  library B: "Hill Giant", "Craw Wurm", "Shock"
+  turn 1 A: cast "Plow Under" targeting "Mountain", "Swamp"
+  # The last card named goes on top.
+  turn 1 precombat_main B: choose "Mountain"
+  run_to turn 2 precombat_main
+  assert hand B contains "Swamp"
+  assert hand B lacks "Mountain"
+  assert library B contains "Mountain"
+}
+
+scenario "R53 401.4 Plow Under: the other order is as good" {
+  hand A: "Plow Under"
+  battlefield A: 5 "Forest"
+  battlefield B: "Mountain", "Swamp"
+  library B: "Hill Giant", "Craw Wurm", "Shock"
+  turn 1 A: cast "Plow Under" targeting "Mountain", "Swamp"
+  turn 1 precombat_main B: choose "Swamp"
+  run_to turn 2 precombat_main
+  assert hand B contains "Mountain"
+  assert hand B lacks "Swamp"
+}
+
+scenario "R53 401.4 Plow Under: the order isn't revealed to the caster" {
+  # "That library's owner doesn't reveal the order in which the cards go into the library."
+  hand A: "Plow Under"
+  battlefield A: 5 "Forest"
+  battlefield B: "Mountain", "Swamp"
+  library B: "Hill Giant", "Craw Wurm", "Shock"
+  turn 1 A: cast "Plow Under" targeting "Mountain", "Swamp"
+  turn 1 precombat_main B: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert unknown A "Swamp"
+  assert unknown A "Mountain"
+  assert known B "Swamp"
+  assert known B "Mountain"
+}
+
+scenario "R53 401.4 Plow Under on lands of two owners: each goes to its owner's library and both are seen on top" {
+  hand A: "Plow Under"
+  battlefield A: 5 "Forest", "Island"
+  battlefield B: "Mountain"
+  library A: "Hill Giant", "Hill Giant", "Hill Giant", "Hill Giant"
+  library B: "Craw Wurm", "Craw Wurm", "Craw Wurm"
+  turn 1 A: cast "Plow Under" targeting "Mountain", "Island"
+  run_to turn 1 postcombat_main
+  assert library A contains "Island"
+  assert library B contains "Mountain"
+  assert known A "Mountain"
+  assert known B "Island"
+}
+
+scenario "R53 401.4 Rebuking Ceremony: a stolen artifact is arranged by its owner" {
+  # Both artifacts are B's; A controls one (Steal Artifact).
+  hand A: "Rebuking Ceremony"
+  battlefield A: 5 "Forest", "Steal Artifact" on "Mind Stone"
+  battlefield B: "Mind Stone", "Rod of Ruin"
+  library B: "Hill Giant", "Craw Wurm", "Shock"
+  turn 1 A: cast "Rebuking Ceremony" targeting "Mind Stone", "Rod of Ruin"
+  turn 1 precombat_main B: choose "Mind Stone"
+  run_to turn 2 precombat_main
+  assert hand B contains "Rod of Ruin"
+  assert hand B lacks "Mind Stone"
+  assert library B contains "Mind Stone"
+}
+
+scenario "R53 401.4 Dream Cache: both cards on the bottom, in the order chosen, not on top" {
+  hand A: "Dream Cache", "Serra Angel"
+  battlefield A: 3 "Island"
+  library A: "Forest", "Mountain", "Swamp", "Hill Giant", "Shock"
+  turn 1 A: cast "Dream Cache"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Forest"
+  turn 1 A: decline "Dream Cache"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mountain"
+  assert hand A contains "Swamp"
+  assert library A contains "Serra Angel"
+  assert library A contains "Forest"
+  assert library A count 4
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R53 401.4 Harmonic Convergence: each owner arranges their own enchantments" {
+  hand A: "Harmonic Convergence"
+  battlefield A: 3 "Forest", "Glorious Anthem"
+  battlefield B: "Bad Moon", "Crusade"
+  library B: "Hill Giant", "Craw Wurm", "Shock"
+  turn 1 A: cast "Harmonic Convergence"
+  turn 1 precombat_main B: choose "Bad Moon"
+  run_to turn 2 precombat_main
+  assert library A contains "Glorious Anthem"
+  assert hand B contains "Crusade"
+  assert library B contains "Bad Moon"
+}
+
+scenario "R53 401.4 a merged permanent put on top of a library: its owner arranges the two cards" {
+  # CR 730.3a, 401.4: one permanent leaves, two cards go to the library at once.
+  hand A: "Dreamtail Heron"
+  battlefield A: 5 "Island", "Grizzly Bears"
+  battlefield B: 4 "Island"
+  hand B: "Griptide"
+  library A: "Hill Giant", "Craw Wurm", "Shock", "Swamp", "Swamp"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Griptide" targeting "Dreamtail Heron"
+  turn 1 postcombat_main A: choose "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert hand A contains "Grizzly Bears"
+  assert library A contains "Dreamtail Heron"
+}
+
+scenario "R53 401.4 Brainstorm: the two cards go back in the order chosen, hidden from the opponent" {
+  hand A: "Brainstorm", "Serra Angel"
+  battlefield A: "Island"
+  library A: "Forest", "Mountain", "Swamp", "Hill Giant", "Shock"
+  turn 1 A: cast "Brainstorm"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert library A count 4
+  assert library A contains "Serra Angel"
+  assert library A contains "Swamp"
+  assert unknown B "Serra Angel"
+  assert unknown B "Swamp"
+  assert known A "Serra Angel"
+  assert known A "Swamp"
+}
+
+scenario "R53 401.4 Bone Harvest: several cards on top, their order hidden from the opponent" {
+  hand A: "Bone Harvest"
+  battlefield A: 3 "Swamp"
+  graveyard A: "Hill Giant", "Craw Wurm"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Bone Harvest" targeting "Hill Giant", "Craw Wurm"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert unknown B "Hill Giant"
+  assert unknown B "Craw Wurm"
+  assert known A "Hill Giant"
+  run_to turn 2 precombat_main
+  # The delayed draw of the next turn's upkeep: the card named last is on top.
+  assert hand A contains "Hill Giant"
+}
+
+scenario "R53 401.4 Bone Harvest for one card: there is no order to hide" {
+  hand A: "Bone Harvest"
+  battlefield A: 3 "Swamp"
+  graveyard A: "Hill Giant"
+  library A: "Forest", "Forest"
+  turn 1 A: cast "Bone Harvest" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert known B "Hill Giant"
+}
+
+scenario "R53 401.4 two spells one after the other: each card's place is known" {
+  # Not "at the same time": Time Ebb twice.
+  hand A: 2 "Time Ebb"
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  library B: "Forest", "Forest"
+  turn 1 A: cast "Time Ebb" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Time Ebb" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert known A "Hill Giant"
+  assert known A "Craw Wurm"
+  run_to turn 2 precombat_main
+  assert hand B contains "Craw Wurm"
+}
+
+scenario "R53 401.4 Hallowed Burial gives each owner their own creatures, tokens gone" {
+  hand A: "Hallowed Burial"
+  battlefield A: 5 "Plains", "Hill Giant", "Control Magic" on "Craw Wurm"
+  battlefield B: "Craw Wurm", "Grizzly Bears", "Soldier"
+  library A: "Forest", "Forest"
+  library B: "Swamp", "Swamp"
+  turn 1 A: cast "Hallowed Burial"
+  turn 1 precombat_main B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A count 3
+  assert library B count 4
+  run_to turn 6 precombat_main
+  # Two Swamps drawn, then the card first chosen is the higher of the two.
+  assert hand B contains "Grizzly Bears"
+  assert hand B lacks "Craw Wurm"
+}
+
+scenario "R53 401.4 Plow Under with one land gone: a single card has no order to hide" {
+  hand A: "Plow Under"
+  battlefield A: 5 "Forest"
+  battlefield B: "Bloodstained Mire", "Mountain"
+  library B: "Hill Giant", "Craw Wurm", "Shock"
+  turn 1 A: cast "Plow Under" targeting "Bloodstained Mire", "Mountain"
+  turn 1 B: activate "Bloodstained Mire"
+  run_to turn 1 postcombat_main
+  # Nothing for the Mire to find; the library was shuffled before.
+  assert graveyard B contains "Bloodstained Mire"
+  assert known A "Mountain"
+  run_to turn 2 precombat_main
+  assert hand B contains "Mountain"
+}
+
+scenario "R53 401.5 Brainstorm with Goblin Spy: each card drawn was revealed first; of those put back only the top one is" {
+  # Courser's ruling: "if you draw multiple cards, reveal each one before you
+  # draw it. If you put multiple cards on top of your library at once, reveal
+  # only the one new top card."
+  hand A: "Brainstorm", "Serra Angel", "Craw Wurm"
+  battlefield A: "Island", "Goblin Spy"
+  library A: "Forest", "Mountain", "Swamp", "Hill Giant", "Shock"
+  turn 1 A: cast "Brainstorm"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert known B "Forest"
+  assert known B "Mountain"
+  assert known B "Swamp"
+}
+
+scenario "R53 401.5 Brainstorm with Goblin Spy: one of the two put back is revealed, the other isn't" {
+  hand A: "Brainstorm", "Serra Angel", "Craw Wurm"
+  battlefield A: "Island", "Goblin Spy"
+  library A: "Forest", "Mountain", "Swamp", "Hill Giant", "Shock"
+  turn 1 A: cast "Brainstorm"
+  # The last card named goes on top.
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 3 upkeep
+  assert known B "Serra Angel"
+  assert unknown B "Craw Wurm"
+  assert unknown B "Hill Giant"
+}
+
+scenario "R53 401.5 Chromatic Sphere on its own: the card drawn was the revealed one" {
+  battlefield A: "Goblin Spy", "Chromatic Sphere", "Plains"
+  library A: "Serra Angel", "Craw Wurm", "Hill Giant"
+  turn 1 A: activate "Chromatic Sphere"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert known B "Serra Angel"
+  assert known B "Craw Wurm"
+}
+
+scenario "R53 401.5 Skill Borrower mills the card whose ability it is using: the ability still resolves" {
+  # Its ruling: "the ability will still be activated and will resolve
+  # normally even though Skill Borrower has lost that ability."
+  battlefield A: "Skill Borrower"
+  library A: "Phyrexian Devourer", "Hill Giant", "Shock"
+  turn 1 A: activate "Skill Borrower"
+  run_to turn 1 postcombat_main
+  # Exiled as the cost: Phyrexian Devourer, mana value 6.
+  assert exile A contains "Phyrexian Devourer"
+  assert counters "Skill Borrower" +1/+1 6
+}
+
+scenario "R53 401.5 Skill Borrower: the borrowed ability is gone with the card" {
+  battlefield A: "Skill Borrower"
+  library A: "Phyrexian Devourer", "Hill Giant", "Phyrexian Devourer"
+  turn 1 A: activate "Skill Borrower"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Skill Borrower"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+}
+
+scenario "R53 401.5 Skill Borrower as Millikin: {T}, mill Millikin itself for {C}, spent on a spell" {
+  battlefield A: "Skill Borrower"
+  hand A: "Mox Ruby", "Sol Ring"
+  library A: "Millikin", "Hill Giant", "Shock"
+  turn 1 A: activate "Skill Borrower"
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Millikin"
+  assert tapped "Skill Borrower"
+  assert battlefield A contains "Sol Ring"
+}
+
+scenario "R53 401.5 Conspicuous Snoop: once that spell is cast the new Goblin on top lends its ability" {
+  battlefield A: "Conspicuous Snoop", 2 "Mountain"
+  library A: "Goblin Piker", "Skirk Prospector", "Shock"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Goblin Piker"
+  turn 1 A: activate "Conspicuous Snoop" sacrificing "Conspicuous Snoop" in response to "Goblin Piker"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Conspicuous Snoop"
+  assert life B 17
+  assert battlefield A contains "Goblin Piker"
+}
+
+scenario "R53 401.5 Mul Daya Channelers under Future Sight: a land under the spell can't lend mana to cast it" {
+  # The land becomes the top card only as the spell leaves, and isn't
+  # revealed until the spell is cast (Channelers' ruling).
+  battlefield A: "Mul Daya Channelers", "Future Sight"
+  library A: "Grizzly Bears", "Forest", "Shock"
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R53 401.5 Mul Daya Channelers: a land drawn off the top takes the mana ability away" {
+  battlefield A: "Mul Daya Channelers", "Island"
+  hand A: "Opt", "Grizzly Bears"
+  library A: "Forest", "Shock", "Shock", "Shock"
+  turn 1 A: check can_activate "Mul Daya Channelers"
+  turn 1 A: check pt "Mul Daya Channelers" 2 2
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R53 401.5 Mul Daya Channelers: Dryad Arbor on top is both a creature card and a land card" {
+  battlefield A: "Mul Daya Channelers"
+  library A: "Dryad Arbor", "Shock"
+  run_to turn 1 precombat_main
+  assert pt "Mul Daya Channelers" 5 5
+  turn 1 postcombat_main A: check can_activate "Mul Daya Channelers"
+  run_to turn 1 end
+}
+
+scenario "R53 401.5 the opponent takes Goblin Spy: it is now their top card that is revealed" {
+  battlefield A: "Goblin Spy"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  library A: "Hill Giant", "Craw Wurm", "Shock"
+  library B: "Forest", "Serra Angel", "Grizzly Bears"
+  turn 2 B: check unknown A "Serra Angel"
+  turn 2 B: cast "Act of Treason" targeting "Goblin Spy"
+  run_to turn 2 postcombat_main
+  assert known A "Serra Angel"
+}
+
+scenario "R53 401.5 Sphinx of Jwar Isle: only its controller looks; drawn, the card is still unknown to the opponent" {
+  battlefield A: "Sphinx of Jwar Isle", "Island"
+  hand A: "Opt"
+  library A: "Hill Giant", "Craw Wurm", "Swamp"
+  turn 1 A: check known A "Hill Giant"
+  turn 1 A: check unknown B "Hill Giant"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert unknown B "Hill Giant"
+  assert known A "Craw Wurm"
+}
+
+scenario "R53 401.5 Goblin Spy that has lost its abilities reveals nothing more" {
+  battlefield A: "Goblin Spy", 2 "Island"
+  hand A: "Turn to Frog", "Opt"
+  battlefield A: "Island"
+  library A: "Hill Giant", "Craw Wurm", "Swamp", "Swamp"
+  turn 1 A: cast "Turn to Frog" targeting "Goblin Spy"
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert unknown B "Craw Wurm"
+  run_to turn 2 upkeep
+  assert known B "Craw Wurm"
+}
+
+scenario "R53 401.5 Future Sight: the next card is revealed as soon as the spell is cast, before it resolves" {
+  battlefield A: "Future Sight", "Mountain", "Plains"
+  library A: "Shock", "Healing Salve", "Hill Giant"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A in response to "Shock"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 18
+  assert known B "Hill Giant"
+}
+
+scenario "R53 401.5 Field of Dreams: both players' top cards are open to both" {
+  battlefield A: "Field of Dreams"
+  library A: "Hill Giant", "Shock"
+  library B: "Craw Wurm", "Forest"
+  run_to turn 1 precombat_main
+  assert known B "Hill Giant"
+  assert known A "Craw Wurm"
+  assert unknown A "Forest"
+  assert unknown A "Shock"
+}
+
+scenario "R53 401.5 the top card can't be cycled, though the player sees it" {
+  # Goblin Spy's ruling: it isn't in your hand.
+  battlefield A: "Goblin Spy", "Swamp"
+  library A: "Barren Moor", "Shock"
+  turn 1 A: check cannot_activate "Barren Moor"
+  turn 1 A: check cannot_play "Barren Moor"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R53 401.5 Crown of Convergence: the ability that buries the top card turns the bonus with it" {
+  battlefield A: "Crown of Convergence", "Grizzly Bears", "Forest", "Plains"
+  library A: "Craw Wurm", "Hill Giant", "Shock"
+  turn 1 A: check pt "Grizzly Bears" 3 3
+  turn 1 A: activate "Crown of Convergence"
+  turn 1 A: wait
+  # Hill Giant shares no color with the green Bears.
+  turn 1 A: check pt "Grizzly Bears" 2 2
+  run_to turn 1 postcombat_main
+  assert known B "Hill Giant"
+}
+
+scenario "R53 401.5 Vampire Nocturnus: a black card drawn off the top ends the bonus" {
+  battlefield A: "Vampire Nocturnus", "Island"
+  hand A: "Opt"
+  library A: "Damnation", "Forest", "Shock", "Shock"
+  turn 1 A: check pt "Vampire Nocturnus" 5 4
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert pt "Vampire Nocturnus" 3 3
+  assert has not "Vampire Nocturnus" flying
+}
+
+scenario "R53 401.6 Goblin Spy: a shuffle brings a card on top as a new object, the old top is unknown" {
+  battlefield A: "Goblin Spy", "Soothsaying", 5 "Island"
+  library A: "Hill Giant", "Craw Wurm"
+  seed 2
+  turn 1 A: check known B "Hill Giant"
+  turn 1 A: activate "Soothsaying" ability 1
+  run_to turn 1 postcombat_main
+  assert known B "Craw Wurm"
+  assert unknown B "Hill Giant"
+}
+
+scenario "R53 401.7 third from the top of a library of one: it goes to the bottom" {
+  battlefield A: "Teferi, Hero of Dominaria"
+  battlefield B: "Serra Angel"
+  library B: "Shock"
+  turn 1 A: activate "Teferi, Hero of Dominaria" ability 2 targeting "Serra Angel"
+  run_to turn 2 precombat_main
+  assert hand B contains "Shock"
+  assert library B contains "Serra Angel"
+  assert library B count 1
+}
+
+scenario "R53 401.7 third from the top of a library of two: under both" {
+  battlefield A: "Teferi, Hero of Dominaria"
+  battlefield B: "Serra Angel"
+  library B: "Shock", "Forest"
+  turn 1 A: activate "Teferi, Hero of Dominaria" ability 2 targeting "Serra Angel"
+  run_to turn 4 precombat_main
+  assert hand B contains "Shock"
+  assert hand B contains "Forest"
+  assert library B contains "Serra Angel"
+}
+
+scenario "R53 401.7 second from the top of an empty library: it is the only card" {
+  hand A: "Bury in Books"
+  battlefield A: 5 "Island"
+  battlefield B: "Serra Angel"
+  library B:
+  turn 1 A: cast "Bury in Books" targeting "Serra Angel"
+  run_to turn 2 precombat_main
+  assert hand B contains "Serra Angel"
+  assert not game_over
+}
+
+scenario "R53 401.7 Approach of the Second Sun, seventh from the top of three: the fourth card" {
+  hand A: "Approach of the Second Sun"
+  battlefield A: 7 "Plains"
+  library A: "Forest", "Swamp", "Island"
+  library B: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Approach of the Second Sun"
+  run_to turn 1 postcombat_main
+  assert life A 27
+  assert library A count 4
+  run_to turn 7 precombat_main
+  assert hand A contains "Island"
+  assert library A contains "Approach of the Second Sun"
+  run_to turn 9 precombat_main
+  assert hand A contains "Approach of the Second Sun"
+}
+
+scenario "R53 401.7 Unexpectedly Absent for X 5 on a library of two: the bottom" {
+  hand A: "Unexpectedly Absent"
+  battlefield A: 7 "Plains"
+  battlefield B: "Serra Angel"
+  library B: "Shock", "Forest"
+  turn 1 A: cast "Unexpectedly Absent" x 5 targeting "Serra Angel"
+  run_to turn 4 precombat_main
+  assert hand B contains "Shock"
+  assert hand B contains "Forest"
+  assert library B contains "Serra Angel"
+}
+
+scenario "R53 401.7 Bookwurm third from the top of an empty library" {
+  graveyard A: "Bookwurm"
+  battlefield A: 3 "Forest"
+  library A:
+  turn 1 A: activate "Bookwurm"
+  run_to turn 1 postcombat_main
+  assert library A contains "Bookwurm"
+  assert library A count 1
+}
+
+scenario "R53 401.7 Isolation at Orthanc on a stolen creature: its owner's library, second from the top" {
+  hand B: "Isolation at Orthanc"
+  battlefield B: 4 "Island"
+  battlefield A: "Control Magic" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  library B: "Shock", "Forest", "Forest"
+  start turn 2 B upkeep
+  turn 2 upkeep B: cast "Isolation at Orthanc" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert hand B contains "Shock"
+  run_to turn 4 precombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "R53 401.7 two God-Eternals dying together, each third from the top of a one-card library" {
+  # Two triggers: the first goes to the bottom (one card), the second is then
+  # third from the top of a library of two, at the bottom under the first.
+  hand B: "Damnation"
+  battlefield B: 4 "Swamp"
+  battlefield A: "God-Eternal Oketra", "God-Eternal Rhonas"
+  library A: "Forest", "Forest"
+  start turn 2 B
+  turn 2 B: cast "Damnation"
+  turn 2 B: wait
+  run_to turn 2 postcombat_main
+  # Third from the top both times: the later one resolved is third.
+  assert library A count 4
+  assert library A contains "God-Eternal Oketra"
+  assert library A contains "God-Eternal Rhonas"
+}
+
+scenario "R53 401.7 Teferi, Hero of Dominaria: both players know which card is third from the top" {
+  # It came from the battlefield, a public zone, alone, to a named place.
+  battlefield A: "Teferi, Hero of Dominaria"
+  battlefield B: "Serra Angel"
+  library B: "Shock", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Teferi, Hero of Dominaria" ability 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert known A "Serra Angel"
+  assert known B "Serra Angel"
+}
+
+scenario "R53 401.7 Unexpectedly Absent for X 0: on top, and known" {
+  hand A: "Unexpectedly Absent"
+  battlefield A: 2 "Plains"
+  battlefield B: "Serra Angel"
+  library B: "Shock", "Forest"
+  turn 1 A: cast "Unexpectedly Absent" x 0 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert known A "Serra Angel"
+  run_to turn 2 precombat_main
+  assert hand B contains "Serra Angel"
+}
+
+scenario "R53 401.7 Unexpectedly Absent for X 2: just beneath the top two cards" {
+  hand A: "Unexpectedly Absent"
+  battlefield A: 4 "Plains"
+  battlefield B: "Serra Angel"
+  library B: "Shock", "Forest", "Hill Giant", "Forest"
+  turn 1 A: cast "Unexpectedly Absent" x 2 targeting "Serra Angel"
+  run_to turn 4 precombat_main
+  assert hand B lacks "Serra Angel"
+  run_to turn 6 precombat_main
+  assert hand B contains "Serra Angel"
+  assert hand B lacks "Hill Giant"
+}
+
+scenario "R53 401.7 Commit on a spell, its owner's library one card" {
+  hand A: "Hill Giant"
+  battlefield A: 4 "Mountain"
+  hand B: "Commit // Memory"
+  battlefield B: 4 "Island"
+  library A: "Forest"
+  turn 1 A: cast "Hill Giant"
+  turn 1 B: cast "Commit" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+  assert library A contains "Hill Giant"
+}
+
+scenario "R53 401.7 Approach of the Second Sun: every player knows where it is" {
+  hand A: "Approach of the Second Sun"
+  battlefield A: 7 "Plains"
+  turn 1 A: cast "Approach of the Second Sun"
+  run_to turn 1 postcombat_main
+  assert known B "Approach of the Second Sun"
+  assert known A "Approach of the Second Sun"
+}
+
+# ---- 402 Hand
+
+scenario "R53 402.1 cards put into the hand by an effect aren't drawn: Psychosis Crawler doesn't trigger" {
+  # CR 402.1, 121.5: Regrowth and Unsummon put cards into a hand without a draw.
+  hand A: "Regrowth"
+  battlefield A: 2 "Forest", "Psychosis Crawler"
+  graveyard A: "Shock"
+  turn 1 A: cast "Regrowth" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert life B 20
+  assert pt "Psychosis Crawler" 1 1
+}
+
+scenario "R53 402.1 Head Games: the cards found are put into the hand, not drawn" {
+  hand A: "Head Games"
+  battlefield A: 5 "Swamp"
+  battlefield B: "Psychosis Crawler"
+  hand B: "Hill Giant", "Craw Wurm"
+  library B: "Forest", "Swamp", "Island"
+  turn 1 A: cast "Head Games" targeting player B
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert hand B contains "Swamp"
+  assert hand B count 2
+  assert library B contains "Craw Wurm"
+  # No card drawn: the Crawler's controller's opponent lost no life.
+  assert life A 20
+}
+
+scenario "R53 402.2 the maximum hand size below zero counts: seven less seven less one, then plus two, is one" {
+  # CR 107.1b: a calculation goes on with the negative number; timestamp order
+  # (Gnat Miser's ruling), A's permanents first.
+  battlefield A: "Jin-Gitaxias, Core Augur", "Gnat Miser"
+  battlefield B: 2 "Minamo Scrollkeeper"
+  hand B: 6 "Plains"
+  start turn 2 B precombat_main
+  run_to turn 3 upkeep
+  assert hand B count 1
+  assert graveyard B count 5
+}
+
+scenario "R53 402.2 a maximum hand size below zero discards the whole hand, no more" {
+  battlefield A: "Jin-Gitaxias, Core Augur", "Gnat Miser", "Locust Miser"
+  hand B: 4 "Plains"
+  start turn 2 B precombat_main
+  run_to turn 3 upkeep
+  assert hand B count 0
+  assert graveyard B count 4
+  assert not game_over
+}
+
+scenario "R53 402.2 Null Profusion, then Thought Eater: two less three, nothing kept" {
+  battlefield A: "Null Profusion", "Thought Eater"
+  hand A: 5 "Plains"
+  run_to turn 2 upkeep
+  assert hand A count 0
+}
+
+scenario "R53 402.2 Thought Eater, then Null Profusion: two" {
+  # Null Profusion's later "is two" overrides the earlier reduction.
+  battlefield A: "Thought Eater", "Null Profusion"
+  hand A: 5 "Plains"
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R53 402.2 Null Profusion after Inspired Idea resolved: two" {
+  # Inspired Idea's ruling, its second half.
+  hand A: "Inspired Idea", "Null Profusion", 3 "Plains"
+  battlefield A: 3 "Island", 6 "Swamp"
+  turn 1 A: cast "Inspired Idea"
+  turn 1 A: wait
+  turn 1 A: cast "Null Profusion"
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R53 402.2 Inspired Idea after Null Profusion: two less three" {
+  hand A: "Inspired Idea", 3 "Plains"
+  battlefield A: 3 "Island", "Null Profusion"
+  turn 1 A: cast "Inspired Idea"
+  run_to turn 2 upkeep
+  assert hand A count 0
+}
+
+scenario "R53 402.2 Null Profusion under Inspired Idea's earlier reduction leaves: seven less three" {
+  hand A: "Inspired Idea", 4 "Plains"
+  hand B: "Disenchant"
+  battlefield B: 2 "Plains"
+  battlefield A: 3 "Island", "Null Profusion"
+  turn 1 A: cast "Inspired Idea"
+  turn 1 postcombat_main B: cast "Disenchant" targeting "Null Profusion"
+  # Cast: a draw (Null Profusion), then three: eight cards.
+  run_to turn 2 upkeep
+  assert hand A count 4
+}
+
+scenario "R53 402.2 Tamiyo's older emblem and Null Profusion: the later says two" {
+  battlefield A: "Tamiyo, the Moon Sage" with 8 loyalty, 6 "Swamp"
+  hand A: "Null Profusion", 5 "Plains"
+  turn 1 A: activate "Tamiyo, the Moon Sage" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Null Profusion"
+  # The emblem's "you may return it to your hand", for each card discarded.
+  answer A: no
+  answer A: no
+  answer A: no
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R53 402.2 Null Profusion, then Reliquary Tower: none; the draw for playing it is kept" {
+  battlefield A: "Null Profusion"
+  hand A: "Reliquary Tower", 9 "Plains"
+  turn 1 A: play "Reliquary Tower"
+  run_to turn 2 upkeep
+  assert hand A count 10
+}
+
+scenario "R53 402.2 hand size is looked at in the cleanup step of that player's own turn only" {
+  hand A: 10 "Plains"
+  hand B: 10 "Forest"
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert hand B count 10
+  run_to turn 3 upkeep
+  assert hand B count 7
+  assert hand A count 7
+}
+
+scenario "R53 402.2 the discard is of exactly the excess, the player's choice" {
+  hand A: 6 "Plains", "Shock", "Hill Giant", "Craw Wurm"
+  turn 1 A: discard "Hill Giant"
+  turn 1 A: discard "Shock"
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert hand A contains "Craw Wurm"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+}
+
+scenario "R53 402.2 a Clone of Thought Eater: seven less three less three" {
+  battlefield A: "Thought Eater", 4 "Island"
+  hand A: "Clone", 6 "Plains"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Thought Eater"
+  run_to turn 2 upkeep
+  assert hand A count 1
+}
+
+scenario "R53 402.2 Dress Down on Thought Devourer until the end step: seven less four again by the cleanup step" {
+  battlefield A: "Thought Devourer", 2 "Island"
+  hand A: "Dress Down", 8 "Plains"
+  turn 1 A: cast "Dress Down"
+  run_to turn 2 upkeep
+  assert hand A count 3
+}
+
+scenario "R53 402.2 Humility: the Misers no longer reduce a hand size" {
+  battlefield A: "Humility", "Gnat Miser", "Locust Miser"
+  hand B: 9 "Plains"
+  start turn 2 B precombat_main
+  run_to turn 3 upkeep
+  assert hand B count 7
+}
+
+scenario "R53 402.2 Thought Eater taken for the turn: its new controller's hand size is reduced" {
+  battlefield B: "Thought Eater"
+  battlefield A: 3 "Mountain"
+  hand A: "Act of Treason", 7 "Plains"
+  turn 1 A: cast "Act of Treason" targeting "Thought Eater"
+  # CR 514.1 before 514.2: the discard comes before "until end of turn" ends.
+  run_to turn 2 upkeep
+  assert hand A count 4
+}
+
+scenario "R53 402.2 Reliquary Tower phased out: seven" {
+  battlefield A: "Reliquary Tower", 2 "Island"
+  hand A: "Reality Ripple", 9 "Plains"
+  turn 1 A: cast "Reality Ripple" targeting "Reliquary Tower"
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R53 402.2 a second cleanup step looks at the hand again" {
+  # Obsessive Search discarded, cast for its madness cost,
+  # draws a card; CR 514.3a: another cleanup step begins.
+  battlefield A: "Island"
+  hand A: "Obsessive Search", 7 "Plains"
+  library A: "Hill Giant", "Craw Wurm", "Shock"
+  turn 1 A: discard "Obsessive Search"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Obsessive Search"
+  assert library A count 2
+  # Seven after the first discard, eight with the draw, seven again.
+  assert hand A count 7
+  assert graveyard A count 2
+}
+
+scenario "R53 402.2 Midnight Oil: a discard to its hand size costs 1 life each, at each cleanup" {
+  battlefield A: "Midnight Oil" with 7 hour
+  hand A: 9 "Plains"
+  run_to turn 2 upkeep
+  assert life A 18
+  assert hand A count 7
+}
+
+scenario "R53 402.2 Necrodominance, Trusted Advisor before it: five; after it: seven" {
+  battlefield A: "Necrodominance", "Trusted Advisor"
+  hand A: 9 "Plains"
+  turn 1 A: decline "Necrodominance"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R53 402.2 Trusted Advisor before Necrodominance: five" {
+  battlefield A: "Trusted Advisor", "Necrodominance"
+  hand A: 9 "Plains"
+  turn 1 A: decline "Necrodominance"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert hand A count 5
+  assert exile A count 4
+}
+
+scenario "R53 402.2 Sundial of the Infinite: the hand is cut to its maximum with no end step" {
+  battlefield A: "Sundial of the Infinite", "Island", "Jin-Gitaxias, Core Augur"
+  hand A: 8 "Plains"
+  turn 1 A: activate "Sundial of the Infinite"
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R53 402.2 a stolen Thought Eater keeps its timestamp: older than Null Profusion, it takes nothing off" {
+  # CR 613.7d: an object's timestamp is when it entered the zone it is in.
+  battlefield A: "Thought Eater"
+  battlefield B: "Null Profusion", 3 "Mountain"
+  hand B: "Act of Treason", 6 "Plains"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Thought Eater"
+  run_to turn 3 upkeep
+  assert hand B count 2
+}
+
+scenario "R53 402.2 a stolen Thought Eater newer than Null Profusion: nothing kept" {
+  battlefield A: "Null Profusion", 3 "Mountain"
+  battlefield B: "Thought Eater"
+  hand A: "Act of Treason", 6 "Plains"
+  turn 1 A: cast "Act of Treason" targeting "Thought Eater"
+  run_to turn 2 upkeep
+  assert hand A count 0
+}
+
+scenario "R53 402.2 Reliquary Tower phased out and in again is no newer than Null Profusion" {
+  # CR 702.26d: phasing makes no new object, 613.7: no new timestamp.
+  battlefield A: "Reliquary Tower", "Null Profusion", 2 "Island"
+  hand A: "Reality Ripple", 6 "Plains"
+  turn 1 A: cast "Reality Ripple" targeting "Reliquary Tower"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Reliquary Tower"
+  assert hand A count 2
+}
+
+scenario "R53 402.2 Reliquary Tower as a creature under Humility: the discard comes before Natural Affinity wears off" {
+  # CR 514.1, 514.2.
+  battlefield A: "Humility", "Reliquary Tower", 3 "Forest"
+  hand A: "Natural Affinity", 9 "Plains"
+  turn 1 A: cast "Natural Affinity"
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R53 402.2 Ixidron: a face-down Thought Eater reduces nothing" {
+  battlefield A: "Thought Eater", 5 "Island"
+  hand A: "Ixidron", 8 "Plains"
+  turn 1 A: cast "Ixidron"
+  run_to turn 2 upkeep
+  assert hand A count 7
+}
+
+scenario "R53 402.2 Spellbook, then a later Thought Eater: reducing no maximum changes nothing" {
+  battlefield A: "Spellbook", "Thought Eater"
+  hand A: 9 "Plains"
+  run_to turn 2 upkeep
+  assert hand A count 9
+}
+
+scenario "R53 402.2 Null Profusion, Spellbook, Recycle in that order: the last says two" {
+  battlefield A: "Null Profusion", "Spellbook", "Recycle"
+  hand A: 9 "Plains"
+  run_to turn 2 upkeep
+  assert hand A count 2
+}
+
+scenario "R53 402.2 Mindslaver: the controlling player chooses the discard to hand size" {
+  battlefield A: "Mindslaver", 4 "Island"
+  hand B: 7 "Forest", "Craw Wurm"
+  library B: "Hill Giant", "Shock"
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 2 A: discard "Craw Wurm"
+  turn 2 A: discard "Hill Giant"
+  run_to turn 3 upkeep
+  assert hand B count 7
+  assert graveyard B contains "Craw Wurm"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R53 402.2 Mordenkainen's -10: the library becomes the hand, and its emblem keeps all of it" {
+  battlefield A: "Mordenkainen" with 10 loyalty
+  hand A: "Hill Giant", "Craw Wurm"
+  library A: 12 "Forest"
+  turn 1 A: activate "Mordenkainen" ability 3
+  run_to turn 2 upkeep
+  assert hand A count 12
+  assert library A count 2
+  assert unknown B "Hill Giant"
+}
+
+scenario "R53 402.3 an opponent's hand can't be looked at" {
+  hand A: "Plains"
+  hand B: "Hill Giant", "Craw Wurm", "Shock"
+  turn 1 A: check unknown A "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 3
+}
+
+scenario "R53 402.3 a permanent returned to hand: every player saw which card it is" {
+  hand A: "Unsummon"
+  battlefield A: "Island"
+  battlefield B: "Serra Angel"
+  hand B: "Shock"
+  turn 1 A: cast "Unsummon" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert known A "Serra Angel"
+  assert unknown A "Shock"
+}
+
+scenario "R53 402.3 a known card shuffled away with the hand is unknown again" {
+  hand A: "Unsummon", "Timetwister"
+  battlefield A: 4 "Island"
+  battlefield B: "Serra Angel"
+  turn 1 A: cast "Unsummon" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: cast "Timetwister"
+  run_to turn 1 postcombat_main
+  assert unknown A "Serra Angel"
+}
+
+scenario "R53 402.3 Brainstorm puts a known card back: the opponent can't tell it was that one" {
+  hand B: "Unsummon"
+  battlefield B: "Island"
+  battlefield A: "Serra Angel", "Island"
+  hand A: "Brainstorm", "Shock"
+  library A: "Forest", "Mountain", "Swamp", "Hill Giant", "Hill Giant"
+  turn 1 upkeep B: cast "Unsummon" targeting "Serra Angel"
+  turn 1 A: check known B "Serra Angel"
+  turn 1 A: cast "Brainstorm"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert library A contains "Serra Angel"
+  assert unknown B "Serra Angel"
+}
+
+scenario "R53 402.3 Peek: the hand is known to the one who looked; a card drawn later isn't" {
+  hand A: "Peek"
+  battlefield A: "Island"
+  hand B: "Hill Giant"
+  library B: "Craw Wurm", "Shock"
+  turn 1 A: cast "Peek" targeting player B
+  run_to turn 2 precombat_main
+  assert known A "Hill Giant"
+  assert unknown A "Craw Wurm"
+}
+
+scenario "R53 402.3 Peek: once discarded and drawn again the card is unknown" {
+  # Timetwister shuffles hand and graveyard into the library.
+  hand A: "Peek"
+  battlefield A: "Island"
+  hand B: "Hill Giant", "Timetwister"
+  battlefield B: 3 "Island"
+  turn 1 A: cast "Peek" targeting player B
+  library B: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  turn 2 B: cast "Timetwister"
+  run_to turn 2 postcombat_main
+  assert unknown A "Hill Giant"
+}
+
+scenario "R53 402.3 a card brought back with Regrowth is known, one searched for unrevealed isn't" {
+  hand A: "Regrowth", "Diabolic Tutor"
+  battlefield A: 2 "Forest", 4 "Swamp"
+  graveyard A: "Shock"
+  library A: "Forest", "Serra Angel", "Forest"
+  turn 1 A: cast "Regrowth" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Diabolic Tutor"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert known B "Shock"
+  assert hand A contains "Serra Angel"
+  assert unknown B "Serra Angel"
+}
+
+scenario "R53 402.3 a known card foretold is lost sight of, another known card in the hand isn't" {
+  hand A: "Peek"
+  battlefield A: "Island"
+  hand B: "Saw It Coming", "Shock"
+  battlefield B: 2 "Island"
+  turn 1 A: cast "Peek" targeting player B
+  turn 2 B: foretell "Saw It Coming"
+  run_to turn 2 postcombat_main
+  assert unknown A "Saw It Coming"
+  assert known A "Shock"
+}
+
+scenario "R53 402.3 a known creature card cast face down: which card it is isn't revealed" {
+  # CR 708.2, 708.5: only its controller may look at the face-down spell.
+  hand B: "Unsummon"
+  battlefield B: "Island"
+  battlefield A: "Woolly Loxodon", 3 "Forest"
+  hand A: "Shock"
+  turn 1 upkeep B: cast "Unsummon" targeting "Woolly Loxodon"
+  turn 1 A: check known B "Woolly Loxodon"
+  turn 1 A: cast "Woolly Loxodon" face_down
+  run_to turn 1 postcombat_main
+  assert unknown B "Woolly Loxodon"
+  assert known A "Woolly Loxodon"
+}
+
+scenario "R53 402.3 the opponent's known card, foretold, is hidden in exile" {
+  hand A: "Peek", "Island"
+  battlefield A: "Island"
+  hand B: "Behold the Multiverse"
+  battlefield B: 2 "Island"
+  turn 1 A: cast "Peek" targeting player B
+  turn 2 B: foretell "Behold the Multiverse"
+  run_to turn 2 postcombat_main
+  assert face_down "Behold the Multiverse"
+  assert known B "Behold the Multiverse"
+  assert unknown A "Behold the Multiverse"
+}
+
+scenario "R53 402.3 Mindslaver: the player in control sees that hand" {
+  battlefield A: "Mindslaver", 4 "Island"
+  hand B: "Craw Wurm"
+  turn 1 A: activate "Mindslaver" targeting player B
+  turn 1 postcombat_main A: check unknown A "Craw Wurm"
+  run_to turn 2 precombat_main
+  assert known A "Craw Wurm"
+}
+
+# ---- 403 Battlefield
+
+scenario "R53 403.1 an Aura on an opponent's permanent is still its controller's permanent" {
+  battlefield A: "Pacifism" on "Hill Giant", "Mountain", "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Kor Skyfisher"
+  turn 1 A: cast "Kor Skyfisher"
+  turn 1 A: choose "Pacifism"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Pacifism"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R53 403.2 Darkest Hour: a creature spell isn't black" {
+  battlefield A: "Darkest Hour", 2 "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: "Lifeforce", 2 "Forest"
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 B: activate "Lifeforce" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" black
+}
+
+scenario "R53 403.2 Painter's Servant names the other zones: the same spell is black" {
+  battlefield A: 4 "Forest"
+  hand A: "Painter's Servant", "Grizzly Bears"
+  battlefield B: "Lifeforce", 2 "Forest"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose black
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: activate "Lifeforce" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R53 403.2 Life and Limb: a Forest card in the library is no creature card" {
+  hand A: "Worldly Tutor"
+  battlefield A: "Life and Limb", "Forest"
+  library A: "Forest", "Mountain", "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldly Tutor"
+  illegal turn 1 A: choose "Forest"
+  run_to turn 3 precombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "R53 403.2 Blood Moon: a Savannah in the library is still a Forest Plains" {
+  battlefield A: "Blood Moon", "Bloodstained Mire"
+  battlefield B: "Forest"
+  library A: "Savannah", "Shock"
+  # Under Blood Moon the Mire itself is a Mountain without its ability.
+  turn 1 A: check cannot_activate "Bloodstained Mire"
+  hand A: "Nature's Lore"
+  battlefield A: 2 "Forest"
+  turn 1 A: cast "Nature's Lore"
+  turn 1 A: choose "Savannah"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah"
+  assert is "Savannah" Mountain
+  assert is not "Savannah" Forest
+}
+
+scenario "R53 403.2 Blood Moon: a Savannah in the library is no Mountain card" {
+  # Blood Moon enters with the Mire's ability on the stack.
+  battlefield A: "Bloodstained Mire", 3 "Plateau", "Vedalken Orrery"
+  hand A: "Blood Moon"
+  library A: "Savannah", "Taiga", "Shock"
+  turn 1 A: activate "Bloodstained Mire"
+  turn 1 A: cast "Blood Moon"
+  illegal turn 1 A: choose "Savannah"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Blood Moon"
+  assert battlefield A contains "Taiga"
+  assert library A contains "Savannah"
+}
+
+scenario "R53 403.2 Urborg: a Forest in the library is no Swamp card" {
+  hand A: "Liliana's Shade"
+  battlefield A: "Urborg, Tomb of Yawgmoth", 4 "Swamp"
+  library A: "Forest", "Swamp", "Shock"
+  turn 1 A: cast "Liliana's Shade"
+  illegal turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert hand A lacks "Forest"
+}
+
+scenario "R53 403.2 Humility: a creature card in hand still cycles" {
+  battlefield A: "Humility"
+  hand A: "Street Wraith"
+  library A: "Shock", "Forest"
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert life A 18
+}
+
+scenario "R53 403.2 Humility: a creature card in the graveyard still has unearth" {
+  battlefield A: "Humility", "Swamp"
+  graveyard A: "Dregscape Zombie"
+  turn 1 A: activate "Dregscape Zombie"
+  run_to turn 1 postcombat_main
+  assert pt "Dregscape Zombie" 1 1
+  run_to turn 2 upkeep
+  assert exile A contains "Dregscape Zombie"
+}
+
+scenario "R53 403.2 March of the Machines: an artifact card in hand is no creature card" {
+  # Duress takes "a noncreature, nonland card".
+  battlefield A: "March of the Machines", "Swamp"
+  hand A: "Duress"
+  hand B: "Mind Stone", "Ornithopter"
+  turn 1 A: cast "Duress" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+  assert hand B contains "Ornithopter"
+}
+
+scenario "R53 403.2 March of the Machines: Mind Stone cast is no creature spell" {
+  battlefield A: "March of the Machines", 2 "Island"
+  hand A: "Mind Stone"
+  battlefield B: 2 "Island"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Mind Stone"
+  illegal turn 1 B: cast "Essence Scatter" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert is "Mind Stone" creature
+}
+
+scenario "R53 403.2 March of the Machines: Mind Stone in the graveyard can't be raised" {
+  battlefield A: "March of the Machines", "Swamp"
+  hand A: "Raise Dead"
+  graveyard A: "Mind Stone", "Grizzly Bears"
+  illegal turn 1 A: cast "Raise Dead" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R53 403.2 Enchanted Evening: Replenish returns only cards that are enchantments by themselves" {
+  battlefield A: "Enchanted Evening", 4 "Plains"
+  hand A: "Replenish"
+  graveyard A: "Grizzly Bears", "Glorious Anthem", "Mind Stone"
+  turn 1 A: cast "Replenish"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glorious Anthem"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Mind Stone"
+}
+
+scenario "R53 403.2 Opalescence: an enchantment spell is no creature spell, and its card no creature card" {
+  battlefield A: "Opalescence", 3 "Plains"
+  hand A: "Glorious Anthem"
+  graveyard A: "Crusade"
+  battlefield B: 2 "Island", "Swamp"
+  hand B: "Essence Scatter"
+  turn 1 A: cast "Glorious Anthem"
+  illegal turn 1 B: cast "Essence Scatter" targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  # 3/3 by Opalescence, and its own +1/+1 for creatures you control.
+  assert pt "Glorious Anthem" 4 4
+}
+
+scenario "R53 403.2 Xenograft naming Goblin: a Bears card in the library is no Goblin" {
+  battlefield A: 5 "Island", 3 "Mountain"
+  hand A: "Xenograft", "Goblin Matron"
+  library A: "Grizzly Bears", "Raging Goblin", "Shock"
+  turn 1 A: cast "Xenograft"
+  turn 1 A: choose Goblin
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Matron"
+  illegal turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Raging Goblin"
+}
+
+scenario "R53 403.2 Ashaya: a creature card in hand is no land to play" {
+  battlefield A: "Ashaya, Soul of the Wild"
+  hand A: "Grizzly Bears"
+  turn 1 A: check cannot_play "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # Ashaya herself only.
+  assert pt "Ashaya, Soul of the Wild" 1 1
+}
+
+scenario "R53 403.2 Coat of Arms counts creatures on the battlefield, not cards or spells" {
+  battlefield A: "Coat of Arms", "Raging Goblin", "Goblin Piker", 2 "Mountain"
+  hand A: "Goblin Spy", "Goblin Piker"
+  graveyard A: "Goblin Piker", "Goblin King"
+  turn 1 A: check pt "Raging Goblin" 2 2
+  turn 1 A: cast "Goblin Spy"
+  run_to turn 1 postcombat_main
+  assert pt "Raging Goblin" 3 3
+}
+
+scenario "R53 403.2 Damnation: creature cards and creature spells are untouched" {
+  hand A: "Damnation"
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand B: "Craw Wurm"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Craw Wurm"
+  assert graveyard B count 2
+}
+
+scenario "R53 403.2 Damnation cast in response to a creature spell doesn't touch it" {
+  hand A: "Restoration Angel"
+  battlefield A: 4 "Plains", "Vedalken Orrery"
+  battlefield B: 4 "Swamp", "Vedalken Orrery"
+  hand B: "Damnation"
+  turn 1 A: cast "Restoration Angel"
+  turn 1 B: cast "Damnation" in response to "Restoration Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Restoration Angel"
+}
+
+scenario "R53 403.2 Shock can't target a creature card in a graveyard or a creature spell" {
+  hand A: "Shock"
+  battlefield A: "Mountain"
+  graveyard B: "Grizzly Bears"
+  illegal turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R53 403.2 a creature card discarded or milled hasn't died" {
+  battlefield A: "Blood Artist", "Millikin"
+  library A: "Grizzly Bears", "Shock"
+  turn 1 A: activate "Millikin"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "R53 403.2 Humility: Bloodbraid Elf cast still cascades, then is a 1/1 without haste" {
+  battlefield A: "Humility", 2 "Mountain", 2 "Forest"
+  hand A: "Bloodbraid Elf"
+  library A: "Lightning Bolt", "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Bloodbraid Elf" 1 1
+  assert has not "Bloodbraid Elf" haste
+}
+
+scenario "R53 403.2 Humility: Carnage Tyrant still can't be countered" {
+  battlefield A: "Humility", 6 "Forest"
+  hand A: "Carnage Tyrant"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: cast "Carnage Tyrant"
+  turn 1 B: cast "Counterspell" targeting "Carnage Tyrant" in response to "Carnage Tyrant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carnage Tyrant"
+  assert has not "Carnage Tyrant" hexproof
+}
+
+scenario "R53 403.2 Humility: Ambush Viper still has flash, and enters without deathtouch" {
+  battlefield A: "Humility", 2 "Forest"
+  hand A: "Ambush Viper"
+  turn 2 upkeep A: cast "Ambush Viper"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Ambush Viper"
+  assert has not "Ambush Viper" deathtouch
+}
+
+scenario "R53 403.2 Humility: Ulamog, the Ceaseless Hunger's cast trigger works" {
+  battlefield A: "Humility", 10 "Forest"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Ulamog, the Ceaseless Hunger"
+  turn 1 A: cast "Ulamog, the Ceaseless Hunger"
+  turn 1 A: trigger "Ulamog, the Ceaseless Hunger" targeting "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert exile B count 2
+  assert pt "Ulamog, the Ceaseless Hunger" 1 1
+}
+
+scenario "R53 403.2 Humility: Bloodghast returns from the graveyard" {
+  battlefield A: "Humility"
+  graveyard A: "Bloodghast"
+  hand A: "Swamp"
+  turn 1 A: play "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bloodghast"
+}
+
+scenario "R53 403.2 Humility: Golgari Grave-Troll still dredges" {
+  battlefield A: "Humility"
+  graveyard A: "Golgari Grave-Troll"
+  library A: 8 "Forest"
+  turn 3 upkeep A: choose "Golgari Grave-Troll"
+  run_to turn 3 precombat_main
+  assert hand A contains "Golgari Grave-Troll"
+  assert graveyard A count 6
+}
+
+scenario "R53 403.2 Blood Moon: Dakmor Salvage in the graveyard still dredges, Barren Moor in hand still cycles" {
+  battlefield A: "Blood Moon", "Swamp"
+  graveyard A: "Dakmor Salvage"
+  hand A: "Barren Moor"
+  library A: 8 "Forest"
+  turn 1 A: activate "Barren Moor"
+  turn 1 A: choose "Dakmor Salvage"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dakmor Salvage"
+  assert graveyard A contains "Barren Moor"
+  assert library A count 6
+}
+
+scenario "R53 403.2 Humility: Ninja of the Deep Hours still has ninjutsu in the hand" {
+  battlefield A: "Humility", "Raging Goblin", 2 "Island"
+  hand A: "Ninja of the Deep Hours"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 declare_blockers A: activate "Ninja of the Deep Hours" sacrificing "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A count 1
+  assert hand A contains "Raging Goblin"
+}
+
+scenario "R53 403.2 Humility: Serra Avatar destroyed is still shuffled into the library" {
+  # CR 603.6c: "from anywhere" is never a leaves-the-battlefield ability: the
+  # card in the graveyard has it, and Humility reaches only the battlefield.
+  battlefield A: "Humility", "Serra Avatar"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: "Forest", "Forest"
+  turn 1 B: cast "Shock" targeting "Serra Avatar"
+  run_to turn 1 postcombat_main
+  assert library A contains "Serra Avatar"
+  assert graveyard A lacks "Serra Avatar"
+}
+
+scenario "R53 403.2 Humility: Kozilek destroyed still shuffles the graveyard away" {
+  battlefield A: "Humility", "Kozilek, Butcher of Truth"
+  graveyard A: "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  library A: "Forest", "Forest"
+  turn 1 B: cast "Shock" targeting "Kozilek, Butcher of Truth"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert library A count 4
+}
+
+scenario "R53 403.2 Turn to Frog on Worldspine Wurm: no Wurm tokens, but the card is shuffled away" {
+  # "When this creature dies" looks back (lost); "from anywhere" doesn't.
+  battlefield B: "Worldspine Wurm"
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Turn to Frog", "Shock"
+  library B: "Forest", "Forest"
+  turn 1 A: cast "Turn to Frog" targeting "Worldspine Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Worldspine Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 0
+  assert library B contains "Worldspine Wurm"
+}
+
+scenario "R53 403.2 Thran Lens: spells and cards keep their colors" {
+  battlefield A: "Thran Lens", 4 "Swamp"
+  hand A: "Gravedigger"
+  battlefield B: "Lifeforce", 2 "Forest"
+  turn 1 A: cast "Gravedigger"
+  turn 1 B: activate "Lifeforce" targeting "Gravedigger" in response to "Gravedigger"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gravedigger"
+}
+
+scenario "R53 403.2 March of the Machines: Mind Stone enters as a creature all the same" {
+  # CR 614.12, 603.6a: judged as it is on the battlefield.
+  battlefield A: "March of the Machines", 2 "Island", "Soul Warden"
+  hand A: "Mind Stone"
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+scenario "R53 403.2 Enchanted Evening: a creature spell is no enchantment spell" {
+  battlefield A: "Enchanted Evening", 2 "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: 2 "Plains", 2 "Island"
+  hand B: "Annul"
+  # "Counter target artifact or enchantment spell."
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 B: cast "Annul" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Grizzly Bears" enchantment
+}
+
+scenario "R53 403.2 Life and Limb: a Forest card in the graveyard can't be raised" {
+  battlefield A: "Life and Limb", "Swamp"
+  hand A: "Raise Dead"
+  graveyard A: "Forest", "Hill Giant"
+  illegal turn 1 A: cast "Raise Dead" targeting "Forest"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R53 403.2 Life and Limb: a Forest card in hand is still played as a land, and isn't a spell" {
+  battlefield A: "Life and Limb"
+  hand A: "Forest"
+  turn 1 A: check can_play "Forest"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert is "Forest" creature
+  assert is "Forest" green
+  assert pt "Forest" 1 1
+}
+
+scenario "R53 403.2 Mirror Entity: creature cards gain no types; Goblin King doesn't count a graveyard" {
+  battlefield A: "Mirror Entity", "Grizzly Bears", "Goblin King", 2 "Plains"
+  graveyard A: "Craw Wurm"
+  turn 1 A: activate "Mirror Entity" x 2
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 3 3
+  assert is "Grizzly Bears" Goblin
+}
+
+scenario "R53 403.2 Elvish Archdruid counts Elves on the battlefield only" {
+  battlefield A: "Elvish Archdruid", "Llanowar Elves"
+  graveyard A: "Llanowar Elves", "Llanowar Elves"
+  hand A: "Craw Wurm", "Llanowar Elves"
+  # Two Elves: {G}{G}, and Llanowar Elves' own {G}: three mana, not six.
+  turn 1 A: check cannot_cast "Craw Wurm"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R53 403.2 Natural Affinity: land cards elsewhere aren't creature cards" {
+  battlefield A: 3 "Forest", "Swamp"
+  hand A: "Natural Affinity", "Raise Dead"
+  graveyard A: "Swamp"
+  turn 1 A: cast "Natural Affinity"
+  turn 1 A: wait
+  turn 1 A: check pt any "Forest" 2 2
+  turn 1 A: check cannot_cast "Raise Dead"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R53 403.2 Worldfire: the zones it names, and no other: libraries and exile are untouched" {
+  hand A: "Worldfire", "Shock"
+  battlefield A: 9 "Mountain"
+  battlefield B: "Hill Giant"
+  hand B: "Craw Wurm"
+  graveyard B: "Grizzly Bears"
+  library B: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Worldfire"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 0
+  assert exile B count 3
+  assert library B count 3
+  assert life A 1
+  assert life B 1
+  # The spell itself was on the stack.
+  assert graveyard A contains "Worldfire"
+}
+
+scenario "R53 403.3 Vindicate can't target a permanent spell: it isn't a permanent yet" {
+  battlefield A: 2 "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: "Plains", "Swamp", "Plains", "Vedalken Orrery"
+  hand B: "Vindicate"
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 B: cast "Vindicate" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R53 403.3 every object there is a permanent: Vindicate takes a token, a land" {
+  battlefield A: 6 "Swamp", 2 "Plains"
+  hand A: 2 "Vindicate"
+  battlefield B: "Soldier", "Forest"
+  turn 1 A: cast "Vindicate" targeting "Soldier"
+  turn 1 A: wait
+  turn 1 A: cast "Vindicate" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 0
+}
+
+scenario "R53 403.3 a spell and a card aren't permanents: Temporal Spring takes the land, not the spell" {
+  battlefield A: 2 "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: "Forest", "Island", "Island", "Vedalken Orrery"
+  hand B: "Temporal Spring"
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 1 B: cast "Temporal Spring" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R53 403.4 a planeswalker blinked: its loyalty is fresh and it may be activated again" {
+  battlefield A: "Ajani Goldmane", 2 "Plains"
+  hand A: "Flicker"
+  turn 1 A: activate "Ajani Goldmane" ability 1
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Ajani Goldmane"
+  turn 1 A: cast "Flicker" targeting "Ajani Goldmane"
+  turn 1 A: wait
+  turn 1 A: activate "Ajani Goldmane" ability 1
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert counters "Ajani Goldmane" loyalty 5
+}
+
+scenario "R53 403.4 a regeneration shield doesn't follow the card" {
+  battlefield A: "Drudge Skeletons", "Swamp", "Plains"
+  hand A: "Cloudshift"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Drudge Skeletons"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Drudge Skeletons"
+  turn 1 postcombat_main B: cast "Shock" targeting "Drudge Skeletons"
+  run_to turn 1 end
+  assert graveyard A contains "Drudge Skeletons"
+}
+
+scenario "R53 403.4 a pump until end of turn doesn't follow the card, nor does damage" {
+  battlefield A: "Nantuko Shade", 3 "Swamp", "Plains"
+  hand A: "Cloudshift"
+  battlefield B: "Prodigal Sorcerer"
+  turn 1 A: activate "Nantuko Shade"
+  turn 1 A: wait
+  turn 1 A: activate "Nantuko Shade"
+  turn 1 begin_combat B: activate "Prodigal Sorcerer" targeting "Nantuko Shade"
+  turn 1 postcombat_main A: check pt "Nantuko Shade" 4 3
+  turn 1 postcombat_main A: check damage "Nantuko Shade" 1
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Nantuko Shade"
+  run_to turn 1 end
+  assert pt "Nantuko Shade" 2 1
+  assert damage "Nantuko Shade" 0
+}
+
+scenario "R53 403.4 Sneak Attack's sacrifice doesn't find the creature once it was blinked" {
+  battlefield A: "Sneak Attack", "Mountain", "Plains"
+  hand A: "Craw Wurm", "Cloudshift"
+  turn 1 A: activate "Sneak Attack"
+  turn 1 A: choose "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: check has "Craw Wurm" haste
+  turn 1 A: cast "Cloudshift" targeting "Craw Wurm"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Craw Wurm"
+  assert has not "Craw Wurm" haste
+}
+
+scenario "R53 403.4 Act of Treason's creature blinked by Momentary Blink: back under its owner's control" {
+  battlefield A: 3 "Mountain", 2 "Plains"
+  hand A: "Act of Treason", "Momentary Blink"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Momentary Blink" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R53 403.4 Act of Treason, then Cloudshift: yours for good" {
+  battlefield A: 3 "Mountain", "Plains"
+  hand A: "Act of Treason", "Cloudshift"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Act of Treason" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Hill Giant"
+  run_to turn 3 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "R53 403.4 a detained creature blinked can attack" {
+  battlefield A: 4 "Plains"
+  hand A: "Azorius Justiciar"
+  battlefield B: "Raging Goblin", "Hill Giant", "Plains"
+  hand B: "Cloudshift"
+  turn 1 A: cast "Azorius Justiciar"
+  turn 1 A: trigger "Azorius Justiciar" targeting "Raging Goblin", "Hill Giant"
+  turn 2 B: cast "Cloudshift" targeting "Raging Goblin"
+  turn 2 B: attack "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "R53 403.4 Frost Breath's creature blinked comes back untapped and may untap again" {
+  battlefield A: 3 "Island"
+  hand A: "Frost Breath"
+  battlefield B: "Prodigal Sorcerer", "Plains"
+  hand B: "Cloudshift"
+  turn 1 A: cast "Frost Breath" targeting "Prodigal Sorcerer", none
+  turn 1 postcombat_main B: cast "Cloudshift" targeting "Prodigal Sorcerer"
+  turn 2 upkeep B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 precombat_main
+  assert life A 19
+}
+
+scenario "R53 403.4 Frost Titan's target blinked: it untaps in its controller's next untap step" {
+  # The new permanent, tapped for its ability, isn't the one that stays tapped.
+  battlefield A: "Frost Titan"
+  battlefield B: "Bonesplitter" on "Llanowar Elves", "Llanowar Elves", "Plains"
+  hand B: "Momentary Blink", "Shock"
+  battlefield B: "Plains"
+  turn 1 A: attack "Frost Titan"
+  turn 1 A: trigger "Frost Titan" targeting "Llanowar Elves"
+  turn 1 postcombat_main B: cast "Momentary Blink" targeting "Llanowar Elves"
+  run_to turn 2 upkeep
+  assert untapped "Llanowar Elves"
+}
+
+scenario "R53 403.4 Banisher Priest blinked: the first creature returns, the new Priest exiles another" {
+  battlefield A: 4 "Plains"
+  hand A: "Banisher Priest", "Cloudshift"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Banisher Priest"
+  turn 1 A: trigger "Banisher Priest" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Banisher Priest"
+  turn 1 postcombat_main A: trigger "Banisher Priest" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert exile B contains "Craw Wurm"
+}
+
+scenario "R53 403.4 Oblivion Ring blinked in response to its own trigger: the first card stays exiled for good" {
+  # The old Ring's second ability resolves with nothing exiled yet; its first
+  # then exiles the Giant, and the new Ring knows nothing of that card.
+  battlefield A: 5 "Plains", "Vedalken Orrery"
+  hand A: "Oblivion Ring", "Flicker"
+  battlefield B: "Hill Giant", "Craw Wurm", "Swamp", 3 "Plains"
+  hand B: "Disenchant"
+  turn 1 A: cast "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting "Hill Giant"
+  turn 1 A: cast "Flicker" targeting "Oblivion Ring" in response to trigger "Oblivion Ring"
+  turn 1 A: trigger "Oblivion Ring" targeting "Craw Wurm"
+  turn 1 postcombat_main B: cast "Disenchant" targeting "Oblivion Ring"
+  run_to turn 1 end
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "R53 403.4 Voice of All blinked: another color is chosen" {
+  battlefield A: 5 "Plains"
+  hand A: "Voice of All", "Cloudshift"
+  turn 1 A: cast "Voice of All"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Voice of All"
+  turn 1 postcombat_main A: choose blue
+  battlefield B: "Mountain", "Island"
+  hand B: "Shock", "Unsummon"
+  illegal turn 2 B: cast "Unsummon" targeting "Voice of All"
+  turn 2 B: cast "Shock" targeting "Voice of All"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Voice of All"
+}
+
+scenario "R53 403.4 an attacker blinked is no longer attacking" {
+  battlefield A: "Craw Wurm", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 declare_attackers A: cast "Cloudshift" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Craw Wurm"
+}
+
+scenario "R53 403.4 Auras and Equipment don't follow the card" {
+  battlefield A: "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert graveyard A contains "Holy Strength"
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "R53 403.4 a target that left and came back is an illegal target" {
+  battlefield A: "Grizzly Bears", "Plains"
+  hand A: "Cloudshift"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert graveyard B contains "Shock"
+}
+
+scenario "R53 403.4 phasing is no zone change: counters and damage stay with the permanent" {
+  # CR 702.26d. Phased out, it comes back as the same object.
+  battlefield A: "Hill Giant" with 2 +1/+1, "Island", "Island"
+  hand A: "Reality Ripple"
+  turn 1 A: cast "Reality Ripple" targeting "Hill Giant"
+  turn 1 postcombat_main A: check battlefield A lacks "Hill Giant"
+  run_to turn 3 precombat_main
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "R53 403.4 a card given flashback that left the graveyard and came back has none" {
+  battlefield A: 2 "Island", 3 "Mountain", 2 "Forest", "Wild Mongrel"
+  hand A: "Snapcaster Mage", "Regrowth"
+  graveyard A: "Shock"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Shock"
+  turn 1 A: cast "Regrowth" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: activate "Wild Mongrel" discarding "Shock"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Shock"
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+}
+
+scenario "R53 403.4 a graveyard card that left and came back is no longer Gravedigger's target" {
+  battlefield A: 4 "Swamp", 2 "Forest", "Wild Mongrel", "Vedalken Orrery"
+  hand A: "Gravedigger", "Regrowth"
+  graveyard A: "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Gravedigger"
+  turn 1 A: trigger "Gravedigger" targeting "Hill Giant"
+  turn 1 A: cast "Regrowth" targeting "Hill Giant" in response to trigger "Gravedigger"
+  turn 1 A: wait one
+  turn 1 A: activate "Wild Mongrel" discarding "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Craw Wurm"
+  assert hand A count 0
+  assert battlefield A contains "Gravedigger"
+}
+
+scenario "R53 403.4 a permanent returned to hand and recast has neither its counters nor its time under control" {
+  battlefield A: "Island", "Mountain", "Prodigal Sorcerer" with 1 +1/+1, 3 "Island"
+  hand A: 2 "Unsummon"
+  turn 1 A: cast "Unsummon" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert pt "Prodigal Sorcerer" 1 1
+}
+
+scenario "R53 403.4 Otherworldly Journey: the returned card is a new object with its own +1/+1 counter only" {
+  battlefield A: "Hill Giant" with 3 +1/+1, 2 "Plains"
+  hand A: "Otherworldly Journey"
+  turn 1 A: cast "Otherworldly Journey" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert counters "Hill Giant" +1/+1 1
+}
+
+scenario "R53 403.4 Sengir Vampire: a creature it damaged, blinked and then dead, was another object" {
+  battlefield A: "Sengir Vampire", 2 "Plains", "Swamp"
+  hand A: "Vindicate"
+  battlefield B: "Wall of Air", "Plains"
+  hand B: "Cloudshift"
+  turn 1 A: attack "Sengir Vampire"
+  turn 1 B: block "Sengir Vampire" with "Wall of Air"
+  turn 1 end_combat B: cast "Cloudshift" targeting "Wall of Air"
+  turn 1 postcombat_main A: cast "Vindicate" targeting "Wall of Air"
+  run_to turn 1 end
+  assert graveyard B contains "Wall of Air"
+  assert counters "Sengir Vampire" +1/+1 0
+}
+
+scenario "R53 403.4 Sengir Vampire: the same creature not blinked gives the counter" {
+  battlefield A: "Sengir Vampire", 2 "Plains", "Swamp"
+  hand A: "Vindicate"
+  battlefield B: "Wall of Air"
+  turn 1 A: attack "Sengir Vampire"
+  turn 1 B: block "Sengir Vampire" with "Wall of Air"
+  turn 1 postcombat_main A: cast "Vindicate" targeting "Wall of Air"
+  run_to turn 1 end
+  assert counters "Sengir Vampire" +1/+1 1
+}
+
+scenario "R53 403.4 Panic: the creature blinked may block" {
+  battlefield A: "Craw Wurm", "Mountain"
+  hand A: "Panic"
+  battlefield B: "Hill Giant", "Plains"
+  hand B: "Cloudshift"
+  turn 1 begin_combat A: cast "Panic" targeting "Hill Giant"
+  turn 1 declare_attackers B: cast "Cloudshift" targeting "Hill Giant"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "R53 403.4 Healing Salve's shield is on the old object" {
+  battlefield A: "Grizzly Bears", 2 "Plains"
+  hand A: "Healing Salve", "Cloudshift"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 A: cast "Healing Salve" mode 2 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "R53 403.4 Magma Spray: the creature blinked and killed later goes to the graveyard" {
+  battlefield A: "Craw Wurm", "Plains"
+  hand A: "Cloudshift"
+  battlefield B: "Mountain", 4 "Swamp"
+  hand B: "Magma Spray", "Vindicate"
+  battlefield B: "Plains", "Vedalken Orrery"
+  turn 1 B: cast "Magma Spray" targeting "Craw Wurm"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Craw Wurm"
+  turn 1 end B: cast "Vindicate" targeting "Craw Wurm"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Craw Wurm"
+}
+
+scenario "R53 403.4 Searing Blood: the creature blinked and dead later costs its controller nothing" {
+  battlefield A: "Craw Wurm", "Plains"
+  hand A: "Cloudshift"
+  battlefield B: 2 "Mountain", 2 "Swamp", "Plains", "Vedalken Orrery"
+  hand B: "Searing Blood", "Vindicate"
+  turn 1 B: cast "Searing Blood" targeting "Craw Wurm"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Craw Wurm"
+  turn 1 end B: cast "Vindicate" targeting "Craw Wurm"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Craw Wurm"
+  assert life A 20
+}
+
+scenario "R53 403.4 Sower of Temptation blinked: the first creature goes back, the new Sower takes another" {
+  battlefield A: 4 "Island", "Plains"
+  hand A: "Sower of Temptation", "Cloudshift"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Sower of Temptation"
+  turn 1 A: trigger "Sower of Temptation" targeting "Hill Giant"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Sower of Temptation"
+  turn 1 postcombat_main A: trigger "Sower of Temptation" targeting "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Craw Wurm"
+}
+
+scenario "R53 403.4 Kavu Titan kicked, then blinked: a 2/2 without trample" {
+  battlefield A: 5 "Forest", "Plains"
+  hand A: "Kavu Titan", "Cloudshift"
+  turn 1 A: cast "Kavu Titan" kicked
+  turn 1 A: wait
+  turn 1 A: check pt "Kavu Titan" 5 5
+  turn 1 A: cast "Cloudshift" targeting "Kavu Titan"
+  run_to turn 1 postcombat_main
+  assert pt "Kavu Titan" 2 2
+  assert has not "Kavu Titan" trample
+}
+
+scenario "R53 403.4 Clone blinked chooses anew" {
+  battlefield A: "Hill Giant", 4 "Island", "Plains"
+  battlefield B: "Craw Wurm"
+  hand A: "Clone", "Cloudshift"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Craw Wurm"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting A "Craw Wurm"
+  turn 1 postcombat_main A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A lacks "Craw Wurm"
+}
+
+scenario "R53 403.4 a spell returned to hand and cast again: Counterspell's target is gone" {
+  battlefield A: 4 "Island", 2 "Mountain"
+  hand A: "Unsubstantiate", "Lightning Bolt"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 1 A: cast "Unsubstantiate" targeting "Lightning Bolt" in response to "Counterspell"
+  turn 1 A: wait one
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "R53 403.4 Dragon Whelp blinked after four activations isn't sacrificed" {
+  battlefield A: "Dragon Whelp", 4 "Mountain", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: activate "Dragon Whelp"
+  turn 1 A: activate "Dragon Whelp"
+  turn 1 A: activate "Dragon Whelp"
+  turn 1 A: activate "Dragon Whelp"
+  turn 1 postcombat_main A: cast "Cloudshift" targeting "Dragon Whelp"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Dragon Whelp"
+}
+
+scenario "R53 403.4 Isochron Scepter blinked: the imprinted card is lost to it" {
+  battlefield A: 4 "Plains", 3 "Mountain"
+  hand A: "Isochron Scepter", "Shock", "Flicker"
+  turn 1 A: cast "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Shock"
+  turn 1 A: cast "Flicker" targeting "Isochron Scepter"
+  turn 1 A: wait
+  turn 1 A: activate "Isochron Scepter"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Shock"
+}
+
+scenario "R53 403.4 Equipment blinked with its equip ability on the stack stays unattached" {
+  battlefield A: "Bonesplitter", "Grizzly Bears", 3 "Plains", "Vedalken Orrery"
+  hand A: "Flicker"
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  turn 1 A: cast "Flicker" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert untapped "Bonesplitter"
+}
+
+scenario "R53 403.4 Control Magic: the creature blinked goes back to its owner, the Aura dies" {
+  battlefield A: "Control Magic" on "Hill Giant", 2 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Momentary Blink"
+  turn 1 A: cast "Momentary Blink" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert graveyard A contains "Control Magic"
+}
+
+scenario "R53 403.4 Control Magic blinked is a new Aura with a new choice of creature" {
+  battlefield A: "Control Magic" on "Hill Giant", 2 "Plains"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Flicker"
+  turn 1 A: cast "Flicker" targeting "Control Magic"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "R53 403.4 Endless One blinked: X was the old spell's, it dies" {
+  battlefield A: 3 "Mountain", "Plains"
+  hand A: "Endless One", "Cloudshift"
+  turn 1 A: cast "Endless One" x 3
+  turn 1 A: wait
+  turn 1 A: check pt "Endless One" 3 3
+  turn 1 A: cast "Cloudshift" targeting "Endless One"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Endless One"
+}
+
+scenario "R53 403.4 a permission to play an exiled card ends as the card changes zones" {
+  # Act on Impulse: Shock cast from exile is in the graveyard afterwards, a
+  # new object with no permission.
+  battlefield A: 6 "Mountain"
+  hand A: "Act on Impulse"
+  library A: "Shock", "Forest", "Hill Giant", "Swamp"
+  turn 1 A: cast "Act on Impulse"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Shock"
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "R53 403.4 Prodigal Sorcerer bounced, its ability already on the stack, still deals its damage" {
+  # The ability is independent of its source (CR 113.7a).
+  battlefield A: "Prodigal Sorcerer"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Unsummon" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A contains "Prodigal Sorcerer"
+}

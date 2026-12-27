@@ -1,0 +1,13 @@
+# A back face with no mana cost has the color of its color indicator (CR
+# 202.2e, 204.2).
+
+scenario "204.2 Cackling Culprit is black by its color indicator" {
+  battlefield B: "Cackling Culprit"
+  battlefield A: 2 "Swamp"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Doom Blade" targeting "Cackling Culprit"
+  run_to turn 1 postcombat_main
+  assert is "Cackling Culprit" black
+  assert is not "Cackling Culprit" white
+}

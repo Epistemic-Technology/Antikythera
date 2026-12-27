@@ -1,0 +1,92 @@
+# CR 401.4, 401.7, 712.21a, 730.3a: all the cards of a merged or melded
+# permanent go where it goes, together, in the order their owner chooses, and
+# every player saw them leave (CR 400.2).
+
+scenario "401.4/401.7 a merged permanent third from the top: both cards, arranged by the owner" {
+  # CR 730.3a: its cards go there together, third and fourth.
+  hand A: "Dreamtail Heron"
+  battlefield A: 5 "Island", "Grizzly Bears"
+  battlefield B: "Teferi, Hero of Dominaria"
+  library A: "Hill Giant", "Craw Wurm", "Shock", "Swamp", "Swamp", "Swamp"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 2 B: activate "Teferi, Hero of Dominaria" ability 2 targeting "Dreamtail Heron"
+  run_to turn 5 precombat_main
+  # The mutate trigger drew Hill Giant; turns 3 and 5 draw Craw Wurm and Shock.
+  assert hand A contains "Shock"
+  assert library A contains "Grizzly Bears"
+  assert library A contains "Dreamtail Heron"
+  run_to turn 9 precombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Dreamtail Heron"
+}
+
+scenario "401.7/712.21a Brisela second from the top: both cards go under the top card" {
+  battlefield A: "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  battlefield B: 6 "Island"
+  hand B: "Chronostutter"
+  library A: "Forest", "Hill Giant", "Craw Wurm", "Shock", "Shock"
+  turn 2 B: cast "Chronostutter" targeting "Brisela, Voice of Nightmares"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+  assert library A contains "Bruna, the Fading Light"
+  assert library A contains "Gisela, the Broken Blade"
+}
+
+scenario "401.4/712.21a Brisela put on top: her owner arranges the two cards (Bruna on top)" {
+  battlefield A: "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  battlefield B: 6 "Island"
+  hand B: "Griptide"
+  turn 2 B: cast "Griptide" targeting "Brisela, Voice of Nightmares"
+  turn 2 precombat_main A: choose "Bruna, the Fading Light"
+  run_to turn 3 precombat_main
+  assert hand A contains "Bruna, the Fading Light"
+}
+
+scenario "401.4/712.21a Brisela put on top: her owner arranges the two cards (Gisela on top)" {
+  battlefield A: "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  battlefield B: 6 "Island"
+  hand B: "Griptide"
+  turn 2 B: cast "Griptide" targeting "Brisela, Voice of Nightmares"
+  turn 2 precombat_main A: choose "Gisela, the Broken Blade"
+  run_to turn 3 precombat_main
+  assert hand A contains "Gisela, the Broken Blade"
+}
+
+scenario "402.3 a merged permanent returned to hand: every card of it was seen" {
+  # CR 730.3, 400.2: each came from the battlefield, a public zone.
+  hand A: "Dreamtail Heron"
+  battlefield A: 5 "Island", "Grizzly Bears"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Unsummon" targeting "Dreamtail Heron"
+  run_to turn 1 end
+  assert known B "Dreamtail Heron"
+  assert known B "Grizzly Bears"
+}
+
+scenario "401.4/730.3a a merged permanent put on top: the opponent isn't told the order" {
+  hand A: "Dreamtail Heron"
+  battlefield A: 5 "Island", "Grizzly Bears"
+  battlefield B: 4 "Island"
+  hand B: "Griptide"
+  library A: "Hill Giant", "Craw Wurm", "Shock"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Griptide" targeting "Dreamtail Heron"
+  run_to turn 1 end
+  assert library A contains "Dreamtail Heron"
+  assert library A contains "Grizzly Bears"
+  assert unknown B "Dreamtail Heron"
+  assert unknown B "Grizzly Bears"
+}
+
+scenario "712.21a Brisela destroyed: her owner orders the two cards in the graveyard" {
+  battlefield A: "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  turn 2 B: cast "Wrath of God"
+  turn 2 precombat_main A: choose "Gisela, the Broken Blade"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Bruna, the Fading Light"
+  assert graveyard A contains "Gisela, the Broken Blade"
+}

@@ -28,10 +28,10 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 102 |
-| 3. The engine chooses for the player | 12 |
+| 2. Wrong in a specific interaction | 101 |
+| 3. The engine chooses for the player | 14 |
 | 4. Multiplayer only | 17 |
-| 5. Unconfirmed | 5 |
+| 5. Unconfirmed | 4 |
 | 6. Card-language traps | 158 |
 | 7. Tools and performance | 62 |
 
@@ -51,17 +51,6 @@ touch the most played cards come first.
 
 ### Casting and costs
 
-- **Herigast's granted emerge isn't offered for a card with an alternative
-  cost of its own.** "Each creature spell you cast has emerge. The emerge
-  cost is equal to its mana cost." gives the spell a second emerge cost
-  (ruling: either may be paid), but a granted alternative cost is offered
-  only to a card without one (`granted_alt_castable`): Elder Deep-Fiend
-  under Herigast can't be cast for {8} less a sacrificed creature's mana
-  value, only for its own {5}{U}{U} emerge cost. Shares its cause with Force
-  of Will under Leyline of Mutation: an own and a granted alternative cost
-  both offer `Choice::CastAlt(ability)`, so the two can't be told apart; a
-  fix needs a distinct choice (or a follow-up "which alternative cost"
-  question, first option the card's own).
 - **A play permission over exiled cards with a spell filter judges the whole
   card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
   from among cards exiled with this") read the card's printed
@@ -85,10 +74,12 @@ touch the most played cards come first.
 - **Weftwalking's free first spell is offered from the hand only.** "The
   first spell each player casts during each of their turns" may come from any
   zone the player can cast it from (a graveyard, exile).
-- **A card with its own alternative cost is not offered a permanent's granted
-  one.** Force of Will under Leyline of Mutation is offered only its own
-  alternative cost. Same cause as Herigast's granted emerge above
-  (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
+- **Assist never asks the other player to pay.** "Another player can pay up to
+  {N} of this spell's cost." (CR 702.132a): the caster should be able to choose
+  the opponent, who may then pay any of the generic mana. Nobody is asked, so
+  Huddle Up isn't castable with one Island while the opponent has two. By
+  design (`Mechanic::Assist`): an opponent would seldom agree. The 15 card
+  files with assist.
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
 - **Two permissions for the top card of the library: only one is used.** With
@@ -111,11 +102,11 @@ touch the most played cards come first.
 - **Squee, Dubious Monarch's graveyard cast counts as an escape.** Effects
   that look for an escaped spell or permanent see Squee cast from the
   graveyard.
-- **A rewound cast from outside the game or the graveyard goes to the hand
-  with its use spent.** A spell cast from outside the game (The Holodeck) or
-  under a graveyard permission and rewound for want of a legal target goes to
-  the hand, and its once-a-turn use stays spent. It should return to where it
-  was with the use restored.
+- **A rewound cast keeps its use spent.** A spell cast under a once-a-turn
+  permission, or one to play one of several cards, and rewound for want of a
+  legal target or a payable cost goes back to where it was with the use still
+  spent. One cast from outside the game (The Holodeck) goes to the hand. Both
+  should be restored (CR 733.1).
 - **A one-shot cast permission is removed as the cast begins, before
   payment.** Tarrian's Journal // The Tomb of Aclazotz: the permission is used
   up when the cast starts rather than when it is completed.
@@ -219,9 +210,6 @@ touch the most played cards come first.
   Security Rhox refuse pool mana even when it came from a matching source, and
   can't use mana abilities that payment can't plan: Myr Superion can't be cast
   with Palladium Myr's {C}{C} (CR 106.6). `SpendOnlyManaProducedByTest`.
-- **Kruphix's "becomes colorless instead" mishandles some mana.** Kruphix, God
-  of Horizons ignores firebending's combat mana and drops other players'
-  restricted mana, as Ozai's red form does.
 - **An equipped creature that is not an artifact can pay Lotus Ring's granted
   "Sacrifice this artifact" cost.** The granted ability is written `sacrifice
   this`, so Grizzly Bears wearing the Ring sacrifices itself for three mana;
@@ -293,12 +281,6 @@ touch the most played cards come first.
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or
   kept in the pool) and then spent doesn't count. `BarracksOfTheThousandTest`.
-- **Molten Firebird sets "you skip your next draw step" at the end step, not
-  as the dies trigger resolves.** The only form that gates Match puts the skip
-  inside the delayed return (`delayed this: return this to battlefield at
-  beginning of the next end step and you skip next draw step`), and the card
-  is written that way, so the skip is created when the delayed trigger
-  resolves.
 - **"If this ability has been activated four or more times this turn" counts
   every counted ability of the source.** It should count only that ability's
   activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
@@ -306,6 +288,11 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
+- **"Prevent that damage. You gain life equal to the damage prevented this
+  way." gains life once for each recipient.** A trampler's damage to a
+  creature and a player is prevented as one event, but Awe Strike's life
+  comes in two gains, so "whenever you gain life" triggers twice; the total
+  is right. `scenarios/m5/life-gained-once.scn`.
 - **The order of a permanent's own "As this enters, choose ..." and another
   replacement is never offered.** CR 616.1: the entering permanent's
   controller chooses. A chosen creature type or color the permanent's own
@@ -347,6 +334,10 @@ touch the most played cards come first.
   you discard that way.
 ### Continuous effects and characteristics
 
+- **Power and toughness stop at 32,767.** They are kept in 16 bits (`pt16`),
+  so doubling a large power again and again ends there, and so does the
+  damage dealt by it (Jumbo Cactuar's 10,000 under three Unleash Furys is
+  80,000). `scenarios/m5/power-over-the-cap.scn`.
 - **The Necrobloom's dredge grant survives losing its abilities.** "Land
   cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
   from each of the player's permanents' definitions as a draw is replaced
@@ -399,9 +390,10 @@ touch the most played cards come first.
 
 ### Copying
 
-- **A copy of a face-down creature counts as face down.** Face-down status is
-  modelled as the definition, which a Clone copies (CR 707.2: status isn't
-  copied). `CloneTest`.
+- **An ability that an "except" gives a copy is listed under the copied
+  card's name.** Hulkling, Young Avenger, a copy of Typhoid Rats that keeps
+  his name, triggers as "Typhoid Rats": `GameState::name_of` a stack ability
+  reads its source's definition. Only the name shown is wrong.
 - **A copy effect with a duration replaces the definition.** Mirrorweave,
   Mirage Mirror, Shapesharer: it is undone by restoring the old values when it
   ends, not applied as a layer-1 effect with a timestamp (CR 613.2a). A second
@@ -472,12 +464,6 @@ touch the most played cards come first.
 
 ### Combat
 
-- **Ninjutsu and sneak disagree on when the creature is attacking.** A
-  ninjutsu creature is marked attacking before its enters event, a sneaking
-  one after, so enters triggers that look at attacking creatures see different
-  things. The fix: `enter_sneaking` should enter with `attacking_at` set in
-  its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
-  No card is known to show it.
 - **Banding gained from an effect can't form a band.** `DefFlags::BANDING` is
   set from printed keywords only, so with no printed banding on the
   battlefield the band step is skipped (CR 702.22c). For the same reason the
@@ -545,6 +531,11 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
+- **Indominus Rex, Alpha takes no hexproof from [quality] counter.** Discarding
+  Knight of Grace should give it a "hexproof from black" counter beside first
+  strike (CR 702.1c, 122.1b). `CounterKind` has no variants with a quality, so
+  `Procedure::DiscardForKeywords` looks for plain hexproof only.
+  `scenarios/m5/indominus-hexproof-from.scn`.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
@@ -638,6 +629,11 @@ hand first.
   choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
   look it up again), so a fix offers one `Choice::CastAlt` per grant and
   records the grant used on the spell.
+- **Offering isn't offered beside every other way to cast.** A card with
+  offering (CR 702.48a) can be cast with it for its mana cost, for free by a
+  static permission or for a granted alternative cost, but not for a granted
+  cost that takes a permanent itself (web-slinging, emerge), nor by paying
+  life from the top of the library (Bolas's Citadel) (`offering_options`).
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
   player may choose to pay the normal cost. `static_activation_cost` zeroes
   the cost before the activation is offered, so a fix offers both
@@ -654,10 +650,25 @@ hand first.
   is sacrificed for its mana, which its ruling allows: once the Desert is
   gone, so is the flash. A player who pays by hand may use an altar for a
   spell that could be paid otherwise.
+- **Delve doesn't pay for X where only one color of mana may be spent on it.**
+  Consume Spirit's "Spend only black mana on X" makes X that many black
+  symbols (`add_chosen_costs`), so a card exiled for delve (Teval, Arbiter of
+  Virtue), which spends no mana, can't pay part of it (CR 107.4b, 702.66a). A
+  fix needs an X apart from the cost's symbols, payable by that color's mana
+  or by what spends none. Convoke with a creature of another color is the
+  same case. Skipped scenario in `scenarios/m5/delve-parts.scn`.
+- **Treasures aren't weighed for a discount by permanents sacrificed.**
+  Rottenmouth Viper and Torgaar, Famine Incarnate are offered counting only
+  permanents that don't sacrifice themselves for mana: with six Treasures the
+  Viper isn't offered, though five could be sacrificed and the sixth make its
+  {B} (`cost_of`). Mana creatures are counted.
 - **Life for colored mana is paid only when the mana falls short.** With
   Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
   player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A
   Phyrexian symbol is asked about (`PhyrexianLife`), and so is K'rrik's.
+  With both in the cost of a compleated card (Vraska, Betrayal's Sting) the
+  one question is how many are paid with life, and K'rrik's {B} is taken to
+  be paid with it before the {B/P}, which leaves the most loyalty.
 - **Payment never activates most restricted or rider mana abilities; the
   player must activate them by hand first.** Payment uses only `{T}: add
   {C}{C} only to ...` (Eldrazi Temple: a cost of {T} alone and fixed mana;
@@ -703,12 +714,6 @@ hand first.
   over several recipients ask (Harm's Way, Divine Deflection; `shield_takes`),
   and those only about combat damage and plain damage instructions
   (`announce_damage`), not a fight or "each creature deals damage ...".
-- **A finality counter's exile is not offered as a replacement choice.** It is
-  applied when the zone change is performed, so another effect that moves a
-  dying permanent elsewhere always wins; CR 616.1 gives the affected player
-  the choice. A fix makes it a candidate of `candidates` (replace.rs) for a
-  zone change from the battlefield to a graveyard, in place of the
-  redirect in `move_object_now`.
 
 ### Copying
 
@@ -818,15 +823,6 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
-- **A cast from exile or the top of a library that is undone puts the card in
-  its owner's hand.** `undo_cast` (`engine/mod.rs`) returns a card cast with
-  flashback to the graveyard and any other card that isn't a copy to the hand,
-  without reading the zone it was cast from (`CastInfo::cast_from`). A cast is
-  undone when no legal target, value of X or additional cost is left, or the
-  cost can't be paid, once the card is on the stack; the card should then go
-  back to where it was (CR 733.1). Section 2 has the same fault for other
-  zones: "A rewound cast from outside the game or the graveyard goes to the
-  hand with its use spent".
 - **"This creature or equipped creature" as a leaves or dies trigger's
   subject.** It still sees only the equipped creature, not the source (the
   attack, block and damage forms see both). No card known.

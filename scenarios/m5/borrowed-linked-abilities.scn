@@ -1,0 +1,27 @@
+# A pair of linked activated abilities another permanent has is linked on it too
+# (CR 607.2a).
+
+# Robaran Mercenaries' ruling: exiled with its ability, returned with its other.
+scenario "Robaran Mercenaries: Sisters of Stone Death's pair is linked" {
+  battlefield A: "Robaran Mercenaries", "Sisters of Stone Death", 3 "Swamp", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Robaran Mercenaries"
+  turn 1 B: block "Robaran Mercenaries" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Robaran Mercenaries" ability 2 targeting "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Robaran Mercenaries" ability 3
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# The same with the Sisters in a graveyard and Necrotic Ooze.
+scenario "Necrotic Ooze: Sisters of Stone Death's pair is linked" {
+  battlefield A: "Necrotic Ooze", 3 "Swamp", 2 "Forest"
+  graveyard A: "Sisters of Stone Death"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Necrotic Ooze"
+  turn 1 B: block "Necrotic Ooze" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Necrotic Ooze" ability 2 targeting "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Necrotic Ooze" ability 3
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}

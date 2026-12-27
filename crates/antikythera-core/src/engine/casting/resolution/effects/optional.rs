@@ -7,6 +7,7 @@ use crate::card::{
     TargetSpec, UnlessCost,
 };
 use crate::decision::{Choice, DecisionKind};
+use crate::engine::casting::payment::Held;
 use crate::engine::casting::{EffectCtx, Idle};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
@@ -34,7 +35,7 @@ impl GameState {
         // offered (`TurnLimit::Do`).
         let once = self.doing_once.take();
         if let Some(key) = once
-            && self.limited_this_turn.contains(&key)
+            && self.done_once(key, ctx.controller)
         {
             ctx.did = false;
             return;
@@ -274,9 +275,24 @@ impl GameState {
             ctx.created = None;
         }
         if k == 0 {
-            if let Some(key) = once {
-                self.limited_this_turn.push(key);
+            // Recorded before the action, which may itself be what the
+            // ability watches for (Ondu Spiritdancer's token).
+            if let Some((source, ability)) = once {
+                self.done_this_turn.push((source, ability, ctx.controller));
             }
+            // "You may exile up to two target cards ... If you do" (Rysorian
+            // Badger): one instruction for each target, and one card exiled
+            // is enough (CR 608.2c).
+            let each_target = inner.len() > 1
+                && inner.iter().all(|e| {
+                    matches!(
+                        e,
+                        Effect::Exile {
+                            what: Recipient::Target(_)
+                        }
+                    )
+                });
+            let mut acted = false;
             for e in inner {
                 match e {
                     Effect::Pay {
@@ -292,6 +308,23 @@ impl GameState {
                         }
                     }
                     _ => self.apply_effect(ctx, e),
+                }
+                acted |= ctx.did;
+                if each_target {
+                    ctx.did = true;
+                }
+            }
+            if each_target && !acted {
+                ctx.nothing_done();
+            }
+            // An action that couldn't be taken (a discard with no cards in
+            // hand) hasn't been (CR 603.2h).
+            if let Some((source, ability)) = once
+                && !acted
+            {
+                let done = (source, ability, ctx.controller);
+                if let Some(i) = self.done_this_turn.iter().rposition(|d| *d == done) {
+                    self.done_this_turn.remove(i);
                 }
             }
             // "You may put it onto the battlefield. If you don't, put it
@@ -405,12 +438,12 @@ impl GameState {
         let mut doing: SmallVec<[PlayerId; 4]> = SmallVec::new();
         // "Each player who doesn't loses 3 life."
         let mut declined: SmallVec<[PlayerId; 4]> = SmallVec::new();
+        let mut done = false;
         for &p in &players {
             ctx.controller = if have_you { you } else { p };
             let possible = effects.iter().all(|e| match e {
                 Effect::Pay { mana, life, .. } => {
-                    (*life == 0 || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
-                        && self.can_pay(p, &mana.requirements(0))
+                    self.can_pay_beside(p, &mana.requirements(0), *life)
                 }
                 e => self.can_do(ctx, e),
             });
@@ -430,13 +463,17 @@ impl GameState {
                 for e in effects {
                     self.apply_effect(ctx, e);
                 }
+                // "If they do" is false of what couldn't be done (a counter
+                // under Solemnity; CR 608.2c).
+                done |= ctx.did;
             }
         }
         if together && !doing.is_empty() {
             ctx.did = true;
             self.each_player_steps(ctx, &doing, effects);
+            done = true;
         }
-        ctx.did = !doing.is_empty();
+        ctx.did = done;
         ctx.controller = you;
         if let Some(l) = &mut self.this_way {
             l.asked.clear();
@@ -519,11 +556,12 @@ impl GameState {
             let actor = if have_you { you } else { p };
             ctx.controller = actor;
             let possible = effects.iter().all(|e| match e {
-                Effect::Pay { mana, life, .. } => {
-                    (*life == 0
-                        || self.payable_life(actor) >= i32::try_from(*life).unwrap_or(i32::MAX))
-                        && self.can_pay(actor, &mana.requirements(0))
-                }
+                Effect::Pay {
+                    mana,
+                    life,
+                    life_count: None,
+                    ..
+                } => self.can_pay_beside(actor, &mana.requirements(0), *life),
                 e => self.can_do(ctx, e),
             });
             // The effect's own controller is asked too, declining
@@ -686,12 +724,8 @@ impl GameState {
             0
         };
         let req = mana.requirements(x);
-        let life_ok = life == 0 || self.payable_life(p) >= i32::try_from(life).unwrap_or(i32::MAX);
-        if life_ok && self.can_pay(p, &req) {
-            self.pay(p, &req);
-            if life > 0 {
-                self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));
-            }
+        if self.can_pay_beside(p, &req, life) {
+            self.pay_beside(p, &req, life);
         } else {
             ctx.did = false;
         }
@@ -907,6 +941,8 @@ impl GameState {
                     continue;
                 }
                 self.pay_from(p, &req, sources, None);
+                // CR 701.67c: whoever pays a waterbend cost waterbends.
+                self.note_bend(p, crate::card::KeywordAction::Waterbend);
                 paid = true;
                 break;
             }
@@ -920,9 +956,7 @@ impl GameState {
                 if life_ok {
                     options.push(Choice::Mode(1));
                 }
-            } else if (*life == 0 || life_ok)
-                && self.can_pay(p, &req)
-                && self.can_discard(p, *discard as usize)
+            } else if self.can_pay_beside(p, &req, *life) && self.can_discard(p, *discard as usize)
             {
                 options.push(Choice::Accept);
             }
@@ -954,10 +988,7 @@ impl GameState {
                 Some(Choice::Mode(0)) => self.pay(p, &req),
                 Some(Choice::Mode(_)) => self.pay_life(p, life_n),
                 Some(Choice::Accept) => {
-                    self.pay(p, &req);
-                    if *life > 0 {
-                        self.pay_life(p, life_n);
-                    }
+                    self.pay_beside(p, &req, *life);
                     // CR 701.9: the payer chooses what to discard,
                     // or it is chosen at random (CR 701.9b).
                     if *discard > 0 && *discard_random {
@@ -1012,15 +1043,12 @@ impl GameState {
         effects: &[Effect],
     ) {
         let def = self.source_def(ctx);
-        let life_n = i32::try_from(life).unwrap_or(i32::MAX);
         let players = self.players_among(ctx, payer);
         self.begin_asking();
         let mut discards: SmallVec<[(PlayerId, ObjId); 2]> = SmallVec::new();
         let mut declined = false;
         for p in players {
-            let able = (life == 0 || self.payable_life(p) >= life_n)
-                && self.can_pay(p, req)
-                && self.can_discard(p, discard as usize);
+            let able = self.can_pay_beside(p, req, life) && self.can_discard(p, discard as usize);
             let paid = able
                 && self.choose_mid(
                     p,
@@ -1028,10 +1056,7 @@ impl GameState {
                     vec![Choice::Accept, Choice::Decline],
                 ) == 0;
             if paid {
-                self.pay(p, req);
-                if life > 0 {
-                    self.pay_life(p, life_n);
-                }
+                self.pay_beside(p, req, life);
                 discards.extend(self.discard_picks(p, discard).into_iter().map(|c| (p, c)));
             }
             declined |= !paid;
@@ -1403,6 +1428,20 @@ impl GameState {
                     to: Recipient::Source,
                     ..
                 } => !self.counters_denied(id, *kind),
+                // CR 121.2b: a player who can't draw them all can't pay a
+                // cost of drawing them (Psychic Vortex under Narset, Parter
+                // of Veils).
+                Effect::DrawCards {
+                    who: Recipient::You,
+                    count,
+                } => {
+                    let each = self.eval_num(*count, ctx);
+                    !self.cant_draw_all(ctx.controller, each.saturating_mul(n))
+                }
+                Effect::GainLife {
+                    who: Recipient::EachOpponent,
+                    ..
+                } => !self.life_gainers(ctx.controller).is_empty(),
                 _ => self.can_do(ctx, e),
             });
         let paid = payable
@@ -1436,6 +1475,27 @@ impl GameState {
                                 hosts.get(k).copied()
                             }
                         };
+                    } else if let Effect::GainLife {
+                        amount,
+                        who: Recipient::EachOpponent,
+                    } = e
+                    {
+                        // "an opponent gains 1 life": one of the payer's
+                        // choice.
+                        let able = self.life_gainers(ctx.controller);
+                        let k = if able.len() > 1 {
+                            let options = able
+                                .iter()
+                                .map(|p| Choice::Target(Target::Player(*p)))
+                                .collect();
+                            self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options)
+                        } else {
+                            0
+                        };
+                        if let Some(p) = able.get(k).copied() {
+                            let n = self.eval_num(*amount, ctx);
+                            self.gain_life(p, n);
+                        }
                     } else {
                         self.apply_effect(ctx, e);
                     }
@@ -1519,6 +1579,8 @@ impl GameState {
                 !no_cost(self, a)
                     && (life == 0 || i64::from(ps.life) >= i64::from(life))
                     && ps.energy >= energy_of(self, a)
+                    // A player who can't get counters can't pay with them.
+                    && (a.poison == 0 || !self.player_cant_get_counters(p))
                     && self.costs_payable(p, &a.cost, src, crate::card::PaidFor::Other)
                     // "... unless you sacrifice a creature" of an
                     // opponent's: not with Sigarda, Host of Herons.
@@ -1526,7 +1588,22 @@ impl GameState {
                         && !a.cost.taps_chosen()
                         && self.sacrifice_barred(p))
                     && !(a.cost.discard > 0 && self.discard_barred(p))
-                    && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
+                    && {
+                        // The mana with the rest of it kept (CR 118.3).
+                        let sources = sources_of(self, a);
+                        let pays = |held: &Held| {
+                            let barred = held.barred(None);
+                            self.payable_barred(p, &sources, &ps.mana_pool, &req, ps.life, barred)
+                        };
+                        let held = Held {
+                            life,
+                            ..Held::default()
+                        };
+                        pays(&held)
+                            && self
+                                .rest_held(p, &a.cost, src, 0, (None, None), &held, &pays)
+                                .is_some()
+                    }
             })
             .map(|(i, _)| i)
             .collect();
@@ -1562,7 +1639,20 @@ impl GameState {
         let energy = energy_of(self, a);
         let sources = sources_of(self, a);
         let req = req_of(self, a);
-        self.pay_from(p, &req, &sources, None);
+        let held = Held {
+            life,
+            ..Held::default()
+        };
+        let held = {
+            let ps = self.player(p);
+            let pays = |held: &Held| {
+                let barred = held.barred(None);
+                self.payable_barred(p, &sources, &ps.mana_pool, &req, ps.life, barred)
+            };
+            self.rest_held(p, c, src, 0, (None, None), &held, &pays)
+                .unwrap_or(held)
+        };
+        self.pay_from_barred(p, &req, &sources, held.barred(None));
         // CR 701.67c: paying a waterbend cost ("Ward—Waterbend {4}").
         if c.waterbend {
             self.note_bend(p, crate::card::KeywordAction::Waterbend);
@@ -1797,5 +1887,13 @@ impl GameState {
             }
             l.moved = all;
         }
+    }
+
+    /// The opponents of `p` who can gain life: "a cost that involves having
+    /// that player gain life can't be paid" for one who can't (CR 119.7).
+    fn life_gainers(&self, p: PlayerId) -> SmallVec<[PlayerId; 4]> {
+        self.players_in_game()
+            .filter(|q| *q != p && !self.cant_gain_life(*q) && !self.life_cant_change(*q))
+            .collect()
     }
 }

@@ -1,0 +1,52 @@
+# Airbend and waterbend (CR 701.65, 701.67).
+
+scenario "R07 701.65b Whirlwind Technique: two creatures airbent at once, one trigger" {
+  battlefield A: "Avatar Aang", 6 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Whirlwind Technique"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Whirlwind Technique" targeting player B, "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "R07 701.65a a merged permanent airbent: each of its cards may be cast for {2}" {
+  battlefield A: 3 "Plains", 3 "Forest", 8 "Swamp", "Grizzly Bears"
+  hand A: "Gemrazer", "Airbending Lesson"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gemrazer" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Airbending Lesson" targeting "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: cast "Gemrazer"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gemrazer"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R07 701.67c ward—waterbend: the player who pays it waterbends" {
+  battlefield A: "The Unagi of Kyoshi Island", "Avatar Aang"
+  battlefield B: 5 "Mountain", "Avatar Aang"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "The Unagi of Kyoshi Island"
+  run_to turn 2 postcombat_main
+  assert damage "The Unagi of Kyoshi Island" 2
+  assert hand B count 1
+  assert hand A count 0
+}
+
+scenario "R07 701.67b Trinisphere: with X 1 a creature pays the waterbend cost and the total is three" {
+  battlefield A: 2 "Island", "Hill Giant", "Trinisphere"
+  battlefield B: "Grizzly Bears"
+  hand A: "Crashing Wave"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Crashing Wave" x 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+}

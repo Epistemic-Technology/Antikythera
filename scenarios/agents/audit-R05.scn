@@ -1,0 +1,2105 @@
+# Audit R05: Comprehensive Rules 701.46 to 701.54 (adapt, amass, learn, venture, connive, incubate,
+# the Ring tempts you), with 309 (dungeons), which 701.49 refers to.
+
+# CR 309.4c, 701.49b. Dungeon of the Mad Mage: Yawning Portal (you gain 1 life), Dungeon Level (scry 1), Goblin Bazaar (create a Treasure token).
+scenario "R05 309.4c Goblin Bazaar: a Treasure" {
+  battlefield A: "Secret Door", 15 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 21
+  assert battlefield A contains 1 "Treasure"
+  assert dungeon A "Dungeon of the Mad Mage" "Goblin Bazaar"
+}
+
+# Twisted Caverns: "Target creature can't attack until your next turn."
+scenario "R05 309.4c Twisted Caverns: the target can't attack until your next turn" {
+  battlefield A: "Secret Door", 15 "Island"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: trigger "Dungeon of the Mad Mage" targeting "Hill Giant"
+  turn 1 A: wait
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 21
+  assert dungeon A "Dungeon of the Mad Mage" "Twisted Caverns"
+}
+
+# The effect ended as A's turn 3 began (CR 611.2, "until your next turn").
+scenario "R05 309.4c Twisted Caverns: the turn after your next it may attack" {
+  battlefield A: "Secret Door", 15 "Island"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: trigger "Dungeon of the Mad Mage" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 4 B: attack "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert life A 18
+}
+
+# Lost Level: "Scry 2." Its arrows lead to Runestone Caverns and Muiral's Graveyard: two 1/1 black Skeletons.
+scenario "R05 309.4c Lost Level: scry 2, then a choice of two rooms" {
+  battlefield A: "Secret Door", 25 "Island"
+  library A: "Forest", "Mountain", "Hill Giant", "Swamp", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: scry none
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: scry "Forest", "Mountain"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Skeleton"
+  assert pt any A "Skeleton" 1 1
+  assert unknown A "Hill Giant"
+  assert known A "Mountain"
+  assert unknown A "Swamp"
+  assert life A 21
+  assert dungeon A "Dungeon of the Mad Mage" "Muiral's Graveyard"
+}
+
+# Runestone Caverns: "Exile the top two cards of your library. You may play them." No duration: for as long as they stay exiled (CR 611.2a).
+scenario "R05 309.4c Runestone Caverns: the two exiled cards may be played, on a later turn too" {
+  battlefield A: "Secret Door", 25 "Island", 4 "Mountain"
+  library A: "Forest", "Hill Giant", "Mountain", "Swamp", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Forest"
+  turn 1 A: check exile A contains "Hill Giant"
+  turn 1 A: play "Forest"
+  turn 3 A: cast "Hill Giant"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Hill Giant"
+  assert exile A count 0
+}
+
+# "You may play them" gives no free cast (CR 601.3b): with every land tapped the Hill Giant can't be cast.
+scenario "R05 309.4c Runestone Caverns: the exiled cards cost what they cost" {
+  battlefield A: "Secret Door", 25 "Island"
+  library A: "Hill Giant", "Forest", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Hill Giant"
+  turn 1 A: check can_play "Forest"
+  run_to turn 1 begin_combat
+  assert exile A count 2
+}
+
+# Mad Wizard's Lair: "Draw three cards and reveal them. You may cast one of them without paying its mana cost." The room is the bottommost: completed once its ability has left the stack (CR 309.6).
+scenario "R05 309.4c Mad Wizard's Lair: draw three, reveal them, cast one free" {
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Serra Angel", "Hill Giant", "Forest", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Forest"
+  assert hand A count 2
+  assert known B "Hill Giant"
+  assert known B "Forest"
+  assert dungeon A none
+  assert completed A 1
+  assert battlefield A contains 2 "Skeleton"
+}
+
+# "You may cast one of them".
+scenario "R05 309.4c Mad Wizard's Lair: the free cast may be declined" {
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Serra Angel", "Hill Giant", "Forest", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose done
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert completed A 1
+}
+
+# "Cast" never plays a land (CR 305.9, 601.1a).
+scenario "R05 309.4c Mad Wizard's Lair: three lands drawn, nothing to cast" {
+  battlefield A: "Secret Door", 35 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 3
+  assert completed A 1
+}
+
+# CR 107.3b: cast without paying its mana cost, the only legal X is 0.
+scenario "R05 309.4c Mad Wizard's Lair: an X spell cast free has X 0" {
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Blaze", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Blaze"
+  turn 1 A: cast "Blaze" targeting player B
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert graveyard A contains "Blaze"
+}
+
+# Trapped Entry: "Each player loses 1 life." Veils of Fear: "Each player loses 2 life unless they discard a card." B has no card to discard.
+scenario "R05 309.4c Trapped Entry and Veils of Fear: each player loses 2 unless they discard" {
+  battlefield A: "Secret Door", 10 "Island"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert life B 17
+  assert graveyard A contains "Forest"
+}
+
+# A keeps the card and loses 2; B discards and loses only Trapped Entry's 1.
+scenario "R05 309.4c Veils of Fear: each player decides for themselves" {
+  battlefield A: "Secret Door", 10 "Island"
+  hand A: "Forest"
+  hand B: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: choose "2"
+  turn 1 precombat_main B: choose "1"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 17
+  assert life B 19
+  assert hand A contains "Forest"
+  assert graveyard B contains "Swamp"
+}
+
+# Sandfall Cell: "Each player loses 2 life unless they sacrifice a creature, artifact, or land of their choice." B has only an enchantment, which doesn't do.
+scenario "R05 309.4c Sandfall Cell: a creature, artifact or land, or 2 life" {
+  battlefield A: "Secret Door", 15 "Island"
+  battlefield B: "Glorious Anthem"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: choose "Island"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Glorious Anthem"
+  assert graveyard A contains "Island"
+  assert life A 17
+  assert life B 15
+}
+
+# Tajuru Preserver: "Spells and abilities your opponents control can't cause you to sacrifice permanents." The room ability is A's (CR 309.4c), so B loses 2 life.
+scenario "R05 309.4c Sandfall Cell: \"opponents can't cause you to sacrifice\"" {
+  battlefield A: "Secret Door", 15 "Island"
+  battlefield B: "Tajuru Preserver"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Tajuru Preserver"
+  assert life B 15
+  assert life A 15
+}
+
+# Oubliette: "Discard a card and sacrifice a creature, an artifact, and a land." Only its owner.
+scenario "R05 309.4c Oubliette: a card, a creature, an artifact and a land" {
+  battlefield A: "Secret Door", 10 "Island", "Grizzly Bears", "Sol Ring"
+  battlefield B: "Hill Giant", "Swamp", "Mind Stone"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Sol Ring"
+  turn 1 A: choose "Island"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Sol Ring"
+  assert graveyard A contains "Island"
+  assert graveyard A count 4
+  assert battlefield B count 3
+  assert battlefield A contains "Secret Door"
+}
+
+# CR 609.3: with nothing to discard and no artifact but the Door, itself a creature too, it still takes what there is.
+scenario "R05 309.4c Oubliette: as much as possible" {
+  battlefield A: "Secret Door", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Secret Door"
+  assert graveyard A contains "Island"
+  assert graveyard A count 2
+}
+
+# Cradle of the Death God: "Create The Atropal, a legendary 4/4 black God Horror creature token with deathtouch." Reached by Oubliette in three ventures.
+scenario "R05 309.4c Cradle of the Death God: The Atropal" {
+  battlefield A: "Secret Door", 16 "Island", "Grizzly Bears", "Sol Ring"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Sol Ring"
+  turn 1 A: choose "Island"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert pt "The Atropal" 4 4
+  assert has "The Atropal" deathtouch
+  assert is "The Atropal" legendary
+  assert is "The Atropal" black
+  assert is "The Atropal" God
+  assert is "The Atropal" Horror
+  assert completed A 1
+  assert dungeon A none
+}
+
+# Secret Entrance: "Search your library for a basic land card, reveal it, put it into your hand, then shuffle." A nonbasic isn't found (CR 701.23).
+scenario "R05 309.4c Secret Entrance: a basic land card, revealed" {
+  battlefield A: "Secret Door", 4 "Island"
+  library A: "Mutavault", "Forest", "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A contains "Forest"
+  assert hand A count 1
+  assert known B "Forest"
+  assert library A count 2
+}
+
+# Ashiok, Dream Render: "Spells and abilities your opponents control can't cause their controller to search their library." The room ability is A's (CR 309.4c).
+scenario "R05 309.4c Secret Entrance: no searching past Ashiok" {
+  battlefield A: "Secret Door", 4 "Island"
+  battlefield B: "Ashiok, Dream Render"
+  library A: "Mutavault", "Forest", "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert dungeon A "Undercity" "Secret Entrance"
+}
+
+# Forge: "Put two +1/+1 counters on target creature." Trap!: "Target player loses 5 life."
+scenario "R05 309.4c Forge, then Trap!" {
+  battlefield A: "Secret Door", 14 "Island"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Undercity" targeting "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Undercity" targeting player B
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert counters "Aarakocra Sneak" +1/+1 2
+  assert life B 15
+  assert life A 20
+  assert dungeon A "Undercity" "Trap!"
+}
+
+# "Target player", not opponent.
+scenario "R05 309.4c Trap! can aim at its owner" {
+  battlefield A: "Secret Door", 14 "Island"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Undercity" targeting "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Undercity" targeting player A
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert life A 15
+}
+
+# Arena: "Goad target creature." CR 701.15b: it attacks each combat if able until its goader's next turn.
+scenario "R05 309.4c Arena: the goaded creature must attack" {
+  battlefield A: "Secret Door", 14 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Undercity" targeting "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: trigger "Undercity" targeting "Hill Giant"
+  turn 1 A: wait
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert dungeon A "Undercity" "Arena"
+}
+
+# Lost Well: "Scry 2." Stash: "Create a Treasure token." Catacombs: "Create a 4/1 black Skeleton creature token with menace."
+scenario "R05 309.4c Lost Well, Stash and Catacombs" {
+  battlefield A: "Secret Door", 19 "Island"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Treasure"
+  assert pt "Skeleton" 4 1
+  assert has "Skeleton" menace
+  assert is "Skeleton" black
+  assert dungeon A "Undercity" "Catacombs"
+}
+
+# Two rooms lead to Arena, and Archives draws a card.
+scenario "R05 309.4c Lost Well, Arena and Archives" {
+  battlefield A: "Secret Door", 19 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Undercity" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert hand A count 2
+  assert dungeon A "Undercity" "Archives"
+}
+
+# Throne of the Dead Three: "Reveal the top ten cards of your library. Put a creature card from among them onto the battlefield with three +1/+1 counters on it. It gains hexproof until your next turn. Then shuffle." Secret Entrance takes a Forest first; the Angel is the eleventh card or deeper.
+scenario "R05 309.4c Throne of the Dead Three: a creature with three counters and hexproof until your next turn" {
+  battlefield A: "Secret Door", 24 "Island"
+  library A: 9 "Forest", "Hill Giant", 5 "Forest"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert counters "Hill Giant" +1/+1 3
+  assert has "Hill Giant" hexproof
+  assert completed A 1
+  run_to turn 3 precombat_main
+  assert has not "Hill Giant" hexproof
+  assert counters "Hill Giant" +1/+1 3
+}
+
+# "a creature card from among them"; the other is shuffled away.
+scenario "R05 309.4c Throne of the Dead Three: which creature card is the player's choice" {
+  battlefield A: "Secret Door", 24 "Island"
+  library A: 4 "Forest", "Hill Giant", "Serra Angel"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert library A contains "Hill Giant"
+}
+
+# Nothing is put onto the battlefield; the dungeon is completed all the same.
+scenario "R05 309.4c Throne of the Dead Three: no creature card" {
+  battlefield A: "Secret Door", 24 "Island"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert completed A 1
+  assert library A count 39
+}
+
+# Grafdigger's Cage: "Creature cards in graveyards and libraries can't enter the battlefield."
+scenario "R05 309.4c Throne of the Dead Three under Grafdigger's Cage" {
+  battlefield A: "Secret Door", 24 "Island"
+  battlefield B: "Grafdigger's Cage"
+  library A: 5 "Forest", "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert library A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+  assert completed A 1
+}
+
+# CR 309.5a: from Cave Entrance the arrows lead to Goblin Lair and Mine Tunnels only.
+scenario "R05 309.5a you can't skip a room" {
+  battlefield A: "Secret Door", 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  illegal turn 1 A: choose "3"
+  run_to turn 1 begin_combat
+  assert dungeon A "Lost Mine of Phandelver" "Goblin Lair"
+}
+
+# CR 309.4c: the room's effect is a triggered ability, which Strionic Resonator copies; the marker doesn't move again.
+scenario "R05 309.4c a room ability copied" {
+  battlefield A: "Secret Door", 7 "Island", "Strionic Resonator"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: activate "Strionic Resonator" targeting auto
+  run_to turn 1 begin_combat
+  assert life A 22
+  assert dungeon A "Dungeon of the Mad Mage" "Yawning Portal"
+}
+
+# CR 309.6: the dungeon is removed, and completed (309.7), once no room ability of it is on the stack, a countered one included. No card is drawn.
+scenario "R05 309.6 the last room's ability countered" {
+  battlefield A: "Secret Door", 20 "Island"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 postcombat_main A: activate "Secret Door"
+  turn 1 postcombat_main B: cast "Stifle" targeting auto in response to trigger "Lost Mine of Phandelver"
+  run_to turn 1 end
+  assert graveyard B contains "Stifle"
+  assert hand A count 0
+  assert completed A 1
+  assert dungeon A none
+}
+
+# CR 309.4c: the ability triggers on the move, which has happened.
+scenario "R05 309.4c a room ability countered: the marker has moved all the same" {
+  battlefield A: "Secret Door", 10 "Island"
+  battlefield B: "Island"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 precombat_main B: cast "Stifle" targeting auto in response to trigger "Dungeon of the Mad Mage"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert dungeon A "Dungeon of the Mad Mage" "Dungeon Level"
+}
+
+# CR 309.3, 309.4: the marker is on the dungeon card that player owns.
+scenario "R05 309.3 each player has a dungeon of their own" {
+  battlefield A: "Secret Door", 10 "Island"
+  battlefield B: "Secret Door", 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 2 B: activate "Secret Door"
+  turn 2 B: choose "3"
+  run_to turn 2 begin_combat
+  assert dungeon A "Lost Mine of Phandelver" "Mine Tunnels"
+  assert dungeon B "Tomb of Annihilation" "Trapped Entry"
+  assert life A 19
+  assert life B 19
+}
+
+# CR 603.3d: Storeroom's ability with no creature anywhere is removed from the stack; the marker stays in the room and the next venture goes on.
+scenario "R05 309.4c a room ability with no legal target" {
+  battlefield A: "Ellywick Tumblestrum"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ellywick Tumblestrum"
+  turn 1 A: choose "1"
+  turn 3 A: activate "Ellywick Tumblestrum"
+  turn 3 A: choose "2"
+  turn 5 A: activate "Ellywick Tumblestrum"
+  turn 5 A: choose "2"
+  run_to turn 5 begin_combat
+  assert dungeon A "Lost Mine of Phandelver" "Fungi Cavern"
+  assert stack count 0
+  turn 7 A: activate "Ellywick Tumblestrum"
+  run_to turn 7 begin_combat
+  assert completed A 1
+}
+
+# Ellywick's emblem: "+2/+2 for each differently named dungeon you've completed": Tomb of Annihilation and Lost Mine, +4/+4.
+scenario "R05 309.7 two differently named dungeons" {
+  battlefield A: "Secret Door", 40 "Island", "Grizzly Bears", "Sol Ring", "Ellywick Tumblestrum" with 8 loyalty
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Ellywick Tumblestrum" ability 3
+  run_to turn 1 begin_combat
+  assert completed A 2
+  assert pt "Grizzly Bears" 6 6
+}
+
+# Keen-Eared Sentry: "Each opponent can't venture into the dungeon more than once each turn." Venturing into Undercity is venturing into the dungeon (CR 701.49d); taking the initiative again still triggers, but nothing moves.
+scenario "R05 701.49d Keen-Eared Sentry stops a second venture into Undercity" {
+  battlefield A: 8 "Island"
+  battlefield B: "Keen-Eared Sentry"
+  hand A: 2 "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: cast "Aarakocra Sneak"
+  run_to turn 1 begin_combat
+  assert initiative A
+  assert battlefield A contains 2 "Aarakocra Sneak"
+  assert dungeon A "Undercity" "Secret Entrance"
+}
+
+# CR 701.49a: the player instructed to venture is the ability's controller.
+scenario "R05 701.49a a stolen Secret Door ventures for its controller" {
+  battlefield A: 5 "Island"
+  battlefield B: "Secret Door"
+  hand A: "Act of Treason"
+  battlefield A: 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  run_to turn 2 begin_combat
+  assert life A 21
+  assert dungeon B none
+  assert dungeon A "Dungeon of the Mad Mage" "Yawning Portal"
+}
+
+# Doubling Season doubles what the room ability creates and the counters it puts: Goblin Lair two Goblins, Storeroom two counters.
+scenario "R05 309.4c a room's Goblin token doubled" {
+  battlefield A: "Secret Door", 15 "Island", "Doubling Season"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Lost Mine of Phandelver" targeting "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Goblin"
+  assert counters "Secret Door" +1/+1 2
+}
+
+# CR 701.54b: "Being a Ring-bearer is not a copiable value"; legendary comes from the emblem (701.54c), so the Clone is a plain Hill Giant and the legend rule doesn't apply.
+scenario "R05 701.54b a copy of the Ring-bearer isn't one, nor legendary" {
+  battlefield A: 5 "Island", "Hill Giant"
+  hand A: 1 "Birthday Escape", "Clone"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Hill Giant"
+  assert is oldest "Hill Giant" legendary
+  assert is not newest "Hill Giant" legendary
+}
+
+# The emblem's "is legendary and can't be blocked by creatures with greater power" isn't an ability of the creature: Turn to Frog leaves both, and the Frog's power is 1.
+scenario "R05 701.54c the Ring-bearer without abilities" {
+  battlefield A: 3 "Island", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: 1 "Birthday Escape", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Turn to Frog" targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Hill Giant" legendary
+  assert life B 19
+}
+
+# Humility makes both 1/1: the blocker's power isn't greater.
+scenario "R05 701.54c under Humility the Ring-bearer is legendary, and equal power may block" {
+  battlefield A: "Island", "Hill Giant", "Humility"
+  battlefield B: "Serra Angel"
+  hand A: 1 "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+}
+
+# CR 509.1b: Giant Growth after attackers makes the Ring-bearer 6/6, so the 4/4 Angel may block it.
+scenario "R05 701.54c power is compared as blockers are declared" {
+  battlefield A: "Island", "Forest", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: 1 "Birthday Escape", "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "Giant Growth" targeting "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+# The restriction is on declaring blocks (CR 509.1b): a blocker pumped afterwards still blocks.
+scenario "R05 701.54c a block made stays made when the blocker grows" {
+  battlefield A: "Island", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: 1 "Birthday Escape"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers B: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Hill Giant"
+}
+
+# "Whenever your Ring-bearer becomes blocked by a creature": once for each blocker; Maze of Ith keeps them alive until end of combat.
+scenario "R05 701.54c tempted three times: every creature that blocks is sacrificed" {
+  battlefield A: 3 "Island", "Hill Giant", "Maze of Ith"
+  battlefield B: 2 "Grizzly Bears", "Wind Drake"
+  hand A: 3 "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Maze of Ith" targeting "Hill Giant"
+  turn 1 combat_damage A: check battlefield B contains 2 "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B contains "Wind Drake"
+  assert battlefield A contains "Hill Giant"
+}
+
+# The delayed trigger was made as the creature blocked (CR 603.7); it doesn't look at the Ring-bearer again.
+scenario "R05 701.54c the blocker is sacrificed though the Ring-bearer died" {
+  battlefield A: 3 "Island", "Hill Giant"
+  battlefield B: "Palace Sentinels", "Forest"
+  hand B: "Giant Growth"
+  hand A: 3 "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Palace Sentinels"
+  turn 1 declare_blockers B: cast "Giant Growth" targeting "Palace Sentinels"
+  turn 1 combat_damage A: check graveyard A contains "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Palace Sentinels"
+  assert ring_bearer A none
+}
+
+# Tajuru Preserver: "Spells and abilities your opponents control can't cause you to sacrifice permanents." The emblem's ability is A's.
+scenario "R05 701.54c a blocker whose controller can't be made to sacrifice" {
+  battlefield A: 3 "Island", "Hill Giant"
+  battlefield B: "Tajuru Preserver", "Ornithopter", "Palace Sentinels"
+  hand A: 3 "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Palace Sentinels"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Palace Sentinels"
+  assert battlefield A contains "Hill Giant"
+}
+
+# The ability wasn't there when the Ring-bearer became blocked (CR 603.2): Bombadil's Song tempts in the declare blockers step. The 2/5 Shortcut Seeker blocks and lives.
+scenario "R05 701.54c tempted a third time after blocks: no sacrifice" {
+  battlefield A: 2 "Island", 2 "Forest", "Hill Giant"
+  battlefield B: "Shortcut Seeker"
+  hand A: 2 "Birthday Escape", "Bombadil's Song"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Shortcut Seeker"
+  turn 1 declare_attackers A: discard "Plains"
+  turn 1 declare_blockers A: cast "Bombadil's Song" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tempted A 3
+  assert battlefield B contains "Shortcut Seeker"
+}
+
+# "Whenever your Ring-bearer attacks" triggers only as attackers are declared (CR 508.3a).
+scenario "R05 701.54c tempted a second time after attacking: no loot" {
+  battlefield A: "Island", 2 "Forest", "Hill Giant"
+  hand A: 1 "Birthday Escape", "Bombadil's Song"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "Bombadil's Song" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tempted A 2
+  assert hand A count 1
+  assert graveyard A count 2
+}
+
+# The other attacker isn't the Ring-bearer.
+scenario "R05 701.54c only the Ring-bearer's attack loots" {
+  battlefield A: 2 "Island", "Hill Giant", "Grizzly Bears"
+  hand A: 2 "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A count 2
+}
+
+# "Whenever your Ring-bearer deals combat damage to a player, each opponent loses 3 life." Two combat damage steps.
+scenario "R05 701.54c tempted four times: a double striker costs 3 life twice" {
+  battlefield A: 4 "Island", "Fencing Ace"
+  hand A: 4 "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life B 12
+}
+
+# The Ring-bearer attacks Jace.
+scenario "R05 701.54c tempted four times: damage to a planeswalker isn't damage to a player" {
+  battlefield A: 4 "Island", "Hill Giant"
+  battlefield B: "Jace Beleren"
+  hand A: 4 "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Jace Beleren"
+}
+
+# CR 701.54a: until another creature becomes it or another player gains control of it. Mutavault, a land again, is a legendary land.
+scenario "R05 701.54a a Ring-bearer that stops being a creature is still one" {
+  battlefield A: 2 "Island", "Mutavault"
+  hand A: 1 "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  run_to turn 2 precombat_main
+  assert ring_bearer A "Mutavault"
+  assert is "Mutavault" legendary
+  assert is not "Mutavault" creature
+}
+
+# CR 704.5j needs two legendary permanents of the name; only the Ring-bearer is legendary.
+scenario "R05 701.54a two Mutavaults: the Ring-bearer's supertype doesn't meet the legend rule" {
+  battlefield A: 2 "Island", 2 "Mutavault"
+  hand A: 1 "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  run_to turn 2 precombat_main
+  assert battlefield A contains 2 "Mutavault"
+}
+
+# CR 702.26d: phasing doesn't change control or make a new object; its designation stays (701.54b).
+scenario "R05 701.54a a phased-out Ring-bearer comes back as the Ring-bearer" {
+  battlefield A: 3 "Island", "Hill Giant"
+  hand A: 1 "Birthday Escape", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Hill Giant"
+  run_to turn 3 precombat_main
+  assert ring_bearer A "Hill Giant"
+  assert is "Hill Giant" legendary
+}
+
+# A phased-out creature can't be chosen (CR 702.26b); the new Ring-bearer takes over for good.
+scenario "R05 701.54a while the Ring-bearer is phased out another may be chosen" {
+  battlefield A: 4 "Island", "Hill Giant", "Grizzly Bears"
+  hand A: 2 "Birthday Escape", "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Reality Ripple" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert ring_bearer A "Grizzly Bears"
+  assert is not "Hill Giant" legendary
+  assert is "Grizzly Bears" legendary
+}
+
+# CR 701.54a: B gains control, so it is A's no more; the Ring then tempts B, who has one creature.
+scenario "R05 701.54a a stolen Ring-bearer may become the thief's" {
+  battlefield A: "Island", "Hill Giant"
+  battlefield B: 5 "Island"
+  hand A: 1 "Birthday Escape"
+  hand B: "Control Magic", "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 2 B: cast "Control Magic" targeting "Hill Giant"
+  turn 2 B: wait
+  turn 2 B: cast "Birthday Escape"
+  run_to turn 2 begin_combat
+  assert ring_bearer A none
+  assert ring_bearer B "Hill Giant"
+  assert tempted A 1
+  assert tempted B 1
+  assert is "Hill Giant" legendary
+}
+
+# B, tempted once, has only the first ability though A was tempted twice: no loot for B's attack.
+scenario "R05 701.54c each player's Ring counts for that player" {
+  battlefield A: 2 "Island", "Hill Giant"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: 2 "Birthday Escape"
+  hand B: "Birthday Escape"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 2 B: cast "Birthday Escape"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert ring_bearer A "Hill Giant"
+  assert ring_bearer B "Grizzly Bears"
+  assert life A 18
+  assert graveyard B count 1
+  assert hand B count 2
+}
+
+# The Ring-bearer moved to another creature: the old one is legendary no more and dies to One Ring to Rule Them All's second chapter.
+scenario "R05 701.54c a legendary Ring-bearer killed by Destroy all nonlegendary" {
+  battlefield A: "Island", 4 "Swamp", "Hill Giant", "Grizzly Bears"
+  hand A: 1 "Birthday Escape", "One Ring to Rule Them All"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "One Ring to Rule Them All"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+}
+
+# Vorinclex halves counters an opponent puts, rounded down: adapt 1 puts none, so Benthic Biomancer doesn't trigger, and it may adapt again.
+scenario "R05 701.46a adapt 1 under an opponent's Vorinclex" {
+  battlefield A: 4 "Island", "Benthic Biomancer"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Benthic Biomancer"
+  turn 1 A: wait
+  turn 1 A: activate "Benthic Biomancer"
+  run_to turn 1 begin_combat
+  assert counters "Benthic Biomancer" +1/+1 0
+  assert graveyard A count 0
+}
+
+# CR 701.46a looks as each ability resolves: Rings of Brighthearth's copy resolves first, then the original finds counters.
+scenario "R05 701.46a adapt copied: the first to resolve puts the counters" {
+  battlefield A: 5 "Island", "Skitter Eel", "Rings of Brighthearth"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skitter Eel"
+  turn 1 A: accept "Rings of Brighthearth"
+  run_to turn 1 begin_combat
+  assert counters "Skitter Eel" +1/+1 2
+  assert tapped_count "Island" 5
+}
+
+# "This permanent" is the object whose ability it is: the Ooze gets the counters.
+scenario "R05 701.46a adapt borrowed by Necrotic Ooze" {
+  battlefield A: 3 "Island", "Necrotic Ooze"
+  graveyard A: "Skitter Eel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Necrotic Ooze"
+  run_to turn 1 begin_combat
+  assert counters "Necrotic Ooze" +1/+1 2
+}
+
+# The ability resolves whoever controls the permanent; the counters trigger Benthic Biomancer for the player who controls it by then (CR 603.3a): B draws and discards.
+scenario "R05 701.46a stolen in response, it adapts for its new controller" {
+  battlefield A: 2 "Island", "Benthic Biomancer"
+  battlefield B: 5 "Mountain"
+  hand B: "Act of Aggression"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Benthic Biomancer"
+  turn 1 precombat_main B: cast "Act of Aggression" targeting "Benthic Biomancer"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Benthic Biomancer"
+  assert counters "Benthic Biomancer" +1/+1 1
+  assert graveyard A count 0
+  assert graveyard B count 2
+}
+
+# The ability on the stack is independent of its source (CR 113.7a); the lost trigger doesn't happen.
+scenario "R05 701.46a its abilities lost in response, it still adapts" {
+  battlefield A: 2 "Island", "Benthic Biomancer"
+  battlefield B: 2 "Island"
+  hand B: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Benthic Biomancer"
+  turn 1 precombat_main B: cast "Turn to Frog" targeting "Benthic Biomancer"
+  run_to turn 1 begin_combat
+  assert pt "Benthic Biomancer" 2 2
+  assert graveyard A count 0
+}
+
+# CR 702.26b: treated as though it doesn't exist.
+scenario "R05 701.46a phased out in response, it doesn't adapt" {
+  battlefield A: 2 "Island", "Benthic Biomancer"
+  battlefield B: 2 "Island"
+  hand B: "Reality Ripple"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Benthic Biomancer"
+  turn 1 precombat_main B: cast "Reality Ripple" targeting "Benthic Biomancer"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Benthic Biomancer"
+  assert counters "Benthic Biomancer" +1/+1 0
+  assert graveyard A count 0
+}
+
+# "If this permanent has no +1/+1 counters on it": a +1/+0 or oil counter isn't one.
+scenario "R05 701.46a other counters don't matter" {
+  battlefield A: 3 "Island", "Skitter Eel" with 1 oil
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skitter Eel"
+  run_to turn 1 begin_combat
+  assert counters "Skitter Eel" +1/+1 2
+}
+
+# Mutavault with all creature types is an Army: it gets the counter and no token is made. A land again, it is no Army creature, so the next amass makes a token.
+scenario "R05 701.47a an animated Mutavault is an Army creature" {
+  battlefield A: 6 "Swamp", "Mutavault"
+  hand A: 2 "Mordor Muster"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mutavault"
+  turn 1 A: wait
+  turn 1 A: cast "Mordor Muster"
+  turn 1 A: wait
+  turn 1 A: check counters "Mutavault" +1/+1 1
+  turn 1 A: check battlefield A lacks "Orc Army"
+  turn 3 A: cast "Mordor Muster"
+  run_to turn 3 begin_combat
+  assert counters "Mutavault" +1/+1 1
+  assert counters "Orc Army" +1/+1 1
+  assert life A 18
+}
+
+# The token is an Angel instead, so there is no Army creature to choose and nothing gets the counters.
+scenario "R05 701.47a Divine Visitation: no Army, no counters" {
+  battlefield A: 2 "Swamp", "Divine Visitation"
+  hand A: "Mordor Muster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mordor Muster"
+  run_to turn 1 begin_combat
+  assert pt "Angel" 4 4
+  assert counters "Angel" +1/+1 0
+  assert battlefield A lacks "Orc Army"
+}
+
+# CR 701.47b: you amassed although the actions were impossible, so "When you do" triggers; there is no amassed Army, whose power is 0.
+scenario "R05 701.47c no Army was chosen: its power is 0" {
+  battlefield A: 4 "Mountain", "Divine Visitation"
+  battlefield B: "Grizzly Bears"
+  hand A: "Foray of Orcs"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foray of Orcs"
+  turn 1 A: trigger "Foray of Orcs" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+# "the Army you amassed deals damage equal to its power": there is none.
+scenario "R05 701.47c no Army was chosen: Widespread Brutality deals nothing" {
+  battlefield A: "Swamp", 3 "Mountain", "Divine Visitation"
+  battlefield B: "Grizzly Bears"
+  hand A: "Widespread Brutality"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Widespread Brutality"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Angel"
+}
+
+# The Army grown to 3 deals 3 to each creature that isn't an Army, a changeling (an Army) spared.
+scenario "R05 701.47c Widespread Brutality: each non-Army creature" {
+  battlefield A: "Swamp", 3 "Mountain", "Zombie Army" with 1 +1/+1, "Hill Giant"
+  battlefield B: "Woodland Changeling", "Grizzly Bears"
+  hand A: "Widespread Brutality"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Widespread Brutality"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Woodland Changeling"
+  assert power "Zombie Army" 3
+}
+
+# "It becomes an Orc in addition to its other types" isn't copiable (CR 707.2): the copy is a 0/0 Zombie Army without counters, 1/1 with Glorious Anthem.
+scenario "R05 701.47a the added type isn't copied" {
+  battlefield A: 2 "Swamp", 3 "Island", "Zombie Army" with 1 +1/+1, "Glorious Anthem"
+  hand A: "Mordor Muster", "Quasiduplicate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mordor Muster"
+  turn 1 A: wait
+  turn 1 A: cast "Quasiduplicate" targeting "Zombie Army"
+  run_to turn 1 begin_combat
+  assert is oldest "Zombie Army" orc
+  assert is not newest "Zombie Army" orc
+  assert is newest "Zombie Army" zombie
+  assert pt newest "Zombie Army" 1 1
+  assert pt oldest "Zombie Army" 3 3
+}
+
+# Conspiracy names Elf: creatures you control are Elves only, so the new token isn't an Army, there is none to choose and the 0/0 dies.
+scenario "R05 701.47a Conspiracy: the token isn't an Army" {
+  battlefield A: 7 "Swamp"
+  hand A: "Conspiracy", "Mordor Muster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 1 A: cast "Mordor Muster"
+  run_to turn 1 begin_combat
+  assert battlefield A count 8
+  assert life A 19
+}
+
+# Lignify makes the Zombie Army a Treefolk only, so amass makes a new Army.
+scenario "R05 701.47a an Army that lost its type" {
+  battlefield A: 2 "Swamp", "Zombie Army" with 2 +1/+1, "Lignify" on "Zombie Army"
+  hand A: "Mordor Muster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mordor Muster"
+  run_to turn 1 begin_combat
+  assert counters "Zombie Army" +1/+1 2
+  assert counters "Orc Army" +1/+1 1
+}
+
+# A amasses onto B's Zombie Army for the turn; it goes back with the counters and the added type, which has no duration.
+scenario "R05 701.47a a stolen Army is an Army you control" {
+  battlefield A: 5 "Badlands"
+  battlefield B: "Zombie Army" with 2 +1/+1
+  hand A: "Act of Treason", "Mordor Muster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Act of Treason" targeting "Zombie Army"
+  turn 1 A: wait
+  turn 1 A: cast "Mordor Muster"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Zombie Army"
+  assert counters "Zombie Army" +1/+1 3
+  assert is "Zombie Army" orc
+  assert battlefield A lacks "Orc Army"
+}
+
+# Half of 1, rounded down, is no counter: the 0/0 Army dies.
+scenario "R05 701.47a amass 1 under an opponent's Vorinclex" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Mordor Muster"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mordor Muster"
+  run_to turn 1 begin_combat
+  assert battlefield A count 2
+}
+
+# Humility sets base 1/1 (layer 7b), the counters add (7c).
+scenario "R05 701.47a under Humility the Army is 1/1 and its counters" {
+  battlefield A: 4 "Mountain", "Humility"
+  hand A: "Swarming of Moria"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming of Moria"
+  run_to turn 1 begin_combat
+  assert pt "Orc Army" 3 3
+  assert is "Orc Army" black
+}
+
+# "If you didn't discard a card, you may reveal a Lesson": with Narset the draw doesn't happen, but a card was discarded, so no Lesson.
+scenario "R05 701.48a the discard counts though no card is drawn" {
+  battlefield A: 3 "Island"
+  battlefield B: "Narset, Parter of Veils"
+  hand A: "Pop Quiz", "Forest"
+  library A: "Hill Giant", "Swamp"
+  sideboard A: "Environmental Sciences"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pop Quiz"
+  answer A: no
+  turn 1 precombat_main A: discard "Forest"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Forest"
+  assert hand A count 1
+  assert hand A contains "Hill Giant"
+}
+
+# Nothing to discard, so "you didn't discard a card".
+scenario "R05 701.48a an empty hand may still take a Lesson" {
+  battlefield A: "Overgrown Arch", 2 "Forest"
+  sideboard A: "Environmental Sciences"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Overgrown Arch" ability 2
+  run_to turn 1 begin_combat
+  assert hand A contains "Environmental Sciences"
+  assert known B "Environmental Sciences"
+}
+
+# Eyetwitch dies under B's control: B learns, from B's own cards outside the game.
+scenario "R05 701.48a a stolen creature's learn is its controller's" {
+  battlefield A: "Eyetwitch"
+  battlefield B: 4 "Island", "Mountain"
+  hand B: "Control Magic", "Shock"
+  sideboard A: "Introduction to Prophecy"
+  sideboard B: "Environmental Sciences"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Control Magic" targeting "Eyetwitch"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting "Eyetwitch"
+  run_to turn 2 begin_combat
+  assert hand B contains "Environmental Sciences"
+  assert hand A count 0
+  assert graveyard A contains "Eyetwitch"
+}
+
+# CR 400.11, 406: exile is a zone of the game.
+scenario "R05 701.48a a Lesson in exile isn't outside the game" {
+  battlefield A: "Overgrown Arch", 2 "Forest"
+  exile A: "Environmental Sciences"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Overgrown Arch" ability 2
+  run_to turn 1 begin_combat
+  assert exile A contains "Environmental Sciences"
+  assert hand A count 0
+}
+
+# Rest in Peace exiles the discarded card; it was discarded all the same (CR 701.9c).
+scenario "R05 701.48a discarded into exile, a card is still drawn" {
+  battlefield A: "Overgrown Arch", 2 "Forest", "Rest in Peace"
+  hand A: "Mountain"
+  library A: "Hill Giant", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Overgrown Arch" ability 2
+  run_to turn 1 begin_combat
+  assert exile A contains "Mountain"
+  assert hand A contains "Hill Giant"
+  assert hand A count 1
+}
+
+# CR 702.35a: Fiery Temper is exiled as it is discarded and may be cast for {R}; the learner draws first, as the ability resolves.
+scenario "R05 701.48a a madness card discarded to learn" {
+  battlefield A: "Overgrown Arch", 3 "Taiga"
+  hand A: "Fiery Temper"
+  library A: "Hill Giant", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Overgrown Arch" ability 2
+  turn 1 A: wait one
+  turn 1 A: cast "Fiery Temper" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert hand A contains "Hill Giant"
+}
+
+# Each Lesson taken is in the hand, no longer outside the game.
+scenario "R05 701.48a learning twice: two different Lessons, then none" {
+  battlefield A: 3 "Overgrown Arch", 6 "Forest"
+  sideboard A: "Environmental Sciences", "Introduction to Prophecy"
+  start turn 1 A precombat_main
+  answer A: "Environmental Sciences"
+  answer A: "Introduction to Prophecy"
+  turn 1 A: activate "Overgrown Arch" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Overgrown Arch" ability 2
+  run_to turn 1 begin_combat
+  assert hand A contains "Environmental Sciences"
+  assert hand A contains "Introduction to Prophecy"
+  assert hand A count 2
+}
+
+# "discards N cards": one discard, so Doctor Doom's "Whenever you discard one or more land cards" triggers once.
+scenario "R05 701.50d connive 2: the two lands are discarded together" {
+  battlefield A: "Raffine, Scheming Seer", "Doctor Doom, King of Latveria", "Grizzly Bears"
+  hand A: 2 "Forest"
+  library A: 5 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Doctor Doom, King of Latveria" targeting "Doctor Doom, King of Latveria"
+  turn 1 begin_combat A: discard "Hill Giant"
+  turn 1 A: attack "Raffine, Scheming Seer", "Grizzly Bears"
+  turn 1 A: trigger "Raffine, Scheming Seer" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: discard "Forest"
+  turn 1 declare_attackers A: discard "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 2 "Forest"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert life B 15
+}
+
+# Three nonland cards: a number of counters equal to them, put together, so Benthic Biomancer's "one or more +1/+1 counters" triggers once (one more discard).
+scenario "R05 701.50d connive 3: three counters put at once" {
+  battlefield A: "Raffine, Scheming Seer", "Benthic Biomancer", "Grizzly Bears"
+  library A: 8 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Raffine, Scheming Seer", "Grizzly Bears", "Benthic Biomancer"
+  turn 1 A: trigger "Raffine, Scheming Seer" targeting "Benthic Biomancer"
+  run_to turn 1 postcombat_main
+  assert counters "Benthic Biomancer" +1/+1 3
+  assert graveyard A count 4
+  assert library A count 4
+  assert life B 13
+}
+
+# Spirit of the Labyrinth allows one draw a turn; the discard is of two cards still, from what is in hand.
+scenario "R05 701.50d connive 2: only one card drawn, both discarded" {
+  battlefield A: "Raffine, Scheming Seer", "Grizzly Bears", "Spirit of the Labyrinth"
+  hand A: "Shock"
+  library A: 5 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Raffine, Scheming Seer", "Grizzly Bears"
+  turn 1 A: trigger "Raffine, Scheming Seer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert hand A count 0
+  assert library A count 4
+  assert graveyard A count 2
+}
+
+# The replacement draws one card, then the creature connives 2: three cards drawn, two discarded.
+scenario "R05 701.50d Leader's draw comes before connive N" {
+  battlefield A: "Raffine, Scheming Seer", "Grizzly Bears", "Leader, Super-Genius"
+  library A: 9 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: trigger "Leader, Super-Genius" targeting "Leader, Super-Genius"
+  turn 1 A: attack "Raffine, Scheming Seer", "Grizzly Bears"
+  turn 1 A: trigger "Raffine, Scheming Seer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Leader, Super-Genius" +1/+1 1
+  assert hand A count 2
+  assert library A count 4
+}
+
+# CR 701.50f: no draw (an empty library loses, so Spirit of the Labyrinth after a draw), nothing to discard; Iron Monger still triggers.
+scenario "R05 701.50f a permanent connives though nothing could be done" {
+  battlefield A: 4 "Island", "Spirit of the Labyrinth", "Iron Monger, Sadistic Tycoon", "Hypnotic Grifter"
+  hand A: "Opt"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  turn 1 A: activate "Hypnotic Grifter"
+  run_to turn 1 begin_combat
+  assert library A count 2
+  assert counters "Iron Monger, Sadistic Tycoon" +1/+1 1
+  assert counters "Hypnotic Grifter" +1/+1 0
+}
+
+# Rest in Peace: a nonland card discarded is exiled; "if a nonland card is discarded this way" holds (CR 701.9c).
+scenario "R05 701.50a discarded into exile it was still discarded" {
+  battlefield A: 3 "Island", "Rest in Peace", "Hypnotic Grifter"
+  library A: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hypnotic Grifter"
+  run_to turn 1 begin_combat
+  assert exile A contains "Hill Giant"
+  assert counters "Hypnotic Grifter" +1/+1 1
+}
+
+# The counter is put, and Fiery Temper may be cast for {R}.
+scenario "R05 701.50a a madness card discarded to connive" {
+  battlefield A: 4 "Volcanic Island", "Hypnotic Grifter"
+  library A: "Fiery Temper", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hypnotic Grifter"
+  turn 1 A: wait one
+  turn 1 A: cast "Fiery Temper" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 17
+  assert counters "Hypnotic Grifter" +1/+1 1
+}
+
+# Dryad Arbor is a land card: no counter.
+scenario "R05 701.50a a land creature card is a land card" {
+  battlefield A: 3 "Island", "Hypnotic Grifter"
+  library A: "Dryad Arbor", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hypnotic Grifter"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Dryad Arbor"
+  assert counters "Hypnotic Grifter" +1/+1 0
+}
+
+# CR 712.8a: in the hand and graveyard Kazandu Mammoth has only its front face's characteristics.
+scenario "R05 701.50a a modal double-faced card with a land back is a nonland card" {
+  battlefield A: 3 "Island", "Hypnotic Grifter"
+  library A: "Kazandu Mammoth", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hypnotic Grifter"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Kazandu Mammoth"
+  assert counters "Hypnotic Grifter" +1/+1 1
+}
+
+# CR 701.50f: it connived though the counter was impossible: Ultron offers his payment.
+scenario "R05 701.50f under Solemnity it connives without a counter" {
+  battlefield A: 4 "Island", "Solemnity", "Hypnotic Grifter", "Ultron, Unlimited"
+  library A: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hypnotic Grifter"
+  run_to turn 1 begin_combat
+  assert counters "Hypnotic Grifter" +1/+1 0
+  assert battlefield A contains "Robot Villain"
+}
+
+# The draw is replaced (B draws instead), and the conniver's controller still discards from hand.
+scenario "R05 701.50a the drawn card goes to Notion Thief" {
+  battlefield A: 3 "Island", "Hypnotic Grifter"
+  battlefield B: "Notion Thief"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hypnotic Grifter"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert hand B count 1
+  assert counters "Hypnotic Grifter" +1/+1 1
+  assert graveyard A contains "Shock"
+}
+
+# Strionic Resonator copies the enters trigger; each resolution draws, discards and puts a counter.
+scenario "R05 701.50a a trigger copied: it connives twice" {
+  battlefield A: 6 "Swamp", "Strionic Resonator"
+  hand A: "Raffine's Silencer"
+  library A: 4 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raffine's Silencer"
+  turn 1 A: wait one
+  turn 1 A: activate "Strionic Resonator" targeting "Raffine's Silencer"
+  run_to turn 1 begin_combat
+  assert counters "Raffine's Silencer" +1/+1 2
+  assert graveyard A count 2
+}
+
+# CR 701.53a: the Incubator is created all the same, with no counter; transformed it is a 0/0 and dies.
+scenario "R05 701.53a incubate 0" {
+  battlefield A: 2 "Island", "Chrome Host Seedshark"
+  hand A: "Lotus Petal"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lotus Petal"
+  turn 1 A: wait
+  turn 1 A: check counters "Incubator" +1/+1 0
+  turn 1 A: check battlefield A contains 1 "Incubator"
+  turn 1 A: activate "Incubator"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Incubator"
+  assert battlefield A lacks "Phyrexian Token"
+}
+
+# CR 701.27f: the second ability to resolve does nothing, the permanent having transformed since it was put onto the stack.
+scenario "R05 701.53b activated twice, it transforms once" {
+  battlefield A: 4 "Island", "Incubator" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incubator"
+  turn 1 A: activate "Incubator"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Phyrexian Token"
+  assert battlefield A lacks "Incubator"
+  assert tapped_count "Island" 4
+}
+
+# Front: a colorless Incubator artifact. Back: a 0/0 colorless Phyrexian artifact creature.
+scenario "R05 701.53b the two faces" {
+  battlefield A: 2 "Island", "Incubator" with 2 +1/+1, "Incubator" with 1 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incubator"
+  run_to turn 1 begin_combat
+  assert is "Phyrexian Token" artifact
+  assert is "Phyrexian Token" creature
+  assert is "Phyrexian Token" Phyrexian
+  assert is not "Phyrexian Token" black
+  assert is not "Phyrexian Token" Incubator
+  assert is "Incubator" artifact
+  assert is not "Incubator" creature
+  assert is not "Incubator" Phyrexian
+  assert is not "Incubator" black
+}
+
+# CR 302.6: what counts is that you controlled the permanent continuously since the turn began, whatever it was.
+scenario "R05 701.53b a token you had since the turn began attacks as it transforms" {
+  battlefield A: 2 "Island", "Incubator" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incubator"
+  turn 1 A: attack "Phyrexian Token"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# CR 302.6.
+scenario "R05 701.53b a token made this turn can't attack" {
+  battlefield A: 4 "Mountain", "Chrome Host Seedshark"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Incubator"
+  illegal turn 1 A: attack "Phyrexian Token"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Phyrexian Token"
+  assert life B 18
+}
+
+# Hardened Scales: "on a creature you control"; the Incubator enters as a noncreature artifact, so N counters only.
+scenario "R05 701.53a Hardened Scales looks at a creature" {
+  battlefield A: "Mountain", "Chrome Host Seedshark", "Hardened Scales"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Incubator" +1/+1 1
+}
+
+# CR 614.12: March would make it an artifact creature as it enters, so Hardened Scales adds one; it is a 0/0 with two counters.
+scenario "R05 701.53a under March of the Machines the Incubator enters as a creature" {
+  battlefield A: "Mountain", "Chrome Host Seedshark", "Hardened Scales", "March of the Machines"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Incubator" +1/+1 2
+  assert pt "Incubator" 2 2
+}
+
+# Solemnity: counters can't be put on artifacts.
+scenario "R05 701.53a under Solemnity the Incubator has no counter" {
+  battlefield A: "Mountain", "Chrome Host Seedshark", "Solemnity"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Incubator" +1/+1 0
+}
+
+# Eyes of Gitaxias: incubate 3, half rounded down is 1; the counters are put by A (CR 122.6).
+scenario "R05 701.53a under an opponent's Vorinclex" {
+  battlefield A: 3 "Island"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Eyes of Gitaxias"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eyes of Gitaxias"
+  run_to turn 1 begin_combat
+  assert counters "Incubator" +1/+1 1
+  assert hand A count 1
+}
+
+# CR 707.8a: the new token has both faces and enters with the same face up, without counters: a 0/0, 1/1 with Glorious Anthem.
+scenario "R05 701.53b populate copies the token with its back face up" {
+  battlefield A: 3 "Plains", 2 "Island", "Incubator" with 2 +1/+1, "Glorious Anthem"
+  hand A: "Rootborn Defenses"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incubator"
+  turn 1 A: wait
+  turn 1 A: cast "Rootborn Defenses"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Phyrexian Token"
+  assert pt oldest "Phyrexian Token" 3 3
+  assert pt newest "Phyrexian Token" 1 1
+}
+
+# CR 701.27c: only a permanent represented by a double-faced card or token can transform: Clever Impersonator keeps the Incubator's face.
+scenario "R05 701.53b a card that copies the Incubator can't transform" {
+  battlefield A: 6 "Island", "Incubator" with 2 +1/+1
+  hand A: "Clever Impersonator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clever Impersonator"
+  turn 1 A: copy "Incubator"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Incubator"
+  run_to turn 1 begin_combat
+  assert counters newest "Incubator" +1/+1 0
+}
+
+# A token that left the battlefield ceases to exist (CR 111.7): the transform ability does nothing.
+scenario "R05 701.53b the Phyrexian Token put back in response" {
+  battlefield A: 2 "Mountain", "Incubator" with 2 +1/+1
+  battlefield B: "Swamp", 3 "Island"
+  hand B: "Into the Roil"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incubator"
+  turn 1 precombat_main B: cast "Into the Roil" targeting "Incubator"
+  run_to turn 1 begin_combat
+  assert battlefield A count 2
+  assert hand A count 0
+}
+
+# "Whenever a permanent you control transforms into a Phyrexian, put a +1/+1 counter on it."
+scenario "R05 701.53a Norn's Inquisitor: the counter comes as it transforms" {
+  battlefield A: 4 "Plains"
+  hand A: "Norn's Inquisitor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Norn's Inquisitor"
+  turn 1 A: wait
+  turn 1 A: activate "Incubator"
+  run_to turn 1 begin_combat
+  assert counters "Phyrexian Token" +1/+1 3
+}
+
+# CR 715.3: a permission to cast the card allows casting it as its Adventure: Stomp deals 2 to B and goes on an adventure.
+scenario "R05 309.4c Mad Wizard's Lair: the Adventure of a card drawn, cast free" {
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Bonecrusher Giant", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Bonecrusher Giant"
+  turn 1 A: choose "2"
+  target A: player B
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert exile A contains "Bonecrusher Giant"
+}
+
+# CR 709.3: one half is cast; Ice taps the Door and draws a card.
+scenario "R05 309.4c Mad Wizard's Lair: half of a split card, cast free" {
+  battlefield A: "Secret Door", 35 "Island"
+  library A: "Fire // Ice", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Fire // Ice"
+  turn 1 A: choose "2"
+  target A: "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert tapped "Secret Door"
+  assert hand A count 3
+  assert graveyard A contains "Fire // Ice"
+}
+
+# Narset, Parter of Veils: "Each opponent can't draw more than one card each turn"; the one drawn may be cast.
+scenario "R05 309.4c Mad Wizard's Lair under Narset: one card drawn" {
+  battlefield A: "Secret Door", 35 "Island"
+  battlefield B: "Narset, Parter of Veils"
+  library A: "Serra Angel", "Hill Giant", 8 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Serra Angel"
+  assert hand A count 0
+  assert completed A 1
+}
+
+# "You may play them": CR 712.12, Kazandu Valley may be played from exile.
+scenario "R05 309.4c Runestone Caverns: the land face of a modal double-faced card" {
+  battlefield A: "Secret Door", 25 "Island"
+  library A: "Kazandu Mammoth", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: play "Kazandu Valley"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Kazandu Valley"
+  assert exile A count 1
+}
+
+# CR 715.3a: Stomp for {1}{R} from exile, then on an adventure; the Giant is still castable.
+scenario "R05 309.4c Runestone Caverns: an Adventure from exile" {
+  battlefield A: "Secret Door", 25 "Island", 5 "Mountain"
+  library A: "Bonecrusher Giant", 10 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 3 A: cast "Stomp" targeting player B
+  turn 3 A: wait
+  turn 3 A: cast "Bonecrusher Giant"
+  run_to turn 3 begin_combat
+  assert life B 18
+  assert battlefield A contains "Bonecrusher Giant"
+}
+
+# CR 122.6: the creature enters with counters an effect puts on it: six.
+scenario "R05 309.4c Throne of the Dead Three under Doubling Season" {
+  battlefield A: "Secret Door", 24 "Island", "Doubling Season"
+  library A: 4 "Forest", "Hill Giant"
+  hand A: "Aarakocra Sneak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aarakocra Sneak"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert counters "Hill Giant" +1/+1 6
+}
+
+# Platinum Emperion: "Your life total can't change." Neither Trapped Entry nor Veils of Fear costs B any.
+scenario "R05 309.4c Veils of Fear with no life to lose" {
+  battlefield A: "Secret Door", 10 "Island"
+  battlefield B: "Platinum Emperion"
+  hand B: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 precombat_main B: choose "2"
+  turn 1 A: wait
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert life A 17
+  assert hand B count 1
+}
+
+# CR 701.50b: its controller draws and discards; the new Grifter is another object and gets no counter (CR 400.7).
+scenario "R05 701.50b blinked in response, the old object connived" {
+  battlefield A: 3 "Island", "Plains", "Hypnotic Grifter"
+  hand A: "Cloudshift"
+  library A: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hypnotic Grifter"
+  turn 1 A: cast "Cloudshift" targeting "Hypnotic Grifter"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Hill Giant"
+  assert counters "Hypnotic Grifter" +1/+1 0
+  assert battlefield A contains "Hypnotic Grifter"
+}
+
+# CR 608.2b: the Phyrexian Token isn't an "Incubator token", so Elvish Vatkeeper's ability doesn't resolve: no transforming back, no doubling.
+scenario "R05 701.53b transformed in response, the Incubator is no legal target" {
+  battlefield A: 7 "Forest", "Elvish Vatkeeper", "Incubator" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elvish Vatkeeper" targeting "Incubator"
+  turn 1 A: activate "Incubator"
+  run_to turn 1 begin_combat
+  assert counters "Phyrexian Token" +1/+1 2
+}
+
+# It is an ordinary triggered ability of the emblem (CR 114.4): Stifle counters it.
+scenario "R05 701.54c the Ring's loot trigger countered" {
+  battlefield A: 2 "Island", "Hill Giant"
+  battlefield B: "Island"
+  hand A: 2 "Birthday Escape"
+  hand B: "Stifle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: wait
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Stifle" targeting auto
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+  assert hand A count 2
+  assert graveyard A count 2
+}
+
+# The attacker chosen first is the Ring-bearer no more, so greater power may block it (CR 701.54a); Bombadil's Song tempts after attackers are declared.
+scenario "R05 701.54a the Ring-bearer changed between attack and block" {
+  battlefield A: "Island", 2 "Forest", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Birthday Escape", "Bombadil's Song"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Birthday Escape"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers A: cast "Bombadil's Song" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert ring_bearer A "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert life B 20
+}
+
+# The token is a creature you control as the counters are put on it: amass 2 puts three.
+scenario "R05 701.47a Hardened Scales on the new Army" {
+  battlefield A: 4 "Mountain", "Hardened Scales"
+  hand A: "Swarming of Moria"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Swarming of Moria"
+  run_to turn 1 begin_combat
+  assert counters "Orc Army" +1/+1 3
+}
+
+# The second finds the Army of the first (CR 701.47a), copied trigger or not.
+scenario "R05 701.47a two amass triggers at once, one Army" {
+  battlefield A: 4 "Swamp", "Panharmonicon"
+  hand A: "Lazotep Reaver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lazotep Reaver"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Zombie Army"
+  assert counters "Zombie Army" +1/+1 2
+}

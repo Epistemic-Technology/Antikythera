@@ -31,6 +31,16 @@ pub(super) fn adjust_generic(req: &mut ManaRequirement, delta: i32) {
     }
 }
 
+/// Which statics `GameState::static_activation_cost` applies.
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum CostPass {
+    More,
+    /// "This effect can't reduce the mana in that cost to less than one
+    /// mana."
+    LessToOne,
+    Less,
+}
+
 impl GameState {
     /// CR 702.37c: a face-down spell costs {3}, less what "face-down
     /// spells you cast this turn cost {1} less" takes off for `p`.
@@ -88,11 +98,15 @@ impl GameState {
 
     /// The life `spell`, being cast, costs besides its targets
     /// (`targets_life`) and its Phyrexian symbols (CR 601.2f).
+    pub(in crate::engine) fn life_owed(&self, spell: ObjId) -> u32 {
+        self.life_owed_at(spell, self.x_of(spell))
+    }
+
+    /// `life_owed` with X as `x`.
     #[cold]
     #[inline(never)]
-    pub(in crate::engine) fn life_owed(&self, spell: ObjId) -> u32 {
+    pub(in crate::engine) fn life_owed_at(&self, spell: ObjId, x: u32) -> u32 {
         let o = &self.objects[spell];
-        let x = self.x_of(spell);
         let of = |c: &Cost| c.life + if c.life_x { x } else { 0 };
         let mut life = match o.alt {
             AltCast::PayLife => self.mana_value(o),
@@ -115,19 +129,6 @@ impl GameState {
             life += of(&r.cost());
         }
         life
-    }
-
-    /// The life `spell`'s caster has left for the Phyrexian symbols of its
-    /// cost `req`, once the rest of the total cost is paid (CR 601.2f,
-    /// 119.4).
-    #[inline]
-    pub(in crate::engine) fn life_for_symbols(&self, spell: ObjId, req: &ManaRequirement) -> i32 {
-        let life = self.player(self.objects[spell].controller).life;
-        if req.phyrexian_count() == 0 {
-            return life;
-        }
-        let owed = self.life_owed(spell) + self.targets_life(spell, None);
-        life.saturating_sub(i32::try_from(owed).unwrap_or(i32::MAX))
     }
 
     /// Whether what a cost change of the card `id` counts may change as the
@@ -267,19 +268,22 @@ impl GameState {
         if !self.pool.is_face_down(o.def) || o.zone != Zone::Battlefield {
             return None;
         }
-        let card = self.pool.get(o.card);
-        if card.morph.is_some() && self.no_abilities_face_up(id) {
+        // CR 708.10, 702.37e: the morph cost it would have face up, a copy's
+        // the copied one.
+        let up = self.face_up_def(id);
+        let (card, face_up) = (self.pool.get(o.card), self.pool.get(up));
+        if face_up.morph.is_some() && self.no_abilities_face_up(id) {
             return None;
         }
-        match card.morph.as_deref() {
+        match face_up.morph.as_deref() {
             // "This cost is reduced by {1} for each instant and sorcery
             // card in your graveyard." (Fugitive Codebreaker).
-            Some((cost, _)) if card.morph_less.is_some() => {
-                let sc = card.morph_less.as_ref().expect("checked");
+            Some((cost, _)) if face_up.morph_less.is_some() => {
+                let sc = face_up.morph_less.as_ref().expect("checked");
                 // Counted by the card's own counts: face down, the
                 // permanent's definition has none.
                 let ctx = EffectCtx {
-                    counts: Some(o.card),
+                    counts: Some(up),
                     ..EffectCtx::new(id, o.controller)
                 };
                 let n = sc.per.saturating_mul(self.eval_num(sc.times, &ctx));
@@ -294,6 +298,8 @@ impl GameState {
             None if !self.turned_face_down.is_empty() && self.turned_face_down.contains(&id) => {
                 None
             }
+            // Nor cast face down, and a copy of a card without morph since.
+            None if up != o.card && o.cast.cast_from().is_some() => None,
             // "... if it's a creature card and it has a mana cost" (CR
             // 701.40b, 701.58b): not Dryad Arbor, a land, nor another card
             // without one.
@@ -328,8 +334,7 @@ impl GameState {
         // to it (Humility animated), so the printed ones are read too.
         let any = self.effects.iter().any(|e| takes(&e.parts))
             || self.battlefield.iter().chain(&self.emblems).any(|s| {
-                let def = self.pool.get(self.objects[*s].def);
-                def.ability_ids.iter().any(gives)
+                self.own_abilities(*s).iter().any(gives)
                     || self
                         .characteristics(*s)
                         .is_some_and(|c| c.abilities.iter().any(gives))
@@ -353,7 +358,8 @@ impl GameState {
         }
         let card = self.pool.get(o.card);
         let costed = !card.is_land() && !card.no_mana_cost;
-        (card.morph.is_some() && card.is_creature() && costed).then(|| Cost {
+        let morph = self.pool.get(self.face_up_def(id)).morph.is_some();
+        (morph && card.is_creature() && costed).then(|| Cost {
             mana: card.mana_cost.clone(),
             ..Cost::default()
         })
@@ -464,7 +470,7 @@ impl GameState {
         }
         for src in changers {
             let o = &self.objects[*src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && self.cost_change_applies_as(cc, p, def, id, *src, chosen_x, false)
                 {
@@ -543,7 +549,7 @@ impl GameState {
             let Some(chars) = self.characteristics(*src) else {
                 continue;
             };
-            let printed = &self.pool.get(self.objects[*src].def).ability_ids;
+            let printed = self.own_abilities(*src);
             for a in chars.abilities.iter().filter(|a| !printed.contains(a)) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(ct) = &cc.target
@@ -679,7 +685,7 @@ impl GameState {
         req: &mut ManaRequirement,
     ) {
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && !cc.pay_life.is_colorless()
                     && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
@@ -695,6 +701,13 @@ impl GameState {
     fn make_phyrexian(req: &mut ManaRequirement, colors: crate::mana::ColorSet, all: bool) {
         for c in colors.iter() {
             let i = c as usize;
+            // "Those spells cost {U} less to cast if you paid life this
+            // way.": of a hybrid symbol too, if it is paid as {U} (CR
+            // 601.2b before 601.2f).
+            if !all && req.colored[i] == 0 {
+                req.life_off[i] = req.life_off[i].saturating_add(1);
+                continue;
+            }
             let n = if all {
                 req.colored[i]
             } else {
@@ -703,6 +716,7 @@ impl GameState {
             let n8 = u8::try_from(n).unwrap_or(u8::MAX);
             req.colored[i] -= u32::from(n8);
             req.phyrexian[i] = req.phyrexian[i].saturating_add(n8);
+            req.not_phyrexian = req.not_phyrexian.saturating_add(n8);
         }
         // "For each {B} in a cost, you may pay 2 life rather than pay that
         // mana." applies as the cost is paid: a {B/P} announced as {B} too,
@@ -713,11 +727,13 @@ impl GameState {
                 if colors.contains(*a) || colors.contains(*b) {
                     let n = std::mem::take(&mut req.hybrid[i]);
                     req.hybrid_phyrexian[i] = req.hybrid_phyrexian[i].saturating_add(n);
+                    req.not_phyrexian = req.not_phyrexian.saturating_add(n);
                 }
             }
             for c in colors.iter() {
                 let n = std::mem::take(&mut req.two_hybrid[c as usize]);
                 req.two_hybrid_life[c as usize] += n;
+                req.not_phyrexian = req.not_phyrexian.saturating_add(n);
             }
             let has = |i: usize| {
                 let (a, b) = crate::mana::HYBRID_PAIRS[i];
@@ -781,7 +797,7 @@ impl GameState {
         let mut more = [0u32; 5];
         for src in changers {
             let o = &self.objects[*src];
-            for a in &self.pool.get(o.def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && !(cc.less_colors.is_colorless() && cc.more_colors.is_colorless())
                     && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
@@ -812,6 +828,7 @@ impl GameState {
     /// Whether the turn's change `tc` (`Effect::SpellsThisTurn`) applies
     /// to `def`, the card or spell `id` that `p` casts with X as `x`.
     pub(super) fn turn_change_applies(
+        &self,
         tc: &crate::state::TurnSpellChange,
         p: PlayerId,
         def: &crate::card::CardDef,
@@ -820,10 +837,9 @@ impl GameState {
     ) -> bool {
         tc.player == p
             && def.printed.as_ref().is_some_and(|c| {
-                tc.spells
-                    .mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value_x(x), u32::from(n)))
-                    && tc.spells.matches(id, p, c, None, Some(p))
+                tc.spells.mana_value.is_none_or(|(cmp, n)| {
+                    cmp.holds(self.pool.mana_value_cost(def).mana_value_x(x), u32::from(n))
+                }) && tc.spells.matches(id, p, c, None, Some(p))
             })
     }
 
@@ -835,7 +851,7 @@ impl GameState {
     fn turn_spell_less(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId, x: u32) -> i32 {
         let mut d = 0i32;
         for tc in &self.turn_spell_changes {
-            if !Self::turn_change_applies(tc, p, def, id, x) {
+            if !self.turn_change_applies(tc, p, def, id, x) {
                 continue;
             }
             d = d.saturating_add(i32::try_from(tc.less).unwrap_or(i32::MAX));
@@ -936,26 +952,20 @@ impl GameState {
         // "Instant and sorcery spells you cast from your hand have
         // cascade", "Spells you cast from your graveyard cost {2} less":
         // from there, or cast from it.
-        let from_ok = cc.from == crate::card::SpellFrom::Anywhere
-            || cc
-                .from
-                .allows(self.objects.get(id).and_then(|c| match c.zone {
-                    Zone::Stack => c.cast.cast_from(),
-                    z => Some(z),
-                }));
+        let from_ok = self.from_ok(cc.from, id, p);
         // "Creature spells you cast with mana value 6 or greater": the
         // mana value isn't a characteristic `matches` sees.
         let mv_ok = cc
             .spells
             .mana_value
-            .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value_x(x), u32::from(n)))
+            .is_none_or(|(cmp, n)| cmp.holds(self.pool.mana_value_cost(def).mana_value_x(x), u32::from(n)))
             // "a spell you cast with mana value X or less, where X is the
             // number of time counters on this enchantment" (As Foretold):
             // a count of the source's.
             && cc.spells.status.bound.is_none_or(|b| {
                 b.stat != crate::card::Stat::ManaValue || {
                     let v = b.threshold(self.eval_num_of(b.n, src, o.controller));
-                    b.cmp.holds(i64::from(def.mana_cost.mana_value_x(x)), v)
+                    b.cmp.holds(i64::from(self.pool.mana_value_cost(def).mana_value_x(x)), v)
                 }
             });
         // "The first creature spell you cast each turn": none cast before
@@ -1030,7 +1040,7 @@ impl GameState {
     ) -> u32 {
         let mut floor = 0;
         for src in changers {
-            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+            for a in self.own_abilities(*src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && cc.floor > 0
                     && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
@@ -1095,6 +1105,13 @@ impl GameState {
     pub(in crate::engine) fn own_additional_of(&self, spell: ObjId) -> &Cost {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
+        // Offering's sacrifice (CR 702.48a); such a card has no additional
+        // cost of its own.
+        if let Some(c) = def.offering.as_deref()
+            && self.offered.contains(&spell)
+        {
+            return c;
+        }
         // "Flashback—Sacrifice three creatures.": the flashback cost's
         // chosen permanents are settled like an additional cost's (CR
         // 702.34a, 601.2h); such a card has no additional cost of its own.
@@ -1161,7 +1178,7 @@ impl GameState {
         let p = o.controller;
         let mut off = 0i32;
         for src in self.cost_changers() {
-            for a in &self.pool.get(self.objects[src].def).ability_ids {
+            for a in self.own_abilities(src) {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && cc.spells.status.kicked
                     && cc.target.is_none()
@@ -1359,28 +1376,20 @@ impl GameState {
         {
             req.add(&self.pool.get(o.def).mana_cost.requirements(x));
         }
-        if x > 0
-            && req.generic >= x
-            && let Some(o) = self.objects.get(source)
-            && let Some(c) =
-                self.pool
-                    .get(o.def)
-                    .ability_ids
-                    .iter()
-                    .find_map(|a| match self.pool.ability(*a) {
-                        AbilityDef::XManaColor(c) => Some(*c),
-                        _ => None,
-                    })
-        {
-            req.generic -= x;
-            req.colored[c as usize] += x;
-        }
         // CR 601.2f (by way of 602.2b): increases first, then reductions.
         if self.player_static_sources > 0 {
-            self.static_activation_cost(source, ab, p, true, &mut req);
+            self.static_activation_cost(source, ab, p, CostPass::More, &mut req);
             if !targets.is_empty() && self.target_taxed(ab) {
                 self.static_target_cost(p, source, ab, targets, true, &mut req);
             }
+        }
+        let before = req.generic;
+        // CR 601.2f: the player applies reductions in any order. One that
+        // "can't reduce the mana in that cost to less than one mana"
+        // (Training Grounds) stops only its own reduction there, so it does
+        // most before the others.
+        if self.player_static_sources > 0 {
+            self.static_activation_cost(source, ab, p, CostPass::LessToOne, &mut req);
         }
         if ab.keyword == Some(ActivatedKeyword::PowerUp)
             && let Some(o) = self.objects.get(source)
@@ -1393,7 +1402,12 @@ impl GameState {
             self.reduce_activation(source, r, &mut req);
         }
         if self.player_static_sources > 0 {
-            self.static_activation_cost(source, ab, p, false, &mut req);
+            self.static_activation_cost(source, ab, p, CostPass::Less, &mut req);
+        }
+        if x > 0
+            && let Some(o) = self.objects.get(source)
+        {
+            self.color_x(self.pool.get(o.def), x, before, &mut req);
         }
         if self.pool.life_for_mana && self.cost_change_sources > 0 {
             self.activation_pay_life(p, &mut req);
@@ -1487,8 +1501,8 @@ impl GameState {
     /// activate", "Activated abilities cost {2} more to activate unless
     /// they're mana abilities" (`PlayerStaticKind::ActivationCost`; CR
     /// 601.2f by way of 602.2b): the static abilities on the battlefield
-    /// that raise (`more_pass`) or reduce `ab`, an ability of `source`
-    /// activated by `p`.
+    /// that raise or reduce `ab`, an ability of `source` activated by `p`,
+    /// as `pass` says.
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_lines)] // one arm per kind of player static
@@ -1497,7 +1511,7 @@ impl GameState {
         source: ObjId,
         ab: &ActivatedAbility,
         p: PlayerId,
-        more_pass: bool,
+        pass: CostPass,
         req: &mut ManaRequirement,
     ) {
         use crate::card::{AbilitySources, PlayerStaticKind, RulePlayers};
@@ -1536,7 +1550,12 @@ impl GameState {
                     continue;
                 };
                 let you = holder.controller;
-                if *more != more_pass
+                let kind = match (*more, *min_one) {
+                    (true, _) => CostPass::More,
+                    (false, true) => CostPass::LessToOne,
+                    (false, false) => CostPass::Less,
+                };
+                if kind != pass
                     || !class.includes(ab)
                     || match activator {
                         Some(RulePlayers::You) => p != you,
@@ -1565,10 +1584,10 @@ impl GameState {
                                 })
                         }
                         // CR 201.3: the chosen name, in any zone.
-                        AbilitySources::ChosenName => holder
-                            .chosen
-                            .card_ref()
-                            .is_some_and(|d| self.pool.defs_share_name(d, obj.def)),
+                        AbilitySources::ChosenName => holder.chosen.card_ref().is_some_and(|d| {
+                            let name = self.current_name(source);
+                            self.pool.shares_name(self.pool.def_name(d), name)
+                        }),
                     }
                     || condition
                         .is_some_and(|i| !self.condition_now(self.pool.condition(i), you, *id))
@@ -1846,24 +1865,17 @@ impl GameState {
         }
     }
 
-    /// The reduction of a cost `req` of `spell` (the card or the spell)
-    /// by the permanent `c` sacrificed for it: emerge's by its mana value,
-    /// generic mana only (CR 702.119a); offering's by its mana cost,
-    /// colored mana included, any excess off generic (CR 702.48c, 118.7).
-    pub(in crate::engine) fn reduce_for_sacrifice(
-        &self,
-        spell: ObjId,
-        req: &mut ManaRequirement,
-        c: ObjId,
-    ) {
-        let card = self.pool.get(self.objects[spell].card);
-        if card.offering {
-            let by = &self.pool.get(self.objects[c].def).mana_cost;
-            req.reduce_by(by);
-        } else {
-            let mv = self.mana_value(&self.objects[c]);
-            adjust_generic(req, -i32::try_from(mv).unwrap_or(i32::MAX));
-        }
+    /// Emerge's reduction of a cost `req` by the permanent `c` sacrificed
+    /// for it: its mana value, generic mana only (CR 702.119a).
+    pub(in crate::engine) fn reduce_for_emerge(&self, req: &mut ManaRequirement, c: ObjId) {
+        let mv = self.mana_value(&self.objects[c]);
+        adjust_generic(req, -i32::try_from(mv).unwrap_or(i32::MAX));
+    }
+
+    /// Offering's: its mana cost, colored mana included, any excess off
+    /// generic (CR 702.48c, 118.7).
+    pub(in crate::engine) fn reduce_for_offering(&self, req: &mut ManaRequirement, c: ObjId) {
+        req.reduce_by(&self.pool.get(self.objects[c].def).mana_cost);
     }
 
     /// Whether `t` matches a target-cost filter (a permanent's current
@@ -1926,17 +1938,24 @@ impl GameState {
         sacrifice: Option<ObjId>,
     ) -> ManaRequirement {
         let obj = &self.objects[spell];
-        let mut req = self.spell_requirements(spell, self.x_of(spell));
         // CR 702.119a: emerge's cost is reduced by the sacrificed
         // creature's mana value (generic mana only, CR 601.2f).
         // CR 702.48c: offering's by its mana cost.
-        if ((self.pool.get(obj.def).emerge || self.pool.get(obj.card).offering)
-            && obj.alt == AltCast::AltCost
-            || obj.alt == AltCast::Granted && self.granted_emerge(spell))
-            && let Some(c) = sacrifice.filter(|c| self.characteristics(*c).is_some())
-        {
-            self.reduce_for_sacrifice(spell, &mut req, c);
-        }
-        req
+        let given = sacrifice.filter(|c| {
+            (self.offered.contains(&spell)
+                || self.pool.get(obj.def).emerge && obj.alt == AltCast::AltCost
+                || obj.alt == AltCast::Granted && self.granted_emerge(spell))
+                && self.characteristics(*c).is_some()
+        });
+        let basis = CostBasis {
+            given,
+            ..self.spell_basis(
+                spell,
+                self.x_of(spell),
+                obj.cast.other_cost(),
+                obj.cast.mode(),
+            )
+        };
+        self.cost_of(&basis, &self.cost_changers())
     }
 }

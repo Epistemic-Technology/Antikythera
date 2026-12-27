@@ -1,0 +1,12 @@
+# CR 611.2, 608.2c: control changes between two instructions of a spell.
+
+scenario "Calming Verse: a land freed by its first half counts" {
+  battlefield A: 5 "Forest", "Bad Moon"
+  battlefield B: "Annex" on "Forest"
+  hand A: "Calming Verse"
+  turn 1 A: cast "Calming Verse"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Annex"
+  assert battlefield A contains 5 "Forest"
+  assert graveyard A contains "Bad Moon"
+}

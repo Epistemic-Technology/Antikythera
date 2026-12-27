@@ -1,0 +1,103 @@
+# CR 702.66a, 702.126a: what delve and improvise pay for is generic mana, no
+# mana spent, and a card exiled for delve isn't exiled for another cost.
+
+scenario "702.66a delve doesn't pay {C}" {
+  # CR 107.4c: {C} isn't generic mana.
+  battlefield A: "Teval, Arbiter of Virtue", "Forest"
+  graveyard A: 6 "Forest"
+  hand A: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 6
+}
+
+scenario "702.66a delve isn't mana: Imperiosaur's restriction doesn't touch it" {
+  # "Spend only mana produced by basic lands to cast this spell."
+  battlefield A: "Teval, Arbiter of Virtue", 2 "Forest"
+  graveyard A: 3 "Mountain"
+  hand A: "Imperiosaur"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imperiosaur"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Imperiosaur"
+  assert exile A count 2
+}
+
+scenario "702.66a delve isn't mana: Myr Superion cast with no creature's mana" {
+  # "Spend only mana produced by creatures to cast this spell.": no mana is spent.
+  battlefield A: "Teval, Arbiter of Virtue"
+  graveyard A: 2 "Mountain"
+  hand A: "Myr Superion"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Myr Superion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Myr Superion"
+}
+
+scenario "702.66a delve with escape: the cards exiled for one can't pay the other" {
+  # Cling to Dust: Escape—{3}{B}, Exile five other cards. Eight others are needed with one Swamp; there are seven.
+  battlefield A: "Teval, Arbiter of Virtue", "Swamp"
+  graveyard A: "Cling to Dust", 7 "Forest"
+  graveyard B: "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Cling to Dust" from graveyard targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cling to Dust"
+  assert graveyard A count 8
+}
+
+scenario "702.66a improvise doesn't pay {C} either" {
+  # Inspiring Statuary's ruling: "Improvise can't pay for {W}, {U}, {B}, {R}, {G}, or {C} mana symbols".
+  battlefield A: "Inspiring Statuary", 3 "Ornithopter"
+  hand A: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thought-Knot Seer"
+}
+
+scenario "702.66a delve with Underworld Breach: eight others can't pay {7} and the escape's three" {
+  # Escape cost {7}{U} plus exile three other cards: ten others are needed with one Island.
+  battlefield A: "Underworld Breach", "Island"
+  graveyard A: "Treasure Cruise", 8 "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Treasure Cruise" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A count 9
+}
+
+scenario "702.66a delve with escape: eight others pay for both" {
+  battlefield A: "Teval, Arbiter of Virtue", "Swamp"
+  graveyard A: "Cling to Dust", 8 "Forest"
+  graveyard B: "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cling to Dust" from graveyard targeting "Mountain"
+  run_to turn 1 postcombat_main
+  assert exile A count 8
+  assert exile B contains "Mountain"
+}
+
+scenario "702.66a delve pays Thought-Knot Seer's {3}, a Wastes its {C}" {
+  battlefield A: "Teval, Arbiter of Virtue", "Wastes"
+  graveyard A: 6 "Forest"
+  hand A: "Thought-Knot Seer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Knot Seer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thought-Knot Seer"
+  assert exile A count 3
+}
+
+scenario "702.66a delve pays X though only black mana may be spent on it" {
+  # {X} is generic mana in the cost (CR 107.4b), and an exiled card spends none.
+  skip "known issue: Delve doesn't pay for X where only one color of mana may be spent on it"
+  battlefield A: "Teval, Arbiter of Virtue", 2 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: 3 "Mountain"
+  hand A: "Consume Spirit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consume Spirit" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

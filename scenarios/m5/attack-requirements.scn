@@ -1,0 +1,196 @@
+# CR 508.1c-k: what may be attacked, and the most requirements obeyed that can
+# be without paying.
+
+# 508.1c: creatures can't attack the player, but may attack a planeswalker.
+scenario "508.1c Chronomantic Escape: the player can't be attacked though Jace can" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren", 6 "Plains"
+  hand B: "Chronomantic Escape"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Chronomantic Escape"
+  illegal turn 3 A: attack "Grizzly Bears" at player B
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "508.1d two aimed requirements, Alluring Siren and Gideon Jura: Gideon may be attacked" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Gideon Jura" with 6 loyalty, "Alluring Siren"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Gideon Jura" ability 1 targeting player A
+  turn 3 upkeep B: activate "Alluring Siren" targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears" at "Gideon Jura"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert counters "Gideon Jura" loyalty 6
+}
+
+# 508.1c-d: "attacks you if able" while creatures can't attack that player: it isn't
+# able, and nothing asks it to attack the planeswalker.
+scenario "508.1d Alluring Siren under Blazing Archon: the creature needn't attack the planeswalker" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Blazing Archon", "Alluring Siren", "Jace Beleren"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Alluring Siren" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+  assert untapped "Grizzly Bears"
+}
+
+# 508.1d: the Bears must attack the player and Crawlspace lets only two do so: the
+# others can't both attack the player as well.
+scenario "508.1d Crawlspace and Alluring Siren: the two others can't both attack the player" {
+  battlefield A: "Hill Giant", "Runeclaw Bear", "Grizzly Bears"
+  battlefield B: "Crawlspace", "Jace Beleren", "Alluring Siren"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Alluring Siren" targeting "Grizzly Bears"
+  turn 1 A: attack "Hill Giant" at player B
+  illegal turn 1 A: attack "Runeclaw Bear" at player B
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert life B 15
+}
+
+# 508.1d: both can't attack (the Demon only alone), but one can: attacking with
+# none obeys fewer requirements than possible.
+scenario "508.1d Master of Cruelties and Juggernaut, both made to attack: one of them has to" {
+  battlefield A: "Master of Cruelties", "Juggernaut"
+  battlefield B: "Courtly Provocateur", "Revenge of Ravens"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Courtly Provocateur" ability 1 targeting "Master of Cruelties"
+  run_to turn 1 declare_blockers
+  assert life A 19
+}
+
+# 508.1d: the Conscripts can't attack with only one other; the Juggernaut still must.
+scenario "508.1d Orcish Conscripts that can't attack don't excuse the Juggernaut" {
+  battlefield A: "Orcish Conscripts", "Juggernaut"
+  battlefield B: "Courtly Provocateur"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Courtly Provocateur" ability 1 targeting "Orcish Conscripts"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert untapped "Orcish Conscripts"
+}
+
+scenario "508.1d many creatures: Orcish Conscripts made to attack bring two others" {
+  battlefield A: "Orcish Conscripts", 11 "Grizzly Bears"
+  battlefield B: "Courtly Provocateur"
+  start turn 1 A upkeep
+  turn 1 upkeep B: activate "Courtly Provocateur" ability 1 targeting "Orcish Conscripts"
+  run_to turn 1 postcombat_main
+  assert tapped "Orcish Conscripts"
+}
+
+# 508.1d: Trove of Temptation asks for an attack on the player or a planeswalker; with
+# only a battle to attack nothing need attack.
+scenario "508.1d Trove of Temptation under Blazing Archon: a battle needn't be attacked" {
+  battlefield A: "Grizzly Bears", "Invasion of Dominaria" with 5 defense
+  battlefield B: "Trove of Temptation", "Blazing Archon"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert untapped "Grizzly Bears"
+  assert counters "Invasion of Dominaria" defense 5
+}
+
+# 508.1d, 701.15b: goaded by its own controller's Screwdriver (attacks, and attacks a
+# player other than A) and "attack Gideon Jura if able": two requirements either way.
+scenario "508.1d goaded by its own controller, and Gideon Jura: Gideon may be attacked" {
+  battlefield A: "Grizzly Bears", "Laser Screwdriver", 3 "Island"
+  battlefield B: "Gideon Jura" with 6 loyalty
+  start turn 2 B precombat_main
+  turn 2 B: activate "Gideon Jura" ability 1 targeting player A
+  turn 3 A: activate "Laser Screwdriver" ability 3 targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears" at "Gideon Jura"
+  run_to turn 3 postcombat_main
+  assert counters "Gideon Jura" loyalty 6
+}
+
+# 508.1d: the one place has to go to the creature that attacks if able.
+scenario "508.1d Blazing Archon and The Eternal Wanderer: the one place is the Juggernaut's" {
+  lenient combat
+  battlefield A: "Hill Giant", "Juggernaut"
+  battlefield B: "Blazing Archon", "The Eternal Wanderer" with 5 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Juggernaut"
+  assert untapped "Hill Giant"
+}
+
+# 508.1d: one Juggernaut attacks the Wanderer for free; the other would have to pay {2}
+# to attack the player, and "that player is not required to pay that cost".
+scenario "508.1d The Eternal Wanderer and Ghostly Prison: the second Juggernaut needn't pay" {
+  battlefield A: 2 "Juggernaut", 2 "Mountain"
+  battlefield B: "Ghostly Prison", "The Eternal Wanderer" with 5 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: attack "Juggernaut" at "The Eternal Wanderer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped all "Mountain"
+}
+
+# 508.1d: only one creature can attack Gideon (Tomik); the other obeys no requirement
+# by staying home, and may attack the player.
+scenario "508.1d Gideon Jura and Tomik: the second creature may attack the player" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Gideon Jura" with 6 loyalty, "Tomik, Orzhov Lawmage"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Gideon Jura" ability 1 targeting player A
+  turn 3 A: attack "Grizzly Bears" at "Gideon Jura"
+  turn 3 A: attack "Hill Giant" at player B
+  run_to turn 3 postcombat_main
+  assert counters "Gideon Jura" loyalty 6
+  assert life B 17
+}
+
+# 508.1h: the player can't be attacked and attacking Jace costs {1}, which A can't pay.
+scenario "508.1h the only attack possible costs {1} that can't be paid" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Blazing Archon", "Jace Beleren", "Onakke Oathkeeper"
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+}
+
+# 508.1k, m; 508.3d: Adeline was declared, so "whenever you attack" triggers.
+scenario "508.1k, 508.3d Dryad Arbor sacrificed, Adeline still attacks" {
+  battlefield A: "Dryad Arbor", "Forest", "Adeline, Resplendent Cathar"
+  battlefield B: "Flooded Woodlands"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dryad Arbor", "Adeline, Resplendent Cathar"
+  turn 1 declare_attackers A: choose "Dryad Arbor"
+  run_to turn 1 declare_blockers
+  assert graveyard A contains "Dryad Arbor"
+  assert battlefield A contains "Human"
+}
+
+scenario "508.1c The player can be attacked again once Chronomantic Escape is over" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Jace Beleren", 6 "Plains"
+  hand B: "Chronomantic Escape"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Chronomantic Escape"
+  turn 5 A: attack "Grizzly Bears" at player B
+  run_to turn 5 postcombat_main
+  assert life B 18
+}
+
+scenario "508.1d Trove of Temptation, the player and a battle to attack: the player is attacked" {
+  battlefield A: "Grizzly Bears", "Invasion of Dominaria" with 5 defense
+  battlefield B: "Trove of Temptation"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "508.1d many creatures: the one place is the Juggernaut's" {
+  battlefield A: 11 "Grizzly Bears", "Juggernaut"
+  battlefield B: "Blazing Archon", "The Eternal Wanderer" with 5 loyalty
+  start turn 1 A precombat_main
+  illegal turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Juggernaut"
+}

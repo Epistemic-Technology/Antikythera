@@ -370,3 +370,25 @@ scenario "Slick Imitator: needs max speed" {
   run_to turn 1 postcombat_main
   assert battlefield A contains 1 "Grizzly Bears"
 }
+
+# CR 508.1a, 509.1a: attackers and blockers "can't also be battles".
+scenario "509.1a a battle that is also a creature can't block" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Invasion of New Capenna", "Liquimetal Coating", "March of the Machines"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: activate "Liquimetal Coating" targeting "Invasion of New Capenna"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Invasion of New Capenna"
+  run_to turn 1 postcombat_main
+  assert is "Invasion of New Capenna" creature
+  assert life B 18
+}
+
+scenario "508.1a a battle that is also a creature can't attack" {
+  battlefield A: "Invasion of New Capenna", "Liquimetal Coating", "March of the Machines"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: activate "Liquimetal Coating" targeting "Invasion of New Capenna"
+  illegal turn 1 A: attack "Invasion of New Capenna"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

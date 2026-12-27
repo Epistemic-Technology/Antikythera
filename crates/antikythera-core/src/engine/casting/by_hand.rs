@@ -179,8 +179,8 @@ fn settle(ways: &Ways, m: Mana, snow: bool, helps: bool) -> Ways {
 fn each_kind(m: Mana) -> &'static [Mana] {
     match m {
         Mana::Any => &KINDS[..5],
-        Mana::Chosen => &[],
-        Mana::Colorless => &KINDS[5..],
+        // What only helps to pay (`generic_mana`).
+        Mana::Colorless | Mana::Chosen => &KINDS[5..],
         Mana::Colored(c) => std::slice::from_ref(&KINDS[c as usize]),
     }
 }
@@ -211,13 +211,13 @@ impl GameState {
             sources: sources.clone(),
         };
         // CR 119.4, 119.8, and "Players can't pay life to cast spells".
-        let life = if self.life_cant_change(p) || self.cost_life_banned() {
+        let life = if self.life_cant_change(p) || self.paying.is_some() && self.cost_life_banned() {
             0
         } else {
             self.player(p).life
         };
         bill.ways.retain(|w| {
-            i64::from(w.1) <= i64::from(life.max(0))
+            (w.1 == 0 || i64::from(w.1) <= i64::from(life.max(0)))
                 && self.way_payable(p, &bill.sources, &self.player(p).mana_pool, w, barred, &[])
         });
         if bill.ways.is_empty() {
@@ -307,15 +307,24 @@ impl GameState {
         gone: &[ObjId],
     ) -> bool {
         let (r, l) = way;
-        let life = self
-            .player(p)
-            .life
-            .saturating_sub(i32::try_from(*l).unwrap_or(i32::MAX));
+        // CR 119.4: the life for symbols and for the rest of the cost.
+        let barred = barred.and_life(*l);
+        let has = self.player(p).life;
+        if barred.life > 0 && i64::from(has) < i64::from(barred.life) {
+            return false;
+        }
+        let life = Self::life_besides(has, barred);
+        let mut tapped: SmallVec<[ObjId; 8]> = SmallVec::from_slice(barred.tapped);
+        tapped.extend_from_slice(gone);
+        let barred = Barred {
+            tapped: &tapped,
+            ..barred
+        };
         (r.snow > 0 && self.snow_payment(sources, pool, r, life).is_some())
             || payment_plan_from(sources, pool, r, life).is_some()
             || (self.ability_mana_possible()
                 && self
-                    .ability_plan_tapping(p, sources, pool, r, life, barred, gone)
+                    .ability_plan(p, sources, pool, r, life, barred)
                     .is_some())
     }
 
@@ -521,7 +530,7 @@ impl GameState {
                 source,
                 ability,
                 sacrifice,
-                ..
+                discard,
             } = c
             else {
                 return false;
@@ -538,9 +547,12 @@ impl GameState {
                     .iter()
                     .any(|(s, _)| act_unit(*s).is_some_and(|(perm, _)| perm == *source))
                     && ab.plain_tap_restricted().is_some()
-                || leaves && (barred.leaving.contains(source) || barred.source == Some(*source))
+                || (ab.cost.tap || leaves) && self.to_tap(*source, barred)
+                || leaves && (self.to_leave(*source, barred) || barred.source == Some(*source))
+                || discard.is_some_and(|c| self.to_leave(c, barred))
                 || sacrifice.is_some_and(|s| {
-                    barred.leaving.contains(&s)
+                    self.to_leave(s, barred)
+                        || self.to_tap(s, barred)
                         || barred.source == Some(s) && !ab.cost.taps_chosen()
                 }))
         });
@@ -588,6 +600,8 @@ impl GameState {
     fn outcomes(&mut self, bill: &Bill, step: &Step, barred: Barred<'_>) -> Vec<Outcome> {
         let p = bill.p;
         let before = self.pool_by_kind(p);
+        // An altar may take what the rest of the cost would be paid with.
+        let rest = matches!(step, Step::Activate(_)) && self.rest_of_cost_payable(p);
         let mut out: Vec<Outcome> = Vec::new();
         let mut open: Vec<(Vec<ChoiceId>, Vec<String>)> = vec![(Vec::new(), Vec::new())];
         let mut tried = 0;
@@ -619,7 +633,9 @@ impl GameState {
                 continue;
             }
             let pool = copy.player(p).mana_pool;
-            if !copy.any_way_payable(p, &after.sources, &pool, &after.ways, barred, &[]) {
+            if rest && !copy.rest_of_cost_payable(p)
+                || !copy.any_way_payable(p, &after.sources, &pool, &after.ways, barred, &[])
+            {
                 continue;
             }
             let now = copy.pool_by_kind(p);
@@ -636,6 +652,24 @@ impl GameState {
             }
         }
         out
+    }
+
+    /// Whether the parts of the cost still to be paid once the mana is
+    /// (CR 601.2h), of the spell or ability being paid for, could be paid as
+    /// things are: something to sacrifice, cards to discard or exile.
+    fn rest_of_cost_payable(&self, p: PlayerId) -> bool {
+        let Some((id, o)) = self.paying.and_then(|id| Some((id, self.objects.get(id)?))) else {
+            return true;
+        };
+        if o.kind != ObjKind::Ability {
+            return self.additional_payable(p, &self.chosen_cost_of(id), id)
+                && self.additional_payable(p, self.own_additional_of(id), id);
+        }
+        o.ability
+            .is_none_or(|sa| match self.pool.ability(sa.ability) {
+                AbilityDef::Activated(ab) => self.additional_payable(p, &ab.cost, sa.source),
+                _ => true,
+            })
     }
 
     /// `p`'s mana by kind, restricted mana included.

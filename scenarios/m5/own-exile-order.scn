@@ -1,0 +1,51 @@
+# Unearth's "If it would leave the battlefield, exile it instead" (CR
+# 702.84a) and a finality counter's exile (CR 122.1h) are replacement effects
+# like any other: with another that applies, the permanent's controller
+# chooses (CR 616.1), and the one chosen leaves the other nothing to replace.
+
+scenario "unearthed and dying with the opponent's Kalitas: its controller applies unearth, no Zombie" {
+  # CR 616.1: the affected object's controller chooses; once it is exiled it no longer would die.
+  battlefield A: "Swamp"
+  battlefield B: "Kalitas, Traitor of Ghet", 3 "Swamp"
+  graveyard A: "Dregscape Zombie"
+  hand B: "Murder"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 postcombat_main B: cast "Murder" targeting "Dregscape Zombie"
+  turn 1 A: apply "Dregscape Zombie"
+  run_to turn 1 end
+  assert exile A contains "Dregscape Zombie"
+  assert battlefield B lacks "Zombie"
+}
+
+scenario "unearthed and dying with the opponent's Kalitas: its controller may apply Kalitas" {
+  battlefield A: "Swamp"
+  battlefield B: "Kalitas, Traitor of Ghet", 3 "Swamp"
+  graveyard A: "Dregscape Zombie"
+  hand B: "Murder"
+  turn 1 A: activate "Dregscape Zombie"
+  turn 1 postcombat_main B: cast "Murder" targeting "Dregscape Zombie"
+  turn 1 A: apply "Kalitas, Traitor of Ghet"
+  run_to turn 1 end
+  assert exile A contains "Dregscape Zombie"
+  assert battlefield B contains 1 "Zombie"
+}
+
+scenario "a finality counter with the opponent's Kalitas: its controller applies the counter, no Zombie" {
+  battlefield A: "Grizzly Bears" with 1 finality
+  battlefield B: "Kalitas, Traitor of Ghet", 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Grizzly Bears"
+  turn 1 A: apply "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield B lacks "Zombie"
+}
+
+scenario "a finality counter with Rest in Peace: exiled either way, nothing is asked" {
+  battlefield A: "Grizzly Bears" with 1 finality
+  battlefield B: "Rest in Peace", 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+}

@@ -15,7 +15,6 @@
 #           several separated by `;`, each a `pay with` line after that action
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Spells that say "spend only mana produced by ..." can't use mana already in the pool or two mana from one source
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
-CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 VraskaTheSilencerTest.test_CorrectTypes	rules	the returned Red Herring is no Clue: "The returned card will lose any other subtypes and card types and will be only a Treasure artifact" (Vraska, the Silencer's ruling; CR 205.1a)
 IdentityThiefTest.testCopyPrimalClay	engine	"As this creature enters, it becomes your choice of ..." isn't a copiable value

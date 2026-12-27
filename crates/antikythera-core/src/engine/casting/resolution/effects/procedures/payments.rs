@@ -292,6 +292,7 @@ impl GameState {
             P::SearchFiveDoctors => {
                 let kicked = self.objects.get(src).is_some_and(|o| o.cast.kicked());
                 let doctor = self.pool.subtype_lookup("Doctor");
+                let searches = self.search_cap(me, me) > 0;
                 self.note_search(me, me);
                 let mut cands = self.searchable(me, me);
                 cands.extend(self.player(me).graveyard.iter().copied());
@@ -302,7 +303,9 @@ impl GameState {
                 } else {
                     self.reveal_into_hand(found);
                 }
-                self.shuffle_library(me);
+                if searches {
+                    self.shuffle_library(me);
+                }
             }
             P::CounterUnlessPaysPerNamesake => {
                 let Some(spell) = ctx.trigger_obj.filter(|s| self.is_in(*s, Zone::Stack)) else {

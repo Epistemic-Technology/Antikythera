@@ -37,3 +37,32 @@ scenario "Abu Ja'far dies outside combat" {
   assert battlefield A contains "Grizzly Bears"
   assert battlefield B contains "Hill Giant"
 }
+
+# "sacrifices a creature of their choice that's blocking it".
+scenario "509.3c Labyrinth Raptor: blocked by two, one sacrifice, still blocked" {
+  battlefield A: "Labyrinth Raptor"
+  battlefield B: "Grizzly Bears", "Horned Turtle", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Labyrinth Raptor"
+  turn 1 B: block "Labyrinth Raptor" with "Grizzly Bears"
+  turn 1 B: block "Labyrinth Raptor" with "Horned Turtle"
+  illegal turn 1 declare_blockers B: choose "Hill Giant"
+  run_to turn 1 combat_damage
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Horned Turtle"
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Labyrinth Raptor: another creature with menace becomes blocked, one of its blockers is sacrificed" {
+  battlefield A: "Labyrinth Raptor", "Boggart Brute"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Brute"
+  turn 1 B: block "Boggart Brute" with "Grizzly Bears"
+  turn 1 B: block "Boggart Brute" with "Horned Turtle"
+  illegal turn 1 declare_blockers B: choose "Hill Giant"
+  run_to turn 1 combat_damage
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}

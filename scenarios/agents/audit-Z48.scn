@@ -1,0 +1,1659 @@
+# Ruling audit, list Z48: Modern-legal cards with no rulings.
+
+scenario "Z48 Ageless Entity: a doubled life gain gives counters for the doubled amount" {
+  # CR 614.6: the event that happens is the modified one.
+  start turn 1 A precombat_main
+  battlefield A: "Ageless Entity", "Boon Reflection", "Plains"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert counters "Ageless Entity" +1/+1 6
+}
+
+scenario "Z48 Ageless Entity: life gain replaced by life loss gives nothing" {
+  start turn 1 A precombat_main
+  battlefield A: "Ageless Entity", "Plains"
+  battlefield B: "Tainted Remedy"
+  hand A: "Healing Salve"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert counters "Ageless Entity" +1/+1 0
+}
+
+scenario "Z48 Ageless Entity: two lifelink attackers are two life gains, both counted" {
+  # CR 119.9
+  start turn 1 A precombat_main
+  battlefield A: "Ageless Entity", 2 "Child of Night"
+  turn 1 A: attack "Child of Night", "Child of Night"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert counters "Ageless Entity" +1/+1 4
+}
+
+scenario "Z48 Amrou Scout: a noncreature Rebel permanent card is found, an Aura that needn't target" {
+  # "Rebel permanent card"; CR 303.4f: put onto the battlefield, the Aura is attached to what it could enchant, without targeting.
+  start turn 1 A precombat_main
+  battlefield A: "Amrou Scout", 4 "Plains"
+  battlefield B: "Slippery Bogle"
+  library A: "Bound in Silence", "Plains"
+  turn 1 A: activate "Amrou Scout"
+  turn 1 A: choose "Bound in Silence"
+  turn 1 A: choose "Slippery Bogle"
+  run_to turn 1 postcombat_main
+  assert attached "Bound in Silence" to "Slippery Bogle"
+}
+
+scenario "Z48 Amrou Scout: a Rebel with mana value 4 or more isn't found" {
+  start turn 1 A precombat_main
+  battlefield A: "Amrou Scout", 4 "Plains"
+  library A: "Jhovall Queen", "Lightbringer", "Plains"
+  turn 1 A: activate "Amrou Scout"
+  illegal turn 1 A: choose "Jhovall Queen"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Lightbringer"
+  assert library A contains "Jhovall Queen"
+}
+
+scenario "Z48 Arisen Gorgon: an opponent's Liliana doesn't count" {
+  start turn 1 A precombat_main
+  battlefield A: "Arisen Gorgon"
+  battlefield B: "Liliana Vess"
+  run_to turn 1 postcombat_main
+  assert has not "Arisen Gorgon" deathtouch
+}
+
+scenario "Z48 Arisen Gorgon: deathtouch kills a bigger blocker, and goes with the Liliana" {
+  start turn 1 A precombat_main
+  battlefield A: "Arisen Gorgon", "Liliana Vess" with 1 loyalty
+  battlefield B: "Colossal Dreadmaw", "Raging Goblin"
+  turn 1 A: attack "Arisen Gorgon"
+  turn 1 B: block "Arisen Gorgon" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colossal Dreadmaw"
+  turn 2 B: attack "Raging Goblin" at "Liliana Vess"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Liliana Vess"
+  assert has not "Arisen Gorgon" deathtouch
+}
+
+scenario "Z48 Betrayal of Flesh: entwined, the return still happens when the creature to destroy has gone" {
+  # CR 608.2b
+  start turn 1 A precombat_main
+  battlefield A: 9 "Swamp"
+  battlefield B: "Hill Giant", "Island"
+  graveyard A: "Grizzly Bears"
+  hand A: "Betrayal of Flesh"
+  hand B: "Unsummon"
+  turn 1 A: cast "Betrayal of Flesh" mode 3 targeting "Hill Giant", "Grizzly Bears"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant" in response to "Betrayal of Flesh"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 6 "Swamp"
+}
+
+scenario "Z48 Betrayal of Flesh: entwined without paying its mana cost, the lands are still sacrificed" {
+  # CR 118.9d: additional costs are paid on top of an alternative cost.
+  start turn 1 A precombat_main
+  battlefield A: "Omniscience", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Betrayal of Flesh"
+  turn 1 A: cast "Betrayal of Flesh" free mode 3 targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains 3 "Swamp"
+}
+
+scenario "Z48 Betrayal of Flesh: the creature destroyed can't be the one returned" {
+  # CR 601.2c: targets are chosen on casting; your own creature is still on the battlefield then.
+  start turn 1 A precombat_main
+  battlefield A: 9 "Swamp", "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Betrayal of Flesh"
+  illegal turn 1 A: cast "Betrayal of Flesh" mode 3 targeting "Hill Giant", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Z48 Bloodthorn Flail: a madness card discarded for the equip cost can be cast" {
+  # CR 702.35a
+  start turn 1 A precombat_main
+  battlefield A: "Bloodthorn Flail", "Grizzly Bears", "Mountain"
+  hand A: "Fiery Temper"
+  turn 1 A: activate "Bloodthorn Flail" ability 2 discarding "Fiery Temper" targeting "Grizzly Bears"
+  turn 1 A: cast "Fiery Temper" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert pt "Grizzly Bears" 4 3
+  assert attached "Bloodthorn Flail" to "Grizzly Bears"
+}
+
+scenario "Z48 Bloodthorn Flail: the discard way too is an equip ability, at instant speed with Leonin Shikari" {
+  start turn 1 A precombat_main
+  battlefield A: "Bloodthorn Flail", "Leonin Shikari", "Grizzly Bears"
+  hand A: "Forest"
+  turn 1 begin_combat A: activate "Bloodthorn Flail" ability 2 discarding "Forest" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Z48 Bloodthorn Flail: without Shikari the discard way is only at sorcery speed, and only your creatures" {
+  start turn 1 A precombat_main
+  battlefield A: "Bloodthorn Flail", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Forest"
+  illegal turn 1 A: activate "Bloodthorn Flail" ability 2 targeting "Hill Giant"
+  illegal turn 1 begin_combat A: activate "Bloodthorn Flail" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+}
+
+scenario "Z48 Bringer of the Green Dawn: a tax is added to the alternative cost" {
+  # CR 601.2f
+  start turn 1 A precombat_main
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest", "Sphere of Resistance"
+  hand A: "Bringer of the Green Dawn"
+  illegal turn 1 A: cast "Bringer of the Green Dawn" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Bringer of the Green Dawn"
+}
+
+scenario "Z48 Bringer of the Green Dawn: with a sixth land the taxed alternative cost can be paid" {
+  start turn 1 A precombat_main
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", 2 "Forest", "Sphere of Resistance"
+  hand A: "Bringer of the Green Dawn"
+  turn 1 A: cast "Bringer of the Green Dawn" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bringer of the Green Dawn"
+}
+
+scenario "Z48 Bringer of the Green Dawn: the token is optional" {
+  start turn 3 A upkeep
+  battlefield A: "Bringer of the Green Dawn"
+  turn 3 upkeep A: decline "Bringer of the Green Dawn"
+  run_to turn 3 precombat_main
+  assert battlefield A count 1
+}
+
+scenario "Z48 Bringer of the Green Dawn: under an opponent's control the Beast is theirs, in their upkeep; it tramples" {
+  start turn 1 A end
+  battlefield A: "Bringer of the Green Dawn", "Ornithopter"
+  battlefield B: "Control Magic" on "Bringer of the Green Dawn"
+  turn 4 B: attack "Bringer of the Green Dawn"
+  turn 4 A: block "Bringer of the Green Dawn" with "Ornithopter"
+  turn 4 B: assign "Bringer of the Green Dawn" to "Ornithopter" 2, player A 3
+  run_to turn 3 precombat_main
+  assert battlefield B contains 1 "Beast"
+  assert pt "Beast" 3 3
+  assert battlefield A lacks "Beast"
+  run_to turn 4 postcombat_main
+  assert battlefield B contains 2 "Beast"
+  assert life A 17
+  assert battlefield A lacks "Beast"
+}
+
+scenario "Z48 Captain America, Wings of Freedom: gone in response, its last toughness is used" {
+  # CR 608.2h; X is Captain America's toughness, 1 with two +1/+1 counters: 3.
+  start turn 1 A precombat_main
+  battlefield A: "Captain America, Wings of Freedom" with 2 +1/+1, "Sif's Spearmaster"
+  battlefield B: 4 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Captain America, Wings of Freedom"
+  turn 1 declare_attackers B: cast "Murder" targeting "Captain America, Wings of Freedom" in response to trigger "Captain America, Wings of Freedom"
+  run_to turn 1 declare_blockers
+  assert graveyard A contains "Captain America, Wings of Freedom"
+  assert pt "Sif's Spearmaster" 4 7
+}
+
+scenario "Z48 Captain America, Wings of Freedom: ward {1} counters a spell whose controller can't pay" {
+  start turn 1 A precombat_main
+  battlefield A: "Captain America, Wings of Freedom"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Captain America, Wings of Freedom"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Captain America, Wings of Freedom"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Z48 Captain America, Wings of Freedom: opposing Heroes get nothing, and the bonus ends with the turn" {
+  start turn 1 A precombat_main
+  battlefield A: "Captain America, Wings of Freedom", "Hawkeye, Young Avenger"
+  battlefield B: "Sif's Spearmaster"
+  turn 1 A: attack "Captain America, Wings of Freedom"
+  run_to turn 1 declare_blockers
+  assert pt "Hawkeye, Young Avenger" 3 5
+  assert pt "Sif's Spearmaster" 1 4
+  run_to turn 2 upkeep
+  assert pt "Hawkeye, Young Avenger" 2 4
+}
+
+scenario "Z48 Chisei, Heart of Oceans: a loyalty counter will do" {
+  start turn 3 A upkeep
+  battlefield A: "Chisei, Heart of Oceans", "Jace Beleren"
+  turn 3 upkeep A: accept "Chisei, Heart of Oceans"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Chisei, Heart of Oceans"
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "Z48 Chisei, Heart of Oceans: a counter on an opponent's permanent won't do" {
+  start turn 3 A upkeep
+  battlefield A: "Chisei, Heart of Oceans"
+  battlefield B: "Hill Giant" with 2 +1/+1
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Chisei, Heart of Oceans"
+  assert counters "Hill Giant" +1/+1 2
+}
+
+scenario "Z48 Chisei, Heart of Oceans: the player chooses the permanent, Chisei itself too" {
+  start turn 3 A upkeep
+  battlefield A: "Chisei, Heart of Oceans" with 1 +1/+1, "Hill Giant" with 1 -1/-1
+  turn 3 upkeep A: accept "Chisei, Heart of Oceans"
+  turn 3 upkeep A: choose "Hill Giant"
+  run_to turn 3 precombat_main
+  assert counters "Chisei, Heart of Oceans" +1/+1 1
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Z48 Chisei, Heart of Oceans: its own counter" {
+  start turn 3 A upkeep
+  battlefield A: "Chisei, Heart of Oceans" with 1 +1/+1
+  turn 3 upkeep A: accept "Chisei, Heart of Oceans"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Chisei, Heart of Oceans"
+  assert counters "Chisei, Heart of Oceans" +1/+1 0
+}
+
+scenario "Z48 Commanding Presence: the enchanted creature's controller gets the token" {
+  start turn 2 B precombat_main
+  battlefield A: "Commanding Presence" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert battlefield B contains 1 "Human Soldier"
+  assert battlefield A lacks "Human Soldier"
+}
+
+scenario "Z48 Commanding Presence: a double striker makes a token each time" {
+  start turn 1 A precombat_main
+  battlefield A: "Fencing Ace", "Commanding Presence" on "Fencing Ace"
+  turn 1 A: attack "Fencing Ace"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains 2 "Human Soldier"
+}
+
+scenario "Z48 Commanding Presence: two of them give two abilities, one hit in the first-strike step" {
+  start turn 1 A precombat_main
+  battlefield A: "Grizzly Bears", "Commanding Presence" on "Grizzly Bears", "Commanding Presence" on "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains 2 "Human Soldier"
+}
+
+scenario "Z48 Cruel Edict: the opponent chooses, an indestructible one included" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp"
+  battlefield B: "Darksteel Myr", "Grizzly Bears"
+  hand A: "Cruel Edict"
+  turn 1 A: cast "Cruel Edict" targeting player B
+  turn 1 B: choose "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Darksteel Myr"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Z48 Cruel Edict: only an opponent, and not one with hexproof" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Leyline of Sanctity", "Hill Giant"
+  hand A: "Cruel Edict"
+  illegal turn 1 A: cast "Cruel Edict" targeting player A
+  illegal turn 1 A: cast "Cruel Edict" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Cruel Edict"
+}
+
+scenario "Z48 Diabolic Edict: Sigarda, Host of Herons stops an opponent's edict, not one's own" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Swamp", "Sigarda, Host of Herons"
+  battlefield B: 2 "Swamp", "Sigarda, Host of Herons"
+  hand A: "Diabolic Edict", "Diabolic Edict"
+  turn 1 A: cast "Diabolic Edict" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Diabolic Edict" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Sigarda, Host of Herons"
+  assert graveyard A contains "Sigarda, Host of Herons"
+}
+
+scenario "Z48 Deanna Troi, Psychic Counsel: creatures entering together with her get no counter from her" {
+  # CR 614.12: only effects of permanents already on the battlefield (or the entering permanent's own) apply.
+  start turn 1 A precombat_main
+  battlefield A: 5 "Swamp"
+  graveyard A: "Deanna Troi, Psychic Counsel", "Grizzly Bears"
+  hand A: "Living Death"
+  turn 1 A: cast "Living Death"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Deanna Troi, Psychic Counsel" +1/+1 0
+}
+
+scenario "Z48 Deanna Troi, Psychic Counsel: with Doubling Season a creature enters with two" {
+  start turn 1 A precombat_main
+  battlefield A: "Deanna Troi, Psychic Counsel", "Doubling Season", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Z48 Deanna Troi, Psychic Counsel: additional to the counters a creature enters with anyway" {
+  start turn 1 A precombat_main
+  battlefield A: "Deanna Troi, Psychic Counsel", 2 "Forest"
+  hand A: "Walking Ballista"
+  turn 1 A: cast "Walking Ballista" x 1
+  run_to turn 1 postcombat_main
+  assert counters "Walking Ballista" +1/+1 2
+}
+
+scenario "Z48 Deanna Troi, Psychic Counsel: a land creature played gets one, an opponent's creature none" {
+  start turn 1 A precombat_main
+  battlefield A: "Deanna Troi, Psychic Counsel"
+  battlefield B: 2 "Forest"
+  hand A: "Dryad Arbor"
+  hand B: "Grizzly Bears"
+  turn 1 A: play "Dryad Arbor"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert counters "Dryad Arbor" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Z48 Deanna Troi, Psychic Counsel: a Clone becoming another Deanna gets one from the first only" {
+  # CR 614.12a: "other" keeps the new Deanna's own ability from applying to itself.
+  start turn 1 A precombat_main
+  battlefield A: "Deanna Troi, Psychic Counsel", 4 "Island"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Deanna Troi, Psychic Counsel"
+  turn 1 A: keep newest "Deanna Troi, Psychic Counsel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Deanna Troi, Psychic Counsel"
+  assert counters "Deanna Troi, Psychic Counsel" +1/+1 1
+}
+
+scenario "Z48 Deanna Troi, Psychic Counsel: a Clone copying nothing survives as a 1/1" {
+  start turn 1 A precombat_main
+  battlefield A: "Deanna Troi, Psychic Counsel", 4 "Island"
+  hand A: "Clone"
+  turn 1 A: cast "Clone"
+  turn 1 A: copy nothing
+  run_to turn 1 postcombat_main
+  assert pt "Clone" 1 1
+}
+
+scenario "Z48 Dramatic Reversal: a stunned creature loses a stun counter instead, lands and opposing permanents stay tapped" {
+  # CR 122.1d
+  start turn 1 A precombat_main
+  battlefield A: 2 "Island", "Tonberry" tapped with 1 stun, "Sol Ring" tapped, "Forest" tapped
+  battlefield B: "Hill Giant" tapped
+  hand A: "Dramatic Reversal"
+  turn 1 A: cast "Dramatic Reversal"
+  run_to turn 1 postcombat_main
+  assert tapped "Tonberry"
+  assert counters "Tonberry" stun 0
+  assert untapped "Sol Ring"
+  assert tapped "Forest"
+  assert tapped "Hill Giant"
+}
+
+scenario "Z48 Ebony Owl Netsuke: a hand brought under seven in response is spared" {
+  # CR 603.4
+  start turn 2 B upkeep
+  battlefield A: "Ebony Owl Netsuke"
+  battlefield B: "Mountain"
+  hand B: "Shock", 6 "Plains"
+  turn 2 upkeep B: cast "Shock" targeting player A in response to trigger "Ebony Owl Netsuke"
+  run_to turn 2 draw
+  assert life A 18
+  assert life B 20
+}
+
+scenario "Z48 Ebony Owl Netsuke: destroyed in response it still deals the damage" {
+  # CR 113.7a, 608.2h
+  start turn 2 B upkeep
+  battlefield A: "Ebony Owl Netsuke"
+  battlefield B: 2 "Mountain"
+  hand B: "Shatter", 7 "Plains"
+  turn 2 upkeep B: cast "Shatter" targeting "Ebony Owl Netsuke" in response to trigger "Ebony Owl Netsuke"
+  run_to turn 2 draw
+  assert graveyard A contains "Ebony Owl Netsuke"
+  assert life B 16
+}
+
+scenario "Z48 Ebony Owl Netsuke: not in its controller's own upkeep" {
+  start turn 3 A upkeep
+  battlefield A: "Ebony Owl Netsuke"
+  hand A: 7 "Plains"
+  run_to turn 3 draw
+  assert life A 20
+}
+
+scenario "Z48 Ent's Fury: the other target gone, your creature still grows" {
+  # CR 608.2b; 701.14b: no fight.
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", "Craw Wurm"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Ent's Fury"
+  hand B: "Unsummon"
+  turn 1 A: cast "Ent's Fury" targeting "Craw Wurm", "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant" in response to "Ent's Fury"
+  run_to turn 1 postcombat_main
+  assert counters "Craw Wurm" +1/+1 1
+  assert pt "Craw Wurm" 8 6
+  assert damage "Craw Wurm" 0
+}
+
+scenario "Z48 Ent's Fury: your creature gone, nothing happens to theirs" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", "Craw Wurm"
+  battlefield B: "Hill Giant", "Island"
+  hand A: "Ent's Fury"
+  hand B: "Unsummon"
+  turn 1 A: cast "Ent's Fury" targeting "Craw Wurm", "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Craw Wurm" in response to "Ent's Fury"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Z48 Ent's Fury: the power is checked as it resolves, before the +1/+1" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Forest", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Ent's Fury", "Giant Growth"
+  turn 1 A: cast "Ent's Fury" targeting "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Giant Growth" targeting "Hill Giant" in response to "Ent's Fury"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert pt "Hill Giant" 8 8
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Z48 Ent's Fury: power 3 isn't made 4 by the later bonus" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Ent's Fury"
+  turn 1 A: cast "Ent's Fury" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 0
+  assert pt "Hill Giant" 4 4
+}
+
+scenario "Z48 Farideh, Devil's Chosen: an opponent's roll does nothing" {
+  start turn 1 A precombat_main
+  seed 4
+  battlefield A: 4 "Island"
+  battlefield B: "Farideh, Devil's Chosen"
+  hand A: "Contact Other Plane"
+  turn 1 A: cast "Contact Other Plane"
+  run_to turn 1 postcombat_main
+  assert has not "Farideh, Devil's Chosen" flying
+  assert hand B count 0
+}
+
+scenario "Z48 Farideh, Devil's Chosen: killed in response, the high roll still draws" {
+  start turn 1 A precombat_main
+  seed 4
+  battlefield A: 4 "Island", "Farideh, Devil's Chosen"
+  battlefield B: 3 "Swamp"
+  hand A: "Contact Other Plane"
+  hand B: "Murder"
+  turn 1 A: cast "Contact Other Plane"
+  turn 1 B: cast "Murder" targeting "Farideh, Devil's Chosen" in response to trigger "Farideh, Devil's Chosen"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Farideh, Devil's Chosen"
+  assert hand A count 4
+}
+
+scenario "Z48 First Contact: cards exiled instead of milled can still be taken" {
+  # CR 701.17c: the milled cards are found in the public zone they went to.
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest"
+  battlefield B: "Rest in Peace"
+  hand A: "First Contact"
+  library A: "Shock", "Grizzly Bears", "Shock", "Shock", "Plains"
+  turn 1 A: cast "First Contact"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert exile A contains 3 "Shock"
+}
+
+scenario "Z48 First Contact: a land card is a permanent card" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest"
+  hand A: "First Contact"
+  library A: "Shock", "Grizzly Bears", "Island", "Shock", "Plains"
+  turn 1 A: cast "First Contact"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Z48 First Contact: an instant card isn't a permanent card" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest"
+  hand A: "First Contact"
+  library A: "Shock", "Grizzly Bears", "Island", "Shock", "Plains"
+  turn 1 A: cast "First Contact"
+  illegal turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 2 "Shock"
+}
+
+scenario "Z48 First Contact: taking a card is optional" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest"
+  hand A: "First Contact"
+  library A: "Shock", "Grizzly Bears", "Island", "Shock", "Plains"
+  turn 1 A: cast "First Contact"
+  turn 1 A: decline "First Contact"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life A 22
+}
+
+scenario "Z48 First Contact: a copy wasn't cast, so only the original gains life" {
+  # CR 707.10: a copy of a spell isn't cast.
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "First Contact", "Twincast"
+  turn 1 A: cast "First Contact"
+  turn 1 A: cast "Twincast" targeting "First Contact" in response to "First Contact"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+
+scenario "Z48 First Contact: a spell cast on an earlier turn counts, an opponent's doesn't" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", "Mountain"
+  battlefield B: 2 "Forest", "Mountain"
+  hand A: "Lightning Bolt", "First Contact"
+  hand B: "First Contact"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 2 B: cast "First Contact"
+  turn 3 A: cast "First Contact"
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert life A 20
+}
+
+scenario "Z48 Go-Shintai of Ancient Wars: a planeswalker is a legal target, and X counts every Shrine" {
+  start turn 1 A precombat_main
+  battlefield A: "Go-Shintai of Ancient Wars", "Honden of Seeing Winds", "Honden of Infinite Rage", "Mountain"
+  battlefield B: "Jace Beleren", "Honden of Seeing Winds"
+  turn 1 end A: trigger "Go-Shintai of Ancient Wars" targeting B "Jace Beleren"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Jace Beleren"
+  assert life B 20
+}
+
+scenario "Z48 Go-Shintai of Ancient Wars: killed in response, the damage counts the Shrines left" {
+  start turn 1 A precombat_main
+  battlefield A: "Go-Shintai of Ancient Wars", "Honden of Seeing Winds", "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 end A: trigger "Go-Shintai of Ancient Wars" targeting player B
+  turn 1 end B: cast "Shock" targeting "Go-Shintai of Ancient Wars" in response to trigger "Go-Shintai of Ancient Wars"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Go-Shintai of Ancient Wars"
+  assert life B 19
+}
+
+scenario "Z48 Go-Shintai of Ancient Wars: not paying deals nothing" {
+  start turn 1 A precombat_main
+  battlefield A: "Go-Shintai of Ancient Wars", "Mountain"
+  turn 1 end A: decline "Go-Shintai of Ancient Wars"
+  run_to turn 2 upkeep
+  assert life B 20
+  assert untapped "Mountain"
+}
+
+scenario "Z48 Grim Reaper, Lethal Legionnaire: killed in response, it can be the card returned" {
+  # CR 603.12: the target is chosen when the reflexive trigger goes on the stack.
+  start turn 1 A precombat_main
+  battlefield A: "Grim Reaper, Lethal Legionnaire", 4 "Swamp"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Grim Reaper, Lethal Legionnaire"
+  turn 1 declare_attackers B: cast "Murder" targeting "Grim Reaper, Lethal Legionnaire" in response to trigger "Grim Reaper, Lethal Legionnaire"
+  turn 1 A: trigger "Grim Reaper, Lethal Legionnaire" targeting "Grim Reaper, Lethal Legionnaire"
+  run_to turn 1 postcombat_main
+  assert counters "Grim Reaper, Lethal Legionnaire" finality 1
+  assert tapped "Grim Reaper, Lethal Legionnaire"
+  assert life B 17
+}
+
+scenario "Z48 Grim Reaper, Lethal Legionnaire: the returned creature is exiled when it dies blocked" {
+  # CR 122.1h
+  start turn 1 A precombat_main
+  battlefield A: "Grim Reaper, Lethal Legionnaire", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: attack "Grim Reaper, Lethal Legionnaire"
+  turn 1 A: trigger "Grim Reaper, Lethal Legionnaire" targeting "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "Z48 Hawkeye, Young Avenger: a cycled card in the graveyard is a source you control" {
+  # CR 109.5, 108.4a: its owner is its controller there. X is 2 Goblins; 2 + 2 kills a 4/4.
+  start turn 1 A precombat_main
+  battlefield A: "Hawkeye, Young Avenger", 2 "Raging Goblin", 2 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Gempalm Incinerator"
+  turn 1 A: activate "Gempalm Incinerator"
+  turn 1 A: trigger "Gempalm Incinerator" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Z48 Hawkeye, Young Avenger: an emblem is a source you control" {
+  # CR 114.2, 109.4: an emblem is controlled by its owner.
+  start turn 1 A precombat_main
+  battlefield A: "Hawkeye, Young Avenger", "Chandra, Torch of Defiance" with 7 loyalty
+  hand A: "Ornithopter"
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 4
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "Z48 Hawkeye, Young Avenger: each opposing recipient takes the extra, your own creatures don't" {
+  start turn 1 A precombat_main
+  battlefield A: "Hawkeye, Young Avenger", "Serra Angel", 2 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert damage A "Serra Angel" 2
+}
+
+scenario "Z48 Hawkeye, Young Avenger: a fight is noncombat damage; X follows its current power" {
+  start turn 1 A precombat_main
+  battlefield A: "Hawkeye, Young Avenger" with 1 +1/+1, 2 "Forest", "Grizzly Bears"
+  battlefield B: "Colossal Dreadmaw"
+  hand A: "Ent's Fury"
+  turn 1 A: cast "Ent's Fury" targeting "Grizzly Bears", "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Colossal Dreadmaw"
+}
+
+scenario "Z48 Hawkeye, Young Avenger: an opponent's source gets nothing" {
+  start turn 1 A precombat_main
+  battlefield A: "Hawkeye, Young Avenger"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+scenario "Z48 Hobbit Hole: halflingcycling is cycling, and a changeling is a Halfling" {
+  # CR 702.29e-f, 702.73a
+  start turn 1 A precombat_main
+  battlefield A: 4 "Forest", "Drannith Stinger"
+  hand A: "Hobbit Hole"
+  library A: "Grizzly Bears", "Woodland Changeling", "Plains"
+  turn 1 A: activate "Hobbit Hole"
+  illegal turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Woodland Changeling"
+  assert life B 19
+}
+
+scenario "Z48 Interface Ace: attacking untaps it, and the opponent's copy isn't untapped by your turn" {
+  start turn 1 A precombat_main
+  battlefield A: "Interface Ace"
+  battlefield B: "Interface Ace", "Smuggler's Copter"
+  turn 1 A: attack "Interface Ace"
+  turn 1 begin_combat B: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert untapped A "Interface Ace"
+  assert tapped B "Interface Ace"
+}
+
+scenario "Z48 Interface Ace: the once-each-turn count starts anew next turn" {
+  start turn 1 A precombat_main
+  battlefield A: "Interface Ace"
+  turn 1 A: attack "Interface Ace"
+  turn 3 A: attack "Interface Ace"
+  run_to turn 3 postcombat_main
+  assert untapped "Interface Ace"
+}
+
+scenario "Z48 Kain, Traitorous Dragoon: gone before the trigger resolves, nothing is gained or lost" {
+  # "If they do": no control was gained.
+  start turn 1 A precombat_main
+  battlefield A: "Kain, Traitorous Dragoon"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Kain, Traitorous Dragoon"
+  turn 1 combat_damage B: cast "Murder" targeting "Kain, Traitorous Dragoon" in response to trigger "Kain, Traitorous Dragoon"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+  assert hand A count 0
+  assert battlefield A count 0
+}
+
+scenario "Z48 Kain, Traitorous Dragoon: it comes back when it hits you, and flies in its controller's turn only" {
+  start turn 1 A precombat_main
+  battlefield A: "Kain, Traitorous Dragoon"
+  turn 1 A: attack "Kain, Traitorous Dragoon"
+  run_to turn 1 postcombat_main
+  assert has not "Kain, Traitorous Dragoon" flying
+  turn 2 B: attack "Kain, Traitorous Dragoon"
+  run_to turn 2 declare_blockers
+  assert has "Kain, Traitorous Dragoon" flying
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Kain, Traitorous Dragoon"
+  assert life A 16
+  assert life B 16
+  assert battlefield A contains 2 "Treasure"
+  assert battlefield B contains 2 "Treasure"
+}
+
+scenario "Z48 Kain, Traitorous Dragoon: \"that much\" is the damage dealt after doubling; the loss of life isn't doubled" {
+  start turn 1 A precombat_main
+  battlefield A: "Kain, Traitorous Dragoon", "Furnace of Rath"
+  turn 1 A: attack "Kain, Traitorous Dragoon"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 4
+  assert battlefield A contains 4 "Treasure"
+  assert life A 16
+}
+
+scenario "Z48 Knight of Dusk: only a creature blocking it" {
+  start turn 1 A precombat_main
+  battlefield A: "Knight of Dusk", "Grizzly Bears", 2 "Swamp"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  turn 1 A: attack "Knight of Dusk", "Grizzly Bears"
+  turn 1 B: block "Knight of Dusk" with "Craw Wurm"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  illegal turn 1 declare_blockers A: activate "Knight of Dusk" targeting "Hill Giant"
+  turn 1 declare_blockers A: activate "Knight of Dusk" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield A contains "Knight of Dusk"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Z48 Leapfrog: a spell cast before it entered counts, until the turn ends" {
+  start turn 1 A precombat_main
+  battlefield A: "Mountain", 3 "Island"
+  hand A: "Lightning Bolt", "Leapfrog"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Leapfrog"
+  run_to turn 1 postcombat_main
+  assert has "Leapfrog" flying
+  run_to turn 2 upkeep
+  assert has not "Leapfrog" flying
+}
+
+scenario "Z48 Leapfrog: a countered spell was cast, an opponent's spell or a creature spell isn't one of yours" {
+  start turn 1 A precombat_main
+  battlefield A: "Leapfrog", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt", "Ornithopter"
+  hand B: "Counterspell"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: check has not "Leapfrog" flying
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert has "Leapfrog" flying
+}
+
+scenario "Z48 Lord of the Accursed: all Zombies on the battlefield gain menace, not one that comes later" {
+  # CR 611.2c
+  start turn 1 A precombat_main
+  battlefield A: "Lord of the Accursed", "Walking Corpse", 4 "Swamp"
+  battlefield B: "Arisen Gorgon", "Hill Giant"
+  hand A: "Ravenous Rats", "Gravedigger", "Cryptbreaker"
+  turn 1 A: activate "Lord of the Accursed"
+  turn 1 A: wait
+  turn 1 A: cast "Cryptbreaker"
+  run_to turn 1 postcombat_main
+  assert has "Lord of the Accursed" menace
+  assert has "Walking Corpse" menace
+  assert has "Arisen Gorgon" menace
+  assert has not "Hill Giant" menace
+  assert has not "Cryptbreaker" menace
+  assert pt "Walking Corpse" 3 3
+  assert pt "Arisen Gorgon" 3 3
+  assert pt "Lord of the Accursed" 2 3
+  run_to turn 2 upkeep
+  assert has not "Walking Corpse" menace
+}
+
+scenario "Z48 Malakir Bloodwitch: the life gained is the life actually lost" {
+  # Bloodletter of Aclazotz (a Vampire) doubles the loss: 2 Vampires, 4 lost, 4 gained.
+  start turn 1 A precombat_main
+  battlefield A: "Bloodletter of Aclazotz", 5 "Swamp"
+  hand A: "Malakir Bloodwitch"
+  turn 1 A: cast "Malakir Bloodwitch"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 24
+}
+
+scenario "Z48 Malakir Bloodwitch: an opponent who can't lose life gives nothing" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Swamp"
+  battlefield B: "Platinum Emperion"
+  hand A: "Malakir Bloodwitch"
+  turn 1 A: cast "Malakir Bloodwitch"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert life A 20
+}
+
+scenario "Z48 Malakir Bloodwitch: killed in response it isn't counted" {
+  start turn 1 A precombat_main
+  battlefield A: "Vampire Nighthawk", 5 "Swamp"
+  battlefield B: 3 "Swamp"
+  hand A: "Malakir Bloodwitch"
+  hand B: "Murder"
+  turn 1 A: cast "Malakir Bloodwitch"
+  turn 1 B: cast "Murder" targeting "Malakir Bloodwitch" in response to trigger "Malakir Bloodwitch"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
+
+scenario "Z48 Moogles' Valor: counted once before the tokens, doubled by Parallel Lives, and each Moogle gets Deanna Troi's counter" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Plains", "Deanna Troi, Psychic Counsel", "Parallel Lives"
+  hand A: "Moogles' Valor"
+  turn 1 A: cast "Moogles' Valor"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Moogle"
+  assert pt all "Moogle" 2 3
+  assert has newest "Moogle" indestructible
+  run_to turn 2 upkeep
+  assert has not newest "Moogle" indestructible
+}
+
+scenario "Z48 Moogles' Valor: a creature entering later isn't indestructible, an opponent's never" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Moogles' Valor", "Ornithopter"
+  turn 1 A: cast "Moogles' Valor"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Moogle"
+  assert has not "Ornithopter" indestructible
+  assert has not "Hill Giant" indestructible
+}
+
+scenario "Z48 Necromancer's Stockpile: a Zombie card exiled instead of discarded into the graveyard still counts" {
+  # CR 701.9c, 400.7j: the discarded card is looked at where it went; Rest in Peace's zone is public.
+  start turn 1 A precombat_main
+  battlefield A: "Necromancer's Stockpile", 2 "Swamp"
+  battlefield B: "Rest in Peace"
+  hand A: "Walking Corpse"
+  turn 1 A: activate "Necromancer's Stockpile"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Walking Corpse"
+  assert battlefield A contains 1 "Zombie"
+  assert hand A count 1
+}
+
+scenario "Z48 Necromancer's Stockpile: a changeling card is a Zombie card; a noncreature card can't be discarded for it" {
+  start turn 1 A precombat_main
+  battlefield A: "Necromancer's Stockpile", 2 "Swamp"
+  hand A: "Forest", "Woodland Changeling"
+  turn 1 A: activate "Necromancer's Stockpile"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Woodland Changeling"
+  assert battlefield A contains 1 "Zombie"
+  assert hand A contains "Forest"
+}
+
+scenario "Z48 Outcaster Greenblade: a nonbasic land that isn't a Desert isn't found; opposing Deserts don't count" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Forest"
+  battlefield B: "Sunscorched Desert"
+  hand A: "Outcaster Greenblade"
+  library A: "Azorius Guildgate", "Island", "Plains"
+  turn 1 A: cast "Outcaster Greenblade"
+  illegal turn 1 A: choose "Azorius Guildgate"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert pt "Outcaster Greenblade" 1 2
+}
+
+scenario "Z48 Phalanx Vanguard: each of two Treasure tokens triggers it, an opponent's artifact doesn't" {
+  start turn 1 A precombat_main
+  battlefield A: "Phalanx Vanguard", 4 "Mountain"
+  battlefield B: "Island"
+  hand A: "Big Score", "Forest"
+  hand B: "Ornithopter"
+  turn 1 A: cast "Big Score"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Treasure"
+  assert pt "Phalanx Vanguard" 4 2
+  turn 2 B: cast "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert pt "Phalanx Vanguard" 2 2
+}
+
+scenario "Z48 Predator's Gambit: intimidate, only an artifact creature or one sharing a color may block" {
+  start turn 1 A precombat_main
+  battlefield A: "Grizzly Bears", "Predator's Gambit" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Z48 Predator's Gambit: a second creature entering ends the intimidate" {
+  start turn 1 A precombat_main
+  battlefield A: "Grizzly Bears", "Predator's Gambit" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Ornithopter"
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield B lacks "Hill Giant"
+}
+
+scenario "Z48 Quill-Slinger Boggart: a kindred instant and a changeling creature are Kithkin spells" {
+  start turn 1 A precombat_main
+  battlefield A: "Quill-Slinger Boggart", 4 "Plains", 2 "Forest"
+  hand A: "Surge of Thoughtweft", "Woodland Changeling"
+  turn 1 A: cast "Woodland Changeling"
+  turn 1 A: trigger "Quill-Slinger Boggart" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Surge of Thoughtweft"
+  turn 1 A: trigger "Quill-Slinger Boggart" targeting player A
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 19
+}
+
+scenario "Z48 Quill-Slinger Boggart: the life loss is optional" {
+  start turn 1 A precombat_main
+  battlefield A: "Quill-Slinger Boggart", 2 "Plains"
+  hand A: "Amrou Scout"
+  turn 1 A: cast "Amrou Scout"
+  turn 1 A: trigger "Quill-Slinger Boggart" targeting player B
+  turn 1 A: decline "Quill-Slinger Boggart"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Z48 Reality Heist: affinity takes off only the generic mana" {
+  # CR 702.41a, 601.2f
+  start turn 1 A precombat_main
+  battlefield A: 6 "Darksteel Citadel", "Island"
+  hand A: "Reality Heist"
+  illegal turn 1 A: cast "Reality Heist"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Reality Heist"
+}
+
+scenario "Z48 Reality Heist: five artifacts and two Islands pay for it; a third artifact card and nonartifacts stay" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Ornithopter", 2 "Island"
+  hand A: "Reality Heist"
+  library A: "Ornithopter", "Darksteel Citadel", "Sol Ring", "Hill Giant", "Shock"
+  turn 1 A: cast "Reality Heist"
+  turn 1 A: choose "Darksteel Citadel"
+  illegal turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert library A count 3
+  assert library A contains "Ornithopter"
+  assert known B "Darksteel Citadel"
+}
+
+scenario "Z48 Reality Heist: taking none is allowed" {
+  start turn 1 A precombat_main
+  battlefield A: 5 "Ornithopter", 2 "Island"
+  hand A: "Reality Heist"
+  library A: "Ornithopter", "Sol Ring", "Hill Giant"
+  turn 1 A: cast "Reality Heist"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 3
+}
+
+scenario "Z48 Rhino, Barreling Brute: cast this turn, it is itself the spell with mana value 4 or greater" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Mountain", 3 "Forest"
+  hand A: "Rhino, Barreling Brute"
+  turn 1 A: cast "Rhino, Barreling Brute"
+  turn 1 A: attack "Rhino, Barreling Brute"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 14
+  assert untapped "Rhino, Barreling Brute"
+}
+
+scenario "Z48 Rhino, Barreling Brute: X counts in a spell's mana value on the stack, countered or not" {
+  # CR 202.3e
+  start turn 1 A precombat_main
+  battlefield A: "Rhino, Barreling Brute", 4 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Blaze"
+  hand B: "Counterspell"
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  turn 1 B: cast "Counterspell" targeting "Blaze" in response to "Blaze"
+  turn 1 A: attack "Rhino, Barreling Brute"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert hand A count 1
+}
+
+scenario "Z48 Rhino, Barreling Brute: an X of 2 is mana value 3; an opponent's spell doesn't count" {
+  start turn 1 A precombat_main
+  battlefield A: "Rhino, Barreling Brute", 3 "Mountain"
+  battlefield B: 6 "Forest"
+  hand A: "Blaze"
+  hand B: "Briarpack Alpha"
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 B: cast "Briarpack Alpha"
+  turn 1 A: attack "Rhino, Barreling Brute"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Briarpack Alpha"
+  assert hand A count 0
+}
+
+scenario "Z48 Rumor Gatherer: only the second resolution draws, not the third" {
+  start turn 1 A precombat_main
+  battlefield A: "Rumor Gatherer"
+  hand A: 3 "Memnite"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Memnite"
+  assert hand A count 1
+}
+
+scenario "Z48 Rumor Gatherer: two of them count separately" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Rumor Gatherer"
+  hand A: 2 "Memnite"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Z48 Rumor Gatherer: a trigger that was countered hasn't resolved" {
+  start turn 1 A precombat_main
+  battlefield A: "Rumor Gatherer"
+  battlefield B: "Island"
+  hand A: 2 "Memnite"
+  hand B: "Stifle"
+  turn 1 A: cast "Memnite"
+  turn 1 B: cast "Stifle" targeting "Rumor Gatherer" in response to trigger "Rumor Gatherer"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Stifle"
+  assert hand A count 0
+}
+
+scenario "Z48 Rumor Gatherer: two creatures entering together resolve it twice" {
+  start turn 1 A precombat_main
+  battlefield A: "Rumor Gatherer", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Z48 Rumor Gatherer: blinked, it is a new object whose ability hasn't resolved" {
+  # CR 400.7; its own return isn't "another creature".
+  start turn 1 A precombat_main
+  battlefield A: "Rumor Gatherer", "Plains"
+  hand A: 2 "Memnite", "Cloudshift"
+  turn 1 A: cast "Memnite"
+  turn 1 A: wait
+  turn 1 A: cast "Cloudshift" targeting "Rumor Gatherer"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Z48 Scab-Clan Charger: an attacking creature, not a blocker, and not before attacks" {
+  start turn 1 A precombat_main
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Scab-Clan Charger"
+  illegal turn 1 A: activate "Scab-Clan Charger" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  illegal turn 1 declare_blockers A: activate "Scab-Clan Charger" targeting "Hill Giant"
+  turn 1 declare_blockers A: activate "Scab-Clan Charger" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Grizzly Bears" 4 6
+  assert graveyard A contains "Scab-Clan Charger"
+}
+
+scenario "Z48 Selfless Police Captain: dying of -1/-1 counters it still had its +1/+1 counter" {
+  # CR 704.3, 704.5f, 704.5q: it dies in the same check that would remove the pairs.
+  start turn 1 A precombat_main
+  battlefield A: "Selfless Police Captain" with 1 +1/+1, "Colossal Dreadmaw", 4 "Swamp"
+  hand A: "Black Sun's Zenith"
+  turn 1 A: cast "Black Sun's Zenith" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Selfless Police Captain"
+  assert counters "Colossal Dreadmaw" -1/-1 1
+  assert pt "Colossal Dreadmaw" 5 5
+}
+
+scenario "Z48 Selfless Police Captain: returned to hand, its counters are put, so doubled by Doubling Season" {
+  start turn 1 A precombat_main
+  battlefield A: "Selfless Police Captain" with 2 +1/+1, "Grizzly Bears", "Doubling Season", "Island"
+  hand A: "Unsummon"
+  turn 1 A: cast "Unsummon" targeting "Selfless Police Captain"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Selfless Police Captain"
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "Z48 Selfless Police Captain: only +1/+1 counters move, by whoever controlled it" {
+  start turn 1 A precombat_main
+  battlefield A: "Selfless Police Captain" with 2 +1/+1 and 1 charge, 3 "Swamp", "Grizzly Bears"
+  battlefield B: "Control Magic" on "Selfless Police Captain", "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Selfless Police Captain"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Hill Giant" charge 0
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Z48 Skyhunter Cub: the bonus goes with the Equipment, whoever controls it; an Aura isn't one" {
+  start turn 1 A precombat_main
+  battlefield A: "Skyhunter Cub", "Holy Strength" on "Skyhunter Cub", 2 "Mountain"
+  battlefield B: "Short Bow" on "Skyhunter Cub"
+  hand A: "Shatter"
+  assert has "Skyhunter Cub" flying
+  assert pt "Skyhunter Cub" 5 6
+  turn 1 A: cast "Shatter" targeting "Short Bow"
+  run_to turn 1 postcombat_main
+  assert has not "Skyhunter Cub" flying
+  assert has not "Skyhunter Cub" reach
+  assert pt "Skyhunter Cub" 3 4
+}
+
+scenario "Z48 Short Bow: reach blocks a flier, vigilance attacks untapped" {
+  start turn 1 A precombat_main
+  battlefield A: "Grizzly Bears", "Short Bow" on "Grizzly Bears"
+  battlefield B: "Azure Drake"
+  turn 1 A: attack "Grizzly Bears"
+  turn 2 B: attack "Azure Drake"
+  turn 2 A: block "Azure Drake" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert life A 20
+  assert damage "Azure Drake" 3
+}
+
+scenario "Z48 Sosuke, Son of Seshiro: a Warrior that died in the same combat still dooms its blocker" {
+  start turn 1 A precombat_main
+  battlefield A: "Sosuke, Son of Seshiro", "Goblin Piker"
+  battlefield B: "Giant Spider"
+  turn 1 A: attack "Goblin Piker"
+  turn 1 B: block "Goblin Piker" with "Giant Spider"
+  run_to turn 1 combat_damage
+  assert graveyard A contains "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Giant Spider"
+}
+
+scenario "Z48 Sosuke, Son of Seshiro: killed after the trigger, the creature is still destroyed" {
+  # CR 603.7
+  start turn 1 A precombat_main
+  battlefield A: "Sosuke, Son of Seshiro"
+  battlefield B: "Giant Spider", 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Sosuke, Son of Seshiro"
+  turn 1 B: block "Sosuke, Son of Seshiro" with "Giant Spider"
+  turn 1 combat_damage B: cast "Murder" targeting "Sosuke, Son of Seshiro" in response to trigger "Sosuke, Son of Seshiro"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sosuke, Son of Seshiro"
+  assert graveyard B contains "Giant Spider"
+}
+
+scenario "Z48 Sosuke, Son of Seshiro: blinked before the end of combat, the creature is a new object" {
+  # CR 400.7
+  start turn 1 A precombat_main
+  battlefield A: "Sosuke, Son of Seshiro"
+  battlefield B: "Giant Spider", "Plains"
+  hand B: "Cloudshift"
+  turn 1 A: attack "Sosuke, Son of Seshiro"
+  turn 1 B: block "Sosuke, Son of Seshiro" with "Giant Spider"
+  turn 1 combat_damage B: cast "Cloudshift" targeting "Giant Spider" in response to trigger "Sosuke, Son of Seshiro"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cloudshift"
+  assert battlefield B contains "Giant Spider"
+}
+
+scenario "Z48 Sosuke, Son of Seshiro: a fight isn't combat damage; other Snakes get +1/+0, not Sosuke" {
+  start turn 1 A precombat_main
+  battlefield A: "Sosuke, Son of Seshiro", "Sakura-Tribe Elder", 2 "Forest"
+  battlefield B: "Colossal Dreadmaw", "Sakura-Tribe Elder"
+  hand A: "Ent's Fury"
+  turn 1 A: cast "Ent's Fury" targeting "Sosuke, Son of Seshiro", "Colossal Dreadmaw"
+  assert pt A "Sakura-Tribe Elder" 2 1
+  assert pt B "Sakura-Tribe Elder" 1 1
+  assert pt "Sosuke, Son of Seshiro" 3 4
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Colossal Dreadmaw"
+  assert damage "Colossal Dreadmaw" 4
+}
+
+scenario "Z48 Sporeback Troll: the counter gone in response, there is no regeneration" {
+  # CR 608.2b
+  start turn 1 A precombat_main
+  battlefield A: "Sporeback Troll" with 2 +1/+1, "Grizzly Bears" with 1 +1/+1, 2 "Forest"
+  battlefield B: "Vampire Hexmage", 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: activate "Sporeback Troll" targeting "Grizzly Bears"
+  turn 1 B: activate "Vampire Hexmage" targeting "Grizzly Bears"
+  turn 1 B: wait
+  turn 1 B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Vampire Hexmage"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Z48 Sporeback Troll: a creature with a counter regenerates, one without can't be the target" {
+  start turn 1 A precombat_main
+  battlefield A: "Sporeback Troll" with 2 +1/+1, "Grizzly Bears" with 1 +1/+1, "Hill Giant", 2 "Forest"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  illegal turn 1 A: activate "Sporeback Troll" targeting "Hill Giant"
+  turn 1 A: activate "Sporeback Troll" targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Murder"
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Z48 Sporeback Troll: graft may give a counter to an opponent's creature" {
+  start turn 1 A precombat_main
+  battlefield A: "Sporeback Troll" with 2 +1/+1
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: accept "Sporeback Troll"
+  run_to turn 2 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert pt "Sporeback Troll" 1 1
+}
+
+scenario "Z48 Stonewright: paired, each of the two pumps itself" {
+  start turn 1 A precombat_main
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  hand A: "Stonewright"
+  turn 1 A: cast "Stonewright"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: activate "Stonewright"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Stonewright" 2 1
+}
+
+scenario "Z48 Stonewright: unpaired it has no ability; when it dies the bonus given stays but the ability goes" {
+  start turn 1 A precombat_main
+  battlefield A: "Grizzly Bears", 3 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Stonewright"
+  hand B: "Shock"
+  turn 1 A: cast "Stonewright"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Shock" targeting "Stonewright"
+  turn 1 postcombat_main A: check cannot_activate "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Stonewright"
+  assert pt "Grizzly Bears" 3 2
+}
+
+scenario "Z48 Stonewright: alone it can't activate anything" {
+  start turn 1 A precombat_main
+  battlefield A: "Mountain", "Stonewright"
+  turn 1 A: check cannot_activate "Stonewright"
+  run_to turn 1 postcombat_main
+  assert pt "Stonewright" 1 1
+}
+
+scenario "Z48 Swallowed by Leviathan: with its target gone it doesn't surveil" {
+  # CR 608.2b
+  start turn 1 A precombat_main
+  battlefield A: 2 "Forest", 2 "Island"
+  battlefield B: 3 "Island", "Thoughtbound Phantasm"
+  hand A: "Grizzly Bears", "Remand"
+  hand B: "Swallowed by Leviathan"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Swallowed by Leviathan" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 A: cast "Remand" targeting "Grizzly Bears" in response to "Swallowed by Leviathan"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert counters "Thoughtbound Phantasm" +1/+1 0
+}
+
+scenario "Z48 Swallowed by Leviathan: a spell that can't be countered still lets it surveil" {
+  start turn 1 A precombat_main
+  battlefield A: 6 "Forest"
+  battlefield B: 3 "Island", "Thoughtbound Phantasm"
+  hand A: "Carnage Tyrant"
+  hand B: "Swallowed by Leviathan"
+  library B: "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Carnage Tyrant"
+  turn 1 B: cast "Swallowed by Leviathan" targeting "Carnage Tyrant" in response to "Carnage Tyrant"
+  turn 1 B: surveil "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Carnage Tyrant"
+  assert counters "Thoughtbound Phantasm" +1/+1 1
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Z48 Swallowed by Leviathan: {1} for each card in its controller's graveyard, itself not among them" {
+  # CR 608.2n: the resolving spell isn't in the graveyard yet. Two surveilled cards: {2}.
+  start turn 1 A precombat_main
+  battlefield A: 4 "Forest"
+  battlefield B: 3 "Island"
+  graveyard A: 3 "Plains"
+  hand A: "Grizzly Bears"
+  hand B: "Swallowed by Leviathan"
+  library B: "Hill Giant", "Craw Wurm"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Swallowed by Leviathan" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 1 B: surveil "Hill Giant", "Craw Wurm"
+  turn 1 A: accept "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped_count "Forest" 4
+}
+
+scenario "Z48 Teferi, Temporal Pilgrim: three cards drawn are three counters, on any player's turn" {
+  start turn 1 A precombat_main
+  battlefield A: "Teferi, Temporal Pilgrim", 5 "Island"
+  hand A: "Concentrate", "Opt"
+  turn 1 A: cast "Concentrate"
+  run_to turn 1 postcombat_main
+  assert counters "Teferi, Temporal Pilgrim" loyalty 7
+  turn 2 upkeep A: cast "Opt"
+  run_to turn 2 precombat_main
+  assert counters "Teferi, Temporal Pilgrim" loyalty 8
+}
+
+scenario "Z48 Teferi, Temporal Pilgrim: -12 sends cards to their owners" {
+  # "returns it to its owner's hand", "into its owner's library": Serra Angel is A's.
+  start turn 1 A precombat_main
+  battlefield A: "Teferi, Temporal Pilgrim" with 12 loyalty, "Serra Angel", "Hill Giant"
+  battlefield B: "Control Magic" on "Serra Angel", "Forest", "Slippery Bogle"
+  turn 1 A: activate "Teferi, Temporal Pilgrim" ability 3 targeting player B
+  answer B: "Forest"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Forest"
+  assert battlefield B count 0
+  assert library A contains "Serra Angel"
+  assert library B contains "Control Magic"
+  assert library B contains "Slippery Bogle"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Z48 Teferi, Temporal Pilgrim: -12, a stolen creature chosen goes to its owner's hand" {
+  # Control Magic is still on the battlefield, unattached, as the shuffle happens (CR 704.3: no check mid-resolution).
+  start turn 1 A precombat_main
+  battlefield A: "Teferi, Temporal Pilgrim" with 12 loyalty, "Serra Angel"
+  battlefield B: "Control Magic" on "Serra Angel", "Forest"
+  turn 1 A: activate "Teferi, Temporal Pilgrim" ability 3 targeting player B
+  answer B: "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert battlefield B contains "Forest"
+  assert battlefield B count 1
+  assert library B contains "Control Magic"
+}
+
+scenario "Z48 The Swarmweaver: delirium counts the types of an artifact creature card twice; Spiders too, only yours" {
+  start turn 1 A precombat_main
+  battlefield A: "The Swarmweaver", "Giant Spider"
+  battlefield B: "Giant Spider"
+  graveyard A: "Ornithopter", "Shock", "Forest"
+  run_to turn 1 postcombat_main
+  assert pt A "Giant Spider" 3 5
+  assert has A "Giant Spider" deathtouch
+  assert pt B "Giant Spider" 2 4
+  assert pt "The Swarmweaver" 2 3
+}
+
+scenario "Z48 The Swarmweaver: three card types aren't enough, nor an opponent's graveyard" {
+  start turn 1 A precombat_main
+  battlefield A: "The Swarmweaver", "Giant Spider"
+  graveyard A: "Ornithopter", "Shock", "Lightning Bolt"
+  graveyard B: "Forest", "Divination"
+  run_to turn 1 postcombat_main
+  assert pt "Giant Spider" 2 4
+  assert has not "Giant Spider" deathtouch
+}
+
+scenario "Z48 Tonberry: the stun counter takes the first untap, the next one untaps it" {
+  # CR 122.1d
+  start turn 1 A precombat_main
+  battlefield A: "Swamp"
+  hand A: "Tonberry"
+  turn 1 A: cast "Tonberry"
+  run_to turn 3 upkeep
+  assert tapped "Tonberry"
+  assert counters "Tonberry" stun 0
+  run_to turn 5 upkeep
+  assert untapped "Tonberry"
+}
+
+scenario "Z48 Tonberry: Solemnity keeps the counter off; it enters tapped and untaps next turn" {
+  start turn 1 A precombat_main
+  battlefield A: "Swamp", "Solemnity"
+  hand A: "Tonberry"
+  turn 1 A: cast "Tonberry"
+  run_to turn 1 postcombat_main
+  assert tapped "Tonberry"
+  assert counters "Tonberry" stun 0
+  run_to turn 3 upkeep
+  assert untapped "Tonberry"
+}
+
+scenario "Z48 Tonberry: Amulet of Vigor's untap only removes the stun counter" {
+  start turn 1 A precombat_main
+  battlefield A: "Swamp", "Amulet of Vigor"
+  hand A: "Tonberry"
+  turn 1 A: cast "Tonberry"
+  run_to turn 1 postcombat_main
+  assert tapped "Tonberry"
+  assert counters "Tonberry" stun 0
+}
+
+scenario "Z48 Ubul Sar Gatekeepers: a Gate returned in response leaves too few" {
+  # CR 603.4
+  start turn 1 A precombat_main
+  battlefield A: 4 "Swamp", "Azorius Guildgate", "Dimir Guildgate"
+  battlefield B: "Hill Giant", 2 "Island"
+  hand A: "Ubul Sar Gatekeepers"
+  hand B: "Boomerang"
+  turn 1 A: cast "Ubul Sar Gatekeepers"
+  turn 1 A: trigger "Ubul Sar Gatekeepers" targeting "Hill Giant"
+  turn 1 B: cast "Boomerang" targeting "Dimir Guildgate" in response to trigger "Ubul Sar Gatekeepers"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Z48 Ubul Sar Gatekeepers: leaving in response, the -2/-2 still happens; only an opponent's creature" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Swamp", "Azorius Guildgate", "Dimir Guildgate"
+  battlefield B: "Hill Giant", 3 "Swamp"
+  hand A: "Ubul Sar Gatekeepers"
+  hand B: "Murder"
+  turn 1 A: cast "Ubul Sar Gatekeepers"
+  illegal turn 1 A: trigger "Ubul Sar Gatekeepers" targeting "Ubul Sar Gatekeepers"
+  turn 1 B: cast "Murder" targeting "Ubul Sar Gatekeepers" in response to trigger "Ubul Sar Gatekeepers"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ubul Sar Gatekeepers"
+  assert pt "Hill Giant" 1 1
+  run_to turn 2 upkeep
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Z48 Vanish into Eternity: an artifact creature costs {3} more, an uncrewed Vehicle doesn't" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Plains"
+  battlefield B: "Ornithopter", "Smuggler's Copter"
+  hand A: "Vanish into Eternity"
+  illegal turn 1 A: cast "Vanish into Eternity" targeting "Ornithopter"
+  turn 1 A: cast "Vanish into Eternity" targeting "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Smuggler's Copter"
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "Z48 Vanish into Eternity: a target that becomes a creature after casting changes nothing" {
+  start turn 1 A precombat_main
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Smuggler's Copter"
+  hand A: "Vanish into Eternity"
+  turn 1 A: cast "Vanish into Eternity" targeting "Smuggler's Copter"
+  turn 1 B: activate "Smuggler's Copter"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert exile B contains "Smuggler's Copter"
+}
+
+scenario "Z48 Warded Battlements: two of them, for your attackers only and only while attacking" {
+  start turn 1 A precombat_main
+  battlefield A: 2 "Warded Battlements", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Raging Goblin"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 declare_blockers
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Hill Giant" 3 3
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert pt "Grizzly Bears" 2 2
+  turn 2 B: attack "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "Z48 Wirefly Hive: a lost flip destroys a copy named Wirefly, but not an indestructible one" {
+  start turn 1 A precombat_main
+  seed 2
+  battlefield A: "Wirefly Hive", 3 "Plains", "Wirefly", "Darksteel Plate" on "Wirefly"
+  battlefield B: "Wirefly"
+  turn 1 A: activate "Wirefly Hive"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Wirefly"
+  assert battlefield B lacks "Wirefly"
+}
+
+scenario "Z48 Zenith Chronicler: each player has a first multicolored spell of their own" {
+  start turn 1 A precombat_main
+  battlefield A: "Zenith Chronicler", "Forest", "Plains"
+  battlefield B: "Mountain", "Plains"
+  hand A: "Watchwolf"
+  hand B: "Lightning Helix"
+  turn 1 A: cast "Watchwolf"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Lightning Helix" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand B count 1
+}
+
+scenario "Z48 Zenith Chronicler: a multicolored spell cast before it entered was the first" {
+  start turn 1 A precombat_main
+  battlefield A: 4 "Forest", 4 "Plains"
+  hand A: "Watchwolf", "Zenith Chronicler", "Watchwolf"
+  turn 1 A: cast "Watchwolf"
+  turn 1 A: wait
+  turn 1 A: cast "Zenith Chronicler"
+  turn 1 A: wait
+  turn 1 A: cast "Watchwolf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Watchwolf"
+  assert hand B count 0
+}
+
+scenario "Z48 Zenith Chronicler: one half of a split card is monocolored, both halves fused are multicolored" {
+  # CR 709.3b, 702.102b
+  start turn 1 A precombat_main
+  battlefield A: "Zenith Chronicler", 4 "Island", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Fire // Ice", "Turn // Burn"
+  turn 1 A: cast "Ice" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check hand B count 0
+  turn 1 A: cast "Turn // Burn" targeting "Hill Giant", player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand B count 1
+}
+
+scenario "Z48 Zenith Chronicler: a hybrid spell is multicolored, and a countered one was still cast" {
+  start turn 1 A precombat_main
+  battlefield A: "Zenith Chronicler", 3 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Kitchen Finks"
+  hand B: "Counterspell"
+  turn 1 A: cast "Kitchen Finks"
+  turn 1 B: cast "Counterspell" targeting "Kitchen Finks" in response to "Kitchen Finks"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kitchen Finks"
+  assert hand B count 1
+}

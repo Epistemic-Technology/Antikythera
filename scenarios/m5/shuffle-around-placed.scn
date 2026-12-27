@@ -1,0 +1,28 @@
+# CR 701.24g: a library shuffled in the event that also puts a card on top of
+# it is a shuffled library with that card on top, whichever is moved first.
+
+scenario "701.24g the same, the Zombie first" {
+  battlefield A: 4 "Swamp", "Cosi's Trickster", "Hill Giant", "Raging Goblin"
+  battlefield B: "Gravebane Zombie", "Darksteel Colossus"
+  hand A: "Barter in Blood"
+  turn 1 A: cast "Barter in Blood"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Raging Goblin"
+  run_to turn 2 precombat_main
+  assert hand B contains "Gravebane Zombie"
+  assert library B contains "Darksteel Colossus"
+}
+
+# The rest of the library is shuffled, the Colossus among it, and Pulmonic
+# Sliver's "you may" puts two Slivers on top.
+scenario "701.24g Progenitus and a Pulmonic Sliver sacrificed together" {
+  battlefield A: 4 "Swamp", "Hill Giant", "Raging Goblin"
+  battlefield B: "Pulmonic Sliver", "Progenitus"
+  hand A: "Barter in Blood"
+  turn 1 A: cast "Barter in Blood"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Raging Goblin"
+  run_to turn 2 precombat_main
+  assert hand B contains "Pulmonic Sliver"
+  assert library B contains "Progenitus"
+}

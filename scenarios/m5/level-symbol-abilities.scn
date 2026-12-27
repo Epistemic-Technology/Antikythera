@@ -1,0 +1,56 @@
+# An ability printed beside a level symbol is part of its static ability (CR
+# 711.2): "As long as this creature has ..., it has [abilities]". So the
+# creature has it only at that level, and a card in another zone has only
+# level up for "has all activated abilities of". Max speed (CR 702.178a) and
+# station symbols (CR 721.2a) work the same way.
+
+scenario "level symbols aren't activated abilities: Necrotic Ooze borrows level up only" {
+  battlefield A: 12 "Mountain", "Necrotic Ooze"
+  graveyard A: "Brimstone Mage"
+  turn 1 A: activate "Necrotic Ooze"
+  turn 1 A: wait
+  turn 1 A: check counters "Necrotic Ooze" level 1
+  turn 1 A: check cannot_activate "Necrotic Ooze" ability 2
+  run_to turn 1 postcombat_main
+  assert pt "Necrotic Ooze" 4 3
+}
+
+scenario "a level's activated ability is had by the leveler: Experiment Kraj has it too" {
+  # The Mage is level 1, so it has "{T}: This creature deals 1 damage to any target."; Kraj has no
+  # level counter, and needs none: its abilities are {T}: counter, level up, and the ping.
+  battlefield A: "Experiment Kraj", "Brimstone Mage" with 1 level and 1 +1/+1
+  turn 1 A: activate "Experiment Kraj" ability 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert tapped "Experiment Kraj"
+  assert life B 19
+}
+
+scenario "Skill Borrower with a level counter: only level up from the card on top" {
+  battlefield A: 12 "Mountain", "Skill Borrower" with 1 level
+  library A: "Brimstone Mage", 6 "Forest"
+  turn 1 A: check cannot_activate "Skill Borrower" ability 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "max speed isn't an activated ability: Necrotic Ooze doesn't borrow Howlsquad Heavy's mana" {
+  # Were it the card's ability, the Ooze would count its controller's Goblins.
+  speed A: 4
+  battlefield A: "Necrotic Ooze", "Goblin Piker"
+  graveyard A: "Howlsquad Heavy"
+  turn 1 A: check cannot_activate "Necrotic Ooze" ability 1
+  run_to turn 1 postcombat_main
+}
+
+scenario "a station symbol isn't an activated ability: Skill Borrower has station only" {
+  battlefield A: 4 "Mountain", "Skill Borrower" with 8 charge, "Grizzly Bears"
+  library A: "Debris Field Crusher", 6 "Forest"
+  turn 1 A: check cannot_activate "Skill Borrower" ability 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "Debris Field Crusher at eight charge counters has its own ability" {
+  battlefield A: 2 "Mountain", "Debris Field Crusher" with 8 charge
+  turn 1 A: activate "Debris Field Crusher" ability 2
+  run_to turn 1 postcombat_main
+  assert power "Debris Field Crusher" 3
+}

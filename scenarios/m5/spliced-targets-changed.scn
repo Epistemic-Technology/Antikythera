@@ -1,0 +1,63 @@
+# CR 702.47a, 702.47c: the targets of text spliced onto a spell are the
+# spell's: chosen, copied and changed as such.
+
+scenario "Sideswipe: a spliced Glacial Ray's target can be changed" {
+  # CR 702.47c: the spell has the spliced card's text, so also its target; "any targets" (CR 115.7d) covers it.
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Craw Wurm", "Forest", 3 "Mountain"
+  hand A: "Sideswipe"
+  hand B: "Kodama's Might", "Glacial Ray"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kodama's Might" splicing "Glacial Ray" targeting "Hill Giant", "Grizzly Bears"
+  turn 2 A: cast "Sideswipe" targeting "Kodama's Might" in response to "Kodama's Might"
+  turn 2 A: choose "Hill Giant"
+  turn 2 A: choose "Craw Wurm"
+  run_to turn 2 end
+  assert pt "Hill Giant" 5 5
+  assert damage "Craw Wurm" 2
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Twincast: the copy of a spliced spell gets new targets for the spliced text too" {
+  # CR 707.10c
+  battlefield A: 2 "Island"
+  battlefield B: "Hill Giant", "Forest", 3 "Mountain"
+  hand A: "Twincast"
+  hand B: "Kodama's Might", "Glacial Ray"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Kodama's Might" splicing "Glacial Ray" targeting "Hill Giant", player A
+  turn 2 A: cast "Twincast" targeting "Kodama's Might" in response to "Kodama's Might"
+  turn 2 A: choose "player B"
+  run_to turn 2 end
+  assert life A 18
+  assert life B 18
+}
+
+scenario "Swerve: the single target of a spliced text can be changed" {
+  # Ethereal Haze has no target of its own; with Glacial Ray spliced on, the spell has a single target (CR 702.47c).
+  battlefield A: "Island", "Mountain"
+  battlefield B: 3 "Plateau"
+  hand A: "Swerve"
+  hand B: "Ethereal Haze", "Glacial Ray"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ethereal Haze" splicing "Glacial Ray" targeting player A
+  turn 2 A: cast "Swerve" targeting "Ethereal Haze" in response to "Ethereal Haze"
+  run_to turn 2 end
+  assert life A 20
+  assert life B 18
+}
+
+scenario "Death Denied: a card spliced onto it still gets its target" {
+  # CR 702.47a, 601.2c: the spell has the spliced card's targets too. FAULT: once the
+  # "X target" group is complete the engine stops asking for targets
+  # (engine/mod.rs ~2247, next_target = specs.len()), so Glacial Ray's is
+  # never chosen and its 2 damage is lost.
+  battlefield A: 3 "Swamp", 3 "Mountain"
+  graveyard A: "Grizzly Bears", "Shock"
+  hand A: "Death Denied", "Glacial Ray"
+  turn 1 A: cast "Death Denied" x 1 splicing "Glacial Ray" targeting "Grizzly Bears", player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Glacial Ray"
+  assert life B 18
+}

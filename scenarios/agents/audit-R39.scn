@@ -1,0 +1,1268 @@
+# CR 117 Timing and Priority, 121 Drawing a Card. (CR 123 Stickers: no card in the pool uses them.)
+
+# CR 121.2a: "This modification occurs before considering any of the individual card draws."
+scenario "R39 121.2a Quantum Riddler makes two draws three, and Notion Thief takes each of the three" {
+  battlefield A: "Notion Thief"
+  battlefield B: 3 "Island", "Quantum Riddler"
+  hand B: "Divination"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Divination"
+  run_to turn 2 end
+  assert hand B count 0
+  assert hand A count 3
+}
+
+# CR 121.2a, 121.2b: three draws instructed, one made.
+scenario "R39 121.2b Quantum Riddler under Spirit of the Labyrinth: still one card" {
+  battlefield A: "Quantum Riddler", 3 "Island"
+  battlefield B: "Spirit of the Labyrinth"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+# CR 121.2: each draw by itself. The first is replaced by dredge 5, which puts Golgari Thug
+# into the graveyard; CR 121.6b: that is completed before the second draw, which the Thug may replace.
+scenario "R39 121.6b dredging the first of two draws mills a card that dredges the second" {
+  battlefield A: 3 "Island"
+  hand A: "Divination"
+  graveyard A: "Stinkweed Imp"
+  library A: "Golgari Thug", 4 "Forest", 4 "Swamp", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 A: choose "Stinkweed Imp"
+  turn 1 A: choose "Golgari Thug"
+  run_to turn 1 end
+  assert hand A count 2
+  assert hand A contains "Stinkweed Imp"
+  assert hand A contains "Golgari Thug"
+  assert library A count 1
+}
+
+scenario "R39 121.6b the first of two draws dredged, the second is the card below the milled ones" {
+  battlefield A: 3 "Island"
+  hand A: "Divination"
+  graveyard A: "Stinkweed Imp"
+  library A: 5 "Forest", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 A: choose "Stinkweed Imp"
+  run_to turn 1 end
+  assert hand A contains "Stinkweed Imp"
+  assert hand A contains "Shock"
+  assert library A count 1
+}
+
+scenario "R39 121.2c you and target opponent each draw, on your turn: you draw first" {
+  battlefield A: "Loran of the Third Path", "Laboratory Maniac"
+  battlefield B: "Laboratory Maniac"
+  library A:
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Loran of the Third Path" targeting player B
+  run_to end
+  assert winner A
+}
+
+# CR 121.2c
+scenario "R39 121.2c Temple Bell on the opponent's turn: the active player draws first" {
+  battlefield A: "Temple Bell", "Laboratory Maniac"
+  battlefield B: "Laboratory Maniac"
+  library A:
+  library B:
+  start turn 2 B precombat_main
+  turn 2 A: activate "Temple Bell"
+  run_to end
+  assert winner B
+}
+
+# CR 121.4, 104.4a: both lose at the same check of state-based actions.
+scenario "R39 121.4 both players draw from empty libraries: the game is a draw" {
+  battlefield A: "Temple Bell"
+  library A:
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Temple Bell"
+  run_to end
+  assert draw
+}
+
+# CR 121.4: B at 0 life and A having drawn from an empty library are one check.
+scenario "R39 121.4 Electrolyze kills the opponent and its draw empties you out: both lose" {
+  life B 2
+  battlefield A: "Island", 2 "Mountain"
+  hand A: "Electrolyze"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Electrolyze" targeting player B dividing 2
+  run_to end
+  assert draw
+}
+
+# CR 121.4: the attempt is what counts: two cards go back on top before the check, and the player loses all the same.
+scenario "R39 121.4 Brainstorm with one card in the library: cards are put back, the game is still lost" {
+  battlefield A: "Island"
+  hand A: "Brainstorm", "Forest", "Swamp"
+  library A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brainstorm"
+  run_to end
+  assert winner B
+}
+
+# CR 704.5b: "since the last time state-based actions were checked".
+scenario "R39 121.4 an empty-library draw under Platinum Angel isn't remembered when the Angel dies" {
+  battlefield A: "Platinum Angel", "Island", "Swamp"
+  battlefield B: 3 "Swamp"
+  hand A: "Opt"
+  hand B: "Murder"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 end B: cast "Murder" targeting "Platinum Angel"
+  run_to turn 2 upkeep
+  assert not game_over
+  assert graveyard A contains "Platinum Angel"
+}
+
+# CR 121.3: "that player can choose to do so" with no cards; CR 121.4: and loses.
+scenario "R39 121.3 may draw with an empty library: chosen, and the game is lost" {
+  battlefield A: "Kwain, Itinerant Meddler"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kwain, Itinerant Meddler"
+  turn 1 B: decline "Kwain, Itinerant Meddler"
+  turn 1 A: accept "Kwain, Itinerant Meddler"
+  run_to end
+  assert winner B
+}
+
+# CR 121.3a: "If the latter player has no cards in their library, the choice can be taken."
+scenario "R39 121.3a you may have target player draw: an opponent with an empty library can be made to draw" {
+  battlefield A: "Dire Undercurrents", 3 "Island"
+  hand A: "Coral Merfolk"
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coral Merfolk"
+  turn 1 A: trigger "Dire Undercurrents" targeting player B
+  turn 1 A: accept "Dire Undercurrents"
+  run_to end
+  assert winner A
+}
+
+# CR 121.3a: "If an effect says that the latter player can't draw a card, the choice can't be taken." So "if you do" fails and Alania copies nothing.
+scenario "R39 121.3a Alania: with an opponent who can't draw the choice can't be taken, no copy" {
+  battlefield A: "Alania, Divergent Storm", "Omen Machine", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+# CR 121.3a: an empty library doesn't matter; the draw is attempted, "if you do" is met and the copy is made first.
+scenario "R39 121.3a Alania: an opponent with an empty library loses" {
+  battlefield A: "Alania, Divergent Storm", "Mountain"
+  hand A: "Shock"
+  library B:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: accept "Alania, Divergent Storm"
+  run_to end
+  assert winner A
+  assert life B 20
+}
+
+# CR 121.2b: "if an effect offers the player a choice to draw multiple cards, the affected player can't choose to do so."
+# "up to three" may be chosen as one.
+scenario "R39 121.2b Indentured Djinn: up to three under Spirit of the Labyrinth is at most one" {
+  battlefield A: "Spirit of the Labyrinth", 3 "Island"
+  hand A: "Indentured Djinn"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Indentured Djinn"
+  turn 1 B: choose "3"
+  run_to turn 1 end
+  assert battlefield A contains "Indentured Djinn"
+  assert hand B count 1
+}
+
+# CR 121.5: put into the hand without "draw" from an empty library: nothing is lost.
+scenario "R39 121.5 Dark Confidant with an empty library: nothing happens in the upkeep" {
+  battlefield A: "Dark Confidant"
+  library A:
+  start turn 2 B
+  run_through turn 3 upkeep
+  assert life A 20
+  assert not game_over
+}
+
+# CR 121.5: Orcish Bowmasters ("Whenever an opponent draws a card ...") doesn't see it.
+scenario "R39 121.5 a card Dark Confidant puts into the hand is no draw for Psychosis Crawler, the draw step's is" {
+  battlefield A: "Dark Confidant", "Psychosis Crawler"
+  hand A: "Swamp"
+  library A: "Shock", "Forest", "Forest"
+  start turn 3 A
+  run_through turn 3 upkeep
+  assert hand A contains "Shock"
+  assert life B 20
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert life B 19
+}
+
+# CR 121.6a, 614.11: applied "even if no cards could be drawn".
+scenario "R39 121.6a Hullbreacher: a draw from an empty library is a Treasure for its controller, the player doesn't lose" {
+  battlefield A: "Hullbreacher"
+  battlefield B: 2 "Island"
+  hand B: "Opt"
+  library B:
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  run_to turn 2 end
+  assert not game_over
+  assert battlefield A contains 1 "Treasure"
+}
+
+# CR 121.6a: the opponent's library is empty, but the draw replacing theirs is yours.
+scenario "R39 121.6a Notion Thief: an opponent's draw from an empty library is yours, nobody loses" {
+  battlefield A: "Notion Thief"
+  battlefield B: 2 "Island"
+  hand B: "Opt"
+  library B:
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  run_to turn 2 end
+  assert not game_over
+  assert hand A count 1
+}
+
+# CR 121.6a, 121.4: and the other way: your empty library loses you the game on their draw.
+scenario "R39 121.6a Notion Thief: with your own library empty their extra draw makes you lose" {
+  battlefield A: "Notion Thief"
+  battlefield B: 2 "Island"
+  hand B: "Opt"
+  library A:
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  run_to end
+  assert winner B
+}
+
+# CR 121.6b: the reveal and the pile on the bottom are done before the next draw.
+scenario "R39 121.6b Tomorrow: each of two draws looks at the new top three" {
+  battlefield A: "Tomorrow, Azami's Familiar", 3 "Island"
+  hand A: "Divination"
+  library A: "Shock", "Forest", "Swamp", "Lightning Bolt", "Plains", "Mountain", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert hand A count 2
+  assert hand A contains "Shock"
+  assert hand A contains "Lightning Bolt"
+  assert library A count 5
+}
+
+# CR 121.8: Ancient Tomb is tapped as the spell is cast; New Way Forward prevents its damage, deals 2 to its controller, who draws two while casting.
+scenario "R39 121.8 cards drawn while casting a spell: New Way Forward and Ancient Tomb" {
+  battlefield A: "Ancient Tomb", 2 "Island", "Mountain", 2 "Plains"
+  hand A: "New Way Forward", "Mind Stone"
+  library A: "Forest", "Swamp", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "New Way Forward"
+  turn 1 A: choose "Ancient Tomb"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+  assert life A 18
+  assert hand A count 2
+  assert hand A contains "Swamp"
+}
+
+# CR 121.8, 117.2a: the draws' triggers wait until the spell is cast and go on the stack above it.
+scenario "R39 121.8 a draw while casting triggers above the spell being cast" {
+  life B 1
+  battlefield A: "Ancient Tomb", 2 "Island", "Mountain", 2 "Plains", "Psychosis Crawler"
+  battlefield B: 2 "Island"
+  hand A: "New Way Forward", "Mind Stone", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "New Way Forward"
+  turn 1 A: choose "Ancient Tomb"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone"
+  run_to end
+  assert winner A
+  assert battlefield A lacks "Mind Stone"
+}
+
+# CR 121.8: a dredge choice made while casting.
+scenario "R39 121.8 a draw while casting may be dredged" {
+  battlefield A: "Ancient Tomb", 2 "Island", "Mountain", 2 "Plains"
+  hand A: "New Way Forward", "Mind Stone"
+  graveyard A: "Stinkweed Imp"
+  library A: 5 "Forest", "Craw Wurm", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "New Way Forward"
+  turn 1 A: choose "Ancient Tomb"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: choose "Stinkweed Imp"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+  assert hand A contains "Stinkweed Imp"
+  assert hand A contains "Craw Wurm"
+  assert library A count 1
+}
+
+# CR 121.8, 121.4: the player loses only when a player would next get priority, after the spell is cast.
+scenario "R39 121.8 an empty library met while casting: the game is lost" {
+  battlefield A: "Ancient Tomb", 2 "Island", "Mountain", 2 "Plains"
+  hand A: "New Way Forward", "Mind Stone"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "New Way Forward"
+  turn 1 A: choose "Ancient Tomb"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone"
+  run_to end
+  assert winner B
+  assert battlefield A lacks "Mind Stone"
+}
+
+# CR 121.8: "The same is true with relation to another ability being activated."
+scenario "R39 121.8 cards drawn while activating an ability" {
+  battlefield A: "Ancient Tomb", 2 "Island", "Mountain", 2 "Plains", "Conch Horn"
+  hand A: "New Way Forward"
+  start turn 1 A precombat_main
+  turn 1 A: cast "New Way Forward"
+  turn 1 A: choose "Ancient Tomb"
+  turn 1 A: wait
+  turn 1 A: activate "Conch Horn"
+  run_to turn 1 end
+  assert life A 18
+  # two as it was activated, two drawn and one put back by the Horn
+  assert hand A count 3
+}
+
+# CR 121.8: "revealed after the spell becomes cast"; the first card drawn this turn is Terminus, whose
+# miracle trigger goes on the stack above the spell and resolves first (CR 702.94a).
+scenario "R39 121.8 a miracle drawn while casting: its trigger resolves before the spell" {
+  battlefield A: "Ancient Tomb", 2 "Island", "Mountain", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "New Way Forward", "Gold Myr"
+  library A: "Terminus", "Swamp", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "New Way Forward"
+  turn 1 A: choose "Ancient Tomb"
+  turn 1 A: wait
+  turn 1 A: cast "Gold Myr"
+  turn 1 A: cast "Terminus"
+  run_to turn 1 end
+  assert battlefield A contains "Gold Myr"
+  assert battlefield B lacks "Hill Giant"
+}
+
+# CR 121.7: "if there are any parts of the original event that haven't been replaced, those parts occur first":
+# Hill Giant's damage brings A to 0 before the draws; with Laboratory Maniac the draw from the empty library then wins before state-based actions are checked.
+scenario "R39 121.7 the unprevented damage first, then the draws, all before state-based actions" {
+  life A 3
+  battlefield A: "Laboratory Maniac", 2 "Island", "Mountain", 2 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "New Way Forward"
+  library A:
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_blockers A: cast "New Way Forward"
+  turn 2 declare_blockers A: choose "Grizzly Bears"
+  run_to end
+  assert winner A
+  assert life A 0
+}
+
+# CR 121.7: "the card draws happen one at a time": Psychosis Crawler sees three draws, Lat-Nam Adept the second one.
+scenario "R39 121.7 Swans of Bryn Argoll: three cards drawn one at a time, one second draw" {
+  battlefield A: "Swans of Bryn Argoll", "Lat-Nam Adept", "Psychosis Crawler", "Mountain"
+  hand A: "Lightning Bolt", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Swans of Bryn Argoll"
+  run_to turn 1 end
+  assert hand A count 4
+  assert counters "Lat-Nam Adept" +1/+1 1
+  assert life B 17
+}
+
+# CR 121.1: a turn-based action, before priority: nobody can act in the draw step before the card is drawn.
+scenario "R39 121.1 the draw step's draw is made before anyone has priority" {
+  battlefield B: 3 "Swamp"
+  hand B: "Shock"
+  library A: "Craw Wurm", "Forest"
+  start turn 2 B
+  turn 3 draw A: check hand A count 1
+  turn 3 draw A: check stack count 0
+  turn 3 draw B: check hand A contains "Craw Wurm"
+  run_to turn 3 precombat_main
+  assert hand A count 1
+}
+
+# CR 121.2: Words of War replaces the first of two draws; CR 121.6b: its damage is dealt before the second is drawn.
+scenario "R39 121.6b Words of War on the first of two draws: 2 damage and one card" {
+  battlefield A: "Words of War", "Mountain", 3 "Island"
+  hand A: "Divination"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Words of War" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert life B 18
+  assert hand A count 1
+}
+
+#
+scenario "R39 121.2c Magus of the Wheel on the opponent's turn: the active player draws seven first" {
+  battlefield A: "Magus of the Wheel", 2 "Mountain", "Laboratory Maniac"
+  battlefield B: "Laboratory Maniac"
+  library A:
+  library B: 3 "Forest"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Magus of the Wheel"
+  run_to end
+  assert winner B
+}
+
+scenario "R39 121.2c Whirlpool Warrior on the opponent's turn: the active player draws first" {
+  battlefield A: "Whirlpool Warrior", "Mountain", "Laboratory Maniac"
+  battlefield B: "Laboratory Maniac"
+  hand A: "Forest"
+  hand B: "Forest"
+  start turn 2 B precombat_main
+  turn 2 A: activate "Whirlpool Warrior"
+  run_to turn 2 end
+  assert hand A count 1
+  assert hand B count 1
+}
+
+# CR 117.1a: "noninstant spell during their main phase any time they have priority and the stack is empty".
+scenario "R39 117.1a a creature spell can't be cast with a spell on the stack, an instant can" {
+  battlefield A: 4 "Mountain"
+  hand A: "Lightning Bolt", "Shock", "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: check can_cast "Goblin Piker"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: check cannot_cast "Goblin Piker"
+  turn 1 A: check can_cast "Shock"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Piker"
+  run_to turn 1 end
+  assert battlefield A contains "Goblin Piker"
+}
+
+# CR 117.1a: an ability on the stack is enough.
+scenario "R39 117.1a a sorcery can't be cast with only an ability on the stack" {
+  battlefield A: 4 "Mountain", "Prodigal Sorcerer"
+  hand A: "Lava Spike", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: check cannot_cast "Lava Spike"
+  turn 1 A: check can_cast "Shock"
+  run_to turn 1 end
+  assert life B 19
+}
+
+# CR 117.1a: outside the main phases, and in another player's.
+scenario "R39 117.1a no sorcery in the upkeep, combat, the end step or the opponent's main phase; an instant in each" {
+  battlefield A: 2 "Mountain"
+  hand A: "Lava Spike", "Shock"
+  start turn 2 B precombat_main
+  turn 2 precombat_main A: check cannot_cast "Lava Spike"
+  turn 2 precombat_main A: check can_cast "Shock"
+  turn 3 upkeep A: check cannot_cast "Lava Spike"
+  turn 3 upkeep A: check can_cast "Shock"
+  turn 3 draw A: check cannot_cast "Lava Spike"
+  turn 3 begin_combat A: check cannot_cast "Lava Spike"
+  turn 3 begin_combat A: check can_cast "Shock"
+  turn 3 postcombat_main A: check can_cast "Lava Spike"
+  turn 3 end A: check cannot_cast "Lava Spike"
+  turn 3 end A: check can_cast "Shock"
+  run_to turn 4 upkeep
+}
+
+# CR 117.1b: any time they have priority: over the opponent's spell, in their turn.
+scenario "R39 117.1b an activated ability over an opponent's spell in their turn, the equip ability not" {
+  battlefield A: "Prodigal Sorcerer", "Bonesplitter", 2 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Prodigal Sorcerer"
+  turn 2 A: check cannot_activate "Bonesplitter"
+  turn 2 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 2 end
+  assert life B 19
+  assert graveyard A contains "Prodigal Sorcerer"
+}
+
+# CR 117.1c, 116.2a: playing a land needs the main phase and an empty stack.
+scenario "R39 117.1c no land can be played with a spell on the stack or in the upkeep" {
+  battlefield A: "Mountain"
+  hand A: "Shock", "Forest"
+  start turn 1 A upkeep
+  turn 1 upkeep A: check cannot_play "Forest"
+  turn 1 precombat_main A: check can_play "Forest"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 1 precombat_main A: check cannot_play "Forest"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+}
+
+# CR 117.1c, 116.2b, 117.3c: turned face up in the opponent's turn over their spell; the player keeps priority
+# and the trigger goes on the stack: Willbender turns the Shock round.
+scenario "R39 117.1c turning a creature face up in response to the opponent's spell" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Willbender"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Willbender" face_down
+  turn 2 B: cast "Shock" targeting "face-down creature"
+  turn 2 precombat_main A: unmorph "Willbender"
+  turn 2 A: trigger "Willbender" targeting "Shock"
+  turn 2 A: choose "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Willbender"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# CR 116.2h, 702.143a: "during your turn", any time you have priority: over a spell, in the upkeep.
+scenario "R39 117.1c foretelling in the upkeep with a spell on the stack, not in the opponent's turn" {
+  battlefield A: 3 "Island"
+  hand A: "Saw It Coming", "Opt"
+  start turn 1 A upkeep
+  turn 1 upkeep A: cast "Opt"
+  turn 1 upkeep A: foretell "Saw It Coming"
+  turn 1 upkeep A: check stack count 1
+  run_to turn 1 precombat_main
+  assert exile A contains "Saw It Coming"
+  assert hand A count 1
+}
+
+scenario "R39 117.1c no foretelling in the opponent's turn" {
+  battlefield A: 3 "Island"
+  hand A: "Saw It Coming"
+  start turn 2 B precombat_main
+  illegal turn 2 precombat_main A: foretell "Saw It Coming"
+  run_to turn 2 end
+}
+
+# CR 116.2k, 702.170a: plotting is "as a sorcery".
+scenario "R39 117.1c no plotting with a spell on the stack" {
+  battlefield A: 5 "Mountain"
+  hand A: "Slickshot Show-Off", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 A: plot "Slickshot Show-Off"
+  turn 1 postcombat_main A: plot "Slickshot Show-Off"
+  run_to turn 1 end
+  assert exile A contains "Slickshot Show-Off"
+}
+
+# CR 116.2f, 702.62a: suspend is allowed when the card could begin to be cast: a sorcery not over a spell.
+scenario "R39 117.1c a sorcery can't be suspended with a spell on the stack" {
+  battlefield A: 5 "Mountain"
+  hand A: "Rift Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  illegal turn 1 A: suspend "Rift Bolt"
+  turn 1 postcombat_main A: suspend "Rift Bolt"
+  run_to turn 1 end
+  assert exile A contains "Rift Bolt"
+}
+
+# CR 117.1d: mana abilities "whenever a rule or effect asks for a mana payment (even in the middle of ... resolving a spell)".
+# CR 117.2a, 117.2e: Mayhem Devil's trigger for the Treasures sacrificed in the middle of the resolution waits; Mana Leak finishes first and the Piker isn't countered.
+scenario "R39 117.1d Treasures pay for Mana Leak as it resolves, their triggers wait for the end of the resolution" {
+  battlefield A: 2 "Mountain", 3 "Treasure", "Mayhem Devil"
+  battlefield B: 2 "Island"
+  hand A: "Goblin Piker"
+  hand B: "Mana Leak"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Piker"
+  turn 1 B: cast "Mana Leak" targeting "Goblin Piker"
+  turn 1 A: accept "Mana Leak"
+  turn 1 A: trigger "Mayhem Devil" targeting player B
+  turn 1 A: trigger "Mayhem Devil" targeting player B
+  turn 1 A: trigger "Mayhem Devil" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains "Goblin Piker"
+  assert battlefield A lacks "Treasure"
+  assert life B 17
+}
+
+# CR 117.2a, 601.2i: a trigger from a cost paid while casting goes on the stack above the spell.
+scenario "R39 117.2a a Treasure sacrificed to cast a spell: the trigger resolves before the spell" {
+  life B 1
+  battlefield A: "Mountain", "Treasure", "Mayhem Devil"
+  battlefield B: 2 "Island"
+  hand A: "Goblin Piker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Piker"
+  turn 1 A: trigger "Mayhem Devil" targeting player B
+  run_to end
+  assert winner A
+  assert battlefield A lacks "Goblin Piker"
+}
+
+# CR 117.2a, 117.5: triggers from the middle of a resolution (each creature put into the graveyard) wait until it ends:
+# Electrolyze's draw is made before the first Blood Artist trigger resolves.
+scenario "R39 117.2a triggers during a resolution go on the stack after it" {
+  battlefield A: "Psychosis Crawler", "Island", 2 "Mountain"
+  hand A: "Electrolyze", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Electrolyze" targeting player B dividing 2
+  turn 1 A: wait one
+  turn 1 A: check graveyard A contains "Electrolyze"
+  turn 1 A: check stack count 1
+  turn 1 A: check stack top "Psychosis Crawler"
+  turn 1 A: check life B 18
+  run_to turn 1 end
+  assert life B 17
+}
+
+# CR 117.3a: "after ... abilities that trigger at the beginning of that phase or step have been put on the stack":
+# the active player can respond to the upkeep trigger but not act before it.
+scenario "R39 117.3a the upkeep trigger is on the stack before the active player first has priority" {
+  battlefield A: "Sulfuric Vortex", "Mountain"
+  life A 5
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 3 upkeep A: check stack count 1
+  turn 3 upkeep A: check stack top "Sulfuric Vortex"
+  turn 3 upkeep A: check life A 5
+  turn 3 upkeep A: cast "Shock" targeting player B
+  turn 3 upkeep A: check stack count 2
+  run_through turn 3 upkeep
+  assert life A 3
+}
+
+# CR 117.3a, 514.3a: a trigger in the cleanup step gives priority there, then there is another cleanup step.
+scenario "R39 117.3a a discard trigger in the cleanup step: players get priority" {
+  battlefield A: "Bone Miser", "Mountain"
+  hand A: 7 "Forest", "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Grizzly Bears"
+  turn 1 cleanup A: discard "Forest"
+  turn 1 cleanup A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert life B 18
+  assert battlefield A contains 1 "Zombie"
+  assert hand A count 6
+}
+
+# CR 514.3a: the second cleanup step has its own discard down to seven.
+scenario "R39 117.3a a card drawn from a cleanup trigger is discarded in the next cleanup step" {
+  battlefield A: "Bone Miser"
+  hand A: 7 "Forest", "Shock"
+  library A: "Craw Wurm", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 cleanup A: discard "Shock"
+  turn 1 cleanup A: discard "Craw Wurm"
+  run_to turn 2 upkeep
+  assert hand A count 7
+  assert graveyard A contains "Craw Wurm"
+  assert battlefield A contains 1 "Zombie"
+}
+
+# CR 514.3: no priority in an ordinary cleanup step: damage wears off with nobody able to act.
+scenario "R39 117.3a nobody has priority in a cleanup step without triggers" {
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  run_to turn 1 cleanup
+  assert turn 2
+  assert step upkeep
+}
+
+# CR 117.3b: after B's Quench resolves, A (active) can cast a creature spell at once, with the stack empty, before B acts again.
+scenario "R39 117.3b the active player can cast a sorcery-speed spell right after the opponent's counterspell resolves" {
+  battlefield A: 4 "Mountain"
+  battlefield B: 3 "Island", "Mountain"
+  hand A: 2 "Goblin Piker"
+  hand B: "Cancel", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Goblin Piker"
+  turn 1 B: cast "Cancel" targeting "Goblin Piker"
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Piker"
+  turn 1 B: wait
+  turn 1 B: check battlefield A contains "Goblin Piker"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Goblin Piker"
+  assert graveyard A contains 1 "Goblin Piker"
+}
+
+# CR 117.3c: "that player receives priority afterward": A casts both before B can act; CR 117.7: the last cast resolves first.
+scenario "R39 117.3c a player holds priority and casts a second spell before the opponent can respond" {
+  battlefield A: 2 "Mountain", "Forest", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Shock", "Giant Growth"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check stack count 1
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: check stack count 2
+  turn 1 B: check stack count 2
+  turn 1 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 18
+}
+
+# CR 117.3c: a land doesn't use the stack; its player has priority again at once.
+scenario "R39 117.3c after playing a land the player has priority: the opponent can't act before the next spell" {
+  battlefield A: "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Mountain", "Goblin Piker"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Goblin Piker"
+  turn 1 B: check stack count 1
+  turn 1 B: check stack top "Goblin Piker"
+  run_to turn 1 end
+  assert battlefield A contains "Goblin Piker"
+}
+
+# CR 117.4: "the spell or ability on top of the stack resolves", one at a time, with priority between.
+scenario "R39 117.4 all pass: only the top of the stack resolves, and players can act before the next" {
+  battlefield A: 2 "Mountain", "Island", "Island"
+  battlefield B: 3 "Island"
+  hand A: "Shock", "Opt"
+  hand B: "Cancel"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Opt"
+  turn 1 B: wait one
+  turn 1 B: check stack count 1
+  turn 1 B: check hand A count 1
+  turn 1 B: cast "Cancel" targeting "Shock"
+  run_to turn 1 end
+  assert life B 20
+}
+
+# CR 117.4: the step ends only when all pass in succession: B's flash creature in A's end step gives A priority again.
+scenario "R39 117.4 a spell cast in the end step: the active player can answer it before the turn ends" {
+  battlefield A: 3 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Cancel"
+  hand B: "Ambush Viper"
+  start turn 1 A precombat_main
+  turn 1 end B: cast "Ambush Viper"
+  turn 1 end A: cast "Cancel" targeting "Ambush Viper" in response to "Ambush Viper"
+  run_to turn 2 upkeep
+  assert graveyard B contains "Ambush Viper"
+}
+
+# CR 117.5: state-based actions before anyone has priority: the shot Mogg Fanatic can't be sacrificed afterwards.
+scenario "R39 117.5 a creature with lethal damage is gone before its controller can use it" {
+  battlefield A: "Mogg Fanatic"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Mogg Fanatic"
+  turn 2 B: wait
+  turn 2 A: wait
+  turn 2 A: check cannot_activate "Mogg Fanatic"
+  turn 2 A: check graveyard A contains "Mogg Fanatic"
+  run_to turn 2 end
+  assert life B 20
+}
+
+# CR 117.5: "all applicable state-based actions as a single event": both die together and each Blood Artist sees both.
+scenario "R39 117.5 state-based actions are one event: two Blood Artists dying at once see each other" {
+  battlefield A: 2 "Blood Artist", "Plains", "Swamp"
+  battlefield B: "Swamp", 2 "Swamp"
+  hand B: "Cower in Fear"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Cower in Fear"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert life A 24
+}
+
+# CR 117.5: "then repeats this process until no state-based actions are performed. Then triggered abilities are put on the stack":
+# Rancor goes to the graveyard in the second check, the creature in the first; both triggers go on the stack together,
+# the active player's (Rancor's) first, so the nonactive player's Festering Goblin trigger resolves first (CR 101.4, 603.3b).
+scenario "R39 117.5 the triggers of two rounds of state-based actions go on the stack together, in turn order" {
+  battlefield B: "Festering Goblin"
+  battlefield A: "Rancor" on "Festering Goblin", "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Festering Goblin"
+  turn 1 B: trigger "Festering Goblin" targeting "Grizzly Bears"
+  turn 1 A: wait one
+  turn 1 A: check stack count 2
+  turn 1 A: check stack top "Festering Goblin"
+  run_to turn 1 end
+  assert hand A contains "Rancor"
+  assert pt "Grizzly Bears" 1 1
+}
+
+# CR 117.5: a trigger's result needs another check: Festering Goblin's -1/-1 kills the Blood Artist, whose own trigger follows.
+scenario "R39 117.5 the steps repeat after each resolution: a chain of deaths" {
+  battlefield A: "Festering Goblin", "Mountain"
+  battlefield B: "Blood Artist", "Exultant Cultist" with 1 -1/-1
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Festering Goblin"
+  turn 1 B: trigger "Blood Artist" targeting player A
+  turn 1 A: trigger "Festering Goblin" targeting "Blood Artist"
+  turn 1 B: trigger "Blood Artist" targeting player A
+  run_to turn 1 end
+  assert life A 18
+  assert life B 22
+  assert graveyard B contains "Blood Artist"
+}
+
+# CR 117.7: "The new spell or ability will resolve first."
+scenario "R39 117.7 Giant Growth in response to Shock saves the creature" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Giant Growth"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  turn 2 A: cast "Giant Growth" targeting "Grizzly Bears" in response to "Shock"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "R39 117.7 Shock in response to Giant Growth: the spell has no target left" {
+  battlefield A: "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Giant Growth"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to "Giant Growth"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# CR 117.2b: static abilities need no priority: with the anthem destroyed the creature is dead before anyone can act.
+scenario "R39 117.2b a static ability ending: the creature dies with nobody able to respond" {
+  battlefield A: "Glorious Anthem", "Mogg Fanatic" with 1 -1/-1
+  battlefield B: 2 "Plains"
+  hand B: "Disenchant"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Disenchant" targeting "Glorious Anthem"
+  turn 2 A: check can_activate "Mogg Fanatic"
+  turn 2 A: wait
+  turn 2 A: check cannot_activate "Mogg Fanatic"
+  run_to turn 2 end
+  assert life B 20
+  assert graveyard A contains "Mogg Fanatic"
+}
+
+# CR 117.2b: Glory of Warfare changes from +0/+2 to +2/+0 as the turn begins (untap step), with no priority in between.
+scenario "R39 117.2b Glory of Warfare turning over as the turn begins: a creature kept alive by it is dead before the upkeep" {
+  battlefield A: "Glory of Warfare", "Mogg Fanatic" with 1 -1/-1
+  start turn 2 B precombat_main
+  turn 2 end A: check can_activate "Mogg Fanatic"
+  turn 3 upkeep A: check graveyard A contains "Mogg Fanatic"
+  run_to turn 3 draw
+  assert life B 20
+}
+
+# CR 117.2c: the turn-based action first: attackers are declared before anyone has priority in that step, and tapped by then.
+scenario "R39 117.2c attackers are declared before priority: tapping one afterwards doesn't stop it" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Icy Manipulator", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: check tapped "Hill Giant"
+  turn 1 declare_attackers B: activate "Icy Manipulator" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# CR 117.2d: a player at 0 life has lost before priority: no response with a life gain spell.
+scenario "R39 117.2d a player at 0 life can't respond any more" {
+  life A 2
+  battlefield A: "Soul Warden", "Plains"
+  battlefield B: "Mountain"
+  hand A: "Healing Salve"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to end
+  assert winner B
+  assert hand A count 1
+}
+
+# CR 117.1d with split second (CR 702.61b): mana abilities and special actions stay possible.
+scenario "R39 117.1c turning a creature face up under split second is a special action, its trigger still goes on the stack" {
+  battlefield A: 11 "Island"
+  battlefield B: 2 "Mountain"
+  hand A: "Brine Elemental", "Opt"
+  hand B: "Sudden Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brine Elemental" face_down
+  turn 2 B: cast "Sudden Shock" targeting "face-down creature"
+  turn 2 precombat_main A: check cannot_cast "Opt"
+  turn 2 precombat_main A: unmorph "Brine Elemental"
+  run_to turn 2 end
+  assert battlefield A contains "Brine Elemental"
+}
+
+# CR 117.3a, 502.4: "No player receives priority during the untap step": what triggers there goes on the stack in the
+# upkeep, with the upkeep's own triggers.
+scenario "R39 117.3a a trigger from the untap step waits for the upkeep and joins its triggers" {
+  battlefield A: "Oreskos Sun Guide" tapped, "Bitterblossom"
+  start turn 2 B precombat_main
+  turn 3 upkeep A: check stack count 2
+  turn 3 upkeep A: check life A 20
+  run_through turn 3 upkeep
+  assert life A 21
+  assert battlefield A contains "Faerie Rogue"
+}
+
+# CR 117.5, 603.3d: Goblin King and Festering Goblin die in the first check; the Raging Goblin, 0/0 without the King, in the second;
+# only then is the trigger put on the stack, so the Raging Goblin is no target for it.
+scenario "R39 117.5 a trigger's target is chosen after every state-based action: a creature that died of the second check isn't one" {
+  battlefield A: "Island", 2 "Mountain", "Hill Giant"
+  battlefield B: "Goblin King" with 1 -1/-1, "Festering Goblin" with 1 -1/-1, "Raging Goblin" with 1 -1/-1
+  hand A: "Electrolyze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Electrolyze" targeting "Goblin King", "Festering Goblin" dividing 1, 1
+  illegal turn 1 B: trigger "Festering Goblin" targeting "Raging Goblin"
+  turn 1 B: trigger "Festering Goblin" targeting "Hill Giant"
+  run_to turn 1 end
+  assert pt "Hill Giant" 2 2
+  assert graveyard B contains "Raging Goblin"
+}
+
+# CR 117.2c, 500.5: "Turn-based actions also happen automatically when each step and phase ends": unspent mana is gone in the next phase.
+scenario "R39 117.2c mana left over is lost as the phase ends" {
+  battlefield A: "Swamp"
+  hand A: 2 "Dark Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dark Ritual"
+  turn 1 A: wait
+  turn 1 A: check can_cast "Dark Ritual"
+  turn 1 begin_combat A: check cannot_cast "Dark Ritual"
+  run_to turn 1 end
+}
+
+# CR 121.2c
+scenario "R39 121.2c Jace's Archivist on the opponent's turn: the active player draws first" {
+  battlefield A: "Jace's Archivist", "Island", "Laboratory Maniac"
+  battlefield B: "Laboratory Maniac"
+  hand A: "Forest"
+  library A:
+  library B:
+  start turn 2 B precombat_main
+  turn 2 A: activate "Jace's Archivist"
+  run_to end
+  assert winner B
+}
+
+# CR 117.1b, 117.3c: an ability activated in response to one's own spell resolves first.
+scenario "R39 117.7 sacrificing the target of your own spell in response to it" {
+  battlefield A: "Mogg Fanatic", "Forest"
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Mogg Fanatic"
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  run_to turn 1 end
+  assert life B 19
+  assert graveyard A contains "Mogg Fanatic"
+  assert graveyard A contains "Giant Growth"
+}
+
+# CR 117.2e: "no player has priority while a spell or ability is resolving": Mogg Fanatic can't be sacrificed between
+# the damage and the draw; the Fanatic is dead by the next priority.
+scenario "R39 117.2e nobody acts between a spell's two instructions" {
+  battlefield A: "Mogg Fanatic"
+  battlefield B: "Island", 2 "Mountain"
+  hand B: "Electrolyze"
+  library B: "Craw Wurm", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Electrolyze" targeting "Mogg Fanatic", player A dividing 1, 1
+  turn 2 B: wait
+  turn 2 B: check hand B contains "Craw Wurm"
+  turn 2 B: check life A 19
+  turn 2 B: check graveyard A contains "Mogg Fanatic"
+  run_to turn 2 end
+  assert life B 20
+}
+
+# CR 117.4, 117.1c: a step in which a trigger resolves goes on: the active player has priority again (CR 117.3b).
+scenario "R39 117.3b the active player has priority again after the upkeep trigger resolves" {
+  battlefield A: "Bitterblossom", "Mountain"
+  hand A: "Shock"
+  start turn 2 B precombat_main
+  turn 3 upkeep A: wait
+  turn 3 upkeep A: check stack count 0
+  turn 3 upkeep A: check battlefield A contains "Faerie Rogue"
+  turn 3 upkeep A: cast "Shock" targeting "Faerie Rogue"
+  run_to turn 3 draw
+  assert battlefield A lacks "Faerie Rogue"
+}
+
+# CR 121.5, 121.2b: Narset's own -2 puts a card into the hand, not a draw; and "if you would draw" effects don't see it.
+scenario "R39 121.5 Thought Reflection doesn't double a card put into the hand" {
+  battlefield A: "Thought Reflection", "Dark Confidant"
+  library A: "Forest", "Shock", "Swamp", "Plains"
+  start turn 3 A
+  run_through turn 3 upkeep
+  assert hand A count 1
+  run_through turn 3 draw
+  assert hand A count 3
+}
+
+# CR 121.3: B has drawn for the turn, so under Spirit of the Labyrinth can't choose to draw; "if they do" isn't met and spells cost no more.
+scenario "R39 121.3 Academy Loremaster under Spirit of the Labyrinth: the choice can't be taken, spells cost no more" {
+  battlefield A: "Academy Loremaster", "Spirit of the Labyrinth"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 18
+  assert hand B count 1
+}
+
+scenario "R39 121.3 Academy Loremaster with an empty library after the turn's draw: the draw can be chosen and loses the game" {
+  battlefield A: "Academy Loremaster"
+  library B: "Forest"
+  start turn 1 A precombat_main
+  turn 2 draw B: accept "Academy Loremaster"
+  run_to end
+  assert winner A
+}
+
+# CR 121.3: no card can be drawn, so B can't choose to: no peace counter and B may attack.
+scenario "R39 121.3 Peace in Our Time under Omen Machine: the draw can't be chosen, so the player may attack" {
+  battlefield A: "Peace in Our Time", "Omen Machine"
+  battlefield B: "Grizzly Bears"
+  library B: 5 "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert hand B count 0
+}
+
+# CR 121.6a with 121.3: with Living Conundrum the draw from the empty library would be skipped; it may still be chosen (nothing says the player can't draw).
+scenario "R39 121.3 Peace in Our Time: a player with an empty library may choose to draw when something replaces the draw" {
+  battlefield A: "Peace in Our Time"
+  battlefield B: "Living Conundrum", "Grizzly Bears"
+  library B:
+  start turn 2 B precombat_main
+  turn 2 begin_combat B: accept "Peace in Our Time"
+  run_to turn 2 postcombat_main
+  assert not game_over
+  assert counters "Peace in Our Time" peace 1
+}
+
+# CR 121.6a, 616.1f: B's draw becomes A's, and A's from an empty library wins with Laboratory Maniac.
+scenario "R39 121.6a Notion Thief and Laboratory Maniac: the opponent's extra draw wins you the game" {
+  battlefield A: "Notion Thief", "Laboratory Maniac"
+  battlefield B: 2 "Island"
+  hand B: "Opt"
+  library A:
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  run_to end
+  assert winner A
+}
+
+# CR 616.1f: A's own Thought Reflection then applies to the draw that is now A's.
+scenario "R39 121.6 Notion Thief and Thought Reflection: the taken draw is two cards" {
+  battlefield A: "Notion Thief", "Thought Reflection"
+  battlefield B: 2 "Island"
+  hand B: "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Opt"
+  run_to turn 2 end
+  assert hand A count 2
+  assert hand B count 0
+}
+
+# CR 121.2, 121.4, 614.11: the first of Thought Reflection's two draws takes the last card, the second is a draw from an empty library.
+scenario "R39 121.2 Thought Reflection with one card left and Laboratory Maniac: the second of the two draws wins" {
+  battlefield A: "Thought Reflection", "Laboratory Maniac", 2 "Island"
+  hand A: "Opt"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to end
+  assert winner A
+  assert hand A contains "Forest"
+}
+
+# Blood Scrivener first: two draws, each doubled: four cards and 1 life.
+scenario "R39 121.6 Blood Scrivener, then Thought Reflection: four cards and 1 life" {
+  battlefield A: "Thought Reflection", "Blood Scrivener", 2 "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: apply "Blood Scrivener"
+  run_to turn 1 end
+  assert hand A count 4
+  assert life A 19
+}
+
+# CR 121.2a, 616.1g: the instruction becomes two draws; Phial of Galadriel then makes the first of them two: three cards.
+scenario "R39 121.2a Quantum Riddler with Phial of Galadriel and an empty hand: one draw is three cards" {
+  battlefield A: "Quantum Riddler", "Phial of Galadriel", 2 "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert hand A count 3
+}
+
+# CR 121.2a, 121.6b: two draws, the first replaced by Words of War's 2 damage.
+scenario "R39 121.2a Quantum Riddler with Words of War: one of the two draws is replaced" {
+  battlefield A: "Quantum Riddler", "Words of War", "Mountain", 2 "Island"
+  hand A: "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Words of War" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert life B 18
+  assert hand A count 1
+}
+
+# CR 121.2a: "if you would draw one or more cards": a draw replaced by dredge still belongs to an instruction made one more.
+scenario "R39 121.2a Quantum Riddler with dredge: one draw becomes two, one dredged and one drawn" {
+  battlefield A: "Quantum Riddler", 2 "Island"
+  hand A: "Opt"
+  graveyard A: "Darkblast"
+  library A: 3 "Forest", "Craw Wurm", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Opt"
+  turn 1 A: choose "Darkblast"
+  run_to turn 1 end
+  assert hand A count 2
+  assert hand A contains "Darkblast"
+  assert hand A contains "Craw Wurm"
+}
+
+# CR 121.4: a card is drawn first, then the loss; state-based actions come before the trigger could resolve.
+scenario "R39 121.4 Divination with one card in the library: the card is drawn, the game is lost before the draw's trigger resolves" {
+  life B 1
+  battlefield A: "Psychosis Crawler", 3 "Island"
+  hand A: "Divination", "Swamp"
+  library A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to end
+  assert winner B
+  assert hand A contains "Forest"
+}
+
+# CR 121.4, 117.5: Omen Machine's "can't draw" isn't an attempt to draw.
+scenario "R39 121.4 Divination under Omen Machine with an empty library: no attempt, no loss" {
+  battlefield A: "Omen Machine", 3 "Island"
+  hand A: "Divination"
+  library A:
+  start turn 1 A precombat_main
+  turn 1 A: cast "Divination"
+  run_to turn 1 end
+  assert not game_over
+}
+
+# CR 121.8: the replacement of the draws made while casting: Eruth exiles two cards for each, playable this turn.
+scenario "R39 121.8 draws while casting replaced by Eruth: four cards exiled, the spell is cast" {
+  battlefield A: "Ancient Tomb", 2 "Island", "Mountain", 2 "Plains", "Eruth, Tormented Prophet"
+  hand A: "New Way Forward", "Mind Stone"
+  library A: "Forest", "Swamp", "Craw Wurm", "Shock", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "New Way Forward"
+  turn 1 A: choose "Ancient Tomb"
+  turn 1 A: wait
+  turn 1 A: cast "Mind Stone"
+  run_to turn 1 end
+  assert battlefield A contains "Mind Stone"
+  assert exile A count 4
+  assert library A count 1
+  assert life A 18
+}
+
+# CR 121.8, 601.2h: the discard is paid after the mana ability has drawn; the scripted Swamp is discarded and the drawn cards stay.
+scenario "R39 121.8 a discard cost paid after cards were drawn while casting" {
+  battlefield A: "Ancient Tomb", "Island", "Plains", 4 "Mountain"
+  hand A: "New Way Forward", "Demand Answers", "Swamp"
+  library A: "Forest", "Craw Wurm", "Shock", "Plains", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "New Way Forward"
+  turn 1 A: choose "Ancient Tomb"
+  turn 1 A: wait
+  turn 1 A: cast "Demand Answers" discarding "Swamp"
+  run_to turn 1 end
+  assert graveyard A contains "Swamp"
+  assert hand A count 4
+}
+
+# CR 121.7: one source hits, both parts: Swans of Bryn Argoll and the player are each dealt 1; the player's part comes first.
+scenario "R39 121.7 Swans of Bryn Argoll: the damage to the player is dealt, then its controller draws" {
+  battlefield A: "Swans of Bryn Argoll", "Laboratory Maniac"
+  battlefield B: 2 "Mountain", "Island"
+  hand B: "Electrolyze"
+  library B: "Forest", "Swamp", "Shock"
+  life A 1
+  start turn 2 B precombat_main
+  turn 2 B: cast "Electrolyze" targeting player A, "Swans of Bryn Argoll" dividing 1, 1
+  run_to end
+  assert winner B
+  assert hand B count 2
+}
+
+# CR 117.3c: "that player receives priority afterward"; CR 117.7: the Shock resolves first.
+scenario "R39 117.3c after activating an ability the player has priority: an instant over it" {
+  battlefield A: "Prodigal Sorcerer", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: check stack count 2
+  turn 1 A: check stack top "Shock"
+  turn 1 A: wait one
+  turn 1 A: check life B 18
+  turn 1 A: check stack count 1
+  run_to turn 1 end
+  assert life B 17
+}
+
+# CR 117.3a, 503.1: Howling Mine triggers at the beginning of the draw step after the turn's draw; the active player may respond with one card drawn.
+scenario "R39 117.3a the draw step: the draw, then the trigger on the stack, then priority" {
+  battlefield A: "Howling Mine"
+  start turn 1 A precombat_main
+  turn 2 draw B: check hand B count 1
+  turn 2 draw B: check stack count 1
+  turn 2 draw B: wait
+  turn 2 draw B: check hand B count 2
+  run_to turn 2 precombat_main
+  assert hand B count 2
+}
+
+# CR 117.3a, 508.2: no declare blockers priority trouble: with no attackers the steps after declare attackers are skipped and nobody gets priority in them.
+scenario "R39 117.3a without attackers there is no declare blockers step to act in" {
+  battlefield A: "Mountain", "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 1 declare_blockers
+  assert step end_combat
+}

@@ -2232,7 +2232,7 @@ pass	cards/copy/CloneTest.java	CloneTest.testCard3
 internals	cards/copy/CloneTest.java	CloneTest.testCopyNightmare	internals: raw Java
 internals	cards/copy/CloneTest.java	CloneTest.testCloneAndVesuvanDoppelganger	uncovered card: Vesuvan Doppelganger; internals: raw Java
 internals	cards/copy/CloneTest.java	CloneTest.testAdaptiveAutomaton	internals: raw Java
-known-issue	cards/copy/CloneTest.java	CloneTest.testCloningFaceDownCreature	A copy of a face-down creature counts as face down (ran: power/toughness of "Ixidron" is [(2, 2)], expected 1/1)
+pass	cards/copy/CloneTest.java	CloneTest.testCloningFaceDownCreature	
 ignored	cards/copy/CopyCreatureCardToTokenImplTest.java	CopyCreatureCardToTokenImplTest.testTokenTriggeresETBEffect	ignored in XMage
 uncovered	cards/copy/CopyCreatureCardToTokenImplTest.java	CopyCreatureCardToTokenImplTest.testFaerieArtisans	uncovered card: Faerie Artisans
 internals	cards/copy/CopyCreatureCardToTokenImplTest.java	CopyCreatureCardToTokenImplTest.testTokenCopyTransformedHasSecondFaceWithModifications	uncovered card: Faerie Artisans; activateAbility source: 0 match(es) for "Cast Hook-Haunt Drifter using Disturb"; internals: raw Java; unsupported: assertTrue

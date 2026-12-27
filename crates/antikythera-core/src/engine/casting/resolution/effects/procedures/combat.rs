@@ -174,9 +174,7 @@ impl GameState {
             }
             P::DrawThreeAndTakeThis => {
                 let Some(p) = them else { return };
-                for _ in 0..3 {
-                    self.draw(p);
-                }
+                self.draw_n(p, 3);
                 if let Some(id) = self.source_permanent(ctx) {
                     self.hand_over(ctx, id, p, Duration::Permanent);
                     self.cbump();
@@ -275,9 +273,11 @@ impl GameState {
         }
         let k = self.choose_mid(chooser, super::DecisionKind::ChooseCard, options.clone());
         if let Some(Choice::Target(at)) = options.get(k)
+            && let at_planeswalker = self.is_planeswalker_target(*at)
             && let Some(a) = self.combat.as_mut().and_then(|c| c.attacker_mut(id))
         {
             a.attacking = *at;
+            a.at_planeswalker = at_planeswalker;
             self.combat_bump();
         }
     }

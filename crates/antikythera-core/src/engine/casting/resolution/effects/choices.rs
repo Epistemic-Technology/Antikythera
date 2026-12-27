@@ -178,6 +178,9 @@ impl GameState {
         ctx.created = None;
         let mut moved: Vec<ObjId> = Vec::new();
         let mut shuffled: SmallVec<[PlayerId; 2]> = SmallVec::new();
+        if matches!(to, PickTo::Battlefield { .. } | PickTo::BattlefieldChooser) {
+            self.entering.extend(cards.iter().map(|(_, id)| *id));
+        }
         for (chooser, id) in cards {
             // A card another effect of the resolution moved is a new
             // object (CR 400.7).
@@ -336,7 +339,7 @@ impl GameState {
 /// What only this family calls.
 impl GameState {
     /// A card every player has seen, now in a hand: they still know it.
-    pub(super) fn keep_known(&mut self, id: ObjId) {
+    pub(in crate::engine::casting) fn keep_known(&mut self, id: ObjId) {
         if let Some(o) = self.objects.get_mut(id)
             && o.zone == Zone::Hand
         {

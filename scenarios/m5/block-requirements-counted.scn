@@ -1,0 +1,113 @@
+# CR 508.1d, 509.1c: the number of requirements obeyed is what counts, so each
+# effect that makes one is counted.
+
+scenario "509.1c two requirements on one creature outweigh one on another" {
+  battlefield A: "Hill Giant", "Silent Arbiter", 3 "Forest"
+  battlefield B: "Watchdog", "Razorgrass Screen"
+  hand A: "Culling Mark"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Culling Mark" targeting "Razorgrass Screen"
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Watchdog"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Razorgrass Screen"
+}
+
+scenario "509.1c two lures on one attacker outweigh one on another" {
+  battlefield A: "Taunting Elf", "Prized Unicorn", "Lure" on "Prized Unicorn"
+  battlefield B: "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Taunting Elf", "Prized Unicorn"
+  illegal turn 1 B: block "Taunting Elf" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "509.1c must be blocked twice over outweighs once" {
+  battlefield A: "Gaea's Protector", "Inescapable Brute", "Forest"
+  battlefield B: "Horned Turtle"
+  hand A: "Irresistible Prey"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Irresistible Prey" targeting "Inescapable Brute"
+  turn 1 A: attack "Gaea's Protector", "Inescapable Brute"
+  illegal turn 1 B: block "Gaea's Protector" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "508.1d two requirements on one attacker outweigh one on another" {
+  # Only one creature can attack: Juggernaut attacks if able by itself and by Incite.
+  battlefield A: "Berserkers of Blood Ridge", "Juggernaut", "Silent Arbiter", "Mountain"
+  hand A: "Incite"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Incite" targeting "Juggernaut"
+  illegal turn 1 A: attack "Berserkers of Blood Ridge"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "508.1d one requirement each: either may attack" {
+  battlefield A: "Berserkers of Blood Ridge", "Juggernaut", "Silent Arbiter"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Berserkers of Blood Ridge"
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "509.1c a lure given to a creature that then loses all abilities is one requirement" {
+  # Humility takes no rule an effect makes (CR 613.11), and doesn't make it two.
+  battlefield A: "Taunting Elf", "Prized Unicorn", "Lure" on "Grizzly Bears", "Grizzly Bears", "Humility"
+  battlefield B: "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Taunting Elf", "Prized Unicorn", "Grizzly Bears"
+  illegal turn 1 B: block "Taunting Elf" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# More declarations than are listed at once: blocks declared one at a time.
+scenario "509.1c many creatures: both attackers that must be blocked are" {
+  battlefield A: "Inescapable Brute", "Gaea's Protector", "Flight" on "Gaea's Protector", 3 "Goblin Piker"
+  battlefield B: "Wind Drake", 5 "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Inescapable Brute", "Gaea's Protector", "Goblin Piker", "Goblin Piker", "Goblin Piker"
+  illegal turn 1 B: block "Inescapable Brute" with "Wind Drake"
+  run_to turn 1 postcombat_main
+}
+
+scenario "509.1c many creatures: the Drake on the flier obeys both" {
+  battlefield A: "Inescapable Brute", "Gaea's Protector", "Flight" on "Gaea's Protector", 3 "Goblin Piker"
+  battlefield B: "Wind Drake", 5 "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Inescapable Brute", "Gaea's Protector", "Goblin Piker", "Goblin Piker", "Goblin Piker"
+  turn 1 B: block "Gaea's Protector" with "Wind Drake"
+  turn 1 B: block "Inescapable Brute" with "Horned Turtle"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "509.1c many creatures: a creature that blocks if able isn't left the only attacker another must take" {
+  # The Screen can block anything but must block; the Drake alone can block the flier.
+  battlefield A: "Gaea's Protector", "Flight" on "Gaea's Protector", 4 "Goblin Piker"
+  battlefield B: "Razorgrass Screen", "Wind Drake", 4 "Horned Turtle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Gaea's Protector", "Goblin Piker", "Goblin Piker", "Goblin Piker", "Goblin Piker"
+  illegal turn 1 B: block "Goblin Piker" with "Wind Drake"
+  turn 1 B: block "Goblin Piker" with "Razorgrass Screen"
+  turn 1 B: block "Gaea's Protector" with "Wind Drake"
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "509.1b many attackers: two Palace Guards both block both with menace" {
+  battlefield A: "Boggart Brute", "Labyrinth Raptor", "Grizzly Bears", "Goblin Piker", "Hill Giant", "Festering Goblin", "Hurloon Minotaur"
+  battlefield B: "Palace Guard", "Wall of Glare"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Boggart Brute", "Labyrinth Raptor", "Grizzly Bears", "Goblin Piker", "Hill Giant", "Festering Goblin", "Hurloon Minotaur"
+  turn 1 B: block "Boggart Brute" with "Palace Guard"
+  turn 1 B: block "Boggart Brute" with "Wall of Glare"
+  turn 1 B: block "Labyrinth Raptor" with "Palace Guard"
+  turn 1 B: block "Labyrinth Raptor" with "Wall of Glare"
+  run_to turn 1 postcombat_main
+  assert life B 10
+}

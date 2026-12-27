@@ -243,6 +243,10 @@ pub enum Action {
         webslung: bool,
         /// `impending`: cast for the impending cost (CR 702.176a).
         impending: bool,
+        /// `alternative granted`, `prototyped granted`: for the alternative
+        /// cost a permanent gives a card that has one of its own, or
+        /// prototype: the "face" of `Choice::CastFaceAlt`.
+        granted: Option<u8>,
         /// `alternative`: cast for the alternative cost the card's text
         /// offers (CR 118.9, "rather than pay this spell's mana cost").
         alternative: bool,
@@ -349,7 +353,8 @@ pub enum Action {
         /// unqualified, the acting player's.
         of: Option<PlayerId>,
         source: String,
-        /// `ability N` (1-based among the permanent's activated abilities).
+        /// `ability N` (1-based among the permanent's activated abilities;
+        /// one it has only at a level keeps its printed place).
         ability: Option<usize>,
         /// `mode N` (1-based) for a modal activated ability (CR 700.2).
         mode: Option<usize>,
@@ -513,6 +518,10 @@ pub struct ScriptedAction {
     /// phase of the turn (additional combat phases, CR 500.8), counted
     /// from 1; `None`, the first time the step is reached.
     pub combat: Option<u8>,
+    /// `turn 1 upkeep 2 A: ...`: only in that upkeep step of the turn
+    /// (additional ones, CR 500.8, 500.9), counted from 1, wherever in the
+    /// turn it comes; `None`, any upkeep step before the turn's next step.
+    pub upkeep: Option<u8>,
     pub player: PlayerId,
     pub action: Action,
     /// `illegal ...`: the action must *not* be offered when its point is

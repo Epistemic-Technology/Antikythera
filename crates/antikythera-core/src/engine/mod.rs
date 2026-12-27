@@ -3,6 +3,7 @@
 //! choice and runs until the next one or the end of the game.
 
 mod ability_mana;
+mod attacks;
 mod cache_check;
 mod cast_way;
 mod casting;
@@ -19,7 +20,9 @@ mod seats;
 mod text;
 mod triggers;
 
-use combat::{block_assignments, block_choices, subsets};
+pub(crate) use replace::Key as ReplacementKey;
+
+use combat::{BlockRoom, block_assignments, block_choices};
 pub use loops::MAX_REPETITIONS;
 
 use std::sync::Arc;
@@ -36,16 +39,25 @@ use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::ObjKind;
 use crate::state::{
-    CombatState, DamageAssignment, Duration, Flow, GameResult, GameState, PlayerState, Target, Zone,
+    CombatState, DamageAssignment, Duration, Flow, GameResult, GameState, HeldCreatures,
+    PlayerState, SkipSpan, Target, Zone,
 };
 use crate::turn::Step;
 
 /// Above this many enumerated options, attacker and blocker declarations
 /// fall back to incremental mode (design §4.7, open question 2).
 pub const MAX_SET_OPTIONS: usize = 1024;
-/// Above this many combat damage divisions, only canonical divisions are
-/// offered.
+/// Above this many combat damage divisions, the damage is divided a
+/// recipient at a time (`Flow::AssignDamage`).
 pub const MAX_DIVISION_OPTIONS: usize = 512;
+
+/// One way in which a step or phase is skipped (`ways_to_skip`): whose
+/// effect, and the entry of `GameState::step_skips` it uses up, if any.
+#[derive(Copy, Clone, Debug)]
+struct SkipWay {
+    def: CardRef,
+    once: Option<usize>,
+}
 const MAX_MULLIGANS: u8 = 7;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -296,13 +308,17 @@ impl Engine {
                     state.objects[id].card = root;
                 }
                 // A back face set up by its own name is that card, transformed:
-                // its front face again in any other zone (CR 712.8a). Back
+                // its front face again in any other zone (CR 712.8a), as is a
+                // flip card's flipped half (CR 710.4). Back
                 // faces are registered just before their card.
                 let d = state.pool.get(placed);
                 let front = match d.faces[..] {
                     [front]
                         if placed.0 < front.0
-                            && matches!(d.layout, Layout::Transform | Layout::ModalDfc) =>
+                            && matches!(
+                                d.layout,
+                                Layout::Transform | Layout::ModalDfc | Layout::Flip
+                            ) =>
                     {
                         Some(front)
                     }
@@ -310,6 +326,11 @@ impl Engine {
                 };
                 if let Some(front) = front {
                     state.objects[id].card = front;
+                }
+                // Likewise a flip card's flipped half: that card, flipped.
+                if let Some(card) = state.pool.flip_card(placed) {
+                    state.objects[id].card = card;
+                    state.face_status_mut(id).flipped = true;
                 }
                 let printed_loyalty = {
                     let d = state.pool.get(placed);
@@ -353,6 +374,7 @@ impl Engine {
                     o.add_counters(crate::card::CounterKind::Defense, printed_defense);
                 }
                 state.battlefield.push(id);
+                state.note_legend_shift(id);
                 let def = state.pool.get(placed);
                 state.trigger_sources += u32::from(def.has_triggers());
                 state.replacement_sources += u32::from(def.has_replacements());
@@ -416,6 +438,8 @@ impl Engine {
         state.cbump();
         state.turn_number = setup.turn_number;
         state.step = setup.step;
+        // The turn's own upkeep is over: one added now isn't its first.
+        state.upkeeps_this_turn = u8::from(setup.step > Step::Upkeep);
         state.set_up_in_first_draw = setup.step == Step::Draw && setup.turn_number == 1;
         // The turns each player has begun, taking turns in order with the
         // active player's being this one ("your first, second, or third
@@ -436,6 +460,10 @@ impl Engine {
         // they did not enter this turn either (power-up, CR 702.193a).
         state.turn_started_at = state.next_timestamp;
         state.record_turn_start_hands();
+        // An Aura set up with "You control enchanted creature" has had its
+        // effect all along (CR 613.1b): settled before the first step's
+        // triggers are gathered.
+        state.sync_control();
         state.emit(Event::GameStart {
             starting_player: setup.active_player,
         });
@@ -751,8 +779,10 @@ impl GameState {
             stray_tokens: Vec::new(),
             emblems: Vec::new(),
             loyalty_activated: Vec::new(),
+            walkers_activated: Vec::new(),
             replacing_draw: Vec::new(),
             activated_once: Vec::new(),
+            borrowed_uses: Vec::new(),
             grave_types_used: Vec::new(),
             top_counter_spells: Vec::new(),
             resolved_this_turn: Vec::new(),
@@ -760,7 +790,9 @@ impl GameState {
             trigger_again_links: Vec::new(),
             resolution_number: 0,
             put_on_top: None,
+            put_on_bottom: None,
             limited_this_turn: Vec::new(),
+            done_this_turn: Vec::new(),
             limited_granted_this_turn: Vec::new(),
             doing_once: None,
             token_pt: None,
@@ -835,11 +867,13 @@ impl GameState {
             granters: Vec::new(),
             ninjutsu: Vec::new(),
             harmonized: Vec::new(),
+            offered: Vec::new(),
             conspire_taps: Vec::new(),
             exerted: Vec::new(),
             stays_tapped: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            combat_redirects: Vec::new(),
             damage_riders: Vec::new(),
             shield_counter_batch: Vec::new(),
             next_time_batch: Vec::new(),
@@ -862,6 +896,7 @@ impl GameState {
             attack_demands: Vec::new(),
             turn_number: 0,
             resolutions_this_turn: 0,
+            trigger_rounds: (0, 0),
             next_spell_less: [0; 4],
             next_spell_free: Vec::new(),
             outside_plays: Vec::new(),
@@ -947,14 +982,9 @@ impl GameState {
                     drew_from_empty_library: false,
                     lost: None,
                     mulligans_taken: 0,
-                    skip_draw: 0,
-                    skip_combat: 0,
-                    skip_creature_untap: 0,
+                    creatures_held: HeldCreatures::None,
                     skip_untap: 0,
                     skip_turns: 0,
-                    skip_combat_this_turn: 0,
-                    skip_combats_turns: 0,
-                    fate_skip: 0,
                     combat_mana: 0,
                     turn_mana: crate::mana::ManaPool::default(),
                     treasure_mana: crate::mana::ManaPool::default(),
@@ -1009,6 +1039,8 @@ impl GameState {
             token_makers: Vec::new(),
             control_dirty: false,
             legendary_count: 0,
+            legends: false,
+            legends_shift: false,
             renamed: false,
             token_copy_sources: 0,
             cant_sac_sources: 0,
@@ -1039,11 +1071,14 @@ impl GameState {
             linked_durations: 0,
             combat_durations: 0,
             undone_cast: None,
+            cast_origin: None,
             undone_actions: 0,
             top_hidden: None,
             exile_abilities: Vec::new(),
             face_down_count: 0,
             turned_face_down: Vec::new(),
+            face_statuses: Vec::new(),
+            placed_together: Vec::new(),
             room_count: 0,
             top_play_sources: 0,
             top_static_sources: 0,
@@ -1074,6 +1109,7 @@ impl GameState {
             craft_exiled: Vec::new(),
             exile_cast_costs: Vec::new(),
             linked_exiles: Vec::new(),
+            exile_piles: Vec::new(),
             play_emblems: Vec::new(),
             delve_exiled: Vec::new(),
             melded: Vec::new(),
@@ -1082,6 +1118,7 @@ impl GameState {
             merged_leaving: false,
             prepared_spells: Vec::new(),
             temp_copies: Vec::new(),
+            counter_cap: None,
             except_pairs: Vec::new(),
             linking: None,
             spent_mana: Vec::new(),
@@ -1103,6 +1140,9 @@ impl GameState {
             watch_chosen: None,
             object_events: Vec::new(),
             targeted_by_controller: Vec::new(),
+            targeted_this_turn: Vec::new(),
+            cast_held: Vec::new(),
+            delayed_after_move: Vec::new(),
             pending_triggers: Vec::new(),
             delayed_triggers: Vec::new(),
             chosen_links: Vec::new(),
@@ -1118,11 +1158,14 @@ impl GameState {
             damage_totals: Vec::new(),
             damage_run: false,
             damage_ahead: Vec::new(),
-            damage_excess: 0,
             batch_kind: 0,
             held_enters: None,
+            entering: Vec::new(),
             entered_at_once: Vec::new(),
             worlds_at_once: Vec::new(),
+            world_since: Vec::new(),
+            worlds_judged: 0,
+            left_until: Vec::new(),
             held_keep: false,
             failed_batches: Vec::new(),
             flow: Flow::BeginStep,
@@ -1130,26 +1173,37 @@ impl GameState {
             end_turn: false,
             extra_turns: Vec::new(),
             no_powerup_extra: Vec::new(),
+            skip_untap_extra: Vec::new(),
+            skip_untap_turn: false,
             no_powerup_turn: false,
             unpreventable_extra: Vec::new(),
             unpreventable_turn: false,
             extra_turn_now: false,
             effect_controller: None,
             paying_cost: false,
+            damage_counters: false,
             life_source: None,
             lifelink_batch: None,
             wither_batch: Vec::new(),
             damage_sacrificed: Vec::new(),
             damage_batch_from: 0,
+            damage_results: crate::state::DamageResults::default(),
+            damage_open: false,
+            damage_frozen: Vec::new(),
+            damage_judging: false,
+            life_results: None,
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),
-            pending_combat_attackers: None,
+            pending_combat_attackers: Vec::new(),
             combat_attackers: None,
             resume_step: None,
             combats_this_turn: 0,
             end_steps_this_turn: 0,
             upkeeps_this_turn: 0,
+            upkeeps_begun: 0,
+            combat_skipped: false,
+            step_skips: Vec::new(),
             mains_this_turn: 0,
             late_combats: smallvec::SmallVec::new(),
             late_combats_queued: smallvec::SmallVec::new(),
@@ -1342,7 +1396,7 @@ impl GameState {
                                     .is_some_and(|c| !chosen.iter().all(|t| c.types.contains(*t)))
                         })
                         .collect();
-                    if self.next_may_not_untap(active, &[], &keep).is_some() {
+                    if self.asks_what_untaps(active, &[], &keep) {
                         self.flow = Flow::ChoosingUntap {
                             asked: keep.clone(),
                             keep,
@@ -1355,7 +1409,7 @@ impl GameState {
                     let active = self.active_player;
                     // CR 502.3: under an untap limit the player chooses
                     // which untaps, the first in order first (as unasked).
-                    if self.next_may_not_untap_kw(active, &asked).is_none()
+                    if self.next_may_not_untap(active, &asked).is_none()
                         && let Some(cands) = self.untap_limit_choice(active, &asked, &keep)
                     {
                         return StepResult::Decision(Decision {
@@ -1368,7 +1422,7 @@ impl GameState {
                             labels: Vec::new(),
                         });
                     }
-                    if let Some(id) = self.next_may_not_untap(active, &asked, &keep) {
+                    if let Some(id) = self.next_may_not_untap(active, &asked) {
                         // "Unscripted" (the first option) untaps it.
                         return StepResult::Decision(Decision {
                             player: active,
@@ -1389,28 +1443,9 @@ impl GameState {
                     if let Some((p, card, alt)) =
                         self.exile_casts.as_mut().and_then(|e| e.pending.pop())
                     {
-                        // A discovered card (CR 701.57a) not cast after all
-                        // goes to its owner's hand.
-                        let discovered = self.exile_casts.as_mut().is_some_and(|e| {
-                            let i = e.discovered.iter().position(|c| *c == card);
-                            i.map(|i| e.discovered.swap_remove(i)).is_some()
-                        });
                         let uncast = |s: &mut Self| {
                             s.take_own_way(card);
-                            if discovered
-                                && s.objects.get(card).is_some_and(|o| o.zone == Zone::Exile)
-                            {
-                                s.move_object(card, Zone::Hand, false);
-                            }
-                            // Ripple's go on the bottom with the rest (CR
-                            // 702.60a).
-                            if s.objects.get(card).is_some_and(|o| o.zone == Zone::Library)
-                                && s.exile_casts
-                                    .as_ref()
-                                    .is_some_and(|e| e.rippled.contains(&card))
-                            {
-                                s.move_object(card, Zone::Library, false);
-                            }
+                            s.put_uncast(card, card);
                         };
                         // From exile, the hand (Mad Wizard's Lair), a
                         // graveyard (The Dawning Archaic), or the top of a
@@ -1505,6 +1540,9 @@ impl GameState {
                             e.effect_riders.retain(|r| r.1 != card);
                         }
                         continue;
+                    }
+                    if let Some(e) = self.exile_casts.as_mut() {
+                        e.if_uncast.clear();
                     }
                     if let Some(e) = self.exile_casts.as_mut()
                         && !e.then_graveyard.is_empty()
@@ -1707,24 +1745,13 @@ impl GameState {
                     // declining only before the first.
                     let def = self.pool.get(obj.def);
                     let options = match def.buyback_sacrifice.as_deref() {
-                        Some(f) => {
-                            let chosen: Vec<ObjId> = self
-                                .bargains
-                                .iter()
-                                .filter(|(s, _)| *s == spell)
-                                .map(|(_, p)| *p)
-                                .collect();
-                            self.sacrifice_candidates(
-                                player,
-                                f,
-                                spell,
-                                Some(crate::card::PaidFor::CastOrActivate),
-                            )
-                            .into_iter()
-                            .filter(|c| !chosen.contains(c))
-                            .map(Choice::Sacrifice)
-                            .chain(chosen.is_empty().then_some(Choice::Decline))
-                            .collect()
+                        Some(_) => {
+                            let chosen = self.bargains.iter().any(|(s, _)| *s == spell);
+                            self.buyback_options(spell)
+                                .into_iter()
+                                .map(Choice::Sacrifice)
+                                .chain((!chosen).then_some(Choice::Decline))
+                                .collect()
                         }
                         None => vec![Choice::Accept, Choice::Decline],
                     };
@@ -1790,7 +1817,7 @@ impl GameState {
                     };
                     let player = obj.controller;
                     let mut options: Vec<Choice> = self
-                        .bargain_candidates(player)
+                        .bargain_options(spell)
                         .into_iter()
                         .map(Choice::Sacrifice)
                         .collect();
@@ -1945,7 +1972,12 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::ChoosingConspire { spell, picking, .. } => {
+                Flow::ChoosingConspire {
+                    spell,
+                    picking,
+                    left,
+                    ..
+                } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
                         continue;
@@ -1953,7 +1985,7 @@ impl GameState {
                     // CR 702.78a: whether to pay it, then the two
                     // creatures to tap.
                     let options = if picking {
-                        self.conspirators(spell)
+                        self.conspire_spared(spell, self.conspirators(spell), usize::from(left))
                             .into_iter()
                             .map(|c| Choice::Target(Target::Object(c)))
                             .collect()
@@ -2167,19 +2199,24 @@ impl GameState {
                         if sacrifice.is_none()
                             && self.objects[spell].alt == crate::state::AltCast::Sneak
                         {
+                            let own = self.additional_of(spell);
                             let options: Vec<Choice> = self
-                                .unblocked_attackers(caster)
+                                .sneak_returns(caster, own, spell)
                                 .into_iter()
                                 .map(Choice::Sacrifice)
                                 .collect();
-                            if !options.is_empty() {
-                                return StepResult::Decision(Decision {
-                                    player: caster,
-                                    kind: DecisionKind::ChooseSacrifice { spell },
-                                    options,
-                                    labels: Vec::new(),
-                                });
+                            if options.is_empty() {
+                                // CR 733.1, as for an additional cost's
+                                // permanent below.
+                                self.undo_cast(spell, false);
+                                continue;
                             }
+                            return StepResult::Decision(Decision {
+                                player: caster,
+                                kind: DecisionKind::ChooseSacrifice { spell },
+                                options,
+                                labels: Vec::new(),
+                            });
                         }
                         // CR 702.188a: the tapped creature web-slinging
                         // returns.
@@ -2229,14 +2266,17 @@ impl GameState {
                             Some(alt) => alt,
                             None => self.additional_of(spell),
                         };
+                        // CR 702.138a: escape may need that card exiled.
+                        let escaping =
+                            self.objects[spell].alt.kept() == crate::state::AltCast::Escape;
                         if sacrifice.is_none()
                             && let Some(SacCost::Filter(f)) = &add.sacrifice
                             && (add.sacrifice_any == 0 || self.x_of(spell) > 0)
                         {
                             // CR 702.48b: offering's sacrifice likewise.
-                            let emerge = ((self.pool.get(self.objects[spell].def).emerge
-                                || self.pool.get(self.objects[spell].card).offering)
-                                && self.objects[spell].alt == crate::state::AltCast::AltCost)
+                            let emerge = self.offered.contains(&spell)
+                                || (self.pool.get(self.objects[spell].def).emerge
+                                    && self.objects[spell].alt == crate::state::AltCast::AltCost)
                                 || (self.objects[spell].alt == crate::state::AltCast::Granted
                                     && self.granted_emerge(spell));
                             // Beam me up's creature likewise.
@@ -2269,6 +2309,7 @@ impl GameState {
                                 // for Deadly Dispute.
                                 if c.len() > 1 && c.iter().any(|s| self.leaves_for_mana(*s)) {
                                     let req = self.cast_requirements(spell, None);
+                                    let life = self.life_owed(spell).saturating_sub(add.life);
                                     let sources = self.spell_sources(spell);
                                     let ok: Vec<ObjId> = c
                                         .iter()
@@ -2281,12 +2322,16 @@ impl GameState {
                                                 &sources,
                                                 &req,
                                                 Some(*s),
+                                                life,
                                             )
                                         })
                                         .collect();
                                     if !ok.is_empty() {
                                         c = ok;
                                     }
+                                }
+                                if escaping && add.chosen_count() == 1 {
+                                    self.escape_picks(spell, &mut c);
                                 }
                                 c
                             }
@@ -2316,7 +2361,21 @@ impl GameState {
                         {
                             let mut cands =
                                 self.discard_candidates(caster, add.discard_filter.as_ref(), spell);
+                            if escaping && add.discard == 1 {
+                                self.escape_picks(spell, &mut cands);
+                            }
                             self.keep_retrace_discard(caster, spell, &mut cands);
+                            // Not one the mana needs exiled from the hand
+                            // (the only Simian Spirit Guide).
+                            if cands.iter().any(|c| self.exiled_for_mana(*c)) {
+                                let req = self.cast_requirements(spell, sacrifice);
+                                let sources = self.spell_sources(spell);
+                                let x = self.x_of(spell);
+                                cands.retain(|c| {
+                                    let chosen = (sacrifice, Some(*c));
+                                    self.spell_rest_payable(spell, x, chosen, &sources, &req)
+                                });
+                            }
                             let options: Vec<Choice> = cands
                                 .into_iter()
                                 .map(|id| Choice::Discard {
@@ -2370,7 +2429,7 @@ impl GameState {
                     if strive_capped || many.is_some_and(|(have, _, max)| have >= max) {
                         self.flow = Flow::Casting {
                             spell,
-                            next_target: specs.len(),
+                            next_target: self.end_target_group(spell, next_target),
                             sacrifice,
                             discard,
                         };
@@ -2499,21 +2558,19 @@ impl GameState {
                     if let TargetSpec::Many(i) = spec
                         && self.pool.many(i).different_names
                     {
-                        let names: Vec<crate::card::CardRef> = self.objects[spell]
+                        let names: Vec<crate::card::NameId> = self.objects[spell]
                             .targets
                             .iter()
                             .skip(next_target)
                             .filter_map(|t| match t {
-                                Target::Object(id) => self.objects.get(*id),
+                                Target::Object(id) => Some(self.current_name(*id)),
                                 Target::Player(_) => None,
                             })
-                            .map(|o| o.def)
                             .collect();
                         options.retain(|c| match c {
                             Choice::Target(Target::Object(id)) => {
-                                self.objects.get(*id).is_none_or(|o| {
-                                    !names.iter().any(|n| self.pool.defs_share_name(*n, o.def))
-                                })
+                                let own = self.current_name(*id);
+                                !names.iter().any(|n| self.pool.shares_name(*n, own))
                             }
                             _ => true,
                         });
@@ -2716,29 +2773,19 @@ impl GameState {
                             .iter()
                             .any(|id| self.pool.get(self.objects[*id].def).targeted_life)
                     {
-                        let owed = i32::try_from(self.life_owed(spell)).unwrap_or(i32::MAX);
-                        let life = self.payable_cost_life(caster).saturating_sub(owed);
-                        // (An emerge cost isn't known before its sacrifice.)
+                        let owed = self.life_owed(spell);
+                        let life = u32::try_from(self.payable_cost_life(caster)).unwrap_or(0);
+                        // (An emerge cost isn't known before its sacrifice,
+                        // so the mana is judged only where it can be paid.)
                         let req = self.cast_requirements(spell, None);
-                        let symbols = req.phyrexian_count() > 0 && !self.pool.get(def).emerge;
                         let sources = self.spell_sources(spell);
+                        let pays =
+                            |life| self.payable_tapping(caster, &sources, &req, &[], owed + life);
+                        let judged = pays(self.targets_life(spell, None));
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
                             let need = self.targets_life(spell, Some(*t));
-                            if need == 0 {
-                                return true;
-                            }
-                            let left = life.saturating_sub(i32::try_from(need).unwrap_or(i32::MAX));
-                            left >= 0
-                                && (!symbols
-                                    || self.payable(
-                                        caster,
-                                        &sources,
-                                        &self.player(caster).mana_pool,
-                                        &req,
-                                        left,
-                                        None,
-                                    ))
+                            need == 0 || owed + need <= life && (!judged || pays(need))
                         });
                     }
                     // An ability whose cost depends on its first target
@@ -2757,7 +2804,17 @@ impl GameState {
                     }
                     // The Flagbearer rule: with none chosen yet, the last
                     // target that could be a Flagbearer must be one if able.
-                    let forced = self.flagbearer_rule(caster)
+                    // Only a spell being cast or an ability being activated:
+                    // a triggered ability's targets are free (the
+                    // Flagbearers' rulings).
+                    let triggered = self.objects[spell].ability.is_some_and(|a| {
+                        matches!(
+                            self.pool.ability(a.ability),
+                            crate::card::AbilityDef::Triggered(_)
+                        )
+                    });
+                    let forced = !triggered
+                        && self.flagbearer_rule(caster)
                         && self.force_flagbearer(
                             spell,
                             &specs,
@@ -2794,7 +2851,7 @@ impl GameState {
                         if options.is_empty() {
                             self.flow = Flow::Casting {
                                 spell,
-                                next_target: specs.len(),
+                                next_target: self.end_target_group(spell, next_target),
                                 sacrifice,
                                 discard,
                             };
@@ -2954,77 +3011,19 @@ impl GameState {
                     incremental,
                 } => {
                     let player = self.active_player;
-                    let eligible: Vec<ObjId> = self
+                    let mut eligible: Vec<ObjId> = self
                         .eligible_attackers(player)
                         .filter(|id| !chosen.contains(id))
                         .collect();
-                    // CR 508.1d: creatures that attack each combat if able,
-                    // and those a resolved effect requires to attack
-                    // (`attack_demands`); not one that would have to pay to
-                    // attack (Propaganda), though its controller may.
-                    let must: Vec<ObjId> = eligible
-                        .iter()
-                        .copied()
-                        .filter(|id| {
-                            let any = self
-                                .characteristics(*id)
-                                .is_some_and(|c| c.has(Keyword::MustAttack));
-                            let demand = self.attack_demand(*id);
-                            (any && self.attacks_free(*id, None))
-                                || demand.is_some_and(|aim| self.attacks_free(*id, aim))
-                        })
-                        .collect();
-                    // "If a creature you control attacks, this creature also
-                    // attacks if able." (Ekundu Cyclops).
-                    let must = if incremental && must.is_empty() {
-                        self.linked_attackers(&chosen, &eligible)
-                    } else {
-                        must
-                    };
+                    // CR 508.1c-d: what each may attack, and the
+                    // requirements to attack it obeys.
+                    let all: Vec<ObjId> = chosen.iter().chain(&eligible).copied().collect();
+                    let room = self.attack_room(&all);
+                    eligible.retain(|id| room.can_attack(*id));
                     if incremental {
-                        // "No more than one creature can attack each
-                        // combat." (Silent Arbiter).
-                        let full = chosen.len() >= self.attacker_cap();
-                        let mut options: Vec<Choice> = if full {
-                            Vec::new()
-                        } else if must.is_empty() {
-                            eligible
-                                .into_iter()
-                                // "can only attack alone": not with others.
-                                .filter(|id| {
-                                    chosen.is_empty()
-                                        || !(self.attacks_only_alone(*id)
-                                            || chosen.iter().any(|c| self.attacks_only_alone(*c)))
-                                })
-                                .filter(|id| {
-                                    self.attack_rule_sources == 0 || {
-                                        let mut with = chosen.clone();
-                                        with.push(*id);
-                                        self.attack_set_affordable(&with)
-                                    }
-                                })
-                                .map(Choice::AddAttacker)
-                                .collect()
-                        } else {
-                            must.iter().copied().map(Choice::AddAttacker).collect()
-                        };
-                        // CR 506.5: a lone creature that can't attack
-                        // alone isn't a declaration to stop at while
-                        // another could join it.
-                        // "must attack you ... with at least one creature"
-                        // (Trove of Temptation): not with none while one
-                        // could.
-                        if full
-                            || (must.is_empty()
-                                && (options.is_empty()
-                                    || !(self.attacks_alone_illegally(&chosen)
-                                        || (chosen.is_empty()
-                                            && self.at_least_one_attacker()
-                                            && options.iter().any(|c| {
-                                                matches!(c, Choice::AddAttacker(id)
-                                                    if self.attacks_free(*id, None))
-                                            })))))
-                        {
+                        let (mut options, done) =
+                            self.next_attacker_options(&room, &chosen, eligible);
+                        if done {
                             options.push(Choice::Done);
                         }
                         return StepResult::Decision(Decision {
@@ -3041,57 +3040,11 @@ impl GameState {
                         };
                         continue;
                     }
-                    // "No more than one creature can attack each combat."
-                    // (Silent Arbiter): one of those that must attack does
-                    // (CR 508.1d: as many requirements as possible).
-                    let cap = self.attacker_cap();
-                    let one = must.len() > cap;
-                    let mut options: Vec<Choice> = subsets(&eligible)
+                    let options = self
+                        .attack_declarations(&room, &eligible)
                         .into_iter()
-                        .filter(|set| {
-                            if one {
-                                set.len() == cap && set.iter().all(|a| must.contains(a))
-                            } else {
-                                must.iter().all(|m| set.contains(m))
-                            }
-                        })
-                        .filter(|set| {
-                            self.set_legal(set, false)
-                                && !self.attacks_alone_illegally(set)
-                                && !self.combat.as_ref().is_some_and(|c| c.attack_refused(set))
-                        })
-                        .filter(|set| self.attack_set_affordable(set))
-                        .filter(|set| {
-                            self.linked_attackers(set, &eligible).is_empty()
-                                && !self.linked_attacker_displaced(set, &eligible)
-                        })
                         .map(Choice::Attackers)
                         .collect();
-                    // The creatures that must attack can't all (no legal
-                    // declaration has them): any legal one.
-                    if options.is_empty() {
-                        options = subsets(&eligible)
-                            .into_iter()
-                            .filter(|set| {
-                                self.set_legal(set, false)
-                                    && !self.attacks_alone_illegally(set)
-                                    && !self.combat.as_ref().is_some_and(|c| c.attack_refused(set))
-                            })
-                            .filter(|set| self.attack_set_affordable(set))
-                            .map(Choice::Attackers)
-                            .collect();
-                    }
-                    // "must attack you ... with at least one creature"
-                    // (Trove of Temptation): no empty declaration while
-                    // another is possible.
-                    if self.at_least_one_attacker()
-                        && options.iter().any(|c| {
-                            matches!(c, Choice::Attackers(s) if !s.is_empty()
-                                    && s.iter().all(|id| self.attacks_free(*id, None)))
-                        })
-                    {
-                        options.retain(|c| !matches!(c, Choice::Attackers(s) if s.is_empty()));
-                    }
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::DeclareAttackers,
@@ -3130,99 +3083,18 @@ impl GameState {
                         continue;
                     };
                     let player = self.active_player;
-                    let defender = self.opponent(player);
-                    let mut options = vec![Choice::AttackTarget(Target::Player(defender))];
-                    // CR 701.15b: a goaded creature attacks a player other
-                    // than those who goaded it if able; it can always
-                    // attack the defending player unless that player goaded
-                    // it, so then only that player.
-                    let goaders = self.goaders(attacker);
-                    if goaders.is_empty() || goaders.contains(&defender) {
-                        options.extend(
-                            self.planeswalkers_of(defender)
-                                .map(|pw| Choice::AttackTarget(Target::Object(pw))),
-                        );
-                    }
-                    options.extend(
-                        self.attackable_battles(defender)
-                            .map(|b| Choice::AttackTarget(Target::Object(b))),
-                    );
-                    // "Creatures with flying can't attack you" (CR 508.1c).
-                    // (A goaded creature left nothing to attack keeps
-                    // the player, the requirement it can't escape.)
-                    if (self.player_static_sources > 0 || !self.attack_bans.is_empty()
-                        || !self.attack_bans_until.is_empty())
-                        && options.iter().any(|c| {
-                            matches!(c, Choice::AttackTarget(t) if !self.attack_banned(attacker, *t))
-                        })
-                    {
-                        options.retain(|c| match c {
-                            Choice::AttackTarget(t) => !self.attack_banned(attacker, *t),
-                            _ => true,
-                        });
-                    }
-                    // "must attack you or a planeswalker you control with at
-                    // least one creature" (Trove of Temptation): the last
-                    // attacker to choose, none of the others attacking the
-                    // player or a planeswalker, doesn't attack a battle.
-                    if remaining.len() == 1
-                        && self.at_least_one_attacker()
-                        && !chosen.iter().any(|(_, t)| match t {
-                            Target::Player(_) => true,
-                            Target::Object(o) => self
-                                .characteristics(*o)
-                                .is_some_and(|c| c.is_planeswalker()),
-                        })
-                    {
-                        options.retain(|c| match c {
-                            Choice::AttackTarget(Target::Object(o)) => self
-                                .characteristics(*o)
-                                .is_some_and(|c| c.is_planeswalker()),
-                            _ => true,
-                        });
-                    }
-                    // "attacks you if able", "attack Gideon Jura if able"
-                    // (CR 508.1d): only that, while it can be attacked.
-                    if let Some(Some(aim)) = self.attack_demand(attacker)
-                        && options.contains(&Choice::AttackTarget(aim))
-                        && self.attacks_free(attacker, Some(aim))
-                    {
-                        options.retain(|c| *c == Choice::AttackTarget(aim));
-                    }
-                    // "No more than two creatures can attack you each combat."
-                    // (Crawlspace).
-                    if chosen
-                        .iter()
-                        .filter(|(_, t)| *t == Target::Player(defender))
-                        .count()
-                        >= self.attack_player_limit(defender)
-                    {
-                        options.retain(|c| *c != Choice::AttackTarget(Target::Player(defender)));
-                        if options.is_empty() {
-                            let remaining = remaining[1..].to_vec();
-                            self.flow = Flow::AttackTargets { chosen, remaining };
-                            continue;
-                        }
-                    }
-                    // "No more than one creature can attack this
-                    // planeswalker each combat." (Tomik, Orzhov Lawmage):
-                    // one already chosen to attack it leaves it out.
-                    if self.player_static_sources > 0 && !chosen.is_empty() {
-                        options.retain(|c| match c {
-                            Choice::AttackTarget(t @ Target::Object(pw)) => {
-                                !(chosen.iter().any(|(_, at)| at == t)
-                                    && self.one_attacker_limit(*pw))
-                            }
-                            _ => true,
-                        });
-                        // Small creatures under Reverence can attack only
-                        // the planeswalker, and another already does: this
-                        // one can't attack (CR 508.1c).
-                        if options.is_empty() {
-                            let remaining = remaining[1..].to_vec();
-                            self.flow = Flow::AttackTargets { chosen, remaining };
-                            continue;
-                        }
+                    // CR 508.1b-d: what it may attack, the most requirements
+                    // obeyed.
+                    let mut options: Vec<Choice> = self
+                        .attack_target_options(&chosen, &remaining)
+                        .into_iter()
+                        .map(Choice::AttackTarget)
+                        .collect();
+                    // No place is left for it (CR 508.1c).
+                    if options.is_empty() {
+                        let remaining = remaining[1..].to_vec();
+                        self.flow = Flow::AttackTargets { chosen, remaining };
+                        continue;
                     }
                     // CR 508.1d, 508.1h: only targets whose taxes can be
                     // paid, the attackers still to choose attacking what
@@ -3280,11 +3152,9 @@ impl GameState {
                         .collect();
                     if incremental {
                         let mut options = Vec::new();
-                        // CR 509.1c, greedily: while some block obeys another
-                        // requirement, only such blocks are offered and the
-                        // declaration can't stop. (Exact for lures and
-                        // creatures that block if able; "must be blocked"
-                        // shared among blockers is left to the player.)
+                        // CR 509.1c: while more requirements could be obeyed,
+                        // only blocks that obey another are offered and the
+                        // declaration can't stop.
                         let mut improving = Vec::new();
                         let obeyed = (!reqs.is_empty()).then(|| reqs.obeyed(&chosen));
                         for (b, attackers_for_b) in blockers.iter().zip(&can_block) {
@@ -3305,9 +3175,25 @@ impl GameState {
                                 }
                             }
                         }
+                        // Of those, only the ones that leave it possible to
+                        // obey as many as can be.
+                        let short = !reqs.is_empty()
+                            && self.keep_most_required(
+                                &reqs,
+                                &chosen,
+                                &BlockRoom {
+                                    attackers: &attackers,
+                                    blockers: &blockers,
+                                    can_block: &can_block,
+                                    caps: &caps,
+                                },
+                                &mut options,
+                                &mut improving,
+                            );
                         if !improving.is_empty() {
                             options = improving;
-                        } else if self.block_set_legal(&chosen)
+                        } else if !short
+                            && self.block_set_legal(&chosen)
                             && !self
                                 .combat
                                 .as_ref()
@@ -3377,14 +3263,18 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::AssignDamage { queue, assigned } => {
+                Flow::AssignDamage {
+                    queue,
+                    assigned,
+                    given,
+                } => {
                     let Some(attacker) = queue.first().copied() else {
                         self.deal_combat_damage(assigned);
                         continue;
                     };
                     let player = self.damage_assigner(attacker);
                     let options: Vec<Choice> = self
-                        .damage_divisions(attacker, &assigned)
+                        .damage_divisions(attacker, &assigned, &given, &queue[1..])
                         .into_iter()
                         .map(Choice::Division)
                         .collect();
@@ -3467,6 +3357,25 @@ impl GameState {
                     });
                 }
                 Flow::EndStep => self.end_step(),
+                // CR 616.1: `Choice::Replacement`, by its place in
+                // `ways_to_skip`.
+                Flow::ChoosingSkip { next, .. } => {
+                    let options = self
+                        .ways_to_skip(next)
+                        .iter()
+                        .enumerate()
+                        .map(|(index, way)| Choice::Replacement {
+                            index,
+                            def: way.def,
+                        })
+                        .collect();
+                    return StepResult::Decision(Decision {
+                        player: self.active_player,
+                        kind: DecisionKind::ChooseReplacement,
+                        options,
+                        labels: Vec::new(),
+                    });
+                }
             }
         }
     }
@@ -3569,6 +3478,14 @@ impl GameState {
                     };
                 }
             }
+            // Which of several effects skips the step (CR 616.1).
+            (Flow::ChoosingSkip { next, extra }, Choice::Replacement { index, .. }) => {
+                if let Some(i) = self.ways_to_skip(next).get(index).and_then(|w| w.once) {
+                    self.step_skips.remove(i);
+                }
+                let (next, extra) = self.after_skipped(next, extra);
+                self.proceed(next, extra);
+            }
             // Storage Matrix: artifact, creature, or land.
             (Flow::ChoosingUntapType { mut chosen }, Choice::Mode(k)) => {
                 use crate::card::CardType;
@@ -3588,7 +3505,7 @@ impl GameState {
                 },
                 c @ (Choice::Accept | Choice::Decline),
             ) => {
-                if let Some(id) = self.next_may_not_untap(self.active_player, &asked, &keep) {
+                if let Some(id) = self.next_may_not_untap(self.active_player, &asked) {
                     asked.push(id);
                     if c == Choice::Accept {
                         keep.push(id);
@@ -3808,6 +3725,7 @@ impl GameState {
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastEscaped(_)
+                | Choice::CastOffered { .. }
                 | Choice::CastWarp(_)
                 | Choice::CastBestow(_)
                 | Choice::CastMutate(_)
@@ -4178,6 +4096,7 @@ impl GameState {
                     self.splices.push(crate::state::Spliced {
                         spell,
                         cards: smallvec::SmallVec::new(),
+                        own: targets.len(),
                         targets,
                     });
                     self.splices.len() - 1
@@ -4186,7 +4105,8 @@ impl GameState {
                 let s = &mut self.splices[i];
                 s.cards.push((card, def));
                 s.targets.extend(added);
-                self.emit(Event::Revealed { obj: card, def });
+                // CR 702.47a, 701.20a: known until it leaves the hand.
+                self.reveal_in_hand(card);
             }
             (Flow::ChoosingSplice { spell }, Choice::Done) => {
                 self.flow = self.after_splice(spell);
@@ -4235,7 +4155,11 @@ impl GameState {
                 }
                 self.flow = Flow::Casting {
                     spell,
-                    next_target: if many { usize::MAX } else { next_target + 1 },
+                    next_target: if many {
+                        self.end_target_group(spell, next_target)
+                    } else {
+                        next_target + 1
+                    },
                     sacrifice,
                     discard,
                 };
@@ -4355,9 +4279,22 @@ impl GameState {
                 Flow::AssignDamage {
                     mut queue,
                     mut assigned,
+                    ..
                 },
                 Choice::Division(div),
             ) => {
+                // What the first recipients get, the rest still to divide.
+                if queue
+                    .first()
+                    .is_some_and(|id| self.division_goes_on(*id, &div))
+                {
+                    self.flow = Flow::AssignDamage {
+                        queue,
+                        assigned,
+                        given: div,
+                    };
+                    return;
+                }
                 let source = queue.remove(0);
                 for (target, amount) in div {
                     assigned.push(DamageAssignment {
@@ -4366,7 +4303,11 @@ impl GameState {
                         amount,
                     });
                 }
-                self.flow = Flow::AssignDamage { queue, assigned };
+                self.flow = Flow::AssignDamage {
+                    queue,
+                    assigned,
+                    given: Vec::new(),
+                };
             }
             (
                 Flow::TurningFaceUp { obj },
@@ -4439,7 +4380,7 @@ impl GameState {
     /// by the static ability of a permanent attached to it ("enchanted
     /// creature is goaded"), and those an effect says it doesn't attack if
     /// able without goading it.
-    fn goaders(&self, creature: ObjId) -> smallvec::SmallVec<[PlayerId; 2]> {
+    pub(super) fn goaders(&self, creature: ObjId) -> smallvec::SmallVec<[PlayerId; 2]> {
         let mut out: smallvec::SmallVec<[PlayerId; 2]> = self
             .goads
             .iter()
@@ -4552,7 +4493,7 @@ impl GameState {
         let p = self.objects[spell].controller;
         let sources = self.spell_sources(spell);
         let req = self.open_requirements(spell, 0);
-        self.payable_tapping(p, &sources, &req, None, &[])
+        self.payable_tapping(p, &sources, &req, &[], 0)
     }
 
     fn linked_cost_options(&self, spell: ObjId) -> Vec<Choice> {
@@ -4609,7 +4550,7 @@ impl GameState {
 
     fn after_replicate(&self, spell: ObjId) -> Flow {
         let o = &self.objects[spell];
-        if self.pool.get(o.def).bargain && !self.bargain_candidates(o.controller).is_empty() {
+        if self.pool.get(o.def).bargain && !self.bargain_options(spell).is_empty() {
             Flow::ChoosingBargain { spell }
         } else {
             self.after_bargain(spell)
@@ -4637,7 +4578,7 @@ impl GameState {
         let def = self.pool.get(o.def);
         let n = def.teamwork;
         if n > 0
-            && self.teamwork_tappers(o.controller, n).is_some()
+            && self.teamwork_payable(spell, n)
             && (def.kicked_drops.is_none()
                 || self.targets_available(o.controller, def.kicked_cast_targets(), Some(spell)))
         {
@@ -4679,7 +4620,7 @@ impl GameState {
         let mut basis = self.open_basis(spell, 0, o.cast.other_cost(), o.cast.mode());
         basis.cast = cast;
         let req = self.cost_of(&basis, &self.cost_changers());
-        self.payable_tapping(o.controller, &sources, &req, None, &[])
+        self.payable_tapping(o.controller, &sources, &req, &[], self.spell_life(spell))
     }
 
     fn after_optional_cost(&self, spell: ObjId) -> Flow {
@@ -4692,8 +4633,16 @@ impl GameState {
     /// creatures to tap; then the creatures for the instances taken,
     /// `left` in all, as many pairs as there are creatures for.
     fn conspire_flow(&self, spell: ObjId, asked: u8, left: u8) -> Flow {
-        let n = self.conspirators(spell).len();
-        if asked < self.spell_conspire(spell) && n >= 2 {
+        let tappers = self.conspirators(spell);
+        let n = tappers.len();
+        if asked < self.spell_conspire(spell)
+            && n >= 2
+            // Creatures the mana needs can't be tapped for it.
+            && (!self
+                .conspire_spared(spell, tappers, usize::from(left) + 2)
+                .is_empty()
+                || n < usize::from(left) + 2)
+        {
             return Flow::ChoosingConspire {
                 spell,
                 asked,
@@ -4803,6 +4752,24 @@ impl GameState {
             .collect()
     }
 
+    /// The variable group at `at` of `spell`'s targets has all it takes:
+    /// the next target to choose. The group is the last of a card's own;
+    /// the targets of cards spliced onto the spell (CR 702.47a) follow.
+    fn end_target_group(&mut self, spell: ObjId, at: usize) -> usize {
+        let have = self.objects[spell].targets.len().saturating_sub(at);
+        let pool = std::sync::Arc::clone(&self.pool);
+        let Some(sp) = self.splices.iter_mut().find(|s| s.spell == spell) else {
+            return usize::MAX;
+        };
+        let Some(TargetSpec::Many(i)) = sp.targets.get(at).copied() else {
+            return usize::MAX;
+        };
+        sp.targets
+            .splice(at..=at, std::iter::repeat_n(pool.many(i).spec, have));
+        sp.own = at + have;
+        sp.own
+    }
+
     /// Where the part of `spell`'s targets that target `index` belongs to
     /// begins: a chosen mode's, or a spliced card's.
     pub(in crate::engine) fn target_part(&self, spell: ObjId, index: usize) -> usize {
@@ -4838,7 +4805,7 @@ impl GameState {
         let Some(sp) = self.splices.iter().find(|s| s.spell == spell) else {
             return 0;
         };
-        let mut start = crate::state::targets_in(&self.pool, &self.objects[spell]).len();
+        let mut start = sp.own;
         let mut seg = 0;
         for (_, d) in &sp.cards {
             if index < start {
@@ -5238,30 +5205,43 @@ impl GameState {
         // CR 502.3: "Players can't untap more than one creature during
         // their untap steps.": past the limit, the rest stay tapped, those
         // the player chose to untap first.
-        let limits = self.untap_limits(active);
-        let mut kept: Vec<ObjId>;
+        let limits = self.untap_limit_groups(active);
+        let (mut kept, mut untaps): (Vec<ObjId>, Vec<ObjId>);
         let keep = if limits.is_empty() {
             keep
         } else {
-            kept = keep.to_vec();
-            for (n, filter, src, who) in limits {
-                let cands = self.untap_limited(active, filter, src, who);
-                let (chosen, rest): (Vec<ObjId>, Vec<ObjId>) = cands
-                    .into_iter()
-                    .filter(|id| !kept.contains(id))
-                    .partition(|id| asked.contains(id));
-                kept.extend(chosen.into_iter().chain(rest).skip(usize::from(n)));
+            (kept, untaps) = (keep.to_vec(), Vec::new());
+            let mut counts = vec![0; limits.len()];
+            for first in [true, false] {
+                for id in limits.iter().flat_map(|(_, group)| group) {
+                    if asked.contains(id) != first || kept.contains(id) || untaps.contains(id) {
+                        continue;
+                    }
+                    let of = |i: usize| limits[i].1.contains(id);
+                    if (0..limits.len()).any(|i| of(i) && counts[i] >= limits[i].0) {
+                        kept.push(*id);
+                    } else {
+                        for (i, n) in counts.iter_mut().enumerate() {
+                            *n += usize::from(of(i));
+                        }
+                        untaps.push(*id);
+                    }
+                }
             }
             &kept
         };
         // "Creatures don't untap during target player's next untap step":
-        // this one, every creature (any player's, Seedborn Muse's too).
-        let no_creatures = self.player(active).skip_creature_untap > 0;
-        if no_creatures {
-            self.player_mut(active).skip_creature_untap -= 1;
+        // this one, every creature (any player's, Seedborn Muse's too);
+        // "Creatures target player controls don't": only that player's.
+        let held = std::mem::take(&mut self.player_mut(active).creatures_held);
+        self.untap_all(active, keep, held != HeldCreatures::None);
+        self.untap_others(active, held == HeldCreatures::All);
+        // CR 611.2b: "for as long as this creature remains tapped" ends as
+        // it untaps, before the upkeep begins and looks for whose upkeep
+        // triggers whose permanents have.
+        if self.linked_durations > 0 && self.expire_linked() {
+            self.sync_control();
         }
-        self.untap_all(active, keep, no_creatures);
-        self.untap_others(active, no_creatures);
         // Land plays are counted per turn (CR 305.2): an additional
         // beginning phase's untap step (CR 500.8) doesn't start them over.
         if self.resume_step.is_none() {
@@ -5271,20 +5251,6 @@ impl GameState {
             }
         }
         self.flow = Flow::EndStep;
-    }
-
-    /// The next tapped permanent of `active` with "You may choose not to
-    /// untap this creature during your untap step" not yet `asked` about
-    /// (CR 502.3); one that phases out instead (CR 702.26a), or that
-    /// wouldn't untap anyway, isn't asked about.
-    fn next_may_not_untap(
-        &self,
-        active: PlayerId,
-        asked: &[ObjId],
-        keep: &[ObjId],
-    ) -> Option<ObjId> {
-        self.next_may_not_untap_kw(active, asked)
-            .or_else(|| self.next_untap_limited(active, asked, keep))
     }
 
     /// How many "each player chooses artifact, creature, or land during
@@ -5338,15 +5304,14 @@ impl GameState {
         who: PlayerId,
     ) -> Vec<ObjId> {
         let f = self.pool.filter(filter);
-        let no_creatures = self.player(active).skip_creature_untap > 0;
+        let no_creatures = self.player(active).creatures_held != HeldCreatures::None;
         self.permanents_of(active)
             .filter(|id| {
                 let o = &self.objects[*id];
                 o.tapped
                     && o.marks & crate::state::OBJ_SKIP_UNTAP == 0
                     && self.characteristics(*id).is_some_and(|c| {
-                        !c.has(Keyword::Phasing)
-                            && !c.has(Keyword::DoesntUntap)
+                        !c.has(Keyword::DoesntUntap)
                             && !c.has(Keyword::CantBecomeUntapped)
                             && (!no_creatures || !c.is_creature())
                             && f.matches(*id, active, &c, Some(src), Some(who))
@@ -5355,63 +5320,62 @@ impl GameState {
             .collect()
     }
 
-    /// The next permanent to ask about under an untap limit (CR 502.3):
-    /// `Accept` keeps it tapped. None once the choice is made: as many
-    /// chosen to untap as may, or no more left than may untap.
-    fn next_untap_limited(
-        &self,
-        active: PlayerId,
-        asked: &[ObjId],
-        keep: &[ObjId],
-    ) -> Option<ObjId> {
-        for (n, filter, src, who) in self.untap_limits(active) {
-            let cands = self.untap_limited(active, filter, src, who);
-            let left = cands.iter().filter(|id| !keep.contains(id)).count();
-            let chosen = cands
-                .iter()
-                .filter(|id| asked.contains(id) && !keep.contains(id))
-                .count();
-            if left > usize::from(n)
-                && chosen < usize::from(n)
-                && let Some(id) = cands.iter().find(|id| !asked.contains(id))
-            {
-                return Some(*id);
-            }
-        }
-        None
-    }
-
-    /// Under an untap limit still to be chosen (CR 502.3,
-    /// `next_untap_limited`), the permanents that may be chosen to untap.
+    /// Under an untap limit still to be chosen (CR 502.3), the permanents
+    /// that may be chosen to untap: not one more than another limit allows
+    /// with those chosen already ("Players can't untap more than one land"
+    /// and "... more than one creature" both count Dryad Arbor). None once
+    /// the choice is made: whatever is still open can untap together.
     fn untap_limit_choice(
         &self,
         active: PlayerId,
         asked: &[ObjId],
         keep: &[ObjId],
     ) -> Option<Vec<ObjId>> {
-        for (n, filter, src, who) in self.untap_limits(active) {
-            let cands = self.untap_limited(active, filter, src, who);
-            let left = cands.iter().filter(|id| !keep.contains(id)).count();
-            let chosen = cands
+        let limits = self.untap_limit_groups(active);
+        let chosen = |group: &[ObjId]| {
+            group
                 .iter()
                 .filter(|id| asked.contains(id) && !keep.contains(id))
-                .count();
-            if left > usize::from(n) && chosen < usize::from(n) {
-                let open: Vec<ObjId> = cands
-                    .into_iter()
-                    .filter(|id| !asked.contains(id) && !keep.contains(id))
-                    .collect();
-                if !open.is_empty() {
-                    return Some(open);
-                }
-            }
-        }
-        None
+                .count()
+        };
+        limits.iter().find_map(|(n, group)| {
+            let open: Vec<ObjId> = group
+                .iter()
+                .copied()
+                .filter(|id| {
+                    !asked.contains(id)
+                        && !keep.contains(id)
+                        && limits
+                            .iter()
+                            .all(|(m, other)| !other.contains(id) || chosen(other) < *m)
+                })
+                .collect();
+            (!open.is_empty() && chosen(group) + open.len() > *n).then_some(open)
+        })
     }
 
-    /// The next tapped permanent with "You may choose not to untap this
-    /// creature" not yet asked about (`next_may_not_untap`).
-    fn next_may_not_untap_kw(&self, active: PlayerId, asked: &[ObjId]) -> Option<ObjId> {
+    /// Each untap limit with the permanents it counts (`untap_limited`).
+    fn untap_limit_groups(&self, active: PlayerId) -> Vec<(usize, Vec<ObjId>)> {
+        self.untap_limits(active)
+            .into_iter()
+            .map(|(n, filter, src, who)| {
+                (usize::from(n), self.untap_limited(active, filter, src, who))
+            })
+            .collect()
+    }
+
+    /// Whether the active player has something to decide about what untaps
+    /// (CR 502.3): "You may choose not to untap this creature", or which
+    /// under an untap limit.
+    fn asks_what_untaps(&self, active: PlayerId, asked: &[ObjId], keep: &[ObjId]) -> bool {
+        self.next_may_not_untap(active, asked).is_some()
+            || self.untap_limit_choice(active, asked, keep).is_some()
+    }
+
+    /// The next tapped permanent of `active` with "You may choose not to
+    /// untap this creature during your untap step" not yet `asked` about
+    /// (CR 502.3); one that wouldn't untap anyway isn't asked about.
+    fn next_may_not_untap(&self, active: PlayerId, asked: &[ObjId]) -> Option<ObjId> {
         self.permanents_of(active).find(|id| {
             let o = &self.objects[*id];
             o.tapped
@@ -5419,7 +5383,6 @@ impl GameState {
                 && !asked.contains(id)
                 && self.characteristics(*id).is_some_and(|c| {
                     c.has(Keyword::MayNotUntap)
-                        && !c.has(Keyword::Phasing)
                         && !c.has(Keyword::DoesntUntap)
                         && !c.has(Keyword::CantBecomeUntapped)
                 })
@@ -5427,35 +5390,68 @@ impl GameState {
     }
 
     /// Marks the permanents in `list` that stay tapped in `active`'s untap
-    /// step, beginning now; those that do so in another player's stay
-    /// listed, and untap in this one.
+    /// step, beginning now, if `active` still controls them: if another
+    /// player does, the effect does nothing, now or later (Arbalest Elite's
+    /// ruling). Those of another player's untap step stay listed, and
+    /// untap in this one.
     fn mark_staying_tapped(
         &mut self,
-        list: Vec<(ObjId, PlayerId)>,
+        mut list: Vec<(ObjId, PlayerId)>,
         active: PlayerId,
     ) -> Vec<(ObjId, PlayerId)> {
-        let mut later = Vec::new();
-        for (id, p) in list {
+        list.retain(|&(id, p)| {
             let Some(o) = self.objects.get_mut(id) else {
-                continue;
+                return false;
             };
-            if p == active {
+            if p == active && o.controller == active {
                 o.marks |= crate::state::OBJ_SKIP_UNTAP;
-            } else {
-                if o.controller == active {
-                    o.marks &= !crate::state::OBJ_SKIP_UNTAP;
-                }
-                later.push((id, p));
             }
-        }
-        later
+            p != active
+        });
+        list
     }
 
-    /// CR 502.1, 502.3: the active player's permanents phase (CR 702.26a),
-    /// then untap, all at once: what keeps a permanent from untapping is
-    /// judged before any untaps ("for as long as this creature remains
-    /// tapped"). `keep` stay tapped by their controller's choice.
-    fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
+    /// CR 502.1, 702.26a: the active player's permanents with phasing phase
+    /// out and those that phased out under their control phase in, all at
+    /// once: which do is settled before any does.
+    fn phase_permanents(&mut self, active: PlayerId) {
+        let back =
+            if self.phased_out.is_empty() || self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
+                smallvec::SmallVec::new()
+            } else {
+                self.phasing_in(active)
+            };
+        let phasing: smallvec::SmallVec<[ObjId; 2]> = self
+            .permanents_of(active)
+            .filter(|id| {
+                self.characteristics(*id)
+                    .is_some_and(|c| c.has(Keyword::Phasing))
+                    && !self.no_phase_out.iter().any(|(x, _)| x == id)
+            })
+            .collect();
+        // CR 702.26h: one whose host phases out too does so indirectly.
+        let direct: smallvec::SmallVec<[ObjId; 2]> = phasing
+            .iter()
+            .copied()
+            .filter(|id| {
+                let host = |x: ObjId| self.objects.get(x).and_then(|o| o.attached_to);
+                std::iter::successors(host(*id), |x| host(*x))
+                    .take(self.battlefield.len())
+                    .all(|x| !phasing.contains(&x))
+            })
+            .collect();
+        for id in direct {
+            self.phase_out(id, false);
+        }
+        if !back.is_empty() {
+            self.phase_in(back);
+        }
+    }
+
+    /// What effects have made "don't untap during your next untap step" in
+    /// `active`'s untap step, beginning now (CR 502.3): judged once
+    /// phasing is done (CR 502.1), for what phased in too.
+    fn mark_untap_step(&mut self, active: PlayerId) {
         // CR 701.43a: an exerted permanent stays tapped through the untap
         // step of the player who exerted it, not another controller's.
         // So for "doesn't untap during your next untap step".
@@ -5470,48 +5466,38 @@ impl GameState {
         if !self.untap_locks.is_empty() {
             self.apply_untap_locks(active);
         }
-        let phased_in =
-            if self.phased_out.is_empty() || self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
-                smallvec::SmallVec::new()
-            } else {
-                self.phase_in_all(active)
-            };
+    }
+
+    /// CR 502.3: the active player's permanents untap, all at once: what
+    /// keeps a permanent from untapping is judged before any untaps ("for
+    /// as long as this creature remains tapped"). `keep` stay tapped by
+    /// their controller's choice.
+    fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
         // Sized up front: a filtered iterator would grow it push by push.
-        let mut perms: Vec<(ObjId, bool, bool)> = Vec::with_capacity(self.battlefield.len());
+        let mut perms: Vec<(ObjId, bool)> = Vec::with_capacity(self.battlefield.len());
         perms.extend(self.permanents_of(active).map(|id| {
-            let (phases, doesnt_untap) = self.characteristics(id).map_or((false, false), |c| {
-                (c.has(Keyword::Phasing), c.has(Keyword::DoesntUntap))
-            });
-            let creature_stays =
-                no_creatures && self.characteristics(id).is_some_and(|c| c.is_creature());
-            (
-                id,
-                phases,
-                doesnt_untap || creature_stays || keep.contains(&id),
-            )
+            let stays = self
+                .characteristics(id)
+                .is_some_and(|c| c.has(Keyword::DoesntUntap) || (no_creatures && c.is_creature()));
+            (id, stays || keep.contains(&id))
         }));
-        let mut phasing: smallvec::SmallVec<[ObjId; 2]> = smallvec::SmallVec::new();
-        for (id, phases, doesnt_untap) in perms {
-            // Those with phasing phase out instead of untapping, all at
-            // once with those phasing in (which don't phase out again).
-            if phases
-                && !phased_in.contains(&id)
-                && !self.no_phase_out.iter().any(|(x, _)| *x == id)
-            {
-                phasing.push(id);
-                continue;
-            }
+        for (id, stays) in perms {
             let o = &mut self.objects[id];
-            o.controlled_since_turn_start = true;
             let skip = o.marks & crate::state::OBJ_SKIP_UNTAP != 0;
             o.marks &= !crate::state::OBJ_SKIP_UNTAP;
-            if skip || doesnt_untap {
+            if skip || stays {
                 continue;
             }
             self.untap(id);
         }
-        for id in phasing {
-            self.phase_out(id, false);
+        // For what is phased out this was its controller's next untap step
+        // too: it untaps in the one after it phases in.
+        for x in &self.phased_out {
+            if x.controller == active
+                && let Some(o) = self.objects.get_mut(x.id)
+            {
+                o.marks &= !crate::state::OBJ_SKIP_UNTAP;
+            }
         }
     }
 
@@ -5538,13 +5524,38 @@ impl GameState {
         }
     }
 
+    /// CR 302.6: as a turn begins, the active player controls what they
+    /// control now "continuously since the turn began", whether or not the
+    /// untap step happens (phased out or not, CR 702.26d).
+    fn note_controlled_since_turn_start(&mut self, active: PlayerId) {
+        for id in &self.battlefield {
+            if let Some(o) = self.objects.get_mut(*id)
+                && o.controller == active
+            {
+                o.controlled_since_turn_start = true;
+            }
+        }
+        for x in &self.phased_out {
+            if let Some(o) = self.objects.get_mut(x.id)
+                && o.controller == active
+            {
+                o.controlled_since_turn_start = true;
+            }
+        }
+    }
+
     /// Turn-based actions at the start of the current step (CR 500.1 and the
     /// step rules), then priority or straight to the end of the step.
     #[allow(clippy::too_many_lines)] // one arm per step
     fn begin_step(&mut self) {
         let active = self.active_player;
+        // An additional beginning phase isn't the turn's beginning.
+        if self.step == Step::Untap && self.resume_step.is_none() {
+            self.note_controlled_since_turn_start(active);
+        }
         if self.step == Step::Upkeep {
             self.upkeeps_this_turn = self.upkeeps_this_turn.saturating_add(1);
+            self.upkeeps_begun = self.upkeeps_begun.wrapping_add(1);
             if !self.no_phase_out.is_empty() {
                 self.no_phase_out.retain(|(_, p)| *p != active);
             }
@@ -5579,8 +5590,15 @@ impl GameState {
         // CR 500.11: "skips their next untap step": the step doesn't
         // happen, nothing in it untaps (the turn's land plays still start
         // over, CR 305.2).
-        if self.step == Step::Untap && self.players[active.index()].skip_untap > 0 {
-            self.players[active.index()].skip_untap -= 1;
+        // "Skip the untap step of that turn" (Savor the Moment) is about
+        // this turn alone, and a "next untap step" owed besides waits for
+        // one not skipped already (CR 614.10a; Avizoa's ruling).
+        if self.step == Step::Untap
+            && (self.players[active.index()].skip_untap > 0 || self.skip_untap_turn)
+        {
+            if !std::mem::take(&mut self.skip_untap_turn) {
+                self.players[active.index()].skip_untap -= 1;
+            }
             if self.resume_step.is_none() {
                 for p in 0..self.num_players() {
                     self.players[p].lands_played_this_turn = 0;
@@ -5596,10 +5614,13 @@ impl GameState {
         self.emit(Event::StepBegin { step: self.step });
         match self.step {
             Step::Untap => {
+                // CR 502.1: phasing comes before everything else.
+                self.phase_permanents(active);
                 // CR 502.2, 731.2: day may become night, or night day.
                 if self.desig.day_night != crate::state::DayNight::Neither {
                     self.day_night_check();
                 }
+                self.mark_untap_step(active);
                 // "each player chooses artifact, creature, or land during
                 // their untap step" (Storage Matrix): chosen first.
                 if self.untap_type_choices() > 0 {
@@ -5608,7 +5629,7 @@ impl GameState {
                 }
                 // CR 502.3: "You may choose not to untap this creature
                 // during your untap step": asked first.
-                if self.next_may_not_untap(active, &[], &[]).is_some() {
+                if self.asks_what_untaps(active, &[], &[]) {
                     self.flow = Flow::ChoosingUntap {
                         asked: Vec::new(),
                         keep: Vec::new(),
@@ -5644,7 +5665,10 @@ impl GameState {
             }
             Step::BeginningOfCombat => {
                 self.combat = Some(CombatState::default());
+                self.ninjutsu.clear();
                 self.combat_started_at = self.next_timestamp;
+                // None have attacked in this combat yet.
+                self.combat_attacks_from = self.player_attackers_this_turn.len();
                 self.combats_this_turn = self.combats_this_turn.saturating_add(1);
                 // "You control target opponent during their next combat
                 // phase": the next one they take, a skipped one not
@@ -5690,7 +5714,12 @@ impl GameState {
                 // and there is nothing to block.
                 if !self.creatures_attacked() {
                     self.flow = Flow::EndStep;
-                } else if self
+                    return;
+                }
+                if let Some(c) = self.combat.as_mut() {
+                    c.blockers_step = true;
+                }
+                if self
                     .combat
                     .as_ref()
                     .is_some_and(|c| !c.attackers.is_empty())
@@ -5828,16 +5857,26 @@ impl GameState {
             self.x_values.retain(|(id, _)| *id != spell);
             self.remove_from_game(spell);
         } else {
-            let back = if o.cast.flashback() || o.cast.cast_from() == Some(Zone::Graveyard) {
-                Zone::Graveyard
-            } else {
-                Zone::Hand
+            // Back to where it was cast from (CR 733.1); from outside the
+            // game, to the hand (KNOWN-ISSUES).
+            let back = match o.cast.cast_from() {
+                _ if o.cast.flashback() => Zone::Graveyard,
+                Some(z @ (Zone::Graveyard | Zone::Library)) => z,
+                Some(Zone::Exile)
+                    if self
+                        .cast_origin
+                        .is_none_or(|(s, _, z)| s != spell || z == Zone::Exile) =>
+                {
+                    Zone::Exile
+                }
+                _ => Zone::Hand,
             };
             self.x_values.retain(|(id, _)| *id != spell);
             self.divisions.retain(|(id, _)| *id != spell);
             self.bargains.retain(|(id, _)| *id != spell);
             self.casualties.retain(|(id, _)| *id != spell);
             self.harmonized.retain(|(id, ..)| *id != spell);
+            self.offered.retain(|id| *id != spell);
             self.conspire_taps.retain(|(id, _)| *id != spell);
             self.hand_exile_picks.retain(|(id, _)| *id != spell);
             self.phyrexian_life.retain(|(id, _)| *id != spell);
@@ -5846,12 +5885,102 @@ impl GameState {
             // It was never cast, so nothing exiles it (CR 733.1).
             self.grave_cast_spells.retain(|(id, _)| *id != spell);
             self.objects[spell].cast.set_flashback(false);
-            let card = self.move_object(spell, back, false);
+            // (Only the top card of a library is cast from it.)
+            let card = self.move_object(spell, back, back == Zone::Library);
+            // What let it be cast from exile lets it be cast again.
+            if back == Zone::Exile
+                && let Some((s, was, _)) = self.cast_origin
+                && s == spell
+            {
+                if let Some(e) = &mut self.exile_casts {
+                    for pe in e.playable.iter_mut().filter(|pe| pe.card == was) {
+                        pe.card = card;
+                    }
+                }
+                for l in self.linked_exiles.iter_mut().filter(|l| l.card == was) {
+                    l.card = card;
+                }
+            }
+            let offered = self
+                .cast_origin
+                .filter(|(s, ..)| *s == spell)
+                .is_some_and(|(_, was, _)| self.put_uncast(was, card));
             self.give_priority(controller);
-            self.undone_cast = Some((card, self.version));
+            if !offered {
+                self.undone_cast = Some((card, self.version));
+            }
             return;
         }
         self.give_priority(controller);
+    }
+
+    /// The card an effect offered as `was`, now `card`, hasn't been cast:
+    /// it goes where the effect puts a card not cast
+    /// (`ExileCasts::if_uncast`). Whether the effect says where.
+    fn put_uncast(&mut self, was: ObjId, card: ObjId) -> bool {
+        use crate::state::IfUncast;
+        let Some(e) = self.exile_casts.as_mut() else {
+            return false;
+        };
+        // "Then that player puts the rest into their graveyard." (Talent of
+        // the Telepath), once nothing is pending.
+        if let Some(c) = e.then_graveyard.iter_mut().find(|c| **c == was) {
+            *c = card;
+            return true;
+        }
+        let Some(i) = e.if_uncast.iter().position(|(c, _)| *c == was) else {
+            return false;
+        };
+        let to = e.if_uncast.swap_remove(i).1;
+        let Some(o) = self
+            .objects
+            .get_mut(card)
+            .filter(|o| matches!(o.zone, Zone::Exile | Zone::Library))
+        else {
+            return true;
+        };
+        match to {
+            IfUncast::Hand => {
+                // What players saw of it they still know in the hand.
+                let seen = o.revealed;
+                let new = self.move_object(card, Zone::Hand, false);
+                if let Some(o) = self.objects.get_mut(new)
+                    && o.zone == Zone::Hand
+                {
+                    o.revealed = seen;
+                }
+            }
+            IfUncast::LibraryBottom => {
+                self.move_object(card, Zone::Library, false);
+            }
+            IfUncast::Graveyard => {
+                self.move_object(card, Zone::Graveyard, false);
+            }
+            IfUncast::Exile => {
+                if o.zone != Zone::Exile {
+                    self.move_object(card, Zone::Exile, false);
+                }
+            }
+            IfUncast::Madness => self.decline_madness(card),
+        }
+        true
+    }
+
+    /// CR 702.35a: a card discarded into exile with madness and not cast
+    /// goes to its owner's graveyard.
+    fn decline_madness(&mut self, card: ObjId) {
+        // Marks the move for `madness_uncast` (CR 400.7k).
+        self.objects[card].alt = crate::state::AltCast::Madness;
+        let new = self.move_object(card, Zone::Graveyard, true);
+        // CR 400.7k, 702.35c: effects about the discarded card find it
+        // there ("if you discarded this card this turn").
+        if self
+            .objects
+            .get(new)
+            .is_some_and(|o| o.zone == Zone::Graveyard)
+        {
+            self.note_discarded(new);
+        }
     }
 
     fn give_priority(&mut self, p: PlayerId) {
@@ -5903,7 +6032,15 @@ impl GameState {
         // Tamiyo, the Moon Sage; CR 114.4) counts as the battlefield's do.
         for id in self.battlefield.iter().chain(&self.emblems) {
             let o = &self.objects[*id];
-            for a in &self.pool.get(o.def).ability_ids {
+            // One given to a permanent ("Enchanted creature has 'You have
+            // no maximum hand size'", Nerd Rage) is its controller's too.
+            let printed = self.own_abilities(*id);
+            let now = self.characteristics(*id);
+            let given = now
+                .iter()
+                .flat_map(|c| &c.abilities)
+                .filter(|a| !printed.contains(a));
+            for a in printed.iter().chain(given) {
                 if let crate::card::AbilityDef::HandSize { whose, delta, set } =
                     self.pool.ability(*a)
                 {
@@ -5912,7 +6049,7 @@ impl GameState {
                         crate::card::Who::You => o.controller == p,
                         crate::card::Who::Opponents => o.controller != p,
                     };
-                    if applies && !self.abilities_lost(*id) {
+                    if applies && !(printed.contains(a) && self.abilities_lost(*id)) {
                         let change = match delta {
                             None => Change::None,
                             // "Your maximum hand size is eight."
@@ -5951,17 +6088,18 @@ impl GameState {
     /// skips straight to the cleanup step, creatures leaving combat; the
     /// end step (and its triggers, CR 724.1e) is skipped.
     fn skip_to_cleanup(&mut self) {
-        for p in &mut self.players {
-            p.mana_pool.empty();
-            p.combat_mana = 0;
-            p.turn_mana.empty();
-            p.treasure_mana.empty();
-        }
-        self.restricted_pool.clear();
+        // CR 724.1c: state-based actions are checked first (tokens returned
+        // to a hand cease to exist before the discard); no player gets
+        // priority, and no triggered ability goes on the stack until the
+        // cleanup step.
+        self.sba_loop();
+        // The step ends as any does (CR 724.1d): mana the players don't
+        // lose "as steps and phases end" stays.
+        self.empty_pools(false, self.step == Step::Cleanup);
         if self.combat.take().is_some() {
             self.combat_bump();
         }
-        self.pending_combat_attackers = None;
+        self.pending_combat_attackers.clear();
         self.combat_attackers = None;
         self.extra_phases.clear();
         self.extra_steps.clear();
@@ -5975,10 +6113,10 @@ impl GameState {
     /// Effects that last "until the end of your next upkeep" expire as that
     /// step ends.
     fn end_upkeep_effects(&mut self) {
-        let (active, turn) = (self.active_player, self.turn_number);
+        let (active, begun) = (self.active_player, self.upkeeps_begun);
         let over = |e: &crate::state::ContinuousEffect| {
             matches!(e.duration, Duration::UntilEndOfYourNextUpkeep(p, from)
-                if p == active && turn > from)
+                if p == active && begun > from)
         };
         if self.effects.iter().any(over) {
             self.effects.retain(|e| !over(e));
@@ -6090,8 +6228,11 @@ impl GameState {
                 if p == d.controller
                     && turn > d.turn
                     && matches!(pool.ability(d.ability.ability),
-                        crate::card::AbilityDef::Triggered(t)
-                            if matches!(t.trigger, crate::card::TriggerSpec::OnNextTurn(_)))
+                    crate::card::AbilityDef::Triggered(t)
+                        if matches!(&t.trigger, crate::card::TriggerSpec::OnNextTurn(on)
+                            if !matches!(**on, crate::card::TriggerSpec::BeginningOfStep {
+                                whose: crate::card::Who::Any, ..
+                            })))
                 {
                     return false;
                 }
@@ -6103,6 +6244,36 @@ impl GameState {
                             !(p == d.controller && turn > d.turn)
                         }
                     }
+            });
+        }
+    }
+
+    /// What effects let players do "this turn" or "until end of turn" ends
+    /// in the cleanup step (CR 514.2), before anyone may get priority there
+    /// (CR 514.3a); so do "can't be regenerated this turn" and being
+    /// saddled (CR 702.171b). Runs again in each further cleanup step.
+    fn end_turn_permissions(&mut self) {
+        self.next_spell_less = [0; 4];
+        self.next_spell_free.clear();
+        self.next_uncounterable = 0;
+        // "Until your next turn, ..." outlasts the turn (CR 611.2b).
+        self.turn_spell_changes
+            .retain(|tc| tc.until_turn_of.is_some());
+        self.outside_plays.clear();
+        self.search_ban_ignored.clear();
+        self.no_regen.clear();
+        if !self.saddled.is_empty() {
+            self.saddled.clear();
+            self.cbump();
+        }
+        let active = self.active_player;
+        if let Some(e) = &mut self.exile_casts {
+            e.one_of_plays.clear();
+            e.playable.retain(|pe| match pe.until {
+                crate::card::PlayUntil::ThisTurn => false,
+                // The turn is counted as the next begins (`own_ends`).
+                crate::card::PlayUntil::EndOfYourNextTurn => pe.player != active || pe.own_ends > 1,
+                _ => true,
             });
         }
     }
@@ -6122,7 +6293,23 @@ impl GameState {
                 .all(|(_, o)| o.damage == 0 && !o.deathtouch_damage),
             "damage on an object that is not a permanent"
         );
-        let (pool, objects) = (&self.pool, &mut self.objects);
+        // "Damage isn't removed from this creature during cleanup steps."
+        // (CR 514.2), unless it has lost that ability.
+        let keep: smallvec::SmallVec<[ObjId; 2]> = if self.mark_sources > 0 {
+            self.battlefield
+                .iter()
+                .copied()
+                .filter(|id| {
+                    self.objects[*id].damage > 0
+                        && self
+                            .marks_in_force(*id)
+                            .has(crate::card::Marks::KEEPS_DAMAGE)
+                })
+                .collect()
+        } else {
+            smallvec::SmallVec::new()
+        };
+        let objects = &mut self.objects;
         let damaged = self
             .battlefield
             .iter()
@@ -6131,12 +6318,7 @@ impl GameState {
             let Some(o) = objects.get_mut(*id) else {
                 continue;
             };
-            // "Damage isn't removed from this creature during cleanup
-            // steps." (CR 514.2).
-            if o.damage > 0
-                && o.zone == Zone::Battlefield
-                && pool.get(o.def).marks.has(crate::card::Marks::KEEPS_DAMAGE)
-            {
+            if keep.contains(id) {
                 continue;
             }
             o.damage = 0;
@@ -6172,6 +6354,11 @@ impl GameState {
         if !self.temp_copies.is_empty() {
             self.end_temp_copies(None);
         }
+        self.placed_together.clear();
+        if !self.face_statuses.is_empty() {
+            let objects = &self.objects;
+            self.face_statuses.retain(|s| objects.contains_key(s.obj));
+        }
         if !self.player_grants.is_empty() {
             self.player_grants.retain(|g| !g.duration.ends_with_turn());
         }
@@ -6188,6 +6375,7 @@ impl GameState {
         self.granted_harmonize.clear();
         self.granted_embalm.clear();
         self.end_delayed_triggers(p, turn);
+        self.end_turn_permissions();
         // "Until end of turn, whenever a player taps an Island for mana"
         // (High Tide) ended with them.
         self.mana_trigger_sources -= std::mem::take(&mut self.eot_mana_triggers);
@@ -6229,6 +6417,12 @@ impl GameState {
         self.return_ended_control();
         self.sync_control();
         let acted = self.sba_loop();
+        // CR 603.8: a state trigger may be waiting for the turn's effects
+        // to end ("When you control no Islands, sacrifice this creature",
+        // 724.1f), and is put on the stack in this step.
+        if self.state_trigger_sources > 0 {
+            self.check_state_triggers();
+        }
         if acted || !self.pending_triggers.is_empty() {
             // CR 514.3a: players get priority, then another cleanup step.
             self.cleanup_repeat = true;
@@ -6329,12 +6523,12 @@ impl GameState {
         }
         if self.extra_phases.first() == Some(&next) {
             if next == Step::BeginningOfCombat
-                && self
+                && let Some(i) = self
                     .pending_combat_attackers
-                    .as_ref()
-                    .is_some_and(|(_, after)| *after + 1 == self.extra_phases.len())
+                    .iter()
+                    .position(|(_, after)| *after + 1 == self.extra_phases.len())
             {
-                self.combat_attackers = self.pending_combat_attackers.take().map(|(f, _)| f);
+                self.combat_attackers = Some(self.pending_combat_attackers.swap_remove(i).0);
             }
             // "At the beginning of that combat" (World at War): its delayed
             // trigger is bound to this turn now.
@@ -6363,29 +6557,154 @@ impl GameState {
         }
     }
 
-    /// What follows a skipped combat phase (CR 500.11): the postcombat
-    /// main phase, or for an additional combat phase (`queued`) the phase
-    /// that comes after it, an additional main phase only if one was
-    /// added with it. `queued` becomes whether that one is additional too.
-    fn after_skipped_combat(&mut self, queued: &mut bool) -> Step {
-        if !*queued {
-            return Step::PostcombatMain;
+    /// What comes after the current step: the next additional step added
+    /// after it (CR 500.9; true), or the next step or phase, an additional
+    /// phase (CR 500.8) taken off the queue. `None` after cleanup.
+    fn following(&mut self) -> Option<(Step, bool)> {
+        if !self.extra_steps.is_empty() {
+            return Some((self.extra_steps.remove(0), true));
         }
-        let Some(after) = self.extra_phases.first().copied().or(self.resume_step) else {
-            *queued = false;
-            return Step::PostcombatMain;
+        let next = self.next_step()?;
+        self.take_extra_phase(next);
+        Some((next, false))
+    }
+
+    /// What follows a skipped step or phase (CR 500.11), itself perhaps an
+    /// additional one (`extra`: a step, CR 500.9).
+    fn after_skipped(&mut self, skipped: Step, extra: bool) -> (Step, bool) {
+        if extra {
+            return self.following().unwrap_or((Step::Cleanup, false));
+        }
+        let turns_own = match skipped {
+            Step::Upkeep if !self.upkeep_phase => return (Step::Draw, false),
+            Step::Upkeep | Step::Draw => Step::PrecombatMain,
+            Step::PrecombatMain => Step::BeginningOfCombat,
+            Step::BeginningOfCombat => Step::PostcombatMain,
+            _ => Step::End,
         };
-        *queued = self.extra_phases.first() == Some(&after);
-        // The combat phase is over before it began.
+        self.combat_skipped |= skipped == Step::BeginningOfCombat;
+        // The whole phase is over: additional phases come next, then what
+        // the turn resumes with.
+        let resume = self.resume_step.unwrap_or(turns_own);
+        let after = self.extra_phases.first().copied().unwrap_or(resume);
+        if !self.extra_phases.is_empty() {
+            self.resume_step = Some(resume);
+        }
         self.combat_attackers = None;
         self.begin_phase(after);
-        after
+        (after, false)
+    }
+
+    /// The ways in which the active player's `step`, or the phase it
+    /// begins, is skipped (CR 614.10): what is used up by it first, one of
+    /// each kind, then one that lasts ("Skip your draw step.", "skips each
+    /// instance of the chosen step or phase this turn").
+    fn ways_to_skip(&self, step: Step) -> smallvec::SmallVec<[SkipWay; 2]> {
+        let mut out: smallvec::SmallVec<[SkipWay; 2]> = smallvec::SmallVec::new();
+        let p = self.active_player;
+        let mut lasting = None;
+        if !self.step_skips.is_empty()
+            && let Some(part) = crate::state::SkipPart::begun_by(step)
+        {
+            for span in [SkipSpan::Next, SkipSpan::NextThisTurn, SkipSpan::ThisTurn] {
+                let found = self
+                    .step_skips
+                    .iter()
+                    .position(|s| s.player == p && s.part == part && s.span == span);
+                if let Some(i) = found {
+                    let def = self.step_skips[i].def;
+                    if span == SkipSpan::ThisTurn {
+                        lasting = Some(def);
+                    } else {
+                        out.push(SkipWay { def, once: Some(i) });
+                    }
+                }
+            }
+        }
+        if lasting.is_none() {
+            lasting = self.step_skipped_by(p, step).map(|id| self.objects[id].def);
+        }
+        out.extend(lasting.map(|def| SkipWay { def, once: None }));
+        out
+    }
+
+    /// The turn goes on with `next` (`extra`: an additional step, CR
+    /// 500.9), or with what comes after it if it is skipped (CR 500.11).
+    fn proceed(&mut self, mut next: Step, mut extra: bool) {
+        loop {
+            // CR 103.8a: the starting player skips the draw step of their
+            // first turn; nothing triggers at its beginning. That is the
+            // draw step the turn has by itself: one an effect adds, as a
+            // step or in an additional beginning phase (CR 500.8, 500.9),
+            // happens.
+            let first_draw = !extra
+                && self.resume_step.is_none()
+                && next == Step::Draw
+                && self.turn_number == 1
+                && self.active_player == self.starting_player;
+            if !first_draw {
+                match self.ways_to_skip(next).as_slice() {
+                    [] => break,
+                    [way] => {
+                        if let Some(i) = way.once {
+                            self.step_skips.remove(i);
+                        }
+                    }
+                    // CR 614.10, 616.1: skipping is a replacement effect;
+                    // the player whose step it is chooses which applies.
+                    _ => {
+                        self.flow = Flow::ChoosingSkip { next, extra };
+                        return;
+                    }
+                }
+            }
+            (next, extra) = self.after_skipped(next, extra);
+        }
+        self.enter_step(next);
+    }
+
+    /// The step `next` is the current one.
+    fn enter_step(&mut self, next: Step) {
+        if self.step == Step::Upkeep && !self.fought_since_upkeep.is_empty() {
+            let p = self.active_player;
+            self.fought_since_upkeep.retain(|(q, _)| *q != p);
+        }
+        self.step = next;
+        // "Unblocked attacking Ninjas you control have lifelink"
+        // (Throatseeker): an attacker is blocked or unblocked only from
+        // the declare blockers step on (CR 509.1h), and the filter reads
+        // the step.
+        if next == Step::DeclareBlockers && self.combat.is_some() {
+            self.combat_bump();
+        }
+        // "Until your next end step": the permission ends as it begins.
+        if next == Step::End
+            && let Some(e) = &mut self.exile_casts
+            && !e.playable.is_empty()
+        {
+            let active = self.active_player;
+            e.playable.retain(|pe| {
+                pe.until != crate::card::PlayUntil::YourNextEndStep || pe.player != active
+            });
+        }
+        // A static ability conditioned on a part of the turn (CR
+        // 611.3a) changes with the step.
+        if self.turn_static_sources > 0
+            && self
+                .battlefield
+                .iter()
+                .any(|id| self.pool.get(self.objects[*id].def).step_static)
+        {
+            self.cbump();
+        }
+        self.flow = Flow::BeginStep;
     }
 
     /// The player whose extra turn comes next, if one is in the game.
     fn next_extra_turn(&mut self) -> Option<PlayerId> {
         self.no_powerup_turn = false;
         self.unpreventable_turn = false;
+        self.skip_untap_turn = false;
         self.extra_turn_now = false;
         while let Some(p) = self.extra_turns.pop() {
             // Kang the Conqueror: "During that turn, power-up abilities
@@ -6400,6 +6719,11 @@ impl GameState {
             let unpreventable = self.unpreventable_extra.iter().position(|i| *i == at);
             if let Some(i) = unpreventable {
                 self.unpreventable_extra.swap_remove(i);
+            }
+            // Savor the Moment: "Skip the untap step of that turn."
+            let no_untap = self.skip_untap_extra.iter().position(|i| *i == at);
+            if let Some(i) = no_untap {
+                self.skip_untap_extra.swap_remove(i);
             }
             // "If a player would begin an extra turn, that player skips
             // that turn instead." (Ugin's Nexus, CR 614.10).
@@ -6419,6 +6743,7 @@ impl GameState {
             if begins {
                 self.no_powerup_turn = banned.is_some();
                 self.unpreventable_turn = unpreventable.is_some();
+                self.skip_untap_turn = no_untap.is_some();
                 self.player_mut(p).began_extra_turn = true;
                 self.extra_turn_now = true;
                 return Some(p);
@@ -6446,24 +6771,171 @@ impl GameState {
         out
     }
 
-    /// The players whose mana becomes red rather than emptying from their
-    /// pools ("If you would lose unspent mana, that mana becomes red
-    /// instead."), as bits by player index.
-    fn lost_mana_red_players(&self) -> u64 {
-        self.lost_mana_players(crate::card::PlayerStaticKind::LostManaBecomesRed)
-    }
-
-    /// The players with a "that mana becomes ... instead" static of this
-    /// kind, as bits by player index.
-    fn lost_mana_players(&self, kind: crate::card::PlayerStaticKind) -> u64 {
-        let mut out: u64 = 0;
-        for i in 0..self.players.len().min(64) {
-            let p = PlayerId(u8::try_from(i).unwrap_or(0));
-            if self.has_player_static(p, kind) {
-                out |= 1 << i;
+    /// What `p`'s unspent mana becomes if they would lose it ("If you would
+    /// lose unspent mana, that mana becomes colorless instead.", Horizon
+    /// Stone; "... becomes red instead.", Ozai): of two such effects `p`
+    /// chooses one, and no mana would then be lost for the other to
+    /// replace (CR 616.1, 616.1f). `None` without any.
+    #[cold]
+    #[inline(never)]
+    fn lost_mana_becomes(&mut self, p: PlayerId) -> Option<crate::mana::Mana> {
+        use crate::card::PlayerStaticKind as K;
+        let mut red = None;
+        let mut colorless = None;
+        for (who, kind, src) in self.player_statics_of() {
+            match kind {
+                K::LostManaBecomesRed if who == p => red = red.or(Some(src)),
+                K::LostManaBecomesColorless if who == p => colorless = colorless.or(Some(src)),
+                _ => {}
             }
         }
-        out
+        let to_red = match (red, colorless) {
+            (None, None) => return None,
+            (Some(r), Some(c)) => {
+                let options = [r, c]
+                    .iter()
+                    .enumerate()
+                    .map(|(index, src)| Choice::Replacement {
+                        index,
+                        def: self.objects[*src].def,
+                    })
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseReplacement, options) == 0
+            }
+            (r, _) => r.is_some(),
+        };
+        Some(if to_red {
+            crate::mana::Mana::Colored(crate::mana::Color::Red)
+        } else {
+            crate::mana::Mana::Colorless
+        })
+    }
+
+    /// `p` loses their unspent mana (CR 106.4) but for `stays` and the
+    /// restricted mana `held` names; what they would lose becomes red or
+    /// colorless instead if an effect says so (`lost_mana_becomes`),
+    /// keeping its restriction or rider (the cards' rulings).
+    fn lose_mana_but(
+        &mut self,
+        p: PlayerId,
+        stays: crate::mana::ManaPool,
+        held: impl Fn(&crate::state::RestrictedMana) -> bool,
+    ) {
+        let had = self.player(p).mana_pool;
+        let mut lost = had;
+        for c in 0..5 {
+            lost.colored[c] = had.colored[c].saturating_sub(stays.colored[c]);
+        }
+        lost.colorless = had.colorless.saturating_sub(stays.colorless);
+        let goes = |u: &crate::state::RestrictedMana| u.player == p && !held(u);
+        let restricted = self.restricted_pool.iter().any(goes);
+        if lost.is_empty() && !restricted {
+            let ps = self.player_mut(p);
+            ps.treasure_mana = ps.treasure_mana.min_each(&had);
+            return;
+        }
+        let becomes = if self.player_static_sources > 0 {
+            self.lost_mana_becomes(p)
+        } else {
+            None
+        };
+        if restricted {
+            if let Some(mana) = becomes {
+                for u in self.restricted_pool.iter_mut().filter(|u| goes(u)) {
+                    u.mana = mana;
+                }
+            } else {
+                self.restricted_pool.retain(|u| !goes(u));
+            }
+        }
+        let ps = self.player_mut(p);
+        ps.mana_pool = stays.min_each(&had);
+        // What is lost of a kind is the mana a Treasure made first: the
+        // mana that stays is of another source (firebending, Savage
+        // Ventmaw), or all of its kind does.
+        let mut treasure = 0;
+        if !ps.treasure_mana.is_empty() {
+            let gone = ps.treasure_mana.min_each(&lost);
+            treasure = gone.total();
+            for c in 0..5 {
+                ps.treasure_mana.colored[c] -= gone.colored[c];
+            }
+            ps.treasure_mana.colorless -= gone.colorless;
+        }
+        if let Some(mana) = becomes {
+            ps.mana_pool.add_n(mana, lost.total());
+            ps.treasure_mana.add_n(mana, treasure);
+        }
+        ps.treasure_mana = ps.treasure_mana.min_each(&ps.mana_pool);
+    }
+
+    /// "Loses all unspent mana" (Power Sink, Worldpurge): what keeps mana
+    /// "as steps and phases end" doesn't apply.
+    pub(super) fn lose_all_mana(&mut self, p: PlayerId) {
+        self.lose_mana_but(p, crate::mana::ManaPool::default(), |_| false);
+        let ps = self.player_mut(p);
+        ps.combat_mana = 0;
+        ps.turn_mana.empty();
+    }
+
+    /// The players' mana empties as a step or phase ends (CR 106.4, 500.5).
+    /// `combat`: the combat phase goes on, so firebending's mana lasts (CR
+    /// 702.189a). `cleanup`: it is the cleanup step, and what lasts "until
+    /// end of turn" is over (CR 514.2).
+    fn empty_pools(&mut self, combat: bool, cleanup: bool) {
+        // "You don't lose unspent red mana as steps and phases end."
+        // "Players don't lose unspent mana ..." (Upwelling), "... unspent
+        // green mana" (Omnath, Locus of Mana).
+        let kept_by: smallvec::SmallVec<[u8; 4]> =
+            if self.player_static_sources > 0 || self.players.iter().any(|p| p.keep_red_turn) {
+                self.kept_mana_players(cleanup)
+            } else {
+                smallvec::SmallVec::new()
+            };
+        let red = crate::mana::Color::Red as usize;
+        // In turn order from the active player, as two may have a choice
+        // to make (CR 616.1, 101.4).
+        let mut p = self.active_player;
+        for _ in 0..self.players.len() {
+            let kept_bits = kept_by.get(p.index()).copied().unwrap_or(0);
+            let ps = self.player_mut(p);
+            let pool = ps.mana_pool;
+            let keep = if combat {
+                ps.combat_mana.min(pool.colored[red])
+            } else {
+                0
+            };
+            // "Until end of turn, you don't lose this mana": what is left of
+            // it, through the cleanup step (CR 500.5).
+            let mut kept = crate::mana::ManaPool::default();
+            if !cleanup && !ps.turn_mana.is_empty() {
+                kept = ps.turn_mana.min_each(&pool);
+                kept.colored[red] = kept.colored[red].min(pool.colored[red] - keep);
+            }
+            ps.turn_mana = kept;
+            ps.combat_mana = keep;
+            let mut stays = kept;
+            stays.colored[red] += keep;
+            // What a static ability (or the turn's rule) keeps stays whole.
+            for c in 0..5 {
+                if kept_bits & (1 << c) != 0 {
+                    stays.colored[c] = pool.colored[c];
+                }
+            }
+            if kept_bits & (1 << 5) != 0 {
+                stays.colorless = pool.colorless;
+            }
+            // Restricted mana of a kept kind stays too, as does what is
+            // kept until end of turn.
+            self.lose_mana_but(p, stays, |u| {
+                let bit = match u.mana {
+                    crate::mana::Mana::Colored(c) => 1u8 << (c as u8),
+                    _ => 1 << 5,
+                };
+                kept_bits & bit != 0 || (u.turn && !cleanup)
+            });
+            p = self.next_player(p);
+        }
     }
 
     /// The current step ends (CR 500.2): mana empties, combat clears, and the
@@ -6483,135 +6955,7 @@ impl GameState {
             self.end_upkeep_effects();
         }
         let cleanup = self.step == Step::Cleanup;
-        // "You don't lose unspent red mana as steps and phases end."
-        // "Players don't lose unspent mana ..." (Upwelling), "... unspent
-        // green mana" (Omnath, Locus of Mana).
-        let kept_by: smallvec::SmallVec<[u8; 4]> =
-            if self.player_static_sources > 0 || self.players.iter().any(|p| p.keep_red_turn) {
-                self.kept_mana_players(cleanup)
-            } else {
-                smallvec::SmallVec::new()
-            };
-        // "If you would lose unspent mana, that mana becomes red instead."
-        // (Ozai, CR 500.4): what would empty stays, red.
-        let to_red = if self.player_static_sources > 0 {
-            self.lost_mana_red_players()
-        } else {
-            0
-        };
-        // "If you would lose unspent mana, that mana becomes colorless
-        // instead." (Kruphix, God of Horizons).
-        let to_colorless = if self.player_static_sources > 0 {
-            self.lost_mana_players(crate::card::PlayerStaticKind::LostManaBecomesColorless)
-                & !to_red
-        } else {
-            0
-        };
-        for (i, p) in self.players.iter_mut().enumerate() {
-            let red = crate::mana::Color::Red as usize;
-            let kept_bits = kept_by.get(i).copied().unwrap_or(0);
-            let keep = if combat {
-                p.combat_mana.min(p.mana_pool.colored[red])
-            } else {
-                0
-            };
-            // "Until end of turn, you don't lose this mana": what is left of
-            // it, through the cleanup step (CR 500.4).
-            let mut kept = crate::mana::ManaPool::default();
-            if !cleanup && !p.turn_mana.is_empty() {
-                for c in 0..5 {
-                    let left = if c == red {
-                        p.mana_pool.colored[c] - keep
-                    } else {
-                        p.mana_pool.colored[c]
-                    };
-                    kept.colored[c] = p.turn_mana.colored[c].min(left);
-                }
-                kept.colorless = p.turn_mana.colorless.min(p.mana_pool.colorless);
-            }
-            if i < 64 && to_colorless & (1 << i) != 0 {
-                let total = p.mana_pool.colored.iter().sum::<u32>() + p.mana_pool.colorless;
-                p.mana_pool = crate::mana::ManaPool::default();
-                p.mana_pool.colorless = total;
-                p.turn_mana = crate::mana::ManaPool::default();
-                p.combat_mana = 0;
-                continue;
-            }
-            if i < 64 && to_red & (1 << i) != 0 {
-                let total = p.mana_pool.colored.iter().sum::<u32>() + p.mana_pool.colorless;
-                p.mana_pool = crate::mana::ManaPool::default();
-                p.mana_pool.colored[red] = total;
-                p.turn_mana = crate::mana::ManaPool::default();
-                p.combat_mana = keep;
-                continue;
-            }
-            let before = p.mana_pool;
-            p.mana_pool = kept;
-            p.turn_mana = kept;
-            p.combat_mana = keep;
-            p.mana_pool.colored[red] += keep;
-            // What a static ability (or the turn's rule) keeps stays whole.
-            for c in 0..5 {
-                if kept_bits & (1 << c) != 0 {
-                    p.mana_pool.colored[c] = before.colored[c];
-                }
-            }
-            if kept_bits & (1 << 5) != 0 {
-                p.mana_pool.colorless = before.colorless;
-            }
-        }
-        for (i, p) in self.players.iter_mut().enumerate() {
-            if p.treasure_mana.is_empty() {
-                continue;
-            }
-            // Unspent mana that becomes red or colorless is still from a
-            // Treasure.
-            let becomes = |bits: u64| i < 64 && bits & (1 << i) != 0;
-            if becomes(to_colorless) || becomes(to_red) {
-                let total = p.treasure_mana.total();
-                p.treasure_mana.empty();
-                if becomes(to_colorless) {
-                    p.treasure_mana.colorless = total;
-                } else {
-                    p.treasure_mana.colored[crate::mana::Color::Red as usize] = total;
-                }
-            }
-            p.treasure_mana = p.treasure_mana.min_each(&p.mana_pool);
-        }
-        if to_red | to_colorless == 0 {
-            // Restricted mana empties too (CR 500.4), but for what is kept
-            // until end of turn.
-            if kept_by.iter().any(|b| *b != 0) {
-                // Restricted mana of a kept kind stays too.
-                let held = |u: &crate::state::RestrictedMana| {
-                    let bit = match u.mana {
-                        crate::mana::Mana::Colored(c) => 1u8 << (c as u8),
-                        _ => 1 << 5,
-                    };
-                    kept_by.get(u.player.index()).is_some_and(|b| b & bit != 0)
-                };
-                self.restricted_pool
-                    .retain(|u| held(u) || (u.turn && !cleanup));
-            } else if cleanup {
-                self.restricted_pool.clear();
-            } else {
-                self.restricted_pool.retain(|u| u.turn);
-            }
-        } else {
-            // It becomes red too, keeping its restriction and rider (the
-            // card's ruling).
-            self.restricted_pool.retain_mut(|u| {
-                let i = u.player.index();
-                let keep = i < 64 && to_red & (1 << i) != 0;
-                if keep {
-                    u.mana = crate::mana::Mana::Colored(crate::mana::Color::Red);
-                } else if i < 64 && to_colorless & (1 << i) != 0 {
-                    u.mana = crate::mana::Mana::Colorless;
-                    return true;
-                }
-                keep
-            });
-        }
+        self.empty_pools(combat, cleanup);
         if !self.uncounterable_spells.is_empty() {
             self.uncounterable_spells.clear();
         }
@@ -6633,131 +6977,8 @@ impl GameState {
             self.flow = Flow::BeginStep;
             return;
         }
-        // CR 500.10: an additional step comes directly after the step it
-        // was added after.
-        let added = if self.extra_steps.is_empty() {
-            None
-        } else {
-            Some(self.extra_steps.remove(0))
-        };
-        if let Some(mut next) = added.or_else(|| self.next_step()) {
-            // An additional phase (CR 500.8), taken off the queue as it
-            // begins.
-            let mut queued =
-                added.is_none() && self.phase_ends() && self.extra_phases.first() == Some(&next);
-            if added.is_none() {
-                self.take_extra_phase(next);
-            }
-            // CR 500.11: a skipped step or phase doesn't happen; the game
-            // proceeds to the one after it.
-            let ap = self.active_player.index();
-            // "Players skip their upkeep steps.", "Skip your draw step."
-            // (static abilities; the turn's own beginning phase only).
-            if added.is_none() && self.player_static_sources > 0 && !self.upkeep_phase {
-                if next == Step::Upkeep
-                    && self.step == Step::Untap
-                    && self.step_skipped(self.active_player, Step::Upkeep)
-                {
-                    next = Step::Draw;
-                }
-                if next == Step::Draw && self.step_skipped(self.active_player, Step::Draw) {
-                    next = Step::PrecombatMain;
-                }
-            }
-            // An additional beginning phase of only an upkeep step (Obeka,
-            // Splitter of Seconds) is skipped whole with its upkeep ("Players
-            // skip their upkeep steps.", CR 500.11); the turn goes on with
-            // the phase after it.
-            while added.is_none()
-                && self.upkeep_phase
-                && next == Step::Upkeep
-                && self.step_skipped(self.active_player, Step::Upkeep)
-            {
-                let Some(after) = self.extra_phases.first().copied().or(self.resume_step) else {
-                    break;
-                };
-                self.begin_phase(after);
-                next = after;
-            }
-            // CR 103.8a: the starting player skips the draw step of their
-            // first turn; nothing triggers at its beginning. That is the
-            // draw step the turn has by itself: one an effect adds, as a
-            // step or in an additional beginning phase (CR 500.8, 500.9),
-            // happens.
-            if added.is_none()
-                && self.resume_step.is_none()
-                && next == Step::Draw
-                && self.turn_number == 1
-                && self.active_player == self.starting_player
-            {
-                next = Step::PrecombatMain;
-            }
-            if added.is_none() && next == Step::Draw && self.players[ap].skip_draw > 0 {
-                self.players[ap].skip_draw -= 1;
-                next = Step::PrecombatMain;
-            } else if added.is_none()
-                && next == Step::BeginningOfCombat
-                && (self.players[ap].skip_combat > 0 || self.players[ap].skip_combat_this_turn > 0)
-            {
-                let p = &mut self.players[ap];
-                if p.skip_combat_this_turn > 0 {
-                    p.skip_combat_this_turn -= 1;
-                } else {
-                    p.skip_combat -= 1;
-                }
-                next = self.after_skipped_combat(&mut queued);
-            }
-            // "The player skips each instance of the chosen step or phase
-            // this turn." (Fatespinner, CR 500.11).
-            let fate = self.players[ap].fate_skip;
-            if fate != 0 {
-                use crate::state::{FATE_SKIP_COMBAT, FATE_SKIP_DRAW, FATE_SKIP_MAIN};
-                loop {
-                    next = match next {
-                        Step::Draw if fate & FATE_SKIP_DRAW != 0 => Step::PrecombatMain,
-                        Step::PrecombatMain if fate & FATE_SKIP_MAIN != 0 => {
-                            Step::BeginningOfCombat
-                        }
-                        Step::BeginningOfCombat if fate & FATE_SKIP_COMBAT != 0 => {
-                            self.after_skipped_combat(&mut queued)
-                        }
-                        Step::PostcombatMain if fate & FATE_SKIP_MAIN != 0 => Step::End,
-                        _ => break,
-                    };
-                }
-            }
-            if self.step == Step::Upkeep && !self.fought_since_upkeep.is_empty() {
-                let p = self.active_player;
-                self.fought_since_upkeep.retain(|(q, _)| *q != p);
-            }
-            self.step = next;
-            // "Unblocked attacking Ninjas you control have lifelink"
-            // (Throatseeker): an attacker is blocked or unblocked only from
-            // the declare blockers step on (CR 509.1h), and the filter reads
-            // the step.
-            if next == Step::DeclareBlockers && self.combat.is_some() {
-                self.combat_bump();
-            }
-            // "Until your next end step": the permission ends as it begins.
-            if next == Step::End
-                && let Some(e) = &mut self.exile_casts
-                && !e.playable.is_empty()
-            {
-                let active = self.active_player;
-                e.playable.retain(|pe| {
-                    pe.until != crate::card::PlayUntil::YourNextEndStep || pe.player != active
-                });
-            }
-            // A static ability conditioned on a part of the turn (CR
-            // 611.3a) changes with the step.
-            if self.turn_static_sources > 0
-                && self
-                    .battlefield
-                    .iter()
-                    .any(|id| self.pool.get(self.objects[*id].def).step_static)
-            {
-                self.cbump();
-            }
+        if let Some((next, extra)) = self.following() {
+            self.proceed(next, extra);
         } else {
             // A delayed trigger about an object that has left keeps its
             // last known information ("at the beginning of the next end
@@ -6804,9 +7025,12 @@ impl GameState {
                     .retain(|(id, _)| objects.get(*id).is_some_and(|o| o.zone == Zone::Stack));
             }
             self.loyalty_activated.clear();
+            self.walkers_activated.clear();
             self.activated_once.clear();
+            self.borrowed_uses.retain(|u| u.ever);
             self.grave_types_used.clear();
             self.limited_this_turn.clear();
+            self.done_this_turn.clear();
             self.limited_granted_this_turn.clear();
             self.resolved_this_turn.clear();
             self.modes_chosen.retain(|e| !e.3);
@@ -6814,6 +7038,14 @@ impl GameState {
             self.blockers_this_turn.clear();
             self.blocks_this_turn.clear();
             self.targeted_by_controller.clear();
+            self.targeted_this_turn.clear();
+            if !self.cast_held.is_empty() {
+                let objects = &self.objects;
+                self.cast_held.retain(|(id, _)| objects.contains_key(*id));
+            }
+            if self.delayed_triggers.is_empty() {
+                self.delayed_after_move.clear();
+            }
             self.dealt_damage_this_turn.clear();
             self.damaged_players_this_turn.clear();
             self.combat_damaged_players_this_turn.clear();
@@ -6833,7 +7065,6 @@ impl GameState {
             self.combat_choosers.clear();
             self.damage_to_players_this_turn.clear();
             self.damage_by_source_this_turn.clear();
-            self.saddled.clear();
             self.crewed.clear();
             self.drawn_this_turn.clear();
             self.control_changes.clear();
@@ -6842,7 +7073,6 @@ impl GameState {
             self.turn_number += 1;
             self.attacked_this_turn.clear();
             self.attack_bans.clear();
-            self.search_ban_ignored.clear();
             self.resolutions_this_turn = 0;
             // "During turns other than yours, this Vehicle is an artifact
             // creature" (Midnight Mangler): a new turn can stop a
@@ -6864,9 +7094,10 @@ impl GameState {
             self.mains_this_turn = 0;
             self.late_combats.clear();
             self.late_combats_queued.clear();
+            self.combat_skipped = false;
+            self.step_skips
+                .retain(|s| !matches!(s.span, SkipSpan::NextThisTurn | SkipSpan::ThisTurn));
             for p in &mut self.players {
-                p.skip_combat_this_turn = 0;
-                p.fate_skip = 0;
                 p.keep_red_turn = false;
             }
             let cast = self.turn_log.tally[crate::card::TurnEvent::Cast as usize];
@@ -6891,15 +7122,9 @@ impl GameState {
                 .enumerate()
                 .filter(|(_, n)| **n > 0)
                 .fold(0, |a, (i, _)| a | (1 << i));
-            self.next_spell_less = [0; 4];
-            self.next_spell_free.clear();
-            self.next_uncounterable = 0;
             self.spell_gains.clear();
             self.spell_counters.clear();
             self.spell_bloodthirst.clear();
-            // "Until your next turn, ..." outlasts the turn (CR 611.2b).
-            self.turn_spell_changes
-                .retain(|tc| tc.until_turn_of.is_some());
             self.mana_spent_this_turn = [0; 4];
             self.mana_spent_before_cast = [0; 4];
             self.prowl_damage.clear();
@@ -6915,14 +7140,12 @@ impl GameState {
             self.block_bans.clear();
             self.block_group_bans.clear();
             self.player_block_bans.clear();
-            self.no_regen.clear();
             self.no_combat_damage.clear();
             self.died_this_turn.clear();
             self.sacrificed_this_turn.clear();
             self.mayhem_discarded.clear();
             self.discarded_this_turn.clear();
             self.cast_this_turn.clear();
-            self.outside_plays.clear();
             self.cast_as.clear();
             self.turn_log = crate::state::TurnLog::default();
             // "As long as you've drawn two or more cards this turn" and
@@ -6934,10 +7157,10 @@ impl GameState {
             }
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();
-                e.one_of_plays.clear();
+                e.miracle_granted.clear();
                 if !e.playable.is_empty() {
-                    // Impulse permissions end with the turn ("this turn") or
-                    // with the player's next turn.
+                    // Those that end with this turn ended in its cleanup
+                    // step (`end_turn_permissions`); the rest count it.
                     let (objects, active) = (&self.objects, self.active_player);
                     e.playable.retain_mut(|pe| {
                         if !objects
@@ -7053,10 +7276,12 @@ impl GameState {
                 }
                 // "skips all combat phases of their next turn" (False
                 // Peace, CR 500.11): that turn is this one.
-                let p = &mut self.players[next.index()];
-                if p.skip_combats_turns > 0 {
-                    p.skip_combats_turns -= 1;
-                    p.fate_skip |= crate::state::FATE_SKIP_COMBAT;
+                if let Some(s) = self
+                    .step_skips
+                    .iter_mut()
+                    .find(|s| s.player == next && s.span == SkipSpan::NextTurn)
+                {
+                    s.span = SkipSpan::ThisTurn;
                 }
                 break next;
             };
@@ -7220,8 +7445,8 @@ impl GameState {
                 turn: self.turn_number,
                 player: self.active_player,
             });
+            self.flow = Flow::BeginStep;
         }
-        self.flow = Flow::BeginStep;
     }
 }
 

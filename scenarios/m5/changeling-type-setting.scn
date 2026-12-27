@@ -1,0 +1,116 @@
+# Changeling (CR 702.73a) is a characteristic-defining ability, applied first
+# in layer 4 (CR 604.3, 613.3): a later effect that sets the creature types
+# (Conspiracy) wins in every zone it applies to, and an object that stops
+# being a creature loses its creature types (CR 205.1a).
+
+scenario "702.73a under Conspiracy a changeling card in hand is only the chosen type" {
+  # CR 604.3, 613.3: changeling (a CDA) applies first in layer 4, then Conspiracy sets the type,
+  # "The same is true for ... creature cards you own that aren't on the battlefield." Raging Goblin in hand is rightly only an Elf.
+  battlefield A: 5 "Swamp", "Goblin Lackey"
+  hand A: "Conspiracy", "Woodland Changeling"
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Elf
+  turn 1 A: attack "Goblin Lackey"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand A contains "Woodland Changeling"
+}
+
+scenario "702.73a under Conspiracy a changeling card in the graveyard is only the chosen type" {
+  # as above.
+  battlefield A: 6 "Swamp"
+  graveyard A: "Woodland Changeling"
+  hand A: "Conspiracy", "Boggart Birth Rite"
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  illegal turn 1 A: cast "Boggart Birth Rite" targeting "Woodland Changeling"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Woodland Changeling"
+}
+
+scenario "702.73a under Conspiracy a changeling spell is only the chosen type" {
+  # as above: an Elf spell is a non-Faerie spell.
+  battlefield A: 5 "Swamp", 2 "Forest"
+  battlefield B: 3 "Island"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  hand A: "Conspiracy", "Woodland Changeling"
+  hand B: "Faerie Trickery"
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  turn 3 A: cast "Woodland Changeling"
+  turn 3 B: cast "Faerie Trickery" targeting "Woodland Changeling"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Woodland Changeling"
+}
+
+scenario "702.73a, 205.1a Imprisoned in the Moon on a changeling: no creature types left" {
+  # A permanent that is no longer a creature loses its creature types; a Raging Goblin does.
+  battlefield A: "Raging Goblin", "Woodland Changeling"
+  battlefield B: 6 "Island"
+  hand B: 2 "Imprisoned in the Moon"
+  start turn 2 B
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Raging Goblin"
+  turn 2 B: cast "Imprisoned in the Moon" targeting "Woodland Changeling"
+  run_to turn 2 postcombat_main
+  assert is not "Raging Goblin" goblin
+  assert is not "Woodland Changeling" goblin
+}
+
+scenario "702.73a, 205.1a One with the Stars on a changeling: an enchantment, no creature types" {
+  # without the loss of abilities: it keeps changeling, but not as a creature.
+  battlefield A: "Woodland Changeling"
+  battlefield B: 4 "Island"
+  hand B: "One with the Stars"
+  start turn 2 B
+  turn 2 B: cast "One with the Stars" targeting "Woodland Changeling"
+  run_to turn 2 postcombat_main
+  assert is not "Woodland Changeling" creature
+  assert is not "Woodland Changeling" goblin
+}
+
+scenario "702.73a, 205.1a Sugar Coat on a changeling: a Food, no creature types" {
+  battlefield A: "Woodland Changeling"
+  battlefield B: 3 "Island"
+  hand B: "Sugar Coat"
+  start turn 2 B
+  turn 2 B: cast "Sugar Coat" targeting "Woodland Changeling"
+  run_to turn 2 postcombat_main
+  assert is "Woodland Changeling" artifact
+  assert is not "Woodland Changeling" goblin
+}
+
+scenario "702.73a without a type-setting effect a changeling card in hand is a Goblin" {
+  battlefield A: "Goblin Lackey"
+  hand A: "Woodland Changeling"
+  turn 1 A: attack "Goblin Lackey"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Woodland Changeling"
+}
+
+scenario "205.3d One with the Stars on a changeling: of no creature type, though it keeps changeling" {
+  battlefield A: "Woodland Changeling", "One with the Stars" on "Woodland Changeling", "Riptide Laboratory", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Woodland Changeling" enchantment
+  turn 1 A: check is not "Woodland Changeling" creature
+  turn 1 A: check is not "Woodland Changeling" Goblin
+  illegal turn 1 A: activate "Riptide Laboratory" targeting "Woodland Changeling"
+  run_to turn 1 end
+}
+
+scenario "205.3d Firdoch Core is a Goblin by Kindred alone; only an enchantment, it is none" {
+  hand A: "One with the Stars"
+  battlefield A: "Firdoch Core", 8 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: check is "Firdoch Core" Goblin
+  turn 1 A: check is not "Firdoch Core" creature
+  turn 1 A: activate "Firdoch Core"
+  turn 1 A: wait
+  turn 1 A: cast "One with the Stars" targeting "Firdoch Core"
+  run_to turn 2 upkeep
+  assert is not "Firdoch Core" Goblin
+  assert is not "Firdoch Core" artifact
+  assert is "Firdoch Core" enchantment
+}

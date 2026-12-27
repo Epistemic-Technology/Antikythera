@@ -20,3 +20,55 @@ scenario "Zhur-Taa Goblin: under Solemnity riot lets it attack at once" {
   run_to turn 1 postcombat_main
   assert life B 18
 }
+
+scenario "702.136a riot: a creature that can't have counters gets haste, whatever is asked" {
+  # Ruling: "If a creature entering the battlefield has riot but can't have a +1/+1 counter put onto it, it gains haste."
+  battlefield A: "Rhythm of the Wild", 3 "Forest"
+  hand A: "Tatterkite"
+  turn 1 A: cast "Tatterkite"
+  turn 1 A: attack "Tatterkite"
+  run_to turn 1 postcombat_main
+  assert counters "Tatterkite" +1/+1 0
+  assert has "Tatterkite" haste
+  assert life B 18
+}
+
+scenario "Melira's Keepers: riot from Uncivil Unrest gives haste, not a counter" {
+  battlefield A: "Uncivil Unrest", 5 "Forest"
+  hand A: "Melira's Keepers"
+  turn 1 A: cast "Melira's Keepers"
+  turn 1 A: attack "Melira's Keepers"
+  run_to turn 1 postcombat_main
+  assert counters "Melira's Keepers" +1/+1 0
+  assert life B 16
+}
+
+# CR 613.7, 614.12: a creature entering has riot only if it would have it on
+# the battlefield: the later of the two effects wins.
+scenario "702.136a riot: Dress Down out later takes the riot Rhythm of the Wild would give" {
+  # CR 613.7: Dress Down's later timestamp removes the riot granted by Rhythm.
+  battlefield A: "Rhythm of the Wild", "Dress Down", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "Dress Down out before Rhythm of the Wild leaves riot" {
+  battlefield A: "Dress Down", "Rhythm of the Wild", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Uncivil Unrest: a later Humility takes the riot it would give" {
+  battlefield A: "Uncivil Unrest", "Humility", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert pt "Grizzly Bears" 1 1
+  assert has not "Grizzly Bears" haste
+}

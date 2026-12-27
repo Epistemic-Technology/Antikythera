@@ -519,6 +519,11 @@ const SUBTYPES: [&str; 509] = [
     "Zubera",
 ];
 
+/// Every subtype a card file may name.
+pub(crate) fn all() -> impl Iterator<Item = &'static str> {
+    SUBTYPES.into_iter()
+}
+
 /// Whether `name` is a subtype as a filter names it: in the singular,
 /// capitalized as Oracle prints it.
 pub fn is_known(name: &str) -> bool {

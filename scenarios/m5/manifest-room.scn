@@ -1,0 +1,18 @@
+# A manifested Room turned face up has both doors locked (CR 709.5d), and
+# its controller may unlock either (CR 709.5e).
+
+scenario "a manifested Room turned face up has both doors locked" {
+  battlefield A: 2 "Plains", 4 "Swamp"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons"
+  hand B: "Break Open"
+  library A: "Unholy Annex // Ritual Chamber", "Island", "Island", "Island"
+  turn 1 A: cast "Soul Summons"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  turn 3 A: check life A 20
+  turn 3 A: check battlefield A lacks "Demon"
+  turn 3 A: unlock "Ritual Chamber"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 1 "Demon"
+  assert life A 20
+}

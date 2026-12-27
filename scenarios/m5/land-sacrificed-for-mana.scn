@@ -1,0 +1,40 @@
+# "{T}, Sacrifice this land: Add ..." taps the land for mana (CR 106.12).
+
+scenario "Savage Firecat: a land sacrificed as it is tapped for mana counts" {
+  battlefield A: "Savage Firecat" with 7 +1/+1, "Tinder Farm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tinder Farm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Tinder Farm"
+  assert counters "Savage Firecat" +1/+1 6
+}
+
+scenario "Manabarbs: a land sacrificed as it is tapped for mana deals 1" {
+  battlefield A: "Manabarbs", "Tinder Farm"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tinder Farm"
+  run_to turn 1 postcombat_main
+  assert life A 19
+}
+
+scenario "Mana Flare: a land sacrificed as it is tapped for mana gives a third" {
+  battlefield A: "Mana Flare", "Tinder Farm"
+  hand A: "Mogg Fanatic", 2 "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Tinder Farm"
+  turn 1 A: cast "Mogg Fanatic"
+  turn 1 A: cast "Savannah Lions"
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Mana Reflection: a land sacrificed as it is tapped for mana is doubled" {
+  battlefield A: "Mana Reflection", "Crystal Vein"
+  hand A: "Icy Manipulator"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crystal Vein"
+  turn 1 A: cast "Icy Manipulator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Icy Manipulator"
+}

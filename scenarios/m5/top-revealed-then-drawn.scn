@@ -10,8 +10,9 @@ scenario "Lantern of Insight: a card drawn while revealed is known to the oppone
   assert known A "Hill Giant"
 }
 
-# The next draw, without the Lantern, isn't seen.
-scenario "Lantern of Insight: a card drawn after it has left is not known" {
+# The Lantern gone, the card everyone saw is still there and is drawn (CR
+# 400.2, 401.5); the one under it was never seen.
+scenario "Lantern of Insight: after it has left, only the card seen on top is known" {
   battlefield A: "Lantern of Insight", "Mountain"
   hand A: "Smash to Smithereens"
   battlefield A: 2 "Mountain"
@@ -20,5 +21,8 @@ scenario "Lantern of Insight: a card drawn after it has left is not known" {
   turn 1 A: cast "Smash to Smithereens" targeting "Lantern of Insight"
   run_to turn 2 precombat_main
   assert hand B contains "Hill Giant"
-  assert unknown A "Hill Giant"
+  assert known A "Hill Giant"
+  run_to turn 4 precombat_main
+  assert hand B contains "Shock"
+  assert unknown A "Shock"
 }

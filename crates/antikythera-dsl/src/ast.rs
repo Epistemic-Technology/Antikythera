@@ -135,8 +135,8 @@ pub enum HandWords {
     /// `exiling ... split by search`: "You choose a nonland card from it."
     /// with the exile left to the search after it ("Search that player's
     /// graveyard, hand, and library for all cards with the same name as
-    /// that card and exile them.", Shimian Specter): the chosen card is
-    /// exiled as it is chosen, one of the cards that search exiles.
+    /// that card and exile them.", Shimian Specter; not wording only: the
+    /// card is only chosen, and may be left in the hand by the search).
     BySearch,
     /// `exiling up to X nonland card`: "You choose up to X nonland cards
     /// from it and exile them." (Reap Intellect; not wording only: up to X
@@ -11217,7 +11217,8 @@ pub enum Effect {
     /// end step after this step.", CR 500.10), `you get that much additional upkeep
     /// steps after this phase` ("you get that many additional upkeep
     /// steps after this phase"), `that player gets additional upkeep step
-    /// after this step`. `who` is wording only.
+    /// after this step`. For `you get` nothing is added on another player's
+    /// turn (CR 500.10a); any other `who` is wording only.
     ExtraSteps {
         step: Step,
         n: Num,
