@@ -5481,7 +5481,7 @@ impl GameState {
                     Condition::While(i) => {
                         !self.condition_for(self.pool.condition(i), o.controller, id, None)
                     }
-                    c => !self.condition_holds(c, id, None, None),
+                    c => !self.condition_holds(c, o.controller, id, None, None),
                 }) {
                     continue;
                 }
@@ -5858,7 +5858,13 @@ impl GameState {
         let effects = crate::state::effects_in(&pool, &obj);
         let split = self.mode_splits_of(id);
         if let Some(cond) = condition
-            && !self.condition_holds(cond, sa.source, sa.trigger_obj, sa.trigger_player)
+            && !self.condition_holds(
+                cond,
+                obj.controller,
+                sa.source,
+                sa.trigger_obj,
+                sa.trigger_player,
+            )
         {
             // A Saga whose last chapter ability is removed for want of
             // a target is sacrificed (CR 714.4): the state-based check
@@ -6218,9 +6224,12 @@ impl GameState {
     }
 
     /// An ability's intervening "if", evaluated against the current state.
+    /// `you` is the ability's controller (CR 109.5, 113.8), whoever
+    /// controls its source by now.
     fn condition_holds(
         &self,
         cond: Condition,
+        you: PlayerId,
         source: ObjId,
         trigger_obj: Option<ObjId>,
         trigger_player: Option<PlayerId>,
@@ -6274,20 +6283,17 @@ impl GameState {
                 .or_else(|| self.lki.get(&source).map(|l| l.object.cast.evoked()))
                 .unwrap_or(false),
             Condition::Blitzed => self.blitzed(source),
-            Condition::MeldPair => self
-                .objects
-                .get(source)
-                .is_some_and(|o| self.meld_partner(source, o.controller).is_some()),
-            Condition::StaticAndMeldPair(i) => self.objects.get(source).is_some_and(|o| {
-                self.meld_partner(source, o.controller).is_some()
+            Condition::MeldPair => self.meld_partner(source, you).is_some(),
+            Condition::StaticAndMeldPair(i) => {
+                self.meld_partner(source, you).is_some()
                     && self.condition_about(
                         self.pool.condition(i),
-                        o.controller,
+                        you,
                         source,
                         trigger_obj,
                         trigger_player,
                     )
-            }),
+            }
             Condition::TributeNotPaid => !self.tribute_paid(source),
             // Judged only as the ability triggered.
             // `FirstTime`: a fact about the triggering event, judged as it
@@ -6315,26 +6321,13 @@ impl GameState {
                 .get(source)
                 .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::Graveyard)),
             Condition::Static(i) => {
-                let you = self
-                    .objects
-                    .get(source)
-                    .map(|o| o.controller)
-                    .or_else(|| self.lki.get(&source).map(|l| l.object.controller));
-                you.is_some_and(|p| {
-                    if let crate::card::StaticCondition::OnBattlefield { filter, at_least } =
-                        self.pool.condition(i)
-                        && filter.status.attacking_you
-                    {
-                        return self.those_attacking_you(filter, p, source) >= *at_least as usize;
-                    }
-                    self.condition_about(
-                        self.pool.condition(i),
-                        p,
-                        source,
-                        trigger_obj,
-                        trigger_player,
-                    )
-                })
+                let cond = self.pool.condition(i);
+                if let crate::card::StaticCondition::OnBattlefield { filter, at_least } = cond
+                    && filter.status.attacking_you
+                {
+                    return self.those_attacking_you(filter, you, source) >= *at_least as usize;
+                }
+                self.condition_about(cond, you, source, trigger_obj, trigger_player)
             }
         }
     }
