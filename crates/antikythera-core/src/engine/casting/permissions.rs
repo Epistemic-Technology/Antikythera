@@ -47,6 +47,9 @@ pub(in crate::engine) struct ExiledPermission {
     /// The faces it may be cast as: itself, an Adventure or Omen, a split
     /// card's halves, a modal double-faced card's back.
     pub faces: SmallVec<[crate::card::CardRef; 3]>,
+    /// The spell it is bestowed or prototyped, if it may be cast so (CR
+    /// 702.103b, 718.3b).
+    pub other: Option<crate::card::CardRef>,
     /// It may be cast face down (CR 702.37c).
     pub face_down: bool,
     /// "... and you may cast them as though they had flash".
@@ -59,13 +62,14 @@ impl ExiledPermission {
             card,
             land: false,
             faces: SmallVec::new(),
+            other: None,
             face_down: false,
             flash: false,
         }
     }
 
     fn any(&self) -> bool {
-        self.land || !self.faces.is_empty()
+        self.land || !self.faces.is_empty() || self.other.is_some() || self.face_down
     }
 }
 
@@ -174,19 +178,29 @@ impl GameState {
     /// "Spells with the chosen name can't be cast." (Meddling Mage), "You
     /// can't cast noncreature spells.". The one test of these, for a
     /// priority action (`prohibited`) and for a cast an effect allows
-    /// (`exile_castable_as`).
+    /// (`exile_castable_as`). `x_zero`: cast a way that makes X 0.
     pub(in crate::engine) fn spell_banned(
         &self,
         p: PlayerId,
         card: ObjId,
         face: crate::card::CardRef,
+        x_zero: bool,
     ) -> bool {
         self.cast_from_banned_as(card, face)
             || self.cast_from_hand_only(card, p)
             || ((self.player_static_sources > 0
                 || !self.name_rules.is_empty()
                 || !self.cast_bans.is_empty())
-                && (self.name_cant_be_cast(face, p) || self.spell_cant_be_cast(face, p)))
+                && (self.name_cant_be_cast(face, p) || self.spell_cant_be_cast(face, p, x_zero)))
+    }
+
+    /// Whether the priority action `c` casts a spell with {X} in its mana
+    /// cost, `face`, a way that doesn't pay that cost: X is 0 (CR 107.3b).
+    fn choice_x_zero(&self, p: PlayerId, c: &Choice, face: crate::card::CardRef) -> bool {
+        self.pool.get(face).mana_cost.has_x()
+            && self.way_of(p, c).is_some_and(|w| {
+                w.alt.x_is_zero() && !(w.alt == AltCast::Granted && self.granted_emerge(w.card))
+            })
     }
 
     /// The card the priority action `c` casts and the characteristics it
@@ -256,7 +270,11 @@ impl GameState {
                     Choice::CastFreePrototyped(_) => d.prototype_face,
                     // By its own alternative cost; one a permanent gives,
                     // or life off the library's top, casts the card.
-                    Choice::CastAlt(_) if d.alt_cost.is_some() && o.zone != Zone::Library => {
+                    Choice::CastAlt(_)
+                        if d.alt_cost.is_some()
+                            && (o.zone != Zone::Library
+                                || !self.top_permissions(o.owner, id).iter().any(|t| t.life)) =>
+                    {
                         d.prototype_face.or(d.cleave_face)
                     }
                     Choice::CastFaceDown(_) => Some(self.pool.face_down(matches!(
@@ -447,11 +465,11 @@ impl GameState {
                     self.cast_from_banned_as(id, face)
                         || self.cast_from_hand_only(id, p)
                         || ((self.player_static_sources > 0 || !self.cast_bans.is_empty())
-                            && self.spell_cant_be_cast(face, p))
+                            && self.spell_cant_be_cast(face, p, false))
                 }),
-                c => !self
-                    .spell_cast_by(c)
-                    .is_some_and(|(id, face)| self.spell_banned(p, id, face)),
+                c => !self.spell_cast_by(c).is_some_and(|(id, face)| {
+                    self.spell_banned(p, id, face, self.choice_x_zero(p, c, face))
+                }),
             };
             if !allowed {
                 return true;
@@ -743,6 +761,81 @@ impl GameState {
             && self.awaken_castable(p, def, face, id, sorcery_timing, sources, changers)
         {
             options.push(Choice::CastAwaken(id));
+        }
+    }
+
+    /// `own_way_options` by a permission that covers only some spells: the
+    /// ways `ok` allows, asked of the bestowed Aura or the prototype a way
+    /// casts (CR 702.103b, 718.3b), `None` for the card's own
+    /// characteristics (CR 601.3e).
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    pub(super) fn own_ways_where(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+        ok: impl Fn(Option<crate::card::CardRef>) -> bool,
+    ) {
+        let def = self.pool.get(self.objects[id].def);
+        if !def.other_casts {
+            return;
+        }
+        let mut ways = Vec::new();
+        self.own_way_options(p, id, false, sorcery_timing, sources, changers, &mut ways);
+        ways.retain(|c| {
+            let face = match c {
+                Choice::CastBestow(_) => def.bestow_face,
+                Choice::CastAlt(_) => def.prototype_face,
+                _ => None,
+            };
+            !options.contains(c) && ok(face)
+        });
+        options.append(&mut ways);
+    }
+
+    /// CR 118.9a, 601.3e: the ways of its own to cast `top`, the top card
+    /// of `p`'s library, by a permission that covers the spell each would
+    /// be and leaves the cost open. X is 0 then, so a permission that needs
+    /// more doesn't do.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn top_way_options(
+        &self,
+        p: PlayerId,
+        top: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        // `CastAlt` of a library card is paying life when a permission says
+        // so (`way_of`).
+        let life = self.top_permissions(p, top).iter().any(|t| t.life);
+        let by = |face, flash: bool| {
+            self.top_permissions_as(p, top, face)
+                .iter()
+                .any(|t| !t.life && t.least_x == 0 && (t.flash || !flash))
+        };
+        // At instant speed too, by a permission that gives flash.
+        for flash in [false, true] {
+            if flash && sorcery_timing {
+                break;
+            }
+            let mut ways = Vec::new();
+            self.own_ways_where(
+                p,
+                top,
+                sorcery_timing || flash,
+                sources,
+                changers,
+                &mut ways,
+                |face| by(face, flash),
+            );
+            ways.retain(|c| !options.contains(c) && !(life && matches!(c, Choice::CastAlt(_))));
+            options.append(&mut ways);
         }
     }
 
@@ -1229,7 +1322,8 @@ impl GameState {
 
     /// `top_permissions` for `card` cast as `face`, one of its other faces
     /// (CR 715.3, 709.3: an Adventure or a split half is judged by the
-    /// characteristics the spell would have).
+    /// characteristics the spell would have, effects on the player's
+    /// spells included, CR 601.3e).
     pub(in crate::engine) fn top_permissions_as(
         &self,
         p: PlayerId,
@@ -1244,7 +1338,7 @@ impl GameState {
         let o = &self.objects[card];
         let def = self.pool.get(face.unwrap_or(o.def));
         let chars = match face {
-            Some(f) => self.printed(f),
+            Some(f) => self.spell_chars(f, p),
             None => self.zone_characteristics(card, o),
         };
         let mv = match face {
@@ -1609,7 +1703,7 @@ impl GameState {
         let (chars, mv) = match face {
             Some(f) => {
                 let cost = self.pool.mana_value_cost(self.pool.get(f));
-                (self.printed(f), cost.mana_value())
+                (self.spell_chars(f, p), cost.mana_value())
             }
             None => (self.zone_characteristics(card, o), self.mana_value(o)),
         };
@@ -1778,7 +1872,7 @@ impl GameState {
                 filter,
                 card,
                 p,
-                &self.printed(face),
+                &self.spell_chars(face, p),
                 0,
                 def,
                 Some(source),
@@ -1788,12 +1882,13 @@ impl GameState {
                 perm.flash |= flash;
             }
         }
-        for face in self.effect_cast_faces(card) {
+        let other = self.pool.get(o.def).other_spell_face();
+        for face in self.effect_cast_faces(card).into_iter().chain(other) {
             let (chars, mv) = if face == o.def {
                 (self.card_characteristics(o), self.mana_value(o))
             } else {
                 (
-                    self.printed(face),
+                    self.spell_chars(face, p),
                     self.pool.get(face).mana_cost.mana_value(),
                 )
             };
@@ -1801,7 +1896,9 @@ impl GameState {
             if !def.is_land()
                 && GameState::card_covered(filter, card, p, &chars, mv, def, Some(source), p)
             {
-                if !perm.faces.contains(&face) {
+                if other == Some(face) {
+                    perm.other = other;
+                } else if !perm.faces.contains(&face) {
                     perm.faces.push(face);
                 }
                 // "... and you may cast them as though they had flash".
@@ -2660,7 +2757,7 @@ impl GameState {
             || self.split_second_on_stack()
             || self.play_from_banned(card, p)
             || self.graveyard_only_elsewhere(def, card)
-            || self.spell_banned(p, card, face)
+            || self.spell_banned(p, card, face, alt.x_is_zero())
             || !self.cast_only_ok(p, def, card)
         {
             return false;

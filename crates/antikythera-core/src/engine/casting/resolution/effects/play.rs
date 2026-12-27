@@ -1147,8 +1147,8 @@ impl GameState {
     /// (`PlayableExile::faces`): the card itself, judged with its
     /// characteristics, and each face a card can be cast as from where it
     /// is (an Adventure, Omen, split half, or modal back face), judged
-    /// with that face's (CR 715.3a-b, 709.3a, 712.11c); a prototype counts
-    /// as the first face. `None`: no way.
+    /// with that face's (CR 715.3a-b, 709.3a, 712.11c); a prototype or
+    /// a bestowed Aura counts as the first face. `None`: no way.
     pub(super) fn permitted_faces(
         &self,
         f: &crate::card::ObjFilter,
@@ -1161,7 +1161,7 @@ impl GameState {
         // ("you may cast it if it's a creature spell", Vivien, Champion of
         // the Wilds): its controller may look at it (CR 406.3).
         let c = if o.exiled_face_down() {
-            self.printed(o.def)
+            self.spell_chars(o.def, you)
         } else {
             self.zone_characteristics(id, o)
         };
@@ -1183,12 +1183,14 @@ impl GameState {
         // CR 718.3a-b: a prototyped spell has the prototype's color, cost,
         // power, and toughness, and whether it may be cast is judged by
         // those ("red spells", Frogmyr Enforcer).
-        if let Some(face) = def.prototype_face {
-            let prototyped = covers(&self.printed(face), self.pool.get(face));
-            return match (main_ok, prototyped) {
+        // CR 702.103b: likewise a bestowed one, an Aura spell and no
+        // creature spell.
+        if let Some(face) = def.other_spell_face() {
+            let other_ok = covers(&self.spell_chars(face, you), self.pool.get(face));
+            return match (main_ok, other_ok) {
                 (false, false) => None,
                 (true, true) => Some(crate::state::PlayableExile::FACES_ALL),
-                _ => Some(u8::from(main_ok) | u8::from(prototyped) << 1),
+                _ => Some(u8::from(main_ok) | u8::from(other_ok) << 1),
             };
         }
         if def.faces.is_empty()
@@ -1201,7 +1203,7 @@ impl GameState {
             // spell it would be ("red spells" doesn't allow that).
             let down = def.morph.is_some() && {
                 let face = self.pool.face_down(false);
-                covers(&self.printed(face), self.pool.get(face))
+                covers(&self.spell_chars(face, you), self.pool.get(face))
             };
             return match (main_ok, down) {
                 (false, false) => None,
@@ -1212,7 +1214,7 @@ impl GameState {
         }
         let mut mask = u8::from(main_ok);
         for (i, face) in def.faces.iter().enumerate().take(6) {
-            if covers(&self.printed(*face), self.pool.get(*face)) {
+            if covers(&self.spell_chars(*face, you), self.pool.get(*face)) {
                 mask |= 1 << (i + 1);
             }
         }

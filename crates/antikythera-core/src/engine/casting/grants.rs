@@ -124,7 +124,7 @@ impl GameState {
             };
             if zone == Some(Zone::Graveyard) {
                 let chars = match face {
-                    Some(f) => self.printed(f),
+                    Some(f) => self.spell_chars(f, p),
                     None => self.zone_characteristics(card, o),
                 };
                 let def = self.pool.get(face.unwrap_or(o.def));
@@ -472,8 +472,9 @@ impl GameState {
                 Some(o.zone)
             }
         });
+        // CR 601.3e: a face as the spell it would be, its owner's.
         let chars = o.map(|o| match face {
-            Some(f) => self.printed(f),
+            Some(f) => self.spell_chars(f, o.owner),
             // "power or toughness 1 or less" (Leonardo, Sewer Samurai) of a
             // card whose power an ability defines (CR 604.3).
             None => self.zone_characteristics(card, o),

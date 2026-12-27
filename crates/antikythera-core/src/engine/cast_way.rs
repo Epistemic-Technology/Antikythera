@@ -737,7 +737,8 @@ impl GameState {
             // card be cast.
             _ if from == Zone::Library => {
                 let id = way.card;
-                let mut perms = self.top_permissions(player, id);
+                // CR 601.3e: judged as the spell it is, bestowed or not.
+                let mut perms = self.top_permissions_as(player, id, way.face);
                 // Of those that ask life and those that don't, the kind the
                 // cast uses.
                 let life = way.alt == AltCast::PayLife;
@@ -750,8 +751,12 @@ impl GameState {
                 // "If you cast a creature spell this way, that creature
                 // enters with an additional +1/+1 counter on it."
                 top_counter = perms.iter().any(|t| t.counter)
-                    && self
-                        .card_types(&self.objects[id])
+                    && way
+                        .face
+                        .map_or_else(
+                            || self.card_types(&self.objects[id]),
+                            |f| self.pool.get(f).types,
+                        )
                         .contains(crate::card::CardType::Creature);
             }
             // CR 400.11a: a card cast from outside the game leaves the

@@ -6895,10 +6895,11 @@ impl GameState {
     /// A spell with {X} in its cost has X in its mana value on the stack
     /// (CR 202.3e), and the ban is judged once X is chosen (CR 601.2e): it
     /// can't be cast only if no X escapes the ban (`spell_cant_be_cast_x`
-    /// bounds the X offered).
-    pub fn spell_cant_be_cast(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
+    /// bounds the X offered). Cast a way that makes X 0 (`x_zero`; CR
+    /// 107.3b), only that X counts.
+    pub fn spell_cant_be_cast(&self, def: crate::card::CardRef, p: PlayerId, x_zero: bool) -> bool {
         let cost = &self.pool.get(def).mana_cost;
-        if cost.has_x() {
+        if cost.has_x() && !x_zero {
             // Enough X to step past any printed mana value a ban names.
             return (0..=X_BAN_PROBE).all(|x| self.spell_cant_be_cast_x(def, p, x));
         }
@@ -7128,7 +7129,7 @@ impl GameState {
     /// The characteristics `def` will have as a spell of `p`'s: its printed
     /// ones, with the colors and types that spells are given (Painter's
     /// Servant, Encroaching Mycosynth; CR 105.3, 601.3e).
-    fn spell_chars(&self, def: crate::card::CardRef, p: PlayerId) -> Characteristics {
+    pub(crate) fn spell_chars(&self, def: crate::card::CardRef, p: PlayerId) -> Characteristics {
         let mut c = self.printed(def);
         self.add_zone_types_for(p, &mut c);
         c

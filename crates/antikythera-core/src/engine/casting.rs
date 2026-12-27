@@ -646,16 +646,16 @@ impl GameState {
                 // Fleshgorger prototyped, by Emry's ruling).
                 // A prototyped spell is allowed apart from the card cast
                 // normally (`permitted_faces`).
-                let way = def.prototype_face.map(|_| 0);
-                if def.other_casts && !pe.adventure && pe.allows_face(way) {
-                    self.own_way_options(
+                // So is a bestowed one, an Aura spell (CR 702.103b).
+                if def.other_casts && !pe.adventure {
+                    self.own_ways_where(
                         p,
                         pe.card,
-                        false,
                         sorcery_timing,
                         &sources,
                         &changers,
                         &mut options,
+                        |way| pe.allows_face(way.map(|_| 0)),
                     );
                 }
             }
@@ -669,7 +669,7 @@ impl GameState {
                 if perm.land && sorcery_timing && self.may_play_another_land(p) {
                     self.land_plays_of(card, &mut options);
                 }
-                if perm.faces.is_empty() && !perm.face_down {
+                if perm.faces.is_empty() && perm.other.is_none() && !perm.face_down {
                     continue;
                 }
                 let main = self.objects[card].def;
@@ -700,7 +700,7 @@ impl GameState {
                 }
                 // CR 709.3, 712.11b, 715.3, 720.3a: as the card itself, or
                 // as another face that is a spell of its own.
-                for face in perm.faces {
+                for &face in &perm.faces {
                     let choice = if face == main {
                         Choice::Cast(card)
                     } else {
@@ -733,17 +733,21 @@ impl GameState {
                     if ok {
                         options.push(choice);
                     }
-                    if face == main && alt == AltCast::None {
-                        self.own_way_options(
-                            p,
-                            card,
-                            false,
-                            timing,
-                            &sources,
-                            &changers,
-                            &mut options,
-                        );
-                    }
+                }
+                // CR 118.9a, 601.3e: for an alternative cost of its own.
+                if more.alternative() == AltCast::None {
+                    self.own_ways_where(
+                        p,
+                        card,
+                        timing,
+                        &sources,
+                        &changers,
+                        &mut options,
+                        |way| match way {
+                            Some(_) => perm.other == way,
+                            None => perm.faces.contains(&main),
+                        },
+                    );
                 }
             }
         }
@@ -838,21 +842,10 @@ impl GameState {
                 {
                     options.push(Choice::CastAlt(top));
                 }
-                // CR 118.9a: its own alternative costs, by a permission that
-                // leaves the cost open. (`CastAlt` of a library card is
-                // paying life when a permission says so, `way_of`.) X is 0
-                // then, so a permission that needs more doesn't do.
-                if perms.iter().all(|t| !t.life) && perms.iter().any(|t| t.least_x == 0) {
-                    self.own_way_options(
-                        p,
-                        top,
-                        false,
-                        sorcery_timing || perms.iter().any(|t| t.flash),
-                        &sources,
-                        &changers,
-                        &mut options,
-                    );
-                }
+            }
+            // CR 118.9a: its own alternative costs.
+            if self.pool.get(self.objects[top].def).other_casts {
+                self.top_way_options(p, top, sorcery_timing, &sources, &changers, &mut options);
             }
             // CR 702.37c, 708.4: a card with morph or disguise, face down,
             // when a permission covers the 2/2 creature spell with no

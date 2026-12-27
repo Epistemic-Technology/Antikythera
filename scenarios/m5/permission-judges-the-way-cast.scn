@@ -1,0 +1,92 @@
+# CR 601.3e: a permission to cast some spells from the top of a library, a
+# graveyard or exile is judged by the spell the card would be, cast the way
+# it is: bestowed (CR 702.103b), prototyped (CR 718.3b) or face down (CR
+# 708.4), with the continuous effects on that spell.
+
+scenario "601.3e Garruk's Horde: a bestowed spell is no creature spell" {
+  # CR 702.103b, 601.3e: with bestow chosen it is an Aura spell.
+  battlefield A: "Garruk's Horde", 5 "Island"
+  library A: "Nimbus Naiad", "Forest", "Forest"
+  illegal turn 1 A: cast "Nimbus Naiad" bestowed targeting "Garruk's Horde"
+  run_to turn 1 postcombat_main
+  assert power "Garruk's Horde" 7
+}
+
+scenario "601.3e Mystic Forge with Painter's Servant: nor is a face-down spell" {
+  battlefield A: "Mystic Forge", 10 "Mountain"
+  hand A: "Painter's Servant"
+  library A: "Ainok Tracker", "Forest", "Forest"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose green
+  turn 1 A: wait
+  illegal turn 1 A: cast "Ainok Tracker" face_down
+  run_to turn 1 postcombat_main
+  assert library A contains "Ainok Tracker"
+}
+
+scenario "601.3e Conspicuous Snoop with Maskwood Nexus: a card cast face down is a Goblin spell" {
+  # The face-down spell is a creature spell A controls, so every creature type (CR 601.3e).
+  battlefield A: "Conspicuous Snoop", "Maskwood Nexus", 3 "Forest"
+  library A: "Zoetic Cavern", "Forest", "Forest"
+  turn 1 A: cast "Zoetic Cavern" face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "601.3e Madame Web: a creature card with bestow on top may be cast bestowed" {
+  # "You may cast Spider spells and noncreature spells from the top of your library."
+  battlefield A: "Madame Web, Clairvoyant", 5 "Island"
+  library A: "Nimbus Naiad", "Forest", "Forest"
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Madame Web, Clairvoyant"
+  run_to turn 1 postcombat_main
+  assert attached "Nimbus Naiad" to "Madame Web, Clairvoyant"
+}
+
+scenario "601.3e Assemble the Players: Combat Thresher prototyped is a 1/1" {
+  # CR 718.3b: a prototyped spell has only its alternative power and toughness.
+  battlefield A: "Assemble the Players", 7 "Plains"
+  library A: "Combat Thresher", "Forest", "Forest"
+  turn 1 A: cast "Combat Thresher" prototyped
+  run_to turn 1 postcombat_main
+  assert pt "Combat Thresher" 1 1
+}
+
+scenario "601.3e Overflow Submatrix with Biotransference: so is a card cast face down" {
+  battlefield A: "Overflow Submatrix", "Biotransference", 3 "Forest"
+  graveyard A: "Zoetic Cavern"
+  turn 1 A: cast "Zoetic Cavern" from graveyard face_down
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}
+
+scenario "601.3f Vivien: an exiled card with bestow isn't cast bestowed" {
+  battlefield A: "Vivien, Champion of the Wilds" with 4 loyalty, 5 "Island", "Grizzly Bears"
+  library A: "Nimbus Naiad", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Nimbus Naiad"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Nimbus Naiad" bestowed targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+}
+
+# "Once each turn": the prototyped spell uses the permission up. (Combat
+# Thresher draws the Forest as it enters.)
+scenario "601.3e Assemble the Players: a prototyped spell uses its one cast" {
+  battlefield A: "Assemble the Players", 9 "Plains", 2 "Forest"
+  library A: "Combat Thresher", "Forest", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Combat Thresher" prototyped
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+}
+
+# The unbestowed creature spell is still allowed.
+scenario "601.3e Garruk's Horde: the creature spell of a card with bestow" {
+  battlefield A: "Garruk's Horde", 5 "Island"
+  library A: "Nimbus Naiad", "Forest", "Forest"
+  turn 1 A: cast "Nimbus Naiad"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nimbus Naiad"
+}

@@ -1,0 +1,40 @@
+# CR 107.3b: an {X} spell cast without paying its mana cost has X 0, and a ban
+# by mana value judges that (CR 601.3a).
+
+scenario "601.3a Void Winnower: Mind Spring free, X 0, has mana value 2" {
+  battlefield A: "Omniscience"
+  battlefield B: "Void Winnower"
+  hand A: "Mind Spring"
+  illegal turn 1 A: cast "Mind Spring" free
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mind Spring"
+}
+
+scenario "601.3a Void Winnower: Mind Spring for life with Bolas's Citadel, X 0" {
+  battlefield A: "Bolas's Citadel"
+  battlefield B: "Void Winnower"
+  library A: "Mind Spring", "Forest", "Forest"
+  illegal turn 1 A: cast "Mind Spring"
+  run_to turn 1 postcombat_main
+  assert library A contains "Mind Spring"
+}
+
+scenario "601.3a Void Winnower: Mind Spring for Fist of Suns's cost, X 0" {
+  battlefield A: "Fist of Suns", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  battlefield B: "Void Winnower"
+  hand A: "Mind Spring"
+  illegal turn 1 A: cast "Mind Spring" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mind Spring"
+}
+
+# With the mana cost paid, X 1 makes its mana value 3.
+scenario "601.3a Void Winnower: Mind Spring with X 1 for its mana cost" {
+  battlefield A: 3 "Island"
+  battlefield B: "Void Winnower"
+  hand A: "Mind Spring"
+  library A: "Forest", "Forest", "Forest"
+  turn 1 A: cast "Mind Spring" x 1
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mind Spring"
+}

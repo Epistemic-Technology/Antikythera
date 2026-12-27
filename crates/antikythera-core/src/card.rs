@@ -19450,6 +19450,13 @@ impl CardDef {
         self.flags.has(DefFlags::CONTROL_STATIC)
     }
 
+    /// The spell it is cast a way that changes its types or its power,
+    /// toughness, and cost: bestowed (CR 702.103b) or prototyped (CR
+    /// 718.3b).
+    pub fn other_spell_face(&self) -> Option<CardRef> {
+        self.prototype_face.or(self.bestow_face)
+    }
+
     /// Has the Equipment subtype (CR 301.5).
     pub fn is_equipment(&self) -> bool {
         self.flags.has(DefFlags::EQUIPMENT)
