@@ -209,12 +209,11 @@ impl Effect {
             // "exile one of them": a batch's. The one that
             // adds mana is a loyalty ability's, never a mana ability (CR
             // 605.1a).
-            // Only a mark.
-            Effect::Procedure {
-                what: crate::card::Procedure::BackupMark,
-                ..
-            } => F::NONE,
+            // The backup mark is only a mark.
             Effect::Procedure { what, who } => {
+                if matches!(what, crate::card::Procedure::BackupMark) {
+                    return F::NONE;
+                }
                 F::ENTERS_UNKNOWN
                     | F::NAMES_GRANTER.when(*who == g)
                     | F::ASKS

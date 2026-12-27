@@ -63,13 +63,12 @@ what to build next.
 11. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
 12. Cost changes by a count, a target or a property the cost modifier can't take (6; casting and costs)
 13. A life or mana cost scaled by a count (6; casting and costs)
-14. Single-card forms worked out but not written (5; triggered abilities)
-15. Prevention with a variable amount or a branch on the source (6; replacement and prevention)
-16. Triggers on keyword actions and events that have no trigger (5; triggered abilities)
-17. Draws replaced by an effect (5; replacement and prevention)
-18. One-off cost parts, each needing a cost form of its own (5; casting and costs)
-19. Casting or playing other players' cards (5; casting and costs)
-20. Energy as a variable payment or gain (5; casting and costs)
+14. Prevention with a variable amount or a branch on the source (6; replacement and prevention)
+15. Triggers on keyword actions and events that have no trigger (5; triggered abilities)
+16. Draws replaced by an effect (5; replacement and prevention)
+17. Energy as a variable payment or gain (5; casting and costs)
+18. One-off cost parts, each needing a cost form of its own (4; casting and costs)
+19. Casting or playing other players' cards (4; casting and costs)
 
 ## Casting and costs
 

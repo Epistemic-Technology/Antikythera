@@ -97,7 +97,7 @@ impl GameState {
             let def = self.pool.lookup(n);
             cards.iter().any(|c| Some(self.objects[*c].def) == def)
         };
-        let whole = has(&"The Book of Vile Darkness") && VECNAS.iter().all(|n| has(n));
+        let whole = has(&"The Book of Vile Darkness") && VECNAS.iter().all(has);
         let Some(token) = self
             .pool
             .lookup(if whole { VECNA_WHOLE } else { VECNA_BARE })

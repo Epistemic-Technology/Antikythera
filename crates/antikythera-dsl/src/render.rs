@@ -41076,7 +41076,8 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             v("is", "are"),
             v("its", "their")
         ),
-        Mod::EveryZoneToo => String::new(),
+        // `static_text` prints the sentence `AsLastExiled` stands for.
+        Mod::EveryZoneToo | Mod::AsLastExiled => String::new(),
         Mod::ProtectionFromChosen => {
             format!("{} protection from the chosen color", v("has", "have"))
         }
@@ -41087,8 +41088,6 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
         Mod::ProtectionFromChosenType => {
             format!("{} protection from the chosen card type", v("has", "have"))
         }
-        // `static_text` prints the sentence it stands for.
-        Mod::AsLastExiled => String::new(),
         Mod::ProtectionFromExiledTypes => format!(
             "{} protection from each of the exiled card's card types",
             v("has", "have")

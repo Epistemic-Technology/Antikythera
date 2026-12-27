@@ -5629,6 +5629,7 @@ impl GameState {
     /// The plan named every color, so nothing is asked (CR 106.1b, 605.3b).
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_lines)] // one pass over the plan, in order
     fn pay_with_abilities(&mut self, p: PlayerId, plan: crate::engine::ability_mana::AbilityPlan) {
         self.tap_for_plan(p, &plan.taps);
         for act in plan.acts {

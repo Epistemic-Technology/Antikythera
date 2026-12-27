@@ -7751,7 +7751,7 @@ mod tests {
 
     #[test]
     fn unknown_card_and_bad_target_are_reported() {
-        let r = run_text("scenario \"x\" {\n  battlefield A: \"Black Lotus\"\n}");
+        let r = run_text("scenario \"x\" {\n  battlefield A: \"No Such Card\"\n}");
         assert_eq!(r.failure.expect("unknown card").line, 2);
         let r = run_text(
             r#"scenario "x" {

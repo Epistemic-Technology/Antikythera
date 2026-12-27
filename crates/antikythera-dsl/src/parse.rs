@@ -38732,9 +38732,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         ]) {
             return Ok(Trigger::CastsTargeting);
         }
-        let may = self.at_words(&["you", "may", "reveal"]);
-        if may || self.at_words(&["you", "reveal"]) {
-            self.pos += 2 + usize::from(may);
+        let optional = self.at_words(&["you", "may", "reveal"]);
+        if optional || self.at_words(&["you", "reveal"]) {
+            self.pos += 2 + usize::from(optional);
             let filter = self.filter()?;
             for w in ["card", "as", "first", "draw", "each"] {
                 self.expect_word(w)?;
@@ -38743,7 +38743,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             if !yours {
                 self.expect_word("turn")?;
             }
-            return Ok(Trigger::RevealsFirstDraw { filter, yours, may });
+            return Ok(Trigger::RevealsFirstDraw {
+                filter,
+                yours,
+                may: optional,
+            });
         }
         if self.eat_words(&[
             "you",

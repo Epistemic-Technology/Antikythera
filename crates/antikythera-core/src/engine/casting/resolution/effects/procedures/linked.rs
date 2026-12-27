@@ -13,6 +13,7 @@ use crate::state::{Duration, GameState, ObjKind, ReplacementEffect, Target, Zone
 impl GameState {
     /// The procedures of this module: `it` is the object `who` names.
     #[cold]
+    #[allow(clippy::too_many_lines)] // one arm for each procedure
     pub(super) fn linked_procedure(
         &mut self,
         ctx: &mut EffectCtx,
