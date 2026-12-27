@@ -26,6 +26,8 @@ taps (CR 702.51a), and announce how hybrid and Phyrexian symbols are paid
 - **Only steps that can be finished.** A step is offered only if the rest of
   the cost can still be paid after it, so a payment never has to be undone
   (CR 733). A mana spent pays a symbol of its own kind first, then generic.
+  The rest is the whole cost: life, and what is tapped, sacrificed or
+  discarded for its other parts, are kept (CR 118.3, 119.4).
 - **No empty questions.** Permanents that nothing tells apart are one
   option, and where one tap or one mana is the only way to go on, it isn't
   asked.
