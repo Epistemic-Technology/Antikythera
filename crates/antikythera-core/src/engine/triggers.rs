@@ -192,6 +192,12 @@ impl GameState {
                     None
                 };
                 let (mut copies, limit) = (self.trigger_copies(&t.trigger, event), t.limit);
+                let chapters = match (&t.trigger, event) {
+                    (TriggerSpec::Chapter(mask), Event::CountersAdded { obj, n, before, .. }) => {
+                        self.chapters_reached(*obj, *mask, *before, *n)
+                    }
+                    _ => 0,
+                };
                 // A source of "triggers an additional time" leaving in the
                 // same event still counts (CR 603.10a, `extra_triggers`).
                 // An ability working in a graveyard or exile isn't a
@@ -440,6 +446,9 @@ impl GameState {
                     }
                 } else {
                     fired.extend(std::iter::repeat_n(pending, copies));
+                }
+                if chapters != 0 {
+                    number_chapters(&mut fired[first..], chapters);
                 }
                 if let Some(o) = dealer.or(trigger_obj.filter(|_| keep)) {
                     kept.extend((first..fired.len()).map(|i| (i, o)));
@@ -5999,7 +6008,8 @@ impl GameState {
         let final_chapter = match self.pool.ability(sa.ability) {
             AbilityDef::Triggered(t) => match t.trigger {
                 TriggerSpec::Chapter(mask) if mask != 0 => {
-                    let own = u16::BITS - 1 - mask.leading_zeros();
+                    // Of "III, IV", the chapter it triggered for (CR 714.2c).
+                    let own = sa.trigger_amount;
                     let last = self
                         .final_chapter_now(sa.source)
                         .unwrap_or_else(|| u32::from(self.pool.get(sa.def).final_chapter));
@@ -6624,6 +6634,17 @@ fn chapter_copies(trigger: &TriggerSpec, event: &Event) -> usize {
             *n as usize
         }
         _ => 1,
+    }
+}
+
+/// CR 714.2c: "III, IV" is a chapter ability for each number. Each of the
+/// abilities `fired` for the numbers in `reached` keeps its own as its
+/// amount: only the one for the last is the final chapter ability (CR
+/// 714.2e).
+fn number_chapters(fired: &mut [PendingTrigger], reached: u16) {
+    let numbers = (0..u16::BITS).filter(|k| reached & (1 << k) != 0);
+    for (t, k) in fired.iter_mut().zip(numbers.cycle()) {
+        t.ability.trigger_amount = k;
     }
 }
 

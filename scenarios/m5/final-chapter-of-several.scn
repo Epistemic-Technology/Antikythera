@@ -1,0 +1,19 @@
+# CR 714.2c: "III, IV" stands for two chapter abilities. CR 714.2e: only the one with the final chapter number is the final
+# chapter ability. Tom Bombadil: "Whenever the final chapter ability of a Saga you control resolves, ..."
+scenario "714.2e of 'III, IV' only the IV ability is the final chapter ability: Tom Bombadil" {
+  battlefield A: "Down, Down to Goblin-town" with 2 lore, "Tom Bombadil"
+  library A: 6 "Forest", "The Birth of Meletis", 6 "Forest"
+  start turn 3 A
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "The Birth of Meletis"
+  run_to turn 5 begin_combat
+  assert battlefield A contains "The Birth of Meletis"
+}
+
+scenario "714.2c a chapter with 'I, II, III, IV' is final only at IV: Tom Bombadil and Summon: Choco/Mog" {
+  battlefield A: "Summon: Choco/Mog" with 1 lore, "Tom Bombadil"
+  library A: 6 "Forest", "The Birth of Meletis", 6 "Forest"
+  start turn 3 A
+  run_to turn 3 begin_combat
+  assert battlefield A lacks "The Birth of Meletis"
+}
