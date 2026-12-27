@@ -217,6 +217,7 @@ impl GameState {
                 }
                 // CR 603.2c: "one or more ... enter", once per batch.
                 let batch = once_per_batch(&t.trigger);
+                let any_kind = counters_of_any_kind(&t.trigger);
                 // "Whenever you discard one or more cards, exile them from
                 // your graveyard." (Toluz, Clever Conductor; CR 603.2c):
                 // the discarded cards, kept as they are in the hand (the
@@ -257,6 +258,9 @@ impl GameState {
                         kind_set = true;
                         kind_bit
                     }
+                    // "put that many +1/+1 counters": the counters put on
+                    // all of them.
+                    (TriggerSpec::Batch(_), Event::CountersAdded { n, .. }) => *n,
                     _ => 1,
                 };
                 // "one or more creatures you control deal combat damage to
@@ -366,7 +370,12 @@ impl GameState {
                     trigger_player,
                     trigger_amount: event_amount,
                 };
-                if per_damage && self.join_damage(&mut joined, about) {
+                if per_damage && self.join_damage(&mut joined, about, self.damage_from) {
+                    continue;
+                }
+                // "Whenever you put one or more counters on a creature":
+                // once for the kinds put on it in one event.
+                if any_kind && self.join_damage(&mut joined, about, self.batch_from) {
                     continue;
                 }
                 // "put them onto the battlefield tapped": the ability keeps
@@ -951,7 +960,7 @@ impl GameState {
                 trigger_amount: amount,
                 ..dt.ability
             };
-            if !once && per_damage && self.join_damage(&mut joined, about) {
+            if !once && per_damage && self.join_damage(&mut joined, about, self.damage_from) {
                 continue;
             }
             // "Whenever one or more creatures you control deal combat
@@ -1550,11 +1559,14 @@ impl GameState {
     /// `once_per_damage`): the waiting triggers about the same object and
     /// player get this damage's amount too. `joined` holds those this event
     /// has been added to, since one object can have an ability twice.
+    /// `from`: the event's first timestamp. Several kinds of counter put on
+    /// one permanent at once join the same way (`counters_of_any_kind`).
     #[cold]
     fn join_damage(
         &mut self,
         joined: &mut SmallVec<[StackAbility; 2]>,
         about: StackAbility,
+        from: crate::ids::Timestamp,
     ) -> bool {
         let same = |a: &StackAbility| {
             a.ability == about.ability
@@ -1565,7 +1577,6 @@ impl GameState {
         if joined.iter().any(same) {
             return true;
         }
-        let from = self.damage_from;
         let mut found = false;
         for p in self
             .pending_triggers
@@ -6637,6 +6648,20 @@ fn once_per_batch(spec: &TriggerSpec) -> bool {
             | TriggerSpec::OpponentsDealtCombatDamage { .. }
             | TriggerSpec::OpponentsCreaturesExcessNoncombat
     ) || matches!(spec, TriggerSpec::Combat(c) if c.batched())
+}
+
+/// Whether `spec` is about "one or more counters" of whatever kinds: each
+/// kind put on a permanent is an event in the log, all of them together one
+/// for this (CR 603.2c).
+fn counters_of_any_kind(spec: &TriggerSpec) -> bool {
+    matches!(
+        spec,
+        TriggerSpec::YouPutCounters { kind: None, .. }
+            | TriggerSpec::CountersPut {
+                kind: crate::card::CounterKind::Any,
+                ..
+            }
+    )
 }
 
 /// Whether `spec` triggers once for each player one event is about ("one or

@@ -1,0 +1,40 @@
+# CR 701.16a; the ruling: "those actions are sequential, meaning you'll create
+# that many Clue tokens one at a time."
+
+# 701.16a, 701.9c-like: "investigate twice" is two events of one Clue: "whenever one or more tokens you control enter" triggers twice.
+scenario "investigating twice makes the Clues one after the other" {
+  battlefield A: 4 "Forest", 1 "Island", "Marneus Calgar"
+  hand A: "Wavesifter"
+  library A: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wavesifter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Clue"
+  assert hand A count 2
+}
+
+# ... with Doubling Season each investigation makes two at once: four Clues, still two triggers.
+scenario "investigating twice under Doubling Season: four Clues in two events" {
+  battlefield A: 4 "Forest", 1 "Island", "Marneus Calgar", "Doubling Season"
+  hand A: "Wavesifter"
+  library A: 10 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wavesifter"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 4 "Clue"
+  assert hand A count 2
+}
+
+scenario "investigating three times is three events" {
+  battlefield A: 5 "Island", "Marneus Calgar"
+  hand A: "Confirm Suspicions"
+  library A: 10 "Swamp"
+  battlefield B: "Forest", "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Confirm Suspicions" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert battlefield A contains 3 "Clue"
+  assert hand A count 3
+}

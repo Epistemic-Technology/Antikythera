@@ -1,0 +1,94 @@
+# CR 603.2c, 701.34a: the counters one instruction puts on, of every kind and on
+# every permanent, are put on in one event.
+
+scenario "two planeswalkers get their counters in one event" {
+  # Bioessence Hydra: "Whenever one or more loyalty counters are put on
+  # planeswalkers you control, put that many +1/+1 counters": one trigger
+  # for two, which Hardened Scales makes three (two triggers would be four).
+  battlefield A: "Hardened Scales", "Bioessence Hydra", "Jace Beleren" with 3 loyalty, "Garruk Wildspeaker" with 3 loyalty, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 4
+  assert counters "Garruk Wildspeaker" loyalty 4
+  assert counters "Bioessence Hydra" +1/+1 3
+}
+
+scenario "The Great Goblin: two kinds put on one Goblin at once, one trigger" {
+  # "Whenever you put one or more counters on a Goblin, Orc, or Army you
+  # control": the proliferate gives the creature both kinds in one event, so
+  # the ability triggers once (CR 603.2c).
+  battlefield A: "The Great Goblin", "Goblin Piker" with 1 +1/+1 and 1 flying, 3 "Island"
+  hand A: "Steady Progress"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steady Progress"
+  run_to turn 1 postcombat_main
+  assert counters "Goblin Piker" +1/+1 2
+  assert counters "Goblin Piker" flying 2
+  assert life B 18
+}
+
+scenario "Generous Patron: two kinds put on one opposing creature at once, one card" {
+  battlefield A: "Generous Patron", 2 "Island"
+  battlefield B: "Hill Giant" with 1 stun and 1 +1/+1
+  hand A: "Contentious Plan"
+  start turn 1 A precombat_main
+  answer A: "Hill Giant"
+  turn 1 A: cast "Contentious Plan"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" stun 2
+  # Contentious Plan's own card and one for the Patron.
+  assert hand A count 2
+}
+
+scenario "Chandra, Acolyte of Flame: a loyalty counter on each of two planeswalkers, one Hydra trigger" {
+  # The same with an effect that isn't proliferate: one trigger for the two
+  # counters, three with Hardened Scales.
+  battlefield A: "Hardened Scales", "Bioessence Hydra", "Chandra, Acolyte of Flame" with 4 loyalty, "Chandra Nalaar" with 6 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Acolyte of Flame" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Chandra Nalaar" loyalty 7
+  assert counters "Bioessence Hydra" +1/+1 3
+}
+
+scenario "The Great Goblin: Unexpected Fangs puts two kinds on a Goblin, one trigger" {
+  # "Put a +1/+1 counter and a lifelink counter on target creature": one
+  # instruction, one event; "whenever you put one or more counters on a
+  # Goblin" triggers once.
+  battlefield A: "The Great Goblin", "Goblin Piker", 2 "Swamp"
+  hand A: "Unexpected Fangs"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unexpected Fangs" targeting "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert counters "Goblin Piker" +1/+1 1
+  assert counters "Goblin Piker" lifelink 1
+  assert life B 18
+}
+
+# Generous Patron's ruling: once for each creature.
+scenario "Generous Patron: supporting two opposing creatures draws two cards" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Generous Patron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Generous Patron"
+  turn 1 A: trigger "Generous Patron" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+  assert hand A count 2
+}
+
+# "... on one or more other Heroes you control": once for both.
+scenario "Invisible Woman: support puts counters on two Heroes in one event" {
+  battlefield A: "Invisible Woman, Sue Storm", "Ant-Man, Colony Commander", "Spider-Man, Web-Slinger", 3 "Plains"
+  hand A: "Shoulder to Shoulder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shoulder to Shoulder" targeting "Ant-Man, Colony Commander", "Spider-Man, Web-Slinger"
+  run_to turn 1 postcombat_main
+  assert counters "Ant-Man, Colony Commander" +1/+1 1
+  assert counters "Spider-Man, Web-Slinger" +1/+1 1
+  assert battlefield A contains 1 "Wall"
+}

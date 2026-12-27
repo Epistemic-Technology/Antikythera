@@ -381,6 +381,11 @@ impl GameState {
         n: Num,
     ) {
         let n = self.eval_num(n, ctx);
+        // CR 701.50e: connive 0 is no connive event: nothing to replace, and
+        // nothing triggers.
+        if n == 0 {
+            return;
+        }
         for (id, p) in self.acting_permanents(ctx, what) {
             self.before_connive_or_explore(id, false);
             // CR 701.50e: draw X, then discard X; a counter for

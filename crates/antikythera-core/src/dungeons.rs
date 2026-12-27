@@ -264,11 +264,6 @@ pub fn add_dungeons(pool: &mut CardPool) {
         any_types: TypeSet::of([CardType::Creature, CardType::Artifact, CardType::Land]),
         ..Default::default()
     };
-    let sac = |t: CardType| Effect::SacrificeChosen {
-        who: Recipient::You,
-        filter: filter(t),
-        count: n(1),
-    };
     let mut b = Builder::new("Tomb of Annihilation", "");
     for r in [
         room(
@@ -307,9 +302,12 @@ pub fn add_dungeons(pool: &mut CardPool) {
                     count: n(1),
                     who: Recipient::You,
                 },
-                sac(CardType::Creature),
-                sac(CardType::Artifact),
-                sac(CardType::Land),
+                Effect::SacrificeParts {
+                    who: Recipient::You,
+                    parts: [CardType::Creature, CardType::Artifact, CardType::Land]
+                        .map(|t| (n(1), filter(t)))
+                        .to_vec(),
+                },
             ],
         ),
         room(

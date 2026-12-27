@@ -375,7 +375,10 @@ impl GameState {
     /// The countered artifact or creature spell `id` is put onto the
     /// battlefield under `p`'s control (Desertion); false for any other. It
     /// enters as a card, not as the spell: what was paid and chosen for the
-    /// spell is gone (CR 107.3m).
+    /// spell is gone (CR 107.3m). Nor does the permanent come from the spell
+    /// resolving, so one cast face down enters face up (CR 110.5b; 708.4 is
+    /// about the permanent the spell becomes), and one cast prototyped is
+    /// the whole card (CR 400.7, 718.4).
     fn countered_card_enters(&mut self, id: ObjId, p: PlayerId) -> bool {
         if !self
             .characteristics(id)
@@ -383,7 +386,16 @@ impl GameState {
         {
             return false;
         }
+        let (def, card) = (self.objects[id].def, self.objects[id].card);
+        let whole = self.pool.is_face_down(def) || self.pool.get(card).prototype_face == Some(def);
+        // CR 110.4a: only a permanent card can be put there.
+        if whole && !self.pool.get(card).types.is_permanent_type() {
+            return false;
+        }
         let o = &mut self.objects[id];
+        if whole {
+            o.def = card;
+        }
         o.cast = crate::state::CastInfo::default();
         o.chosen = crate::state::Chosen::None;
         self.x_values.retain(|(spell, _)| *spell != id);
@@ -393,20 +405,21 @@ impl GameState {
 
     /// "If a creature spell you cast this turn was countered by a spell
     /// or ability an opponent controlled" (Summoning Trap): countered
-    /// by the resolving spell or ability of another player.
-    fn note_creature_spell_countered(&mut self, id: ObjId, controller: PlayerId) {
+    /// by the resolving spell or ability of a player other than `caster`,
+    /// whoever controls the spell now.
+    fn note_creature_spell_countered(&mut self, id: ObjId, caster: PlayerId) {
         if self.this_way.is_some()
             && !self.objects[id].cast.copy()
             && self
                 .stack
                 .last()
                 .and_then(|s| self.objects.get(*s))
-                .is_some_and(|s| s.controller != controller)
+                .is_some_and(|s| s.controller != caster)
             && self.characteristics(id).is_some_and(|c| c.is_creature())
         {
             self.log_event(
                 crate::card::TurnEvent::CreatureSpellCounteredByOpponent,
-                controller,
+                caster,
                 1,
             );
         }
@@ -468,14 +481,13 @@ impl GameState {
             return;
         }
         let flashback = self.flashback_exiles(id, o);
-        self.note_creature_spell_countered(id, controller);
+        // "Whenever a spell you've cast is countered": gaining control of a
+        // spell isn't casting it.
+        let caster = self.cast_by(id).unwrap_or(controller);
+        self.note_creature_spell_countered(id, caster);
         self.emit(Event::Countered { spell: id, def });
         if !self.objects[id].cast.copy() {
-            self.note_act(
-                controller,
-                Some(id),
-                crate::card::KeywordAction::SpellCountered,
-            );
+            self.note_act(caster, Some(id), crate::card::KeywordAction::SpellCountered);
         }
         // CR 704.5e: a copy ceases to exist; "then search ... for all cards
         // with the same name as that spell" (Test of Talents) uses it as it

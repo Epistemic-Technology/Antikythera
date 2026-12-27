@@ -176,6 +176,17 @@ impl EffectCtx {
         }
     }
 
+    /// The cards "that card" is after an instruction to mill one milled
+    /// several (CR 701.17d), if nothing since has made it another; empty
+    /// otherwise.
+    pub fn milled_together(&self) -> &[ObjId] {
+        if self.milled.len() > 1 && self.milled.last().copied() == self.created {
+            &self.milled
+        } else {
+            &[]
+        }
+    }
+
     /// The instruction did nothing, so "if you do" doesn't follow (CR
     /// 608.2c).
     pub fn nothing_done(&mut self) {

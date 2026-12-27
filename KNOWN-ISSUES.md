@@ -51,6 +51,11 @@ touch the most played cards come first.
 
 ### Casting and costs
 
+- **Escape costs that exile by card type aren't kept apart from delve.** The
+  cards one part exiles may be counted for the other (found by reading
+  `engine/casting/held.rs`; no scenario).
+- **A planeswalker tapped for mana by automatic payment isn't "activated this
+  turn".** Cut Short doesn't see it.
 - **A play permission over exiled cards with a spell filter judges the whole
   card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
   from among cards exiled with this") read the card's printed
@@ -288,8 +293,8 @@ touch the most played cards come first.
 
 ### Replacement and prevention
 
-- **"Prevent that damage. You gain life equal to the damage prevented this
-  way." gains life once for each recipient.** A trampler's damage to a
+- **Awe Strike gains life once for each recipient.** "Prevent that damage.
+  You gain life equal to the damage prevented this way." A trampler's damage to a
   creature and a player is prevented as one event, but Awe Strike's life
   comes in two gains, so "whenever you gain life" triggers twice; the total
   is right. `scenarios/m5/life-gained-once.scn`.
@@ -464,6 +469,13 @@ touch the most played cards come first.
 
 ### Combat
 
+- **One player goading a creature by an Aura and by a spell counts twice.**
+  The same player goading it again with one kind has no further effect (CR
+  701.15d); across the two kinds the requirement is still counted twice.
+- **The search for the most attack or block requirements keeps 256 states.**
+  On a very complicated board it may ask for fewer requirements than the true
+  maximum, never more; more than eight identical requirements on one creature
+  count as eight.
 - **Banding gained from an effect can't form a band.** `DefFlags::BANDING` is
   set from printed keywords only, so with no printed banding on the
   battlefield the band step is skipped (CR 702.22c). For the same reason the
@@ -531,6 +543,11 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
+- **An airbent prototype card can't be cast prototyped for {2}.** The
+  audit's scenario for it (R07, CR 701.65a) can't find the card to cast it;
+  engine or scenario wording, not examined.
+- **Unbound Flourishing doesn't trigger on mana abilities with {X}.** No copy
+  would result, but the trigger is missed.
 - **Indominus Rex, Alpha takes no hexproof from [quality] counter.** Discarding
   Knight of Grace should give it a "hexproof from black" counter beside first
   strike (CR 702.1c, 122.1b). `CounterKind` has no variants with a quality, so
@@ -657,11 +674,6 @@ hand first.
   fix needs an X apart from the cost's symbols, payable by that color's mana
   or by what spends none. Convoke with a creature of another color is the
   same case. Skipped scenario in `scenarios/m5/delve-parts.scn`.
-- **Treasures aren't weighed for a discount by permanents sacrificed.**
-  Rottenmouth Viper and Torgaar, Famine Incarnate are offered counting only
-  permanents that don't sacrifice themselves for mana: with six Treasures the
-  Viper isn't offered, though five could be sacrificed and the sixth make its
-  {B} (`cost_of`). Mana creatures are counted.
 - **Life for colored mana is paid only when the mana falls short.** With
   Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
   player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A
@@ -771,6 +783,10 @@ Right with two players, wrong with three or more.
 
 ### Combat
 
+- **"Attacking that player" isn't a form.** Cards that put or count a
+  creature "attacking that player" or "that opponent" (Kaalia, Shark
+  Shredder, Stampede Surfer, Soaring Lightbringer, The Vast Scrier; about a
+  dozen in Oracle) have no wording for it yet (CR 508.4).
 - **Adeline's tokens all attack one opponent in multiplayer.** Adeline,
   Resplendent Cathar's tokens attack what the source attacks, else an opponent
   (`CreatedAttack`), not each its own opponent.

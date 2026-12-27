@@ -1,0 +1,49 @@
+# CR 701.15b-c, 508.1d.
+
+# 701.15c: goaded by two players: more requirements than Juggernaut has, so with one attacker allowed it must be the Giant (508.1d).
+scenario "goaded by two players, the creature must be the one that attacks" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Hill Giant", "Juggernaut", "Silent Arbiter", "Laser Screwdriver", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 2 B: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  illegal turn 2 B: attack "Juggernaut"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# 701.15b: goaded by B itself (its own Screwdriver), it "attacks a player other than [B] if able": player A, not B's own Siege, which A protects
+# (attacking a battle isn't attacking a player).
+scenario "a creature goaded by its controller must attack the player, not a battle" {
+  battlefield A: "Island"
+  battlefield B: "Laser Screwdriver", 3 "Island", "Hill Giant", "Invasion of Zendikar" with 3 defense
+  start turn 2 B precombat_main
+  turn 2 B: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  illegal turn 2 B: attack "Hill Giant" at "Invasion of Zendikar"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+# Goaded by A, whom it can't avoid: B's creature may attack A's planeswalker.
+scenario "a creature goaded by the defending player may attack a planeswalker" {
+  battlefield A: "Laser Screwdriver", 3 "Island", "Jace Beleren" with 3 loyalty
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+  assert life A 20
+}
+
+# Equal requirements: one goad by the defending player, one "attacks each
+# combat if able".
+scenario "one goad doesn't outweigh Juggernaut" {
+  battlefield A: "Laser Screwdriver", 3 "Island"
+  battlefield B: "Hill Giant", "Juggernaut", "Silent Arbiter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Laser Screwdriver" ability 3 targeting "Hill Giant"
+  turn 2 B: attack "Juggernaut"
+  run_to turn 2 postcombat_main
+  assert life A 15
+}

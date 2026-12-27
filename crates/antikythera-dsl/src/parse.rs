@@ -39549,8 +39549,8 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 TriggerObj::This
             } else if self.eat_word("plural") {
                 // `put on plural planeswalker you control`: "are put on
-                // planeswalkers you control" (Bioessence Hydra), each
-                // planeswalker its own event. Wording only.
+                // planeswalkers you control" (Bioessence Hydra): once for
+                // those counters are put on together (CR 603.2c).
                 let mut f = self.filter()?;
                 f.plural = true;
                 TriggerObj::Filter(f)

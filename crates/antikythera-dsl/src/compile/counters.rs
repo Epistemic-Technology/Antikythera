@@ -30,16 +30,16 @@ impl Compiler<'_> {
             Err(by_hand) => by_hand,
         };
         match by_hand {
-            // One instruction per kind, in printed order (CR 122.6: each is
-            // its own event).
+            // Every kind put in one event (CR 603.2c), in printed order.
             ByHand::AddCounterList { counters, to } => {
-                for (kind, count) in counters {
-                    out.push(CoreEffect::AddCounters {
+                let each = counters
+                    .iter()
+                    .map(|(kind, count)| CoreEffect::AddCounters {
                         kind: *kind,
                         count: *count,
                         to: r(*to),
                     });
-                }
+                out.push(CoreEffect::AtOnce(each.collect()));
             }
             // CR 608.2d: divided as it resolves, a counter at a time on a
             // permanent the controller chooses.
