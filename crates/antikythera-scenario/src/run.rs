@@ -3966,7 +3966,17 @@ impl Runner {
                             }
                         }
                     } else if let Some(c) = self.face_in_hand(whose, name) {
-                        c
+                        // Not offered, with a prepared permanent's copy of
+                        // the same spell that is: that one.
+                        let prepared = || {
+                            self.prepared_face(whose, name)
+                                .filter(|c| d.options.contains(c))
+                        };
+                        if d.options.contains(&c) {
+                            c
+                        } else {
+                            prepared().unwrap_or(c)
+                        }
                     } else if !*from_exile
                         && let Ok(id) = self.in_hand(a.line, whose, name)
                         && d.options.contains(&Choice::Cast(id))

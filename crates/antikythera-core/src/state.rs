@@ -10308,6 +10308,9 @@ impl GameState {
         let o = self.objects.get(id);
         let zone = o.and_then(|o| match o.zone {
             Zone::Stack => o.cast.cast_from(),
+            // CR 722.3c: a prepared permanent stands for the copy of its
+            // prepare spell, which is cast from exile.
+            Zone::Battlefield if o.prepared() => Some(Zone::Exile),
             z => Some(z),
         });
         if zone == Some(Zone::Hand) && o.is_some_and(|o| o.owner != p) {

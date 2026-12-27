@@ -3672,7 +3672,12 @@ impl GameState {
             (Flow::Priority, Choice::CastFace { card, .. })
                 if self.objects[card].zone == Zone::Battlefield =>
             {
-                self.cast_prepared(player, card);
+                self.cast_prepared(player, card, crate::state::AltCast::None);
+            }
+            (Flow::Priority, Choice::CastFaceAlt { card, face: 0 })
+                if self.objects[card].zone == Zone::Battlefield =>
+            {
+                self.cast_prepared(player, card, crate::state::AltCast::Granted);
             }
             (Flow::Priority, Choice::CastFace { card, face })
                 if self.land_face(card, face).is_some() =>
@@ -5776,7 +5781,7 @@ impl GameState {
     /// prepared as it is cast (CR 601.2i). The copy remembers the
     /// permanent in `attached_to` (unused on the stack) in case the cast
     /// is rewound.
-    fn cast_prepared(&mut self, player: PlayerId, perm: ObjId) {
+    fn cast_prepared(&mut self, player: PlayerId, perm: ObjId, alt: crate::state::AltCast) {
         let Some(face) = self.prepare_spell(perm) else {
             return;
         };
@@ -5784,10 +5789,7 @@ impl GameState {
         let copy = self.new_object(face, player, Zone::Exile);
         self.objects[copy].cast = self.objects[copy].cast.copied();
         self.player_mut(player).exile.push(copy);
-        let spell = self.begin_way(
-            player,
-            cast_way::CastWay::new(copy, crate::state::AltCast::None),
-        );
+        let spell = self.begin_way(player, cast_way::CastWay::new(copy, alt));
         self.objects[spell].attached_to = Some(perm);
     }
 

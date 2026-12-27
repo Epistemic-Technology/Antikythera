@@ -5751,15 +5751,15 @@ impl GameState {
     }
 
     /// The prepare spell a prepared permanent's copy has (CR 722.3c): the
-    /// one it became prepared with (`GameState::prepared_spells`); for a
-    /// permanent that isn't prepared, its copiable values' own, else (it
-    /// has since become a copy of something without one) its card's.
+    /// one it became prepared with (`GameState::prepared_spells`), none if
+    /// it phased in prepared without one; for a permanent that isn't
+    /// prepared, its copiable values' own, else (it has since become a copy
+    /// of something without one) its card's.
     pub fn prepare_spell(&self, id: ObjId) -> Option<crate::card::CardRef> {
         let o = &self.objects[id];
-        if o.prepared()
-            && let Some((_, f)) = self.prepared_spells.iter().find(|(p, _)| *p == id)
-        {
-            return Some(*f);
+        if o.prepared() {
+            let entry = self.prepared_spells.iter().find(|(p, _)| *p == id);
+            return entry.map(|(_, f)| *f);
         }
         [o.def, o.card]
             .into_iter()
