@@ -3705,16 +3705,26 @@ impl GameState {
         // The latest first, so an earlier copy's values come back last.
         for t in ending.into_iter().rev() {
             // A copy of a Class or Case may have gained a level or been
-            // solved since, and it keeps that.
+            // solved since, and it keeps that; one of a Room may have had a
+            // door unlocked or locked (CR 709.5).
             let now = self
                 .objects
                 .get(t.obj)
                 .filter(|o| o.zone == Zone::Battlefield)
                 .map(|_| self.copiable(t.obj).def)
-                .filter(|now| *now == t.copied || self.pool.get(t.copied).stages.contains(now));
+                .filter(|now| {
+                    let copied = self.pool.get(t.copied);
+                    *now == t.copied
+                        || copied.stages.contains(now)
+                        || copied
+                            .doors
+                            .as_deref()
+                            .is_some_and(|d| self.pool.get(*now).doors.as_deref() == Some(d))
+                });
             if let Some(now) = now {
                 let staged = |d: CardRef| !self.pool.get(d).stages.is_empty();
-                let def = if staged(now) && staged(t.def) {
+                let room = |d: CardRef| self.pool.get(d).doors.is_some();
+                let def = if (staged(now) && staged(t.def)) || (room(now) && room(t.def)) {
                     self.undesignated_def(t.def, Some(t.obj))
                 } else {
                     t.def

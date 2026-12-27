@@ -1,0 +1,19 @@
+# CR 709.5, 611.2b: a permanent that is a copy of a Room "until end of turn"
+# is itself again after the turn, whatever doors were unlocked meanwhile.
+
+scenario "709.5b Mirage Mirror unlocked as a Room is itself again after the turn" {
+  battlefield A: "Mirage Mirror", "Grand Entryway", 4 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mirage Mirror" targeting "Grand Entryway"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Mirage Mirror"
+  turn 1 A: check battlefield A contains 1 "Grand Entryway"
+  turn 1 A: check battlefield A lacks "Glimmer"
+  turn 1 A: unlock "Grand Entryway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grand Entryway"
+  assert battlefield A contains 1 "Glimmer"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Mirage Mirror"
+  assert battlefield A contains 1 "Grand Entryway"
+}
