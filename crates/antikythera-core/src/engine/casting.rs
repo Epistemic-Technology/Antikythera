@@ -7991,7 +7991,7 @@ impl GameState {
                 if ab.is_loyalty() {
                     let mut net = ab.cost.loyalty;
                     if self.player_static_sources > 0 {
-                        net += i32::from(self.loyalty_cost_add(p));
+                        net += i32::from(self.loyalty_cost_add(p, id));
                     }
                     let need = u32::try_from(-net).unwrap_or(0);
                     if o.counters(CounterKind::Loyalty) < need
@@ -8258,7 +8258,10 @@ impl GameState {
     ) {
         self.consecutive_passes = 0;
         let def = self.objects[source].def;
-        if matches!(self.pool.ability(ability), AbilityDef::Activated(a) if a.cost.loyalty != 0) {
+        // "a loyalty ability of a planeswalker" (The Chain Veil).
+        if matches!(self.pool.ability(ability), AbilityDef::Activated(a) if a.is_loyalty())
+            && self.is_planeswalker(source)
+        {
             self.log_event(crate::card::TurnEvent::LoyaltyActivated, player, 1);
         }
         if matches!(self.pool.ability(ability),
@@ -8706,7 +8709,7 @@ impl GameState {
                     .map_or(0, |o| o.counters(CounterKind::Loyalty));
                 // Carth's additional [+1] nets against the -X (CR 606.4).
                 let add = if self.player_static_sources > 0 {
-                    u32::from(self.loyalty_cost_add(caster))
+                    u32::from(self.loyalty_cost_add(caster, source))
                 } else {
                     0
                 };
@@ -9882,7 +9885,7 @@ impl GameState {
         // cost is netted before any counter moves (its ruling: [-2] with
         // Carth removes one counter and puts none on).
         let loyalty_add = if ab.is_loyalty() && self.player_static_sources > 0 {
-            i32::from(self.loyalty_cost_add(controller))
+            i32::from(self.loyalty_cost_add(controller, sa.source))
         } else {
             0
         };

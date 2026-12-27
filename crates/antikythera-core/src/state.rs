@@ -7368,6 +7368,14 @@ impl GameState {
         }
     }
 
+    /// Whether `id` is a planeswalker now: "planeswalkers' loyalty
+    /// abilities" aren't those of a permanent that is none (CR 606.2,
+    /// Luxior, Giada's Gift).
+    pub fn is_planeswalker(&self, id: ObjId) -> bool {
+        self.characteristics(id)
+            .is_some_and(|c| c.types.contains(CardType::Planeswalker))
+    }
+
     /// `activation_silenced` for a mana ability.
     pub fn mana_silenced(&self, p: PlayerId, source: ObjId) -> bool {
         self.activation_silenced(p, source, true, false)
@@ -7394,7 +7402,9 @@ impl GameState {
                 }
                 // "Players can't activate planeswalkers' loyalty
                 // abilities." (The Immortal Sun).
-                crate::card::PlayerStaticKind::NoLoyaltyAbilities => loyalty,
+                crate::card::PlayerStaticKind::NoLoyaltyAbilities => {
+                    loyalty && self.is_planeswalker(source)
+                }
                 // "Players can't ... activate abilities of cards in
                 // graveyards." (Ashes of the Abhorrent).
                 crate::card::PlayerStaticKind::CantCastFrom {
