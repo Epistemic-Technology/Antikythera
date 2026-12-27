@@ -3812,22 +3812,21 @@ impl Runner {
                         };
                         // A half or a back face, by its own name; for the
                         // card's own harmonize cost before one given to it.
-                        match self.harmonized_face(d, name, tap) {
-                            Some(c) => c,
-                            None => {
-                                let card = self.in_graveyard(a.line, whose, name)?;
-                                let of = |given| Choice::CastHarmonize {
-                                    card,
-                                    tap,
-                                    face: None,
-                                    given,
-                                };
-                                let own = of(false);
-                                if !d.options.contains(&own) && d.options.contains(&of(true)) {
-                                    of(true)
-                                } else {
-                                    own
-                                }
+                        if let Some(c) = self.harmonized_face(d, name, tap) {
+                            c
+                        } else {
+                            let card = self.in_graveyard(a.line, whose, name)?;
+                            let of = |given| Choice::CastHarmonize {
+                                card,
+                                tap,
+                                face: None,
+                                given,
+                            };
+                            let own = of(false);
+                            if !d.options.contains(&own) && d.options.contains(&of(true)) {
+                                of(true)
+                            } else {
+                                own
                             }
                         }
                     } else if *disturbed {

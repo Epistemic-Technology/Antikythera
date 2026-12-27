@@ -580,7 +580,7 @@ impl Choice {
                         let main = state.pool.get(state.objects.get(*card)?.def);
                         main.faces.get(usize::from(i))
                     })
-                    .map_or_else(|| name(card), |f| state.pool.get(*f).name.to_string());
+                    .map_or_else(|| name(card), |f| state.pool.get(*f).name.clone());
                 let cost = if *given {
                     "the harmonize cost given to it"
                 } else {

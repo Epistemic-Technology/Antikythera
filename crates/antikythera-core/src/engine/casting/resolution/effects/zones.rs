@@ -14,6 +14,94 @@ use crate::state::{DelayedTrigger, GameState, ObjKind, StackAbility, Target, Zon
 use smallvec::SmallVec;
 
 impl GameState {
+    /// Whether `id`, named by `what`, is where it can be returned to hand from.
+    fn returns_from_zone(&self, ctx: &EffectCtx, id: ObjId, what: Recipient) -> bool {
+        // "return Psychic Miasma to its owner's hand": the
+        // resolving spell itself, from the stack (it then
+        // doesn't go to the graveyard, CR 608.2n).
+        // "return the exiled card to its owner's hand" (CR
+        // 607.2a): a linked card, from exile.
+        self.objects.get(id).is_some_and(|o| {
+            matches!(o.zone, Zone::Battlefield | Zone::Graveyard)
+                // "Return target card you own in exile that has an
+                // Adventure to your hand": a target card in exile.
+                || (o.zone == Zone::Exile
+                    && matches!(
+                        what,
+                        crate::card::Recipient::ExiledCard
+                            | crate::card::Recipient::ExiledWith(_)
+                            | crate::card::Recipient::Target(_)
+                            // "Then put all cards exiled this
+                            // way into their owners' hands."
+                            | crate::card::Recipient::ExiledThisWay
+                            // "put the exiled card into your hand"
+                            // (Ugin, the Ineffable).
+                            | crate::card::Recipient::ThoseStillExiled
+                    ))
+                // "When this creature dies or is put into exile
+                // from the battlefield, return it to its owner's
+                // hand." (Ashnod's Intervention): the source,
+                // followed into exile by its own trigger (CR 400.7e).
+                // Another object's ("When enchanted creature dies,
+                // return this card to its owner's hand", Angelic
+                // Destiny) finds it only in the graveyard (CR 400.7f).
+                || (o.zone == Zone::Exile
+                    && what == crate::card::Recipient::Source
+                    && ctx.trigger_obj == Some(ctx.source)
+                    && self.lki.get(&ctx.source).is_some_and(|l| {
+                        l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
+                    }))
+                // "When a spell or ability an opponent controls causes
+                // you to discard this card, return it to your hand"
+                // (Quagnoth): the card the discard itself put into
+                // exile (Leyline of the Void). A later "return this
+                // card from your graveyard" (Mangara's Blessing) is a
+                // delayed trigger about the card it became.
+                || (o.zone == Zone::Exile
+                    && matches!(
+                        what,
+                        crate::card::Recipient::Source
+                            | crate::card::Recipient::TriggeringObject
+                    )
+                    && ctx.trigger_obj == Some(ctx.source)
+                    && self.lki.get(&ctx.source).is_some_and(|l| {
+                        l.object.zone == Zone::Hand && l.moved_to == Some(id)
+                    }))
+                // "Put a card exiled with this Saga into its
+                // owner's hand": the one chosen from them. "exile that
+                // card ... return it to your hand at the beginning of
+                // the next end step" (Feather): the card the delayed
+                // trigger is about.
+                || (o.zone == Zone::Exile
+                    && matches!(
+                        what,
+                        crate::card::Recipient::CreatedObject
+                            | crate::card::Recipient::SameObject
+                    )
+                    && self.linked_exiles.iter().any(|l| l.card == id && l.source == ctx.source))
+                // "Search your library for a card, exile it ...
+                // Any opponent may have you put that card into
+                // your hand." (Distant Memories): the card this
+                // resolution's search exiled.
+                || (o.zone == Zone::Exile
+                    && what == crate::card::Recipient::CreatedObject
+                    && self
+                        .this_way
+                        .as_ref()
+                        .is_some_and(|l| l.searched_exile == Some(id)))
+                || (o.zone == Zone::Stack
+                    && (id == ctx.source
+                        || matches!(
+                            what,
+                            crate::card::Recipient::Target(_)
+                                // "If you lose the flip, return that
+                                // spell to its owner's hand." (Krark).
+                                | crate::card::Recipient::TriggeringObject
+                        ))
+                    && o.kind != ObjKind::Ability)
+        })
+    }
+
     /// `Effect::ReturnToHand`.
     pub(in crate::engine::casting) fn return_to_hand_effect(
         &mut self,
@@ -55,91 +143,7 @@ impl GameState {
             let Target::Object(id) = t else {
                 continue;
             };
-            // "return Psychic Miasma to its owner's hand": the
-            // resolving spell itself, from the stack (it then
-            // doesn't go to the graveyard, CR 608.2n).
-            // "return the exiled card to its owner's hand" (CR
-            // 607.2a): a linked card, from exile.
-            let in_zone = self.objects.get(id).is_some_and(|o| {
-                matches!(o.zone, Zone::Battlefield | Zone::Graveyard)
-                    // "Return target card you own in exile that has an
-                    // Adventure to your hand": a target card in exile.
-                    || (o.zone == Zone::Exile
-                        && matches!(
-                            what,
-                            crate::card::Recipient::ExiledCard
-                                | crate::card::Recipient::ExiledWith(_)
-                                | crate::card::Recipient::Target(_)
-                                // "Then put all cards exiled this
-                                // way into their owners' hands."
-                                | crate::card::Recipient::ExiledThisWay
-                                // "put the exiled card into your hand"
-                                // (Ugin, the Ineffable).
-                                | crate::card::Recipient::ThoseStillExiled
-                        ))
-                    // "When this creature dies or is put into exile
-                    // from the battlefield, return it to its owner's
-                    // hand." (Ashnod's Intervention): the source,
-                    // followed into exile by its own trigger (CR 400.7e).
-                    // Another object's ("When enchanted creature dies,
-                    // return this card to its owner's hand", Angelic
-                    // Destiny) finds it only in the graveyard (CR 400.7f).
-                    || (o.zone == Zone::Exile
-                        && what == crate::card::Recipient::Source
-                        && ctx.trigger_obj == Some(ctx.source)
-                        && self.lki.get(&ctx.source).is_some_and(|l| {
-                            l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
-                        }))
-                    // "When a spell or ability an opponent controls causes
-                    // you to discard this card, return it to your hand"
-                    // (Quagnoth): the card the discard itself put into
-                    // exile (Leyline of the Void). A later "return this
-                    // card from your graveyard" (Mangara's Blessing) is a
-                    // delayed trigger about the card it became.
-                    || (o.zone == Zone::Exile
-                        && matches!(
-                            what,
-                            crate::card::Recipient::Source
-                                | crate::card::Recipient::TriggeringObject
-                        )
-                        && ctx.trigger_obj == Some(ctx.source)
-                        && self.lki.get(&ctx.source).is_some_and(|l| {
-                            l.object.zone == Zone::Hand && l.moved_to == Some(id)
-                        }))
-                    // "Put a card exiled with this Saga into its
-                    // owner's hand": the one chosen from them. "exile that
-                    // card ... return it to your hand at the beginning of
-                    // the next end step" (Feather): the card the delayed
-                    // trigger is about.
-                    || (o.zone == Zone::Exile
-                        && matches!(
-                            what,
-                            crate::card::Recipient::CreatedObject
-                                | crate::card::Recipient::SameObject
-                        )
-                        && self.linked_exiles.iter().any(|l| l.card == id && l.source == ctx.source))
-                    // "Search your library for a card, exile it ...
-                    // Any opponent may have you put that card into
-                    // your hand." (Distant Memories): the card this
-                    // resolution's search exiled.
-                    || (o.zone == Zone::Exile
-                        && what == crate::card::Recipient::CreatedObject
-                        && self
-                            .this_way
-                            .as_ref()
-                            .is_some_and(|l| l.searched_exile == Some(id)))
-                    || (o.zone == Zone::Stack
-                        && (id == ctx.source
-                            || matches!(
-                                what,
-                                crate::card::Recipient::Target(_)
-                                    // "If you lose the flip, return that
-                                    // spell to its owner's hand." (Krark).
-                                    | crate::card::Recipient::TriggeringObject
-                            ))
-                        && o.kind != ObjKind::Ability)
-            });
-            if in_zone {
+            if self.returns_from_zone(ctx, id, what) {
                 // "Return target spell to its owner's hand."
                 // (Reprieve): a copy ceases to exist (CR 707.10a);
                 // one cast with flashback is exiled instead (CR
@@ -733,7 +737,7 @@ impl GameState {
                 let (def, by) = (self.objects[me].def, self.objects[me].controller);
                 let abilities = self
                     .characteristics(me)
-                    .map(|c| c.abilities.clone())
+                    .map(|c| c.abilities)
                     .unwrap_or_default();
                 for a in &abilities {
                     if let AbilityDef::Triggered(t) = self.pool.ability(*a)

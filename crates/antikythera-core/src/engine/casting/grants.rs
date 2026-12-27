@@ -619,19 +619,19 @@ impl GameState {
             };
             if enough { n } else { 0 }
         };
-        let mut cards = 0;
+        let mut total = 0;
         if let Some(crate::card::SacCost::Filter(f)) = &add.sacrifice
             && add.sacrifice_any == 0
             && let paid_for @ Some(_) = add.sacrifices_for(PaidFor::CastOrActivate)
         {
             let cands = self.sacrifice_candidates(p, f, spell, paid_for);
-            cards += sure(&cands, add.chosen_count(), true);
+            total += sure(&cands, add.chosen_count(), true);
         }
         if add.discard > 0 {
             let cands = self.discard_candidates(p, add.discard_filter.as_ref(), spell);
-            cards += sure(&cands, add.discard as usize, !add.discard_random);
+            total += sure(&cands, add.discard as usize, !add.discard_random);
         }
-        cards
+        total
     }
 
     /// Leaves in `cands`, what could be sacrificed or discarded for the one

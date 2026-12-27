@@ -223,7 +223,7 @@ impl GameState {
     pub(in crate::engine::casting) fn fight(&mut self, x: ObjId, y: ObjId) {
         let power = |st: &GameState, id| {
             st.characteristics(id)
-                .filter(|c| c.is_creature())
+                .filter(crate::state::Characteristics::is_creature)
                 .map(|c| u32::try_from(c.power).unwrap_or(0))
         };
         let (Some(px), Some(py)) = (power(self, x), power(self, y)) else {

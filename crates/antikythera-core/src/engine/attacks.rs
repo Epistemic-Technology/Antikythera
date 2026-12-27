@@ -123,8 +123,8 @@ impl AttackRoom {
         // The attackers, each with the one before it.
         let mut made: Vec<(usize, ObjId)> = Vec::new();
         let mut states: Vec<(Placed, i64, usize)> = vec![(start, 0, usize::MAX)];
-        let must = settled.iter().map(|(id, at)| (*id, *at, true));
-        for (id, at, must) in must.chain(open.iter().map(|id| (*id, None, false))) {
+        let forced = settled.iter().map(|(id, at)| (*id, *at, true));
+        for (id, at, must) in forced.chain(open.iter().map(|id| (*id, None, false))) {
             let Some(c) = self.candidate(id) else {
                 continue;
             };
@@ -355,7 +355,7 @@ impl GameState {
         &self,
         room: &AttackRoom,
         chosen: &[ObjId],
-        eligible: Vec<ObjId>,
+        eligible: &[ObjId],
     ) -> (Vec<Choice>, bool) {
         // "No more than one creature can attack each combat." (Silent
         // Arbiter).
@@ -368,7 +368,7 @@ impl GameState {
             set.push(id);
             set
         };
-        let linked = self.linked_attackers(chosen, &eligible);
+        let linked = self.linked_attackers(chosen, eligible);
         let mut open: Vec<ObjId> = eligible
             .iter()
             .copied()
@@ -386,7 +386,7 @@ impl GameState {
                 open = linked;
             }
             return (open.into_iter().map(Choice::AddAttacker).collect(), {
-                chosen.is_empty() || self.linked_attackers(chosen, &eligible).is_empty()
+                chosen.is_empty() || self.linked_attackers(chosen, eligible).is_empty()
             });
         }
         let fussy: Vec<ObjId> = eligible

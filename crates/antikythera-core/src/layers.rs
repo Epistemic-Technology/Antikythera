@@ -2243,6 +2243,50 @@ fn attackers(
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 
+/// The timestamp of the static `ability` of `id`, with these `parts`.
+fn static_timestamp(
+    work: &Work<'_>,
+    live: &[Live],
+    id: ObjId,
+    ability: AbilityId,
+    parts: &[Modification],
+    granted_cda: bool,
+) -> Timestamp {
+    // CR 613.2: characteristic-defining abilities apply before
+    // other effects in their layer.
+    if granted_cda {
+        grant_timestamp(live, ability, id, work.state.effect_timestamp(id))
+    } else if parts.iter().all(Modification::is_cda) {
+        0
+    } else if parts
+        .iter()
+        .any(|p| matches!(p, Modification::CantHaveKeywords(_)))
+    {
+        // "can't have or gain": after every other ability effect.
+        Timestamp::MAX
+    } else {
+        let own = work.state.effect_timestamp(id);
+        // CR 613.7a: an ability it was granted (Rune of Flight on an
+        // Equipment) has the grant's timestamp, if that is later.
+        let grant = if work.abilities_changed {
+            grant_timestamp(live, ability, id, own)
+        } else {
+            own
+        };
+        if grant > own
+            && !work
+                .state
+                .base_characteristics(&work.state.objects[id])
+                .abilities
+                .contains(&ability)
+        {
+            grant
+        } else {
+            own
+        }
+    }
+}
+
 /// Static abilities of battlefield permanents whose ability currently exists
 /// become live effects (CR 611.3); already-live ones persist (CR 613.6).
 fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Option<&Masks>) {
@@ -2326,40 +2370,7 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                     .base_characteristics(obj)
                     .abilities
                     .contains(&ability);
-            // CR 613.2: characteristic-defining abilities apply before
-            // other effects in their layer.
-            let timestamp = if granted_cda {
-                grant_timestamp(live, ability, *id, work.state.effect_timestamp(*id))
-            } else if sa.parts.iter().all(Modification::is_cda) {
-                0
-            } else if sa
-                .parts
-                .iter()
-                .any(|p| matches!(p, Modification::CantHaveKeywords(_)))
-            {
-                // "can't have or gain": after every other ability effect.
-                Timestamp::MAX
-            } else {
-                let own = work.state.effect_timestamp(*id);
-                // CR 613.7a: an ability it was granted (Rune of Flight on an
-                // Equipment) has the grant's timestamp, if that is later.
-                let grant = if work.abilities_changed {
-                    grant_timestamp(live, ability, *id, own)
-                } else {
-                    own
-                };
-                if grant > own
-                    && !work
-                        .state
-                        .base_characteristics(obj)
-                        .abilities
-                        .contains(&ability)
-                {
-                    grant
-                } else {
-                    own
-                }
-            };
+            let timestamp = static_timestamp(work, live, *id, ability, &sa.parts, granted_cda);
             let mut parts =
                 exiled_keyword_parts(work, *id, live_parts(obj.chosen, &sa.parts, granted_cda));
             repeat_bonuses(&mut parts, &sa.parts, &abilities, ability);
@@ -3627,6 +3638,57 @@ fn same_filled<'f>(
     std::borrow::Cow::Owned(g)
 }
 
+/// Adds to `out` the abilities `activated_of` takes from one object with
+/// characteristics `c`, its triggered ones too if `triggered`.
+fn take_activated(
+    work: &Work<'_>,
+    out: &mut SmallVec<[AbilityId; 8]>,
+    each: bool,
+    c: &Characteristics,
+    on_battlefield: Option<ObjId>,
+    triggered: bool,
+) {
+    let state = work.state;
+    for color in c.land_mana() {
+        let a = state.pool.basic_mana(color);
+        if !out.contains(&a) {
+            out.push(a);
+        }
+    }
+    // Triggered abilities kept as keywords ("Some keyword abilities,
+    // such as prowess, are triggered abilities", Koh's ruling).
+    if triggered && c.keywords.intersects(KeywordSet::TRIGGERED) {
+        out.extend(
+            c.keywords
+                .iter()
+                .filter_map(|k| state.pool.keyword_trigger(k)),
+        );
+    }
+    for a in c.abilities.iter().copied() {
+        let activated = match state.pool.ability(a) {
+            AbilityDef::Activated(ab) => {
+                !ab.from_hand
+                    && !ab.from_graveyard
+                    && !ab.from_exile
+                    && ab
+                        .conditions
+                        .iter()
+                        .all(|cond| gate_open(work, cond, on_battlefield))
+            }
+            AbilityDef::TapForMana(_)
+            | AbilityDef::SacForMana(_)
+            | AbilityDef::RestrictedMana { .. } => true,
+            AbilityDef::Triggered(_) => triggered,
+            _ => false,
+        };
+        // A second instance of a triggered ability triggers too (CR
+        // 113.2c, `granted_twice`).
+        if activated && (each || granted_twice(state, a) || !out.contains(&a)) {
+            out.push(a);
+        }
+    }
+}
+
 /// The activated abilities `from` names for "has all activated abilities
 /// of ..." (`Modification::AddActivatedOf`) from a static ability of
 /// `source`: a permanent's as worked out so far in this pass (they may be
@@ -3652,44 +3714,7 @@ fn activated_of(
         return out;
     };
     let mut take = |c: &Characteristics, on_battlefield: Option<ObjId>, triggered: bool| {
-        for color in c.land_mana() {
-            let a = state.pool.basic_mana(color);
-            if !out.contains(&a) {
-                out.push(a);
-            }
-        }
-        // Triggered abilities kept as keywords ("Some keyword abilities,
-        // such as prowess, are triggered abilities", Koh's ruling).
-        if triggered && c.keywords.intersects(KeywordSet::TRIGGERED) {
-            out.extend(
-                c.keywords
-                    .iter()
-                    .filter_map(|k| state.pool.keyword_trigger(k)),
-            );
-        }
-        for a in c.abilities.iter().copied() {
-            let activated = match state.pool.ability(a) {
-                AbilityDef::Activated(ab) => {
-                    !ab.from_hand
-                        && !ab.from_graveyard
-                        && !ab.from_exile
-                        && ab
-                            .conditions
-                            .iter()
-                            .all(|cond| gate_open(work, cond, on_battlefield))
-                }
-                AbilityDef::TapForMana(_)
-                | AbilityDef::SacForMana(_)
-                | AbilityDef::RestrictedMana { .. } => true,
-                AbilityDef::Triggered(_) => triggered,
-                _ => false,
-            };
-            // A second instance of a triggered ability triggers too (CR
-            // 113.2c, `granted_twice`).
-            if activated && (each || granted_twice(state, a) || !out.contains(&a)) {
-                out.push(a);
-            }
-        }
+        take_activated(work, &mut out, each, c, on_battlefield, triggered);
     };
     // A card in another zone: its printed characteristics; a token there
     // (gone at the next state-based check, CR 704.5d) is not a card.

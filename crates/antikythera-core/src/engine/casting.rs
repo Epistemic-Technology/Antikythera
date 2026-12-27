@@ -2879,9 +2879,6 @@ impl GameState {
                         .unwrap_or(0)
                 });
             }
-            CountExpr::MovedStat { .. } => {
-                return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
-            }
             CountExpr::TargetHand(n) => match ctx.known_target(*n) {
                 Some(Target::Player(p)) => self.player(*p).hand.len(),
                 _ => 0,
@@ -2931,7 +2928,8 @@ impl GameState {
             CountExpr::Sum(..)
             | CountExpr::SourcePower
             | CountExpr::SourceToughness
-            | CountExpr::TargetStat { .. } => {
+            | CountExpr::TargetStat { .. }
+            | CountExpr::MovedStat { .. } => {
                 return u32::try_from(self.signed_count(expr, ctx).max(0)).unwrap_or(u32::MAX);
             }
             CountExpr::Happened(c) => return self.turn_count(c, you, ctx.source),
@@ -3001,7 +2999,7 @@ impl GameState {
                     .map_or(0, |log| if *excess { log.excess } else { log.damage })
                     // Of damage whose results still wait.
                     + if *excess {
-                        self.damage_results.dealt.iter().map(|d| d.excess()).sum()
+                        self.damage_results.dealt.iter().map(super::super::state::DamageDealt::excess).sum()
                     } else {
                         0
                     };
@@ -6821,8 +6819,8 @@ impl GameState {
     pub(super) fn own_face(&self, id: ObjId) -> crate::card::CardRef {
         let o = &self.objects[id];
         match self.face_status(id) {
-            Some(s) if s.copy => Some(o.card)
-                .filter(|_| !s.back_up)
+            Some(s) if s.copy => (!s.back_up)
+                .then_some(o.card)
                 .or_else(|| self.pool.get(o.card).faces.first().copied())
                 .unwrap_or(o.card),
             _ => self.pool.unchanged_text(o.def),
@@ -8571,7 +8569,7 @@ impl GameState {
         let add = self.additional_of(spell);
         let max_x = if add.discard_x {
             // (Without the card jump-start or retrace discards, CR 601.2h.)
-            let n = self.discards_beside_rider(caster, spell, &add);
+            let n = self.discards_beside_rider(caster, spell, add);
             max_x.min(u32::try_from(n).unwrap_or(MAX_X))
         } else {
             max_x
@@ -8909,9 +8907,10 @@ impl GameState {
                 && x > 0
             {
                 let (src, skip) = ability.map_or((spell, false), |(s, a)| (s, a.cost.tap));
-                let pays = |picks: &SmallVec<[ObjId; 4]>| match ability {
-                    Some((s, a)) => self.tap_cost_pays(caster, a, s, sources, &req, picks),
-                    None => {
+                let pays = |picks: &SmallVec<[ObjId; 4]>| {
+                    if let Some((s, a)) = ability {
+                        self.tap_cost_pays(caster, a, s, sources, &req, picks)
+                    } else {
                         let life = self.spell_life_at(spell, x);
                         self.payable_tapping(caster, sources, &req, picks, life)
                     }

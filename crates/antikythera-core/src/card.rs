@@ -1824,10 +1824,10 @@ impl SubtypeSet {
             self.items.copy_within(i + 1.., i);
             self.items[SUBTYPE_INLINE - 1] = item;
         } else {
-            let last = SUBTYPE_INLINE - 1;
+            let end = SUBTYPE_INLINE - 1;
             let mut list = self.spilled().to_vec();
             if list.is_empty() {
-                list.push(self.items[last]);
+                list.push(self.items[end]);
             }
             list.push(item);
             let mut lists = SUBTYPE_SPILL
@@ -1840,8 +1840,8 @@ impl SubtypeSet {
             if at == lists.len() {
                 lists.push(Box::leak(list.into_boxed_slice()));
             }
-            self.items[last] = Subtype(name);
-            self.len = u8::try_from(last).unwrap_or(0);
+            self.items[end] = Subtype(name);
+            self.len = u8::try_from(end).unwrap_or(0);
             self.more |= SUBTYPE_SPILLED;
         }
     }

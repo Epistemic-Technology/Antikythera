@@ -4724,29 +4724,17 @@ impl GameState {
         }
     }
 
-    /// Pay for `spell` and record what was spent (CR 601.2h). The payment
-    /// is the canonical one, except that it spends what the text asking
-    /// about the mana spent wants (`want`) where it can: mana
-    /// of the colors a condition names (generic mana paid with them), as
-    /// many colors as it can for converge, Treasures first for "mana from
-    /// a Treasure". Every rider of this kind is a bonus, so the player
-    /// would choose that payment.
-    #[inline(never)]
-    pub(super) fn pay_recorded(
-        &mut self,
-        spell: ObjId,
-        p: PlayerId,
-        req: &ManaRequirement,
+    /// The `sources` a recorded payment pays from, ordered and narrowed to
+    /// what `want` asks about the mana spent.
+    fn wanted_sources(
+        &self,
         sources: &Sources,
+        pool: &crate::mana::ManaPool,
+        req: &ManaRequirement,
+        life: i32,
         want: crate::card::SpentUse,
         barred: Barred<'_>,
-    ) {
-        let outer = self.spending.replace(crate::state::SpentMana::default());
-        if self.mana_from_watchers > 0 && barred.source.is_none() {
-            self.cast_sources.clear();
-        }
-        let ps = self.player(p);
-        let (pool, life) = (ps.mana_pool, Self::life_besides(ps.life, barred));
+    ) -> Sources {
         let mut sources = self
             .spare_sources(sources, barred)
             .unwrap_or_else(|| sources.clone());
@@ -4772,7 +4760,7 @@ impl GameState {
             first.extend_from_slice(&sources);
             sources = first;
         }
-        if want.creature && resolve_payment(&sources, &pool, req, life).is_some() {
+        if want.creature && resolve_payment(&sources, pool, req, life).is_some() {
             // Creatures' mana where it can pay: each other permanent's
             // left out while the cost stays payable without it (a Forest
             // is a less flexible source than an Elf that also makes mana
@@ -4792,7 +4780,7 @@ impl GameState {
                 .collect();
             for id in others.into_iter().rev() {
                 let fewer = without(&sources, &[id]);
-                if resolve_payment(&fewer, &pool, req, life).is_some() {
+                if resolve_payment(&fewer, pool, req, life).is_some() {
                     sources = fewer;
                 }
             }
@@ -4811,6 +4799,33 @@ impl GameState {
             first.extend_from_slice(&sources);
             sources = first;
         }
+        sources
+    }
+
+    /// Pay for `spell` and record what was spent (CR 601.2h). The payment
+    /// is the canonical one, except that it spends what the text asking
+    /// about the mana spent wants (`want`) where it can: mana
+    /// of the colors a condition names (generic mana paid with them), as
+    /// many colors as it can for converge, Treasures first for "mana from
+    /// a Treasure". Every rider of this kind is a bonus, so the player
+    /// would choose that payment.
+    #[inline(never)]
+    pub(super) fn pay_recorded(
+        &mut self,
+        spell: ObjId,
+        p: PlayerId,
+        req: &ManaRequirement,
+        sources: &Sources,
+        want: crate::card::SpentUse,
+        barred: Barred<'_>,
+    ) {
+        let outer = self.spending.replace(crate::state::SpentMana::default());
+        if self.mana_from_watchers > 0 && barred.source.is_none() {
+            self.cast_sources.clear();
+        }
+        let ps = self.player(p);
+        let (pool, life) = (ps.mana_pool, Self::life_besides(ps.life, barred));
+        let sources = self.wanted_sources(sources, &pool, req, life, want, barred);
         // Turn generic mana into the wanted colors, one at a time, while
         // the cost stays payable.
         let mut r = *req;

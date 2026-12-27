@@ -5202,10 +5202,10 @@ impl GameState {
                 }
             }
             Target::Object(id) => {
-                let Some(o) = self.objects.get(id) else {
+                let Some(obj) = self.objects.get(id) else {
                     return;
                 };
-                if o.zone != Zone::Battlefield {
+                if obj.zone != Zone::Battlefield {
                     return;
                 }
                 let Some(c) = self.characteristics(id) else {
@@ -5245,10 +5245,10 @@ impl GameState {
                 // Before it is marked: what was enough is read as the first
                 // of the damage is dealt.
                 let i = self.damage_dealt_at(id, &c);
-                let d = &mut self.damage_results.dealt[i];
-                d.total = d.total.saturating_add(amount);
-                d.deathtouch |= deathtouch;
-                d.combat &= combat;
+                let dealt = &mut self.damage_results.dealt[i];
+                dealt.total = dealt.total.saturating_add(amount);
+                dealt.deathtouch |= deathtouch;
+                dealt.combat &= combat;
                 // "If it was dealt noncombat damage this turn".
                 if !combat && amount > 0 && !self.noncombat_damaged_this_turn.contains(&id) {
                     self.noncombat_damaged_this_turn.push(id);
