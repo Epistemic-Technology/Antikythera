@@ -1,0 +1,7 @@
+card "Light Up the Night" {
+  oracle_id 4669926b-93f9-4d80-aee3-492fbf8e0a0a
+  cost {X}{R}
+  type Sorcery
+  spell: deal X damage to any target; deal X plus 1 damage instead if that target 1 is creature or planeswalker
+  flashback {3}{R}, part remove X loyalty counters from planeswalkers
+}

@@ -1,0 +1,7 @@
+card "Scrap Welder" {
+  oracle_id 4ebce651-ef95-4a96-b720-a23757d641c8
+  cost {2}{R}
+  type Creature — Goblin Artificer
+  pt 3/3
+  activated {T}, sacrifice artifact with mana value X: return target artifact card with mana value less than X from your graveyard to battlefield; it gains haste
+}

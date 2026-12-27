@@ -77,3 +77,20 @@ scenario "CrewTest.testHotshotMechanic" {
   assert is any "Aradara Express" creature
   assert is any "Aradara Express" vehicle
 }
+
+scenario "CrewTest.testHeartOfKiran" {
+  # Not asked here: crewing by a loyalty counter is offered as its own ability, and the only planeswalker is taken unasked
+  # from cards/abilities/keywords/CrewTest.java
+  battlefield A: "Jace Beleren"
+  battlefield A: "Heart of Kiran"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Heart of Kiran" targeting auto
+  # XMage asks: answer A: yes
+  answer A: "Jace Beleren"
+  run_through turn 1 end
+  assert counters any A "Jace Beleren" loyalty 2
+  assert is any "Heart of Kiran" artifact
+  assert is any "Heart of Kiran" creature
+  assert is any "Heart of Kiran" vehicle
+}

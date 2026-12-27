@@ -2367,6 +2367,7 @@ impl Fmt {
                     antikythera_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                     antikythera_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
                     antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
+                    antikythera_core::card::PlayUntil::RogueTurns => "Rogue turns",
                     antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
                 },
                 if *free { " free" } else { "" },
@@ -2418,6 +2419,7 @@ impl Fmt {
                         antikythera_core::card::PlayUntil::UntilAnotherExiled =>
                             "until another exiled",
                         antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
+                        antikythera_core::card::PlayUntil::RogueTurns => "Rogue turns",
                         antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
                     }
                 );
@@ -2768,6 +2770,7 @@ impl Fmt {
                         antikythera_core::card::PlayUntil::UntilAnotherExiled =>
                             "until another exiled",
                         antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
+                        antikythera_core::card::PlayUntil::RogueTurns => "Rogue turns",
                         antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
                     }
                 );
@@ -4198,6 +4201,9 @@ impl Fmt {
                     format!("next {} spell flash", filter(f))
                 }
             }
+            Effect::NextSpellSummoned(f) => {
+                format!("next {} spell flash uncounterable with counter", filter(f))
+            }
             Effect::NextSpellUncounterable => "next spell can't be countered".to_string(),
             Effect::SpellEntersWith { count, kind, .. } => format!(
                 "that spell enters with {} additional {} counters",
@@ -4548,6 +4554,7 @@ impl Fmt {
                     }
                     crate::ast::CopyCastWording::ThoseCards => "those cards".to_string(),
                     crate::ast::CopyCastWording::ThatCard => "that card".to_string(),
+                    crate::ast::CopyCastWording::Them => "them".to_string(),
                     crate::ast::CopyCastWording::TheExiledCard => "the exiled card".to_string(),
                     _ => self.recipient(*what, t),
                 },
@@ -4939,6 +4946,11 @@ impl Fmt {
                 }
                 s
             }
+            Effect::CastBothFree(first, second) => format!(
+                "cast free both {} andor {} exile instead",
+                self.recipient(*first, t),
+                self.recipient(*second, t)
+            ),
             Effect::CastFree {
                 what,
                 filter: f,
@@ -6717,9 +6729,18 @@ impl Fmt {
                 let who = self.recipient(*who, t);
                 format!("{who} does {}", self.line(inner, t))
             }
-            Effect::UnlessAnyPlayer { act, effect } => format!(
-                "{} unless any player may {}",
+            Effect::UnlessAnyPlayer {
+                act,
+                effect,
+                have_you,
+            } => format!(
+                "{} unless any {} {}",
                 self.effect(effect, t),
+                if *have_you {
+                    "opponent may have you"
+                } else {
+                    "player may"
+                },
                 self.effect(act, t)
             ),
             Effect::UnlessPlayer { who, act, effect } => {
@@ -6962,16 +6983,24 @@ impl Fmt {
                         },
                         // `if that target 1 isnt legendary`: a negated
                         // supertype (Coiling Rebirth).
-                        // `isnt creature or Vehicle` (Lifecraft Awakening).
+                        // `isnt creature or Vehicle` (Lifecraft Awakening),
+                        // `isnt Vehicle` (Tezzeret, Betrayer of Flesh).
                         &Filter {
                             types: f.not_types.clone(),
                             supertypes: f.not_supertypes.clone(),
-                            or: (!f.not_subtypes.is_empty()).then(|| {
-                                Box::new(Filter {
-                                    subtypes: f.not_subtypes.clone(),
-                                    ..Filter::default()
-                                })
-                            }),
+                            subtypes: if f.not_types.is_empty() {
+                                f.not_subtypes.clone()
+                            } else {
+                                Vec::new()
+                            },
+                            or: (!f.not_types.is_empty() && !f.not_subtypes.is_empty()).then(
+                                || {
+                                    Box::new(Filter {
+                                        subtypes: f.not_subtypes.clone(),
+                                        ..Filter::default()
+                                    })
+                                },
+                            ),
                             ..Filter::default()
                         },
                     ),
@@ -8211,6 +8240,7 @@ fn play_until_text(until: antikythera_core::card::PlayUntil) -> &'static str {
         antikythera_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
         antikythera_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
         antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
+        antikythera_core::card::PlayUntil::RogueTurns => "Rogue turns",
         antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
     }
 }
@@ -8256,6 +8286,16 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
         } else if r.each {
             s.push_str(" each");
         }
+    }
+    if r.unless_own_creature > 0 {
+        let _ = write!(
+            s,
+            " costs {{{}}} more unless own creature",
+            r.unless_own_creature
+        );
+    }
+    if r.tapped {
+        s.push_str(" enters tapped");
     }
     if r.land_tapped {
         s.push_str(" lands tapped");
@@ -9541,8 +9581,10 @@ fn cmp_suffix(c: antikythera_core::card::Cmp) -> &'static str {
     match c {
         antikythera_core::card::Cmp::AtMost => " or less",
         antikythera_core::card::Cmp::AtLeast => " or greater",
-        // Only filled in as a game is played (`ObjFilter::with_chosen`).
+        // Only filled in as a game is played (`ObjFilter::with_chosen`);
+        // `LessThan` is of X alone.
         antikythera_core::card::Cmp::Exactly
+        | antikythera_core::card::Cmp::LessThan
         | antikythera_core::card::Cmp::Odd
         | antikythera_core::card::Cmp::Even => "",
     }
@@ -9755,7 +9797,12 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         && let Some((cmp, n)) = g.mana_value.take()
     {
         let n = if g.status.mana_value_x {
-            format!("X{}", x_plus(n))
+            let less = if cmp == antikythera_core::card::Cmp::LessThan {
+                "less than "
+            } else {
+                ""
+            };
+            format!("{less}X{}", x_plus(n))
         } else if g.status.spent_colors {
             "colors spent".to_string()
         } else {
@@ -10311,7 +10358,11 @@ fn filter_one(f: &Filter) -> String {
         } else if f.status.spent_colors {
             words.push("with mana value colors spent or less".to_string());
         } else if f.status.mana_value_x {
-            words.push(format!("with mana value X{}{}", x_plus(n), cmp_suffix(cmp)));
+            words.push(if cmp == antikythera_core::card::Cmp::LessThan {
+                format!("with mana value less than X{}", x_plus(n))
+            } else {
+                format!("with mana value X{}{}", x_plus(n), cmp_suffix(cmp))
+            });
         } else {
             words.push(format!("with mana value {n}{}", cmp_suffix(cmp)));
         }
@@ -16776,6 +16827,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 crate::ast::Mechanic::Buyback(c) => format!("buyback {c}"),
                 crate::ast::Mechanic::Outlast(c) => format!("outlast {c}"),
                 crate::ast::Mechanic::Crew(n) => format!("crew {n}"),
+                crate::ast::Mechanic::CrewLoyalty => "crew by loyalty counter".to_string(),
                 crate::ast::Mechanic::CrewOnce(n) => format!("crew {n}, once"),
                 crate::ast::Mechanic::Morph(c) => format!("morph {c}"),
                 crate::ast::Mechanic::Evoke(c) => format!("evoke {c}"),
@@ -17950,6 +18002,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 AbilityClass::Equip => "equip abilities",
                 AbilityClass::Loyalty => "loyalty abilities",
                 AbilityClass::Cycling => "cycling abilities",
+                AbilityClass::FirstOfArtifact => "first ability",
             };
             let who = match activator {
                 Some(RulePlayers::You) => " you activate",

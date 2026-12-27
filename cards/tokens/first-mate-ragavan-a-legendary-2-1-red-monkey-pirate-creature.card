@@ -1,0 +1,6 @@
+token "First Mate Ragavan, a legendary 2/1 red Monkey Pirate creature" {
+  name "First Mate Ragavan"
+  type Legendary Creature — Monkey Pirate
+  pt 2/1
+  color red
+}

@@ -17,6 +17,35 @@ use crate::state::{
 use smallvec::smallvec;
 
 impl GameState {
+    /// Hand of Vecna.
+    pub(super) fn equipped_or_vecna(&mut self, ctx: &mut EffectCtx) {
+        let me = ctx.controller;
+        let mut cands: Vec<ObjId> = self
+            .objects
+            .get(ctx.source)
+            .and_then(|o| o.attached_to)
+            .filter(|c| self.is_in(*c, Zone::Battlefield))
+            .into_iter()
+            .collect();
+        for c in self.creatures_of(me).collect::<Vec<_>>() {
+            if !cands.contains(&c) && self.obj_name(&self.objects[c]) == "Vecna" {
+                cands.push(c);
+            }
+        }
+        let n = i32::try_from(self.player(me).hand.len()).unwrap_or(i32::MAX);
+        for id in self.pick_exactly(me, cands, 1) {
+            self.effect_on(
+                ctx,
+                id,
+                smallvec![Modification::ModifyPt {
+                    power: n,
+                    toughness: n,
+                }],
+                Duration::UntilEndOfTurn,
+            );
+        }
+    }
+
     /// The procedures of this module: `it` and `them` are the object and
     /// the player `who` names.
     #[allow(clippy::too_many_lines)] // one arm per procedure

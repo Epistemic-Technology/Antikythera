@@ -1,0 +1,8 @@
+card "Baral and Kari Zev" {
+  oracle_id 386a6fa7-db5b-4e82-bd25-fd86d910ed0c
+  cost {1}{U}{R}
+  type Legendary Creature — Human
+  pt 2/4
+  keywords first strike, menace
+  triggered whenever you cast your first instant or sorcery spell each turn: procedure cast lesser spell sharing type from hand; if you dont, create 1 "First Mate Ragavan, a legendary 2/1 red Monkey Pirate creature"; it gains haste until end of turn
+}

@@ -1051,10 +1051,14 @@ the feature they also need.
   red or green permanent.** The colours should restrict the spell too. Aether
   Gust is written `choose target spell or thatare red or green permanent`
   instead.
-- **A bound from a sacrifice cost in a target is 0.** "Less than X" (Scrap
-  Welder) reads 0 when the target is chosen; the card is not written.
-  Backlog: "A bound in a reflexive or cost-X target" in [Targets and
-  filters](docs/coverage-backlog.md#targets-and-filters).
+- **A target bound that counts the permanent sacrificed for the cost is 0.**
+  `sacrifice artifact: return target artifact card with mana value at most
+  count equal mana value of the sacrificed artifact ...`: targets are chosen
+  before the cost is paid, so nothing fits and the ability isn't offered. Let
+  the cost set X instead (`sacrifice artifact with mana value X` and `with
+  mana value less than X`, Scrap Welder). No card uses the first form. What a
+  resolution discarded or amassed is counted (Argentum Masticore; Grishnákh,
+  Brash Instigator).
 - **`up to that much target` in a reflexive trigger after "sacrifice one or
   more" offers no targets.** Swashbuckler Extraordinaire: `sacrifice one or
   more Treasure chosen; when you do, up to that much target creature gains

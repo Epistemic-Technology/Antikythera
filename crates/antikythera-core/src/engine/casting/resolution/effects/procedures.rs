@@ -1,6 +1,7 @@
 //! `Effect::Procedure`: instructions one or two cards print, that run as a
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
+mod casts;
 mod choices;
 mod combat;
 mod damage;
@@ -336,6 +337,14 @@ impl GameState {
             | P::PlainsSparedByTapping
             | P::EachMayCounterThenPeace
             | P::TakesThisCard => self.choice_procedure(ctx, what, &named, it, them),
+            P::EquippedOrVecna => self.equipped_or_vecna(ctx),
+            P::CastLesserSharingType
+            | P::CastFromAnyGraveyard
+            | P::PayThenDig
+            | P::PlayExiledFree
+            | P::PlayTopWithinDamage
+            | P::ShuffleInOutside
+            | P::CopyThoseTwice => self.casts_procedure(ctx, what),
             P::NameThenReveal => self.name_then_reveal(ctx),
             P::ExtraTurnContest => self.extra_turn_contest(),
             P::EachDigsLandAndSpell => {
@@ -2857,7 +2866,7 @@ impl GameState {
 
     /// Those of `cards` still in a library go to its bottom in a random
     /// order.
-    fn bottom_at_random(&mut self, cards: &[ObjId]) {
+    pub(super) fn bottom_at_random(&mut self, cards: &[ObjId]) {
         let mut rest = self.still_in(cards, Zone::Library);
         rand::seq::SliceRandom::shuffle(rest.as_mut_slice(), &mut self.rng);
         for c in rest {

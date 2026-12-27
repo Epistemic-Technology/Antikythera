@@ -1,0 +1,3 @@
+emblem "Tezzeret, Betrayer of Flesh emblem" {
+  triggered whenever artifact you control becomes tapped: draw 1 card
+}

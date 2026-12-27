@@ -1462,8 +1462,10 @@ fn cmp_words(c: antikythera_core::card::Cmp) -> &'static str {
     match c {
         antikythera_core::card::Cmp::AtMost => " or less",
         antikythera_core::card::Cmp::AtLeast => " or greater",
-        // Only filled in as a game is played (`ObjFilter::with_chosen`).
+        // Only filled in as a game is played (`ObjFilter::with_chosen`);
+        // `LessThan` is of X alone (`x_bound`).
         antikythera_core::card::Cmp::Exactly
+        | antikythera_core::card::Cmp::LessThan
         | antikythera_core::card::Cmp::Odd
         | antikythera_core::card::Cmp::Even => "",
     }
@@ -1940,6 +1942,7 @@ fn named_x(mv: Option<Num>, ctx: &Ctx) -> bool {
         .is_some_and(|c| c.style == crate::ast::CountStyle::Where))
 }
 
+#[allow(clippy::too_many_lines)] // one clause per rider
 fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
     use crate::ast::SpendWording;
     use antikythera_core::card::SpendAs;
@@ -2013,6 +2016,16 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
             ". {each} spell cast{by} this way costs {{{}}} more to cast",
             r.more
         );
+    }
+    if r.unless_own_creature > 0 {
+        let _ = write!(
+            s,
+            ". If that spell doesn't target a creature you control, it costs {{{}}} more to cast this way",
+            r.unless_own_creature
+        );
+    }
+    if r.tapped {
+        s.push_str(". If you do, it enters tapped");
     }
     if r.land_tapped {
         s.push_str(". Each land played this way enters tapped");
@@ -6278,7 +6291,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         } else if f.status.spent_colors {
             let _ = write!(s, " with mana value {}", spent_at_most(card));
         } else if f.status.mana_value_x {
-            let _ = write!(s, " with mana value X{}{}", x_plus(n), cmp_words(cmp));
+            let _ = write!(s, " with mana value {}", x_bound(cmp, n));
         } else {
             let _ = write!(s, " with mana value {n}{}", cmp_words(cmp));
         }
@@ -7533,7 +7546,7 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         if shared(&g) {
             let (cmp, n) = g.mana_value.expect("checked");
             mv = if g.status.mana_value_x {
-                format!(" with mana value X{}{}", x_plus(n), cmp_words(cmp))
+                format!(" with mana value {}", x_bound(cmp, n))
             } else {
                 format!(" with mana value {n}{}", cmp_words(cmp))
             };
@@ -7586,7 +7599,7 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 format!(" with an {parity} mana value")
             }
         } else if g.status.mana_value_x {
-            format!(" with mana value X{}{}", x_plus(n), cmp_words(cmp))
+            format!(" with mana value {}", x_bound(cmp, n))
         } else {
             format!(" with mana value {n}{}", cmp_words(cmp))
         };
@@ -8583,7 +8596,13 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
         }
         match item {
             CostItem::Part(p) => {
-                parts.push(p.text().replace("{this}", &ctx.source()));
+                // The source is mentioned only where the words name it.
+                let t = p.text();
+                parts.push(if t.contains("{this}") {
+                    t.replace("{this}", &ctx.source())
+                } else {
+                    t.to_string()
+                });
             }
             CostItem::ExileTop => parts.push(format!(
                 "Exile the top {} of your library",
@@ -12561,6 +12580,21 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             1,
         );
     }
+    // "Choose target creature with mana value less than X. Search your
+    // library for a creature card with the same name as that creature, ..."
+    // (March of Burgeoning Life).
+    if let Effect::Search { filter, .. } = e
+        && let Some(SameRef::SameNameAs(n)) = filter.same
+        && let Some(t) = ctx.targets.get(n)
+        && matches!(t.base(), Target::Spec(_) | Target::Filter(_))
+        && target_noun(t) == "creature"
+    {
+        c.text = c.text.sub_n(
+            " with the same name as it,",
+            " with the same name as that creature,",
+            1,
+        );
+    }
     // "Search your library for a creature card with mana value X or less,
     // where X is 2 plus the sacrificed creature's mana value. Put that
     // card onto the battlefield, then shuffle." (Eldritch Evolution): a
@@ -15325,6 +15359,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 None if who.is_some() => "their",
                 None => "your",
             };
+            // "exile the top card of their library" of defending player,
+            // whom the condition before it named (Robber of the Rich).
+            let whose = whose.sub("the player or planeswalker it's attacking's", "their");
             let what = if one {
                 format!("the top card of {whose} library")
             } else if let Some(h) = half_text(*count, ctx)
@@ -15644,6 +15681,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::EndOfYourNextTurn => "Until the end of your next turn",
                     PlayUntil::UntilYourNextTurn => "Until your next turn",
                     PlayUntil::LoreCounterTurns => "During any turn you put a lore counter on this Saga",
+                    PlayUntil::RogueTurns => "During any turn you attacked with a Rogue",
                     PlayUntil::DuringYourNextTurn => "During your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
@@ -15666,6 +15704,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::EndOfYourNextTurn => "until the end of your next turn",
                     PlayUntil::UntilYourNextTurn => "until your next turn",
                     PlayUntil::LoreCounterTurns => "during any turn you put a lore counter on this Saga",
+                    PlayUntil::RogueTurns => "during any turn you attacked with a Rogue",
                     PlayUntil::DuringYourNextTurn => "during your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
@@ -15675,6 +15714,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 };
                 format!("{you_cap} may {play} {what} {when}")
             };
+            // "exile the top card of your library. For as long as it
+            // remains exiled, it has \"You may cast this card from exile as
+            // long as you've cast another spell this turn.\"" (Monk Class).
+            if *until == PlayUntil::Forever
+                && *remains
+                && *spells
+                && one
+                && rider.is_none()
+                && let Some(c @ StaticCond::CastThisTurn { .. }) = cond
+            {
+                let text = static_cond_text(c, ctx.card).sub("cast a spell", "cast another spell");
+                return Clause::imperative(format!(
+                    "{head}. For as long as it remains exiled, it has \"You may cast this card from exile as long as {text}.\""
+                ));
+            }
             // "Creature cards exiled this way gain \"You may cast this card
             // from exile as long as you control a Lukka planeswalker.\""
             // (Lukka, Coppercoat Outcast): the permission worded as an
@@ -15915,7 +15969,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::YourNextEndStep
                 | PlayUntil::WhileYouControlSource
                     | PlayUntil::WhileSourceRemains
-                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => {
+                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::RogueTurns | PlayUntil::DuringYourNextTurn => {
                     " until their next end step"
                 }
             };
@@ -15982,7 +16036,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::EndOfYourNextTurn => {
                     format!("until the end of your next turn, you may {verb} {what}{free}{tail}")
                 }
-                PlayUntil::YourNextEndStep | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => {
+                PlayUntil::YourNextEndStep | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::RogueTurns | PlayUntil::DuringYourNextTurn => {
                     format!("until your next end step, you may {verb} {what}{free}{tail}")
                 }
                 PlayUntil::UntilYourNextTurn => {
@@ -16285,6 +16339,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     )
                 });
             }
+            // "During any turn you attacked with a Rogue, you may cast that
+            // card and ..." (Robber of the Rich).
+            if *until == PlayUntil::RogueTurns {
+                return Clause::imperative(format!(
+                    "During any turn you attacked with a Rogue, {you} may {verb} {}{tail}",
+                    if *it { "it" } else { "that card" }
+                ));
+            }
             let what = match (*it, *from_exile) {
                 (true, false) => "it",
                 (true, true) => "it from exile",
@@ -16330,7 +16392,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
                     | PlayUntil::WhileSourceRemains
-                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "Until your next end step",
+                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::RogueTurns | PlayUntil::DuringYourNextTurn => "Until your next end step",
                 };
                 Clause::imperative(format!("{when}, {you} may {verb} {what}{free}{tail}"))
             } else {
@@ -16340,7 +16402,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::ThisTurn => " this turn",
                     PlayUntil::EndOfYourNextTurn => " until the end of your next turn",
                     PlayUntil::YourNextEndStep => " until your next end step",
-                    PlayUntil::Forever | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "",
+                    PlayUntil::Forever | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::RogueTurns | PlayUntil::DuringYourNextTurn => "",
                     PlayUntil::WhileYouControlSource => {
                         return Clause::imperative(format!(
                             "{you} may {verb} {what}{free} for as long as you control {}{tail}",
@@ -16400,7 +16462,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
                     | PlayUntil::WhileSourceRemains
-                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "",
+                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::RogueTurns | PlayUntil::DuringYourNextTurn => "",
                 };
                 return Clause::imperative(format!(
                     "for each of those cards, its owner may {verb} it{when}{tail}"
@@ -16433,7 +16495,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::Forever
                 | PlayUntil::WhileYouControlSource
                 | PlayUntil::WhileSourceRemains
-                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "",
+                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::RogueTurns | PlayUntil::DuringYourNextTurn => "",
             };
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
         }
@@ -20993,6 +21055,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "The next sorcery spell you cast this turn can be cast as though
         // it had flash." (Quicken), "The next creature card you play this
         // turn can be played as though it had flash." (Scout's Warning).
+        Effect::NextSpellSummoned(filter) => {
+            let a = a_spell(filter, ctx.card);
+            Clause::imperative(format!(
+                "the next {} you cast this turn can be cast as though it had flash. That spell can't be countered. That creature enters with an additional +1/+1 counter on it",
+                a.trim_start_matches("a ").trim_start_matches("an ")
+            ))
+        }
         Effect::NextSpellFlash { filter, play } => {
             let a = a_spell(filter, ctx.card);
             let a = if *play {
@@ -22665,6 +22734,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 crate::ast::CopyCastWording::ThoseExiledCards => "those exiled cards".to_string(),
                 crate::ast::CopyCastWording::ThoseCards => "those cards".to_string(),
                 crate::ast::CopyCastWording::ThatCard => "that card".to_string(),
+                crate::ast::CopyCastWording::Them => "them".to_string(),
                 crate::ast::CopyCastWording::TheExiledCard => "the exiled card".to_string(),
                 _ => ctx.obj(*what),
             };
@@ -23745,6 +23815,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ctx.verb(*who, "sacrifices", "sacrifice")
                 ),
             )
+        }
+        Effect::CastBothFree(first, second) => {
+            // The bound and the place are said once, for both.
+            let (a, b) = (ctx.obj(*first), ctx.obj(*second));
+            let split = |s: &str| {
+                s.split_once(" with mana value ")
+                    .map(|(card, rest)| (card.to_string(), rest.to_string()))
+            };
+            let (Some((a, rest)), Some((b, other))) = (split(&a), split(&b)) else {
+                return Clause::imperative(format!("cast {a} and/or {b}"));
+            };
+            if rest != other {
+                return Clause::imperative(format!("cast {a} and/or {b}"));
+            }
+            let (mv, from) = rest.split_once(" from ").unwrap_or((&rest, "your graveyard"));
+            Clause::imperative(format!(
+                "you may cast {a} and/or {b} from {from} each with mana value {mv} without paying their mana costs. If a spell cast this way would be put into your graveyard, exile it instead"
+            ))
         }
         Effect::CastFree {
             what,
@@ -28196,7 +28284,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ctx.player_they = true;
                 // "If they do, they add {C} for each counter on it."
                 // (Cheering Crowd): the player named "they" again.
-                if matches!(
+                if std::mem::take(&mut ctx.any_they_did)
+                    || matches!(
                     inner.first().and_then(|s| s.effects.first()),
                     Some(
                         Effect::PlayerDoes {
@@ -28236,6 +28325,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             let body = sentences(inner, ctx);
             ctx.player_they = false;
+            // "its controller may pay 1 life. If they do, they draw a card."
+            // (Gix, Yawgmoth Praetor): the one who paid.
+            let body = if who == "they do" {
+                body.sub("Its controller draws", "They draw")
+                    .sub("its controller draws", "they draw")
+            } else {
+                body
+            };
             // "If you do, Oros deals 3 damage ...".
             let mut body = if starts_with_name(&body, ctx.card) {
                 body
@@ -29572,7 +29669,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         .not_types
                         .iter()
                         .map(|t| with_article(type_noun(*t)))
-                        .chain(f.not_subtypes.iter().cloned())
+                        .chain(f.not_subtypes.iter().enumerate().map(|(i, s)| {
+                            // "If it isn't a Vehicle".
+                            if i == 0 && f.not_types.is_empty() {
+                                with_article(s)
+                            } else {
+                                s.clone()
+                            }
+                        }))
                         .collect();
                     let verb = match w {
                         crate::ast::NotWording::Isnt => "it isn't",
@@ -29677,7 +29781,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && matches!(cond, InsteadCond::Target { n, that: true, .. }
                 if matches!(
                     ctx.targets.get(*n).map(Target::base),
-                    Some(Target::Spec(TargetSpec::CreatureOrPlaneswalker))
+                    Some(Target::Spec(TargetSpec::CreatureOrPlaneswalker | TargetSpec::Any))
                 ));
             let cond = match cond {
                 InsteadCond::Kicked => kicked_text(ctx.card),
@@ -30472,8 +30576,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "This creature gets +2/+2 until end of turn unless a player has
         // this creature deal 4 damage to them."
-        Effect::UnlessAnyPlayer { act, effect } => {
+        Effect::UnlessAnyPlayer {
+            act,
+            effect,
+            have_you,
+        } => {
             let mut c = clause(effect, ctx);
+            if *have_you {
+                let a = clause(act, ctx);
+                let _ = write!(c.tail, " unless any opponent has you {}{}", a.text, a.tail);
+                return c;
+            }
             ctx.source_mentioned = false;
             let a = clause(act, ctx);
             let text = a.text.trim_end_matches('.');
@@ -30593,6 +30706,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // a new target for that copy." (Chain Lightning): the player
             // of the "may" before.
             let again = ctx.player_they;
+            // "its controller may pay 1 life. If they do, they draw a card."
+            // (Gix, Yawgmoth Praetor), not "If the player does".
+            if matches!(who_r, Recipient::TriggeringController { .. })
+                && let [one] = inner.as_slice()
+                && let [Effect::Pay { life: 1.., .. }] = one.effects.as_slice()
+            {
+                ctx.any_they_did = true;
+            }
             let who = if again {
                 "they".to_string()
             } else {
@@ -33509,6 +33630,11 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 }
                 // "it can't be regenerated this turn, and if it would die
                 // this turn, exile it instead" (Carbonize).
+                // "..., and whenever you cast a Dinosaur spell this turn, it
+                // gains ..." (Cherished Hatchling).
+                Some(Join::And | Join::AndRepeat) if c.text.starts_with("whenever you cast ") => {
+                    ", and "
+                }
                 Some(Join::And) if c.subject.is_none() && c.text.starts_with("if ") => ", and ",
                 // "players may play cards they exiled this way, and they
                 // can't play cards from their hand" (Memory Vessel).
@@ -44952,6 +45078,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 };
                 format!("you've cast {what} this turn")
             } else {
+                // `andor`: "three or more instant and/or sorcery spells".
+                if f.and_or {
+                    noun = noun.sub_n(" or ", " and/or ", 1);
+                }
                 format!(
                     "you've cast {} {}{noun}s this turn",
                     or_more(*at_least),
@@ -46439,6 +46569,11 @@ fn ability_text_fresh(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
     // 'gets +1/+0, gains "Whenever ..., draw cards equal to its
     // toughness," and can attack ...' (The Pride of Hull Clade): a quoted
     // ability before the list's last item.
+    // Paying for the card exiled names it: "that card" (Back from the
+    // Brink).
+    if text.has("and pay its mana cost: Create a token that's a copy of the exiled card") {
+        return text.sub("copy of the exiled card", "copy of that card");
+    }
     if text.has(".\", and ") {
         return text.sub(".\", and ", ",\" and ");
     }
@@ -49609,6 +49744,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Buyback(c) => format!("Buyback {c}"),
             crate::ast::Mechanic::Outlast(c) => format!("Outlast {c}"),
             crate::ast::Mechanic::Crew(n) => format!("Crew {n}"),
+            crate::ast::Mechanic::CrewLoyalty => format!(
+                "You may remove a loyalty counter from a planeswalker you control rather than pay {}'s crew cost.",
+                card.name
+            ),
             crate::ast::Mechanic::CrewOnce(n) => format!("Crew {n}. Activate only once each turn."),
             crate::ast::Mechanic::Morph(c) => format!("Morph {c}"),
             crate::ast::Mechanic::Evoke(c) => format!("Evoke {c}"),
@@ -51446,6 +51585,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     if *more { "more" } else { "less" }
                 );
             }
+            if *class == AbilityClass::FirstOfArtifact {
+                return format!(
+                    "The first activated ability of an artifact you activate each turn costs {{{by}}} less to activate."
+                );
+            }
             let nonmana = *class == AbilityClass::NonMana;
             let what_word = match class {
                 AbilityClass::All | AbilityClass::NonMana if activator.is_some() => "Abilities",
@@ -51459,6 +51603,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 AbilityClass::Equip => "Equip abilities",
                 AbilityClass::Loyalty => "Loyalty abilities",
                 AbilityClass::Cycling => "Cycling abilities",
+                AbilityClass::FirstOfArtifact => unreachable!("returned above"),
             };
             let who = match activator {
                 Some(RulePlayers::You) => " you activate",
@@ -53414,16 +53559,27 @@ fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
         // "Flashback {4}{R}" for a mana cost; "Flashback—{1}{U}, Pay 3
         // life." when the cost has other parts.
         let mut ctx = Ctx::new(card, lookup, &[]);
-        let mana_only = **fb
-            == crate::ast::Cost {
-                mana: fb.mana.clone(),
-                order: fb.order.clone(),
-                ..Default::default()
-            };
+        let mana_only = fb
+            .order
+            .iter()
+            .all(|i| !matches!(i, crate::ast::CostItem::Part(_)))
+            && **fb
+                == crate::ast::Cost {
+                    mana: fb.mana.clone(),
+                    order: fb.order.clone(),
+                    ..Default::default()
+                };
         if mana_only {
             lines.push(format!("Flashback {}", fb.mana));
         } else {
-            lines.push(format!("Flashback—{}.", cost_text(fb, &mut ctx)));
+            let cost = cost_text(fb, &mut ctx);
+            // Light Up the Night.
+            let not_zero = if cost.has("Remove X loyalty counters") {
+                " If you cast this spell this way, X can't be 0."
+            } else {
+                ""
+            };
+            lines.push(format!("Flashback—{cost}.{not_zero}"));
         }
     }
     if let Some(n) = &card.graveyard_alias {
@@ -54746,6 +54902,16 @@ fn x_plus(n: u8) -> String {
         String::new()
     } else {
         format!(" plus {n}")
+    }
+}
+
+/// "with mana value X or less", "with mana value less than X" (Scrap
+/// Welder): what follows "mana value".
+fn x_bound(cmp: antikythera_core::card::Cmp, n: u8) -> String {
+    if cmp == antikythera_core::card::Cmp::LessThan {
+        format!("less than X{}", x_plus(n))
+    } else {
+        format!("X{}{}", x_plus(n), cmp_words(cmp))
     }
 }
 

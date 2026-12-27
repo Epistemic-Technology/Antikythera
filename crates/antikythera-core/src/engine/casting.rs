@@ -447,6 +447,12 @@ impl GameState {
                 {
                     continue;
                 }
+                // "During any turn you attacked with a Rogue".
+                if pe.until == crate::card::PlayUntil::RogueTurns
+                    && !self.attacked_with_rogue(p, pe.source)
+                {
+                    continue;
+                }
                 // "you may play it if you control a Kavu": judged now; "if
                 // it's an instant or sorcery spell" is about the card.
                 if let Some(c) = pe.cond
@@ -7711,11 +7717,17 @@ impl GameState {
         options: &mut Vec<Choice>,
     ) {
         let grants = self.grants_exist();
-        if self.activated_sources == 0 && !grants {
+        if self.activated_sources == 0 && !grants && self.emblems.is_empty() {
             return;
         }
         let pool = self.player(p).mana_pool;
         let life = self.player(p).life;
+        // An emblem's own (CR 114.4: they work from the command zone;
+        // Karn, Living Legacy).
+        let emblems = self.emblems.iter().copied().filter(|id| {
+            let o = &self.objects[*id];
+            o.controller == p && self.flags_of(o).has_activated()
+        });
         // CR 602.1: "Any player may activate this ability." on another
         // player's permanent.
         // One it has from another card is as much for them (CR 602.1b:
@@ -7742,7 +7754,7 @@ impl GameState {
         } else {
             Vec::new()
         };
-        for id in self.permanents_of(p).chain(foreign) {
+        for id in self.permanents_of(p).chain(foreign).chain(emblems) {
             let o = &self.objects[id];
             if !grants && !self.flags_of(o).has_activated() {
                 continue;
@@ -8322,6 +8334,14 @@ impl GameState {
             let x = self.mana_value(&self.objects[d]);
             self.x_values.push((obj, x));
         }
+        // "Remove all aim counters from Hankyu": the number removed.
+        if let AbilityDef::Activated(a) = self.pool.ability(ability)
+            && matches!(a.cost.part, Some((crate::card::CostPart::AimCounters, _)))
+            && let Some(g) = sacrifice
+        {
+            let x = self.objects[g].counters(CounterKind::Aim);
+            self.x_values.push((obj, x));
+        }
         // The grant this instance of the ability came from (CR 113.2c),
         // for its "Blazing Torch" as it resolves.
         if let Some(g) = sacrifice
@@ -8339,6 +8359,7 @@ impl GameState {
                 || a.cost.sacrifice_any > 0
                 || a.cost.loyalty_x
                 || a.cost.energy_x
+                || a.cost.discard_x
                 || a.cost.behold.as_ref().is_some_and(|b| b.x)
                 || a.cost.exile_cards.as_ref().is_some_and(|g| g.x))
                 && !a.is_mana_ability())
@@ -8567,9 +8588,16 @@ impl GameState {
         // "As an additional cost to cast this spell, discard X cards": X
         // can't exceed the other cards in hand.
         let add = self.additional_of(spell);
-        let max_x = if add.discard_x {
-            // (Without the card jump-start or retrace discards, CR 601.2h.)
-            let n = self.discards_beside_rider(caster, spell, add);
+        let discards = ability.map_or(add, |(_, a)| &a.cost);
+        let max_x = if discards.discard_x {
+            let n = if ability.is_some() {
+                self.discard_candidates(caster, discards.discard_filter.as_ref(), spell)
+                    .len()
+            } else {
+                // (Without the card jump-start or retrace discards, CR
+                // 601.2h.)
+                self.discards_beside_rider(caster, spell, add)
+            };
             max_x.min(u32::try_from(n).unwrap_or(MAX_X))
         } else {
             max_x
@@ -8788,6 +8816,18 @@ impl GameState {
             }
             _ => max_x,
         };
+        // "Flashback—{3}{R}, Remove X loyalty counters from among
+        // planeswalkers you control. If you cast this spell this way, X
+        // can't be 0." (Light Up the Night).
+        let loyalty_x = ability.is_none()
+            && self
+                .own_flashback_cost(spell)
+                .is_some_and(|fb| matches!(fb.part, Some((crate::card::CostPart::LoyaltyX, _))));
+        let max_x = if loyalty_x {
+            max_x.min(self.loyalty_total(caster))
+        } else {
+            max_x
+        };
         // "with mana value X": only an X some object fits (the targets
         // that follow must be chosen, CR 601.2c).
         let x_specs: SmallVec<[TargetSpec; 2]> = self
@@ -8957,7 +8997,9 @@ impl GameState {
             // "X can't be 0."; "Sacrifice one or more artifacts" (4).
             .filter(|x| {
                 *x > 0
-                    || !ability.is_some_and(|(_, a)| a.cost.x_not_zero || a.cost.sacrifice_any == 4)
+                    || !loyalty_x
+                        && !ability
+                            .is_some_and(|(_, a)| a.cost.x_not_zero || a.cost.sacrifice_any == 4)
             })
             .map(Choice::X)
             .collect()
@@ -9774,6 +9816,7 @@ impl GameState {
         if ab.is_equip() {
             self.log_event(crate::card::TurnEvent::Equipped, controller, 1);
         }
+        self.note_artifact_ability(controller, sa.source);
         // CR 702.49a, c: return the unblocked attacker; the Ninja will
         // attack what it was attacking.
         if ab.keyword == Some(ActivatedKeyword::Ninjutsu)
@@ -9840,10 +9883,14 @@ impl GameState {
                 || ab.cost.loyalty_x
                 || loyalty_add != 0
                 || ab.cost.energy_x
+                || ab.cost.discard_x
                 || ab.cost.behold.as_ref().is_some_and(|b| b.x)
                 || ab.cost.exile_cards.as_ref().is_some_and(|g| g.x)
             {
                 let mut cost = ab.cost.clone();
+                if cost.discard_x {
+                    cost.discard = s.x_of(obj);
+                }
                 if let Some(g) = &mut cost.exile_cards
                     && g.x
                 {
@@ -11037,10 +11084,16 @@ impl GameState {
                 .count();
             for tc in std::mem::take(&mut self.turn_spell_changes) {
                 if tc.next && self.turn_change_applies(&tc, caster, def, spell, self.x_of(spell)) {
-                    if let Some(g) = &tc.grant
-                        && !g.keywords.is_empty()
-                    {
-                        self.spell_gains.push((spell, g.keywords));
+                    if let Some(g) = &tc.grant {
+                        if !g.keywords.is_empty() {
+                            self.spell_gains.push((spell, g.keywords));
+                        }
+                        if g.uncounterable {
+                            self.uncounterable_spells.push(spell);
+                        }
+                        if g.counters > 0 {
+                            self.spell_counters.push((spell, g.counters));
+                        }
                     }
                 } else {
                     kept.push(tc);
@@ -11733,7 +11786,12 @@ impl GameState {
                     };
                     if damaged { extra + n } else { extra }
                 };
-                let with_extra = |e: super::replace::Enter| {
+                // "If you do, it enters tapped." (Kaldring, the Rimestaff).
+                let tapped = self.exile_casts.as_ref().is_some_and(|e| {
+                    e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.tapped)
+                });
+                let with_extra = |mut e: super::replace::Enter| {
+                    e.tapped |= tapped;
                     if extra > 0 {
                         e.add_counters(CounterKind::PlusOnePlusOne, extra)
                     } else {
@@ -11768,7 +11826,10 @@ impl GameState {
                         });
                         self.cbump();
                     }
-                } else if extra > 0 && obj.alt != AltCast::Sneak && obj.alt != AltCast::Impending {
+                } else if (extra > 0 || tapped)
+                    && obj.alt != AltCast::Sneak
+                    && obj.alt != AltCast::Impending
+                {
                     let finality = self
                         .exile_casts
                         .as_ref()
@@ -11907,6 +11968,23 @@ impl GameState {
             return false;
         };
         let Some((id, exile)) = e.unfinished.take() else {
+            return false;
+        };
+        let copies = std::mem::take(&mut e.then_copy);
+        if copies > 0
+            && let Some(controller) = self.objects.get(id).map(|o| o.controller)
+            && let Some(at) = self.stack.iter().position(|s| *s == id)
+        {
+            // What it cast is all that is above it (CR 608.2g): the
+            // triggers wait for a player to receive priority.
+            let cast: Vec<ObjId> = self.stack[at + 1..].to_vec();
+            for s in cast {
+                for _ in 0..copies {
+                    self.copy_spell_object(s, controller, true, None);
+                }
+            }
+        }
+        let Some(e) = self.exile_casts.as_mut() else {
             return false;
         };
         if let Some((source, controller, effects)) = e.then_return.take() {

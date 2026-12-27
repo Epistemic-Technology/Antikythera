@@ -477,6 +477,13 @@ pub struct ExileCasts {
     /// pending casts are done: the source, the controller and the
     /// instructions (The Great Synthesis).
     pub then_return: Option<(ObjId, PlayerId, Vec<crate::card::Effect>)>,
+    /// How many times each spell the unfinished resolution cast is copied
+    /// once they are on the stack (Finale of Promise).
+    pub then_copy: u32,
+    /// "Until end of turn, you may cast instant and sorcery spells from any
+    /// graveyard." (The Great Work): the player and the source; cards put
+    /// into a graveyard later in the turn too.
+    pub any_graveyard: Vec<(PlayerId, ObjId)>,
     /// Library cards put into their owner's graveyard once nothing is
     /// pending ("You may cast ... from among them. Then that player puts
     /// the rest into their graveyard.", Talent of the Telepath).
@@ -2991,6 +2998,10 @@ pub struct GameState {
     /// Players (by index bit) whose next spell this turn can't be
     /// countered (`Effect::NextSpellUncounterable`); zero in most games.
     pub next_uncounterable: u8,
+    /// The players who have activated an ability of an artifact this turn,
+    /// a mana ability included, a bit for each (`AbilityClass::
+    /// FirstOfArtifact`).
+    pub artifact_ability_used: u8,
     /// Keywords spells on the stack gained ("That spell gains deathtouch
     /// and lifelink", `Effect::SpellGains`): the spell and what it gained,
     /// for as long as it is that object (CR 400.7); emptied each turn.

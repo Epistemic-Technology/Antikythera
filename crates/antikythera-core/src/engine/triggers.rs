@@ -5863,9 +5863,11 @@ impl GameState {
         // CR 702.122b: "A Vehicle 'becomes crewed' as its crew ability
         // resolves."
         if let AbilityDef::Activated(a) = self.pool.ability(sa.ability)
-            && a.cost.crew > 0
-            && !a.cost.tap_power
-            && !a.saddles()
+            && (a.cost.crew > 0 && !a.cost.tap_power && !a.saddles()
+                || matches!(
+                    a.cost.part,
+                    Some((crate::card::CostPart::PlaneswalkerLoyalty, _))
+                ))
         {
             self.emit(Event::BecameCrewed { obj: sa.source });
         }

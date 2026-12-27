@@ -1,0 +1,20 @@
+# Converted from XMage's cards/abilities/oneshot/destroy/LeaveNoTraceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LeaveNoTraceTest.testDestroy" {
+  # from cards/abilities/oneshot/destroy/LeaveNoTraceTest.java
+  battlefield A: "Plains"
+  battlefield A: "Plains"
+  hand A: "Leave No Trace"
+  battlefield B: "Asceticism"
+  battlefield B: "Awakening Zone"
+  battlefield B: "Back from the Brink"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Leave No Trace" any_cost targeting any "Asceticism"
+  run_through turn 1 begin_combat
+  assert battlefield B lacks "Asceticism"
+  assert battlefield B lacks "Awakening Zone"
+  assert battlefield B contains 1 "Back from the Brink"
+}

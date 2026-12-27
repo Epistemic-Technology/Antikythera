@@ -1,0 +1,9 @@
+card "Karn, Living Legacy" {
+  oracle_id 09ab1278-811f-4b97-bd34-7493d6e081e9
+  cost {4}
+  type Legendary Planeswalker — Karn
+  loyalty 4
+  loyalty +1: create 1 tapped "Powerstone"
+  loyalty -1: procedure pay any mana then look at that many
+  loyalty -7: emblem "Karn, Living Legacy emblem"
+}
