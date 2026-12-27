@@ -11535,7 +11535,7 @@ impl GameState {
         let Some(spell) = self.stack.last().copied() else {
             return;
         };
-        self.resolutions_this_turn += 1;
+        self.count_resolution();
         let obj = self.objects[spell].clone();
         if obj.kind == ObjKind::Ability {
             let outer = self.watch_chosen;

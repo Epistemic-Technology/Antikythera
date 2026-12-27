@@ -2339,7 +2339,15 @@ pub struct AfterDamage {
 /// those repetitions aren't counted here. No turn of ordinary play comes
 /// near this, and each repetition may add an until-end-of-turn effect, so
 /// the cap also bounds how long one turn can take.
+///
+/// A chain that takes a player to a lower life total every 500 resolutions
+/// is on its way to an end (Exquisite Blood and Sanguine Bond, a life at a
+/// time), so it isn't cut short until `MAX_CAP_EXTENSIONS` such stretches.
 pub const MAX_RESOLUTIONS_PER_TURN: u32 = 1000;
+
+/// How many times in a turn 500 more resolutions are allowed because a
+/// player's life keeps falling.
+pub const MAX_CAP_EXTENSIONS: u8 = 20;
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum GameResult {
@@ -2988,6 +2996,9 @@ pub struct GameState {
     /// Spells and abilities that have resolved this turn; at
     /// `MAX_RESOLUTIONS_PER_TURN` the game is a draw.
     pub resolutions_this_turn: u32,
+    /// How often the cap was put off this turn (`MAX_CAP_EXTENSIONS`), and
+    /// each player's lowest life as that was last judged.
+    pub falling_life: (u8, SmallVec<[i32; 4]>),
     /// Rounds of triggered abilities put on the stack one after another
     /// without a player having priority, each round triggered by the one
     /// before going there (CR 603.3b), and when the current one began.
