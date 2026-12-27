@@ -8460,7 +8460,12 @@ pub enum Effect {
     },
     /// "Flip five coins." (CR 705): flips `n` coins, no call made; the
     /// heads are counted for `CountExpr::CoinsHeads`.
-    FlipCoins(u8),
+    FlipCoins {
+        n: u8,
+        /// "For each flip you win, ..." (Goblin Traprunner): each flip is
+        /// called, so it is won or lost (CR 705.2).
+        called: bool,
+    },
     /// "Flip a coin until you lose a flip." (Mirror March; CR 705): the
     /// controller calls each flip; the flips won are counted for
     /// `CountExpr::CoinsHeads` ("for each flip you won").
@@ -17380,6 +17385,11 @@ pub struct CopyExcept {
     /// prototype face's when cast prototyped, CR 718.3b).
     #[serde(default)]
     pub own_pt: bool,
+    /// "and, if it's a creature, it ... has changeling" (Moritte of the
+    /// Frost; CR 707.9f): `keywords` only if the copy would be a creature
+    /// by its copiable values.
+    #[serde(default)]
+    pub creature_keywords: bool,
 }
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).

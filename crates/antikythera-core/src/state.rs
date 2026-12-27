@@ -2560,6 +2560,11 @@ pub struct GameState {
     /// the counters it is to enter with, from its copy choice until it
     /// enters.
     pub copy_counters: Vec<(ObjId, crate::card::CounterKind, u32)>,
+    /// The counters a copy effect's exception has the entering object enter
+    /// with ("... except it enters with an additional shield counter on
+    /// it", Undercover Operative), until it has entered: another copy effect
+    /// applied after that one takes them away (CR 707.9e).
+    pub except_counters: Vec<(ObjId, crate::card::CounterKind, u32)>,
     /// The counters the tokens being created enter with ("The token enters
     /// with half that many +1/+1 counters on it", Ochre Jelly), while they
     /// are.
@@ -9093,7 +9098,9 @@ impl GameState {
             }
         }
         if let Some(ce) = &xd.copy_except {
-            c.keywords = c.keywords.union(ce.keywords);
+            if !ce.creature_keywords || c.types.contains(crate::card::CardType::Creature) {
+                c.keywords = c.keywords.union(ce.keywords);
+            }
             for col in ce.colors.iter() {
                 c.colors = c.colors.with(col);
             }

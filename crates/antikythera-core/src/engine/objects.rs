@@ -674,6 +674,7 @@ impl GameState {
                         o.except = except;
                         o.sized = sized;
                         self.copy_counters.retain(|c| c.0 != id);
+                        self.except_counters.retain(|c| c.0 != id);
                         self.copy_eot_pending.retain(|c| c.0 != id);
                         self.bump();
                     }
@@ -818,6 +819,11 @@ impl GameState {
             }
             self.copy_counters.retain(|c| c.0 != id);
         }
+        // Kept until it has entered: a copy effect that applies to the
+        // event (Essence of the Wild) takes these away again (CR 707.9e).
+        for (_, k, n) in self.except_counters.iter().filter(|c| c.0 == id) {
+            enter = enter.add_counters(*k, *n);
+        }
         // "The token enters with half that many +1/+1 counters on it"
         // (Ochre Jelly).
         if let Some((k, n)) = self.token_counters
@@ -826,14 +832,15 @@ impl GameState {
         {
             enter = enter.add_counters(k, n);
         }
-        self.propose(Proposed::ZoneChange {
+        let new = self.propose(Proposed::ZoneChange {
             obj: id,
             to: Zone::Battlefield,
             to_top: true,
             controller,
             enter,
-        })
-        .unwrap_or(id)
+        });
+        self.except_counters.retain(|c| c.0 != id);
+        new.unwrap_or(id)
     }
 
     /// Whether the card `id`, not on the battlefield, has daybound at night
@@ -3698,16 +3705,26 @@ impl GameState {
         // The latest first, so an earlier copy's values come back last.
         for t in ending.into_iter().rev() {
             // A copy of a Class or Case may have gained a level or been
-            // solved since, and it keeps that.
+            // solved since, and it keeps that; one of a Room may have had a
+            // door unlocked or locked (CR 709.5).
             let now = self
                 .objects
                 .get(t.obj)
                 .filter(|o| o.zone == Zone::Battlefield)
                 .map(|_| self.copiable(t.obj).def)
-                .filter(|now| *now == t.copied || self.pool.get(t.copied).stages.contains(now));
+                .filter(|now| {
+                    let copied = self.pool.get(t.copied);
+                    *now == t.copied
+                        || copied.stages.contains(now)
+                        || copied
+                            .doors
+                            .as_deref()
+                            .is_some_and(|d| self.pool.get(*now).doors.as_deref() == Some(d))
+                });
             if let Some(now) = now {
                 let staged = |d: CardRef| !self.pool.get(d).stages.is_empty();
-                let def = if staged(now) && staged(t.def) {
+                let room = |d: CardRef| self.pool.get(d).doors.is_some();
+                let def = if (staged(now) && staged(t.def)) || (room(now) && room(t.def)) {
                     self.undesignated_def(t.def, Some(t.obj))
                 } else {
                     t.def

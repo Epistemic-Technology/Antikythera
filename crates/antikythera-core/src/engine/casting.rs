@@ -11517,6 +11517,15 @@ impl GameState {
         }
     }
 
+    /// CR 608.3f, 707.10f: a copy of a permanent spell becomes a token as it
+    /// enters (not "created").
+    fn copy_becomes_token(&mut self, spell: ObjId) {
+        let o = &mut self.objects[spell];
+        if o.cast.copy() {
+            o.kind = ObjKind::Token;
+        }
+    }
+
     /// CR 608: resolve the top object of the stack.
     #[allow(clippy::too_many_lines)]
     pub(super) fn resolve_top(&mut self) {
@@ -11554,6 +11563,7 @@ impl GameState {
                 // illegal target stops being bestowed and resolves as the
                 // enchantment creature spell it is.
                 self.objects[spell].def = obj.card;
+                self.copy_becomes_token(spell);
                 self.cbump();
                 self.emit(Event::Resolve {
                     spell,
@@ -11587,6 +11597,7 @@ impl GameState {
                 self.leave_stack(spell);
                 return;
             }
+            self.copy_becomes_token(spell);
             let new = self.put_onto_battlefield(spell, obj.controller);
             if !self.spell_grants.is_empty() {
                 self.apply_spell_grants(spell, new);
@@ -11746,11 +11757,7 @@ impl GameState {
                     .iter()
                     .any(|(o, _)| *o == spell)
                     .then(|| self.begin_this_way(spell));
-                // CR 608.3f, 707.10f: a copy of a permanent spell becomes a
-                // token as it enters (not "created").
-                if obj.cast.copy() {
-                    self.objects[spell].kind = ObjKind::Token;
-                }
+                self.copy_becomes_token(spell);
                 self.choose_copy_on_resolving(spell);
                 // "... and is a Vampire in addition to its other types"
                 // (The Tomb of Aclazotz).
@@ -12680,6 +12687,21 @@ impl GameState {
         {
             let moved = moved.clone();
             self.paid_costs.push((copy, moved));
+        }
+        // "each creature that convoked it" (Venerated Loxodon).
+        if let Some((_, by)) = self.convoked.iter().find(|(s, _)| *s == of) {
+            let by = by.clone();
+            self.convoked.push((copy, by));
+        }
+        // "exiled with it" of the cards delve exiled (Murktide Regent).
+        if !self.linked_exiles.is_empty() {
+            let delved: Vec<crate::state::LinkedExile> = self
+                .linked_exiles
+                .iter()
+                .filter(|l| l.source == of && !l.until)
+                .map(|l| crate::state::LinkedExile { source: copy, ..*l })
+                .collect();
+            self.linked_exiles.extend(delved);
         }
     }
 
@@ -13678,6 +13700,7 @@ impl GameState {
             (self.pool.unchanged_text(t.def), t.except, t.sized)
         };
         let def = self.undesignated_def(def, Some(obj));
+        self.drop_copy_extras(obj);
         // "If you do, it enters with additional counters on it equal to
         // the same number and kinds of counters the copied permanent has
         // on it." (Dominion Saboteur): taken up by
@@ -13690,7 +13713,7 @@ impl GameState {
                 .map(|(k, n)| (*k, *n))
                 .collect();
             for (k, n) in counters {
-                self.copy_counters.push((obj, k, n));
+                self.except_counters.push((obj, k, n));
             }
         }
         // The copying card's own exceptions (Phantasmal Image) come on top
@@ -13710,7 +13733,7 @@ impl GameState {
         if let Some(k) = way.counter_if_yours
             && self.objects[of].controller == controller
         {
-            self.copy_counters.push((obj, k, 1));
+            self.except_counters.push((obj, k, 1));
         }
         // A lasting copy effect after it outlasts it; of two that end, it
         // goes back to what it was before the first.
@@ -13764,6 +13787,30 @@ impl GameState {
             }
         }
         Some((of, way))
+    }
+
+    /// CR 707.9e, 707.9g: another copy effect applies to `obj` as it
+    /// enters: what the exceptions of the ones before it add besides
+    /// characteristics doesn't happen, and their linked "When you do"
+    /// abilities don't trigger. The counters it would have entered with.
+    pub(super) fn drop_copy_extras(&mut self, obj: ObjId) -> SmallVec<[(CounterKind, u32); 2]> {
+        let mut dropped = SmallVec::new();
+        self.except_counters.retain(|(o, k, n)| {
+            if *o == obj {
+                dropped.push((*k, *n));
+            }
+            *o != obj
+        });
+        if !self.pending_triggers.is_empty() {
+            let pool = &self.pool;
+            self.pending_triggers.retain(|t| {
+                t.ability.source != obj
+                    || !matches!(pool.ability(t.ability.ability),
+                        crate::card::AbilityDef::Triggered(a)
+                            if a.trigger == crate::card::TriggerSpec::Reflexive)
+            });
+        }
+        dropped
     }
 
     /// `choose_copy_on_entering` for a permanent spell resolving. (Tapped
@@ -17266,7 +17313,7 @@ impl GameState {
             Effect::RevealRandom { who } => self.reveal_random_effect(ctx, *who),
             Effect::Vote { options, words } => self.vote_effect(ctx, *options, words),
             Effect::VoteReturn { filter } => self.vote_return_effect(ctx, filter),
-            Effect::FlipCoins(n) => self.flip_coins_effect(ctx, *n),
+            Effect::FlipCoins { n, called } => self.flip_coins_effect(ctx, *n, *called),
             Effect::FlipUntilLose => self.flip_until_lose_effect(ctx),
             Effect::RevealRandomLandOrCast { who } => {
                 self.reveal_random_land_or_cast_effect(ctx, *who);
