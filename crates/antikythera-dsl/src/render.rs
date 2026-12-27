@@ -4102,6 +4102,8 @@ impl<'a> Ctx<'a> {
             | Recipient::CreatedCreatures
             | Recipient::TriggerSpellCreatures => "those creatures".to_string(),
             Recipient::TriggerSpellTarget => "that artifact or creature".to_string(),
+            // Printed only as one of "both creatures" (`Effect::Destroy`).
+            Recipient::TriggerEquipped => "that equipped creature".to_string(),
             Recipient::EachExiledThisWay(_, _, false) => "each card exiled this way".to_string(),
             Recipient::EachExiledThisWay(_, _, true) => {
                 "each creature card exiled this way".to_string()
@@ -14372,10 +14374,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // creature, destroy both creatures." (Dead-Iron Sledge).
             let objs = if matches!(
                 to.as_slice(),
-                [Recipient::TriggeringObject, Recipient::Attached]
-                    | [Recipient::Attached, Recipient::TriggeringObject]
-            ) && ctx.card.subtypes.iter().any(|s| s == "Equipment")
-            {
+                [Recipient::TriggeringObject, Recipient::TriggerEquipped]
+            ) {
                 "both creatures".to_string()
             } else {
                 ctx.obj_list(to, true)

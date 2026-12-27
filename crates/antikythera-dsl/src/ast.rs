@@ -7234,6 +7234,11 @@ pub enum Recipient {
     /// or creature you control" (Vesuvan Duplimancy): the triggering
     /// spell's single target (core `Recipient::TriggerSpellTarget`).
     TriggerSpellTarget,
+    /// `that equipped creature`: after "Whenever equipped creature blocks or
+    /// becomes blocked by a creature", the one of "both creatures" that was
+    /// equipped as the ability triggered (Dead-Iron Sledge), whatever the
+    /// Equipment is on now (core `Recipient::TriggerSpellTarget`).
+    TriggerEquipped,
     /// `the chosen creatures`: "the chosen creatures" after `choose ...
     /// chosen` (Spry and Mighty): what it chose, still on the battlefield
     /// (`ThoseObjects`).

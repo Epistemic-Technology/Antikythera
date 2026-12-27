@@ -849,6 +849,7 @@ impl Fmt {
             Recipient::CounteredObjsThisWay => "each creature given counter this way".to_string(),
             Recipient::TriggerSpellCreatures => "those targeted creatures".to_string(),
             Recipient::TriggerSpellTarget => "that targeted artifact or creature".to_string(),
+            Recipient::TriggerEquipped => "that equipped creature".to_string(),
             Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::Declined(d) => format!(

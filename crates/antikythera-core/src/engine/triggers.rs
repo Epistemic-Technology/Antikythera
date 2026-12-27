@@ -147,6 +147,21 @@ impl GameState {
                     (TriggerSpec::DealsDamageTo { .. }, Event::Damage { source, .. }) => {
                         Some(*source)
                     }
+                    // "both creatures" (Dead-Iron Sledge): the equipped
+                    // creature of the pair, beside the other one.
+                    (
+                        TriggerSpec::BlockPair {
+                            what: TriggerObj::Filter(f),
+                            any: false,
+                            ..
+                        },
+                        Event::Block { blocker, attacker }
+                        | Event::EnteredBlocking { blocker, attacker },
+                    ) if f.enchanted => Some(if trigger_obj == Some(*blocker) {
+                        *attacker
+                    } else {
+                        *blocker
+                    }),
                     // Two cards put into the graveyard manifesting dread.
                     (TriggerSpec::ManifestsDread { .. }, Event::ManifestedDread { also, .. }) => {
                         *also
@@ -4746,7 +4761,16 @@ impl GameState {
             (TriggerSpec::Batch(inner) | TriggerSpec::Each(inner), _) => self.fires(inner, event, w),
             // CR 701.27: judged as it is, on the face it transformed into.
             (TriggerSpec::PermanentTransforms { what, into }, Event::Transformed { obj }) => {
-                let p = on_battlefield(what, *obj)?;
+                // "equipped creature": what it is attached to, though it
+                // is no creature on its new face and the Equipment is
+                // about to become unattached (Neglected Heirloom's
+                // ruling).
+                let host = matches!(what, TriggerObj::Filter(f) if f.enchanted) && enchants(*obj);
+                let p = if host {
+                    self.objects.get(*obj)?.controller
+                } else {
+                    on_battlefield(what, *obj)?
+                };
                 if let Some(f) = into {
                     let c = self.characteristics(*obj)?;
                     if !f.matches(*obj, p, &c, Some(w.source), Some(w.controller)) {
