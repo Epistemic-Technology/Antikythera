@@ -109,7 +109,6 @@ ForgeAnewTest.testForgeAnew	prompt	the free first equip is taken without asking
 CipherTest.testStolenIdentity	prompt	with one creature to encode the spell on the engine takes it unasked
 ConspireTest.testConspire_AI_can	rules	CR 702.78a: paying conspire is optional; the test scripts no choice and asserts that XMage's AI pays it
 WardTest.wardMultipleAbilities	prompt	a ward cost that can't be paid isn't asked about
-CastFromGraveyardOnceTest.testDanithaMDFC	engine	A graveyard cast permission with a spell filter judges a modal double-faced card by its front face
 EndTurnEffectTest.testSpellAftermath	rules	CR 724.1: ending the turn has nobody draw, and the test stops in turn 1; it expects a card in B's hand that its own TODO can't account for
 CloneTest.testCloneTriggered	rules	CR 603.3d: a trigger's controller chooses its target; the test scripts none for the copied Bloodgift Demon's and asserts XMage's AI pick, the Clone's controller, where ours takes the first legal player
 DefilersTest.testDoubleReduceOne	engine	Life for colored mana is paid only when the mana falls short
@@ -117,7 +116,6 @@ PhyrexianManaTest.testKrrikTriggeredAbility	engine	K'rrik's life can't pay a cos
 MorningtidesLightTest.test_ReturnsTappedUnderOwners	engine	`run_through turn N cleanup` stops after the next turn's untap step
 CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand	rules	CR 702.102a: fuse applies only to a card cast from its owner's own hand; Wear // Tear's ruling: cast from any zone other than your hand, a split card with fuse can't have both halves cast. The test fuses it from the opponent's hand with Mindclaw Shaman
 DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either
-AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob	prompt	with one legal pick the engine takes it unasked
 AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern	prompt	payment picks which mana the source makes
 AutumnsVeilTest.test_WhiteCounter	prompt	a cost that can't be paid isn't asked about
 EmrakulTheWorldAnewTest.test_Protection_Spells	engine	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities

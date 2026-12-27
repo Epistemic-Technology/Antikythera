@@ -1622,7 +1622,7 @@ untranslated	cards/abilities/other/AuratouchedMageTest.java	AuratouchedMageTest.
 pass	cards/abilities/other/AuratouchedMageTest.java	AuratouchedMageTest.testGainsLegalAura	
 pass	cards/abilities/other/AuratouchedMageTest.java	AuratouchedMageTest.testAuratouchedMageNotOnBattlefield	
 pass	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testDanithaAllowsOneCast	
-known-issue	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testDanithaMDFC	A graveyard cast permission with a spell filter judges a modal double-faced card by its front face (ran: cast "Sword of the Realms" is not legal for A; legal options: [pass])
+pass	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testDanithaMDFC	
 uncovered	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testDanithaMorph	uncovered card: Gift of Doom; unknown name: Gift of Doom using Morph
 untranslated	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testKaradorCastWithoutMorph	unknown name: Sagu Archer using Morph
 untranslated	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testKaradorCastWithMorph	unknown name: Sagu Archer using Morph
@@ -2871,7 +2871,7 @@ internals	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefi
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_LightPawsEmperorsVoice	
 uncovered	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_MantleOfTheAncients	uncovered card: Mantle of the Ancients
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_NomadMythmaker	
-pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob	without prompts the engine doesn't show
+pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob	
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_Retether	
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_SovereignsOfLostAlara	
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_StormHerald	

@@ -964,6 +964,15 @@ impl GameState {
             if cands.is_empty() {
                 break;
             }
+            // Nothing to choose: the one creature left to tap is needed.
+            if let [(id, power)] = cands[..]
+                && total < need
+            {
+                left.retain(|(o, _)| *o != id);
+                total += power;
+                out.push(id);
+                continue;
+            }
             let mut options: Vec<Choice> = Vec::new();
             let mut labels = Vec::new();
             if total >= need {

@@ -2,7 +2,7 @@
 //! the cost of the action above it is paid (CR 601.2g-h), `tap "Forest"`
 //! taps a permanent for mana at priority (CR 605.3a).
 
-use antikythera_core::card::{AbilityDef, CardPool};
+use antikythera_core::card::{AbilityDef, CardPool, CardRef};
 use antikythera_core::decision::{Choice, ChoiceId, Decision};
 use antikythera_core::ids::{ObjId, PlayerId};
 use antikythera_core::mana::{Color, Mana};
@@ -38,6 +38,15 @@ fn named_mana(label: &str) -> [usize; 6] {
     SYMBOLS.map(|s| label.matches(s).count())
 }
 
+/// Whether the card's activated abilities are all mana abilities.
+pub(super) fn only_makes_mana(pool: &CardPool, r: CardRef) -> bool {
+    !pool
+        .get(r)
+        .ability_ids
+        .iter()
+        .any(|a| matches!(pool.ability(*a), AbilityDef::Activated(ab) if !ab.is_mana_ability()))
+}
+
 /// The players a scenario has pay by hand: those with a `pay` or `tap`
 /// line, or one that activates a land's own mana ability.
 pub(super) fn by_hand(pool: &CardPool, actions: &[ScriptedAction]) -> [bool; 2] {
@@ -45,13 +54,9 @@ pub(super) fn by_hand(pool: &CardPool, actions: &[ScriptedAction]) -> [bool; 2] 
     for a in actions {
         let asks = match &a.action {
             Action::Pay(_) | Action::Tap { .. } => true,
-            Action::Activate { source, .. } => pool.lookup(source).is_some_and(|r| {
-                let def = pool.get(r);
-                def.is_land()
-                    && !def.ability_ids.iter().any(|a| {
-                        matches!(pool.ability(*a), AbilityDef::Activated(ab) if !ab.is_mana_ability())
-                    })
-            }),
+            Action::Activate { source, .. } => pool
+                .lookup(source)
+                .is_some_and(|r| pool.get(r).is_land() && only_makes_mana(pool, r)),
             _ => false,
         };
         out[a.player.index()] |= asks;
@@ -60,6 +65,15 @@ pub(super) fn by_hand(pool: &CardPool, actions: &[ScriptedAction]) -> [bool; 2] 
 }
 
 impl Runner {
+    /// Whether each permanent of this name has mana abilities alone.
+    pub(super) fn makes_only_mana(&self, name: &str) -> bool {
+        let st = self.state();
+        st.objects
+            .iter()
+            .filter(|(id, o)| o.zone == Zone::Battlefield && st.name_of(*id) == name)
+            .all(|(_, o)| only_makes_mana(&st.pool, o.def))
+    }
+
     /// The option that taps a permanent of this name for one mana, of the
     /// kind `mana` if any is named: `TapForMana`, or the activation of a
     /// `{T}: Add {G}` offered as one.

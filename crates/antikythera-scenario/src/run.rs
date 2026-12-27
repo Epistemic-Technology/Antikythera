@@ -4648,9 +4648,11 @@ impl Runner {
         }
         // A land's own mana ability (`{T}: Add {G}`), which payment uses
         // without its being offered as an activation.
-        // `illegal activate` is about its other abilities.
+        // `illegal activate` is about its other abilities, and a permanent
+        // that has some waits for one (a sorcery-speed one, station).
         if found.is_none()
             && !a.illegal
+            && self.makes_only_mana(source)
             && targets.is_empty()
             && let Some(k) = self.tap_option(d, source, None)
         {
@@ -6040,8 +6042,8 @@ impl Runner {
     }
 
     /// `cannot_activate "X" ability N` would pass without testing anything
-    /// if N is past X's last activated ability, now or as printed (it may
-    /// have lost them). One past it says that X hasn't been given another;
+    /// if N is past X's last activated ability, now or as printed, one of a
+    /// level included (it may have lost them). One past it says that X hasn't been given another;
     /// more is an error.
     fn check_ability_number(&self, line: usize, name: &str, n: usize) -> Res<()> {
         let st = self.state();
@@ -6050,8 +6052,11 @@ impl Runner {
             .iter()
             .filter(|(id, _)| st.name_of(*id) == name)
             .map(|(id, o)| {
-                let printed = st.pool.get(o.def).abilities.iter();
-                let printed = printed.filter(|a| matches!(a, AbilityDef::Activated(_)));
+                let activated = |a: &AbilityDef| matches!(a, AbilityDef::Activated(_));
+                let printed = st.pool.get(o.def).abilities.iter().filter(|a| {
+                    let own = a.self_grant().map(|a| st.pool.ability(a));
+                    activated(own.unwrap_or(a))
+                });
                 let now = st.characteristics(id).map_or(0, |ch| {
                     let all = ch.abilities.iter().copied();
                     all.filter(|a| matches!(st.pool.ability(*a), AbilityDef::Activated(_)))
