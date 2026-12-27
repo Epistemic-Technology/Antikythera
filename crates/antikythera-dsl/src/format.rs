@@ -9687,7 +9687,7 @@ pub fn exile_target(f: &Filter, who: Who, linked: bool) -> String {
     }
     if let Some(antikythera_core::card::CounterQual::Kind(k)) = g.status.counter {
         g.status.counter = None;
-        tail.push_str(&format!(" with {} counter", k.name()));
+        let _ = write!(tail, " with {} counter", k.name());
     }
     match who {
         Who::Any => {}

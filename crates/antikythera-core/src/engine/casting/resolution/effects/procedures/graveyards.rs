@@ -379,7 +379,7 @@ impl GameState {
             }
             P::CastLikeCycled => self.cast_like_cycled(ctx),
             P::RefineFromHand => {
-                let hand = self.player(me).hand.to_vec();
+                let hand = self.player(me).hand.clone();
                 if let Some(card) = self.pick_one(me, &hand, true, |c| instant_or_sorcery(c.types))
                 {
                     let card = self.move_object(card, Zone::Exile, true);
