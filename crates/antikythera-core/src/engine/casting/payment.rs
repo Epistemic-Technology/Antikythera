@@ -4803,6 +4803,70 @@ impl GameState {
         *sources = first;
     }
 
+    /// The `sources` a recorded payment pays from, ordered and narrowed to
+    /// what `want` asks about the mana spent.
+    fn wanted_sources(
+        &self,
+        sources: &Sources,
+        pool: &crate::mana::ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        want: crate::card::SpentUse,
+        barred: Barred<'_>,
+    ) -> Sources {
+        let mut sources = self
+            .spare_sources(sources, barred)
+            .unwrap_or_else(|| sources.clone());
+        if want.cave {
+            // Caves first, so generic mana is paid with them.
+            Self::put_first(&mut sources, |id| self.is_cave(id));
+        }
+        if want.snow {
+            // Snow permanents first, so generic mana is paid with them.
+            Self::put_first(&mut sources, |id| self.is_snow(id));
+        }
+        if want.creature && resolve_payment(&sources, pool, req, life).is_some() {
+            // Creatures' mana where it can pay: each other permanent's
+            // left out while the cost stays payable without it (a Forest
+            // is a less flexible source than an Elf that also makes mana
+            // of any color, so ordering alone wouldn't do).
+            let creature = |id: ObjId| {
+                self.objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && self.characteristics(id).is_some_and(|c| c.is_creature())
+            };
+            let others: SmallVec<[ObjId; 8]> = sources
+                .iter()
+                .map(|(id, _)| *id)
+                .filter(|id| {
+                    pool_unit_index(*id).is_none() && act_unit(*id).is_none() && !creature(*id)
+                })
+                .collect();
+            for id in others.into_iter().rev() {
+                let fewer = without(&sources, &[id]);
+                if resolve_payment(&fewer, pool, req, life).is_some() {
+                    sources = fewer;
+                }
+            }
+        }
+        if want.treasure > 0 {
+            // Treasures first, so generic mana is paid with them.
+            let mut first: Sources = sources
+                .iter()
+                .copied()
+                .filter(|(id, _)| self.is_treasure(*id))
+                .collect();
+            if want.treasure == 1 {
+                first.truncate(1);
+            }
+            sources.retain(|e| !first.contains(e));
+            first.extend_from_slice(&sources);
+            sources = first;
+        }
+        sources
+    }
+
     /// Pay for `spell` and record what was spent (CR 601.2h). The payment
     /// is the canonical one, except that it spends what the text asking
     /// about the mana spent wants (`want`) where it can: mana
@@ -4825,68 +4889,23 @@ impl GameState {
             self.cast_sources.clear();
         }
         self.begin_payment();
-        let mut sources = self
-            .spare_sources(sources, barred)
-            .unwrap_or_else(|| sources.clone());
         // CR 601.2g-h: the player chooses; what they leave is paid as ever.
-        let rest;
-        let (req, by_hand_life) = if self.pays_by_hand(p) {
-            rest = self.pay_steps(p, req, &mut sources, barred);
-            (&rest.0, rest.1)
+        let by_hand;
+        let (req, sources, by_hand_life) = if self.pays_by_hand(p) {
+            let mut left = self
+                .spare_sources(sources, barred)
+                .unwrap_or_else(|| sources.clone());
+            let (rest, life) = self.pay_steps(p, req, &mut left, barred);
+            by_hand = (rest, left);
+            (&by_hand.0, &by_hand.1, life)
         } else {
-            (req, 0)
+            (req, sources, 0)
         };
         // The life settled on is paid last: the mana leaves it.
         let barred = barred.and_life(by_hand_life);
         let ps = self.player(p);
         let (pool, life) = (ps.mana_pool, Self::life_besides(ps.life, barred));
-        if want.cave {
-            // Caves first, so generic mana is paid with them.
-            Self::put_first(&mut sources, |id| self.is_cave(id));
-        }
-        if want.snow {
-            // Snow permanents first, so generic mana is paid with them.
-            Self::put_first(&mut sources, |id| self.is_snow(id));
-        }
-        if want.creature && resolve_payment(&sources, &pool, req, life).is_some() {
-            // Creatures' mana where it can pay: each other permanent's
-            // left out while the cost stays payable without it (a Forest
-            // is a less flexible source than an Elf that also makes mana
-            // of any color, so ordering alone wouldn't do).
-            let creature = |id: ObjId| {
-                self.objects
-                    .get(id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                    && self.characteristics(id).is_some_and(|c| c.is_creature())
-            };
-            let others: SmallVec<[ObjId; 8]> = sources
-                .iter()
-                .map(|(id, _)| *id)
-                .filter(|id| {
-                    pool_unit_index(*id).is_none() && act_unit(*id).is_none() && !creature(*id)
-                })
-                .collect();
-            for id in others.into_iter().rev() {
-                let fewer = without(&sources, &[id]);
-                if resolve_payment(&fewer, &pool, req, life).is_some() {
-                    sources = fewer;
-                }
-            }
-        }
-        if want.treasure > 0 {
-            // Treasures first, so generic mana is paid with them.
-            let mut first: Sources = sources
-                .iter()
-                .copied()
-                .filter(|(id, _)| self.is_treasure(*id))
-                .collect();
-            if want.treasure == 1 {
-                first.truncate(1);
-            }
-            sources.retain(|e| !first.contains(e));
-            first.extend_from_slice(&sources);
-            sources = first;
-        }
+        let sources = self.wanted_sources(sources, &pool, req, life, want, barred);
         // Turn generic mana into the wanted colors, one at a time, while
         // the cost stays payable.
         let mut r = *req;

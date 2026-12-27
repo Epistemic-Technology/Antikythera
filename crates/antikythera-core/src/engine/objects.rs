@@ -5202,10 +5202,10 @@ impl GameState {
                 }
             }
             Target::Object(id) => {
-                let Some(o) = self.objects.get(id) else {
+                let Some(obj) = self.objects.get(id) else {
                     return;
                 };
-                if o.zone != Zone::Battlefield {
+                if obj.zone != Zone::Battlefield {
                     return;
                 }
                 let Some(c) = self.characteristics(id) else {
@@ -5245,10 +5245,10 @@ impl GameState {
                 // Before it is marked: what was enough is read as the first
                 // of the damage is dealt.
                 let i = self.damage_dealt_at(id, &c);
-                let d = &mut self.damage_results.dealt[i];
-                d.total = d.total.saturating_add(amount);
-                d.deathtouch |= deathtouch;
-                d.combat &= combat;
+                let dealt = &mut self.damage_results.dealt[i];
+                dealt.total = dealt.total.saturating_add(amount);
+                dealt.deathtouch |= deathtouch;
+                dealt.combat &= combat;
                 // "If it was dealt noncombat damage this turn".
                 if !combat && amount > 0 && !self.noncombat_damaged_this_turn.contains(&id) {
                     self.noncombat_damaged_this_turn.push(id);
@@ -6398,9 +6398,6 @@ impl GameState {
             return;
         }
         let controller = o.controller;
-        // "Whenever this creature phases out" looks back in time (CR
-        // 603.10): it triggers while the source is still there.
-        self.note_act(controller, Some(id), crate::card::KeywordAction::PhaseOut);
         let attached: SmallVec<[ObjId; 2]> = self
             .battlefield
             .iter()
@@ -6421,6 +6418,13 @@ impl GameState {
                     }
                 }
                 i += 1;
+            }
+            all.retain(|x| !self.no_phase_out.iter().any(|(y, _)| y == x));
+            // "Whenever this creature phases out" looks back in time (CR
+            // 603.10): it triggers while the source is still there.
+            for x in &all {
+                let controller = self.objects[*x].controller;
+                self.note_act(controller, Some(*x), crate::card::KeywordAction::PhaseOut);
             }
             for x in all {
                 self.note_phasing_out(x);
@@ -6456,10 +6460,12 @@ impl GameState {
             indirect,
             lock: crate::state::PhaseLock::None,
         });
+        // Before what is attached follows: its static abilities have
+        // stopped applying.
+        self.cbump();
         for a in attached {
             self.phase_out(a, true);
         }
-        self.cbump();
     }
 
     /// A permanent about to phase out, as it last existed: its abilities

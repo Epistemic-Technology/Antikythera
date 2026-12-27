@@ -428,6 +428,7 @@ impl GameState {
     /// and harmonize's tapped creature. Offer and payment both use it.
     #[allow(clippy::inline_always)] // measured: the priority listing's hot path
     #[inline(always)]
+    #[allow(clippy::too_many_lines)] // one block per cost part
     pub(in crate::engine) fn cost_of(&self, b: &CostBasis, changers: &[ObjId]) -> ManaRequirement {
         let def = b.def;
         let mut req = self.base_cost(b);
@@ -1190,6 +1191,7 @@ impl GameState {
     /// way to cast a spell is offered by.
     #[allow(clippy::inline_always)] // measured: the priority listing's hot path
     #[inline(always)]
+    #[allow(clippy::too_many_lines)] // one check per cost kind
     pub(in crate::engine) fn basis_payable(
         &self,
         b: &CostBasis,

@@ -578,7 +578,7 @@ impl GameState {
     /// `ts` in the order `p` picks them, one after another.
     fn order_cards(&mut self, p: PlayerId, ts: &[Target]) -> SmallVec<[Target; 2]> {
         let mut out: SmallVec<[Target; 2]> = SmallVec::new();
-        let mut left: Vec<ObjId> = ts.iter().filter_map(|t| t.object()).collect();
+        let mut left: Vec<ObjId> = ts.iter().filter_map(crate::state::Target::object).collect();
         while !left.is_empty() {
             let k = if left.len() == 1 || self.interchangeable(&left) {
                 0
@@ -2289,7 +2289,7 @@ impl GameState {
                     break;
                 }
                 if (quality || name.is_some() || *filter != bare)
-                    && !(more.exactly && !found.is_empty())
+                    && (!more.exactly || found.is_empty())
                 {
                     options.push(Choice::Decline);
                 }

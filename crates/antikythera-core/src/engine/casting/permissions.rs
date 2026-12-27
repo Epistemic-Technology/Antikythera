@@ -644,8 +644,8 @@ impl GameState {
         if !from_hand
             && options.iter().any(|c| match c {
                 Choice::CastAlt(x) => *x == id && def.alt_cost.is_some(),
-                Choice::CastOffered { card: x, .. } => *x == id,
-                Choice::CastEvoke(x)
+                Choice::CastOffered { card: x, .. }
+                | Choice::CastEvoke(x)
                 | Choice::CastDash(x)
                 | Choice::CastWebSlinging(x)
                 | Choice::CastImpending(x)
@@ -2872,7 +2872,7 @@ impl GameState {
                 continue;
             };
             let you = self.objects[source].controller;
-            for have in chars.abilities.iter() {
+            for have in &chars.abilities {
                 let AbilityDef::Static(lending) = self.pool.ability(*have) else {
                     continue;
                 };

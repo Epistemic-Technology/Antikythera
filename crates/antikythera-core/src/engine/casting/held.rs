@@ -46,6 +46,9 @@ impl Held {
     }
 }
 
+/// A part of a cost that exiles graveyard cards: how many, and which could be.
+type GravePart = (usize, SmallVec<[ObjId; 8]>);
+
 impl GameState {
     /// What `cost`, paid for `source` with X as `x`, needs kept beside what
     /// `held` keeps already: the permanents it sacrifices, returns or
@@ -138,7 +141,7 @@ impl GameState {
                 self.leaves_for_mana(c)
                     && (cost.sac_also.is_some() || o.kind == ObjKind::Token || o.owner != p)
             };
-            let keep = self.lists_reserve(&lists, gone, |keep| pays(&held.leaving_too(keep)))?;
+            let keep = Self::lists_reserve(&lists, gone, |keep| pays(&held.leaving_too(keep)))?;
             held.leaving.extend(keep);
         }
         Some(held)
@@ -147,7 +150,6 @@ impl GameState {
     /// `cost_reserve` for a cost that takes a different object from each of
     /// `lists`, those that are `gone` once they make mana.
     fn lists_reserve(
-        &self,
         lists: &[Vec<ObjId>],
         gone: impl Fn(ObjId) -> bool,
         pays: impl Fn(&[ObjId]) -> bool,
@@ -655,7 +657,7 @@ impl GameState {
     pub(in crate::engine) fn conspire_spared(
         &self,
         spell: ObjId,
-        cands: Vec<ObjId>,
+        cands: &[ObjId],
         left: usize,
     ) -> Vec<ObjId> {
         if left == 0 || cands.len() < left {
@@ -733,7 +735,7 @@ impl GameState {
         gone: &[ObjId],
     ) -> Option<Vec<ObjId>> {
         // The part with the least to choose from first.
-        let mut order: SmallVec<[&(usize, SmallVec<[ObjId; 8]>); 2]> = parts.iter().collect();
+        let mut order: SmallVec<[&GravePart; 2]> = parts.iter().collect();
         order.sort_by_key(|(_, cards)| cards.len());
         let mut kept: Vec<ObjId> = Vec::new();
         for (n, cards) in order {

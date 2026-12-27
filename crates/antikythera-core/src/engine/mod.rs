@@ -1985,7 +1985,7 @@ impl GameState {
                     // CR 702.78a: whether to pay it, then the two
                     // creatures to tap.
                     let options = if picking {
-                        self.conspire_spared(spell, self.conspirators(spell), usize::from(left))
+                        self.conspire_spared(spell, &self.conspirators(spell), usize::from(left))
                             .into_iter()
                             .map(|c| Choice::Target(Target::Object(c)))
                             .collect()
@@ -3022,7 +3022,7 @@ impl GameState {
                     eligible.retain(|id| room.can_attack(*id));
                     if incremental {
                         let (mut options, done) =
-                            self.next_attacker_options(&room, &chosen, eligible);
+                            self.next_attacker_options(&room, &chosen, &eligible);
                         if done {
                             options.push(Choice::Done);
                         }
@@ -4639,7 +4639,7 @@ impl GameState {
             && n >= 2
             // Creatures the mana needs can't be tapped for it.
             && (!self
-                .conspire_spared(spell, tappers, usize::from(left) + 2)
+                .conspire_spared(spell, &tappers, usize::from(left) + 2)
                 .is_empty()
                 || n < usize::from(left) + 2)
         {

@@ -27,7 +27,7 @@ fn play(text: &str) -> Vec<Vec<Zone>> {
         let state = engine.state();
         let named = |c: &Choice| {
             c.card()
-                .map(|id| pool.get(state.objects[id].def).name.to_string())
+                .map(|id| pool.get(state.objects[id].def).name.clone())
         };
         let cast = d.options.iter().position(|c| named(c).is_some());
         let lunge = cast.is_some_and(|i| named(&d.options[i]).as_deref() == Some(LUNGE));

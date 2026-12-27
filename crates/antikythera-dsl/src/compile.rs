@@ -16704,16 +16704,18 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     let Some(i) = self.transfigure else {
                         return self.err("too many counts for transfigure");
                     };
-                    let mut status = antikythera_core::card::StatusQuals::default();
-                    status.bound = Some(antikythera_core::card::StatBound {
-                        stat: antikythera_core::card::Stat::ManaValue,
-                        cmp: antikythera_core::card::Cmp::Exactly,
-                        n: antikythera_core::card::Num::Count(i),
-                        strict: false,
-                        its_controller: false,
-                        granted: false,
-                        as_it_left: false,
-                    });
+                    let status = antikythera_core::card::StatusQuals {
+                        bound: Some(antikythera_core::card::StatBound {
+                            stat: antikythera_core::card::Stat::ManaValue,
+                            cmp: antikythera_core::card::Cmp::Exactly,
+                            n: antikythera_core::card::Num::Count(i),
+                            strict: false,
+                            its_controller: false,
+                            granted: false,
+                            as_it_left: false,
+                        }),
+                        ..antikythera_core::card::StatusQuals::default()
+                    };
                     let ability = Ability::Activated {
                         cost: Cost {
                             mana: cost.clone(),

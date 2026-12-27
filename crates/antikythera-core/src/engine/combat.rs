@@ -1280,7 +1280,7 @@ impl GameState {
                 let gain = reqs.lure.iter().filter(|x| *x == a).count()
                     + reqs.pairs.iter().filter(|x| **x == pair).count();
                 let cover = reqs.must_be_blocked.iter().filter(|x| *x == a).count();
-                let once = reqs.exactly_one.iter().filter(|x| *x == a).count();
+                let exactly = reqs.exactly_one.iter().filter(|x| *x == a).count();
                 let before = states.len();
                 for s in 0..before {
                     let (state, obeyed, last) = &states[s];
@@ -1308,9 +1308,9 @@ impl GameState {
                             continue;
                         }
                         if had == 0 {
-                            n += cover + once;
+                            n += cover + exactly;
                         } else if had == 1 {
-                            n = n.saturating_sub(once);
+                            n = n.saturating_sub(exactly);
                         }
                         if had < min.max(2) {
                             next.counts[at] += 1;
@@ -2674,7 +2674,7 @@ impl GameState {
         }) {
             return None;
         }
-        let assigner = self.damage_assigner(attacker);
+        let dealer = self.damage_assigner(attacker);
         let mut owed: Vec<ObjId> = Vec::new();
         for a in &combat.attackers {
             let blocked_by = match self.dealing_attacker(a.id) {
@@ -2701,7 +2701,7 @@ impl GameState {
         }
         let later: Vec<Supplier> = later
             .iter()
-            .filter(|id| combat.attacker(**id).is_some() && self.damage_assigner(**id) == assigner)
+            .filter(|id| combat.attacker(**id).is_some() && self.damage_assigner(**id) == dealer)
             .filter_map(|id| {
                 let c = self.characteristics(*id)?;
                 Some(Supplier {

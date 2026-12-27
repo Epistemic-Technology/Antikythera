@@ -636,8 +636,8 @@ impl GameState {
             | Choice::CastOverload(_)
             | Choice::CastFaceDown(_)
             | Choice::CastOffered { .. }
-            | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
-            Choice::CastFaceAlt {
+            | Choice::CastAwaken(_)
+            | Choice::CastFaceAlt {
                 face: GRANTED_WHOLE | GRANTED_PROTOTYPED,
                 ..
             } => self.alternative_permission(player, way.card, way.face),
@@ -862,6 +862,35 @@ impl GameState {
         self.grave_cast_spells.push((spell, r));
     }
 
+    /// Records on `spell`, cast `way` from `from`, its zone, evoke,
+    /// flashback and adventure.
+    fn record_cast_way(&mut self, spell: ObjId, from: Zone, way: &CastWay) {
+        let cast = &mut self.objects[spell].cast;
+        cast.set_cast_from(from);
+        if way.evoked {
+            cast.set_evoked(true);
+        }
+        // "Evoke—Exile a white card from your hand." (CR 702.74a): the
+        // evoke cost is the card's alternative cost.
+        if way.alt == AltCast::AltCost
+            && self
+                .pool
+                .get(self.objects[spell].card)
+                .alt_cost
+                .as_ref()
+                .is_some_and(|a| a.evoke)
+        {
+            self.objects[spell].cast.set_evoked(true);
+        }
+        let cast = &mut self.objects[spell].cast;
+        if way.flashback {
+            cast.set_flashback(true);
+        }
+        if way.adventure {
+            cast.set_adventure(true);
+        }
+    }
+
     /// CR 601.2a: the card moves to the stack, cast `way`: where it was
     /// cast from ("if you cast it from your hand"), the alternative, the
     /// face, evoke, flashback, and adventure are recorded alike for every
@@ -944,30 +973,7 @@ impl GameState {
             self.objects[spell].def = d;
             self.cbump();
         }
-        let cast = &mut self.objects[spell].cast;
-        cast.set_cast_from(from);
-        if way.evoked {
-            cast.set_evoked(true);
-        }
-        // "Evoke—Exile a white card from your hand." (CR 702.74a): the
-        // evoke cost is the card's alternative cost.
-        if way.alt == AltCast::AltCost
-            && self
-                .pool
-                .get(self.objects[spell].card)
-                .alt_cost
-                .as_ref()
-                .is_some_and(|a| a.evoke)
-        {
-            self.objects[spell].cast.set_evoked(true);
-        }
-        let cast = &mut self.objects[spell].cast;
-        if way.flashback {
-            cast.set_flashback(true);
-        }
-        if way.adventure {
-            cast.set_adventure(true);
-        }
+        self.record_cast_way(spell, from, &way);
         let def = self.pool.get(self.objects[spell].def);
         if own_flash {
             self.objects[spell].cast.set_instant_timing();

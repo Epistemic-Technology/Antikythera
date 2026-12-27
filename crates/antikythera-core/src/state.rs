@@ -1989,6 +1989,7 @@ pub struct Copiable {
 /// definition doesn't say (`GameState::face_statuses`): most permanents
 /// have no entry.
 #[derive(Copy, Clone, Debug)]
+#[allow(clippy::struct_excessive_bools)] // independent facts
 pub struct FaceStatus {
     pub obj: ObjId,
     /// Flipped, for good (CR 710.4), whatever it is a copy of (CR 110.5c).
@@ -10267,6 +10268,7 @@ impl GameState {
     /// Whether the spell or card `id`, cast by `p`, is from where `from`
     /// says: "your hand" isn't an opponent's (Silent-Blade Oni), which is
     /// "anywhere other than your hand".
+    #[allow(clippy::wrong_self_convention)] // "from" is the zone asked about
     pub(crate) fn from_ok(&self, from: crate::card::SpellFrom, id: ObjId, p: PlayerId) -> bool {
         use crate::card::SpellFrom;
         if from == SpellFrom::Anywhere {
