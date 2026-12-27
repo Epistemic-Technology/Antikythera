@@ -8460,7 +8460,12 @@ pub enum Effect {
     },
     /// "Flip five coins." (CR 705): flips `n` coins, no call made; the
     /// heads are counted for `CountExpr::CoinsHeads`.
-    FlipCoins(u8),
+    FlipCoins {
+        n: u8,
+        /// "For each flip you win, ..." (Goblin Traprunner): each flip is
+        /// called, so it is won or lost (CR 705.2).
+        called: bool,
+    },
     /// "Flip a coin until you lose a flip." (Mirror March; CR 705): the
     /// controller calls each flip; the flips won are counted for
     /// `CountExpr::CoinsHeads` ("for each flip you won").
@@ -17385,6 +17390,11 @@ pub struct CopyExcept {
     /// prototype face's when cast prototyped, CR 718.3b).
     #[serde(default)]
     pub own_pt: bool,
+    /// "and, if it's a creature, it ... has changeling" (Moritte of the
+    /// Frost; CR 707.9f): `keywords` only if the copy would be a creature
+    /// by its copiable values.
+    #[serde(default)]
+    pub creature_keywords: bool,
 }
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).
@@ -21329,6 +21339,16 @@ impl CardPool {
     /// transform (CR 712.2, 712.3): not a meld card.
     pub fn is_double_faced(&self, def: CardRef) -> bool {
         matches!(self.get(def).layout, Layout::Transform | Layout::ModalDfc)
+    }
+
+    /// The back face the double-faced card `card` has on the battlefield
+    /// when it is put there transformed (CR 712.14a), modal or not. `None`
+    /// for a card with no back face, or with an instant or sorcery there
+    /// (a Siege's), which can't be on the battlefield (CR 400.4a).
+    pub fn permanent_back(&self, card: CardRef) -> Option<CardRef> {
+        let back = *self.get(card).faces.first()?;
+        let d = self.get(back);
+        (self.is_double_faced(card) && !d.is_instant() && !d.is_sorcery()).then_some(back)
     }
 
     /// The definition a card not yet compiled will have, for a card that

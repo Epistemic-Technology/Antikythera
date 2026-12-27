@@ -813,7 +813,11 @@ impl GameState {
         // What each part names, before anything moves.
         let mut all: SmallVec<[(Recipient, Target); 2]> = SmallVec::new();
         for &what in whats {
-            all.extend(self.recipients(ctx, what).into_iter().map(|t| (what, t)));
+            // CR 712.21c, 730.3: "exile it" of a melded or merged permanent
+            // that died exiles each of the cards it was.
+            let ts = self.recipients(ctx, what);
+            let ts = self.with_merged_siblings(&ctx.targets, ts);
+            all.extend(ts.into_iter().map(|t| (what, t)));
         }
         // "Whenever another creature you control dies, exile this, then
         // return her ..." (Liliana, Heretical Healer) with her gone: "if
@@ -824,6 +828,9 @@ impl GameState {
         }
         let mut any = false;
         let together = self.begin_together(all.len());
+        // The cards of each such permanent, the one found first: what comes
+        // after ("return it to the battlefield") finds them all again.
+        let parts = self.merged_parts(&ctx.targets, all.iter().map(|(_, t)| *t));
         for (what, t) in all {
             // A permanent, or a card in a graveyard ("exile target
             // card from a graveyard").
@@ -905,6 +912,9 @@ impl GameState {
             }
         }
         self.end_together(together);
+        for (top, siblings) in parts {
+            ctx.created = self.exiled_merged_cards(top, &siblings).or(ctx.created);
+        }
         // "You may exile it. If you do, ..." (Arena Rector) with the card
         // gone from the graveyard, or "exile up to one target ... If you
         // do, ..." (Thief of Existence) with no target: nothing was exiled
@@ -1153,21 +1163,20 @@ impl GameState {
                 continue;
             }
             // CR 712.14a: "return it to the battlefield
-            // transformed": a transforming double-faced card enters
+            // transformed": a double-faced card, modal or not, enters
             // back face up; any other card stays where it is.
             if *transformed {
                 let d = self.pool.get(o.card);
                 // "return it to the battlefield flipped" (Homura,
                 // Human Ascendant; CR 710): a flip card enters with
                 // its flipped half's characteristics.
-                let back = match d.faces.first() {
-                    Some(b)
-                        if matches!(d.layout, Layout::Transform | Layout::Flip)
-                            && o.kind == ObjKind::Card =>
-                    {
-                        *b
-                    }
-                    _ => continue,
+                let back = if d.layout == Layout::Flip {
+                    d.faces.first().copied()
+                } else {
+                    self.pool.permanent_back(o.card)
+                };
+                let Some(back) = back.filter(|_| o.kind == ObjKind::Card) else {
+                    continue;
                 };
                 if d.layout == Layout::Flip {
                     self.face_status_mut(id).flipped = true;
@@ -1288,6 +1297,8 @@ impl GameState {
                 .is_some_and(|o| o.zone == Zone::Exile && o.kind == ObjKind::Card)
             {
                 exiled.push(new);
+                // CR 712.21c, 730.3.
+                exiled.extend(self.merged_siblings(&[], new));
             }
         }
         for card in exiled {
@@ -1827,10 +1838,7 @@ impl GameState {
             && self.objects[id].zone == Zone::Exile
         {
             let card = self.objects[id].card;
-            let d = self.pool.get(card);
-            if d.layout == Layout::Transform
-                && let Some(back) = d.faces.first().copied()
-            {
+            if let Some(back) = self.pool.permanent_back(card) {
                 let owner = self.objects[id].owner;
                 self.objects[id].def = back;
                 let new = self.put_onto_battlefield(id, owner);

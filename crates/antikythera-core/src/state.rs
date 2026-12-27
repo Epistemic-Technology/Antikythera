@@ -2558,6 +2558,11 @@ pub struct GameState {
     /// the counters it is to enter with, from its copy choice until it
     /// enters.
     pub copy_counters: Vec<(ObjId, crate::card::CounterKind, u32)>,
+    /// The counters a copy effect's exception has the entering object enter
+    /// with ("... except it enters with an additional shield counter on
+    /// it", Undercover Operative), until it has entered: another copy effect
+    /// applied after that one takes them away (CR 707.9e).
+    pub except_counters: Vec<(ObjId, crate::card::CounterKind, u32)>,
     /// The counters the tokens being created enter with ("The token enters
     /// with half that many +1/+1 counters on it", Ochre Jelly), while they
     /// are.
@@ -3692,6 +3697,10 @@ pub struct GameState {
     /// designation that any permanent can have": it stays with the
     /// permanent whatever it is a copy of or has merged with.
     pub designated: Vec<(ObjId, bool, u8)>,
+    /// The unlocked doors (left, right) of permanents that were Rooms until
+    /// a copy effect began or ended (CR 709.5c), for when one is a Room
+    /// again. A Room's own are its definition's (`CardDef::doors`).
+    pub doors_kept: Vec<(ObjId, [bool; 2])>,
     /// Merged permanents that have left the battlefield: the object the
     /// top card became and those its other components became (CR 730.3).
     /// An effect that finds the object the permanent became finds them
@@ -9097,7 +9106,9 @@ impl GameState {
             }
         }
         if let Some(ce) = &xd.copy_except {
-            c.keywords = c.keywords.union(ce.keywords);
+            if !ce.creature_keywords || c.types.contains(crate::card::CardType::Creature) {
+                c.keywords = c.keywords.union(ce.keywords);
+            }
             for col in ce.colors.iter() {
                 c.colors = c.colors.with(col);
             }

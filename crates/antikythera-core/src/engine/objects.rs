@@ -674,6 +674,7 @@ impl GameState {
                         o.except = except;
                         o.sized = sized;
                         self.copy_counters.retain(|c| c.0 != id);
+                        self.except_counters.retain(|c| c.0 != id);
                         self.copy_eot_pending.retain(|c| c.0 != id);
                         self.bump();
                     }
@@ -818,6 +819,11 @@ impl GameState {
             }
             self.copy_counters.retain(|c| c.0 != id);
         }
+        // Kept until it has entered: a copy effect that applies to the
+        // event (Essence of the Wild) takes these away again (CR 707.9e).
+        for (_, k, n) in self.except_counters.iter().filter(|c| c.0 == id) {
+            enter = enter.add_counters(*k, *n);
+        }
         // "The token enters with half that many +1/+1 counters on it"
         // (Ochre Jelly).
         if let Some((k, n)) = self.token_counters
@@ -826,14 +832,15 @@ impl GameState {
         {
             enter = enter.add_counters(k, n);
         }
-        self.propose(Proposed::ZoneChange {
+        let new = self.propose(Proposed::ZoneChange {
             obj: id,
             to: Zone::Battlefield,
             to_top: true,
             controller,
             enter,
-        })
-        .unwrap_or(id)
+        });
+        self.except_counters.retain(|c| c.0 != id);
+        new.unwrap_or(id)
     }
 
     /// Whether the card `id`, not on the battlefield, has daybound at night
@@ -860,8 +867,8 @@ impl GameState {
         }
         let d = self.pool.get(def);
         if d.marks.has(crate::card::Marks::DAYBOUND)
-            // A Clone isn't a double-faced card.
-            && self.pool.get(card).layout == crate::card::Layout::Transform
+            // A Clone isn't a double-faced card; a modal one is.
+            && self.pool.is_double_faced(card)
             && d.layout == crate::card::Layout::Transform
             && let Some(back) = d.faces.first()
         {
@@ -2191,6 +2198,9 @@ impl GameState {
         }
         if !self.designated.is_empty() {
             self.designated.retain(|d| d.0 != id);
+        }
+        if !self.doors_kept.is_empty() {
+            self.doors_kept.retain(|k| k.0 != id);
         }
         // CR 730.3: a merged permanent's other components go where it
         // goes; a copy of one keeps its merged abilities onto the
@@ -3631,17 +3641,27 @@ impl GameState {
         if !d.stages.is_empty() {
             return own.map_or(d.stages[0], |id| self.staged(def, id));
         }
-        let own = own.map(|id| self.copiable(id).def);
         let Some(d) = d.doors.as_deref() else {
             return def;
         };
         if def == d.root {
             return def;
         }
-        let unlocked = own
-            .and_then(|o| Some(self.pool.get(o).doors.as_deref()?.unlocked(o)))
-            .unwrap_or([false, false]);
-        d.def_for(unlocked)
+        d.def_for(own.map_or([false, false], |id| self.doors_unlocked_on(id)))
+    }
+
+    /// The unlocked designations of `id` (CR 709.5c), a Room or a permanent
+    /// that was one before a copy effect: its definition's, or those noted
+    /// as it stopped being a Room (`GameState::doors_kept`).
+    fn doors_unlocked_on(&self, id: ObjId) -> [bool; 2] {
+        let def = self.copiable(id).def;
+        if let Some(d) = self.pool.get(def).doors.as_deref() {
+            return d.unlocked(def);
+        }
+        self.doors_kept
+            .iter()
+            .find(|k| k.0 == id)
+            .map_or([false, false], |k| k.1)
     }
 
     /// CR 611.2b: the copy effects whose duration ends now (`None`: "until
@@ -3700,15 +3720,30 @@ impl GameState {
         // The latest first, so an earlier copy's values come back last.
         for t in ending.into_iter().rev() {
             // A copy of a Class or Case may have gained a level or been
-            // solved since, and it keeps that.
+            // solved since, and it keeps that; one of a Room may have had a
+            // door unlocked or locked (CR 709.5).
             let now = self
                 .objects
                 .get(t.obj)
                 .filter(|o| o.zone == Zone::Battlefield)
                 .map(|_| self.copiable(t.obj).def)
-                .filter(|now| *now == t.copied || self.pool.get(t.copied).stages.contains(now));
+                .filter(|now| {
+                    let copied = self.pool.get(t.copied);
+                    *now == t.copied
+                        || copied.stages.contains(now)
+                        || copied
+                            .doors
+                            .as_deref()
+                            .is_some_and(|d| self.pool.get(*now).doors.as_deref() == Some(d))
+                });
             if now.is_some() {
-                let def = self.staged(t.def, t.obj);
+                // It keeps the level, or being solved, and the unlocked
+                // doors it has by now, which aren't the copy effect's.
+                let def = if self.pool.get(t.def).doors.is_some() {
+                    self.undesignated_def(t.def, Some(t.obj))
+                } else {
+                    self.staged(t.def, t.obj)
+                };
                 self.carry_uses(t.obj, t.def, def);
                 // A double-faced permanent is itself again, with the face up
                 // that is by now (CR 712.9's example).
@@ -3879,6 +3914,15 @@ impl GameState {
     ) {
         if !self.linked_exiles.is_empty() && !self.keeps_abilities(x) {
             self.shelve_links(id, Some(self.copiable(id).def));
+        }
+        // CR 709.5c: a permanent's unlocked designations outlast its being
+        // a Room.
+        if self.pool.get(self.copiable(id).def).doors.is_some()
+            && self.pool.get(def).doors.is_none()
+        {
+            let unlocked = self.doors_unlocked_on(id);
+            self.doors_kept.retain(|k| k.0 != id);
+            self.doors_kept.push((id, unlocked));
         }
         self.show_def(id, def, x, sized);
     }

@@ -1,0 +1,132 @@
+# CR 712.13a, 712.14a, 712.20: double-faced cards as they enter and transform.
+
+# The rule's example with Selfless Glyphweaver, a creature card whose back face is a sorcery: at night it would enter
+# as a copy of Bird Admirer with its back face up, so "it is instead put into its owner's graveyard".
+scenario "712.13a a creature with a sorcery on its back entering as a daybound copy at night goes to the graveyard" {
+  battlefield A: 9 "Island", 2 "Mountain", 2 "Forest", 4 "Plains", "Soul Warden"
+  battlefield B: "Bird Admirer"
+  hand A: "Clone", "Unnatural Moonrise", "Mystic Reflection", "Selfless Glyphweaver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Bird Admirer"
+  turn 1 A: wait
+  turn 1 A: cast "Unnatural Moonrise" targeting "Soul Warden"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Wing Shredder"
+  turn 1 A: check battlefield A contains "Bird Admirer"
+  turn 1 A: cast "Mystic Reflection" targeting "Bird Admirer"
+  turn 1 A: wait
+  turn 1 A: check life A 21
+  turn 1 A: cast "Selfless Glyphweaver"
+  run_to turn 1 end
+  assert graveyard A contains "Selfless Glyphweaver"
+  assert battlefield A contains 1 "Bird Admirer"
+  assert battlefield A lacks "Wing Shredder"
+  assert life A 21
+}
+
+# The example itself, with Encroaching Mycosynth for Mycosynth Lattice: Invasion of Kylem would enter as an artifact creature.
+scenario "712.13a Invasion of Kylem entering as a creature, a copy of Bird Admirer, at night goes to the graveyard" {
+  battlefield A: 9 "Island", 4 "Mountain", 2 "Forest", 4 "Plains", "Soul Warden", "Encroaching Mycosynth", "March of the Machines"
+  battlefield B: "Bird Admirer"
+  hand A: "Clone", "Unnatural Moonrise", "Mystic Reflection", "Invasion of Kylem"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Bird Admirer"
+  turn 1 A: wait
+  turn 1 A: cast "Unnatural Moonrise" targeting "Soul Warden"
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Bird Admirer"
+  turn 1 A: wait
+  turn 1 A: cast "Invasion of Kylem"
+  run_to turn 1 end
+  assert graveyard A contains "Invasion of Kylem"
+  assert battlefield A contains 1 "Bird Admirer"
+}
+
+# Loyal Cathar: "When this creature dies, return it to the battlefield transformed under your control at the
+# beginning of the next end step." 712.14a: the card enters with its back face up, whatever face that is.
+scenario "712.14a a modal double-faced card returned transformed enters as its land face" {
+  battlefield A: 3 "Tropical Island", 3 "Swamp", "Loyal Cathar", "Witch Enchanter"
+  hand A: "Cytoshape", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cytoshape" targeting "Witch Enchanter"
+  turn 1 A: choose "Loyal Cathar"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting newest A "Loyal Cathar"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Witch-Blessed Meadow"
+  assert battlefield A contains "Loyal Cathar"
+  assert graveyard A lacks "Witch Enchanter"
+}
+
+# "If a double-faced card would have an 'As [this permanent] transforms ...' ability after it transforms": under
+# Turn to Frog it has no abilities then, so no emblem.
+scenario "712.20 transforming without its abilities, Sephiroth gives no emblem" {
+  battlefield A: "Sephiroth, Fabled SOLDIER", "Goblin Bombardment", 5 "Raging Goblin", 2 "Island"
+  hand A: "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: cast "Turn to Frog" targeting "Sephiroth, Fabled SOLDIER"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Sephiroth, One-Winged Angel"
+  turn 1 A: check life B 12
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  run_to turn 1 end
+  assert life B 11
+}
+
+# CR 712.13a: put into the graveyard instead, so Rest in Peace exiles it.
+scenario "712.13a the card that can't enter with its sorcery back up is exiled under Rest in Peace" {
+  battlefield A: 9 "Island", 2 "Mountain", 2 "Forest", 4 "Plains", "Soul Warden", "Rest in Peace"
+  battlefield B: "Bird Admirer"
+  hand A: "Clone", "Unnatural Moonrise", "Mystic Reflection", "Selfless Glyphweaver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Bird Admirer"
+  turn 1 A: wait
+  turn 1 A: cast "Unnatural Moonrise" targeting "Soul Warden"
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting "Bird Admirer"
+  turn 1 A: wait
+  turn 1 A: cast "Selfless Glyphweaver"
+  run_to turn 1 end
+  assert exile A contains "Selfless Glyphweaver"
+  assert life A 21
+}
+
+# CR 712.13a applies only at night: by day the same card enters as the copy.
+scenario "712.13a by day the card with a sorcery back enters as Bird Admirer" {
+  battlefield A: 9 "Island", 4 "Plains", "Soul Warden"
+  battlefield B: "Bird Admirer"
+  hand A: "Clone", "Mystic Reflection", "Selfless Glyphweaver"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Clone"
+  turn 1 A: copy "Bird Admirer"
+  turn 1 A: wait
+  turn 1 A: cast "Mystic Reflection" targeting newest A "Bird Admirer"
+  turn 1 A: wait
+  turn 1 A: cast "Selfless Glyphweaver"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Bird Admirer"
+  assert graveyard A lacks "Selfless Glyphweaver"
+}
+
+# CR 712.20: with its abilities, Sephiroth gives the emblem as he transforms (life 20 - 5 activations - 4 of his first
+# face's triggers - 1 of the emblem's).
+scenario "712.20 transforming with its abilities, Sephiroth gives the emblem" {
+  battlefield A: "Sephiroth, Fabled SOLDIER", "Goblin Bombardment", 5 "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Sephiroth, One-Winged Angel"
+  turn 1 A: activate "Goblin Bombardment" sacrificing "Raging Goblin" targeting player B
+  run_to turn 1 end
+  assert life B 10
+}

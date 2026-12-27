@@ -1,0 +1,79 @@
+# CR 707.10f, 608.3f: the copy of an Aura spell becomes a token as it
+# resolves, and a token that has left the battlefield ceases to exist (CR
+# 704.5d, 111.7).
+
+scenario "707.10a, 707.10f the Aura token's own ability doesn't return it to the hand" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine"
+  battlefield B: "Hill Giant"
+  hand A: "Rancor", "Lightning Bolt"
+  turn 1 A: cast "Rancor" targeting "Hill Giant"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Rancor"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand A count 1
+  assert hand A contains "Rancor"
+  assert battlefield A lacks "Rancor"
+}
+
+scenario "707.10a, 707.10f an Aura token returned to hand ceases to exist" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Lithoform Engine"
+  battlefield B: "Hill Giant"
+  hand A: "Pacifism", "Boomerang"
+  turn 1 A: cast "Pacifism" targeting "Hill Giant"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Pacifism"
+  turn 1 A: wait
+  turn 1 A: cast "Boomerang" targeting oldest A "Pacifism"
+  run_to turn 1 end
+  assert hand A count 0
+  assert battlefield A contains 1 "Pacifism"
+}
+
+scenario "707.10f an Aura spell's copy is a token: For the Common Good can target it" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  battlefield A: "Hill Giant", "Lithoform Engine", 5 "Forest"
+  hand A: "Ethereal Armor", "For the Common Good"
+  turn 1 A: cast "Ethereal Armor" targeting "Hill Giant"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Ethereal Armor"
+  turn 1 A: wait
+  turn 1 A: cast "For the Common Good" x 1 targeting oldest A "Ethereal Armor"
+  run_to turn 1 end
+  assert battlefield A contains 3 "Ethereal Armor"
+  assert life A 22
+}
+
+scenario "707.12 Shiko copying an Aura card: the copy cast is a token that doesn't stay in the graveyard" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  graveyard A: "Pacifism"
+  battlefield B: "Hill Giant"
+  hand A: "Shiko, Paragon of the Way", "Lightning Bolt"
+  turn 1 A: cast "Shiko, Paragon of the Way"
+  turn 1 A: trigger "Shiko, Paragon of the Way" targeting "Pacifism"
+  turn 1 A: wait
+  turn 1 A: cast "Pacifism" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard A count 1
+  assert exile A contains "Pacifism"
+}
+
+scenario "707.10f, 702.103e the copy of a bestowed spell whose target is gone is a creature token" {
+  battlefield A: "Lithoform Engine", 11 "Island", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Nimbus Naiad", "Lightning Bolt", "Boomerang"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nimbus Naiad" bestowed targeting "Hill Giant"
+  turn 1 A: activate "Lithoform Engine" ability 3 targeting "Nimbus Naiad"
+  turn 1 A: wait one
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 2 "Nimbus Naiad"
+  turn 1 A: check is oldest A "Nimbus Naiad" creature
+  turn 1 A: cast "Boomerang" targeting oldest A "Nimbus Naiad"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Nimbus Naiad"
+  assert hand A count 0
+}

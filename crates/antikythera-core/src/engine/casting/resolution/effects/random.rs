@@ -12,8 +12,13 @@ use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::FlipCoins`.
-    pub(in crate::engine::casting) fn flip_coins_effect(&mut self, ctx: &EffectCtx, n: u8) {
-        // CR 705.2: a flip with no call; each coin comes up heads
+    pub(in crate::engine::casting) fn flip_coins_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        n: u8,
+        called: bool,
+    ) {
+        // CR 705.2: a flip with no call has no winner; each coin comes up heads
         // half the time.
         // "those coins come up heads" (Edgar, King of Figaro).
         let mut heads = 0u8;
@@ -24,9 +29,14 @@ impl GameState {
             }
         } else {
             for _ in 0..n {
-                if self.flip_one_coin(ctx.controller) {
-                    heads += 1;
+                let won = self.flip_one_coin(ctx.controller);
+                if called {
+                    self.emit(Event::FlippedCoin {
+                        player: ctx.controller,
+                        won,
+                    });
                 }
+                heads += u8::from(won);
             }
         }
         self.coins_heads = heads;

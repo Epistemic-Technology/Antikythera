@@ -1,0 +1,118 @@
+# CR 707.9e, 707.9g: what a copy effect's exception adds besides
+# characteristics (counters, a linked "When you do") doesn't happen once
+# another copy effect has applied to the object after it. CR 707.9f: an
+# exception for "if it's a creature" looks at the copiable values.
+
+scenario "707.9e Undercover Operative copying Clone, then a creature: no shield counter" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Undercover Operative"
+  battlefield A: "Glorious Anthem", "Clone", "Hill Giant"
+  turn 1 A: cast "Undercover Operative"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  assert counters newest A "Hill Giant" shield 0
+}
+
+scenario "707.9g Superior Spider-Man copying Clone in a graveyard, then a creature: the card isn't exiled" {
+  # The linked "When you do" doesn't trigger once another copy effect was applied.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Superior Spider-Man"
+  graveyard A: "Clone"
+  battlefield A: "Craw Wurm"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Craw Wurm"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Craw Wurm"
+  assert graveyard A contains "Clone"
+  assert exile A lacks "Clone"
+}
+
+scenario "707.9f Moritte copying a Vehicle: legendary and snow, no counters, no changeling when crewed" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Moritte of the Frost", "Shatter"
+  battlefield A: "Sky Skiff", "Hill Giant"
+  turn 1 A: cast "Moritte of the Frost"
+  turn 1 A: copy "Sky Skiff"
+  turn 1 A: wait
+  turn 1 A: cast "Shatter" targeting oldest A "Sky Skiff"
+  turn 1 A: wait
+  turn 1 A: activate "Sky Skiff"
+  turn 1 A: wait
+  turn 1 A: check is newest A "Sky Skiff" creature
+  turn 1 A: check is newest A "Sky Skiff" legendary
+  turn 1 A: check is newest A "Sky Skiff" snow
+  turn 1 A: check is not newest A "Sky Skiff" goblin
+  turn 1 A: check counters newest A "Sky Skiff" +1/+1 0
+  run_to turn 1 end
+}
+
+scenario "707.9f Moritte copying an animated land: no changeling though it becomes a creature later (CR example)" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Moritte of the Frost", "Stone Rain"
+  battlefield A: "Dread Statuary"
+  turn 1 A: activate "Dread Statuary" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Moritte of the Frost"
+  turn 1 A: copy "Dread Statuary"
+  turn 1 A: wait
+  turn 3 A: cast "Stone Rain" targeting oldest A "Dread Statuary"
+  turn 3 A: wait
+  turn 3 A: activate "Dread Statuary" ability 1
+  turn 3 A: wait
+  run_to turn 3 begin_combat
+  assert is newest A "Dread Statuary" creature
+  assert counters newest A "Dread Statuary" +1/+1 0
+  assert is newest A "Dread Statuary" golem
+  assert has not newest A "Dread Statuary" changeling
+}
+
+scenario "707.9 Essence of the Wild and Undercover Operative: Essence's effect last, no shield counter" {
+  # 707.9e: the exception's effect doesn't happen once another copy effect is applied.
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Undercover Operative"
+  battlefield A: "Essence of the Wild", "Hill Giant"
+  turn 1 A: cast "Undercover Operative"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert counters newest A "Essence of the Wild" shield 0
+}
+
+scenario "707.9g Essence of the Wild and Superior Spider-Man: the copied card isn't exiled" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Superior Spider-Man"
+  graveyard A: "Hill Giant"
+  battlefield A: "Essence of the Wild"
+  turn 1 A: cast "Superior Spider-Man"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "707.9e Dominion Saboteur copying Clone with counters, then a creature: no counters" {
+  battlefield A: 5 "Plains", 5 "Island", 5 "Swamp", 5 "Mountain", 5 "Forest"
+  hand A: "Dominion Saboteur"
+  battlefield A: "Clone" with 2 +1/+1, "Hill Giant"
+  turn 1 A: cast "Dominion Saboteur"
+  turn 1 A: copy "Clone"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Hill Giant"
+  assert counters newest A "Hill Giant" +1/+1 0
+}
+
+scenario "707.9f Moritte copying a creature: the counters and changeling" {
+  battlefield A: 2 "Forest", 3 "Island", "Hill Giant"
+  hand A: "Moritte of the Frost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moritte of the Frost"
+  turn 1 A: copy "Hill Giant"
+  run_to turn 1 end
+  assert counters newest A "Hill Giant" +1/+1 2
+  assert is newest A "Hill Giant" goblin
+  assert has newest A "Hill Giant" changeling
+}

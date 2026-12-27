@@ -1,0 +1,78 @@
+# CR 712.21, 730.3: an effect that finds what a melded or merged permanent became finds each of its cards.
+
+# CR 712.21's example: "whenever a creature dies" triggers once for Chittering Host; both cards come from the
+# battlefield, so "from anywhere other than the battlefield" doesn't trigger.
+scenario "712.21 Syr Konrad: one creature dies, and no creature card comes from elsewhere" {
+  battlefield A: 3 "Swamp", "Graf Rats", "Midnight Scavengers", "Syr Konrad, the Grim"
+  hand A: "Murder"
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  run_to turn 1 end
+  assert life B 19
+}
+
+# CR 712.21c's example: "its controller makes a single choice and both cards ... are either exiled or not".
+scenario "712.21c Mimic Vat exiles both cards by one choice" {
+  battlefield A: 3 "Swamp", "Graf Rats", "Midnight Scavengers", "Mimic Vat"
+  hand A: "Murder"
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  turn 1 postcombat_main A: accept "Mimic Vat"
+  run_to turn 1 end
+  assert exile A contains "Graf Rats"
+  assert exile A contains "Midnight Scavengers"
+}
+
+# CR 712.21c: "you may cast that card" finds both cards.
+scenario "712.21c Hostage Taker lets both cards be cast" {
+  battlefield A: "Graf Rats", "Midnight Scavengers"
+  battlefield B: 16 "Underground Sea"
+  hand B: "Hostage Taker"
+  turn 2 B: cast "Hostage Taker"
+  turn 2 B: trigger "Hostage Taker" targeting "Chittering Host"
+  turn 2 B: wait
+  turn 2 B: check exile A contains "Midnight Scavengers"
+  turn 2 B: check can_cast "Graf Rats"
+  turn 2 B: check can_cast "Midnight Scavengers"
+  run_to turn 2 begin_combat
+}
+
+# Nightmare Shepherd: "Whenever another nontoken creature you control dies, you may exile it. If you do, create a token that's a copy of that creature, except it's 1/1".
+scenario "712.21c Nightmare Shepherd exiles both cards, and copies the melded creature once" {
+  battlefield A: 4 "Swamp", "Nightmare Shepherd", "Graf Rats", "Midnight Scavengers"
+  hand A: "Murder"
+  turn 1 postcombat_main A: cast "Murder" targeting "Chittering Host"
+  run_to turn 1 end
+  assert exile A contains "Graf Rats"
+  assert exile A contains "Midnight Scavengers"
+  assert battlefield A contains 1 "Chittering Host"
+  assert pt "Chittering Host" 1 1
+}
+
+# CR 730.3, 730.3c: a merged permanent that dies was one creature, and an effect that finds it finds each of its cards;
+# they were put into the graveyard from the battlefield. Syr Konrad: one for the creature dying, and one for each of the
+# two creature cards leaving the graveyard.
+scenario "730.3 Mimic Vat exiles both cards of a merged creature, and Syr Konrad counts one death" {
+  battlefield A: 7 "Swamp", 4 "Island", "Grizzly Bears", "Mimic Vat", "Syr Konrad, the Grim"
+  hand A: "Murder", "Dreamtail Heron"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting "Dreamtail Heron"
+  turn 1 postcombat_main A: accept "Mimic Vat"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Dreamtail Heron"
+  assert life B 17
+}
+
+# CR 712.21c: "exile it and up to one creature that saddled it this turn, then return those cards to the battlefield
+# under their owner's control": both cards of Chittering Host return.
+scenario "712.21c Fortune, Loyal Steed returns both cards of the melded creature that saddled it" {
+  battlefield A: "Fortune, Loyal Steed", "Graf Rats", "Midnight Scavengers"
+  turn 3 A: activate "Fortune, Loyal Steed"
+  turn 3 declare_attackers A: attack "Fortune, Loyal Steed"
+  turn 3 end_combat A: choose "Chittering Host"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Graf Rats"
+  assert battlefield A contains "Midnight Scavengers"
+  assert battlefield A contains "Fortune, Loyal Steed"
+}
