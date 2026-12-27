@@ -4810,6 +4810,16 @@ impl GameState {
         }
     }
 
+    /// The next thing the same instruction does is an event of its own:
+    /// what entered before it has entered, and "whenever one or more ..."
+    /// triggers for each (cards manifested one at a time, CR 701.40e).
+    pub(crate) fn next_event(&mut self) {
+        if !self.held_keep {
+            self.release_enters();
+        }
+        self.batch_from = self.next_timestamp;
+    }
+
     /// The held enters-the-battlefield events happen now
     /// (`GameState::held_enters`); holding goes on if it was on.
     pub fn release_enters(&mut self) {
@@ -7509,7 +7519,13 @@ impl GameState {
                         })
                 }));
         met && ((!self.stack.is_empty() && !self.stack_stays(action))
-            || self.objects.values().any(|o| self.own_exile(o)))
+            || self.objects.values().any(|o| self.own_exile(o))
+            || self.effects.iter().any(|e| {
+                e.parts.iter().any(|m| {
+                    matches!(m, crate::card::Modification::AddKeywords(ks)
+                        if ks.contains(crate::card::Keyword::ExiledOnLeave))
+                })
+            }))
     }
 
     /// Whether `o` is exiled instead if it would be put into a graveyard,
@@ -7517,7 +7533,8 @@ impl GameState {
     /// anywhere, exile it instead.", a disturbed card's back face, CR
     /// 702.146), by a finality counter (CR 122.1h), or because it was
     /// unearthed or returned so (CR 702.84a). Not whether it has lost the
-    /// card's ability (`graveyard_exile_lost`).
+    /// card's ability (`graveyard_exile_lost`), nor whether it has gained
+    /// one (`gained_exile_on_leave`).
     pub(crate) fn own_exile(&self, o: &GameObject) -> bool {
         self.pool.get(o.def).graveyard_exile
             || (o.zone == Zone::Battlefield

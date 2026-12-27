@@ -358,6 +358,7 @@ impl Effect {
             | Effect::DigSplit { .. }
             | Effect::Piles { .. }
             | Effect::ManifestDread
+            | Effect::DreadCardToHand
             | Effect::ManifestDreadTimes { .. }
             | Effect::ManifestDreadBy { .. }
             | Effect::Door { .. }
@@ -1132,7 +1133,7 @@ impl DefFlags {
             DefFlags::ACTIVATED,
             abilities
                 .iter()
-                .any(|a| matches!(a, AbilityDef::Activated(_))),
+                .any(|a| matches!(a, AbilityDef::Activated(_)) || a.self_grant().is_some()),
         );
         flags.set(
             DefFlags::CONTROL_STATIC,

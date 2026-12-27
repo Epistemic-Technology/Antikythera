@@ -637,7 +637,7 @@ scenario "R04 701.40f Ghastly Conscription works under Grafdigger's Cage: the ca
   assert graveyard B count 1
 }
 
-# 701.40f under Runestone: the second card of Ethereal Ambush is still the next one down: neither enters.
+# 701.62a: every card looked at that wasn't manifested goes to the graveyard, the one the Cage stopped too.
 scenario "R04 701.40f Threats Around Every Corner under Grafdigger's Cage: nothing enters, so no search" {
   battlefield A: 4 "Forest"
   battlefield B: "Grafdigger's Cage"
@@ -648,20 +648,23 @@ scenario "R04 701.40f Threats Around Every Corner under Grafdigger's Cage: nothi
   run_to turn 1 postcombat_main
   assert battlefield A lacks "Island"
   assert graveyard A contains "Swamp"
-  assert library A count 2
+  assert graveyard A contains "Grizzly Bears"
+  assert library A count 1
 }
 
-# "Whenever you manifest dread" is about following the instruction (its ruling), even if the card can't be manifested.
-scenario "R04 701.40f Paranormal Analyst with Manifest Dread under the Cage takes the other card" {
+# "Whenever you manifest dread" is about following the instruction (its ruling), even if the card can't be manifested (701.62b). Both cards go to the graveyard (701.62a), and the Analyst takes one.
+scenario "R04 701.40f Paranormal Analyst with Manifest Dread under the Cage takes one of the two cards" {
   battlefield A: "Paranormal Analyst", 2 "Forest"
   battlefield B: "Grafdigger's Cage"
   hand A: "Manifest Dread"
   library A: "Hill Giant", "Shock", "Island"
   turn 1 A: cast "Manifest Dread"
   turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Shock"
   run_to turn 1 postcombat_main
   assert hand A contains "Shock"
-  assert library A count 2
+  assert graveyard A contains "Hill Giant"
+  assert library A count 1
 }
 
 # The Aura has nothing to be attached to: it goes to the graveyard (704.5m).

@@ -9,6 +9,7 @@ use crate::engine::casting::EffectCtx;
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId, Timestamp};
 use crate::state::{GameState, ObjKind, Target, Zone};
+use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::Flip`.
@@ -330,7 +331,10 @@ impl GameState {
                     .iter()
                     .map(|id| Choice::Target(Target::Object(*id)))
                     .collect();
-                top[self.choose_mid(p, DecisionKind::ChooseCard, options)]
+                let pick = top[self.choose_mid(p, DecisionKind::ChooseCard, options)];
+                // Nobody else sees which of the two it is.
+                self.objects[pick].revealed &= bits;
+                pick
             } else {
                 first
             };
@@ -357,6 +361,34 @@ impl GameState {
         }
     }
 
+    /// `Effect::DreadCardToHand`.
+    pub(in crate::engine::casting) fn dread_card_to_hand_effect(&mut self, ctx: &mut EffectCtx) {
+        let cards: Vec<ObjId> = [ctx.trigger_obj, ctx.trigger_other]
+            .into_iter()
+            .flatten()
+            .filter(|id| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Graveyard)
+            })
+            .collect();
+        let card = match cards.as_slice() {
+            [] => {
+                ctx.nothing_done();
+                return;
+            }
+            [one] => *one,
+            _ => {
+                let options = cards
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                cards[self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options)]
+            }
+        };
+        self.move_object(card, Zone::Hand, false);
+    }
+
     /// `Effect::ManifestDreadTimes`.
     pub(in crate::engine::casting) fn manifest_dread_times_effect(
         &mut self,
@@ -366,6 +398,7 @@ impl GameState {
         let n = self.eval_num(count, ctx);
         let mut group = Vec::new();
         for _ in 0..n {
+            self.next_event();
             if let Some(new) = self.manifest_dread(ctx.controller) {
                 ctx.created = Some(new);
                 group.push(new);
@@ -453,8 +486,9 @@ impl GameState {
 
     /// Player `p` manifests dread (CR 701.62a): looks at the top two cards
     /// of their library, manifests one, and puts the other into their
-    /// graveyard. The manifested permanent, if any; "whenever you manifest
-    /// dread" triggers either way.
+    /// graveyard; both, if the one chosen can't be manifested (CR 701.40f:
+    /// Grafdigger's Cage). The manifested permanent, if any; "whenever you
+    /// manifest dread" triggers either way.
     pub(in crate::engine::casting) fn manifest_dread(&mut self, p: PlayerId) -> Option<ObjId> {
         let top: Vec<ObjId> = self
             .player(p)
@@ -465,7 +499,7 @@ impl GameState {
             .copied()
             .collect();
         let mut new = None;
-        let mut milled = None;
+        let mut milled: SmallVec<[ObjId; 2]> = SmallVec::new();
         if let Some(&first) = top.first() {
             let pick = if top.len() > 1 {
                 let options: Vec<Choice> = top
@@ -477,9 +511,16 @@ impl GameState {
                 first
             };
             self.objects[pick].def = self.pool.face_down(false);
-            new = Some(self.put_onto_battlefield(pick, p));
+            let entered = self.put_onto_battlefield(pick, p);
+            new = self
+                .objects
+                .get(entered)
+                .is_none_or(|o| o.zone != Zone::Library)
+                .then_some(entered);
+            let gone = if new.is_none() { top.len() } else { 1 };
+            let together = self.begin_together(gone);
             for id in top {
-                if id != pick {
+                if id != pick || new.is_none() {
                     let card = self.move_object(id, Zone::Graveyard, true);
                     // Not if a replacement put it elsewhere (CR 614.6).
                     if self
@@ -487,12 +528,17 @@ impl GameState {
                         .get(card)
                         .is_some_and(|o| o.zone == Zone::Graveyard)
                     {
-                        milled = Some(card);
+                        milled.push(card);
                     }
                 }
             }
+            self.end_together(together);
         }
-        self.emit(Event::ManifestedDread { player: p, milled });
+        self.emit(Event::ManifestedDread {
+            player: p,
+            milled: milled.first().copied(),
+            also: milled.get(1).copied(),
+        });
         new
     }
 }

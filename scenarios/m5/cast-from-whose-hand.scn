@@ -1,0 +1,50 @@
+# "If you cast it from your hand", "if this spell was cast from your hand"
+# (rebound, CR 702.88a): not from an opponent's hand, nor for a player who
+# took control of the spell.
+
+scenario "rebound: cast from the opponent's hand it isn't cast from yours" {
+  # Ruling: "If you cast a spell with rebound from any zone other than your hand (including your opponent's hand), rebound will have no effect."
+  battlefield A: "Silent-Blade Oni"
+  hand B: "Staggershock"
+  turn 1 A: attack "Silent-Blade Oni"
+  turn 1 combat_damage A: choose "Staggershock"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert graveyard B contains "Staggershock"
+}
+
+scenario "rebound: a spell taken with Commandeer wasn't cast from its controller's hand" {
+  # Ruling: "it will have rebound, but the ability won't do anything because that spell wasn't cast from your hand."
+  battlefield A: 3 "Mountain"
+  battlefield B: 7 "Island"
+  hand A: "Staggershock"
+  hand B: "Commandeer"
+  turn 1 A: cast "Staggershock" targeting player B
+  turn 1 B: cast "Commandeer" targeting "Staggershock"
+  target B: player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard A contains "Staggershock"
+}
+
+scenario "rebound: cast from your own hand it is exiled" {
+  battlefield A: 3 "Mountain"
+  hand A: "Staggershock"
+  turn 1 A: cast "Staggershock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Staggershock"
+}
+
+scenario "if you cast it from your hand: not from the opponent's hand" {
+  # Deathbringer Regent: "When this creature enters, if you cast it from your
+  # hand and there are five or more other creatures on the battlefield ..."
+  battlefield A: "Silent-Blade Oni", 5 "Grizzly Bears"
+  hand B: "Deathbringer Regent"
+  turn 1 A: attack "Silent-Blade Oni"
+  turn 1 combat_damage A: choose "Deathbringer Regent"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Deathbringer Regent"
+  assert battlefield A contains 5 "Grizzly Bears"
+}

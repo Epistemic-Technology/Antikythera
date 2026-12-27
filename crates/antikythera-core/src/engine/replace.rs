@@ -1930,10 +1930,11 @@ impl GameState {
             && !enter.component
             && !applied.contains(&Key::OwnExile)
             && let Some(o) = self.objects.get(*obj)
-            && self.own_exile(o)
-            && (o.zone == Zone::Battlefield
-                && (o.counters(CounterKind::Finality) > 0 || o.exile_on_leave())
-                || !self.graveyard_exile_lost(*obj))
+            && (self.own_exile(o)
+                && (o.zone == Zone::Battlefield
+                    && (o.counters(CounterKind::Finality) > 0 || o.exile_on_leave())
+                    || !self.graveyard_exile_lost(*obj))
+                || self.gained_exile_on_leave(*obj))
         {
             out.insert(
                 0,
@@ -4591,6 +4592,8 @@ impl GameState {
                         .filter(|id| {
                             *id != obj
                                 && st.objects[*id].controller == controller
+                                // CR 701.21a: "This token can't be sacrificed."
+                                && st.can_be_sacrificed(*id)
                                 && st.characteristics(*id).is_some_and(|c| {
                                     c.types.contains(kind)
                                         || also.is_some_and(|a| c.types.contains(a))

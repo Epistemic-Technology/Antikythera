@@ -1,0 +1,13 @@
+# Devour (CR 702.82a) sacrifices; a creature that can't be sacrificed (CR
+# 701.21a) can't be devoured.
+
+scenario "devour: a creature that can't be sacrificed isn't offered" {
+  # Zurgo, Thunder's Decree: "During your end step, Warrior tokens you control have 'This token can't be sacrificed.'"
+  battlefield A: 3 "Forest", "Zurgo, Thunder's Decree", "Grizzly Bears"
+  hand A: "Gluttonous Slime"
+  turn 1 A: attack "Zurgo, Thunder's Decree"
+  turn 1 end A: cast "Gluttonous Slime"
+  illegal turn 1 end A: choose "Warrior"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Warrior"
+}

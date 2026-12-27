@@ -142,6 +142,10 @@ impl GameState {
                     (TriggerSpec::DealsDamageTo { .. }, Event::Damage { source, .. }) => {
                         Some(*source)
                     }
+                    // Two cards put into the graveyard manifesting dread.
+                    (TriggerSpec::ManifestsDread { .. }, Event::ManifestedDread { also, .. }) => {
+                        *also
+                    }
                     _ => None,
                 };
                 if let Some(cond) = t.condition
@@ -3375,7 +3379,7 @@ impl GameState {
                     .is_some_and(|c| c.has_subtype(crate::card::Subtype::CASE));
                 (case && whose_ok(*whose, o.controller)).then_some((Some(*obj), Some(o.controller)))
             }
-            (TriggerSpec::ManifestsDread { whose }, Event::ManifestedDread { player, milled }) => {
+            (TriggerSpec::ManifestsDread { whose }, Event::ManifestedDread { player, milled, .. }) => {
                 whose_ok(*whose, *player).then_some((*milled, Some(*player)))
             }
             // CR 122.6: "Whenever you put one or more +1/+1 counters on a

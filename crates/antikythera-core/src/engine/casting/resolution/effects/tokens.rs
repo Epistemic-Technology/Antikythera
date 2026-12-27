@@ -2,9 +2,7 @@
 //! keyword actions that create tokens.
 
 use super::on_battlefield;
-use crate::card::{
-    CardRef, CounterKind, Effect, Modification, Num, PtValue, Recipient, TargetSpec,
-};
+use crate::card::{CardRef, CounterKind, Effect, Modification, Num, Recipient, TargetSpec};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::ObjId;
@@ -618,32 +616,33 @@ impl GameState {
                 vec![Choice::Mode(0), Choice::Mode(1)],
             ) == 0;
         if counters {
+            // CR 701.63a: the permanent's controller puts them, whoever's
+            // ability it was.
+            let was = self.effect_controller.replace(p);
             self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+            self.effect_controller = was;
             return;
         }
         // CR 614.1a: token-creation replacement effects apply.
         for (d, k) in self.tokens_to_create(p, token, 1) {
             for _ in 0..k {
                 let new = self.create_token_with(d, p, false);
-                // An X/X Spirit: the 0/0 made that size.
+                // An X/X Spirit, X part of its copiable values (CR 111.3,
+                // 707.2).
                 if d == token
-                    && self.objects.contains_key(new)
+                    && self
+                        .objects
+                        .get(new)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
                     && self
                         .pool
                         .get(token)
                         .printed
                         .is_some_and(|c| u32::try_from(c.power).ok() != Some(n))
                 {
-                    let size = i32::try_from(n).unwrap_or(i32::MAX);
-                    self.effect_on(
-                        ctx,
-                        new,
-                        smallvec::smallvec![Modification::SetPt {
-                            power: PtValue::Fixed(size),
-                            toughness: PtValue::Fixed(size),
-                        }],
-                        Duration::Permanent,
-                    );
+                    let x = u8::try_from(n).unwrap_or(u8::MAX);
+                    self.objects[new].sized = self.token_size(crate::state::CreatedSize::X(x));
+                    self.cbump();
                 }
                 ctx.created = Some(new);
             }

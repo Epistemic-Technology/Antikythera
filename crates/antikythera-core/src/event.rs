@@ -133,6 +133,8 @@ pub enum Event {
     ManifestedDread {
         player: PlayerId,
         milled: Option<ObjId>,
+        /// The other one, when neither could be manifested.
+        also: Option<ObjId>,
     },
     CollectedEvidence {
         player: PlayerId,

@@ -1,0 +1,36 @@
+# A card every player knew on top of the library (revealed there, or put
+# there from a public zone) is known still as the permanent it is manifested
+# as; one its controller picks from cards only they look at isn't.
+
+scenario "Ethereal Ambush with Courser of Kruphix: the second card is revealed before it is manifested" {
+  battlefield A: "Courser of Kruphix", 5 "Tropical Island"
+  hand A: "Ethereal Ambush"
+  library A: "Hill Giant", "Shock", "Island"
+  turn 1 A: cast "Ethereal Ambush"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "face-down creature"
+  assert known B "Hill Giant"
+  assert known B "Shock"
+  assert known B "Island"
+}
+
+scenario "a card known on top of the library is still known once manifested" {
+  battlefield A: 3 "Savannah"
+  hand A: "Reclaim", "Soul Summons"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Reclaim" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check known B "Hill Giant"
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 postcombat_main
+  assert known B "Hill Giant"
+}
+
+scenario "manifested from the top unseen: the opponent doesn't know it" {
+  battlefield A: 2 "Plains"
+  hand A: "Soul Summons"
+  library A: "Hill Giant", "Shock"
+  turn 1 A: cast "Soul Summons"
+  run_to turn 1 postcombat_main
+  assert unknown B "Hill Giant"
+}

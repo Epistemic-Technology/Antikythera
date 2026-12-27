@@ -1592,6 +1592,14 @@ impl GameState {
         } else if *cloak {
             // "cloak two of them" (CR 701.58a).
             for id in &taken {
+                // Nobody else sees which of them it is.
+                if top.len() > 1
+                    && let Some(o) = self.objects.get_mut(*id)
+                {
+                    o.revealed &= 1 << p.index().min(7);
+                }
+                // One at a time (CR 701.58e).
+                self.next_event();
                 ctx.created = Some(self.cloak_card(*id, p));
             }
         } else if *exile_plot {

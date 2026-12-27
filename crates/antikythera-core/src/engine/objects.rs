@@ -704,6 +704,17 @@ impl GameState {
         self.entering.push(id);
         let new = self.put_onto_battlefield_inner(id, controller, enter);
         self.entering.truncate(entering);
+        // CR 701.40f, 701.58f: a card that can't enter face down
+        // (Grafdigger's Cage) stays where it is, unmodified.
+        if new == id
+            && let Some(o) = self.objects.get_mut(id)
+            && o.kind == ObjKind::Card
+            && !matches!(o.zone, Zone::Stack | Zone::Battlefield)
+            && self.pool.is_face_down(o.def)
+        {
+            o.def = o.card;
+            self.bump();
+        }
         self.enchant_as_entered(new, host);
         new
     }
@@ -1136,7 +1147,7 @@ impl GameState {
     /// the battlefield, exile it instead of putting it anywhere else." and
     /// has it still (CR 613.1f), judged for permanents leaving at once as
     /// it was before any left.
-    fn gained_exile_on_leave(&self, id: ObjId) -> bool {
+    pub(super) fn gained_exile_on_leave(&self, id: ObjId) -> bool {
         self.effects.iter().any(|e| {
             matches!(&e.affected, Affected::Objects(set) if set.contains(&id))
                 && e.parts.iter().any(|m| {
@@ -1244,8 +1255,10 @@ impl GameState {
             && self.enters_with_own_counters(self.objects[id].def)
             && self.own_counters_lost(id, controller);
         // CR 401.5: every player saw the revealed top card, and knows it in
-        // the hand it goes to.
-        let shown = to == Zone::Hand
+        // the hand it goes to, or as the permanent it is face down.
+        let hidden_entering =
+            to == Zone::Battlefield && self.pool.is_face_down(self.objects[id].def);
+        let shown = (to == Zone::Hand || hidden_entering)
             && self.top_play_sources > 0
             && self.objects[id].zone == Zone::Library
             && self.top_hidden != Some(id)
@@ -1525,6 +1538,13 @@ impl GameState {
             u8::MAX
         } else if matches!(to, Zone::Hand | Zone::Library) {
             self.seen_moving(&old, to, to_top, enter.component)
+        } else if hidden_entering {
+            // Who knew the card still does, face down.
+            match old.zone {
+                Zone::Library => old.revealed,
+                Zone::Graveyard => u8::MAX,
+                _ => 0,
+            }
         } else {
             0
         };

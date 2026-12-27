@@ -1,0 +1,75 @@
+# A card that can't be manifested or cloaked (Grafdigger's Cage: "Creature
+# cards in graveyards and libraries can't enter the battlefield") stays
+# where it is, its characteristics unmodified (CR 701.40f, 701.58f).
+# Manifesting dread puts every card not manifested into the graveyard (CR
+# 701.62a), the one chosen too.
+
+scenario "Grafdigger's Cage: neither card can be manifested, so both go to the graveyard" {
+  # Its ruling: "Manifesting a card from a graveyard or library is an impossible action while Grafdigger's Cage is
+  # on the battlefield." CR 701.62a: "put the cards you looked at that were not manifested this way into your graveyard."
+  battlefield A: 2 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Manifest Dread"
+  library A: "Forest", "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifest Dread"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "face-down creature"
+  assert graveyard A contains "Forest"
+  assert graveyard A contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "under Grafdigger's Cage you still manifested dread: Paranormal Analyst takes one of the two" {
+  battlefield A: 2 "Forest", "Paranormal Analyst"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Manifest Dread"
+  library A: "Forest", "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Manifest Dread"
+  answer A: "Grizzly Bears"
+  answer A: "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A count 2
+}
+
+scenario "a land that couldn't be manifested is still a land card: Rampant Growth finds it" {
+  battlefield A: 2 "Plains", 2 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Soul Summons", "Rampant Growth"
+  library A: "Swamp", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+}
+
+scenario "a land that couldn't be manifested is explored as a land" {
+  battlefield A: 2 "Plains", 2 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Soul Summons", "Merfolk Branchwalker"
+  library A: "Swamp", "Grizzly Bears", "Hill Giant"
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Merfolk Branchwalker"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+}
+
+scenario "a land that couldn't be cloaked is still a land card" {
+  # Hide in Plain Sight cloaks two of the top five; the rest go to the bottom.
+  battlefield A: 6 "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Hide in Plain Sight", "Rampant Growth"
+  library A: "Swamp", "Hill Giant", "Shock", "Murder", "Divination", "Craw Wurm"
+  turn 1 A: cast "Hide in Plain Sight"
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Rampant Growth"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "face-down creature"
+  assert battlefield A contains "Swamp"
+}

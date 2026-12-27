@@ -77,6 +77,30 @@ pub fn check_legality(on: bool) {
 /// How `XMage` names a permanent or card that must be a copy.
 const ONLY_COPY: &str = "[only copy]";
 
+/// `ability N`: the `n`th activated ability `id` has. One it has only at a
+/// level, a station level or max speed keeps its printed place, so that
+/// "ability 3" is the same ability at every level.
+fn nth_activated(st: &GameState, id: ObjId, n: usize) -> Option<AbilityId> {
+    let now = st.characteristics(id)?;
+    let activated = |a: &AbilityId| matches!(st.pool.ability(*a), AbilityDef::Activated(_));
+    let mut has: Vec<AbilityId> = now.abilities.iter().copied().filter(activated).collect();
+    let printed = &st.pool.get(st.objects[id].def).ability_ids;
+    let own = |a: &AbilityId| st.pool.ability(*a).self_grant().filter(activated);
+    if !printed.iter().any(|a| own(a).is_some()) {
+        return has.get(n - 1).copied();
+    }
+    let mut places: Vec<Option<AbilityId>> = Vec::new();
+    for a in printed {
+        let Some(a) = own(a).or(Some(*a).filter(activated)) else {
+            continue;
+        };
+        let at = has.iter().position(|x| *x == a);
+        places.push(at.map(|i| has.remove(i)));
+    }
+    places.extend(has.into_iter().map(Some));
+    places.get(n - 1).copied().flatten()
+}
+
 fn fail<T>(line: usize, message: impl Into<String>) -> Res<T> {
     Err(Failure {
         line,
@@ -3426,19 +3450,7 @@ impl Runner {
                                 let st = self.state();
                                 return matches!(c, Choice::Activate { source, ability, .. }
                                 if st.name_of(*source) == *name
-                                    && st.characteristics(*source).is_some_and(|ch| {
-                                        ch.abilities
-                                            .iter()
-                                            .copied()
-                                            .filter(|a| {
-                                                matches!(
-                                                    st.pool.ability(*a),
-                                                    AbilityDef::Activated(_)
-                                                )
-                                            })
-                                            .nth(n - 1)
-                                            == Some(*ability)
-                                    }));
+                                    && nth_activated(st, *source, n) == Some(*ability));
                             }
                             let text = self.describe_choice(c);
                             verbs
@@ -4458,14 +4470,7 @@ impl Runner {
             // `ability N`: the Nth activated ability the permanent has.
             let nth_match = |s: ObjId, ability: AbilityId| match nth {
                 None => true,
-                Some(n) => st.characteristics(s).is_some_and(|c| {
-                    c.abilities
-                        .iter()
-                        .copied()
-                        .filter(|a| matches!(st.pool.ability(*a), AbilityDef::Activated(_)))
-                        .nth(n - 1)
-                        == Some(ability)
-                }),
+                Some(n) => nth_activated(st, s, n) == Some(ability),
             };
             let fits = |c: &Choice| match c {
                 Choice::Activate {
