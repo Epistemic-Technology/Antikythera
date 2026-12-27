@@ -5083,7 +5083,7 @@ impl GameState {
         let Some(r) = self.restart.take() else {
             return;
         };
-        let crate::state::Restart { by, keep, stay } = *r;
+        let crate::state::Restart { by, keep } = *r;
         let n = self.players.len();
         let mut decks: Vec<Vec<CardRef>> = vec![Vec::new(); n];
         let mut kept: Vec<(PlayerId, CardRef)> = Vec::new();
@@ -5094,7 +5094,7 @@ impl GameState {
             {
                 continue;
             }
-            if (keep.contains(&id) || stay.contains(&id)) && o.zone == Zone::Exile {
+            if keep.contains(&id) && o.zone == Zone::Exile {
                 continue;
             }
             if let Some(d) = decks.get_mut(usize::from(o.owner.0)) {
@@ -5109,12 +5109,6 @@ impl GameState {
                 kept.push((o.owner, o.card));
             }
         }
-        let stayed: Vec<(PlayerId, CardRef)> = stay
-            .iter()
-            .filter_map(|id| self.objects.get(*id))
-            .filter(|o| o.zone == Zone::Exile)
-            .map(|o| (o.owner, o.card))
-            .collect();
         let sideboards: Vec<Vec<CardRef>> = self
             .players
             .iter_mut()
@@ -5158,12 +5152,6 @@ impl GameState {
         }
         if !back.is_empty() {
             self.restart_return = Some((by, back));
-        }
-        // The other cards the effect exempted remain in exile, new
-        // objects of the new game (CR 727.5).
-        for (owner, def) in stayed {
-            let id = self.new_object(def, owner, Zone::Exile);
-            self.player_mut(owner).exile.push(id);
         }
         self.emit(Event::GameStart {
             starting_player: by,

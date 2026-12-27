@@ -1,0 +1,30 @@
+# Karn Liberated, CR 727.2, 727.5. Oracle: "Restart the game, leaving in exile all non-Aura permanent cards exiled with Karn."
+# Ruling: "Only non-Aura permanent cards exiled by either of Karn's first two abilities will remain in exile when the game restarts."
+# So an Aura or an instant exiled with Karn isn't exempted: it is shuffled into its owner's deck.
+scenario "727.5 an Aura exiled with Karn isn't exempt: it goes into its owner's deck" {
+  battlefield A: "Karn Liberated" with 17 loyalty
+  battlefield B: "Hill Giant", "Pacifism" on "Hill Giant"
+  library A: 10 "Island"
+  library B: 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 2 targeting "Pacifism"
+  turn 3 A: activate "Karn Liberated" ability 3
+  # B's deck: Pacifism, Hill Giant and six Swamps.
+  game 2 run_to turn 1 upkeep
+  assert exile B count 0
+  assert hand B count 7
+  assert library B count 1
+}
+
+scenario "727.5, 727.3 an instant exiled with Karn is the seventh card of its owner's deck" {
+  battlefield A: "Karn Liberated" with 14 loyalty
+  hand B: "Lightning Bolt"
+  library A: 10 "Island"
+  library B: 6 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn Liberated" ability 1 targeting player B
+  turn 3 A: activate "Karn Liberated" ability 3
+  game 2 run_to turn 1 precombat_main
+  assert not game_over
+  assert hand B contains "Lightning Bolt"
+}
