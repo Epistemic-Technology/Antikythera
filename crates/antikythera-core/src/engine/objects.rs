@@ -201,6 +201,15 @@ impl GameState {
             self.attack_option_cards += option;
             self.hand_mana_cards += hand;
         }
+        // Per game, not per pool: what `may_need_mid_decision` looks over the
+        // battlefield for.
+        if self.pool.transforms_ask && !self.as_transforms_cards {
+            let d = self.pool.get(def);
+            self.as_transforms_cards = d.as_transforms.is_some()
+                || d.faces
+                    .iter()
+                    .any(|f| self.pool.get(*f).as_transforms.is_some());
+        }
         // A Saga with read ahead chooses its chapter as it enters (CR
         // 702.155b), however it gets there.
         // So does an Aura put onto the battlefield other than by resolving

@@ -946,6 +946,7 @@ impl GameState {
             exile_casts: None,
             suspended_count: 0,
             refining: false,
+            as_transforms_cards: false,
             graveyard_trigger_cards: 0,
             graveyard_static_cards: 0,
             exile_works_cards: 0,

@@ -3274,6 +3274,10 @@ pub struct GameState {
     /// A card has been exiled with refine counters this game (Uvilda, Dean
     /// of Perfection): each upkeep then looks for one.
     pub refining: bool,
+    /// An object whose card, or one of its faces, has an "As this
+    /// transforms" ability has been in this game in any zone (Curse of
+    /// Leeches; `CardDef::as_transforms`). Never cleared.
+    pub as_transforms_cards: bool,
     /// Cards in graveyards with a triggered ability that works there
     /// (CR 113.6k), so trigger detection skips the graveyards without any.
     pub graveyard_trigger_cards: u32,
@@ -8141,10 +8145,14 @@ impl GameState {
             // "As this permanent transforms into Curse of Leeches, attach
             // it to a player.": whenever it may transform, the untap
             // step's change of day and night included.
-            || (self.pool.transforms_ask && self.transforming_may_ask())
+            || (self.as_transforms_cards
+                && self.pool.transforms_ask
+                && self.transforming_may_ask())
             // What Guile exiles may be played, and Cover of Winter's
             // prevention is divided.
-            || (self.pool.one_off_statics && self.one_off_static_may_ask(action))
+            || (self.pool.one_off_statics
+                && (self.player_static_sources > 0 || self.granted_player_statics > 0)
+                && self.one_off_static_may_ask(action))
             // "flip two coins and ignore one" (Krark's Thumb) asks which
             // as a coin is flipped, by whatever resolves.
             || (self.pool.coin_ignorers
