@@ -645,6 +645,7 @@ impl GameState {
         {
             o.marks &= !crate::state::OBJ_ECHO_OWED;
         }
+        ctx.echo = true;
         // "You may pay {0} rather than pay the echo cost for
         // permanents you control." (CR 118.9): the engine takes it.
         ctx.echo_free =

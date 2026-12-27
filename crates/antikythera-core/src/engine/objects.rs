@@ -5495,6 +5495,13 @@ impl GameState {
                 {
                     self.damaged_by_player_this_turn.push((by, id));
                 }
+                if let Some(by) = controller
+                    && self
+                        .pool
+                        .history(crate::card::CardPool::HISTORY_GIANT_DAMAGE)
+                {
+                    self.note_giant_damage(by, source, id);
+                }
                 self.bump();
                 self.sba_touch();
                 self.note_damage_source(source, combat, amount);
@@ -5750,6 +5757,26 @@ impl GameState {
                 amount: excess,
                 combat: d.combat,
             });
+        }
+    }
+
+    /// `GameState::giant_damage`: `source`, controlled by `by`, dealt
+    /// damage to `id`.
+    #[cold]
+    fn note_giant_damage(&mut self, by: PlayerId, source: ObjId, id: ObjId) {
+        let spell = self
+            .object_or_lki(source)
+            .is_some_and(|o| o.zone == Zone::Stack && o.kind != crate::state::ObjKind::Ability);
+        let counts = spell
+            || self.characteristics_or_lki(source).is_some_and(|c| {
+                ["Giant", "Wizard"].iter().any(|t| {
+                    self.pool
+                        .subtype_lookup(t)
+                        .is_some_and(|t| c.has_subtype(t))
+                })
+            });
+        if counts && !self.giant_damage.contains(&(by, id)) {
+            self.giant_damage.push((by, id));
         }
     }
 

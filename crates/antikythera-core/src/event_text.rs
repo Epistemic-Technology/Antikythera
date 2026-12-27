@@ -227,6 +227,11 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
                     obj.map_or("", |o| state.name_of_or_lki(o))
                 ),
                 A::Investigate => format!("{} investigates.", who(*player, viewer)),
+                A::PaysEcho => format!(
+                    "{} pays the echo cost of {}.",
+                    who(*player, viewer),
+                    obj.map_or("", |o| state.name_of_or_lki(o))
+                ),
                 A::PaysCumulativeUpkeep => format!(
                     "{} pays the cumulative upkeep of {}.",
                     who(*player, viewer),

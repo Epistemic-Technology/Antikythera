@@ -12521,6 +12521,9 @@ impl Compiler<'_> {
                 if *what == Procedure::CounterIfFought {
                     self.pool.note_history(CardPool::HISTORY_FOUGHT);
                 }
+                if *what == Procedure::FourthCycleReturns {
+                    self.pool.note_history(CardPool::HISTORY_CYCLED);
+                }
                 out.push(CoreEffect::Procedure {
                     what: *what,
                     who: r(*who),
@@ -13279,7 +13282,13 @@ impl Compiler<'_> {
             },
             Trigger::Seat(t) => TriggerSpec::Seat(*t),
             Trigger::OneOff(t) if t.next() => TriggerSpec::Next(Box::new(TriggerSpec::OneOff(*t))),
-            Trigger::OneOff(t) => TriggerSpec::OneOff(*t),
+            Trigger::OneOff(t) => {
+                use antikythera_core::card::{CardPool, OneOffTrigger};
+                if *t == OneOffTrigger::GiantExcess {
+                    self.pool.note_history(CardPool::HISTORY_GIANT_DAMAGE);
+                }
+                TriggerSpec::OneOff(*t)
+            }
             Trigger::AttacksPlayerAlone(o) => TriggerSpec::AttacksPlayerAlone(self.trigger_obj(o)),
             Trigger::OneOrMoreAttack(f, player, min) => TriggerSpec::AttacksWithFilter {
                 filter: self.filter(f),
@@ -16098,7 +16107,14 @@ counters: 0,
                             ..s.clone()
                         }
                         .needs_state_own();
-                    state |= s.needs_state_own() && !mv_only;
+                    // "protection from permanents with corruption counters on
+                    // them": judged by `GameState::counter_protected`.
+                    let counter_only = s.status.counter.is_some() && s.or.is_none() && {
+                        let mut bare = s.clone();
+                        bare.status.counter = None;
+                        !bare.needs_state_own()
+                    };
+                    state |= s.needs_state_own() && !mv_only && !counter_only;
                     side = s.or.as_deref();
                 }
                 if state {

@@ -843,6 +843,21 @@ procedures! {
     /// Rescue from the Underworld: in a delayed trigger about the targeted
     /// card (its amount names `GameState::remembered_exiles`).
     ReturnBothUnderYou: "return it and the sacrificed card" => "return that card and the sacrificed card to the battlefield under your control";
+    /// Shah of Naar Isle.
+    MayDrawUpToThree: "may draw up to three" => "{who} may draw up to three cards";
+    /// Creepy Puppeteer: the trigger's object is the other attacker.
+    OtherBecomesFourThree: "other attacker may become four three" => "you may have that creature's base power and toughness become 4/3 until end of turn";
+    /// Elemental Resonance (CR 106.8 to 106.11).
+    AddEnchantedCost: "add enchanted permanent's mana cost" => "add mana equal to enchanted permanent's mana cost";
+    /// Yidaro, Wandering Monster (`GameState::cycled_this_game`).
+    FourthCycleReturns: "shuffle this in or return it cycled four times" => "shuffle it into your library from your graveyard. If you've cycled a card named Yidaro, Wandering Monster four or more times this game, put it onto the battlefield from your graveyard instead";
+    /// Inferno of the Star Mounts: a `when you do` after it triggers only
+    /// if the power became 20.
+    BoostTowardTwenty: "boost toward twenty" => "{this} gets +1/+0 until end of turn";
+    /// Jhoira's Timebug: `who` is the target.
+    TimeCounterEitherWay: "time counter off or on" => "if that permanent or card has a time counter on it, you may remove a time counter from it or put another time counter on it";
+    /// Omnath, Locus of All.
+    TopCardForThreeMana: "top card revealed for three mana" => "look at the top card of your library. You may reveal that card if it has three or more colored mana symbols in its mana cost. If you do, add three mana in any combination of its colors and put it into your hand. If you don't reveal it, put it into your hand";
 }
 
 impl Procedure {

@@ -860,6 +860,17 @@ impl GameState {
         self.end_together(together);
     }
 
+    /// The source's echo cost was paid (Shah of Naar Isle).
+    pub(in crate::engine::casting) fn echo_paid(&mut self, ctx: &mut EffectCtx) {
+        ctx.echo = false;
+        self.emit(Event::Acted {
+            player: ctx.controller,
+            obj: Some(ctx.source),
+            action: crate::card::KeywordAction::PaysEcho,
+            n: 0,
+        });
+    }
+
     /// `Effect::UnlessPays`, unless `ctx.echo_free` took it.
     #[allow(clippy::too_many_lines)]
     pub(in crate::engine::casting) fn unless_pays_effect(
@@ -1010,6 +1021,9 @@ impl GameState {
             paid = true;
             break;
         }
+        if paid && ctx.echo {
+            self.echo_paid(ctx);
+        }
         if !paid {
             for e in effects {
                 self.apply_effect(ctx, e);
@@ -1102,6 +1116,9 @@ impl GameState {
         let paid = payers
             .first()
             .is_some_and(|p| self.pay_unless_cost(ctx, *p, alts));
+        if paid && ctx.echo {
+            self.echo_paid(ctx);
+        }
         if !paid {
             for e in effects {
                 self.apply_effect(ctx, e);

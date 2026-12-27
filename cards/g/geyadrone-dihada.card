@@ -1,0 +1,10 @@
+card "Geyadrone Dihada" {
+  oracle_id e1105d84-86b5-44ef-9efc-d994ee1c35cc
+  cost {1}{U}{B}{R}
+  type Legendary Planeswalker — Dihada
+  loyalty 4
+  protection from permanent with corruption counter
+  loyalty +1: each opponent loses 2 life and you gain 2 life; put 1 corruption counter on up to 1 another target creature or planeswalker
+  loyalty -3: gain control of target creature or planeswalker until end of turn; untap target 1 and put 1 corruption counter on target 1; target 1 gains haste until end of turn
+  loyalty -7: gain control of each permanent with corruption counter indefinitely
+}

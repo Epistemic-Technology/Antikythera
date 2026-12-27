@@ -12847,6 +12847,13 @@ pub enum PlayerStaticKind {
     /// instead." (Kruphix, God of Horizons; CR 500.4, 106.4): as
     /// `LostManaBecomesRed`, the mana colorless.
     LostManaBecomesColorless,
+    /// "If you would lose unspent mana, that mana becomes black instead."
+    /// (Omnath, Locus of All).
+    LostManaBecomesBlack,
+    /// "If a Rigger you control would assemble a Contraption, it assembles
+    /// two Contraptions instead." (Steamflogger Boss): nothing in the game
+    /// assembles one, so nothing reads it.
+    RiggersAssembleTwo,
     /// "If you would roll one or more dice, instead roll that many dice
     /// plus one and ignore the lowest roll." (Barbarian Class, Pixie
     /// Guide; CR 706.6, 614.1a): each such ability adds a die, the lowest
@@ -15916,6 +15923,10 @@ pub enum KeywordAction {
     /// 702.24a; Hibernation's End): its controller paid the cost of this
     /// permanent's cumulative upkeep.
     PaysCumulativeUpkeep,
+    /// This permanent's echo cost was paid (CR 702.30a), with {0} instead
+    /// of it too (`PlayerStaticKind::EchoFree`): only
+    /// `OneOffTrigger::EchoPaid` watches it.
+    PaysEcho,
     /// A player investigates (CR 701.16a), once each time.
     Investigate,
     /// "Whenever a player cycles a card" (CR 702.29a; Astral Slide): the
@@ -15950,6 +15961,7 @@ impl KeywordAction {
                 | KeywordAction::Enlists
                 | KeywordAction::MutatesThis
                 | KeywordAction::PaysCumulativeUpkeep
+                | KeywordAction::PaysEcho
                 | KeywordAction::PhaseOut
         )
     }
@@ -19729,7 +19741,7 @@ pub struct CardPool {
     pub granter_abilities: bool,
     /// Which per-object histories the game keeps for the cards in the
     /// pool (`CardPool::HISTORY_COUNTERS`, `HISTORY_DAMAGE`).
-    history: u8,
+    history: u16,
     /// Whether some card has `CardDef::equip_discount`, so equip
     /// abilities' costs depend on their targets (and, with
     /// `CardDef::equipment_discount`, any targeted ability of an
@@ -21687,29 +21699,33 @@ impl CardPool {
 
     /// Counters put on permanents this turn, by whom
     /// (`GameState::counters_put_this_turn`).
-    pub const HISTORY_COUNTERS: u8 = 1;
+    pub const HISTORY_COUNTERS: u16 = 1;
     /// Damage each source has dealt (`GameState::dealt_damage_ever`).
-    pub const HISTORY_DAMAGE: u8 = 2;
+    pub const HISTORY_DAMAGE: u16 = 2;
     /// Excess damage dealt to each player's creatures and planeswalkers
     /// this turn (`TurnEvent::ExcessDamaged`).
-    pub const HISTORY_EXCESS: u8 = 4;
+    pub const HISTORY_EXCESS: u16 = 4;
     /// The spells each player cast this game (`GameState::cast_this_game`).
-    pub const HISTORY_CAST_NAMES: u8 = 8;
+    pub const HISTORY_CAST_NAMES: u16 = 8;
     /// The Pirates that dealt each player combat damage this turn
     /// (`GameState::pirate_hits_this_turn`).
-    pub const HISTORY_PIRATE_HITS: u8 = 16;
+    pub const HISTORY_PIRATE_HITS: u16 = 16;
     /// What attacked or blocked since each player's last upkeep
     /// (`GameState::fought_since_upkeep`).
-    pub const HISTORY_FOUGHT: u8 = 32;
+    pub const HISTORY_FOUGHT: u16 = 32;
+    /// `GameState::giant_damage`.
+    pub const HISTORY_GIANT_DAMAGE: u16 = 64;
+    /// `GameState::cycled_this_game`.
+    pub const HISTORY_CYCLED: u16 = 128;
 
     /// A card in the pool reads a per-object history: the game keeps it.
-    pub fn note_history(&mut self, h: u8) {
+    pub fn note_history(&mut self, h: u16) {
         self.history |= h;
     }
 
     /// Whether the game keeps a per-object history.
     #[must_use]
-    pub const fn history(&self, h: u8) -> bool {
+    pub const fn history(&self, h: u16) -> bool {
         self.history & h != 0
     }
 

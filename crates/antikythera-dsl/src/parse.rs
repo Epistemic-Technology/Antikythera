@@ -5011,6 +5011,14 @@ impl P {
                 self.pos += 4;
                 self.player_static(antikythera_core::card::PlayerStaticKind::LostManaBecomesRed)
             }
+            "lost" if self.at_words(&["lost", "mana", "becomes", "black"]) => {
+                self.pos += 4;
+                self.player_static(antikythera_core::card::PlayerStaticKind::LostManaBecomesBlack)
+            }
+            "riggers" if self.at_words(&["riggers", "assemble", "two"]) => {
+                self.pos += 3;
+                self.player_static(antikythera_core::card::PlayerStaticKind::RiggersAssembleTwo)
+            }
             // "If you would roll one or more dice, instead roll that many
             // dice plus one and ignore the lowest roll."
             "dice" if self.at_words(&["dice", "advantage"]) => {

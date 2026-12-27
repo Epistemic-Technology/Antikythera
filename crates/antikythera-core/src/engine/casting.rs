@@ -9978,6 +9978,9 @@ impl GameState {
         if let Some((card, def)) = cycled {
             let x = self.x_of(obj);
             self.log_event(crate::card::TurnEvent::Cycled, controller, 1);
+            if self.pool.history(crate::card::CardPool::HISTORY_CYCLED) {
+                self.cycled_this_game.push((controller, def));
+            }
             self.emit(Event::Cycled {
                 player: controller,
                 card,
@@ -17488,6 +17491,7 @@ impl GameState {
             }
             Effect::UnlessPays { .. } | Effect::UnlessPaysCost { .. } if ctx.echo_free => {
                 ctx.echo_free = false;
+                self.echo_paid(ctx);
             }
             Effect::UnlessPays { .. } => self.unless_pays_effect(ctx, effect),
             Effect::UnlessPaysCost {

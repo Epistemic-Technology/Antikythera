@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 470
+- A card that waits on two features is listed under each. About 460
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -31,9 +31,9 @@ what to build next.
 | Section | Entries | Cards |
 |---|---|---|
 | Casting and costs | 21 | 52 |
-| Mana and payment | 12 | 17 |
-| Targets and filters | 19 | 37 |
-| Triggered abilities | 26 | 56 |
+| Mana and payment | 10 | 15 |
+| Targets and filters | 19 | 36 |
+| Triggered abilities | 25 | 54 |
 | Replacement and prevention | 16 | 35 |
 | Continuous effects and characteristics | 22 | 23 |
 | Copying | 11 | 19 |
@@ -43,9 +43,9 @@ what to build next.
 | Card faces, face-down and merged permanents | 6 | 6 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
-| Keyword mechanics | 25 | 64 |
+| Keyword mechanics | 22 | 59 |
 | Choices and randomness | 7 | 26 |
-| Counts, conditions and one-off effects | 9 | 20 |
+| Counts, conditions and one-off effects | 8 | 19 |
 | Wording families and the rest | 17 | 52 |
 
 ## The features with the most cards waiting
@@ -199,11 +199,6 @@ what to build next.
 - **Conditions and counts on the mana spent.** [1] A condition or amount over
   the mana spent to cast a spell or activate an ability. Cards: Cataclysmic
   Prospecting (a count of Desert mana).
-- **An object's mana cost produced as mana.** [1] Mana equal to a permanent's
-  or card's mana cost. Cards: Elemental Resonance.
-- **Keeping or recoloring unspent mana.** [1] Mana replacement, unspent mana
-  kept or changed in color as steps end, and counts on it; also colored
-  symbols in a mana cost. Cards: Omnath, Locus of All.
 - **Mana that grants an ability to the spell it is spent on.** [1] "If that
   mana is spent on a creature spell, it gains haste" with no duration, or "it
   gains riot". Cards: Domri, Chaos Bringer.
@@ -264,10 +259,10 @@ what to build next.
   Mettle // Metzali, Tower of Triumph; The Animus (the exiled card gets no
   memory counter, and "target creature card in exile with a memory counter on
   it" isn't a target; it needs both of its targets to do anything).
-- **Suspended cards as targets and objects of effects.** [2] "Target suspended
+- **Suspended cards as targets and objects of effects.** [1] "Target suspended
   card" and "target permanent or suspended card" for adding or removing time
   counters; suspended-card costs and conditions. Both groups of Dust of Moments
-  are procedures. Cards: Jhoira's Timebug (a chosen counter); Rift Elemental (a
+  are procedures. Cards: Rift Elemental (a
   cost part "remove a time counter from a permanent you control or suspended
   card you own": `ast/costs.rs`, `casting/cost_parts.rs`, `payment.rs`;
   removing the last from a suspended card triggers its cast, CR 702.62a).
@@ -301,9 +296,6 @@ what to build next.
 
 ## Triggered abilities
 
-- **One-off trigger events and conditions.** [1] Each card needs its own trigger
-  event or condition; the entry does not say which. Cards: Inferno of the Star
-  Mounts.
 - **Single-card forms worked out but not written.** [6] The one-off triggers
   and instructions they would use go in the tables of `card/one_off.rs` and
   `card/procedures.rs`. Cards:
@@ -331,12 +323,12 @@ what to build next.
   land they control of their choice": the active player choosing the target of
   another's trigger, then "is an Island for as long as it has a flood
   counter" replacing its types, where only `is Island in addition` exists).
-- **Triggers on keyword actions and events that have no trigger.** [7] Each card
+- **Triggers on keyword actions and events that have no trigger.** [6] Each card
   needs a trigger event the engine does not raise; the action is named after
   each card. Cards: Savior of Ollenbock (a creature trains); Grudge Keeper
   (players finish voting); Marvo, Deep Operative (clash); Rohirrim Chargers
   (exerting a creature); Aegis of the Legion (mentor); Kalamax, the Stormsire
-  (copying an instant); Shah of Naar Isle ("this creature's echo cost is paid").
+  (copying an instant).
 - **Zone-move triggers with zones or filters the trigger can't name.** [5] "Put
   into an opponent's graveyard from the battlefield" or "from anywhere"; "from
   anywhere other than the battlefield"; into any graveyard; "into a graveyard
@@ -384,6 +376,12 @@ what to build next.
 - **Two events in one trigger.** [2] "Enters or attacks"; "enters or becomes
   monstrous"; "attacks or dies"; the source dying or another object's zone
   move. Cards: Kindred Discovery; Protector of the Wastes.
+- **Creatures with any of several keywords.** [1] "That don't have first
+  strike, double strike, vigilance, or haste" and "attack with at least two
+  creatures that have first strike, double strike, vigilance, and/or haste":
+  a filter takes one `without <keyword>` after another but no list. Then a
+  creature at random among `GameState::attackers_this_turn`. Cards: Path of
+  Mettle // Metzali, Tower of Triumph.
 - **Trigger doubling or countering by source or event.** [1] "Triggers an
   additional time" in general and for other `TriggerCause`s ("if you drawing a
   card causes a triggered ability to trigger"), and countering a trigger by its
@@ -394,12 +392,6 @@ what to build next.
   the battlefield" for the source, returning it to its owner's hand).
 - **State triggers.** [1] A trigger on a state being true rather than on an
   event. Cards: Floodgate.
-- **Excess-damage triggers.** [1] A trigger on a creature or planeswalker
-  being dealt excess damage, reading the excess amount. Cards: Aegar, the
-  Freezing Flame (an opponent's creature or planeswalker dealt excess damage
-  exists now, `whenever creature or planeswalker an opponent controls is dealt
-  excess damage`; left: "if a Giant, Wizard, or spell you controlled dealt
-  damage to it this turn", a record of which sources dealt it damage).
 - **Attack and block triggers with unsupported shapes.** [1] Cards: Canal
   Courier ("this and another creature attack different players").
 - **A trigger on a creature exploiting.** [1] (`whenever creature you
@@ -939,9 +931,9 @@ what to build next.
   Loyalties.
 - **Villainous choice.** [4] Cards: Genesis of the Daleks; Damocles Base,
   Sword of Kang; Sycorax Commander; Dr. Eggman.
-- **Protection or hexproof from new qualities.** [3] "Protection from each
+- **Protection or hexproof from new qualities.** [2] "Protection from each
   color"; a chosen type; "this effect doesn't remove Auras" on a protection
-  grant; corruption counters; hexproof from colors granted to the player and
+  grant; hexproof from colors granted to the player and
   their permanents; protection from spells and permanents cast this turn.
   Cards: Spectra Ward ("from each color", "doesn't remove Auras": the rulings
   let protection from another source still remove Spectra Ward, and protection
@@ -949,14 +941,8 @@ what to build next.
   can't be widened to every Aura without that); Riders of Gavony (a chosen
   type: `ProtectionFromChosenType` registers one ability for each of nine
   types, and there are hundreds of creature types, so it needs a per-object
-  chosen-subtype protection slot in `Characteristics`); Geyadrone Dihada
-  ("protection from permanents with corruption counters on them": the kind
-  exists, but `protection from permanent with corruption counter` is refused
-  as a game-state quality, since `Characteristics::protected_from` judges a
-  source's characteristics, which hold no counters; the rest of the card
-  gates).
-- **"Suspended card" in choices, costs and groups.** [2] Cards: Jhoira's
-  Timebug; Rift Elemental.
+  chosen-subtype protection slot in `Characteristics`).
+- **"Suspended card" in choices, costs and groups.** [1] Cards: Rift Elemental.
 - **Tempting offer.** [3] Cards: Tempt with Immortality; Tempt with
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [2] Cards: Nalia de'Arnise; Multiclass
@@ -972,16 +958,11 @@ what to build next.
   of the Wretched // Wretched Bonemass.
 - **Keyword designations read as conditions or references.** [1] Whether a
   creature was embalmed. Cards: Vizier of Many Faces (embalmed).
-- **Contraptions.** [1] Cards: Steamflogger Boss.
 - **Loyalty abilities shared between permanents.** [1] Each other planeswalker
   you control having this one's loyalty abilities. Cards: Kasmina, Enigma
   Sage.
 - **Time travel.** [1] The time-travel keyword action. Cards: Wibbly-wobbly,
   Timey-wimey.
-- **Per-name cycles this game.** [1] A count of how many times cards of this
-  name have been cycled this game. Cards: Yidaro, Wandering Monster.
-- **Echo paid.** [1] A trigger or condition on the echo cost being paid.
-  Cards: Shah of Naar Isle.
 - **Aura swap.** [1] Cards: Arcanum Wings.
 - **Join forces.** [1] Cards: Mana-Charged Dragon.
 - **Backup targeting.** [1] Cards: Mirror-Shield Hoplite.
@@ -1071,9 +1052,6 @@ what to build next.
 - **Aura and Equipment attachments.** [1] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
   what they are attached to. Cards: Bronzehide Lion.
-- **Conditions on this turn's or this game's history.** [1] Facts about
-  earlier events that the engine does not record. Cards: Yidaro, Wandering Monster ("cycled a
-  card named X N or more times this game").
 - **Each opponent exiling their greatest-power creature, with damage equal to
   its power.** [1] `each opponent exiles 1 creature with greatest power per
   player` prints "they control" before the comparison, and the damage equal to

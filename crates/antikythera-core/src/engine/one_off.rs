@@ -139,6 +139,43 @@ impl GameState {
                 let p = self.attached_player_of(source)?;
                 (p == self.active_player).then_some((None, Some(p)))
             }
+            (
+                T::EchoPaid,
+                Event::Acted {
+                    player,
+                    obj,
+                    action: KeywordAction::PaysEcho,
+                    ..
+                },
+            ) => (*obj == Some(source)).then_some((*obj, Some(*player))),
+            // CR 120.10. The record is of the whole turn, so the condition
+            // still holds as the ability resolves (CR 603.4).
+            (T::GiantExcess, Event::ExcessDamage { obj, .. }) => {
+                let c = self.characteristics_or_lki(*obj)?;
+                let controller = self.object_or_lki(*obj)?.controller;
+                ((c.is_creature() || c.is_planeswalker())
+                    && controller != you
+                    && self.giant_damage.contains(&(you, *obj)))
+                .then_some((Some(*obj), Some(controller)))
+            }
+            // CR 508.1: those declared as attackers, all of them before
+            // any attack trigger.
+            (T::AttacksWithOneOther, Event::Attack { attacker, .. }) => {
+                if *attacker != source {
+                    return None;
+                }
+                let mut others = self
+                    .combat
+                    .as_ref()?
+                    .attackers
+                    .iter()
+                    .filter(|a| a.id != source);
+                let other = others.next()?;
+                others
+                    .next()
+                    .is_none()
+                    .then_some((Some(other.id), Some(you)))
+            }
             _ => None,
         }
     }

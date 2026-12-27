@@ -1,0 +1,8 @@
+card "Creepy Puppeteer" {
+  oracle_id 7bb3c3b8-25b7-4c48-aa41-dcdcebbc3d5e
+  cost {3}{R}
+  type Creature — Human Rogue
+  pt 4/3
+  keywords haste
+  triggered whenever this attacks with exactly one other: procedure other attacker may become four three
+}

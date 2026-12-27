@@ -2471,6 +2471,8 @@ struct Ctx<'a> {
     /// "it" was just told to connive: a reflexive trigger after it is
     /// "When it connives this way" (Psychic Pickpocket).
     connived_it: bool,
+    /// `Procedure::BoostTowardTwenty` came before.
+    toward_twenty: bool,
     /// Counters were just removed from the source: a reflexive trigger
     /// after it is "When one or more counters are removed from this
     /// creature this way" (Magma Pummeler).
@@ -2656,6 +2658,7 @@ impl<'a> Ctx<'a> {
             tapped_those: None,
             paid_times: false,
             connived_it: false,
+            toward_twenty: false,
             removed_from_source: false,
             after_remove_all: false,
             cond_counters: None,
@@ -3176,8 +3179,13 @@ impl<'a> Ctx<'a> {
             Target::OrSpell(f) => format!("target {} or spell", filter_phrase(f, self.card, false)),
             Target::PermanentOrSuspended(f) => {
                 format!(
-                    "target {} or suspended card",
-                    filter_phrase(f, self.card, false)
+                    "target {} or suspended card{}",
+                    filter_phrase(f, self.card, false),
+                    if f.who == Some(Who::You) {
+                        " you own"
+                    } else {
+                        ""
+                    }
                 )
             }
             // "target creature on the battlefield or creature card in a
@@ -19178,6 +19186,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // choice." (Liliana of the Veil).
         Effect::RollAgain => Clause::imperative("you may roll again".to_string()),
         Effect::Procedure { what, who } => {
+            if *what == antikythera_core::card::Procedure::BoostTowardTwenty {
+                ctx.toward_twenty = true;
+                ctx.source_mentioned = true;
+            }
             // "Mindblaze deals 8 damage": a spell by its name.
             let spell = [CardType::Instant, CardType::Sorcery]
                 .iter()
@@ -28236,6 +28248,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // `when many you do` after `pay {G} up to 3 times`
                 // (Tranquil Frillback).
                 "when you pay this cost one or more times".to_string()
+            } else if std::mem::take(&mut ctx.toward_twenty) {
+                "when its power becomes 20 this way".to_string()
             } else if std::mem::take(&mut ctx.connived_it) {
                 "when it connives this way".to_string()
             } else if ctx.removed_from_source {
@@ -51948,6 +51962,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::LostManaBecomesRed => {
                     "if you would lose unspent mana, that mana becomes red instead".to_string()
                 }
+                K::LostManaBecomesBlack => {
+                    "if you would lose unspent mana, that mana becomes black instead".to_string()
+                }
+                K::RiggersAssembleTwo => "if a Rigger you control would assemble a Contraption, it assembles two Contraptions instead".to_string(),
                 K::DiceAdvantage => "if you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll".to_string(),
                 K::LostManaBecomesColorless => {
                     "if you would lose unspent mana, that mana becomes colorless instead".to_string()

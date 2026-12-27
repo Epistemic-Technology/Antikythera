@@ -1,0 +1,7 @@
+card "Aegar, the Freezing Flame" {
+  oracle_id 592d847e-e3f3-425d-89f9-01ab533ad581
+  cost {1}{U}{R}
+  type Legendary Creature — Giant Wizard
+  pt 3/3
+  triggered whenever opposing creature or planeswalker is dealt excess damage after your giant wizard or spell: draw 1 card
+}

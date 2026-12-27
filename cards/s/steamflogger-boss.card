@@ -1,0 +1,8 @@
+card "Steamflogger Boss" {
+  oracle_id 4d614c79-7934-4662-9ce1-22b57d5137f7
+  cost {3}{R}
+  type Creature — Goblin Rigger
+  pt 3/3
+  static other Rigger you control: gets +1/+0 and has haste
+  riggers assemble two
+}

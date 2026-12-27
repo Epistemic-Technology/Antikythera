@@ -1,0 +1,278 @@
+# The last Modern-legal cards of lists h7 and h8.
+
+# "At the beginning of your first main phase, look at the top card of your
+# library. You may reveal that card if it has three or more colored mana
+# symbols in its mana cost. If you do, add three mana in any combination of
+# its colors and put it into your hand."
+scenario "Omnath, Locus of All: three colored symbols, revealed, give three mana" {
+  battlefield A: "Omnath, Locus of All"
+  library A: "Ball Lightning", 5 "Island"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: accept "Omnath, Locus of All"
+  turn 1 A: cast "Ball Lightning"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Ball Lightning"
+}
+
+scenario "Omnath, Locus of All: not revealed, it goes to hand and makes no mana" {
+  battlefield A: "Omnath, Locus of All"
+  library A: "Ball Lightning", 5 "Island"
+  start turn 1 A upkeep
+  turn 1 precombat_main A: decline "Omnath, Locus of All"
+  illegal turn 1 A: cast "Ball Lightning"
+  run_to turn 1 postcombat_main
+  assert hand A contains 1 "Ball Lightning"
+}
+
+scenario "Omnath, Locus of All: fewer than three colored symbols can't be revealed" {
+  battlefield A: "Omnath, Locus of All"
+  library A: "Lightning Bolt", 5 "Island"
+  start turn 1 A upkeep
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A contains 1 "Lightning Bolt"
+}
+
+# "If you would lose unspent mana, that mana becomes black instead."
+scenario "Omnath, Locus of All: unspent mana becomes black as steps end" {
+  battlefield A: "Omnath, Locus of All", "Forest"
+  hand A: "Fatal Push"
+  battlefield B: "Grizzly Bears"
+  library A: 5 "Island"
+  turn 1 A: tap "Forest"
+  turn 1 begin_combat A: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Grizzly Bears"
+}
+
+# Ruling: "It doesn't matter whether a Giant, Wizard, or spell you control
+# deals the excess damage, only that excess damage was dealt and that one of
+# those three things dealt damage to the creature".
+scenario "Aegar, the Freezing Flame: a spell you control deals excess damage" {
+  battlefield A: "Aegar, the Freezing Flame", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  library A: 5 "Island"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains 1 "Island"
+}
+
+scenario "Aegar, the Freezing Flame: exactly lethal damage is no excess" {
+  battlefield A: "Aegar, the Freezing Flame", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  library A: 5 "Island"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 1 "Hill Giant"
+  assert hand A count 0
+}
+
+scenario "Aegar, the Freezing Flame: excess damage by neither a Giant, a Wizard nor a spell" {
+  battlefield A: "Aegar, the Freezing Flame", "Craw Wurm"
+  battlefield B: "Grizzly Bears"
+  library A: 5 "Island"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert hand A count 0
+}
+
+# The ruling's case the other way about: your spell first, then excess
+# damage from a source that is none of the three.
+scenario "Aegar, the Freezing Flame: a spell's damage earlier in the turn counts" {
+  battlefield A: "Aegar, the Freezing Flame", "Craw Wurm", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  library A: 5 "Island"
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains 1 "Hill Giant"
+  assert hand A contains 1 "Island"
+}
+
+# "Protection from permanents with corruption counters on them".
+scenario "Geyadrone Dihada: +1 drains and corrupts, and the corrupted creature can't damage her" {
+  battlefield A: "Geyadrone Dihada" with 4 loyalty
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: activate "Geyadrone Dihada" ability 1 targeting "Hill Giant"
+  turn 2 B: attack "Hill Giant" at "Geyadrone Dihada"
+  turn 2 B: attack "Grizzly Bears" at "Geyadrone Dihada"
+  run_to turn 2 end
+  assert life B 18
+  assert life A 22
+  assert counters "Hill Giant" corruption 1
+  assert counters "Geyadrone Dihada" loyalty 3
+}
+
+scenario "Geyadrone Dihada: -3 takes a creature for the turn, with haste" {
+  battlefield A: "Geyadrone Dihada" with 4 loyalty
+  battlefield B: "Hill Giant" tapped
+  turn 1 A: activate "Geyadrone Dihada" ability 2 targeting "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 2 upkeep
+  assert life B 17
+  assert battlefield B contains 1 "Hill Giant"
+  assert counters "Hill Giant" corruption 1
+}
+
+scenario "Geyadrone Dihada: -7 keeps each permanent with a corruption counter" {
+  battlefield A: "Geyadrone Dihada" with 8 loyalty
+  battlefield B: "Hill Giant" with 1 corruption, "Forest" with 1 corruption, "Grizzly Bears"
+  turn 1 A: activate "Geyadrone Dihada" ability 3
+  run_to turn 2 end
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains 1 "Forest"
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+
+scenario "Steamflogger Boss: other Riggers get +1/+0 and haste" {
+  battlefield A: "Steamflogger Boss", "Moriok Rigger"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert pt "Moriok Rigger" 3 2
+  assert has "Moriok Rigger" haste
+  assert pt "Steamflogger Boss" 3 3
+  assert has not "Steamflogger Boss" haste
+}
+
+# Ruling: "you may pay {0} or choose not pay. The first option means Shah of
+# Naar Isle stays on the battlefield and its last ability triggers."
+scenario "Shah of Naar Isle: echo paid, the opponent may draw up to three" {
+  battlefield A: 4 "Mountain"
+  hand A: "Shah of Naar Isle"
+  library B: 9 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shah of Naar Isle"
+  turn 3 upkeep A: accept "Shah of Naar Isle"
+  turn 3 upkeep B: choose "3"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Shah of Naar Isle"
+  assert hand B count 4
+}
+
+scenario "Shah of Naar Isle: echo not paid, it is sacrificed and nobody draws" {
+  battlefield A: 4 "Mountain"
+  hand A: "Shah of Naar Isle"
+  library B: 9 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shah of Naar Isle"
+  turn 3 upkeep A: decline "Shah of Naar Isle"
+  run_to turn 3 precombat_main
+  assert graveyard A contains 1 "Shah of Naar Isle"
+  assert hand B count 1
+}
+
+scenario "Creepy Puppeteer: with exactly one other attacker, that creature becomes 4/3" {
+  battlefield A: "Creepy Puppeteer", "Grizzly Bears"
+  turn 1 A: attack "Creepy Puppeteer", "Grizzly Bears"
+  turn 1 A: accept "Creepy Puppeteer"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 3
+  assert life B 12
+}
+
+scenario "Creepy Puppeteer: declined, or with two others, nothing changes" {
+  battlefield A: "Creepy Puppeteer", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Creepy Puppeteer", "Grizzly Bears", "Hill Giant"
+  turn 3 A: attack "Creepy Puppeteer", "Grizzly Bears"
+  turn 3 A: decline "Creepy Puppeteer"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Hill Giant" 3 3
+  run_to turn 3 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+# Ruling: "If the enchanted permanent's mana cost is {2}{W}{U}, this Aura's
+# controller adds {C}{C}{W}{U}."
+scenario "Elemental Resonance: adds the enchanted permanent's mana cost" {
+  battlefield A: "Hill Giant", "Elemental Resonance" on "Hill Giant"
+  hand A: "Hill Giant"
+  start turn 1 A upkeep
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+}
+
+scenario "Elemental Resonance: a land has no mana cost and gives nothing" {
+  battlefield A: "Mountain" tapped, "Elemental Resonance" on "Mountain", "Mountain"
+  hand A: "Raging Goblin", "Goblin Piker"
+  start turn 1 A upkeep
+  illegal turn 1 A: cast "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert hand A contains 1 "Goblin Piker"
+}
+
+# Ruling: "Any cards named Yidaro, Wandering Monster will count."
+scenario "Yidaro, Wandering Monster: shuffled in three times, the fourth puts it onto the battlefield" {
+  battlefield A: 8 "Mountain"
+  hand A: 4 "Yidaro, Wandering Monster"
+  library A: 9 "Island"
+  turn 1 A: activate "Yidaro, Wandering Monster"
+  turn 1 A: activate "Yidaro, Wandering Monster"
+  turn 1 A: activate "Yidaro, Wandering Monster"
+  turn 1 end A: activate "Yidaro, Wandering Monster"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert battlefield A lacks "Yidaro, Wandering Monster"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Yidaro, Wandering Monster"
+  assert graveyard A count 0
+}
+
+# Ruling: "triggers only if the activated ability causes the power ... to
+# become exactly 20."
+scenario "Inferno of the Star Mounts: its power becomes 20 this way" {
+  battlefield A: "Inferno of the Star Mounts" with 13 +1/+1, "Mountain"
+  turn 1 A: activate "Inferno of the Star Mounts"
+  turn 1 A: trigger "Inferno of the Star Mounts" targeting player B
+  run_to turn 1 postcombat_main
+  assert power "Inferno of the Star Mounts" 20
+  assert life B 0
+}
+
+scenario "Inferno of the Star Mounts: past 20 there is no trigger" {
+  battlefield A: "Inferno of the Star Mounts" with 14 +1/+1, "Mountain"
+  turn 1 A: activate "Inferno of the Star Mounts"
+  run_to turn 1 postcombat_main
+  assert power "Inferno of the Star Mounts" 21
+  assert life B 20
+}
+
+scenario "Jhoira's Timebug: a time counter off or on a permanent you control" {
+  battlefield A: "Jhoira's Timebug", "Grizzly Bears" with 2 time
+  turn 1 A: activate "Jhoira's Timebug" targeting "Grizzly Bears"
+  turn 1 A: choose "2"
+  turn 3 A: activate "Jhoira's Timebug" targeting "Grizzly Bears"
+  turn 3 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" time 3
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" time 2
+}
+
+# CR 702.62a: the last time counter off a suspended card casts it.
+scenario "Jhoira's Timebug: the last time counter off a suspended card you own" {
+  battlefield A: "Jhoira's Timebug", "Mountain"
+  hand A: "Rift Bolt"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: activate "Jhoira's Timebug" targeting "Rift Bolt"
+  turn 1 A: choose "1"
+  turn 1 A: cast "Rift Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# "target permanent you control or suspended card you own".
+scenario "Jhoira's Timebug: not an opponent's permanent" {
+  battlefield A: "Jhoira's Timebug"
+  battlefield B: "Grizzly Bears" with 2 time
+  illegal turn 1 A: activate "Jhoira's Timebug" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" time 2
+}

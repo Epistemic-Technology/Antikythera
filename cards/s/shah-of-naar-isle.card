@@ -1,0 +1,9 @@
+card "Shah of Naar Isle" {
+  oracle_id 31c978b4-06d7-4e9d-82da-bfa4ef16f470
+  cost {3}{R}
+  type Creature — Efreet
+  pt 6/6
+  keywords trample
+  echo {0}
+  triggered when this echo cost is paid: each opponent procedure may draw up to three
+}

@@ -103,6 +103,8 @@ pub(in crate::engine) struct EffectCtx {
     /// trigger resolves for a controller with such a permanent, and the
     /// echo cost is then paid with nothing.
     pub echo_free: bool,
+    /// What comes next is an echo cost, paid or not (CR 702.30a).
+    pub echo: bool,
     /// Why `did` is false, for an "Otherwise" after a conditional.
     pub idle: Idle,
     /// A mill of more cards than the library held is what made `did`
@@ -174,6 +176,7 @@ impl EffectCtx {
             object_left: false,
             cast_left: false,
             echo_free: false,
+            echo: false,
             idle: Idle::No,
             mill_short: false,
             drew: None,

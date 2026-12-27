@@ -1482,7 +1482,9 @@ impl Characteristics {
                         let mv = source_mana_value();
                         self.abilities.iter().any(|a| {
                         matches!(pool.ability(*a),
-                        crate::card::AbilityDef::Protection(f) if f.matches_characteristics(source)
+                        crate::card::AbilityDef::Protection(f) if f.status.counter.is_none()
+                            // (`GameState::counter_protected`)
+                            && f.matches_characteristics(source)
                             && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing.judge(f))
                             // "protection from mana value 3 or greater"
                             // (Mistmeadow Skulk): the source's, with X as
@@ -3148,6 +3150,15 @@ pub struct GameState {
     /// "you've cast another spell named Approach of the Second Sun this
     /// game").
     pub cast_this_game: Vec<(PlayerId, crate::card::CardRef)>,
+    /// The cards cycled this game, by player, kept only with a card in the
+    /// pool that reads it (`CardPool::HISTORY_CYCLED`; "if you've cycled a
+    /// card named Yidaro, Wandering Monster four or more times this game").
+    pub cycled_this_game: Vec<(PlayerId, crate::card::CardRef)>,
+    /// (player, permanent) pairs: a Giant, a Wizard or a spell that player
+    /// controlled dealt damage to the permanent this turn, each once, kept
+    /// only with `CardPool::HISTORY_GIANT_DAMAGE` (Aegar, the Freezing
+    /// Flame).
+    pub giant_damage: Vec<(PlayerId, ObjId)>,
     /// The spells of `cast_this_turn` (by position) whose characteristics
     /// or mana value on the stack differed from their card's printed ones
     /// (CR 601.2i, 608.2h: a creature spell Leyline of Transformation gave
@@ -6477,8 +6488,17 @@ impl GameState {
     /// (Ozai beside Horizon Stone).
     fn lost_mana_choice(&self) -> bool {
         use crate::card::PlayerStaticKind as K;
+        let becomes = |k: K| {
+            matches!(
+                k,
+                K::LostManaBecomesRed | K::LostManaBecomesColorless | K::LostManaBecomesBlack
+            )
+        };
         self.player_statics().any(|(p, k)| {
-            k == K::LostManaBecomesRed && self.has_player_static(p, K::LostManaBecomesColorless)
+            becomes(k)
+                && self
+                    .player_statics()
+                    .any(|(q, other)| q == p && other != k && becomes(other))
         })
     }
 
@@ -6831,11 +6851,34 @@ impl GameState {
         }
     }
 
+    /// Whether an object with characteristics `c` has protection from the
+    /// permanent `source` by the counters on it ("protection from
+    /// permanents with corruption counters on them", Geyadrone Dihada), as
+    /// it is or as it last existed on the battlefield.
+    fn counter_protected(&self, c: &Characteristics, source: ObjId) -> bool {
+        c.abilities.iter().any(|a| {
+            let crate::card::AbilityDef::Protection(f) = self.pool.ability(*a) else {
+                return false;
+            };
+            let Some(q) = f.status.counter else {
+                return false;
+            };
+            self.object_or_lki(source)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.counters_match(q))
+                && self
+                    .characteristics_or_lki(source)
+                    .is_some_and(|s| f.matches_characteristics(&s))
+        })
+    }
+
     /// Whether an object with characteristics `c` has protection from
     /// `source` as a permanent that was cast this turn ("protection from
     /// ... permanents that were cast this turn", Emrakul, the World Anew):
     /// a permanent on the battlefield that was cast and entered this turn.
     pub fn cast_this_turn_protected(&self, c: &Characteristics, source: ObjId) -> bool {
+        if c.has(Keyword::ProtectionFromFilter) && self.counter_protected(c, source) {
+            return true;
+        }
         c.has(Keyword::ProtectionFromSpellsAndCast)
             && self.entered_this_turn.iter().any(|(_, id)| *id == source)
             // As it is, or as it last existed on the battlefield (a dies
@@ -14889,7 +14932,10 @@ impl GameState {
                 }
                 if let TargetSpec::PermanentOrSuspended(f) = spec {
                     if obj.zone == Zone::Exile {
-                        return self.is_suspended(obj);
+                        // "or suspended card you own" beside "permanent you
+                        // control" (Jhoira's Timebug).
+                        let yours = self.pool.filter(f).who == Some(crate::card::Who::You);
+                        return self.is_suspended(obj) && (!yours || obj.owner == caster);
                     }
                     return self.spec_matches(
                         caster,

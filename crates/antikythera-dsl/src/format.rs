@@ -11922,6 +11922,8 @@ pub fn acts_words(
             }
         ),
         A::Investigate => "whenever you investigate".to_string(),
+        // Only `OneOffTrigger::EchoPaid`.
+        A::PaysEcho => "when this echo cost is paid".to_string(),
         A::PaysCumulativeUpkeep => "whenever you pay this cumulative upkeep".to_string(),
     }
 }
@@ -18147,6 +18149,8 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 ),
                 K::LostManaBecomesRed => "lost mana becomes red".to_string(),
                 K::LostManaBecomesColorless => "lost mana becomes colorless".to_string(),
+                K::LostManaBecomesBlack => "lost mana becomes black".to_string(),
+                K::RiggersAssembleTwo => "riggers assemble two".to_string(),
                 K::DiceAdvantage => "dice advantage".to_string(),
                 K::PayLifeExiles => "paid life exiles from library".to_string(),
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),

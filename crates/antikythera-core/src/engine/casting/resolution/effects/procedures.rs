@@ -13,6 +13,7 @@ mod permanents;
 mod phrases;
 mod piles;
 mod seats;
+mod singles;
 mod tail;
 
 use crate::card::{
@@ -77,6 +78,14 @@ impl GameState {
             | P::PayLifeForWhite
             | P::SacrificeForests
             | P::DiscardForKeywords => self.entering_procedure(ctx, what),
+            // `singles.rs`.
+            P::MayDrawUpToThree
+            | P::OtherBecomesFourThree
+            | P::AddEnchantedCost
+            | P::FourthCycleReturns
+            | P::BoostTowardTwenty
+            | P::TimeCounterEitherWay
+            | P::TopCardForThreeMana => self.singles_procedure(ctx, what, &named),
             // Those of `one_offs.rs`.
             P::BoostPerBlackRed
             | P::InvestigateAgain
