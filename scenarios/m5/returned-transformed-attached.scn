@@ -1,0 +1,27 @@
+# CR 712.14a, 303.4f-g: a card returned transformed is judged by its back face.
+
+scenario "Vengeful Strangler: returned attached to an opponent's planeswalker" {
+  battlefield B: "Jace Beleren", 2 "Island", "Mountain"
+  battlefield A: "Vengeful Strangler", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Vengeful Strangler"
+  turn 1 A: trigger "Vengeful Strangler" targeting "Jace Beleren"
+  turn 1 postcombat_main A: check attached "Strangling Grasp" to "Jace Beleren"
+  run_to turn 3 precombat_main
+  # Its upkeep trigger: B's only nonland permanent is Jace.
+  assert graveyard B contains "Jace Beleren"
+  assert life B 19
+  assert graveyard A contains "Vengeful Strangler"
+}
+
+scenario "Vengeful Strangler: returned attached to an opponent's creature" {
+  battlefield B: "Hill Giant"
+  battlefield A: "Vengeful Strangler", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Vengeful Strangler"
+  turn 1 A: trigger "Vengeful Strangler" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert attached "Strangling Grasp" to "Hill Giant"
+}

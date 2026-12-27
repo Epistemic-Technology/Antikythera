@@ -1,0 +1,41 @@
+# Abandoned Campground's ruling: entering with a land like Breeding Pool, "use the life totals of all players before
+# choices are made for that shock land's replacement effect to determine whether or not the land enters tapped."
+
+scenario "Abandoned Campground: with a shock land entering beside it, life totals before the payment count" {
+  # Ruling: at 14 life "will enter tapped whether or not you choose to pay life as Breeding Pool enters."
+  life A 14
+  battlefield A: 3 "Island", "Abandoned Campground", "Breeding Pool"
+  hand A: "Ghostly Flicker"
+  turn 1 A: cast "Ghostly Flicker" targeting "Breeding Pool", "Abandoned Campground"
+  turn 1 A: accept "Breeding Pool"
+  run_to turn 1 begin_combat
+  assert life A 12
+  assert untapped "Breeding Pool"
+  assert tapped "Abandoned Campground"
+}
+
+scenario "Abandoned Campground: put with Breeding Pool by The World Spell at 14 life" {
+  life A 14
+  battlefield A: 7 "Forest"
+  hand A: "The World Spell", "Breeding Pool", "Abandoned Campground"
+  turn 1 A: cast "The World Spell"
+  turn 1 A: choose "3"
+  turn 1 A: choose "Breeding Pool"
+  turn 1 A: choose "Abandoned Campground"
+  turn 1 A: accept "Breeding Pool"
+  run_to turn 1 begin_combat
+  assert life A 12
+  assert tapped "Abandoned Campground"
+}
+
+# The payment made for one instruction's land is an ordinary life total for the next.
+scenario "Abandoned Campground: played after a shock land's payment, it enters untapped" {
+  life A 14
+  hand A: "Breeding Pool", "Abandoned Campground"
+  turn 1 A: play "Breeding Pool"
+  turn 1 A: accept "Breeding Pool"
+  turn 3 A: play "Abandoned Campground"
+  run_to turn 3 begin_combat
+  assert life A 12
+  assert untapped "Abandoned Campground"
+}

@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 109 |
+| 2. Wrong in a specific interaction | 111 |
 | 3. The engine chooses for the player | 13 |
 | 4. Multiplayer only | 18 |
 | 5. Unconfirmed | 4 |
@@ -193,6 +193,12 @@ touch the most played cards come first.
   several kinds ("Add two mana in any combination of colors"), or one under a
   multiplier too, isn't seen as payable with it. Rakdos Carnarium's {B}{R} is
   foreseen.
+- **A plain mana ability made to cost mana can't be activated at all.** With
+  Oppressive Rays or a Skyseer's Chariot naming Llanowar Elves, `{T}: Add {G}`
+  costs {3} or {2} more; the permanent is left out of the mana sources
+  (`plain_mana_taxed`), so its player can't pay the increase to change the
+  color of mana or to tap the creature. An `activated {T}: add ...` can still
+  be activated at priority.
 - **Snow mana floating before the cast doesn't count as {S} spent.** The pool
   doesn't remember a mana's source, so "{S} spent" riders (Tundra Fumarole)
   miss snow mana already in the pool, as the `{S}` cost payment does.
@@ -464,6 +470,12 @@ touch the most played cards come first.
 - **Salt Vampire's look at the hand is logged as a reveal.** Every "look at
   target player's hand" is modelled as `reveal_hand`, so the fix is a look
   that only the looking player learns from, for all of them.
+
+- **Gomazoa shuffles twice when it blocks a creature with the same owner.**
+  It and the creatures it blocks are one instruction and one shuffle for each
+  owner (CR 701.24); `Recipient::SourceAnd` compiles to two effects that each
+  shuffle, so "whenever a player shuffles" triggers twice. Read in the code,
+  not tested.
 
 ### Combat
 
@@ -1560,9 +1572,8 @@ the feature they also need.
   the process. No card known.
 - **`you may discard N cards; if you do` accepts fewer than N.** With one card
   in hand, `you may discard 2 cards; if you do` takes the one card and carries
-  on. Write `discard 2 cards chosen` (Old One Eye). Ill-Timed Explosion still
-  has the bare form, with `when you do`; it matters only when its own draw
-  comes up short.
+  on. Write `discard 2 cards chosen` (Old One Eye), as every card file
+  does.
 - **`otherwise` after two `if` sentences negates only the second.** Misfortune
   Teller: `if target 1 was creature, ...; if target 1 was land, ...;
   otherwise, you gain 3 life` gates Match, but exiling a creature card also

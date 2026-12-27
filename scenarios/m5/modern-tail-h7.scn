@@ -167,6 +167,35 @@ scenario "Shah of Naar Isle: echo not paid, it is sacrificed and nobody draws" {
   assert hand B count 1
 }
 
+# Ruling: "If you use Thick-Skinned Goblin's ability to pay {0} instead of
+# Shah of Naar Isle's echo cost, the Shah's last ability will trigger."
+scenario "Shah of Naar Isle: {0} paid through Thick-Skinned Goblin triggers it, once" {
+  battlefield A: "Thick-Skinned Goblin", 4 "Mountain"
+  hand A: "Shah of Naar Isle"
+  library B: 9 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shah of Naar Isle"
+  turn 3 upkeep A: accept "Shah of Naar Isle"
+  turn 3 upkeep B: choose "3"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Shah of Naar Isle"
+  assert hand B count 4
+}
+
+scenario "Shah of Naar Isle: its own echo cost paid beside Thick-Skinned Goblin triggers it" {
+  battlefield A: "Thick-Skinned Goblin", 4 "Mountain"
+  hand A: "Shah of Naar Isle"
+  library B: 9 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shah of Naar Isle"
+  turn 3 upkeep A: decline "Shah of Naar Isle"
+  turn 3 upkeep A: accept "Shah of Naar Isle"
+  turn 3 upkeep B: choose "3"
+  run_to turn 3 precombat_main
+  assert battlefield A contains 1 "Shah of Naar Isle"
+  assert hand B count 4
+}
+
 scenario "Creepy Puppeteer: with exactly one other attacker, that creature becomes 4/3" {
   battlefield A: "Creepy Puppeteer", "Grizzly Bears"
   turn 1 A: attack "Creepy Puppeteer", "Grizzly Bears"

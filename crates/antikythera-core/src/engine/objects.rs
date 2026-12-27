@@ -4782,7 +4782,7 @@ impl GameState {
             let n = if n == 0 || self.player_cant_get_counters(p) {
                 0
             } else {
-                self.counters_to_player(by, p, n, true)
+                self.counters_to_player(by, p, n, kind)
             };
             self.player_mut(p).energy += n;
             self.bump();
@@ -4815,7 +4815,12 @@ impl GameState {
         {
             return;
         }
-        let n = self.counters_to_player(by, p, n, false);
+        // "... and you can't get additional poison counters this turn"
+        // (Melira, the Living Cure).
+        if kind_is_poison && self.rare.as_ref().is_some_and(|r| r.poisoned.contains(&p)) {
+            return;
+        }
+        let n = self.counters_to_player(by, p, n, kind);
         if n == 0 {
             return;
         }

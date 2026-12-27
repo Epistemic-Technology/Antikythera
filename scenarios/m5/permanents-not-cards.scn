@@ -1,0 +1,69 @@
+# Triggers about "a permanent", "an Elemental" (CR 109.2) or the chosen color.
+
+# Its ruling: with no color chosen "it'll never trigger".
+scenario "Lurebound Scarecrow: a Cemetery Puca that became one is never sacrificed" {
+  battlefield A: 7 "Swamp", "Cemetery Puca"
+  hand A: "Lurebound Scarecrow", "Murder"
+  turn 1 A: cast "Lurebound Scarecrow"
+  turn 1 A: choose black
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Lurebound Scarecrow"
+  turn 1 A: accept "Cemetery Puca"
+  run_to turn 2 upkeep
+  assert graveyard A lacks "Cemetery Puca"
+  assert battlefield A contains "Lurebound Scarecrow"
+}
+
+scenario "Lurebound Scarecrow: with a color chosen and nothing of it, it's sacrificed" {
+  battlefield A: 3 "Swamp"
+  hand A: "Lurebound Scarecrow"
+  turn 1 A: cast "Lurebound Scarecrow"
+  turn 1 A: choose black
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Lurebound Scarecrow"
+}
+
+# Its ruling: "not when you activate an activated ability of an Elemental source
+# that's not on the battlefield" (CR 109.2).
+scenario "Ceaseless Searblades: cycling an Elemental card doesn't trigger it" {
+  battlefield A: "Ceaseless Searblades", 2 "Mountain"
+  hand A: "Lava Serpent"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lava Serpent"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Lava Serpent"
+  run_to turn 1 begin_combat
+  assert pt "Ceaseless Searblades" 2 4
+}
+
+scenario "Ceaseless Searblades: unearthing an Elemental card doesn't trigger it" {
+  battlefield A: "Ceaseless Searblades", 2 "Mountain"
+  graveyard A: "Hellspark Elemental"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hellspark Elemental"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hellspark Elemental"
+  assert pt "Ceaseless Searblades" 2 4
+}
+
+scenario "Ceaseless Searblades: an Elemental permanent's ability triggers it" {
+  battlefield A: "Ceaseless Searblades", "Flamekin Brawler", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flamekin Brawler"
+  run_to turn 1 begin_combat
+  assert pt "Ceaseless Searblades" 3 4
+}
+
+# Its ruling: "by any permanent (not just creatures)".
+scenario "Dissipation Field: a spell isn't a permanent; damage to the opponent doesn't count" {
+  battlefield A: "Dissipation Field", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 end
+  assert life A 17
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A contains "Grizzly Bears"
+}

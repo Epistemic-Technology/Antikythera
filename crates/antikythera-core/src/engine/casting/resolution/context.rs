@@ -100,8 +100,8 @@ pub(in crate::engine) struct EffectCtx {
     pub cast_left: bool,
     /// "You may pay {0} rather than pay the echo cost for permanents you
     /// control." (Thick-Skinned Goblin, CR 118.9): set as an echo
-    /// trigger resolves for a controller with such a permanent, and the
-    /// echo cost is then paid with nothing.
+    /// trigger resolves for a controller with such a permanent, who may
+    /// then pay nothing (`free_echo_effect`).
     pub echo_free: bool,
     /// What comes next is an echo cost, paid or not (CR 702.30a).
     pub echo: bool,

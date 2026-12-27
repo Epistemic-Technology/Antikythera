@@ -1,0 +1,87 @@
+# "A creature dealt damage this way", "if it's a Samurai card", "another creature
+# or a token".
+
+scenario "Skeletonize: damage that was prevented wasn't dealt" {
+  # CR 615.6: prevented damage never happens.
+  battlefield A: 7 "Mountain"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Skeletonize", "Shock"
+  hand B: "Healing Salve"
+  turn 1 A: cast "Skeletonize" targeting "Grizzly Bears"
+  turn 1 B: cast "Healing Salve" mode 2 targeting "Grizzly Bears" in response to "Skeletonize"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  battlefield A: "Mountain"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Skeleton"
+}
+
+scenario "Skeletonize: the creature dealt the damage dies" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Skeletonize"
+  turn 1 A: cast "Skeletonize" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Skeleton"
+}
+
+scenario "Oathkeeper: a Samurai only by an effect isn't a Samurai card" {
+  # Ruling: it checks the card's creature type, not the creature's when it left.
+  battlefield A: "Oathkeeper, Takeno's Daisho" on "Hill Giant", "Hill Giant", "Amoeboid Changeling", 3 "Swamp"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Amoeboid Changeling" ability 1 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Oathkeeper: a Samurai card that had lost its types comes back" {
+  # Same ruling the other way round.
+  battlefield A: "Oathkeeper, Takeno's Daisho" on "Devoted Retainer", "Devoted Retainer", "Amoeboid Changeling", 3 "Swamp"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Amoeboid Changeling" ability 2 targeting "Devoted Retainer"
+  turn 1 A: wait
+  turn 1 A: check is not "Devoted Retainer" samurai
+  turn 1 A: cast "Murder" targeting "Devoted Retainer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Devoted Retainer"
+  assert is "Devoted Retainer" samurai
+}
+
+scenario "Old Man Willow: a nontoken one can't sacrifice itself, a creature will do" {
+  battlefield A: "Old Man Willow", "Hill Giant", "Balduvian Bears", 4 "Forest"
+  battlefield B: "Silhana Ledgewalker", "Grizzly Bears"
+  turn 1 A: attack "Old Man Willow"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  illegal turn 1 declare_attackers A: trigger "Old Man Willow" targeting "Silhana Ledgewalker"
+  turn 1 declare_attackers A: trigger "Old Man Willow" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 16
+}
+
+scenario "Old Man Willow: with nothing to sacrifice, nothing happens" {
+  battlefield A: "Old Man Willow", 3 "Forest"
+  battlefield B: "Grizzly Bears", "Forest"
+  turn 1 A: attack "Old Man Willow"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "Old Man Willow: a noncreature token will do" {
+  battlefield A: "Old Man Willow", "Treasure", "Hill Giant", 3 "Forest"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Old Man Willow"
+  turn 1 declare_attackers A: choose "Treasure"
+  turn 1 declare_attackers A: trigger "Old Man Willow" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Old Man Willow"
+  assert battlefield A lacks "Treasure"
+  assert graveyard B contains "Grizzly Bears"
+}

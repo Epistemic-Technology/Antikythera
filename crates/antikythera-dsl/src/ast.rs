@@ -4677,6 +4677,8 @@ pub enum Mechanic {
     ExileEntersCards {
         types: Vec<antikythera_core::card::CardType>,
         many: bool,
+        /// `from a graveyard`: any player's (Dermotaxi).
+        any: bool,
     },
     /// `tribute 2` (CR 702.104): as it enters, an opponent of your choice
     /// may put N +1/+1 counters on it; `if tribute not paid` after.
@@ -4817,6 +4819,11 @@ pub struct PlayExiledMore {
     /// `by you`: "exiled by an ability you controlled" (Evelyn, the
     /// Covetous).
     pub by_you: bool,
+    /// `each player`: "Each player may play lands and cast spells from
+    /// among cards they exiled with this artifact this turn." (Uba Mask);
+    /// with `look`, "Each player may look at cards they exiled with this
+    /// enchantment, and they may ..." (Shared Fate).
+    pub each_player: bool,
     /// `among` with a counter: "You may play lands and cast spells from
     /// among cards you own in exile with croak counters on them."
     /// (Grolnok, the Omnivore; wording only).
@@ -6201,6 +6208,11 @@ pub enum Trigger {
     /// delayed trigger about an object it owns being yours: Saffi
     /// Eriksdotter).
     DiesToYourGraveyard,
+    /// `when it is put into a graveyard this turn`: the same for a target
+    /// that may be no creature ("Choose another target creature or
+    /// artifact. When it's put into a graveyard this turn, ...", Melira,
+    /// the Living Cure).
+    ThatToGraveyard,
     /// `whenever this is dealt combat damage`.
     DealtCombatDamage(TriggerObj),
     /// `whenever this deals damage to creature`, `... to player`, `... to
@@ -7234,6 +7246,11 @@ pub enum Recipient {
     /// or creature you control" (Vesuvan Duplimancy): the triggering
     /// spell's single target (core `Recipient::TriggerSpellTarget`).
     TriggerSpellTarget,
+    /// `that equipped creature`: after "Whenever equipped creature blocks or
+    /// becomes blocked by a creature", the one of "both creatures" that was
+    /// equipped as the ability triggered (Dead-Iron Sledge), whatever the
+    /// Equipment is on now (core `Recipient::TriggerSpellTarget`).
+    TriggerEquipped,
     /// `the chosen creatures`: "the chosen creatures" after `choose ...
     /// chosen` (Spry and Mighty): what it chose, still on the battlefield
     /// (`ThoseObjects`).
@@ -7625,6 +7642,20 @@ pub enum Recipient {
     /// ("Gain control of all artifacts your opponents control until end of
     /// turn. Untap them. They gain haste until end of turn.").
     Those(Those),
+}
+
+/// The target player whose next untap step `those creatures doesn't untap
+/// next untap step` is about: "Tap all creatures target player controls.
+/// Those creatures don't untap during that player's next untap step."
+/// (Sleep).
+pub(crate) fn that_players_untap(card: &Card, to: Recipient, steps: bool) -> Option<u8> {
+    if to != Recipient::Those(Those::Creatures) || steps {
+        return None;
+    }
+    card.groups.iter().find_map(|g| match g.that_player {
+        Some(antikythera_core::card::ThatPlayer::Target(n)) if g.all => Some(n),
+        _ => None,
+    })
 }
 
 /// How a delayed "dies this turn" trigger about a target names it.
@@ -8499,8 +8530,8 @@ pub enum Effect {
         night: Option<bool>,
     },
     /// `each player may scry 1`, `each opponent may scry 1`: each in turn
-    /// order scries their own library. `may` is wording: declining to scry
-    /// leaves the library as scrying and keeping every card on top does.
+    /// order scries their own library. With `may`, each chooses first
+    /// whether to scry at all.
     ScryEach {
         who: Recipient,
         count: Num,
@@ -10939,6 +10970,10 @@ pub enum Effect {
         /// the graveyard). Wording only: the permission is for the card
         /// where it is.
         from_graveyard: bool,
+        /// `first`, after `this turn`: "Until end of turn, you may cast
+        /// target instant or sorcery card from your graveyard without
+        /// paying its mana cost." (Sins of the Past; wording only).
+        first: bool,
         /// `free`, after the duration: "without paying its mana cost"
         /// (Quintorius, Loremaster).
         free: bool,

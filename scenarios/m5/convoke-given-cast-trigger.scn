@@ -1,0 +1,37 @@
+# Joyful Stormsculptor's ruling: it triggers on a spell that has convoke, tapped
+# creatures or not; also one given it (CR 702.51a, 604.1).
+
+scenario "Joyful Stormsculptor: convoke given by Chief Engineer, with no creature tapped" {
+  # Its ruling: whether or not creatures were tapped.
+  battlefield A: "Joyful Stormsculptor" tapped, "Chief Engineer" tapped, 2 "Wastes"
+  hand A: "Ratchet Bomb"
+  turn 1 A: cast "Ratchet Bomb"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "Kasla, the Broken Halo: convoke given by Chief Engineer" {
+  battlefield A: "Kasla, the Broken Halo" tapped, "Chief Engineer", "Wastes"
+  start turn 1 A precombat_main
+  hand A: "Ratchet Bomb"
+  turn 1 A: cast "Ratchet Bomb"
+  run_to turn 1 postcombat_main
+  assert tapped "Chief Engineer"
+  assert hand A count 1
+}
+
+scenario "Saint Traft and Rem Karolus: convoke given by Chief Engineer" {
+  battlefield A: "Saint Traft and Rem Karolus" tapped, "Chief Engineer" tapped, 2 "Wastes"
+  hand A: "Ratchet Bomb"
+  turn 1 A: cast "Ratchet Bomb"
+  run_to turn 1 postcombat_main
+  assert untapped "Saint Traft and Rem Karolus"
+}
+
+scenario "Joyful Stormsculptor: an artifact spell without convoke doesn't trigger it" {
+  battlefield A: "Joyful Stormsculptor", 2 "Wastes"
+  hand A: "Ratchet Bomb"
+  turn 1 A: cast "Ratchet Bomb"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

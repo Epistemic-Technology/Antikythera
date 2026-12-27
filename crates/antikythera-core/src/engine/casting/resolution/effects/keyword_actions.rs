@@ -128,10 +128,17 @@ impl GameState {
 
     /// `Effect::Adapt`.
     pub(in crate::engine::casting) fn adapt_effect(&mut self, ctx: &EffectCtx, n: u32) {
-        if let Some(id) = self.source_permanent(ctx)
-            && self.objects[id].counters(CounterKind::PlusOnePlusOne) == 0
-        {
-            self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+        if let Some(id) = self.source_permanent(ctx) {
+            // "The next time target creature adapts this turn, it adapts as
+            // though it had no +1/+1 counters on it."
+            let anew = self.rare.as_mut().is_some_and(|r| {
+                let had = r.readapts.len();
+                r.readapts.retain(|x| *x != id);
+                r.readapts.len() < had
+            });
+            if anew || self.objects[id].counters(CounterKind::PlusOnePlusOne) == 0 {
+                self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+            }
         }
     }
 
@@ -647,7 +654,7 @@ impl GameState {
         }
         ctx.echo = true;
         // "You may pay {0} rather than pay the echo cost for
-        // permanents you control." (CR 118.9): the engine takes it.
+        // permanents you control." (CR 118.9): offered by `free_echo_effect`.
         ctx.echo_free =
             self.has_player_static(ctx.controller, crate::card::PlayerStaticKind::EchoFree);
     }

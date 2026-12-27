@@ -1790,12 +1790,12 @@ impl GameState {
                 })
                 .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize),
             CountExpr::Domain => self.basic_land_types(you),
-            CountExpr::CardsInHand => self.player(you).hand.len(),
+            CountExpr::CardsInHand => self.cards_in_hand(you),
             CountExpr::CardsInLibrary => self.player(you).library.len(),
             CountExpr::OpponentMostCards => self
                 .players_in_game()
                 .filter(|p| *p != you)
-                .map(|p| self.player(p).hand.len())
+                .map(|p| self.cards_in_hand(p))
                 .max()
                 .unwrap_or(0),
             CountExpr::HighestOpponentLife => {
@@ -2232,10 +2232,25 @@ impl GameState {
                     }
                     _ => None,
                 };
+                // CR 712.21e: a merged permanent is one object that moved,
+                // but as many cards as it had: "Draw a card for each card
+                // returned to your hand this way" (Paradoxical Outcome's
+                // `permanent you own`, and its ruling).
+                let cards = matches!(
+                    *verb,
+                    crate::card::ThisWay::Returned | crate::card::ThisWay::PutInHand
+                ) && f
+                    .as_ref()
+                    .is_some_and(|f| f.status.you_own && f.types.is_empty());
                 log.moved
                     .iter()
                     .filter(|m| {
                         m.is(*verb)
+                            && (!m.component()
+                                || cards
+                                    && self.lki.get(&m.old).is_some_and(|l| {
+                                        l.object.kind == crate::state::ObjKind::Card
+                                    }))
                             && acting.is_none_or(|p| m.owner == p)
                             && f.as_ref().is_none_or(|f| self.moved_matches(ctx, m, f))
                     })
@@ -2251,14 +2266,14 @@ impl GameState {
                     .and_then(|o| o.attached_to)
                     .and_then(|h| self.objects.get(h))
                     .map_or(0, |h| {
-                        u32::try_from(self.player(h.controller).hand.len()).unwrap_or(0)
+                        u32::try_from(self.cards_in_hand(h.controller)).unwrap_or(0)
                     });
             }
             CountExpr::ChosenHand { .. } if ctx.chosen.player().is_some() => {
                 return ctx
                     .chosen
                     .player()
-                    .map_or(0, |p| u32::try_from(self.player(p).hand.len()).unwrap_or(0));
+                    .map_or(0, |p| u32::try_from(self.cards_in_hand(p)).unwrap_or(0));
             }
             CountExpr::ChosenHand { .. } => {
                 let chosen = match self.objects.get(ctx.source) {
@@ -2271,7 +2286,7 @@ impl GameState {
                 };
                 return chosen
                     .player()
-                    .map_or(0, |p| u32::try_from(self.player(p).hand.len()).unwrap_or(0));
+                    .map_or(0, |p| u32::try_from(self.cards_in_hand(p)).unwrap_or(0));
             }
             CountExpr::Their(what) => {
                 let Some(p) = self.acting() else {
@@ -2279,7 +2294,7 @@ impl GameState {
                 };
                 let ps = self.player(p);
                 match what {
-                    crate::card::PlayerCount::Hand => ps.hand.len(),
+                    crate::card::PlayerCount::Hand => self.cards_in_hand(p),
                     crate::card::PlayerCount::Library => ps.library.len(),
                     crate::card::PlayerCount::Graveyard => self.cards_in_graveyard(p),
                     crate::card::PlayerCount::Life => {
@@ -2655,7 +2670,8 @@ impl GameState {
                     .map_or(0, |c| c.colors.iter().count())
             }),
             CountExpr::ThatSpellChosenColors => {
-                let chosen = match self.objects.get(ctx.source).map(|o| o.chosen) {
+                // As the source last existed, once it has left (CR 608.2h).
+                let chosen = match self.object_or_lki(ctx.source).map(|o| o.chosen) {
                     Some(Chosen::Colors(s)) => s,
                     Some(Chosen::Color(c)) => crate::mana::ColorSet::of([c]),
                     _ => crate::mana::ColorSet::default(),
@@ -2899,7 +2915,7 @@ impl GameState {
                 });
             }
             CountExpr::TargetHand(n) => match ctx.known_target(*n) {
-                Some(Target::Player(p)) => self.player(*p).hand.len(),
+                Some(Target::Player(p)) => self.cards_in_hand(*p),
                 _ => 0,
             },
             CountExpr::TargetPoison(n) => match ctx.known_target(*n) {
@@ -3038,12 +3054,12 @@ impl GameState {
 
             CountExpr::OpponentsHandAtMost(n) => self
                 .players_in_game()
-                .filter(|p| *p != you && self.player(*p).hand.len() <= *n as usize)
+                .filter(|p| *p != you && self.cards_in_hand(*p) <= *n as usize)
                 .count(),
             CountExpr::OpponentsMoreCards => {
-                let mine = self.player(you).hand.len();
+                let mine = self.cards_in_hand(you);
                 self.players_in_game()
-                    .filter(|p| *p != you && self.player(*p).hand.len() > mine)
+                    .filter(|p| *p != you && self.cards_in_hand(*p) > mine)
                     .count()
             }
             // X of the resolving spell (the source), or the source's X.
@@ -3217,7 +3233,7 @@ impl GameState {
             CountExpr::CardsInOpponentsHands => self
                 .players_in_game()
                 .filter(|p| *p != you)
-                .map(|p| self.player(p).hand.len())
+                .map(|p| self.cards_in_hand(p))
                 .sum(),
             CountExpr::CardTypesInOpponentsGraveyards => self
                 .players_in_game()
@@ -3251,7 +3267,7 @@ impl GameState {
                     let f = filter.as_ref().map(|f| self.chosen_filter(f, ctx));
                     self.graveyard_count(std::slice::from_ref(&p), f.as_deref(), you)
                 } else {
-                    self.player(p).hand.len()
+                    self.cards_in_hand(p)
                 }
             }
             // CR 107.1b: a negative total is 0.
@@ -3712,7 +3728,7 @@ impl GameState {
                                 Some(p),
                             )
                         })
-                        && self.status_ok(filter, *id)
+                        && self.status_ok_from(filter, *id, ctx.source)
                         && (!filter.status.tapped_this_way || self.tapped_this_way(*id))
                         // "a creature that saddled it this turn".
                         && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
@@ -4030,6 +4046,7 @@ impl GameState {
                     let o = &self.objects[*id];
                     let c = self.zone_characteristics(*id, o);
                     filter.matches(*id, o.owner, &c, None, Some(p))
+                        && (!filter.status.you_own || o.owner == p)
                         && filter
                             .mana_value
                             .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
@@ -4665,12 +4682,13 @@ impl GameState {
         };
         // CR 614.1a: token-creation replacement effects apply.
         let (def, was) = (self.objects[of].def, self.objects[of].except);
-        for (d, k) in self.copies_to_create(p, def, was, 1) {
+        let taker = self.token_taker(p);
+        for (d, k) in self.copies_to_create(taker, def, was, 1) {
             for _ in 0..k {
                 let new = if d == def {
-                    self.create_token_copy(of, p, None, false)
+                    self.create_token_copy(of, taker, None, false)
                 } else {
-                    self.create_token(d, p)
+                    self.create_token(d, taker)
                 };
                 if self.objects.contains_key(new) {
                     ctx.created = Some(new);
@@ -4702,9 +4720,10 @@ impl GameState {
             self.add_counters(ctx.source, CounterKind::PlusOnePlusOne, n);
             return;
         }
-        for (d, k) in self.tokens_to_create(p, token, n) {
+        let taker = self.token_taker(p);
+        for (d, k) in self.tokens_to_create(taker, token, n) {
             for _ in 0..k {
-                let new = self.create_token(d, p);
+                let new = self.create_token(d, taker);
                 if self.objects.contains_key(new) {
                     ctx.created = Some(new);
                 }
@@ -5565,6 +5584,7 @@ impl GameState {
         }
         let fits = |m: &crate::state::Moved| {
             m.is(cond.verb)
+                && !m.component()
                 && (!by_you || m.owner == ctx.controller)
                 && cond
                     .filter
@@ -7568,7 +7588,14 @@ impl GameState {
             return 0;
         }
         // CR 702.34a: flashback exiles it wherever it would go.
-        let buyback = o.cast.bought_back() && !o.cast.flashback();
+        // "put that card into your hand instead of into your graveyard as it
+        // resolves" (Soulfire Grand Master) moves it as buyback does.
+        let buyback = (o.cast.bought_back()
+            || self
+                .rare
+                .as_ref()
+                .is_some_and(|r| r.returning.contains(&spell)))
+            && !o.cast.flashback();
         let counter = self.exile_on_resolve.iter().any(|(s, _)| *s == spell);
         let later = self.exile_then_on_resolve.iter().any(|e| e.spell == spell);
         let plot = o.marks & crate::state::OBJ_PLOT_ON_RESOLVE != 0;
@@ -9785,7 +9812,7 @@ impl GameState {
             && ab.cost.returns_tapped()
             && let Some(c) = sacrifice
         {
-            self.tap_returned_for_mana(controller, c, &req, &mut sources);
+            self.tap_ahead_for_cost(controller, sa.source, ab, c, &req, &mut sources);
         }
         // What the rest of the cost takes isn't there to pay the mana
         // (`Held`): a Treasure sacrificed for Fountainport's {2}. An offer
@@ -11108,6 +11135,9 @@ impl GameState {
         // "The next spell you cast this turn costs {1} less": used up by
         // this spell, its total cost paid (CR 601.2f-h).
         self.next_spell_less[caster.index().min(3)] = 0;
+        if self.rare.is_some() {
+            self.note_returning(caster, spell);
+        }
         // "The next noncreature spell you cast this turn has affinity for
         // artifacts": used up by this spell, if it matches; keywords it
         // gave stay with the spell (`spell_gains`).
@@ -12228,6 +12258,33 @@ impl GameState {
         among: crate::card::CopyAmong,
         times: crate::card::Num,
     ) {
+        let cards = self.recipients(ctx, what);
+        self.cast_copies_of(ctx, &cards, what, (free, 0), among, times);
+    }
+
+    /// `p` pays `more` generic mana to cast `copy`, free otherwise.
+    fn copy_costs_more(&mut self, p: PlayerId, copy: ObjId, more: u8) {
+        let e = self.exile_casts.get_or_insert_with(Box::default);
+        e.riders = true;
+        let rider = crate::card::CastRider {
+            more,
+            ..crate::card::CastRider::default()
+        };
+        e.effect_riders.push((p, copy, rider));
+    }
+
+    /// `cast_copy` of `cards`, which `what` names; `more` is generic mana
+    /// paid for each copy cast free ("by paying {1} rather than paying its
+    /// mana cost", CR 118.9).
+    pub(super) fn cast_copies_of(
+        &mut self,
+        ctx: &mut EffectCtx,
+        cards: &[Target],
+        what: Recipient,
+        (free, more): (bool, u8),
+        among: crate::card::CopyAmong,
+        times: crate::card::Num,
+    ) {
         use crate::card::CopyAmong;
         let p = ctx.controller;
         // "Copy that card X times": X as the effect happens.
@@ -12247,7 +12304,7 @@ impl GameState {
             CopyAmong::UpTo(n) => (u32::from(n), u32::MAX),
             CopyAmong::TotalMv(n) => (u32::MAX, u32::from(n)),
         };
-        for t in self.recipients(ctx, what) {
+        for t in cards.iter().copied() {
             if left == 0 {
                 break;
             }
@@ -12306,6 +12363,9 @@ impl GameState {
                     .get_or_insert_with(Box::default)
                     .shown
                     .push((copy, shown));
+                if more > 0 {
+                    self.copy_costs_more(p, copy, more);
+                }
                 if among == CopyAmong::Must {
                     must.push(copy);
                     continue;
@@ -13867,6 +13927,29 @@ impl GameState {
         });
     }
 
+    /// `Recipient::TriggeringCard`: the card the triggering object became,
+    /// where it went.
+    fn triggering_card(&self, ctx: &EffectCtx) -> Option<ObjId> {
+        let o = ctx.trigger_obj?;
+        // "Whenever a Desert card is put into your graveyard from your hand
+        // or library": the event names the card where it went.
+        let there = self
+            .objects
+            .get(o)
+            .is_some_and(|x| x.zone == Zone::Graveyard);
+        let id = if there {
+            o
+        } else {
+            // Gone from the graveyard since, that card is a new object the
+            // ability can't find (CR 400.7).
+            let l = self.lki.get(&o)?;
+            (l.object.zone != Zone::Graveyard)
+                .then_some(l.moved_to)
+                .flatten()?
+        };
+        Some(self.madness_uncast(id).unwrap_or(id)).filter(|id| self.objects.contains_key(*id))
+    }
+
     /// Who or what a `Recipient` denotes while `ctx`'s effects resolve.
     #[allow(clippy::too_many_lines)] // one arm per recipient kind
     pub(super) fn recipients(&mut self, ctx: &EffectCtx, r: Recipient) -> SmallVec<[Target; 2]> {
@@ -14094,31 +14177,7 @@ impl GameState {
                 );
             }
             Recipient::TriggeringCard => {
-                if let Some(id) = ctx
-                    .trigger_obj
-                    .and_then(|o| {
-                        // "Whenever a Desert card is put into your graveyard
-                        // from your hand or library": the event names the
-                        // card where it went.
-                        let there = self
-                            .objects
-                            .get(o)
-                            .is_some_and(|x| x.zone == Zone::Graveyard);
-                        if there {
-                            return Some(o);
-                        }
-                        // Gone from the graveyard since, that card is a new
-                        // object the ability can't find (CR 400.7).
-                        let l = self.lki.get(&o)?;
-                        (l.object.zone != Zone::Graveyard)
-                            .then_some(l.moved_to)
-                            .flatten()
-                    })
-                    .map(|id| self.madness_uncast(id).unwrap_or(id))
-                    .filter(|id| self.objects.contains_key(*id))
-                {
-                    out.push(Target::Object(id));
-                }
+                out.extend(self.triggering_card(ctx).map(Target::Object));
             }
             // `EffectCtx::trigger_other` holds the damage's source in what a
             // damage replacement does (CR 615.5).
@@ -15013,9 +15072,9 @@ impl GameState {
                             self.player(q).life == i32::from(n)
                         }
                         crate::card::PlayerTest::MostHand => {
-                            let mine = self.player(q).hand.len();
+                            let mine = self.cards_in_hand(q);
                             self.players_in_game()
-                                .all(|p| p == q || self.player(p).hand.len() < mine)
+                                .all(|p| p == q || self.cards_in_hand(p) < mine)
                         }
                         crate::card::PlayerTest::LowestLife => {
                             let mine = self.player(q).life;
@@ -17169,7 +17228,7 @@ impl GameState {
                 yours,
             } => self.extra_steps_effect(ctx, *step, *n, *after_phase, *yours),
             Effect::ChooseSkipThisTurn { who } => self.choose_skip_this_turn_effect(ctx, *who),
-            Effect::SkipNextUntap { to, yours } => self.skip_next_untap_effect(ctx, *to, *yours),
+            Effect::SkipNextUntap { to, whose } => self.skip_next_untap_effect(ctx, *to, *whose),
             Effect::LoseLandTypes { to } => self.lose_land_types_effect(ctx, *to),
             Effect::CreatureTypes { to, all } => self.creature_types_effect(ctx, *to, *all),
             Effect::GrantFlashback {
@@ -17490,8 +17549,7 @@ impl GameState {
                 self.bounce_each_unless_pays_effect(ctx, *what, mana);
             }
             Effect::UnlessPays { .. } | Effect::UnlessPaysCost { .. } if ctx.echo_free => {
-                ctx.echo_free = false;
-                self.echo_paid(ctx);
+                self.free_echo_effect(ctx, effect);
             }
             Effect::UnlessPays { .. } => self.unless_pays_effect(ctx, effect),
             Effect::UnlessPaysCost {
@@ -17929,6 +17987,16 @@ impl GameState {
         let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
             return Ok(None);
         };
+        // "a token that's a copy of that permanent attached to that
+        // creature": there or nowhere.
+        if let Some(h) = self.rare.as_ref().and_then(|r| r.token_host) {
+            let host = Target::Object(h);
+            return if self.aura_hosts(card, spec, chooser).contains(&host) {
+                Ok(Some(host))
+            } else {
+                Err(())
+            };
+        }
         let options: Vec<Choice> =
             if creatures_only && matches!(spec, TargetSpec::Player | TargetSpec::Opponent) {
                 Vec::new()
@@ -18685,6 +18753,11 @@ impl GameState {
         // "If it's a Spider, ...": the triggering object (CR 608.2h).
         let id = if n == crate::card::IF_TRIGGER_OBJ {
             let Some(id) = ctx.trigger_obj else {
+                return false;
+            };
+            id
+        } else if n == crate::card::IF_TRIGGER_CARD {
+            let Some(id) = self.triggering_card(ctx) else {
                 return false;
             };
             id

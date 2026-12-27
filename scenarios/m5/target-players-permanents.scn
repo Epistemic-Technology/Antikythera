@@ -1,0 +1,41 @@
+# Card files that named the wrong players or let too few cards be discarded.
+
+# "white and/or blue permanents they control": the target player's.
+scenario "Chaotic Backlash: aimed at yourself, your permanents" {
+  battlefield A: 5 "Mountain", "Serra Angel"
+  battlefield B: "Wind Drake", "Serra Angel"
+  hand A: "Chaotic Backlash"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chaotic Backlash" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 20
+}
+
+# "each creature and planeswalker they control": the target player's.
+scenario "Chandra, Bold Pyromancer: -7 aimed at yourself, your creatures" {
+  battlefield A: "Chandra, Bold Pyromancer" with 7 loyalty, "Craw Wurm"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Bold Pyromancer" ability 3 targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 10
+  assert graveyard A contains "Craw Wurm"
+  assert battlefield B contains "Serra Angel"
+}
+
+# CR 608.2d: an impossible option can't be chosen. Narset leaves one card drawn.
+scenario "Ill-Timed Explosion: with one card in hand two can't be discarded" {
+  # FAULT (card file, fixed in scratch-P09/cards): `you may discard 2 cards; when you do` takes the one
+  # card there is and deals the damage. `discard 2 cards chosen` is right.
+  # CR 608.2d: an impossible option can't be chosen. Narset leaves one card drawn.
+  battlefield A: 2 "Mountain", 2 "Island"
+  battlefield B: "Narset, Parter of Veils", "Grizzly Bears"
+  library A: "Hill Giant", "Forest", "Forest"
+  hand A: "Ill-Timed Explosion"
+  turn 1 A: cast "Ill-Timed Explosion"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}

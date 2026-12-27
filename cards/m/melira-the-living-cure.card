@@ -1,0 +1,8 @@
+card "Melira, the Living Cure" {
+  oracle_id 6bb8c22c-8b01-45f8-8c9e-f683e6b4f022
+  cost {G}{W}
+  type Legendary Creature — Human Scout
+  pt 3/3
+  you get poison counters once each turn
+  activated exile this: choose another target creature or artifact; delayed target 1: when it is put into a graveyard this turn, return triggering card to battlefield under its owner's control
+}

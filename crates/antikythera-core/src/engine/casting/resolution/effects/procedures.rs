@@ -7,6 +7,7 @@ mod combat;
 mod damage;
 mod entering;
 mod graveyards;
+mod linked;
 mod one_offs;
 mod payments;
 mod permanents;
@@ -86,6 +87,19 @@ impl GameState {
             | P::BoostTowardTwenty
             | P::TimeCounterEitherWay
             | P::TopCardForThreeMana => self.singles_procedure(ctx, what, &named),
+            // Those of `linked.rs`.
+            P::AttachItToToken
+            | P::AdaptsAnew
+            | P::StormCopies
+            | P::CopyTheOther
+            | P::CopyCastForOne
+            | P::CopyAllExiled
+            | P::DoubleAndCopyAttached
+            | P::ExileTheDraw
+            | P::ExileOpponentsTop
+            | P::NextSpellReturns
+            | P::TakeTheirTokens
+            | P::LearnReturn => self.linked_procedure(ctx, what, it),
             // Those of `one_offs.rs`.
             P::BoostPerBlackRed
             | P::InvestigateAgain

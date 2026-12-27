@@ -1801,7 +1801,7 @@ scenario "P21 Old Man Willow: under an opponent's Yasharn the sacrifice is still
   battlefield B: "Yasharn, Implacable Earth", "Grizzly Bears"
   turn 1 A: attack "Old Man Willow"
   turn 1 B: block "Old Man Willow" with "Yasharn, Implacable Earth"
-  turn 1 declare_attackers A: choose "Food"
+  turn 1 declare_attackers A: accept "Old Man Willow"
   turn 1 declare_attackers A: trigger "Old Man Willow" targeting "Yasharn, Implacable Earth"
   run_to turn 1 postcombat_main
   assert battlefield A lacks "Food"
@@ -1813,7 +1813,7 @@ scenario "P21 Old Man Willow: a creature is sacrificed; the reflexive trigger ta
   battlefield A: "Old Man Willow", "Hill Giant", 4 "Forest"
   battlefield B: "Silhana Ledgewalker", "Grizzly Bears"
   turn 1 A: attack "Old Man Willow"
-  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: accept "Old Man Willow"
   illegal turn 1 declare_attackers A: trigger "Old Man Willow" targeting "Silhana Ledgewalker"
   turn 1 declare_attackers A: trigger "Old Man Willow" targeting "Grizzly Bears"
   run_to turn 1 postcombat_main

@@ -147,6 +147,21 @@ impl GameState {
                     (TriggerSpec::DealsDamageTo { .. }, Event::Damage { source, .. }) => {
                         Some(*source)
                     }
+                    // "both creatures" (Dead-Iron Sledge): the equipped
+                    // creature of the pair, beside the other one.
+                    (
+                        TriggerSpec::BlockPair {
+                            what: TriggerObj::Filter(f),
+                            any: false,
+                            ..
+                        },
+                        Event::Block { blocker, attacker }
+                        | Event::EnteredBlocking { blocker, attacker },
+                    ) if f.enchanted => Some(if trigger_obj == Some(*blocker) {
+                        *attacker
+                    } else {
+                        *blocker
+                    }),
                     // Two cards put into the graveyard manifesting dread.
                     (TriggerSpec::ManifestsDread { .. }, Event::ManifestedDread { also, .. }) => {
                         *also
@@ -2074,6 +2089,11 @@ impl GameState {
             })
         }));
         drop(watching);
+        // CR 603.10a: abilities that trigger when cards leave a graveyard
+        // look back too.
+        if self.lookback.is_some() {
+            self.watchers_left_together(event, grants, &mut out);
+        }
         // CR 603.10d: abilities that trigger when a player loses control of
         // an object look back in time, to who controlled their source then.
         if matches!(event, Event::ControlChanged { .. }) {
@@ -2199,6 +2219,45 @@ impl GameState {
                 delayed: false,
             });
         }
+    }
+
+    /// Permanents that left the battlefield earlier in the batch of
+    /// simultaneous moves going on (`lookback`), as they were before it:
+    /// their "whenever a card leaves your graveyard" abilities see a card
+    /// that leaves in the same event (CR 603.10a).
+    #[cold]
+    #[inline(never)]
+    fn watchers_left_together(&self, event: &Event, grants: bool, out: &mut Vec<Watcher>) {
+        if !matches!(
+            event,
+            Event::ZoneChange {
+                from: Zone::Graveyard,
+                ..
+            }
+        ) {
+            return;
+        }
+        let bit = event.watch_bit();
+        out.extend(
+            self.lookback
+                .iter()
+                .flat_map(|lb| lb.iter())
+                .filter(|l| {
+                    !self.objects.contains_key(l.id)
+                        && (grants
+                            || l.granted
+                            || self.may_watch_bit(l.characteristics.def, l.except, bit))
+                })
+                .map(|l| Watcher {
+                    source: l.id,
+                    controller: l.controller,
+                    tapped: l.tapped,
+                    chars: l.characteristics,
+                    in_graveyard: false,
+                    in_exile: false,
+                    delayed: false,
+                }),
+        );
     }
 
     /// Whether the card `id` was on the battlefield before the batch of
@@ -2778,7 +2837,14 @@ impl GameState {
                         }
                         _ => true,
                     };
-                ok.then_some((Some(*old), Some(l.object.controller)))
+                // "Whenever a permanent is returned to a player's hand, that
+                // player ...": whose hand it is, its owner's (CR 400.3).
+                let player = if matches!(spec, TriggerSpec::ReturnedToHand(_)) {
+                    l.object.owner
+                } else {
+                    l.object.controller
+                };
+                ok.then_some((Some(*old), Some(player)))
             }
             (
                 TriggerSpec::Attacks(what) | TriggerSpec::AttacksOrBlocks(what),
@@ -3644,7 +3710,12 @@ impl GameState {
                 }
             }
             (
-                TriggerSpec::SourceDealsDamage { from, to, combat },
+                TriggerSpec::SourceDealsDamage {
+                    from,
+                    to,
+                    combat,
+                    permanent,
+                },
                 Event::Damage {
                     source,
                     target,
@@ -3677,7 +3748,7 @@ impl GameState {
                     ) => true,
                     _ => false,
                 };
-                if !damaged {
+                if !damaged || (*permanent && self.permanent_characteristics(*source).is_none()) {
                     return None;
                 }
                 // "a source of the chosen color" (Circle of Affliction).
@@ -3865,9 +3936,19 @@ impl GameState {
                 {
                     return None;
                 }
-                let c = self
+                let mut c = self
                     .characteristics(*spell)
                     .or_else(|| self.pool.get(*def).printed)?;
+                // "Whenever you cast a spell that has convoke": also one it
+                // was given ("Artifact spells you cast have convoke").
+                // Not every keyword: "as though it had flash" gives none.
+                if filter.keywords.contains(crate::card::Keyword::Convoke)
+                    && self.pool.stack_grants
+                    && self.cost_change_sources > 0
+                    && self.stack_spell_keywords(*spell).contains(crate::card::Keyword::Convoke)
+                {
+                    c.keywords = c.keywords.with(crate::card::Keyword::Convoke);
+                }
                 // "Whenever you cast a spell of the chosen color" (Diamond
                 // Mare): what the source chose as it entered.
                 let mut filter = self.with_source_chosen(filter, w.source);
@@ -4746,7 +4827,16 @@ impl GameState {
             (TriggerSpec::Batch(inner) | TriggerSpec::Each(inner), _) => self.fires(inner, event, w),
             // CR 701.27: judged as it is, on the face it transformed into.
             (TriggerSpec::PermanentTransforms { what, into }, Event::Transformed { obj }) => {
-                let p = on_battlefield(what, *obj)?;
+                // "equipped creature": what it is attached to, though it
+                // is no creature on its new face and the Equipment is
+                // about to become unattached (Neglected Heirloom's
+                // ruling).
+                let host = matches!(what, TriggerObj::Filter(f) if f.enchanted) && enchants(*obj);
+                let p = if host {
+                    self.objects.get(*obj)?.controller
+                } else {
+                    on_battlefield(what, *obj)?
+                };
                 if let Some(f) = into {
                     let c = self.characteristics(*obj)?;
                     if !f.matches(*obj, p, &c, Some(w.source), Some(w.controller)) {
@@ -5199,9 +5289,7 @@ impl GameState {
                 if *loyalty && !ab.is_loyalty() {
                     return None;
                 }
-                let c = self
-                    .characteristics(*source)
-                    .or_else(|| self.lki.get(source).map(|l| l.characteristics))?;
+                let c = self.permanent_characteristics(*source)?;
                 let ok = c.has_subtype(*sub)
                     && (!*planeswalker || c.types.contains(crate::card::CardType::Planeswalker));
                 ok.then_some((Some(*obj), Some(activator)))
@@ -5216,9 +5304,7 @@ impl GameState {
                 },
                 Event::PaidByManaAbility { player, source },
             ) => {
-                let c = self
-                    .characteristics(*source)
-                    .or_else(|| self.lki.get(source).map(|l| l.characteristics))?;
+                let c = self.permanent_characteristics(*source)?;
                 (whose_ok(*whose, *player)
                     && c.has_subtype(*sub)
                     && (!*planeswalker || c.types.contains(crate::card::CardType::Planeswalker)))
@@ -5292,16 +5378,9 @@ impl GameState {
                     }
                     // A creature is a permanent (CR 109.2): not a creature
                     // card cycled from a hand.
-                    crate::card::ActivationKind::OfCreature => match self.objects.get(*source) {
-                        Some(s) if s.zone == Zone::Battlefield => self.characteristics(*source),
-                        Some(_) => None,
-                        None => self
-                            .lki
-                            .get(source)
-                            .filter(|l| l.object.zone == Zone::Battlefield)
-                            .map(|l| l.characteristics),
-                    }
-                    .is_some_and(|c| c.is_creature()),
+                    crate::card::ActivationKind::OfCreature => self
+                        .permanent_characteristics(*source)
+                        .is_some_and(|c| c.is_creature()),
                     // "Whenever you activate an ability that targets a
                     // creature or player, copy that ability.": the ability.
                     crate::card::ActivationKind::TargetsCreatureOrPlayer => {
@@ -5469,7 +5548,10 @@ impl GameState {
                             .ability
                             .is_some_and(|a| a.ability == ability && a.source == id)
                     });
-                if waiting || !self.condition_for(self.pool.condition(cond), o.controller, id, None)
+                let cond = self.pool.condition(cond);
+                if waiting
+                    || !self.condition_for(cond, o.controller, id, None)
+                    || (o.chosen == crate::state::Chosen::None && cond.asks_chosen())
                 {
                     continue;
                 }
@@ -5481,7 +5563,7 @@ impl GameState {
                     Condition::While(i) => {
                         !self.condition_for(self.pool.condition(i), o.controller, id, None)
                     }
-                    c => !self.condition_holds(c, id, None, None),
+                    c => !self.condition_holds(c, o.controller, id, None, None),
                 }) {
                     continue;
                 }
@@ -5503,6 +5585,21 @@ impl GameState {
         for mut t in fired {
             t.timestamp = self.tick();
             self.pending_triggers.push(t);
+        }
+    }
+
+    /// The characteristics of the permanent `id`, as it last existed if it
+    /// has left the battlefield; `None` for a card or spell, which "a
+    /// creature" and "an Elemental" don't mean (CR 109.2).
+    fn permanent_characteristics(&self, id: ObjId) -> Option<crate::state::Characteristics> {
+        match self.objects.get(id) {
+            Some(o) if o.zone == Zone::Battlefield => self.characteristics(id),
+            Some(_) => None,
+            None => self
+                .lki
+                .get(&id)
+                .filter(|l| l.object.zone == Zone::Battlefield)
+                .map(|l| l.characteristics),
         }
     }
 
@@ -5858,7 +5955,13 @@ impl GameState {
         let effects = crate::state::effects_in(&pool, &obj);
         let split = self.mode_splits_of(id);
         if let Some(cond) = condition
-            && !self.condition_holds(cond, sa.source, sa.trigger_obj, sa.trigger_player)
+            && !self.condition_holds(
+                cond,
+                obj.controller,
+                sa.source,
+                sa.trigger_obj,
+                sa.trigger_player,
+            )
         {
             // A Saga whose last chapter ability is removed for want of
             // a target is sacrificed (CR 714.4): the state-based check
@@ -6218,9 +6321,12 @@ impl GameState {
     }
 
     /// An ability's intervening "if", evaluated against the current state.
+    /// `you` is the ability's controller (CR 109.5, 113.8), whoever
+    /// controls its source by now.
     fn condition_holds(
         &self,
         cond: Condition,
+        you: PlayerId,
         source: ObjId,
         trigger_obj: Option<ObjId>,
         trigger_player: Option<PlayerId>,
@@ -6274,20 +6380,17 @@ impl GameState {
                 .or_else(|| self.lki.get(&source).map(|l| l.object.cast.evoked()))
                 .unwrap_or(false),
             Condition::Blitzed => self.blitzed(source),
-            Condition::MeldPair => self
-                .objects
-                .get(source)
-                .is_some_and(|o| self.meld_partner(source, o.controller).is_some()),
-            Condition::StaticAndMeldPair(i) => self.objects.get(source).is_some_and(|o| {
-                self.meld_partner(source, o.controller).is_some()
+            Condition::MeldPair => self.meld_partner(source, you).is_some(),
+            Condition::StaticAndMeldPair(i) => {
+                self.meld_partner(source, you).is_some()
                     && self.condition_about(
                         self.pool.condition(i),
-                        o.controller,
+                        you,
                         source,
                         trigger_obj,
                         trigger_player,
                     )
-            }),
+            }
             Condition::TributeNotPaid => !self.tribute_paid(source),
             // Judged only as the ability triggered.
             // `FirstTime`: a fact about the triggering event, judged as it
@@ -6315,26 +6418,13 @@ impl GameState {
                 .get(source)
                 .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::Graveyard)),
             Condition::Static(i) => {
-                let you = self
-                    .objects
-                    .get(source)
-                    .map(|o| o.controller)
-                    .or_else(|| self.lki.get(&source).map(|l| l.object.controller));
-                you.is_some_and(|p| {
-                    if let crate::card::StaticCondition::OnBattlefield { filter, at_least } =
-                        self.pool.condition(i)
-                        && filter.status.attacking_you
-                    {
-                        return self.those_attacking_you(filter, p, source) >= *at_least as usize;
-                    }
-                    self.condition_about(
-                        self.pool.condition(i),
-                        p,
-                        source,
-                        trigger_obj,
-                        trigger_player,
-                    )
-                })
+                let cond = self.pool.condition(i);
+                if let crate::card::StaticCondition::OnBattlefield { filter, at_least } = cond
+                    && filter.status.attacking_you
+                {
+                    return self.those_attacking_you(filter, you, source) >= *at_least as usize;
+                }
+                self.condition_about(cond, you, source, trigger_obj, trigger_player)
             }
         }
     }

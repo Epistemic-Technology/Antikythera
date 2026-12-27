@@ -21,6 +21,20 @@ impl GameState {
     ) -> Option<(Option<ObjId>, Option<PlayerId>)> {
         use OneOffTrigger as T;
         match (t, event) {
+            // "a copy of a card won't trigger this ability" (Eye of the
+            // Storm's ruling).
+            (T::PlayerCastsInstantCard, Event::Cast { player, spell, .. }) => {
+                let o = self.objects.get(*spell)?;
+                let c = self.characteristics(*spell)?;
+                (!o.cast.copy()
+                    && (c.types.contains(CardType::Instant) || c.types.contains(CardType::Sorcery)))
+                .then_some((Some(*spell), Some(*player)))
+            }
+            (T::CastsNamesake, Event::Cast { player, spell, .. }) => {
+                (!self.objects.get(*spell)?.cast.copy()
+                    && self.exiled_namesake(source, *spell).is_some())
+                .then_some((Some(*spell), Some(*player)))
+            }
             // The tally already counts this one.
             (
                 T::InvestigatesFirst,
@@ -178,6 +192,18 @@ impl GameState {
             }
             _ => None,
         }
+    }
+
+    /// The card exiled with `source` that has a name of `spell`'s (Spellweaver
+    /// Helix): a split card has the names of both halves (CR 709.4a).
+    pub(super) fn exiled_namesake(&self, source: ObjId, spell: ObjId) -> Option<ObjId> {
+        let name = self.name_of_or_lki(spell);
+        self.exiled_with(source).find(|c| {
+            let def = self.pool.get(self.objects[*c].def);
+            def.name == name
+                || def.layout == crate::card::Layout::Split
+                    && def.faces.iter().any(|f| self.pool.get(*f).name == name)
+        })
     }
 
     /// Whether the card `old` was in its last zone moved to become `new`.

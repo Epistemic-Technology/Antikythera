@@ -1,0 +1,9 @@
+card "Uba Mask" {
+  oracle_id 766c644c-04fe-4b01-93dd-09a50d78d01f
+  cost {4}
+  type Artifact
+  replace a player draws: effects late {
+    procedure that player exiles the draw
+  }
+  play exiled each player this turn lands and spells
+}

@@ -824,6 +824,7 @@ impl GameState {
             exiled_by: Vec::new(),
             noted_types: Vec::new(),
             counter_kinds: Vec::new(),
+            rare: None,
             life_paid_round: Vec::new(),
             delayed_groups: Vec::new(),
             resolving_group: None,
@@ -1172,6 +1173,7 @@ impl GameState {
             damage_ahead: Vec::new(),
             batch_kind: 0,
             held_enters: None,
+            entering_life: Vec::new(),
             entering: Vec::new(),
             entered_at_once: Vec::new(),
             worlds_at_once: Vec::new(),
@@ -6979,6 +6981,7 @@ impl GameState {
             self.creature_damaged_players_this_turn.clear();
             self.counters_put_this_turn.clear();
             self.lore_put_this_turn.clear();
+            self.rare = None;
             self.object_events.clear();
             self.entered_this_turn.clear();
             self.entered_as.clear();

@@ -2,7 +2,7 @@
 //! cards in a hand: revealing it, exiling from it, putting cards from it onto
 //! the battlefield or into a library.
 
-use crate::card::{Effect, Num, ObjFilter, Recipient};
+use crate::card::{Effect, LibraryPlace, Num, ObjFilter, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
@@ -841,14 +841,29 @@ impl GameState {
                     ));
                 } else if let Some(place) = place {
                     // Perish the Thought, Lost Hours.
-                    self.put_in_library(card, *place);
+                    self.put_seen_in_library(card, *place, ctx.controller);
                 } else if *top {
-                    self.move_object(card, Zone::Library, true);
+                    self.put_seen_in_library(card, LibraryPlace::Top, ctx.controller);
                 } else {
                     self.discard_card(p, card);
                 }
                 ctx.did = true;
             }
+        }
+    }
+
+    /// Put `card`, which `chooser` chose from a hand, into its owner's
+    /// library at `place`. Whoever saw it there still knows it, until the
+    /// library is shuffled.
+    fn put_seen_in_library(&mut self, card: ObjId, place: LibraryPlace, chooser: PlayerId) {
+        let seen = self.objects[card].revealed | 1 << chooser.index().min(7);
+        self.put_in_library(card, place);
+        if place != LibraryPlace::Shuffle
+            && let Some(new) = self.current_object(card)
+            && let Some(o) = self.objects.get_mut(new)
+            && o.zone == Zone::Library
+        {
+            o.revealed |= seen;
         }
     }
 

@@ -595,8 +595,9 @@ scenario "Scouting Trek stacks several basics in the order chosen" {
   turn 1 precombat_main A: choose "Swamp"
   turn 1 precombat_main A: choose done
   run_to turn 1 end
-  assert known B "Island"
-  assert known B "Swamp"
+  # CR 401.4: the owner doesn't reveal the order.
+  assert unknown B "Island"
+  assert unknown B "Swamp"
   assert library A count 6
   # The last card picked is the topmost, so any order can be had.
   run_to turn 3 precombat_main

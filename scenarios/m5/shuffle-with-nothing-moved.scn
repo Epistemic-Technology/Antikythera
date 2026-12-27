@@ -1,0 +1,67 @@
+# A shuffle is its own instruction (CR 608.2c, 701.24c), and what it was to
+# put into the library is looked for only where it is expected to be.
+
+scenario "Haunting Echoes: an empty graveyard still shuffles" {
+  battlefield A: 5 "Swamp", "Cosi's Trickster"
+  hand A: "Haunting Echoes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haunting Echoes" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "Reap Intellect: with no card exiled the library isn't searched, but is shuffled" {
+  # Ruling: "If you don't exile any cards from the player's hand, you don't
+  # search that player's library." "Then that player shuffles" remains.
+  battlefield A: 2 "Island", 2 "Swamp", "Cosi's Trickster"
+  hand A: "Reap Intellect"
+  hand B: "Lightning Bolt"
+  graveyard B: "Lightning Bolt"
+  library B: "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reap Intellect" x 0 targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B count 0
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "Kogla and Yidaro: discarded into exile, it stays there and the library is shuffled" {
+  # "Shuffle this card into your library from your graveyard": Leyline of the
+  # Void put it into exile, so only the shuffle (CR 701.24c) and the draw happen.
+  battlefield A: 3 "Mountain", "Forest"
+  battlefield B: "Mind Stone", "Leyline of the Void", "Cosi's Trickster"
+  library A: 5 "Plains"
+  hand A: "Kogla and Yidaro"
+  turn 1 A: activate "Kogla and Yidaro" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+  assert exile A contains "Kogla and Yidaro"
+  assert hand A count 1
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+# "If you cycle Yidaro but it isn't in your graveyard as the triggered ability
+# resolves, ... You'll still shuffle your library if you haven't cycled Yidaro
+# four times this game." (ruling)
+scenario "Yidaro, Wandering Monster: cycled into exile, it stays there and the library is shuffled" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Leyline of the Void", "Cosi's Trickster"
+  library A: 5 "Plains"
+  hand A: "Yidaro, Wandering Monster"
+  turn 1 A: activate "Yidaro, Wandering Monster"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Yidaro, Wandering Monster"
+  assert hand A count 1
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "Kogla and Yidaro: from the graveyard it is shuffled into the library" {
+  battlefield A: 3 "Mountain", "Forest"
+  battlefield B: "Mind Stone"
+  library A: 5 "Plains"
+  hand A: "Kogla and Yidaro"
+  turn 1 A: activate "Kogla and Yidaro" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+  assert exile A count 0
+}
