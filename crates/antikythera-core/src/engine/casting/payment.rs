@@ -5083,6 +5083,48 @@ impl GameState {
         }
     }
 
+    /// The mana of the permanents that must be tapped for it first so that
+    /// `ab`, an ability of `source`, can return or untap tapped ones:
+    /// `chosen` if it is untapped (`returns_tapped_for_mana`), and as many
+    /// more as "untap two tapped creatures you control" lacks (CR 602.2b,
+    /// 601.2g-h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn tap_ahead_for_cost(
+        &mut self,
+        p: PlayerId,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        chosen: ObjId,
+        req: &ManaRequirement,
+        sources: &mut Sources,
+    ) {
+        self.tap_returned_for_mana(p, chosen, req, sources);
+        let Some(SacCost::Filter(f)) = &ab.cost.sacrifice else {
+            return;
+        };
+        let count = |s: &Self| {
+            let mut c = s.sacrifice_candidates(p, f, source, None);
+            c.retain(|c| *c != source || !ab.cost.untap);
+            if ab.cost.chosen == crate::card::ChosenCost::Untap {
+                s.retain_untappable(&mut c);
+            }
+            c.len()
+        };
+        let need = ab.cost.chosen_count();
+        if need < 2 || count(self) >= need {
+            return;
+        }
+        let mut more = self.returns_tapped_for_mana(p, f, source);
+        self.retain_untappable(&mut more);
+        for c in more {
+            if count(self) >= need {
+                break;
+            }
+            self.tap_returned_for_mana(p, c, req, sources);
+        }
+    }
+
     /// The creature `c` a web-slinging cost will return, if it is still
     /// untapped: tapped for mana first (CR 601.2g), of a kind that leaves
     /// `req` payable from the rest of `sources`, which lose it.

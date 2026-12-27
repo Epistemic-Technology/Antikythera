@@ -9785,7 +9785,7 @@ impl GameState {
             && ab.cost.returns_tapped()
             && let Some(c) = sacrifice
         {
-            self.tap_returned_for_mana(controller, c, &req, &mut sources);
+            self.tap_ahead_for_cost(controller, sa.source, ab, c, &req, &mut sources);
         }
         // What the rest of the cost takes isn't there to pay the mana
         // (`Held`): a Treasure sacrificed for Fountainport's {2}. An offer
