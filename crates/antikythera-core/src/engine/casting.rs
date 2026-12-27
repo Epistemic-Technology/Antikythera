@@ -795,7 +795,9 @@ impl GameState {
         // CR 601.3, 305.1: the top card of the library, by a permanent's
         // permission ("You may cast creature spells from the top of your
         // library").
-        for top in self.tops_to_play(p) {
+        let mut tops = 0;
+        while let Some(top) = self.top_to_play(p, tops) {
+            tops += 1;
             if let Some(back) = self.land_back(top)
                 && sorcery_timing
                 && self.may_play_another_land(p)
@@ -13906,6 +13908,9 @@ impl GameState {
         obj: ObjId,
         controller: PlayerId,
     ) -> Option<bool> {
+        // Most permanents have no such ability.
+        let card = self.entering_face(obj);
+        self.pool.get(card).enters_as_copy()?;
         // Grafdigger's Cage: it stays where it is, as itself. "... and has no
         // abilities" (Xu-Ifit): nor the one that copies.
         if self.enter_banned(obj) || self.entering_without_abilities(obj) {
@@ -13918,7 +13923,6 @@ impl GameState {
         if self.pool.is_face_down(shown) || self.pool.is_aura_return(shown) {
             return None;
         }
-        let card = self.entering_face(obj);
         // CR 707.5, 616.1f: what it copies may itself have such an ability
         // (a Clone that copied nothing), which then applies in turn. Nothing
         // is copied twice: it would change nothing, and never end.

@@ -1325,8 +1325,17 @@ impl GameState {
     /// The top cards `p` may have a permission to play now: their own
     /// library's, and those of `shared_tops`; and the cards in the hands of
     /// `shared_hands`, played by the same rules.
+    /// The one at `at`, so that a listing without any makes no list.
     #[inline]
-    pub(in crate::engine) fn tops_to_play(&self, p: PlayerId) -> SmallVec<[ObjId; 2]> {
+    pub(in crate::engine) fn top_to_play(&self, p: PlayerId, at: usize) -> Option<ObjId> {
+        if self.top_play_sources == 0 && self.top_grants.is_empty() && self.one_offs.is_none() {
+            return None;
+        }
+        self.tops_to_play(p).get(at).copied()
+    }
+
+    #[inline(never)]
+    fn tops_to_play(&self, p: PlayerId) -> SmallVec<[ObjId; 2]> {
         let mut out = SmallVec::new();
         if self.top_play_sources > 0 || !self.top_grants.is_empty() {
             out.extend(self.player(p).library.last().copied());
