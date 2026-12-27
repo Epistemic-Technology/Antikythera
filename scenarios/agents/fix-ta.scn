@@ -1,0 +1,39 @@
+# Faults of audit T00, fixed: what is read as a permanent leaves, "your hand"
+# with an opponent's hand shared (Sen Triplets), and Quicksilver Fountain with
+# its text changed.
+
+# Whether graveyards are bare is asked as the permanent leaves: nothing kept
+# from when it was there may answer (`--verify-cache`).
+scenario "Guile: with Yixlid Jailer it stays in the graveyard" {
+  battlefield A: "Guile"
+  battlefield B: 3 "Swamp", "Yixlid Jailer"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Guile"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Guile"
+}
+
+scenario "Yixlid Jailer: a Drannith Magistrate dies" {
+  battlefield A: "Drannith Magistrate"
+  battlefield B: 3 "Swamp", "Yixlid Jailer"
+  hand B: "Murder"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Murder" targeting "Drannith Magistrate"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Drannith Magistrate"
+}
+
+# "Creatures lose all abilities": once Humility has left, the Jailer has its
+# ability again.
+scenario "Yixlid Jailer: Humility leaves" {
+  battlefield A: "Yixlid Jailer", "Drannith Magistrate", 2 "Swamp"
+  battlefield B: "Humility", 2 "Plains"
+  hand B: "Disenchant"
+  graveyard B: "Think Twice"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Disenchant" targeting "Humility"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Humility"
+  assert pt "Yixlid Jailer" 2 1
+}

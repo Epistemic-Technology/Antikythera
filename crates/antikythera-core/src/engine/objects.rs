@@ -1313,6 +1313,12 @@ impl GameState {
         }
         self.remove_from_zone_list(id);
         let old = self.objects.remove(id).expect("object exists");
+        // From here the battlefield is without it: what is read before the
+        // bump that ends the move (whether graveyards are bare,
+        // `text_moved`) can't come from caches filled with it there.
+        if old.zone == Zone::Battlefield {
+            self.cbump();
+        }
         if old.zone == Zone::Battlefield && self.pool.is_face_down(old.def) {
             self.face_down_count = self.face_down_count.saturating_sub(1);
         }
