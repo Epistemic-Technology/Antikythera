@@ -668,9 +668,6 @@ touch the most played cards come first.
     from the graveyard in response (its ruling: last known information).
   - Resplendent Marshal can exile itself as the "another creature card".
   - Ochre Jelly's token doesn't split when it dies (ruling: five, two, one).
-  - Abilities that name their granter (Leonin Bola, Hankyu), taken from an
-    equipped creature by Quicksilver Elemental or Scheming Fence, are never
-    offered.
   - Shuriken's "unless it was unattached from a Ninja" is judged as the
     ability resolves, not as the cost was paid.
   - Unbound Flourishing: a cast trigger that uses X (Hydroid Krasis) keeps

@@ -1,3 +1,79 @@
+# Quicksilver Elemental's ruling: "You can actually unattach your opponent's
+# Bola as part of the cost of activating the Elemental-copied ability."
+scenario "Quicksilver Elemental: Leonin Bola unattached from another's creature" {
+  battlefield A: "Quicksilver Elemental", "Island"
+  battlefield B: "Grizzly Bears", "Leonin Bola" on "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Quicksilver Elemental" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Quicksilver Elemental" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Quicksilver Elemental"
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+  turn 2 B: check cannot_activate "Grizzly Bears"
+  run_to turn 2 postcombat_main
+}
+
+# CR 201.5a: "Hankyu" in the ability is the Hankyu that gave it.
+scenario "Quicksilver Elemental: Hankyu's ability gained puts the counter on Hankyu" {
+  battlefield A: "Quicksilver Elemental", "Island"
+  battlefield B: "Grizzly Bears", "Hankyu" on "Grizzly Bears"
+  turn 1 A: activate "Quicksilver Elemental" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Quicksilver Elemental" ability 2
+  run_to turn 1 postcombat_main
+  assert counters "Hankyu" aim 1
+}
+
+# The gained ability lasts until end of turn, and is still about that Bola
+# (CR 201.5a), but an unattached Bola can't be unattached (CR 118.3).
+scenario "Quicksilver Elemental: a Bola unattached since can't pay for the ability gained" {
+  battlefield A: "Quicksilver Elemental", "Island"
+  battlefield B: "Grizzly Bears", "Leonin Bola" on "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Quicksilver Elemental" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 B: activate "Grizzly Bears" targeting "Hill Giant"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Quicksilver Elemental" ability 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert untapped "Quicksilver Elemental"
+}
+
+# The Bola's too: "Unattach Leonin Bola" is the Bola that grants it.
+scenario "Scheming Fence: an equipped creature's Bola ability is taken" {
+  battlefield A: "Plains", "Island"
+  battlefield B: "Grizzly Bears", "Leonin Bola" on "Grizzly Bears", "Hill Giant"
+  hand A: "Scheming Fence"
+  library A: 4 "Island"
+  turn 1 A: cast "Scheming Fence"
+  turn 1 A: choose "Grizzly Bears"
+  turn 3 A: activate "Scheming Fence" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert tapped "Scheming Fence"
+  assert tapped "Hill Giant"
+}
+
+scenario "Drana and Linvala: an opponent's equipped creature's Bola ability is taken" {
+  battlefield A: "Drana and Linvala"
+  battlefield B: "Grizzly Bears", "Leonin Bola" on "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Drana and Linvala" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Drana and Linvala"
+  assert tapped "Hill Giant"
+}
+
+scenario "Robaran Mercenaries: a legendary creature's Blazing Torch is sacrificed" {
+  battlefield A: "Robaran Mercenaries", "Isamaru, Hound of Konda", "Blazing Torch" on "Isamaru, Hound of Konda"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Robaran Mercenaries" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Robaran Mercenaries"
+  assert untapped "Isamaru, Hound of Konda"
+  assert graveyard A contains "Blazing Torch"
+  assert graveyard B contains "Grizzly Bears"
+}
+
 # The scenario runner: a `from exile` line casts the card in exile offered to
 # that player, though another of its name is in exile for the other player to
 # cast, or already in the graveyard.

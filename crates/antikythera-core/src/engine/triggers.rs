@@ -5936,7 +5936,10 @@ impl GameState {
                 .position(|(ts, _)| *ts == t.timestamp)
         {
             let (_, g) = self.pending_granters.swap_remove(i);
-            self.granters.push((obj, g));
+            self.granters.push(crate::state::GrantedBy {
+                ability: obj,
+                granter: g,
+            });
         }
         if !self.reflexive_moved.is_empty()
             && let Some(i) = self

@@ -2960,7 +2960,11 @@ pub struct GameState {
     /// The granter of each ability on the stack that names it, keyed by
     /// the stack object: the resolution's `ThisWayLog::granter`. Empty
     /// unless a card with such an ability is in the game.
-    pub granters: Vec<(ObjId, ObjId)>,
+    pub granters: Vec<GrantedBy>,
+    /// The granters of abilities naming them that a permanent gained from
+    /// another until end of turn (Quicksilver Elemental): the Auras and
+    /// Equipment attached to that one then.
+    pub lent_granters: Vec<LentGranter>,
     /// Ninjutsu abilities and sneaked spells on the stack (CR 702.49c,
     /// 702.190b), by the stack object, and what the creature returned for
     /// the cost was attacking.
@@ -15549,6 +15553,25 @@ pub struct BorrowedUse {
     pub from: ObjId,
     /// Recorded in `activated_ever`, not `activated_once`.
     pub ever: bool,
+}
+
+/// The Aura or Equipment that granted an ability on the stack naming it
+/// (`GameState::granters`).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub struct GrantedBy {
+    /// The ability's stack object.
+    pub ability: ObjId,
+    pub granter: ObjId,
+}
+
+/// An ability naming its granter, gained from another permanent until end
+/// of turn (`GameState::lent_granters`).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub struct LentGranter {
+    /// The permanent that gained it.
+    pub by: ObjId,
+    pub ability: crate::card::AbilityId,
+    pub granter: ObjId,
 }
 
 /// The kinds of event (`replace::Proposed`) a replacement effect of `r`
