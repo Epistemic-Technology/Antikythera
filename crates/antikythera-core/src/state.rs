@@ -749,6 +749,9 @@ pub struct Attacker {
     /// The null object once the planeswalker or battle it attacked was
     /// removed from combat: it attacks nothing (CR 506.4c).
     pub attacking: Target,
+    /// What it attacks, or did until that left combat, is a planeswalker
+    /// (CR 702.19e).
+    pub at_planeswalker: bool,
     pub blockers: SmallVec<[ObjId; 4]>,
     /// Set once blockers are declared; stays true even if blockers leave
     /// combat (CR 509.1h).
@@ -903,6 +906,12 @@ impl CombatState {
             .iter()
             .find(|b| b.contains(&id))
             .map_or(&[], Vec::as_slice)
+    }
+
+    /// `id` and the other creatures in its attacking band.
+    pub fn with_band(&self, id: ObjId) -> SmallVec<[ObjId; 4]> {
+        let others = self.band_of(id).iter().copied().filter(|x| *x != id);
+        std::iter::once(id).chain(others).collect()
     }
 
     pub fn attacker_mut(&mut self, id: ObjId) -> Option<&mut Attacker> {
@@ -8707,7 +8716,7 @@ impl GameState {
         // twice triggers twice (two Insatiable Hemophages).
         for d in &m.defs {
             let p = self.printed(*d);
-            c.keywords = c.keywords.union(p.keywords);
+            c.keywords = c.keywords.and_again(p.keywords);
             for a in &p.abilities {
                 if !c.abilities.is_full() {
                     c.abilities.push(*a);
@@ -13655,23 +13664,35 @@ impl GameState {
     /// at all").
     #[allow(clippy::option_option)] // "no requirement" differs from "attack anything"
     pub fn attack_demand(&self, id: ObjId) -> Option<Option<Target>> {
+        let all = self.attack_demands_on(id);
+        let aimed = all.iter().rev().find(|d| d.is_some());
+        aimed.or(all.first()).copied()
+    }
+
+    /// Every such requirement on `id`: what each asks it to attack.
+    pub fn attack_demands_on(&self, id: ObjId) -> SmallVec<[Option<Target>; 2]> {
+        let mut out = SmallVec::new();
         if self.attack_demands.is_empty() && self.attack_rule_sources == 0 {
-            return None;
+            return out;
         }
-        let controller = self.objects.get(id)?.controller;
+        let Some(controller) = self.objects.get(id).map(|o| o.controller) else {
+            return out;
+        };
         if controller != self.active_player {
-            return None;
+            return out;
         }
         let defender = self.opponent(controller);
         // "All creatures attack enchanted creature's controller each
         // combat if able." (Public Enemy): the player, while it's the
         // defending player.
-        let mut out = (self.attack_rule_sources > 0
+        if self.attack_rule_sources > 0
             && self.attack_requirement_on(
                 crate::card::AttackRequirement::EnchantedController,
                 defender,
-            ))
-        .then_some(Some(Target::Player(defender)));
+            )
+        {
+            out.push(Some(Target::Player(defender)));
+        }
         for d in &self.attack_demands {
             let now = match d.span {
                 crate::card::DemandSpan::ThisTurn => d.created == self.turn_number,
@@ -13719,8 +13740,8 @@ impl GameState {
                             .is_some_and(|c| c.is_planeswalker())
                 }),
             };
-            if aim_ok && (d.aim.is_some() || out.is_none()) {
-                out = Some(d.aim);
+            if aim_ok {
+                out.push(d.aim);
             }
         }
         out

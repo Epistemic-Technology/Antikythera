@@ -102,14 +102,22 @@ impl GameState {
             let Some(id) = on_battlefield(self, t) else {
                 continue;
             };
-            let newly = self
-                .combat
-                .as_mut()
-                .and_then(|c| c.attacker_mut(id))
-                .is_some_and(|a| !std::mem::replace(&mut a.blocked, true));
-            if newly {
+            // CR 702.22i: the whole band becomes blocked.
+            let mut newly: SmallVec<[ObjId; 4]> = SmallVec::new();
+            if let Some(c) = self.combat.as_mut() {
+                for id in c.with_band(id) {
+                    if let Some(a) = c.attacker_mut(id)
+                        && !std::mem::replace(&mut a.blocked, true)
+                    {
+                        newly.push(id);
+                    }
+                }
+            }
+            if !newly.is_empty() {
                 self.bump();
-                self.emit(Event::Blocked { attacker: id });
+            }
+            for attacker in newly {
+                self.emit(Event::Blocked { attacker });
             }
         }
     }
@@ -230,12 +238,14 @@ impl GameState {
             let Some(id) = on_battlefield(self, t) else {
                 continue;
             };
+            // CR 701.15d: the same player goading it again has no effect.
+            if self.goads.contains(&(id, ctx.controller)) {
+                continue;
+            }
             let d = Duration::UntilYourNextTurn(ctx.controller);
             let must = Modification::AddKeywords(KeywordSet::NONE.with(Keyword::MustAttack));
             self.effect_on(ctx, id, smallvec::smallvec![must], d);
-            if !self.goads.contains(&(id, ctx.controller)) {
-                self.goads.push((id, ctx.controller));
-            }
+            self.goads.push((id, ctx.controller));
         }
     }
 
@@ -427,7 +437,13 @@ impl GameState {
         if let Some(c) = self.combat.as_mut()
             && !tokens.is_empty()
         {
+            // CR 702.22h: the others in its band become blocked by the same
+            // creature.
+            let mut all: SmallVec<[ObjId; 4]> = SmallVec::new();
             for a in attackers {
+                all.extend(c.with_band(a));
+            }
+            for a in all {
                 if let Some(at) = c.attackers.iter_mut().find(|x| x.id == a) {
                     for t in &tokens {
                         if !at.blockers.contains(t) {

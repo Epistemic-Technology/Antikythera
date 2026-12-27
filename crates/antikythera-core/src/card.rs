@@ -859,6 +859,69 @@ impl KeywordSet {
         KeywordSet([self.0[0] | other.0[0], self.0[1] | other.0[1]])
     }
 
+    /// Requirements to attack, block or be blocked (CR 508.1d, 509.1c): as
+    /// the number obeyed is what counts, two effects giving an object the
+    /// same one are two. How many there are beyond the first is kept in the
+    /// set's spare high bits, three for each (`Characteristics` has no room
+    /// for another field); eight or more count as eight.
+    const COUNTED: [Keyword; 4] = [
+        Keyword::MustAttack,
+        Keyword::MustBlock,
+        Keyword::MustBeBlocked,
+        Keyword::Lure,
+    ];
+    /// Where the counts begin in the second word: past every keyword.
+    const COUNTS_AT: usize = 52;
+
+    /// The requirements whose instances are counted.
+    pub const REQUIREMENTS: KeywordSet = KeywordSet::NONE
+        .with(Self::COUNTED[0])
+        .with(Self::COUNTED[1])
+        .with(Self::COUNTED[2])
+        .with(Self::COUNTED[3]);
+
+    /// `self` given `other` by one more effect: their union, a requirement
+    /// in both counted once more.
+    #[inline]
+    #[must_use]
+    pub fn and_again(self, other: KeywordSet) -> Self {
+        let out = self.union(other);
+        if other.intersects(Self::REQUIREMENTS) {
+            out.count_again(self, other)
+        } else {
+            out
+        }
+    }
+
+    #[cold]
+    fn count_again(mut self, had: KeywordSet, other: KeywordSet) -> Self {
+        for (i, k) in Self::COUNTED.into_iter().enumerate() {
+            let n = (had.instances(k) + other.instances(k)).clamp(1, 8) as u64 - 1;
+            let at = Self::COUNTS_AT + 3 * i;
+            self.0[1] = (self.0[1] & !(7 << at)) | (n << at);
+        }
+        self
+    }
+
+    /// How many times the object has `k`: more than once only for a
+    /// requirement (`and_again`).
+    pub fn instances(self, k: Keyword) -> usize {
+        if !self.contains(k) {
+            return 0;
+        }
+        let i = Self::COUNTED.iter().position(|x| *x == k);
+        1 + i.map_or(0, |i| {
+            ((self.0[1] >> (Self::COUNTS_AT + 3 * i)) & 7) as usize
+        })
+    }
+
+    /// Without the requirements, however many of each.
+    #[must_use]
+    pub const fn without_requirements(self) -> Self {
+        let out = self.difference(Self::REQUIREMENTS);
+        KeywordSet([out.0[0], out.0[1] & !(0xfff << Self::COUNTS_AT)])
+    }
+
     #[must_use]
     pub const fn difference(self, other: KeywordSet) -> Self {
         KeywordSet([self.0[0] & !other.0[0], self.0[1] & !other.0[1]])
@@ -996,6 +1059,7 @@ impl KeywordSet {
             let mut r = [u8::MAX; 128];
             let mut i: u8 = 0;
             while (i as usize) < Keyword::ALL.len() {
+                assert!((Keyword::ALL[i as usize] as usize) < 64 + KeywordSet::COUNTS_AT);
                 r[Keyword::ALL[i as usize] as usize] = i;
                 i += 1;
             }

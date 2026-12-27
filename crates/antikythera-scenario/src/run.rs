@@ -5232,14 +5232,39 @@ impl Runner {
             }
             self.attack_queue = Some(legal);
         }
-        let queue = self.attack_queue.clone().unwrap_or_default();
+        let mut queue = self.attack_queue.clone().unwrap_or_default();
         let line = self.line_of_kind(pos, d.player, "attack");
         if d.options.iter().any(|c| matches!(c, Choice::Attackers(_))) {
             self.attack_queue = None;
-            let idx = d.options.iter().position(|c| match c {
-                Choice::Attackers(set) => same_set(set, &queue),
-                _ => false,
-            });
+            let offered = |queue: &[ObjId]| {
+                d.options.iter().position(|c| match c {
+                    Choice::Attackers(set) => same_set(set, queue),
+                    _ => false,
+                })
+            };
+            let mut idx = offered(&queue);
+            // `illegal attack "X" at "Y"` holds too if X can't be declared
+            // with the others at all: they attack without it.
+            if idx.is_none() {
+                let barred: Vec<ObjId> = self
+                    .attack_targets
+                    .iter()
+                    .filter(|(id, _, illegal)| *illegal && queue.contains(id))
+                    .map(|(id, ..)| *id)
+                    .collect();
+                let rest: Vec<ObjId> = queue
+                    .iter()
+                    .copied()
+                    .filter(|id| !barred.contains(id))
+                    .collect();
+                if !barred.is_empty()
+                    && let Some(i) = offered(&rest)
+                {
+                    self.attack_targets.retain(|(id, ..)| !barred.contains(id));
+                    queue = rest;
+                    idx = Some(i);
+                }
+            }
             // Unscripted, declare no attackers; when a creature must attack
             // (CR 508.1d) that is not offered, so take the first declaration.
             if idx.is_none() && queue.is_empty() {

@@ -1001,6 +1001,17 @@ fn restore_rules(work: &mut Work<'_>, live: &[Live]) {
     if lost.is_empty() {
         return;
     }
+    // The requirements are counted anew: one from an effect that applied
+    // after the loss is given again below.
+    let mut kept: SmallVec<[(usize, KeywordSet); 4]> = SmallVec::new();
+    for wi in lost.iter().filter_map(|id| work.index.get(id).copied()) {
+        let c = &mut work.chars[wi];
+        let had = c.keywords.intersection(KeywordSet::REQUIREMENTS);
+        if !had.is_empty() {
+            c.keywords = c.keywords.without_requirements();
+            kept.push((wi, had));
+        }
+    }
     for l in live.iter().filter(|l| l.started && !l.dead) {
         // Its ability must still be there.
         if let Origin::Static { source, ability } = l.origin
@@ -1020,6 +1031,10 @@ fn restore_rules(work: &mut Work<'_>, live: &[Live]) {
                 }
             }
         }
+    }
+    for (wi, had) in kept {
+        let c = &mut work.chars[wi];
+        c.keywords = c.keywords.union(had);
     }
 }
 
@@ -3926,7 +3941,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
                     }
                 }
             }
-            c.keywords = c.keywords.union(*k);
+            c.keywords = c.keywords.and_again(*k);
             if !KeywordSet::of([crate::card::Keyword::DoesntUntap]).contains_all(*k) {
                 c.supertypes = c.supertypes.set_rules_only(false);
             }

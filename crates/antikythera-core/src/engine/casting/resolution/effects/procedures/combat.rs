@@ -273,9 +273,11 @@ impl GameState {
         }
         let k = self.choose_mid(chooser, super::DecisionKind::ChooseCard, options.clone());
         if let Some(Choice::Target(at)) = options.get(k)
+            && let at_planeswalker = self.is_planeswalker_target(*at)
             && let Some(a) = self.combat.as_mut().and_then(|c| c.attacker_mut(id))
         {
             a.attacking = *at;
+            a.at_planeswalker = at_planeswalker;
             self.combat_bump();
         }
     }

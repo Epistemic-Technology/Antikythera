@@ -4,6 +4,7 @@ use smallvec::SmallVec;
 
 use super::MAX_DIVISION_OPTIONS;
 use crate::card::{AbilityDef, BlockRule, Keyword, TaxScope};
+use crate::decision::Choice;
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{Attacker, Characteristics, DamageAssignment, Flow, GameState, Target, Zone};
@@ -19,6 +20,8 @@ impl GameState {
             let o = &self.objects[*id];
             let c = self.characteristics(*id).expect("creature exists");
             !o.tapped
+                // "they can't also be battles".
+                && !c.is_battle()
                 && (o.controlled_since_turn_start || c.has(Keyword::Haste))
                 && (!c.has(Keyword::Defender) || c.has(Keyword::AttackDespiteDefender))
                 && !c.has(Keyword::CantAttack)
@@ -459,11 +462,15 @@ impl GameState {
         targets.push(Target::Player(d));
         targets.extend(self.planeswalkers_of(d).map(Target::Object));
         targets.extend(self.attackable_battles(d).map(Target::Object));
-        let mut total = 0u32;
+        let (mut total, mut dues) = (0u32, (0u32, 0u32));
         for id in set {
-            total = total.saturating_add(self.least_attack_tax(*id, &targets));
+            // Not what it can't attack ("creatures can't attack you").
+            let mut may = targets.clone();
+            may.retain(|t| !self.attack_banned(*id, *t));
+            total = total.saturating_add(self.least_attack_tax(*id, &may));
+            let least = self.least_attack_dues(&[*id], &may);
+            dues = (dues.0 + least.0, dues.1 + least.1);
         }
-        let dues = self.least_attack_dues(set, &targets);
         if !self.attack_dues_payable(total, dues) {
             return false;
         }
@@ -517,7 +524,7 @@ impl GameState {
 
     /// The non-mana costs to attack with `id` (`AbilityDef::AttackCost`,
     /// CR 508.1d): each one's effects and its ability.
-    fn attack_costs_of(&self, id: ObjId) -> SmallVec<[crate::card::AbilityId; 1]> {
+    pub(super) fn attack_costs_of(&self, id: ObjId) -> SmallVec<[crate::card::AbilityId; 1]> {
         if self.attack_cost_cards == 0 {
             return SmallVec::new();
         }
@@ -657,14 +664,9 @@ impl GameState {
         targets.push(Target::Player(d));
         targets.extend(self.planeswalkers_of(d).map(Target::Object));
         targets.extend(self.attackable_battles(d).map(Target::Object));
-        if targets.len() > 1
-            && (self.player_static_sources > 0
-                || !self.attack_bans.is_empty()
-                || !self.attack_bans_until.is_empty())
-        {
-            targets.retain(|t| !self.attack_banned(id, *t));
-        }
-        self.least_attack_tax(id, &targets) == 0
+        targets.retain(|t| !self.attack_banned(id, *t));
+        !targets.is_empty()
+            && self.least_attack_tax(id, &targets) == 0
             && self.least_attack_dues(&[id], &targets) == (0, 0)
     }
 
@@ -767,6 +769,8 @@ impl GameState {
                     // CR 702.147a: decayed creatures can't block.
                     !c.has(Keyword::CantBlock)
                         && !c.has(Keyword::Decayed)
+                        // "they can't also be battles".
+                        && !c.is_battle()
                         && self.unless_rules_allow(*id, &c, true)
                 })
         })
@@ -1048,23 +1052,24 @@ impl GameState {
             .filter(|c| c.must_block)
             .map(|c| c.chooser)
             .collect();
+        // Each effect that makes one is a requirement of its own.
         for b in blockers {
-            if self
+            let own = self
                 .characteristics(*b)
-                .is_some_and(|c| c.has(Keyword::MustBlock))
-                || forced.iter().any(|p| self.objects[*b].controller != *p)
-            {
-                reqs.must_block.push(*b);
-            }
+                .map_or(0, |c| c.keywords.instances(Keyword::MustBlock));
+            let by_others = forced
+                .iter()
+                .filter(|p| self.objects[*b].controller != **p)
+                .count();
+            reqs.must_block
+                .extend(std::iter::repeat_n(*b, own + by_others));
         }
         for a in attackers {
             if let Some(c) = self.characteristics(*a) {
-                if c.has(Keyword::MustBeBlocked) {
-                    reqs.must_be_blocked.push(*a);
-                }
-                if c.has(Keyword::Lure) {
-                    reqs.lure.push(*a);
-                }
+                let n = c.keywords.instances(Keyword::MustBeBlocked);
+                reqs.must_be_blocked.extend(std::iter::repeat_n(*a, n));
+                let n = c.keywords.instances(Keyword::Lure);
+                reqs.lure.extend(std::iter::repeat_n(*a, n));
                 // "must be blocked by an Eldrazi if able": met by a
                 // matching blocker only.
                 for id in &c.abilities {
@@ -1106,6 +1111,246 @@ impl GameState {
             }
         }
         reqs
+    }
+
+    /// CR 509.1c for blocks declared one at a time: leaves in `options`, and
+    /// in `improving` (those that obey another requirement at once), only
+    /// the blocks after which the declaration can still obey as many
+    /// requirements as any that begins with `chosen`. Whether `chosen`
+    /// itself obeys fewer.
+    pub(super) fn keep_most_required(
+        &self,
+        reqs: &BlockRequirements,
+        chosen: &[(ObjId, ObjId)],
+        room: &BlockRoom<'_>,
+        options: &mut Vec<Choice>,
+        improving: &mut Vec<Choice>,
+    ) -> bool {
+        let now = reqs.obeyed(chosen);
+        // Each requirement but "exactly one" is obeyed by a single block.
+        let most = if improving.is_empty() && reqs.exactly_one.is_empty() {
+            now
+        } else {
+            self.most_obeyed(reqs, chosen, room)
+                .max(now + usize::from(!improving.is_empty()))
+        };
+        let legal = self.block_set_legal(chosen);
+        // Creatures alike to the requirements (a crowd of tokens) are
+        // judged once.
+        let mut judged: Vec<((usize, Option<ObjId>), bool)> = Vec::new();
+        let kinds = room.kinds(reqs, chosen);
+        let mut keeps = |c: &Choice| {
+            let Choice::AddBlock { blocker, attacker } = c else {
+                return true;
+            };
+            let mut with = chosen.to_vec();
+            with.push((*blocker, *attacker));
+            let obeyed = reqs.obeyed(&with);
+            if most <= now {
+                return !legal || obeyed >= now;
+            }
+            if obeyed >= most {
+                return true;
+            }
+            let Some(i) = room.blockers.iter().position(|b| b == blocker) else {
+                return true;
+            };
+            let plain = !reqs.names(*attacker)
+                && self.min_blockers(*attacker) == 1
+                && !self.at_most_one_blocker(*attacker);
+            let key = (kinds[i], (!plain).then_some(*attacker));
+            // Costs and conditions tell even creatures alike apart.
+            let known = judged.iter().find(|(k, _)| *k == key);
+            if let Some((_, ok)) = known.filter(|_| self.attack_rule_sources == 0) {
+                return *ok;
+            }
+            let ok = self.most_obeyed(reqs, &with, room) >= most;
+            judged.push((key, ok));
+            ok
+        };
+        let kept: Vec<Choice> = improving.iter().filter(|c| keeps(c)).cloned().collect();
+        if !kept.is_empty() {
+            *improving = kept;
+        } else if improving.is_empty() {
+            let kept: Vec<Choice> = options.iter().filter(|c| keeps(c)).cloned().collect();
+            if most <= now {
+                *options = kept;
+            } else if kept.is_empty() {
+                return false;
+            } else {
+                *options = kept;
+                return true;
+            }
+        } else {
+            // A block that only leads to one that obeys more (a second
+            // blocker the first needs).
+            let kept: Vec<Choice> = options.iter().filter(|c| keeps(c)).cloned().collect();
+            if !kept.is_empty() {
+                *improving = kept;
+            }
+        }
+        most > now
+    }
+
+    /// The most requirements a declaration that begins with `begun` can
+    /// obey, or 0 if none is found legal. Goes through the blockers one by
+    /// one, keeping for each state of the attackers that matter the way to
+    /// it that obeys the most; past `MOST_STATES` states only the best are
+    /// kept, so that the answer may then be too low, never too high.
+    #[allow(clippy::too_many_lines)] // what matters, then one pass over the blockers
+    fn most_obeyed(
+        &self,
+        reqs: &BlockRequirements,
+        begun: &[(ObjId, ObjId)],
+        room: &BlockRoom<'_>,
+    ) -> usize {
+        const MOST_STATES: usize = 256;
+        let tax = self.block_tax(begun);
+        let idle = |b: ObjId| reqs.must_block.contains(&b) && !begun.iter().any(|(x, _)| *x == b);
+        // The attackers whose number of blockers matters.
+        let mut tracked: Vec<ObjId> = Vec::new();
+        let mut plain: Vec<ObjId> = Vec::new();
+        let any_idle = room.blockers.iter().any(|b| idle(*b));
+        for a in room.attackers {
+            let simple = self.min_blockers(*a) == 1 && !self.at_most_one_blocker(*a);
+            if reqs.names(*a) || (!simple && (any_idle || begun.iter().any(|(_, x)| x == a))) {
+                tracked.push(*a);
+            } else if simple {
+                plain.push(*a);
+            }
+        }
+        let needs: Vec<(usize, bool)> = tracked
+            .iter()
+            .map(|a| (self.min_blockers(*a), self.at_most_one_blocker(*a)))
+            .collect();
+        let limit = self.combatant_limit(true);
+        let mut blocking: Vec<ObjId> = begun.iter().map(|(b, _)| *b).collect();
+        blocking.sort_unstable();
+        blocking.dedup();
+        // The blocks made, each with the one before it.
+        let mut made: Vec<(usize, (ObjId, ObjId))> = Vec::new();
+        let start = BlockState {
+            counts: tracked
+                .iter()
+                .zip(&needs)
+                .map(|(a, (min, _))| {
+                    let n = begun.iter().filter(|(_, x)| x == a).count();
+                    u16::try_from(n.min(*min.max(&2))).unwrap_or(u16::MAX)
+                })
+                .collect(),
+            by_met: reqs
+                .must_be_blocked_by
+                .iter()
+                .map(|(m, by)| begun.iter().any(|(b, a)| a == m && by.contains(b)))
+                .collect(),
+            blocking: if limit == usize::MAX {
+                0
+            } else {
+                blocking.len()
+            },
+            used: 0,
+        };
+        let mut states: Vec<(BlockState, usize, usize)> =
+            vec![(start, reqs.obeyed(begun), usize::MAX)];
+        for (i, b) in room.blockers.iter().enumerate() {
+            let begun_now = begun.iter().filter(|p| p.0 == *b).count();
+            let left = self.block_capacity(*b).saturating_sub(begun_now);
+            if left == 0 {
+                continue;
+            }
+            let idle = idle(*b);
+            let must = reqs.must_block.iter().filter(|m| *m == b).count();
+            let may = &room.can_block[i];
+            // One that only has to block something can take any attacker no
+            // requirement or restriction is about.
+            let any = plain.iter().find(|a| idle && may.contains(a));
+            for a in tracked.iter().chain(any) {
+                let pair = (*b, *a);
+                if !may.contains(a) || begun.contains(&pair) {
+                    continue;
+                }
+                if self.attack_rule_sources > 0 {
+                    let mut with = begun.to_vec();
+                    with.push(pair);
+                    if self.block_tax(&with) > tax {
+                        continue;
+                    }
+                }
+                let at = tracked.iter().position(|x| x == a);
+                let gain = reqs.lure.iter().filter(|x| *x == a).count()
+                    + reqs.pairs.iter().filter(|x| **x == pair).count();
+                let cover = reqs.must_be_blocked.iter().filter(|x| *x == a).count();
+                let once = reqs.exactly_one.iter().filter(|x| *x == a).count();
+                let before = states.len();
+                for s in 0..before {
+                    let (state, obeyed, last) = &states[s];
+                    let first = state.used == 0 && begun_now == 0;
+                    if usize::from(state.used) >= left || (first && state.blocking >= limit) {
+                        continue;
+                    }
+                    let mut next = state.clone();
+                    let mut n = obeyed + gain;
+                    if state.used == 0 && idle {
+                        n += must;
+                    }
+                    if first && limit != usize::MAX {
+                        next.blocking += 1;
+                    }
+                    // Beyond "it blocks" the number only matters near the
+                    // most it can block.
+                    if state.used == 0 || left < may.len() {
+                        next.used = next.used.saturating_add(1);
+                    }
+                    if let Some(at) = at {
+                        let (min, one) = needs[at];
+                        let had = usize::from(state.counts[at]);
+                        if one && had > 0 {
+                            continue;
+                        }
+                        if had == 0 {
+                            n += cover + once;
+                        } else if had == 1 {
+                            n = n.saturating_sub(once);
+                        }
+                        if had < min.max(2) {
+                            next.counts[at] += 1;
+                        }
+                        for (k, (m, by)) in reqs.must_be_blocked_by.iter().enumerate() {
+                            if m == a && by.contains(b) && !next.by_met[k] {
+                                next.by_met[k] = true;
+                                n += 1;
+                            }
+                        }
+                    }
+                    made.push((*last, pair));
+                    states.push((next, n, made.len() - 1));
+                }
+                keep_best(&mut states, MOST_STATES);
+            }
+            for s in &mut states {
+                s.0.used = 0;
+            }
+            keep_best(&mut states, MOST_STATES);
+        }
+        // The best that is a legal declaration, or can be made one.
+        states.sort_by_key(|(_, n, _)| std::cmp::Reverse(*n));
+        states
+            .iter()
+            .filter(|(s, ..)| {
+                let mut counts = s.counts.iter().zip(&needs);
+                counts.all(|(n, (min, _))| *n == 0 || usize::from(*n) >= *min)
+            })
+            .take(32)
+            .find(|(_, _, last)| {
+                let mut blocks = begun.to_vec();
+                let mut at = *last;
+                while let Some((before, pair)) = made.get(at) {
+                    blocks.push(*pair);
+                    at = *before;
+                }
+                self.block_set_completable(&blocks, room.blockers, room.can_block)
+            })
+            .map_or(0, |(_, n, _)| *n)
     }
 
     /// A lone blocker that can't block alone (CR 506.5): the declaration
@@ -1379,20 +1624,43 @@ impl GameState {
             .as_ref()
             .map(|c| c.attackers.iter().map(|a| a.id).collect())
             .unwrap_or_default();
-        // Each menace attacker with too few blockers needs distinct free
-        // blockers able to block it. Small numbers; check greedily.
-        let mut used = Vec::new();
-        for a in attackers {
-            let n = blocks.iter().filter(|(_, x)| *x == a).count();
-            let min = if n == 0 { 0 } else { self.min_blockers(a) };
-            for _ in n..min {
-                let Some(i) = free
-                    .iter()
-                    .find(|i| !used.contains(*i) && can_block[**i].contains(&a))
-                else {
-                    return false;
-                };
-                used.push(*i);
+        // Each menace attacker with too few blockers needs others able to
+        // block it, those blocking already that can block one more (CR
+        // 509.1b) before the free ones, which count against a limit.
+        let missing: SmallVec<[(ObjId, usize); 4]> = attackers
+            .into_iter()
+            .filter_map(|a| {
+                let n = blocks.iter().filter(|(_, x)| *x == a).count();
+                (n > 0).then(|| (a, self.min_blockers(a).saturating_sub(n)))
+            })
+            .filter(|(_, n)| *n > 0)
+            .collect();
+        let mut used: Vec<usize> = Vec::new();
+        if !missing.is_empty() {
+            let mut order: Vec<usize> = (0..all_blockers.len()).collect();
+            order.sort_by_key(|i| free.contains(i));
+            let rows: Vec<BlockerRow> = order
+                .iter()
+                .map(|i| {
+                    let b = all_blockers[*i];
+                    let blocked = blocks.iter().filter(|(x, _)| *x == b);
+                    BlockerRow {
+                        left: self.block_capacity(b).saturating_sub(blocked.count()),
+                        may: missing
+                            .iter()
+                            .map(|(a, _)| can_block[*i].contains(a) && !blocks.contains(&(b, *a)))
+                            .collect(),
+                        joins: SmallVec::new(),
+                    }
+                })
+                .collect();
+            let Some(rows) = join_blocks(rows, &missing) else {
+                return false;
+            };
+            let joining = order.iter().zip(&rows).filter(|(_, r)| !r.joins.is_empty());
+            used.extend(joining.map(|(i, _)| *i).filter(|i| free.contains(i)));
+            if used.is_empty() {
+                return true;
             }
         }
         // CR 506.5: a blocker that can't block alone needs another to join
@@ -1494,17 +1762,37 @@ impl GameState {
         .then_some((pw, o.controller))
     }
 
+    /// Whether an attacker of `t` attacks a planeswalker.
+    pub(super) fn is_planeswalker_target(&self, t: Target) -> bool {
+        matches!(t, Target::Object(id)
+            if self.characteristics(id).is_some_and(|c| c.is_planeswalker()))
+    }
+
+    /// Whether an attacker has trample, or its variant over planeswalkers,
+    /// which does all that trample does (CR 702.19c).
+    fn tramples(c: &Characteristics) -> bool {
+        c.has(Keyword::Trample) || c.has(Keyword::TrampleOverPlaneswalkers)
+    }
+
     /// Where an attacker's combat damage goes: the player, or the
     /// planeswalker if it is still on the battlefield (CR 506.4c: an
     /// attacker whose planeswalker left deals no combat damage).
     fn attack_target_live(&self, a: &Attacker) -> Option<Target> {
         match a.attacking {
             Target::Player(_) => Some(a.attacking),
-            Target::Object(id) => self
-                .objects
-                .get(id)
-                .filter(|o| o.zone == Zone::Battlefield)
-                .map(|_| a.attacking),
+            Target::Object(id) => {
+                let there = self.objects.get(id);
+                if there.is_some_and(|o| o.zone == Zone::Battlefield) {
+                    return Some(a.attacking);
+                }
+                // CR 702.19e: with trample over planeswalkers, the
+                // defending player once the planeswalker is out of combat.
+                let over = a.at_planeswalker
+                    && self
+                        .characteristics(a.id)
+                        .is_some_and(|c| c.has(Keyword::TrampleOverPlaneswalkers));
+                over.then(|| Target::Player(self.opponent(self.objects[a.id].controller)))
+            }
         }
     }
 
@@ -1626,11 +1914,13 @@ impl GameState {
             }
             attackers.push(Attacker {
                 id,
+                at_planeswalker: self.is_planeswalker_target(target),
                 attacking: target,
                 blockers: SmallVec::new(),
                 blocked: false,
             });
         }
+        let costs_paid = tax > 0 || dues != (0, 0) || !costs.is_empty();
         // CR 508.1g-h: the taxes are paid once the attackers are tapped.
         self.pay_attack_dues(self.active_player, tax, dues);
         // CR 508.1h: and the other costs ("sacrifice two Islands").
@@ -1642,6 +1932,15 @@ impl GameState {
         self.history_bump();
         // The attackers are declared together: triggers see all of them
         // ("attacks alone", CR 506.5).
+        // CR 508.1k: only those still controlled by the active player become
+        // attacking creatures (Dryad Arbor may be sacrificed as a cost).
+        if costs_paid {
+            attackers.retain(|a: &Attacker| {
+                self.objects
+                    .get(a.id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
+            });
+        }
         let events: SmallVec<[(ObjId, Target); 4]> =
             attackers.iter().map(|a| (a.id, a.attacking)).collect();
         if let Some(c) = self.combat.as_mut() {
@@ -1792,7 +2091,7 @@ impl GameState {
             && self.is_fighting_creature(id)
             && self.objects[id].controller == self.active_player
             && self.entering_can_attack(target);
-        let Some(c) = self.combat.as_mut().filter(|_| able) else {
+        let Some(c) = self.combat.as_ref().filter(|_| able) else {
             return;
         };
         // Two effects may each say it enters attacking (Hanweir
@@ -1800,9 +2099,14 @@ impl GameState {
         if c.attackers.iter().any(|a| a.id == id) {
             return;
         }
+        let at_planeswalker = self.is_planeswalker_target(target);
+        let Some(c) = self.combat.as_mut() else {
+            return;
+        };
         c.attackers.push(Attacker {
             id,
             attacking: target,
+            at_planeswalker,
             blockers: SmallVec::new(),
             blocked: false,
         });
@@ -2065,8 +2369,8 @@ impl GameState {
                     });
                 }
             } else if live_blockers.is_empty() {
-                // CR 510.1c: no damage; trample assigns it all to the player (CR 702.19e).
-                if c.has(Keyword::Trample)
+                // CR 510.1c: no damage; trample assigns it all to the player (CR 702.19d).
+                if Self::tramples(&c)
                     && let Some(target) = self.attack_target_live(a)
                 {
                     assigned.push(DamageAssignment {
@@ -2075,7 +2379,7 @@ impl GameState {
                         amount: power,
                     });
                 }
-            } else if live_blockers.len() == 1 && !c.has(Keyword::Trample) {
+            } else if live_blockers.len() == 1 && !Self::tramples(&c) {
                 assigned.push(DamageAssignment {
                     source: a.id,
                     target: Target::Object(live_blockers[0]),
@@ -2247,31 +2551,32 @@ impl GameState {
 
     /// All legal divisions of an attacker's damage (CR 510.1c, 702.19b),
     /// or of a blocker's that blocks several attackers (CR 510.1d).
-    /// `assigned` is what others assign in the same step.
+    /// `assigned` is what others assign in the same step, `later` those
+    /// still to assign theirs.
+    #[allow(clippy::too_many_lines)] // the recipients, then the divisions among them
     pub(super) fn damage_divisions(
         &self,
         attacker: ObjId,
         assigned: &[DamageAssignment],
+        later: &[ObjId],
     ) -> Vec<Vec<(Target, u32)>> {
         let Some(a) = self.dealing_attacker(attacker) else {
             return self.blocker_divisions(attacker);
         };
         let c = self.characteristics(attacker).expect("attacker exists");
         let power = combat_damage_of(&c);
+        let blockers = self.live_blockers(&a);
+        // CR 702.22j: the defending player divides it "among any creatures
+        // blocking it", none beyond them.
+        let among_blockers = !blockers.is_empty()
+            && self.damage_assigner(attacker) != self.objects[attacker].controller;
         // CR 702.19c: the planeswalker it attacks, and that planeswalker's
         // controller after it.
-        let over = if c.has(Keyword::TrampleOverPlaneswalkers) {
+        let over = if c.has(Keyword::TrampleOverPlaneswalkers) && !among_blockers {
             self.over_planeswalker(&a)
         } else {
             None
         };
-        let trample = c.has(Keyword::Trample) || over.is_some();
-        let blockers: Vec<ObjId> = a
-            .blockers
-            .iter()
-            .copied()
-            .filter(|b| self.is_creature_on_battlefield(*b))
-            .collect();
         let mut recipients: Vec<Target> = blockers.iter().map(|b| Target::Object(*b)).collect();
         let mut lethal: Vec<u32> = blockers
             .iter()
@@ -2280,6 +2585,7 @@ impl GameState {
         // The planeswalker needs damage equal to its loyalty before any
         // goes on to its controller, what others assign to it in the same
         // step counted (CR 702.19c).
+        let mut planeswalker = None;
         if let Some((pw, _)) = over {
             let others = assigned
                 .iter()
@@ -2292,36 +2598,49 @@ impl GameState {
             // that and lethal damage (Thrasta, Tempest's Roar's ruling).
             if let Some(i) = blockers.iter().position(|b| *b == pw) {
                 lethal[i] = lethal[i].max(loyalty);
+                planeswalker = Some((i, loyalty));
             } else {
+                planeswalker = Some((lethal.len(), loyalty));
                 recipients.push(Target::Object(pw));
                 lethal.push(loyalty);
             }
         }
         let through = match over {
             Some((_, p)) => Some(Target::Player(p)),
-            None => trample.then(|| self.attack_target_live(&a)).flatten(),
+            None if among_blockers || !Self::tramples(&c) => None,
+            None => self.attack_target_live(&a),
         };
+        let shared = self.shared_lethal(attacker, &blockers, assigned, later);
         if let Some(t) = through {
             recipients.push(t);
         }
         let n = recipients.len();
         // Enumerate compositions of `power` into n parts, filtering trample's
         // lethal rule: the player slot may be nonzero only if every blocker
-        // has at least lethal.
+        // has at least lethal. Of blockers it shares with other tramplers
+        // the total counts (CR 510.1e, `SharedLethal`).
+        let legal = |parts: &[u32]| {
+            let beyond = through.is_some() && parts[n - 1] > 0;
+            match &shared {
+                Some(s) => {
+                    (!beyond || planeswalker.is_none_or(|(i, loyalty)| parts[i] >= loyalty))
+                        && self.covers_shared(s, attacker, &parts[..blockers.len()], beyond)
+                }
+                None => !beyond || parts[..n - 1].iter().zip(&lethal).all(|(p, l)| p >= l),
+            }
+        };
         let mut out = Vec::new();
         let mut current = vec![0u32; n];
         compose(power, 0, &mut current, &mut |parts| {
-            if trample {
-                let to_player = parts[n - 1];
-                if to_player > 0 && parts[..n - 1].iter().zip(&lethal).any(|(p, l)| p < l) {
-                    return true;
-                }
+            if !legal(parts) {
+                return true;
             }
             out.push(parts.to_vec());
             out.len() < MAX_DIVISION_OPTIONS
         });
         if out.len() >= MAX_DIVISION_OPTIONS {
             // Too many: offer the canonical divisions only.
+            let first = out.swap_remove(0);
             out.clear();
             let mut canonical = vec![0u32; n];
             let mut left = power;
@@ -2334,7 +2653,9 @@ impl GameState {
                 // Remainder to the player (trample) or the last blocker.
                 canonical[n - 1] += left;
             }
-            out.push(canonical);
+            // Or one that gives a shared blocker what an earlier trampler
+            // left to this creature.
+            out.push(if legal(&canonical) { canonical } else { first });
         }
         let mut out: Vec<Vec<(Target, u32)>> = out
             .into_iter()
@@ -2358,11 +2679,128 @@ impl GameState {
                 out.push(Vec::new());
             }
             let all = vec![(t, power)];
-            if !out.contains(&all) {
+            let unshared = shared
+                .as_ref()
+                .is_none_or(|s| self.covers_shared(s, attacker, &[], false));
+            if unshared && !out.contains(&all) {
                 out.push(all);
             }
         }
         out
+    }
+
+    /// The creatures blocking `a` that are still there.
+    fn live_blockers(&self, a: &Attacker) -> Vec<ObjId> {
+        a.blockers
+            .iter()
+            .copied()
+            .filter(|b| self.is_creature_on_battlefield(*b))
+            .collect()
+    }
+
+    /// What the damage of `attacker`, blocked by `blockers`, has to do with
+    /// that of other tramplers with the same player dividing it: `None`
+    /// unless one of its blockers blocks a trampler that has already
+    /// assigned damage beyond its blockers, or an attacker still to assign.
+    fn shared_lethal(
+        &self,
+        attacker: ObjId,
+        blockers: &[ObjId],
+        assigned: &[DamageAssignment],
+        later: &[ObjId],
+    ) -> Option<SharedLethal> {
+        let combat = self.combat.as_ref()?;
+        // Only a creature that blocks several attackers is shared.
+        if !blockers.iter().any(|b| {
+            let blocked = combat.attackers.iter().filter(|a| a.blockers.contains(b));
+            blocked.count() > 1
+        }) {
+            return None;
+        }
+        let assigner = self.damage_assigner(attacker);
+        let mut owed: Vec<ObjId> = Vec::new();
+        for a in &combat.attackers {
+            let blocked_by = match self.dealing_attacker(a.id) {
+                Some(a) => self.live_blockers(&a),
+                None => continue,
+            };
+            let to = |on_blocker: bool| {
+                assigned.iter().any(|d| {
+                    d.source == a.id
+                        && d.amount > 0
+                        && on_blocker
+                            == matches!(d.target, Target::Object(b) if blocked_by.contains(&b))
+                })
+            };
+            // One that assigns its damage as though it weren't blocked
+            // needn't give its blockers any.
+            let as_unblocked = !to(true)
+                && self
+                    .characteristics(a.id)
+                    .is_some_and(|c| c.has(Keyword::AssignsAsUnblocked));
+            if to(false) && !as_unblocked {
+                owed.extend(blocked_by);
+            }
+        }
+        let later: Vec<Supplier> = later
+            .iter()
+            .filter(|id| combat.attacker(**id).is_some() && self.damage_assigner(**id) == assigner)
+            .filter_map(|id| {
+                let c = self.characteristics(*id)?;
+                Some(Supplier {
+                    power: combat_damage_of(&c),
+                    deathtouch: c.has(Keyword::Deathtouch),
+                    blockers: self.live_blockers(&self.dealing_attacker(*id)?),
+                })
+            })
+            .collect();
+        let meets = |b: &ObjId| owed.contains(b) || later.iter().any(|s| s.blockers.contains(b));
+        blockers.iter().any(meets).then(|| SharedLethal {
+            blockers: blockers.to_vec(),
+            assigned: assigned.to_vec(),
+            owed,
+            later,
+        })
+    }
+
+    /// Whether, `attacker` giving `parts` to its blockers and some damage
+    /// `beyond` them or not, every blocker of a trampler that assigns
+    /// damage beyond its blockers can still be assigned lethal damage in
+    /// all (CR 510.1e, 702.19b).
+    fn covers_shared(
+        &self,
+        s: &SharedLethal,
+        attacker: ObjId,
+        parts: &[u32],
+        beyond: bool,
+    ) -> bool {
+        let mut assigned = s.assigned.clone();
+        for (blocker, amount) in s.blockers.iter().zip(parts) {
+            assigned.push(DamageAssignment {
+                source: attacker,
+                target: Target::Object(*blocker),
+                amount: *amount,
+            });
+        }
+        let mut lacking: Vec<(ObjId, u32)> = Vec::new();
+        let own = if beyond { s.blockers.as_slice() } else { &[] };
+        for b in s.owed.iter().chain(own) {
+            if lacking.iter().any(|(x, _)| x == b) {
+                continue;
+            }
+            let n = self.lethal_beside(attacker, *b, &assigned);
+            if n > 0 {
+                // What this creature could have given it is settled: the
+                // full damage, not the 1 its own deathtouch would need.
+                let given = assigned
+                    .iter()
+                    .filter(|d| d.target == Target::Object(*b))
+                    .fold(0u32, |n, d| n.saturating_add(d.amount));
+                lacking.push((*b, self.lethal_unmarked(*b).saturating_sub(given)));
+            }
+        }
+        let mut later = s.later.clone();
+        can_supply(&lacking, &mut Vec::new(), &mut later)
     }
 
     /// CR 510.2: all combat damage is dealt simultaneously.
@@ -2392,6 +2830,69 @@ impl GameState {
         self.end_simultaneous_damage(damage);
         self.give_priority(self.active_player);
     }
+}
+
+/// How an attacker's damage bears on blockers it shares with other
+/// tramplers (`GameState::shared_lethal`).
+struct SharedLethal {
+    /// Its own blockers.
+    blockers: Vec<ObjId>,
+    /// What has been assigned so far.
+    assigned: Vec<DamageAssignment>,
+    /// The blockers of tramplers that have assigned damage beyond them.
+    owed: Vec<ObjId>,
+    /// The attackers still to assign their damage.
+    later: Vec<Supplier>,
+}
+
+/// An attacker still to assign its combat damage.
+#[derive(Clone)]
+struct Supplier {
+    power: u32,
+    deathtouch: bool,
+    blockers: Vec<ObjId>,
+}
+
+/// Whether `later` can assign each of `lacking` the damage it lacks: 1 from
+/// a creature with deathtouch, or the whole of it. `whole` are those
+/// already settled to get the whole.
+fn can_supply(
+    lacking: &[(ObjId, u32)],
+    whole: &mut Vec<(ObjId, u32)>,
+    later: &mut [Supplier],
+) -> bool {
+    if let Some(((b, n), rest)) = lacking.split_first() {
+        for i in 0..later.len() {
+            let s = &mut later[i];
+            if s.deathtouch && s.power > 0 && s.blockers.contains(b) {
+                s.power -= 1;
+                let ok = can_supply(rest, whole, later);
+                later[i].power += 1;
+                if ok {
+                    return true;
+                }
+            }
+        }
+        whole.push((*b, *n));
+        let ok = can_supply(rest, whole, later);
+        whole.pop();
+        return ok;
+    }
+    // Hall's condition: no group of them lacks more than those that can
+    // assign damage to one of the group have. (More than a dozen: no.)
+    whole.len() <= 12
+        && (1usize..1 << whole.len()).all(|mask| {
+            let group = || {
+                let picked = |(i, _): &(usize, _)| mask & (1 << i) != 0;
+                whole.iter().enumerate().filter(picked).map(|(_, x)| x)
+            };
+            let need = group().fold(0u32, |n, (_, k)| n.saturating_add(*k));
+            let have = later
+                .iter()
+                .filter(|s| group().any(|(b, _)| s.blockers.contains(b)))
+                .fold(0u32, |n, s| n.saturating_add(s.power));
+            need <= have
+        })
 }
 
 /// All subsets of `items`, smallest first, each in the items' order.
@@ -2457,6 +2958,52 @@ pub(super) fn block_assignments(
     out
 }
 
+/// A creature that may still block more attackers, for `join_blocks`.
+struct BlockerRow {
+    /// How many more.
+    left: usize,
+    /// Whether it can block each of the attackers short of blockers.
+    may: SmallVec<[bool; 4]>,
+    /// Those it is to block (positions among them).
+    joins: SmallVec<[usize; 2]>,
+}
+
+/// Finds each attacker in `missing` as many more blockers as it is short of,
+/// preferring the first in `rows`.
+fn join_blocks(mut rows: Vec<BlockerRow>, missing: &[(ObjId, usize)]) -> Option<Vec<BlockerRow>> {
+    /// Gives attacker `a` one more blocker, another taking over what that
+    /// one was to block if need be.
+    fn join(rows: &mut [BlockerRow], a: usize, seen: &mut [bool]) -> bool {
+        for i in 0..rows.len() {
+            if seen[i] || !rows[i].may[a] || rows[i].joins.contains(&a) {
+                continue;
+            }
+            seen[i] = true;
+            if rows[i].joins.len() < rows[i].left {
+                rows[i].joins.push(a);
+                return true;
+            }
+            for at in 0..rows[i].joins.len() {
+                let other = rows[i].joins[at];
+                if join(rows, other, seen) {
+                    rows[i].joins[at] = a;
+                    return true;
+                }
+            }
+        }
+        false
+    }
+    for (a, (_, n)) in missing.iter().enumerate() {
+        for _ in 0..*n {
+            let mut seen = vec![false; rows.len()];
+            if !join(&mut rows, a, &mut seen) {
+                return None;
+            }
+        }
+    }
+    Some(rows)
+}
+
 /// How many choices `block_assignments` gives a blocker with `n` allowed
 /// attackers and capacity `cap`: the subsets of at most `cap` of them.
 pub(super) fn block_choices(n: usize, cap: usize) -> usize {
@@ -2472,7 +3019,8 @@ pub(super) fn block_choices(n: usize, cap: usize) -> usize {
 /// The blocking requirements of one declaration (CR 509.1c).
 #[derive(Default)]
 pub(super) struct BlockRequirements {
-    /// Creatures that block if able.
+    /// Creatures that block if able: here and in the lists below, one
+    /// under several such effects is listed once for each.
     must_block: Vec<ObjId>,
     /// Attackers that must be blocked if able.
     must_be_blocked: Vec<ObjId>,
@@ -2487,7 +3035,101 @@ pub(super) struct BlockRequirements {
     pairs: Vec<(ObjId, ObjId)>,
 }
 
+/// What a declaration of blockers can still add.
+pub(super) struct BlockRoom<'a> {
+    pub(super) attackers: &'a [ObjId],
+    /// The creatures that can block one more, the attackers each may still
+    /// block, and how many of them.
+    pub(super) blockers: &'a [ObjId],
+    pub(super) can_block: &'a [Vec<ObjId>],
+    pub(super) caps: &'a [usize],
+}
+
+impl BlockRoom<'_> {
+    /// For each blocker the position of the first that is no different from
+    /// it as far as the requirements go.
+    fn kinds(&self, reqs: &BlockRequirements, chosen: &[(ObjId, ObjId)]) -> Vec<usize> {
+        let same = |i: usize, j: usize| {
+            let (x, y) = (self.blockers[i], self.blockers[j]);
+            let must = |b: ObjId| reqs.must_block.iter().filter(|m| **m == b).count();
+            let blocks = |b: ObjId| chosen.iter().any(|(c, _)| *c == b);
+            let pairs = |b: ObjId| {
+                let own = reqs.pairs.iter().filter(move |p| p.0 == b);
+                own.map(|p| p.1).collect::<SmallVec<[ObjId; 2]>>()
+            };
+            self.caps[i] == self.caps[j]
+                && self.can_block[i] == self.can_block[j]
+                && must(x) == must(y)
+                && blocks(x) == blocks(y)
+                && pairs(x) == pairs(y)
+                && reqs
+                    .must_be_blocked_by
+                    .iter()
+                    .all(|(_, by)| by.contains(&x) == by.contains(&y))
+        };
+        let mut firsts: Vec<usize> = Vec::new();
+        (0..self.blockers.len())
+            .map(|i| {
+                let known = firsts.iter().copied().find(|j| same(*j, i));
+                known.unwrap_or_else(|| {
+                    firsts.push(i);
+                    i
+                })
+            })
+            .collect()
+    }
+}
+
+/// A point `GameState::most_obeyed` has come to.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct BlockState {
+    /// The blockers of each attacker that matters, as far as they matter.
+    counts: SmallVec<[u16; 8]>,
+    /// Which of the "must be blocked by" requirements are obeyed.
+    by_met: SmallVec<[bool; 2]>,
+    /// The creatures blocking, if their number is limited.
+    blocking: usize,
+    /// How many attackers the creature being gone through blocks.
+    used: u16,
+}
+
+/// Leaves of each state the way that obeys the most, and at most `most`
+/// states, the best.
+fn keep_best(states: &mut Vec<(BlockState, usize, usize)>, most: usize) {
+    let mut best: std::collections::HashMap<BlockState, usize> =
+        std::collections::HashMap::with_capacity(states.len());
+    let mut out: Vec<(BlockState, usize, usize)> = Vec::with_capacity(states.len());
+    for s in states.drain(..) {
+        match best.entry(s.0.clone()) {
+            std::collections::hash_map::Entry::Occupied(at) => {
+                let at = *at.get();
+                if s.1 > out[at].1 {
+                    out[at] = s;
+                }
+            }
+            std::collections::hash_map::Entry::Vacant(v) => {
+                v.insert(out.len());
+                out.push(s);
+            }
+        }
+    }
+    if out.len() > most {
+        out.sort_by_key(|(_, n, _)| std::cmp::Reverse(*n));
+        out.truncate(most);
+    }
+    *states = out;
+}
+
 impl BlockRequirements {
+    /// Whether one of them is about the attacker `a`.
+    fn names(&self, a: ObjId) -> bool {
+        self.lure.contains(&a)
+            || self.must_be_blocked.contains(&a)
+            || self.exactly_one.contains(&a)
+            || self.pairs.iter().any(|p| p.1 == a)
+            || self.must_be_blocked_by.iter().any(|m| m.0 == a)
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         self.must_block.is_empty()
             && self.must_be_blocked.is_empty()
@@ -2512,7 +3154,10 @@ impl BlockRequirements {
                 .iter()
                 .filter(|m| blocks.iter().any(|(_, a)| a == *m))
                 .count()
-            + blocks.iter().filter(|(_, a)| self.lure.contains(a)).count()
+            + blocks
+                .iter()
+                .map(|(_, a)| self.lure.iter().filter(|l| *l == a).count())
+                .sum::<usize>()
             + self.pairs.iter().filter(|p| blocks.contains(p)).count()
             + self
                 .must_be_blocked_by
