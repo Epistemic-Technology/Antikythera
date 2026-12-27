@@ -190,14 +190,6 @@ scenario "R30 104.4a one of the two losses is replaced: no draw" {
 }
 
 # 104.4b: mandatory loops.
-scenario "R30 104.4b Marauding Raptor and Polyraptor: a mandatory loop is a draw" {
-  battlefield A: "Marauding Raptor", 8 "Forest"
-  hand A: "Polyraptor"
-  turn 1 A: cast "Polyraptor"
-  run_to end
-  assert draw
-}
-
 scenario "R30 104.4b a loop that ends in a loss isn't a draw" {
   battlefield A: "Sanguine Bond", "Exquisite Blood", "Plains"
   hand A: "Healing Salve"

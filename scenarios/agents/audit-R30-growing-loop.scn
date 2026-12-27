@@ -1,0 +1,12 @@
+# CR 104.4b: a mandatory loop that never repeats exactly (each round adds a
+# token) runs to the resolution cap, with about a thousand tokens by the end.
+# In a file of its own because the debug cache test leaves it out
+# (crates/antikythera-scenario/tests/cache_equivalence.rs): checking every
+# cache read against a fresh layer pass on that board takes 50 minutes.
+scenario "R30 104.4b Marauding Raptor and Polyraptor: a mandatory loop is a draw" {
+  battlefield A: "Marauding Raptor", 8 "Forest"
+  hand A: "Polyraptor"
+  turn 1 A: cast "Polyraptor"
+  run_to end
+  assert draw
+}

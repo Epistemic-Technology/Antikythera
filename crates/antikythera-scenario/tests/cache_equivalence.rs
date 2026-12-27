@@ -12,11 +12,18 @@ use std::sync::Arc;
 use antikythera_dsl::builtin_pool;
 use antikythera_scenario::{corpus_dir, default_jobs, find_files, run_files};
 
+/// Files left out: verification makes each cache read cost a layer pass, and
+/// these build boards of a thousand permanents. The `corpus` test runs them.
+const TOO_SLOW: &[&str] = &["agents/audit-R30-growing-loop.scn"];
+
 #[test]
 fn corpus_passes_with_cache_verification() {
     antikythera_core::state::set_verify_cache(true);
     let pool = Arc::new(builtin_pool());
-    let files = find_files(&corpus_dir());
+    let files: Vec<_> = find_files(&corpus_dir())
+        .into_iter()
+        .filter(|f| !TOO_SLOW.iter().any(|slow| f.ends_with(slow)))
+        .collect();
     assert!(
         !files.is_empty(),
         "no scenario files under {}",
