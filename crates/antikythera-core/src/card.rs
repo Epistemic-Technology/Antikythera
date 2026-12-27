@@ -20756,7 +20756,7 @@ impl CardPool {
     /// Whether what ability `id` exiles is linked to the permanent that has
     /// it, whichever card that is.
     pub fn ability_links_exile(&self, id: AbilityId) -> bool {
-        self.links_exile[id.0 as usize]
+        self.links_exile[self.first_ability(id).0 as usize]
     }
 
     /// The definition ability `id` is printed on, also when another object

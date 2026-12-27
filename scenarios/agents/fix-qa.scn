@@ -1,0 +1,45 @@
+# Faults of audits Q01 and Q03: abilities whose words were changed (CR 612)
+# and cards in graveyards that have lost all abilities (Yixlid Jailer).
+
+# ---- An ability whose own text was changed resolves with its new words ----
+
+# CR 612.2: "replacing all instances of one basic land type with another".
+scenario "fix-qa Spectral Shift: a fetch land finds the new type" {
+  battlefield A: 2 "Island", "Arid Mesa"
+  hand A: "Spectral Shift"
+  library A: "Forest", "Mountain", 10 "Island"
+  turn 1 A: cast "Spectral Shift" mode 1 targeting "Arid Mesa"
+  turn 1 A: choose Mountain
+  turn 1 A: choose Forest
+  turn 1 A: wait
+  turn 1 A: activate "Arid Mesa"
+  run_to turn 1 end
+  assert battlefield A contains "Forest"
+  assert library A contains "Mountain"
+}
+
+# The source is still there as the ability resolves.
+scenario "fix-qa Glamerdye: Circle of Protection: Red stops a black source" {
+  battlefield A: 2 "Island", "Circle of Protection: Red", "Plains"
+  battlefield B: "Bog Wraith"
+  hand A: "Glamerdye"
+  turn 1 A: cast "Glamerdye" targeting "Circle of Protection: Red"
+  turn 1 A: choose red
+  turn 1 A: choose black
+  turn 2 B: attack "Bog Wraith"
+  turn 2 declare_blockers A: activate "Circle of Protection: Red"
+  run_to turn 2 end
+  assert life A 20
+}
+
+# A triggered ability; the token it creates is part of the text (CR 612.1).
+scenario "fix-qa Swirl the Mists: Doomed Traveler makes a blue Spirit" {
+  battlefield A: 4 "Island", "Mountain", "Doomed Traveler"
+  hand A: "Swirl the Mists", "Shock"
+  turn 1 A: cast "Swirl the Mists"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Doomed Traveler"
+  run_to turn 1 end
+  assert is "Spirit" blue
+}

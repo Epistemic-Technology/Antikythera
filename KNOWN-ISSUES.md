@@ -650,10 +650,6 @@ touch the most played cards come first.
 - **Faults the audit of 27 December found in the newest cards, not yet
   fixed.** Each has a failing scenario in the audit's `faults-Q*.scn` files
   (kept outside the repository until the fix lands).
-  - *Panic:* an activated or triggered ability whose own text was changed
-    (Glamerdye, Spectral Shift, Swirl the Mists on Circle of Protection: Red,
-    Doomed Traveler, Arid Mesa) crashes the engine as it resolves: an index
-    out of bounds in `ability_links_exile`.
   - Glasspool Mimic // Glasspool Shore played as its land face enters as a
     copy of a creature you control: the copy choice is read from the front
     card, not the face played.
