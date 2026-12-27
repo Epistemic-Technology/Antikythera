@@ -4055,16 +4055,22 @@ impl ObjFilter {
     /// Whether characteristics alone match (no relation, controller, or
     /// state parts): protection's qualities (CR 702.16a).
     pub fn matches_characteristics(&self, c: &crate::state::Characteristics) -> bool {
+        let matches = |f: &ObjFilter| {
+            f.matches(
+                crate::ids::ObjId::default(),
+                crate::ids::PlayerId(0),
+                c,
+                None,
+                None,
+            )
+        };
+        if self.relation == Relation::Any && self.who.is_none() {
+            return matches(self);
+        }
         let mut f = self.clone();
         f.relation = Relation::Any;
         f.who = None;
-        f.matches(
-            crate::ids::ObjId::default(),
-            crate::ids::PlayerId(0),
-            c,
-            None,
-            None,
-        )
+        matches(&f)
     }
 
     /// Whether the filter, or an alternative, looks at power or toughness,
