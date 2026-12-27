@@ -2822,7 +2822,10 @@ impl GameState {
                         )
                     });
                     let forced = !triggered
-                        && self.flagbearer_rule(caster)
+                        && self.player_static_sources > 0
+                        // (Of an opponent's choice, that opponent is the
+                        // one held to it: Evangelize.)
+                        && self.flagbearer_rule(self.target_chooser(spell, spec, caster))
                         && self.force_flagbearer(
                             spell,
                             &specs,
@@ -2920,59 +2923,11 @@ impl GameState {
                         };
                         continue;
                     }
-                    // "target creature of an opponent's choice they
-                    // control" (Evangelize): another player chooses.
-                    let mut chooser = caster;
-                    // "any target of an opponent's choice" (Karplusan
-                    // Minotaur).
-                    if self.pool.base_spec(spec) == TargetSpec::AnyOpponentChooses {
-                        chooser = self.next_player_in_game(caster);
-                    }
-                    // "any target of their choice" (Pandemonium).
-                    if self.pool.base_spec(spec) == TargetSpec::AnyTheirChoice
-                        && let Some(p) = self.objects[spell]
-                            .ability
-                            .and_then(|a| a.trigger_obj)
-                            .and_then(|t| {
-                                self.objects
-                                    .get(t)
-                                    .filter(|o| o.zone == Zone::Battlefield)
-                                    .or_else(|| self.lki.get(&t).map(|l| &l.object))
-                                    .map(|o| o.controller)
-                            })
-                    {
-                        chooser = p;
-                    }
+                    let chooser = self.target_chooser(spell, spec, caster);
                     if let TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } =
                         self.pool.base_spec(spec)
                         && let Some(by) = self.pool.filter(f).chooser
                     {
-                        chooser = match by {
-                            crate::card::TargetChooser::Opponent => {
-                                self.next_player_in_game(caster)
-                            }
-                            crate::card::TargetChooser::ThatPlayer => self.objects[spell]
-                                .ability
-                                .and_then(|a| a.trigger_player)
-                                .unwrap_or(caster),
-                            crate::card::TargetChooser::You => caster,
-                            crate::card::TargetChooser::DefendingPlayer => {
-                                let source = self.objects[spell].ability.map(|a| a.source);
-                                self.defending_player(None, source)
-                            }
-                            crate::card::TargetChooser::TriggeringController
-                            | crate::card::TargetChooser::TriggeringControllersFoe => self.objects
-                                [spell]
-                                .ability
-                                .and_then(|a| a.trigger_obj)
-                                .and_then(|t| {
-                                    self.objects
-                                        .get(t)
-                                        .or_else(|| self.lki.get(&t).map(|l| &l.object))
-                                        .map(|o| o.controller)
-                                })
-                                .unwrap_or(caster),
-                        };
                         // "... one of their opponents controls".
                         if by == crate::card::TargetChooser::TriggeringControllersFoe {
                             options.retain(|c| match c {

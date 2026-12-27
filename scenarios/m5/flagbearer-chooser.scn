@@ -1,0 +1,40 @@
+# CR 601.2c, 601.7: "While choosing targets as part of casting a spell or
+# activating an ability, your opponents must choose at least one Flagbearer on
+# the battlefield if able.": whoever chooses the target is held to it.
+
+scenario "601.7 Evangelize: the opponent isn't held to their own Flagbearer" {
+  # The Flagbearer asks an opponent of its controller; here its controller chooses.
+  battlefield A: 5 "Plains"
+  battlefield B: "Standard Bearer", "Grizzly Bears"
+  hand A: "Evangelize"
+  turn 1 A: cast "Evangelize" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Standard Bearer"
+}
+
+# "... and 1 damage to any target of an opponent's choice": the opponent B
+# chooses, and A's Flagbearer binds B.
+scenario "601.7 Cuombajj Witches: the opponent is held to the activating player's Flagbearer" {
+  battlefield A: "Cuombajj Witches", "Standard Bearer"
+  start turn 3 A
+  turn 3 A: activate "Cuombajj Witches" targeting auto
+  target A: player B
+  target B: "Standard Bearer"
+  run_to turn 3 postcombat_main
+  assert life B 19
+  assert graveyard A contains "Standard Bearer"
+}
+
+# A must choose B's Flagbearer; B needn't.
+scenario "601.7 Cuombajj Witches: B's Flagbearer binds A's target, not B's" {
+  battlefield A: "Cuombajj Witches"
+  battlefield B: "Standard Bearer"
+  start turn 3 A
+  turn 3 A: activate "Cuombajj Witches" targeting auto
+  target A: "Standard Bearer"
+  target B: player A
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Standard Bearer"
+  assert life A 19
+}

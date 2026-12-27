@@ -460,6 +460,62 @@ impl GameState {
             .any(|t| t != t0 && self.that_player_ok(specs[i], t, None, &chosen))
     }
 
+    /// The player who chooses the target `spec` of `spell`, `caster`'s:
+    /// `caster`, or another for "target creature of an opponent's choice
+    /// they control" (Evangelize; CR 601.7).
+    pub(in crate::engine) fn target_chooser(
+        &self,
+        spell: ObjId,
+        spec: TargetSpec,
+        caster: PlayerId,
+    ) -> PlayerId {
+        use crate::card::TargetChooser;
+        let trigger = self.objects[spell].ability;
+        let base = self.pool.base_spec(spec);
+        let by = match base {
+            // "any target of an opponent's choice" (Karplusan Minotaur).
+            TargetSpec::AnyOpponentChooses => return self.next_player_in_game(caster),
+            // "any target of their choice" (Pandemonium).
+            TargetSpec::AnyTheirChoice => {
+                return trigger
+                    .and_then(|a| a.trigger_obj)
+                    .and_then(|t| {
+                        self.objects
+                            .get(t)
+                            .filter(|o| o.zone == Zone::Battlefield)
+                            .or_else(|| self.lki.get(&t).map(|l| &l.object))
+                            .map(|o| o.controller)
+                    })
+                    .unwrap_or(caster);
+            }
+            TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } => {
+                self.pool.filter(f).chooser
+            }
+            _ => None,
+        };
+        match by {
+            None | Some(TargetChooser::You) => caster,
+            Some(TargetChooser::Opponent) => self.next_player_in_game(caster),
+            Some(TargetChooser::ThatPlayer) => {
+                trigger.and_then(|a| a.trigger_player).unwrap_or(caster)
+            }
+            Some(TargetChooser::DefendingPlayer) => {
+                self.defending_player(None, trigger.map(|a| a.source))
+            }
+            Some(TargetChooser::TriggeringController | TargetChooser::TriggeringControllersFoe) => {
+                trigger
+                    .and_then(|a| a.trigger_obj)
+                    .and_then(|t| {
+                        self.objects
+                            .get(t)
+                            .or_else(|| self.lki.get(&t).map(|l| &l.object))
+                            .map(|o| o.controller)
+                    })
+                    .unwrap_or(caster)
+            }
+        }
+    }
+
     /// The Flagbearer rule (`PlayerStaticKind::Flagbearer`): while no
     /// target chosen so far is a Flagbearer, the last target that could be
     /// one must be one if a Flagbearer is among `options` (an earlier one
@@ -493,10 +549,14 @@ impl GameState {
         {
             return false;
         }
+        // A later target counts only if the same player chooses it.
+        let chooser = self.target_chooser(spell, specs[next], caster);
         let later = specs.iter().skip(next + 1).any(|spec| {
-            self.battlefield.iter().any(|id| {
-                is_fb(*id) && self.is_legal_target_for(caster, *spec, Target::Object(*id), source)
-            })
+            self.target_chooser(spell, *spec, caster) == chooser
+                && self.battlefield.iter().any(|id| {
+                    is_fb(*id)
+                        && self.is_legal_target_for(caster, *spec, Target::Object(*id), source)
+                })
         });
         if later {
             return false;
