@@ -562,6 +562,52 @@ impl ManaRequirement {
         }
     }
 
+    /// "You may spend blue mana as though it were mana of any color"
+    /// (Quicksilver Elemental; CR 609.4b): each symbol of another color may
+    /// be paid with `with` too. A symbol already of two other colors keeps
+    /// them only: no requirement says three.
+    pub fn spend_too(&mut self, with: Color) {
+        for c in Color::ALL {
+            if c == with {
+                continue;
+            }
+            let n = std::mem::take(&mut self.colored[c as usize]);
+            let n = u8::try_from(n).unwrap_or(u8::MAX);
+            self.hybrid[hybrid_index(c, with)] += n;
+            let n = std::mem::take(&mut self.phyrexian[c as usize]);
+            self.hybrid_phyrexian[hybrid_index(c, with)] += n;
+        }
+    }
+
+    /// "You may spend white mana as though it were mana of any color. You
+    /// may spend other mana only as though it were colorless mana."
+    /// (Celestial Dawn; CR 609.4b): every colored symbol, hybrid ones too,
+    /// takes `with` alone. {C} still takes colorless mana only.
+    pub fn spend_only(&mut self, with: Color) {
+        let w = with as usize;
+        self.colored = {
+            let mut to = [0; 5];
+            to[w] = self.colored.iter().sum::<u32>()
+                + self.hybrid.iter().map(|n| u32::from(*n)).sum::<u32>();
+            to
+        };
+        self.hybrid = [0; 10];
+        let mut phyrexian = [0; 5];
+        phyrexian[w] = self.phyrexian.iter().sum::<u8>() + self.hybrid_phyrexian.iter().sum::<u8>();
+        self.phyrexian = phyrexian;
+        self.hybrid_phyrexian = [0; 10];
+        for by in [
+            &mut self.two_hybrid,
+            &mut self.two_hybrid_life,
+            &mut self.life_off,
+            &mut self.less_colored,
+        ] {
+            let mut to = [0; 5];
+            to[w] = by.iter().sum::<u8>();
+            *by = to;
+        }
+    }
+
     /// How much mana reductions still take off, at most (`less_colored`,
     /// `less_any`, `less_two`).
     pub fn symbols_less(&self) -> u32 {

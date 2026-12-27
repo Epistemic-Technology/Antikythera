@@ -1,0 +1,8 @@
+card "Volcano Hellion" {
+  oracle_id 12a88c08-11e3-4f51-a17c-ca06452bac6f
+  cost {2}{R}{R}
+  type Creature — Hellion
+  pt 6/5
+  echo your life
+  triggered when this enters: target creature procedure takes chosen damage with you
+}

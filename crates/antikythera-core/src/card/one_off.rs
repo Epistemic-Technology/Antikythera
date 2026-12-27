@@ -5,7 +5,7 @@
 
 use super::{
     WATCH_ACT, WATCH_ATTACK, WATCH_CAST, WATCH_DAMAGE, WATCH_LIFE_CHANGE, WATCH_STEP_BEGIN,
-    WATCH_TARGETED,
+    WATCH_TARGETED, WATCH_TRIGGERED,
 };
 use serde::{Deserialize, Serialize};
 
@@ -86,6 +86,14 @@ one_offs! {
     GiantExcess: "whenever opposing creature or planeswalker is dealt excess damage after your giant wizard or spell" => "whenever a creature or planeswalker an opponent controls is dealt excess damage, if a Giant, Wizard, or spell you controlled dealt damage to it this turn", WATCH_DAMAGE;
     /// Creepy Puppeteer: "that creature" is the other attacker.
     AttacksWithOneOther: "whenever this attacks with exactly one other" => "whenever {this} attacks, if you attacked with exactly one other creature this combat", WATCH_ATTACK;
+    /// Savior of Ollenbock (CR 702.149c).
+    Trains: "whenever this trains" => "whenever {this} trains", WATCH_ACT;
+    /// Strict Proctor: never set off by an event itself; the triggers a
+    /// permanent entering set off are followed by it
+    /// (`GameState::note_entering_triggers`).
+    EnteringTriggers: "whenever a permanent entering triggers an ability" => "whenever a permanent entering causes a triggered ability to trigger", WATCH_TRIGGERED;
+    /// Path of Mettle.
+    TwoKeenAttack: "whenever you attack with 2 or more keen creatures" => "whenever you attack with at least two creatures that have first strike, double strike, vigilance, and/or haste", WATCH_ATTACK;
 }
 
 impl OneOffTrigger {

@@ -1,0 +1,8 @@
+card "Strict Proctor" {
+  oracle_id b967870d-9773-4ad5-bf06-c3be5465dab9
+  cost {1}{W}
+  type Creature — Spirit Cleric
+  pt 1/3
+  keywords flying
+  triggered whenever a permanent entering triggers an ability: counter that spell unless its controller pays {2}
+}

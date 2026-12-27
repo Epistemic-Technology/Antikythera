@@ -1,0 +1,8 @@
+card "Celestial Dawn" {
+  oracle_id b4d27fad-9a94-4760-80a6-6a2948109864
+  cost {1}{W}{W}
+  type Enchantment
+  static land you control: set land Plains
+  static nonland permanent you control: set color white, same off battlefield
+  spells you cast have spend only white as any color and abilities
+}

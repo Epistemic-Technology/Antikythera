@@ -251,6 +251,7 @@ pub fn add_card(
             sunburst: None,
             extort: None,
             recover_half: None,
+            echo_life: None,
             they_twins: Vec::new(),
             rampage: None,
             battle_cry: None,
@@ -338,6 +339,7 @@ pub fn add_card(
             sunburst: None,
             extort: None,
             recover_half: None,
+            echo_life: None,
             they_twins: Vec::new(),
             rampage: None,
             battle_cry: None,
@@ -390,6 +392,7 @@ pub fn add_card(
                 sunburst: None,
                 extort: None,
                 recover_half: None,
+                echo_life: None,
                 they_twins: Vec::new(),
                 rampage: None,
                 battle_cry: None,
@@ -442,6 +445,7 @@ pub fn add_card(
         sunburst: None,
         extort: None,
         recover_half: None,
+        echo_life: None,
         they_twins: Vec::new(),
         rampage: None,
         battle_cry: None,
@@ -568,6 +572,7 @@ fn add_stages(
             own_targets: None,
             extort: None,
             recover_half: None,
+            echo_life: None,
             they_twins: Vec::new(),
             rampage: None,
             battle_cry: None,
@@ -734,6 +739,8 @@ struct Compiler<'a> {
     extort: Option<u8>,
     /// "Recover—Pay half your life, rounded up."'s count, likewise.
     recover_half: Option<u8>,
+    /// The count of `Mechanic::EchoLife`'s X.
+    echo_life: Option<u8>,
     /// `(i, twin)`: a count `i` over what "they control" (compiled as an
     /// opponent's) and its twin over what you control, for "Each player
     /// loses 1 life for each creature they control" (Stronghold
@@ -1839,6 +1846,10 @@ impl Compiler<'_> {
                         inner: Box::new(antikythera_core::card::CountExpr::Life),
                     });
                     self.recover_half = u8::try_from(counts.len() - 1).ok();
+                }
+                Ability::Mechanic(Mechanic::EchoLife) => {
+                    counts.push(antikythera_core::card::CountExpr::Life);
+                    self.echo_life = u8::try_from(counts.len() - 1).ok();
                 }
                 Ability::Mechanic(Mechanic::Rampage(_)) if self.rampage.is_none() => {
                     // CR 702.23a: "for each creature blocking it beyond the
@@ -7129,6 +7140,7 @@ impl Compiler<'_> {
                 opponent: *opponent,
             },
             ChoiceKind::OtherCreatureYouControl => CoreChoiceKind::OtherCreatureYouControl,
+            ChoiceKind::NonlandPermanent => CoreChoiceKind::NonlandPermanent,
             ChoiceKind::CreatureYouControlAttach => CoreChoiceKind::CreatureYouControlAttach,
         }
     }
@@ -14563,9 +14575,9 @@ impl Compiler<'_> {
             Mod::ProtectionFromColorsYouControl => Modification::ProtectionFromColorsYouControl,
             Mod::ActivatedOf {
                 from,
-                except_mana: true,
+                kind: Some(kind),
                 ..
-            } => Modification::AddNonmanaActivatedOf(Box::new(self.count_expr(from))),
+            } => Modification::AddActivatedKindOf(*kind, Box::new(self.count_expr(from))),
             Mod::ActivatedOf { from, .. } => {
                 Modification::AddActivatedOf(Box::new(self.count_expr(from)))
             }
@@ -16143,11 +16155,18 @@ counters: 0,
                 cost,
                 once,
                 flash,
+                freerunning,
             } => AbilityDef::CostChange(antikythera_core::card::CostChange {
                 spells: self.filter(filter),
                 whose: Who::You,
                 generic: 0,
-                cond: None,
+                cond: freerunning.then(|| {
+                    self.pool.note_freerunning();
+                    self.pool.intern_condition(StaticCondition::happened(
+                        TurnEvent::AssassinDamage,
+                        TurnWho::You,
+                    ))
+                }),
                 grant: Some(Box::new(antikythera_core::card::SpellGrant {
                     alt: Some(Box::new(self.cost(cost))),
                     alt_once: *once,
@@ -17291,6 +17310,13 @@ counters: 0,
                     }
                     return self.ability(&expanded);
                 }
+                Mechanic::EchoLife => {
+                    let Some(i) = self.echo_life else {
+                        return self.err("echo's count is missing");
+                    };
+                    let expanded = echo(&echo_x(), Num::Count(i));
+                    return self.ability(&expanded);
+                }
                 Mechanic::Extort => {
                     let Some(i) = self.extort else {
                         return self.err("extort's count is missing");
@@ -17675,6 +17701,7 @@ counters: 0,
                         flash: more.flash,
                         life: more.life,
                         counter: more.counter,
+                        remove_counter: more.remove_counter,
                         lands_filtered: more.lands_filtered,
                     },
                 }
@@ -17978,6 +18005,77 @@ fn extort(i: u8) -> Ability {
             Sentence::new(vec![pay]),
             Sentence::new(vec![E::IfYouDo(vec![drain])]),
         ],
+    }
+}
+
+/// {X}, for `echo`.
+fn echo_x() -> crate::ast::Cost {
+    crate::ast::Cost {
+        mana: antikythera_core::mana::ManaCost::parse("{X}").unwrap_or_default(),
+        ..Default::default()
+    }
+}
+
+/// CR 702.30a: "Echo—Discard a card.", with X, if the cost has one, what
+/// `x` is as the ability resolves.
+fn echo(cost: &crate::ast::Cost, x: Num) -> Ability {
+    use crate::ast::Effect as E;
+    Ability::Triggered {
+        limit: antikythera_core::card::TurnLimit::None,
+        from_graveyard: false,
+        from_exile: false,
+        trigger: Trigger::BeginningOfStep {
+            step: antikythera_core::turn::Step::Upkeep,
+            whose: Who::You,
+        },
+        condition: Some(crate::ast::TrigCond::Core(
+            antikythera_core::card::Condition::EchoDue,
+        )),
+        targets: Vec::new(),
+        effects: vec![Sentence {
+            effects: vec![
+                E::ClearEcho,
+                // "Echo—Sacrifice two lands." (Skizzik Surger): a cost
+                // of any kind.
+                if cost.sacrifice.is_some() {
+                    E::UnlessPaysCost {
+                        payer: Recipient::You,
+                        alts: vec![crate::ast::WardAlt {
+                            cost: cost.clone(),
+                            life: None,
+                            poison: 0,
+                            you: false,
+                        }],
+                        effect: Box::new(E::Sacrifice {
+                            what: Recipient::Source,
+                        }),
+                    }
+                } else {
+                    E::UnlessPays {
+                        payer: Recipient::You,
+                        mana: cost.mana.clone(),
+                        life: cost.life,
+                        discard: cost.discard,
+                        waterbend: cost.waterbend,
+                        discard_random: cost.discard_random,
+                        both: true,
+                        energy: 0,
+                        x,
+                        effect: Box::new(E::Sacrifice {
+                            what: Recipient::Source,
+                        }),
+                    }
+                },
+            ],
+            label: None,
+            para: false,
+            eot_first: false,
+            lasting: None,
+            then_first: false,
+            per_opponent: false,
+            per_player: false,
+            joins: vec![crate::ast::Join::Then],
+        }],
     }
 }
 
@@ -18435,7 +18533,14 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                 count: Num::N(1),
                 to: Recipient::Source,
-            })),
+            }))
+            .into_iter()
+            // Seen by "whenever this creature trains".
+            .chain(one(E::Procedure {
+                what: antikythera_core::card::Procedure::NoteTrained,
+                who: Recipient::You,
+            }))
+            .collect(),
         },
         // CR 702.105a: "Whenever this creature attacks the player with the
         // most life or tied for most life, put a +1/+1 counter on this
@@ -18719,64 +18824,9 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             mana: cost.clone(),
             ..Default::default()
         })),
-        // CR 702.30a: "Echo—Discard a card."
-        Mechanic::EchoCost(cost) => Ability::Triggered {
-            limit: antikythera_core::card::TurnLimit::None,
-            from_graveyard: false,
-            from_exile: false,
-            trigger: Trigger::BeginningOfStep {
-                step: antikythera_core::turn::Step::Upkeep,
-                whose: Who::You,
-            },
-            condition: Some(crate::ast::TrigCond::Core(
-                antikythera_core::card::Condition::EchoDue,
-            )),
-            targets: Vec::new(),
-            effects: vec![Sentence {
-                effects: vec![
-                    E::ClearEcho,
-                    // "Echo—Sacrifice two lands." (Skizzik Surger): a cost
-                    // of any kind.
-                    if cost.sacrifice.is_some() {
-                        E::UnlessPaysCost {
-                            payer: Recipient::You,
-                            alts: vec![crate::ast::WardAlt {
-                                cost: cost.clone(),
-                                life: None,
-                                poison: 0,
-                                you: false,
-                            }],
-                            effect: Box::new(E::Sacrifice {
-                                what: Recipient::Source,
-                            }),
-                        }
-                    } else {
-                        E::UnlessPays {
-                            payer: Recipient::You,
-                            mana: cost.mana.clone(),
-                            life: cost.life,
-                            discard: cost.discard,
-                            waterbend: cost.waterbend,
-                            discard_random: cost.discard_random,
-                            both: true,
-                            energy: 0,
-                            x: Num::X,
-                            effect: Box::new(E::Sacrifice {
-                                what: Recipient::Source,
-                            }),
-                        }
-                    },
-                ],
-                label: None,
-                para: false,
-                eot_first: false,
-                lasting: None,
-                then_first: false,
-                per_opponent: false,
-                per_player: false,
-                joins: vec![Join::Then],
-            }],
-        },
+        // Compiled with its count in `Compiler::ability`.
+        Mechanic::EchoLife => echo(&echo_x(), Num::X),
+        Mechanic::EchoCost(cost) => echo(cost, Num::X),
         Mechanic::Unearth(cost) => Ability::Activated {
             cost: Cost {
                 mana: cost.clone(),
@@ -19106,6 +19156,13 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     // card its abilities exile is linked to the permanent (the engine
     // records them as the abilities resolve).
     if def.oracle_text.contains("exiled with") {
+        def.links_exile = true;
+    }
+    // Savior of Ollenbock (`Procedure::ExiledOntoBattlefield`).
+    if def
+        .oracle_text
+        .contains("leaves the battlefield, put the exiled cards onto the battlefield")
+    {
         def.links_exile = true;
     }
     // "the exiled cards used to craft it" (CR 702.167c): the materials

@@ -1396,6 +1396,15 @@ impl Characteristics {
         i32::from(self.toughness)
     }
 
+    /// Whether it has first strike, double strike, vigilance or haste
+    /// (Path of Mettle).
+    pub fn is_keen(&self) -> bool {
+        use crate::card::Keyword as K;
+        [K::FirstStrike, K::DoubleStrike, K::Vigilance, K::Haste]
+            .into_iter()
+            .any(|k| self.has(k))
+    }
+
     pub fn is_creature(&self) -> bool {
         self.types.contains(CardType::Creature)
     }
@@ -2123,6 +2132,11 @@ pub struct TurnRare {
     /// What an Aura token being created is attached to (Arna Kennerüd; CR
     /// 303.4f), set only while it is.
     pub token_host: Option<ObjId>,
+    /// "Whenever a permanent entering causes a triggered ability to
+    /// trigger" (Strict Proctor): each with the timestamp of the ability
+    /// it is about, until the abilities with other trigger conditions are
+    /// on the stack (CR 603.3b).
+    pub about_triggers: Vec<(Timestamp, PendingTrigger)>,
 }
 
 /// A card a permanent exiled (`GameState::linked_exiles`).
@@ -9098,6 +9112,18 @@ impl GameState {
                     Modification::GraveyardOnly => graveyard,
                     _ => false,
                 });
+                // "The same is true for spells you control and nonland cards
+                // you own that aren't on the battlefield." (Celestial Dawn).
+                if off
+                    && sa.affected.matches_characteristics(&base)
+                    && let Some(Modification::SetColors(cs)) = sa
+                        .parts
+                        .iter()
+                        .find(|m| matches!(m, Modification::SetColors(_)))
+                {
+                    c.colors = *cs;
+                    continue;
+                }
                 // "permanent spells you control and nonland permanent cards
                 // you own" (Encroaching Mycosynth): never an instant or
                 // sorcery (CR 110.4).

@@ -62,6 +62,15 @@ impl GameState {
                     action: KeywordAction::PaysEcho,
                     ..
                 },
+            )
+            | (
+                T::Trains,
+                Event::Acted {
+                    player,
+                    obj,
+                    action: KeywordAction::Trains,
+                    ..
+                },
             ) => (*obj == Some(source)).then_some((*obj, Some(*player))),
             (T::LabyrinthTargets, Event::Targeted { target, by }) => {
                 let creature = *target != source
@@ -174,6 +183,19 @@ impl GameState {
             }
             // CR 508.1: those declared as attackers, all of them before
             // any attack trigger.
+            // Once a declaration: on its first attacker's event.
+            (T::TwoKeenAttack, Event::Attack { attacker, .. }) => {
+                let combat = self.combat.as_ref()?;
+                let mine = combat
+                    .attackers
+                    .iter()
+                    .filter(|a| self.objects.get(a.id).is_some_and(|o| o.controller == you));
+                if mine.clone().next()?.id != *attacker {
+                    return None;
+                }
+                let keen = |id| self.characteristics(id).is_some_and(|c| c.is_keen());
+                (mine.filter(|a| keen(a.id)).count() >= 2).then_some((None, Some(you)))
+            }
             (T::AttacksWithOneOther, Event::Attack { attacker, .. }) => {
                 if *attacker != source {
                     return None;

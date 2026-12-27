@@ -1,0 +1,11 @@
+card "Falco Spara, Pactweaver" {
+  oracle_id b9c1ca24-5696-4777-8465-13a8f78e4fb5
+  short_name "Falco Spara"
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Bird Demon
+  pt 3/3
+  keywords flying, trample
+  enters with 1 shield counters
+  may look top
+  play from top spells removing counter
+}

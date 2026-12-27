@@ -1169,7 +1169,7 @@ impl DefFlags {
                 matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| match m {
                     Modification::AddAbility(_)
                     | Modification::AddActivatedOf(_)
-                    | Modification::AddNonmanaActivatedOf(_) => true,
+                    | Modification::AddActivatedKindOf(..) => true,
                     Modification::AddKeywords(ks) => [
                         Keyword::Prowess,
                         Keyword::Exalted,

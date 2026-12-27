@@ -1,0 +1,359 @@
+# Cards of the Modern tail that take abilities, study, train and choose:
+# each scenario asserts what the Oracle text or a quoted ruling says.
+
+# --- Volcano Hellion ---
+
+# "The echo cost you pay is equal to your life total as the echo triggered
+# ability resolves."
+scenario "Volcano Hellion: the damage chosen, and echo of the life left" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Volcano Hellion"
+  turn 1 A: cast "Volcano Hellion"
+  target A: "Hill Giant"
+  turn 1 A: choose "15"
+  turn 3 upkeep A: accept "Volcano Hellion"
+  run_to turn 1 end
+  assert life A 5
+  assert graveyard B contains "Hill Giant"
+  run_to turn 3 draw
+  assert battlefield A contains "Volcano Hellion"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "Volcano Hellion: too much life is too dear an echo" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Volcano Hellion"
+  turn 1 A: cast "Volcano Hellion"
+  target A: "Hill Giant"
+  turn 1 A: choose "0"
+  run_to turn 1 end
+  assert life A 20
+  assert battlefield B contains "Hill Giant"
+  run_to turn 3 draw
+  assert graveyard A contains "Volcano Hellion"
+}
+
+# --- Savior of Ollenbock ---
+
+scenario "Savior of Ollenbock: training exiles a creature and a creature card" {
+  battlefield A: "Savior of Ollenbock", "Hill Giant"
+  battlefield B: "Serra Angel"
+  graveyard B: "Grizzly Bears"
+  hand B: "Doom Blade"
+  battlefield B: 2 "Swamp"
+  turn 1 A: attack "Savior of Ollenbock", "Hill Giant"
+  target A: "Serra Angel"
+  target A: "Grizzly Bears"
+  turn 3 A: attack "Savior of Ollenbock", "Hill Giant"
+  turn 3 postcombat_main B: cast "Doom Blade" targeting "Savior of Ollenbock"
+  run_to turn 1 postcombat_main
+  assert counters "Savior of Ollenbock" +1/+1 1
+  assert exile B contains "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# "Whenever this creature attacks with another creature with greater power"
+scenario "Savior of Ollenbock: alone it doesn't train" {
+  battlefield A: "Savior of Ollenbock"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Savior of Ollenbock"
+  run_to turn 1 postcombat_main
+  assert counters "Savior of Ollenbock" +1/+1 0
+  assert battlefield B contains "Serra Angel"
+}
+
+# --- Ezio Auditore da Firenze ---
+
+scenario "Ezio: pays for the kill at 10 life or less" {
+  battlefield A: "Ezio Auditore da Firenze", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  life B 13
+  turn 1 A: attack "Ezio Auditore da Firenze"
+  turn 1 combat_damage A: accept "Ezio Auditore da Firenze"
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+scenario "Ezio: at 11 life nothing is offered" {
+  battlefield A: "Ezio Auditore da Firenze", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  life B 14
+  turn 1 A: attack "Ezio Auditore da Firenze"
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert untapped_count "Swamp" 1
+}
+
+# Royal Assassin costs {1}{B}{B}, more than two Swamps pay; Hypnotic Specter
+# is no Assassin.
+scenario "Ezio: Assassins have freerunning once an Assassin has hit" {
+  battlefield A: "Ezio Auditore da Firenze", 2 "Swamp"
+  hand A: "Royal Assassin", "Hypnotic Specter"
+  illegal turn 1 A: cast "Royal Assassin" alternative
+  turn 1 A: attack "Ezio Auditore da Firenze"
+  illegal turn 1 postcombat_main A: cast "Hypnotic Specter" alternative
+  turn 1 postcombat_main A: cast "Royal Assassin" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Royal Assassin"
+  assert life B 17
+}
+
+# --- Kianne, Dean of Substance // Imbraham, Dean of Theory ---
+
+scenario "Kianne: a land goes to the hand, another card is studied" {
+  battlefield A: "Kianne, Dean of Substance", 5 "Forest"
+  library A: "Forest", "Hill Giant", "Grizzly Bears", "Hill Giant", "Shock"
+  turn 1 A: activate "Kianne, Dean of Substance" ability 1
+  turn 3 A: activate "Kianne, Dean of Substance" ability 1
+  turn 3 A: wait
+  turn 3 A: activate "Kianne, Dean of Substance" ability 2
+  run_to turn 1 end
+  assert hand A contains "Forest"
+  run_to turn 3 end
+  assert exile A contains "Grizzly Bears"
+  assert counters "Fractal" +1/+1 1
+}
+
+# "Then you may put a card you own in exile with a study counter on it into
+# your hand."
+scenario "Imbraham: studies X cards and takes one of them" {
+  battlefield A: "Imbraham, Dean of Theory", 5 "Island"
+  library A: "Shock", "Hill Giant", "Forest"
+  turn 1 A: activate "Imbraham, Dean of Theory" x 3
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Hill Giant"
+  assert exile A contains "Shock"
+  assert exile A contains "Forest"
+}
+
+# --- Nicol Bolas, Dragon-God ---
+
+scenario "Nicol Bolas: the opponent exiles a card or a permanent" {
+  battlefield A: "Nicol Bolas, Dragon-God"
+  battlefield B: "Hill Giant"
+  hand B: "Shock"
+  library A: "Forest"
+  turn 1 A: activate "Nicol Bolas, Dragon-God" ability 1
+  turn 1 B: choose "Hill Giant"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+  assert exile B contains "Hill Giant"
+  assert hand B contains "Shock"
+  assert counters "Nicol Bolas, Dragon-God" loyalty 5
+}
+
+scenario "Nicol Bolas: the last ability kills one without a legend" {
+  battlefield A: "Nicol Bolas, Dragon-God" with 8 loyalty
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Nicol Bolas, Dragon-God" ability 3
+  run_to turn 1 end
+  assert winner A
+}
+
+# Jace Beleren's −1: "Target player draws a card."
+scenario "Nicol Bolas: has another planeswalker's loyalty abilities" {
+  battlefield A: "Nicol Bolas, Dragon-God"
+  battlefield B: "Jace Beleren"
+  library A: "Forest"
+  turn 1 A: activate "Nicol Bolas, Dragon-God" ability 5 targeting player A
+  run_to turn 1 end
+  assert hand A contains "Forest"
+  assert counters "Nicol Bolas, Dragon-God" loyalty 3
+  assert counters "Jace Beleren" loyalty 3
+}
+
+# --- Path of Mettle // Metzali, Tower of Triumph ---
+
+scenario "Path of Mettle: hurts each creature with none of the four" {
+  battlefield A: "Plains", "Mountain"
+  battlefield B: "Serra Angel", "Hill Giant", "Raging Goblin"
+  hand A: "Path of Mettle"
+  turn 1 A: cast "Path of Mettle"
+  run_to turn 1 end
+  assert damage "Hill Giant" 1
+  assert damage "Serra Angel" 0
+  assert battlefield B contains "Raging Goblin"
+}
+
+# "They don't need to share one of those abilities."
+scenario "Path of Mettle: two creatures with any of the four transform it" {
+  battlefield A: "Path of Mettle", "Serra Angel", "Raging Goblin"
+  turn 1 A: attack "Serra Angel", "Raging Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Metzali, Tower of Triumph"
+}
+
+scenario "Path of Mettle: one such creature and another do not" {
+  battlefield A: "Path of Mettle", "Serra Angel", "Hill Giant"
+  turn 1 A: attack "Serra Angel", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Path of Mettle"
+}
+
+# "A creature with hexproof can be chosen at random. It will be destroyed."
+scenario "Metzali: destroys a creature that attacked, and only that" {
+  battlefield A: "Path of Mettle", "Serra Angel", "Raging Goblin", 3 "Plains"
+  battlefield B: "Slippery Bogle", "Hill Giant"
+  turn 1 A: attack "Serra Angel", "Raging Goblin"
+  turn 2 B: attack "Slippery Bogle"
+  turn 2 postcombat_main A: activate "Metzali, Tower of Triumph" ability 2
+  run_to turn 2 end
+  assert graveyard B contains "Slippery Bogle"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+}
+
+# --- Quicksilver Elemental ---
+
+# Shivan Dragon's "{R}: This creature gets +1/+0 until end of turn." for
+# blue mana.
+scenario "Quicksilver Elemental: gains an ability and pays for it in blue" {
+  battlefield A: "Quicksilver Elemental", 3 "Island"
+  battlefield B: "Shivan Dragon"
+  turn 1 A: activate "Quicksilver Elemental" targeting "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: activate "Quicksilver Elemental" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Quicksilver Elemental" ability 2
+  run_to turn 1 end
+  assert pt "Quicksilver Elemental" 5 4
+  assert pt "Shivan Dragon" 5 5
+}
+
+# --- Strict Proctor ---
+
+scenario "Strict Proctor: an enters ability is countered unless {2} is paid" {
+  battlefield A: "Strict Proctor", 3 "Plains"
+  hand A: "Wall of Omens"
+  library A: "Forest"
+  turn 1 A: cast "Wall of Omens"
+  run_to turn 1 end
+  assert battlefield A contains "Wall of Omens"
+  assert hand A lacks "Forest"
+}
+
+scenario "Strict Proctor: {2} is paid" {
+  battlefield A: "Strict Proctor", 4 "Plains"
+  hand A: "Wall of Omens"
+  library A: "Forest"
+  turn 1 A: cast "Wall of Omens"
+  turn 1 A: accept "Strict Proctor"
+  run_to turn 1 end
+  assert hand A contains "Forest"
+}
+
+# --- Celestial Dawn ---
+
+scenario "Celestial Dawn: a Mountain is a Plains, and white pays for red" {
+  battlefield A: "Celestial Dawn", "Mountain", "Hill Giant"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert is "Mountain" Plains
+  assert is "Hill Giant" white
+}
+
+# "any colored mana may be spent only on the colorless part of costs."
+scenario "Celestial Dawn: green mana pays for no colored symbol" {
+  battlefield A: "Celestial Dawn", "Llanowar Elves"
+  hand A: "Giant Growth"
+  illegal turn 1 A: cast "Giant Growth" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert hand A contains "Giant Growth"
+}
+
+# --- Falco Spara, Pactweaver ---
+
+scenario "Falco Spara: a counter buys a spell off the library" {
+  battlefield A: 6 "Forest", "Plains", "Island"
+  hand A: "Falco Spara, Pactweaver"
+  library A: "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: cast "Falco Spara, Pactweaver"
+  turn 1 A: wait
+  turn 1 A: check counters "Falco Spara, Pactweaver" shield 1
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert counters "Falco Spara, Pactweaver" shield 0
+}
+
+# --- Scheming Fence ---
+
+scenario "Scheming Fence: takes an opponent's activated ability" {
+  battlefield A: "Plains", "Island", 2 "Forest"
+  battlefield B: "Shivan Dragon", 2 "Mountain"
+  hand A: "Scheming Fence"
+  turn 1 A: cast "Scheming Fence"
+  turn 1 A: choose "Shivan Dragon"
+  turn 1 A: wait
+  turn 1 A: activate "Scheming Fence"
+  illegal turn 2 B: activate "Shivan Dragon"
+  run_to turn 1 end
+  assert pt "Scheming Fence" 3 3
+  run_to turn 2 end
+  assert pt "Shivan Dragon" 5 5
+}
+
+scenario "Scheming Fence: loyalty abilities aren't taken, but are stopped" {
+  battlefield A: "Plains", "Island"
+  battlefield B: "Jace Beleren"
+  hand A: "Scheming Fence"
+  turn 1 A: cast "Scheming Fence"
+  turn 1 A: choose "Jace Beleren"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Scheming Fence"
+  illegal turn 2 B: activate "Jace Beleren" ability 1
+  run_to turn 2 end
+  assert counters "Jace Beleren" loyalty 3
+}
+
+# --- Sokrates, Athenian Teacher ---
+
+# Hill Giant's 3 damage: 1 card each.
+scenario "Sokrates: damage becomes half as many cards for both players" {
+  battlefield A: "Sokrates, Athenian Teacher", "Hill Giant"
+  library A: "Forest", "Forest"
+  library B: "Island", "Island"
+  turn 1 A: activate "Sokrates, Athenian Teacher" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert life B 20
+  assert hand A contains 1 "Forest"
+  assert hand B contains 1 "Island"
+}
+
+# "If damage dealt by a creature with the ability granted by Sokrates's last
+# ability can't be prevented for some reason, the appropriate players will
+# still draw half that many cards, rounded down."
+scenario "Sokrates: damage that can't be prevented still draws" {
+  battlefield A: "Sokrates, Athenian Teacher", "Hill Giant", "Leyline of Punishment"
+  library A: "Forest", "Forest"
+  library B: "Island", "Island"
+  turn 1 A: activate "Sokrates, Athenian Teacher" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A contains 1 "Forest"
+  assert hand B contains 1 "Island"
+}
+
+scenario "Sokrates: hexproof only while untapped" {
+  battlefield A: "Sokrates, Athenian Teacher", "Hill Giant"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  illegal turn 1 upkeep B: cast "Doom Blade" targeting "Sokrates, Athenian Teacher"
+  turn 1 A: activate "Sokrates, Athenian Teacher" targeting "Hill Giant"
+  turn 1 postcombat_main B: cast "Doom Blade" targeting "Sokrates, Athenian Teacher"
+  run_to turn 1 end
+  assert graveyard A contains "Sokrates, Athenian Teacher"
+}

@@ -3006,6 +3006,9 @@ pub enum ChoiceKind {
     /// `other creature you control`: "another creature you control", for
     /// `the chosen creature`.
     OtherCreatureYouControl,
+    /// `may nonland permanent`: "you may choose a nonland permanent", for
+    /// `the chosen permanent` (Scheming Fence).
+    NonlandPermanent,
     /// `creature you control attach`: "a creature you control it could be
     /// attached to. If you do, it enters attached to that creature."
     /// (Grifter's Blade).
@@ -3431,6 +3434,10 @@ pub enum Ability {
         /// their mana costs. If you cast a spell this way, you may cast it
         /// as though it had flash." (Primal Prayers; `SpellGrant::alt_flash`).
         flash: bool,
+        /// `spells Assassin you cast have freerunning {B}{B}`: "Assassin
+        /// spells you cast have freerunning {B}{B}." (Ezio Auditore da
+        /// Firenze; CR 702.173a).
+        freerunning: bool,
     },
     /// `this spell costs {1} less count each artifact you control`: "This
     /// spell costs {1} less to cast for each artifact you control."
@@ -4260,6 +4267,9 @@ pub enum Mechanic {
     /// CR 702.30: at your upkeep, if it came under your control since your
     /// last upkeep, sacrifice it unless you pay.
     Echo(ManaCost),
+    /// `echo your life`: "This creature has echo {X}, where X is your life
+    /// total." (Volcano Hellion): X is worked out as the trigger resolves.
+    EchoLife,
     /// `strive {2}{W}`: "Strive — This spell costs {2}{W} more to cast for
     /// each target beyond the first."
     Strive(ManaCost),
@@ -6816,6 +6826,10 @@ pub struct TopMore {
     /// `counter`: "If you cast a creature spell this way, that creature
     /// enters with an additional +1/+1 counter on it." (Mikey & Don).
     pub counter: bool,
+    /// `removing counter`: "... by removing a counter from a creature you
+    /// control in addition to paying their other costs." (Falco Spara,
+    /// Pactweaver).
+    pub remove_counter: bool,
     /// `cards`, `card`: how "lands and spells" is worded.
     pub wording: TopWording,
     /// `play from top filtered lands and spells historic`: "You may play
@@ -7013,8 +7027,11 @@ pub enum Mod {
         /// only once each turn." (`CardDef::granted_once`).
         once: bool,
         /// `except mana abilities`: "... except mana abilities" (Sharkey,
-        /// Tyrant of the Shire; `Modification::AddNonmanaActivatedOf`).
-        except_mana: bool,
+        /// Tyrant of the Shire; `Modification::AddActivatedKindOf`). `except
+        /// loyalty abilities`: "... except for loyalty abilities" (Scheming
+        /// Fence). `has all loyalty abilities of`: those alone (Nicol
+        /// Bolas, Dragon-God).
+        kind: Option<antikythera_core::card::ActivatedKind>,
     },
     /// `base X <count>`, `base each <count>`: "has base power and
     /// toughness X/X, where X is your life total" (Aettir and Priwen),

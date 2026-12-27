@@ -405,7 +405,7 @@ impl GameState {
     }
 
     /// One of `cards` at random.
-    fn pick_random(&mut self, cards: &[ObjId]) -> Option<ObjId> {
+    pub(super) fn pick_random(&mut self, cards: &[ObjId]) -> Option<ObjId> {
         if cards.is_empty() {
             return None;
         }
@@ -663,7 +663,7 @@ impl GameState {
     /// The highest number offered where any may be chosen: one more than
     /// any player's life total, which tops every number a player can
     /// survive (a player may name more life than they have).
-    fn highest_number(&self) -> u32 {
+    pub(super) fn highest_number(&self) -> u32 {
         self.players_in_game()
             .map(|p| u32::try_from(self.player(p).life.max(0)).unwrap_or(0))
             .fold(HIGHEST, |a, l| a.max(l.saturating_add(1)))

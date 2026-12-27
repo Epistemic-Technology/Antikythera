@@ -1,0 +1,10 @@
+card "Sokrates, Athenian Teacher" {
+  oracle_id f4a9d567-513b-487e-afed-c6e6513a7862
+  short_name "Sokrates"
+  cost {1}{W}{U}
+  type Legendary Creature — Human Advisor
+  pt 0/4
+  keywords defender
+  static this: has hexproof as long as this is untapped
+  label "Sokratic Dialogue" activated {T}: until end of turn, target creature gains ability { replace combat damage from this to a player: prevent and { procedure controller and that player draw half } }
+}

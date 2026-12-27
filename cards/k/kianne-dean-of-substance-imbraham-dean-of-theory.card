@@ -1,0 +1,16 @@
+card "Kianne, Dean of Substance // Imbraham, Dean of Theory" {
+  oracle_id 9eab65ee-e8be-4fa6-9634-fb03582bd745
+  layout modal_dfc
+  cost {2}{G}
+  type Legendary Creature — Elf Druid
+  pt 2/2
+  activated {T}: procedure study top card
+  activated {4}{G}: create 1 "0/0 green and blue Fractal creature"; procedure counters per studied mana value
+  face "Imbraham, Dean of Theory" {
+    cost {2}{U}{U}
+    type Legendary Creature — Bird Wizard
+    pt 3/3
+    keywords flying
+    activated {X}{U}{U}, {T}: procedure study top X then take one
+  }
+}

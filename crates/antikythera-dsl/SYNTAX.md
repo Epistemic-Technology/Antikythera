@@ -10710,6 +10710,28 @@ followed by `then` or, in a delayed trigger, by `at beginning of ...`.
 | `maker slime counters on "Gutter Grime"` | a count, in a token's own text: "the number of slime counters on Gutter Grime", the permanent that created the token | Gutter Grime |
 | `splice part opponent gains 5 life` | "Splice onto Arcane—An opponent gains 5 life." | Roar of Jukai |
 
+### Trained, studied, taken and lent abilities (h10)
+
+| Form | Prints | Card |
+|---|---|---|
+| `echo your life` | "Echo {X}, where X is your life total.", X read as the trigger resolves | Volcano Hellion |
+| `procedure takes chosen damage with you` | "it deals an amount of damage of your choice to you and target creature. The damage can't be prevented." | Volcano Hellion |
+| `whenever this trains` | "Whenever this creature trains": its training trigger put a counter on it (CR 702.149c) | Savior of Ollenbock |
+| `exile up to 1 another target battlefield or graveyard creature` | "exile up to one other target creature from the battlefield or creature card from a graveyard" | Savior of Ollenbock |
+| `procedure put the exiled cards onto battlefield` | "put the exiled cards onto the battlefield under their owners' control", all this permanent exiled | Savior of Ollenbock |
+| `spells Assassin you cast have freerunning {B}{B}` | "Assassin spells you cast have freerunning {B}{B}." | Ezio Auditore da Firenze |
+| `procedure study top card`, `procedure study top X then take one`, `procedure counters per studied mana value` | the instructions with study counters | Kianne // Imbraham |
+| `has all loyalty abilities of all other planeswalker` | "has all loyalty abilities of all other planeswalkers"; `... except loyalty abilities` is the reverse | Nicol Bolas, Dragon-God; Scheming Fence |
+| `procedure opponents exile from hand or permanent` | "Each opponent exiles a card from their hand or a permanent they control": chosen in turn order, exiled together | Nicol Bolas, Dragon-God |
+| `procedure damage each without the four`, `whenever you attack with 2 or more keen creatures` | the four being first strike, double strike, vigilance and haste | Path of Mettle |
+| `procedure destroy random attacker of this turn` | "Choose a creature at random that attacked this turn. Destroy that creature." | Metzali, Tower of Triumph |
+| `target creature procedure lends its activated abilities` | "this creature gains all activated abilities of target creature until end of turn" | Quicksilver Elemental |
+| `spells ... have spend blue as any color`, `... spend only white as any color` | "You may spend blue mana as though it were mana of any color ...", "You may spend white mana as though it were mana of any color. You may spend other mana only as though it were colorless mana." | Quicksilver Elemental; Celestial Dawn |
+| `whenever a permanent entering triggers an ability` | "Whenever a permanent entering causes a triggered ability to trigger, counter that ability unless its controller pays {2}.", `that spell` being the ability | Strict Proctor |
+| `play from top spells removing counter` | "You may cast spells from the top of your library by removing a counter from a creature you control in addition to paying their other costs." | Falco Spara, Pactweaver |
+| `as this enters choose may nonland permanent`, with `the chosen permanent` as a static's subject or after `abilities of` | "As this creature enters, you may choose a nonland permanent." | Scheming Fence |
+| `prevent and { procedure controller and that player draw half }` | "prevent that damage. This creature's controller and that player each draw half that many cards, rounded down." A replacement's block may stand on one line inside `gains ability { ... }` | Sokrates, Athenian Teacher |
+
 ### Triggers one or two cards print (h2)
 
 A `triggered` line may use one of these events, each a line of the table in `crates/antikythera-core/src/card/one_off.rs` (`OneOffTrigger`); when it triggers is in `engine/one_off.rs`. Those starting `when` (but not Flame Channeler's) follow `delayed <about>:` and trigger once.

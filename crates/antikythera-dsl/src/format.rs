@@ -8256,8 +8256,7 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
     };
     let kind = match r.spend {
         SpendAs::Normal => "",
-        SpendAs::AnyColor => "any color",
-        SpendAs::AnyType => "any type",
+        k => k.words(),
     };
     let mut s = String::new();
     if r.your_turn {
@@ -9956,6 +9955,9 @@ pub fn filter(f: &Filter) -> String {
         );
     }
     if f.chosen_linked {
+        if f.types.is_empty() {
+            return "the chosen permanent".to_string();
+        }
         return "the chosen creature".to_string();
     }
     if let Some(c) = f.chooser {
@@ -11938,6 +11940,8 @@ pub fn acts_words(
             }
         ),
         A::Investigate => "whenever you investigate".to_string(),
+        // Only `OneOffTrigger::Trains`.
+        A::Trains => "whenever this trains".to_string(),
         // Only `OneOffTrigger::EchoPaid`.
         A::PaysEcho => "when this echo cost is paid".to_string(),
         A::PaysCumulativeUpkeep => "whenever you pay this cumulative upkeep".to_string(),
@@ -14031,7 +14035,7 @@ fn modification(m: &Mod) -> String {
             word,
             while_here,
             once,
-            except_mana,
+            kind,
         } => {
             use crate::ast::GroupWord;
             let here = if *while_here {
@@ -14060,14 +14064,16 @@ fn modification(m: &Mod) -> String {
                 GroupWord::All => "all ",
                 GroupWord::Each => "each ",
             };
+            use antikythera_core::card::ActivatedKind;
+            let (which, except) = match kind {
+                None => ("activated", ""),
+                Some(ActivatedKind::Loyalty) => ("loyalty", ""),
+                Some(ActivatedKind::ExceptMana) => ("activated", " except mana abilities"),
+                Some(ActivatedKind::ExceptLoyalty) => ("activated", " except loyalty abilities"),
+            };
             format!(
-                "has all activated abilities{here} of {word}{}{}",
+                "has all {which} abilities{here} of {word}{}{except}",
                 count_expr_text(from),
-                if *except_mana {
-                    " except mana abilities"
-                } else {
-                    ""
-                }
             )
         }
         Mod::CdaColors(cs) => {
@@ -14218,6 +14224,9 @@ fn top_play_body(lands: bool, spells: Option<&Filter>, more: &crate::ast::TopMor
     }
     if more.counter {
         s.push_str(" counter");
+    }
+    if more.remove_counter {
+        s.push_str(" removing counter");
     }
     if let Some(c) = &more.cond {
         let _ = write!(s, " as long as {}", static_cond(c));
@@ -16638,11 +16647,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             }
             if let Some((kind, can, abilities, only)) = spend {
                 let from = spell_from(*from);
-                let kind = if *kind == antikythera_core::card::SpendAs::AnyType {
-                    "any type"
-                } else {
-                    "any color"
-                };
+                let kind = kind.words();
                 let can = if *can { " can" } else { "" };
                 let abilities = if *only {
                     " abilities only"
@@ -16708,6 +16713,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             cost,
             once,
             flash,
+            freerunning,
         } => {
             let subject = if *f == Filter::default() {
                 String::new()
@@ -16720,9 +16726,14 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
             if text.is_empty() {
                 text = "{0}".to_string();
             }
+            let kind = if *freerunning {
+                "freerunning"
+            } else {
+                "alternative cost"
+            };
             let _ = writeln!(
                 out,
-                "{indent}spells{subject} you cast{from} have{once} alternative cost {text}{}",
+                "{indent}spells{subject} you cast{from} have{once} {kind} {text}{}",
                 if *flash { " and flash" } else { "" }
             );
         }
@@ -16851,6 +16862,7 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     format!("{} {}", k.word(), cost_text(c))
                 }
                 crate::ast::Mechanic::Echo(c) => format!("echo {c}"),
+                crate::ast::Mechanic::EchoLife => "echo your life".to_string(),
                 crate::ast::Mechanic::Unearth(c) => format!("unearth {c}"),
                 crate::ast::Mechanic::Buyback(c) => format!("buyback {c}"),
                 crate::ast::Mechanic::Outlast(c) => format!("outlast {c}"),
@@ -18519,6 +18531,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::Player { opponent: true } => "opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "player".to_string(),
         ChoiceKind::OtherCreatureYouControl => "other creature you control".to_string(),
+        ChoiceKind::NonlandPermanent => "may nonland permanent".to_string(),
         ChoiceKind::CreatureYouControlAttach => "creature you control attach".to_string(),
     }
 }

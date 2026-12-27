@@ -171,6 +171,14 @@ touch the most played cards come first.
 - **Rider mana can't pay a cost an effect asks for.** Mana with "When you
   spend this mana to cast ..." is not usable for ward, "unless its controller
   pays" or cumulative upkeep.
+- **Blue mana doesn't pay every colored symbol for Quicksilver Elemental.**
+  `ManaRequirement::spend_too` turns a symbol of one color into a hybrid with
+  blue; a hybrid symbol of two other colors stays as it is, since no
+  requirement names three. An ability gained with {R/G} in its cost can't be
+  paid for in blue at that symbol.
+- **Under Celestial Dawn, mana of other colors doesn't pay {C}.** "You may
+  spend other mana only as though it were colorless mana", so {R} should pay
+  a {C} symbol. `ManaRequirement::spend_only` leaves {C} to colorless mana.
 - **"Spend mana as though it were mana of any type" leaves Phyrexian symbols
   as they are, and misses costs added during the cast.** It does not reach a
   kicker or buyback cost added during the cast.

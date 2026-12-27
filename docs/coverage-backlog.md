@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 448
+- A card that waits on two features is listed under each. About 436
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -30,28 +30,28 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 21 | 52 |
-| Mana and payment | 10 | 15 |
-| Targets and filters | 19 | 36 |
-| Triggered abilities | 25 | 54 |
-| Replacement and prevention | 14 | 27 |
-| Continuous effects and characteristics | 22 | 23 |
+| Casting and costs | 21 | 51 |
+| Mana and payment | 10 | 14 |
+| Targets and filters | 19 | 35 |
+| Triggered abilities | 24 | 51 |
+| Replacement and prevention | 14 | 26 |
+| Continuous effects and characteristics | 21 | 21 |
 | Copying | 10 | 12 |
 | Zones, digs and searches | 14 | 15 |
 | Combat | 15 | 25 |
-| Counters and tokens | 12 | 27 |
+| Counters and tokens | 12 | 26 |
 | Card faces, face-down and merged permanents | 6 | 5 |
 | Turn structure | 3 | 4 |
 | Players, life and multiplayer | 15 | 33 |
-| Keyword mechanics | 21 | 58 |
-| Choices and randomness | 7 | 26 |
+| Keyword mechanics | 21 | 56 |
+| Choices and randomness | 7 | 25 |
 | Counts, conditions and one-off effects | 8 | 19 |
 | Wording families and the rest | 17 | 52 |
 
 ## The features with the most cards waiting
 
 1. Forms that gate with the wrong meaning (33; wording families and the rest)
-2. Keywords granted to spells as they are cast or to the next spell (11; keyword mechanics)
+2. Keywords granted to spells as they are cast or to the next spell (10; keyword mechanics)
 3. Commanders and the command zone (10; players, life and multiplayer)
 4. Keywords granted to cards in a graveyard or hand (9; keyword mechanics)
 5. A chosen or secretly chosen player (9; choices and randomness)
@@ -59,13 +59,13 @@ what to build next.
 7. Keywords that `has`, `gains` and a granting static don't take (8; keyword mechanics)
 8. Counts of this turn's tallies (8; counts, conditions and one-off effects)
 9. Cost changes by a count, a target or a property the cost modifier can't take (7; casting and costs)
-10. Triggers on keyword actions and events that have no trigger (7; triggered abilities)
-11. Comparisons with every other player (7; players, life and multiplayer)
-12. Random choices (7; choices and randomness)
-13. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
-14. A life or mana cost scaled by a count (6; casting and costs)
-15. Single-card forms worked out but not written (6; triggered abilities)
-16. Prevention with a variable amount or a branch on the source (6; replacement and prevention)
+10. Comparisons with every other player (7; players, life and multiplayer)
+11. Random choices (7; choices and randomness)
+12. Back-references naming the wrong noun or pronoun (7; wording families and the rest)
+13. A life or mana cost scaled by a count (6; casting and costs)
+14. Single-card forms worked out but not written (6; triggered abilities)
+15. Prevention with a variable amount or a branch on the source (6; replacement and prevention)
+16. Triggers on keyword actions and events that have no trigger (5; triggered abilities)
 17. Draws replaced by an effect (5; replacement and prevention)
 18. One-off cost parts, each needing a cost form of its own (5; casting and costs)
 19. Casting or playing other players' cards (5; casting and costs)
@@ -122,12 +122,11 @@ what to build next.
   of {E}" with the amount used by the effect. Cards: Pia Nalaar, Chief
   Mechanic; Satya, Aetherflux Genius; Aurora Shifter; Vault 112: Sadistic
   Simulation; Blaster Hulk.
-- **Counters removed as a cost in forms the language lacks.** [2] Any number
+- **Counters removed as a cost in forms the language lacks.** [1] Any number
   of counters from among several permanents, a counter of any kind, or
   counters removed from another object. "Remove X ki counters" is also
   missing, with no card named. Cards: Moxite Refinery (X counters of any
-  kind); Falco Spara, Pactweaver (a counter from a creature you control, to
-  cast a spell).
+  kind).
 - **Keyword costs that are not mana.** [3] Evoke, cumulative upkeep, replicate
   and buyback with a non-mana cost, and Heart of Bogardan's unpaid trigger. A
   kicker cost that isn't mana is also missing, with no card named.
@@ -183,9 +182,8 @@ what to build next.
 
 ## Mana and payment
 
-- **Spend-as-though variants.** [4] Further forms of spending mana as though
-  it were another type or color. Cards: Abstruse Appropriation; Celestial
-  Dawn; Draugr Necromancer; Kotose, the Silent Spider.
+- **Spend-as-though variants.** [3] Further forms of spending mana as though
+  it were another type or color. Cards: Abstruse Appropriation; Draugr Necromancer; Kotose, the Silent Spider.
 - **Mana spending restrictions of unsupported kinds.** [2] A restriction on
   what produced mana may be spent on, in a form the restriction lacks. Cards:
   Adarkar Unicorn (spent only on cumulative upkeep); Study Hall (the commander
@@ -221,12 +219,10 @@ what to build next.
   Desecrate Reality (even or odd mana value); Ensign Harry Kim, Operations
   (power only); Earthshape (another target's power; `with power at most power
   of target 1` is in, Spawnbroker).
-- **Filters by an ability or keyword the object has.** [5] Variants: "with cycling"; "with flashback"; "if it has madness"; "with
+- **Filters by an ability or keyword the object has.** [4] Variants: "with cycling"; "with flashback"; "if it has madness"; "with
   enchant creature"; double-faced; goaded; an activated
   ability with {T} in its cost; several negated keywords. Cards: Herald of the
-  Forgotten; Rootwater Shaman; Tetzin, Gnome Champion; Serene Sleuth; Path of
-  Mettle // Metzali, Tower of Triumph ("doesn't have" each of several
-  keywords).
+  Forgotten; Rootwater Shaman; Tetzin, Gnome Champion; Serene Sleuth.
 - **Variable target counts.** [5] The number of targets is a computed amount.
   "One more per multikick" (`choose count where plus 1 times kicked target`)
   and "for each counter on it, ... up to one target" (`up to count foreach
@@ -254,9 +250,8 @@ what to build next.
   card). Left: Haunted One; Folk Hero; Mistform Warchief. (A cast from hand
   sharing a card type with a target is in: `that shares card type with target
   1`, Counterlash.)
-- **Targets and groups.** [2] *(wording)* The card can be written but the
-  rendered text of its target or group differs from Oracle. Cards: Path of
-  Mettle // Metzali, Tower of Triumph; The Animus (the exiled card gets no
+- **Targets and groups.** [1] *(wording)* The card can be written but the
+  rendered text of its target or group differs from Oracle. Cards: The Animus (the exiled card gets no
   memory counter, and "target creature card in exile with a memory counter on
   it" isn't a target; it needs both of its targets to do anything).
 - **Suspended cards as targets and objects of effects.** [1] "Target suspended
@@ -323,9 +318,9 @@ what to build next.
   land they control of their choice": the active player choosing the target of
   another's trigger, then "is an Island for as long as it has a flood
   counter" replacing its types, where only `is Island in addition` exists).
-- **Triggers on keyword actions and events that have no trigger.** [6] Each card
+- **Triggers on keyword actions and events that have no trigger.** [5] Each card
   needs a trigger event the engine does not raise; the action is named after
-  each card. Cards: Savior of Ollenbock (a creature trains); Grudge Keeper
+  each card. Cards: Grudge Keeper
   (players finish voting); Marvo, Deep Operative (clash); Rohirrim Chargers
   (exerting a creature); Aegis of the Legion (mentor); Kalamax, the Stormsire
   (copying an instant).
@@ -376,16 +371,9 @@ what to build next.
 - **Two events in one trigger.** [2] "Enters or attacks"; "enters or becomes
   monstrous"; "attacks or dies"; the source dying or another object's zone
   move. Cards: Kindred Discovery; Protector of the Wastes.
-- **Creatures with any of several keywords.** [1] "That don't have first
-  strike, double strike, vigilance, or haste" and "attack with at least two
-  creatures that have first strike, double strike, vigilance, and/or haste":
-  a filter takes one `without <keyword>` after another but no list. Then a
-  creature at random among `GameState::attackers_this_turn`. Cards: Path of
-  Mettle // Metzali, Tower of Triumph.
-- **Trigger doubling or countering by source or event.** [1] "Triggers an
+- **Trigger doubling or countering by source or event.** "Triggers an
   additional time" in general and for other `TriggerCause`s ("if you drawing a
-  card causes a triggered ability to trigger"), and countering a trigger by its
-  cause. Cards: Strict Proctor.
+  card causes a triggered ability to trigger"). Cards: none named.
 - **Delayed triggers and self triggers with parts the language lacks.** [2]
   Cards: Gaze of Pain (a turn-long trigger with a target and "if you do, it
   assigns no combat damage"); Unquenchable Fury ("put into your graveyard from
@@ -437,7 +425,10 @@ what to build next.
 - **Replacements on events the engine does not replace yet.** [1] Each card
   replaces one event of its own. About 30 further replacement cards, not
   named, also each need a replaced event or an outcome of their own. Cards:
-  Bewitching Leechcraft (untapping).
+  Bewitching Leechcraft (untapping: "If enchanted creature would untap during
+  your untap step, remove a +1/+1 counter from it instead. If you do, untap
+  it." It belongs in the untap step's own loop, not in `GameState::untap`,
+  which effects use too).
 - **Prevention shields on groups and new targets.** [2] One-shot shields for
   players (Ria Ivor, Bane of Bladehold). Cards: Cover of Winter; Ria Ivor, Bane
   of Bladehold (a one-shot shield on the target creature's combat damage to
@@ -459,13 +450,12 @@ what to build next.
   enters, with the count used by the card. Life paid and Forests sacrificed
   are in (`life paid as it entered`). Cards: Dracoplasm (a power and a
   toughness); Gluttonous Hellkite.
-- **Damage replaced by effects or redirected.** [2] Includes a redirection
+- **Damage replaced by effects or redirected.** [1] Includes a redirection
   that lasts until your next turn to a creature chosen as the Saga chapter
   resolves (Ascent of the Worthy: the creature is chosen, not targeted; the
   redirection covers every source and lasts until its controller's next turn;
   chapter III is a return with a flying counter, in the language). Cards:
-  Ascent of the Worthy; Sokrates,
-  Athenian Teacher.
+  Ascent of the Worthy.
 - **Damage sources named as Oracle names them.** [1] *(wording)* "A white
   source" is printed "a white permanent"; "creature sources" of damage do
   not print as Oracle has them. Cards: Absorbing Man and Titania ("creature sources").
@@ -524,17 +514,11 @@ what to build next.
   adds up a graveyard cast's costs); Spellweaver Volute (enchant card in a
   graveyard: `attached_to` and the Aura check of `sba.rs` know permanents and
   players only).
-- **Having all loyalty abilities of other planeswalkers.** [2] A
-  loyalty-only sibling of `Modification::AddActivatedOf` (layers'
-  `activated_of`, keeping `is_loyalty` abilities) serves both. Kasmina's -8
-  also needs "shares a color with this planeswalker" in a search filter
-  (`Same { of: Source, what: Color }` exists only for hexproof from); Bolas's
-  +1 needs "each opponent exiles a card from their hand or a permanent they
-  control" (each chooses in turn order, then all are exiled). Cards: Nicol
-  Bolas, Dragon-God; Kasmina, Enigma Sage.
-- **Gaining other cards' activated abilities.** [1] Static grants of the
-  activated abilities of opponents' permanents, of creature cards exiled with a
-  permanent, or of another card. Cards: Quicksilver Elemental.
+- **Having all loyalty abilities of other planeswalkers.** [1] The static is
+  in (`has all loyalty abilities of all other planeswalker`, Nicol Bolas,
+  Dragon-God). Kasmina's -8 also needs "shares a color with this
+  planeswalker" in a search filter (`Same { of: Source, what: Color }` exists
+  only for hexproof from). Cards: Kasmina, Enigma Sage.
 - **Conditions on attachments.** [1] Conditions that read what is or was
   attached to an object: Auras attached (`if it was enchanted or equipped` and
   `if count 2 each Aura attached to this`, "if this creature is enchanted by
@@ -743,10 +727,9 @@ what to build next.
   Rikku, Resourceful Guardian; Black Panther, Wakandan King; Resourceful
   Defense; Captain Marvel, Apex Avenger ("the same number and kind"); Storm of
   Forms (a count of kinds among permanents).
-- **Counters on exiled cards and a target's counters as last known.** [3]
+- **Counters on exiled cards and a target's counters as last known.** [2]
   Counters put on a card in exile and counted or checked there later, and
-  reading the counters a target had when it left. Cards: Kianne, Dean of
-  Substance // Imbraham, Dean of Theory (study counters); Draugr Necromancer;
+  reading the counters a target had when it left. Cards: Draugr Necromancer;
   The Animus.
 - **Cards with rad counters.** [4] The counters and their trigger are done;
   these need another form. Cards: The Master, Transcendent; Mariposa Military
@@ -787,7 +770,12 @@ what to build next.
 
 - **Face-down exiles with a look permission, a counter or a pile.** [1] Cards
   exiled face down that a player may look at, that carry a counter, or that
-  form a pile. Cards: Apple of Eden, Isu Relic.
+  form a pile. Cards: Apple of Eden, Isu Relic (an opponent's hand exiled face
+  down, played from this turn with mana of any type, as Mnemonic Betrayal
+  does for graveyards; "until end of turn, whenever you play a land or cast
+  a spell this way, its owner draws a card" is a repeating form of the
+  one-shot `when you play a card this way` of Fires of Mount Doom; the cards go back to the hand at the next end
+  step).
 - **Choices "as this is turned face up".** [1] A copy made as the permanent is
   turned face up, until it is turned face down again, with a granted upkeep
   trigger ("you may turn this creature face down"). A named choice made as it
@@ -873,15 +861,11 @@ what to build next.
 
 ## Keyword mechanics
 
-- **Keywords granted to spells as they are cast or to the next spell.** [11]
+- **Keywords granted to spells as they are cast or to the next spell.** [10]
   Cascade; convoke; sunburst; undaunted; replicate; blitz; evoke; split second
-  by mana spent; cascade by Treasure mana; flash to the next spell;
-  freerunning. Cards: TARDIS; Solar Array; Lux Artillery; Võx, Child of the
+  by mana spent; cascade by Treasure mana; flash to the next spell. Cards: TARDIS; Solar Array; Lux Artillery; Võx, Child of the
   Collective; Hugh, First of Many; Henzie "Toolbox" Torre; Ashling, the
-  Limitless; Shadow the Hedgehog; Rain of Riches; Ride the Avalanche; Ezio
-  Auditore da Firenze (freerunning to Assassin spells, a `SpellGrant`
-  alternative cost whose condition is `TurnEvent::AssassinDamage`; its "if
-  that player has 10 or less life" has no `that player life` form).
+  Limitless; Shadow the Hedgehog; Rain of Riches; Ride the Avalanche.
 - **Keywords granted to cards in a graveyard or hand.** [9] Escape; encore;
   jump-start to a target; flashback to all until end of turn; a reduced
   miracle cost; with no card named, flashback or warp granted to cards in a
@@ -920,11 +904,10 @@ what to build next.
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [2] Cards: Nalia de'Arnise; Multiclass
   Baldric.
-- **Keyword costs that are variable or not mana.** [1] Echo, evoke, kicker,
+- **Keyword costs that are variable or not mana.** Echo, evoke, kicker,
   recover, buyback and madness take only a fixed mana cost. With no card
-  named: recover accepts only a mana cost or half your life. Cards: Volcano
-  Hellion (echo {X} with X your life total, and "an amount of damage of your
-  choice", both missing).
+  named: recover accepts only a mana cost or half your life. (An echo of your life total
+  is in: `echo your life`.) Cards: none named.
 - **Keyword lists shared or inherited from other objects.** [1] "The same is
   true for" lists shared from one set of objects to another (landwalk and
   protection families exist: `has landwalk`, `has protection`). Cards: Altar
@@ -981,13 +964,13 @@ what to build next.
   for its loop.
 - **Choice and name one-offs.** [1] Each needs a choice or naming rule of its
   own; the backlog names the cards without describing it. Cards: Deification.
-- **An as-enters choice feeding a copy, an attachment or abilities.** [2] A
+- **An as-enters choice feeding a copy, an attachment or abilities.** [1] A
   creature or permanent chosen as the permanent enters, which it then copies,
   attaches to or takes abilities from. Cards: Metamorphic Alteration (the copy
   statics copy what their source is attached to or names now; this one keeps
   the copiable values the chosen creature had as the Aura entered, so it needs
   those values stored on the Aura and a layer 1 effect in `layers.rs` reading
-  them, and `as this enters choose creature` in the parser); Scheming Fence.
+  them, and `as this enters choose creature` in the parser).
 - **A chosen opponent and card name with a draw trigger.** [1] "Choose an
   opponent and a card name" as it enters; the chosen player reveals each card
   they draw, with a trigger on that player drawing the named card. Cards:

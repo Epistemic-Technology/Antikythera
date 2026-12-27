@@ -31,6 +31,9 @@ pub(in crate::engine) struct TopPerm {
     /// "If you cast a creature spell this way, that creature enters with
     /// an additional +1/+1 counter on it."
     pub counter: bool,
+    /// "by removing a counter from a creature you control in addition to
+    /// paying their other costs".
+    pub remove: bool,
     /// The least X with which the spell is one it covers: more than 0 where
     /// only X makes its mana value great enough ("spells with mana value 4
     /// or greater", Glarb, Calamity's Augur; CR 202.3e, 601.3).
@@ -1429,6 +1432,7 @@ impl GameState {
                     flash: false,
                     life: g.life,
                     counter: false,
+                    remove: false,
                     least_x,
                 });
             }
@@ -1470,6 +1474,7 @@ impl GameState {
                     more.lands_filtered,
                     more.life,
                 ) && !(*once && self.activated_once.contains(&(*src, *a)))
+                    && (!more.remove_counter || self.has_countered_creature(p))
                     && more
                         .condition
                         .is_none_or(|c| self.condition_now(self.pool.condition(c), p, *src))
@@ -1480,12 +1485,23 @@ impl GameState {
                         flash: more.flash,
                         life: more.life,
                         counter: more.counter,
+                        remove: more.remove_counter && !land,
                         least_x,
                     });
                 }
             }
         }
         out
+    }
+
+    /// Whether `p` controls a creature with a counter on it.
+    fn has_countered_creature(&self, p: PlayerId) -> bool {
+        self.battlefield.iter().any(|id| {
+            let o = &self.objects[*id];
+            o.controller == p
+                && o.counters.iter().any(|(_, n)| *n > 0)
+                && self.characteristics(*id).is_some_and(|c| c.is_creature())
+        })
     }
 
     /// CR 601.3: whether `p` may cast `top`, the top card of their library,
@@ -3007,7 +3023,7 @@ impl GameState {
                 };
                 let Some(from) = lending.parts.iter().find_map(|part| match part {
                     Modification::AddActivatedOf(from)
-                    | Modification::AddNonmanaActivatedOf(from) => Some(&**from),
+                    | Modification::AddActivatedKindOf(_, from) => Some(&**from),
                     _ => None,
                 }) else {
                     continue;

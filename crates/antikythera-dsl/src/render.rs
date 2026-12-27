@@ -1719,6 +1719,13 @@ fn top_play_text(
     } else {
         format!("may {what}")
     };
+    let body = if more.remove_counter {
+        format!(
+            "{body} by removing a counter from a creature you control in addition to paying their other costs"
+        )
+    } else {
+        body
+    };
     let mut after = String::new();
     if more.flash {
         after.push_str(" If you cast a spell this way, you may cast it as though it had flash.");
@@ -1951,8 +1958,7 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
     };
     let kind = match r.spend {
         SpendAs::Normal => None,
-        SpendAs::AnyColor => Some("any color"),
-        SpendAs::AnyType => Some("any type"),
+        k => Some(k.words()),
     };
     let spell = if plural { "them" } else { "that spell" };
     // "... during your turn by waterbending {X} rather than paying its
@@ -3191,6 +3197,18 @@ impl<'a> Ctx<'a> {
             // "target creature on the battlefield or creature card in a
             // graveyard" (Taskmaster, Mercenary Mimic).
             Target::PermanentOrGraveyard(f) => {
+                // "exile up to one other target creature from the battlefield
+                // or creature card from a graveyard" (Savior of Ollenbock).
+                if f.relation == Relation::Other {
+                    let f = Filter {
+                        relation: Relation::Any,
+                        ..f.clone()
+                    };
+                    let p = filter_phrase(&f, self.card, false);
+                    return format!(
+                        "another target {p} from the battlefield or {p} card from a graveyard"
+                    );
+                }
                 let p = filter_phrase(f, self.card, false);
                 format!("target {p} on the battlefield or {p} card in a graveyard")
             }
@@ -3407,6 +3425,17 @@ impl<'a> Ctx<'a> {
             // haste until end of turn." (Speedway Fanatic).
             Recipient::TriggeringObject if matches!(self.trigger, Some(Trigger::Crews(_))) => {
                 "that Vehicle".to_string()
+            }
+            // Strict Proctor.
+            Recipient::TriggeringObject
+                if matches!(
+                    self.trigger,
+                    Some(Trigger::OneOff(
+                        antikythera_core::card::OneOffTrigger::EnteringTriggers
+                    ))
+                ) =>
+            {
+                "that ability".to_string()
             }
             // "..., counter that spell or ability" (Shimmering Glasskite).
             Recipient::TriggeringObject
@@ -5392,6 +5421,10 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         );
     }
     if f.chosen_linked {
+        // Scheming Fence.
+        if f.types.is_empty() {
+            return "the chosen permanent".to_string();
+        }
         return "the chosen creature".to_string();
     }
     // `land could produce colorless or snow land`: "land that is snow or
@@ -7938,6 +7971,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::Player { opponent: true } => "an opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "a player".to_string(),
         ChoiceKind::OtherCreatureYouControl => "another creature you control".to_string(),
+        ChoiceKind::NonlandPermanent => "a nonland permanent".to_string(),
         ChoiceKind::CreatureYouControlAttach => {
             "a creature you control it could be attached to".to_string()
         }
@@ -27967,6 +28001,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::Player { .. }
                 | ChoiceKind::RandomOpponent
                 | ChoiceKind::OtherCreatureYouControl
+                | ChoiceKind::NonlandPermanent
                 | ChoiceKind::CreatureYouControlAttach => {
                     "the player of your choice".to_string()
                 }
@@ -39016,6 +39051,18 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 let b = lowercase_first(b);
                 return format!("{head}{cond}, prevent that damage, {a}, and {b}.");
             }
+            // Sokrates, Athenian Teacher: a sentence of its own.
+            if r.then.iter().any(|s| {
+                matches!(
+                    s.effects[..],
+                    [Effect::Procedure {
+                        what: antikythera_core::card::Procedure::BothDrawHalf,
+                        ..
+                    }]
+                )
+            }) {
+                return format!("{head}{cond}, prevent that damage. {}.", capitalize(&rest));
+            }
             return format!("{head}{cond}, prevent that damage and {rest}.");
         }
         // "If a source would deal damage to you or a permanent you
@@ -41000,6 +41047,16 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         // ..." (Roshan, Hidden Magister): "other" only on the battlefield.
         crate::format::relation_any(&mut f);
         let noun = filter_phrase(&f, card, false);
+        // "Nonland permanents you control are white. The same is true for
+        // spells you control and nonland cards you own ..." (Celestial
+        // Dawn): a color, which instants and sorceries have too.
+        if matches!(rest, [Mod::SetColors(_)]) {
+            let noun = noun.sub(" permanent", "");
+            return format!(
+                "{} The same is true for spells you control and {noun} cards you own that aren't on the battlefield.",
+                static_text(filter, rest, card, lookup)
+            );
+        }
         // "permanent spells you control and nonland permanent cards you
         // own" (Encroaching Mycosynth): a land is never a spell.
         let spell_noun = noun.strip_prefix("nonland ").unwrap_or(&noun);
@@ -41731,7 +41788,8 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 m => Some(m.clone()),
             })
             .collect();
-        if stripped.is_empty() && plural_form {
+        let the_chosen = filter.chosen_linked && filter.types.is_empty();
+        if stripped.is_empty() && (plural_form || the_chosen) {
             // "Activated abilities of artifacts, creatures, and
             // planeswalkers can't be activated." (Clarion Conqueror, the
             // Null Rod wording).
@@ -41788,10 +41846,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 );
             }
             if let Mod::ActivatedOf {
-                from,
-                word,
-                except_mana,
-                ..
+                from, word, kind, ..
             } = m
             {
                 let p = activated_of_phrase(
@@ -41802,10 +41857,16 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                     filter.relation == Relation::This,
                 );
                 // "... except mana abilities" (Sharkey, Tyrant of the Shire).
-                return if *except_mana {
-                    format!("{p} except mana abilities")
-                } else {
-                    p
+                use antikythera_core::card::ActivatedKind;
+                return match kind {
+                    None => p,
+                    Some(ActivatedKind::ExceptMana) => format!("{p} except mana abilities"),
+                    // Scheming Fence.
+                    Some(ActivatedKind::ExceptLoyalty) => {
+                        format!("{p} except for loyalty abilities")
+                    }
+                    // Nicol Bolas, Dragon-God.
+                    Some(ActivatedKind::Loyalty) => p.sub("all activated", "all loyalty"),
                 };
             }
             if let Mod::AddAbility(a) = m {
@@ -46793,6 +46854,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ChoiceKind::CardName { look: true, .. } | ChoiceKind::CardType { look: true, .. }
             ) {
                 "look at an opponent's hand, then "
+            } else if *kind == ChoiceKind::NonlandPermanent {
+                "you may "
             } else {
                 ""
             };
@@ -49191,6 +49254,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // color to cast planeswalker spells.", "You can spend mana of
             // any type to cast creature spells."
             if let Some((kind, can, abilities, only)) = spend {
+                // The two that name the mana are one card's each.
+                if *kind == antikythera_core::card::SpendAs::BlueAsAny {
+                    return format!(
+                        "You may spend blue mana as though it were mana of any color to pay the activation costs of {}'s abilities.",
+                        this_ref(card)
+                    );
+                }
+                if *kind == antikythera_core::card::SpendAs::WhiteOnly {
+                    return "You may spend white mana as though it were mana of any color. You may spend other mana only as though it were colorless mana.".to_string();
+                }
                 let k = if *kind == antikythera_core::card::SpendAs::AnyType {
                     "any type"
                 } else {
@@ -49395,7 +49468,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             cost,
             once,
             flash,
+            freerunning,
         } => {
+            if *freerunning {
+                return format!(
+                    "{} you cast{} have freerunning {}.",
+                    capitalize(&cost_spells_subject(filter, card)),
+                    spell_from_text(*from),
+                    cost.mana
+                );
+            }
             // "You may cast creature spells with mana value 3 or less by
             // paying {E} rather than paying their mana costs. If you cast a
             // spell this way, you may cast it as though it had flash."
@@ -49866,6 +49948,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 )
             }
             crate::ast::Mechanic::Echo(c) => format!("Echo {c}"),
+            // Volcano Hellion.
+            crate::ast::Mechanic::EchoLife => format!(
+                "{} has echo {{X}}, where X is your life total.",
+                capitalize(&this_ref(card))
+            ),
             crate::ast::Mechanic::Unearth(c) => format!("Unearth {c}"),
             crate::ast::Mechanic::Buyback(c) => format!("Buyback {c}"),
             crate::ast::Mechanic::Outlast(c) => format!("Outlast {c}"),

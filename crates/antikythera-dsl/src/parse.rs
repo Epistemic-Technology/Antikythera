@@ -1841,6 +1841,9 @@ impl P {
         }
         // `opponent`, `player` ("As this creature enters, choose an
         // opponent.", "choose a player"; Nyxathid, Stuffy Doll).
+        if !of_choice && self.eat_words(&["may", "nonland", "permanent"]) {
+            return Ok(ChoiceKind::NonlandPermanent);
+        }
         if !of_choice && self.eat_words(&["other", "creature", "you", "control"]) {
             return Ok(ChoiceKind::OtherCreatureYouControl);
         }
@@ -4004,6 +4007,7 @@ impl P {
                 || p.at_words(&["pay", "life"])
                 || p.at_words(&["as", "long", "as"])
                 || p.at_word("counter")
+                || p.at_words(&["removing", "counter"])
         };
         let (lands, spells) = if self.eat_word("cards") {
             more.wording = TopWording::Cards;
@@ -4043,6 +4047,8 @@ impl P {
                 more.life = true;
             } else if self.eat_word("counter") {
                 more.counter = true;
+            } else if self.eat_words(&["removing", "counter"]) {
+                more.remove_counter = true;
             } else if self.eat_words(&["as", "long", "as"]) {
                 more.cond = Some(self.static_cond()?);
             } else {
@@ -6023,6 +6029,13 @@ impl P {
                 self.pos += 5;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::RecoverHalfLife))
+            }
+            // "This creature has echo {X}, where X is your life total."
+            // (Volcano Hellion).
+            "echo" if self.at_words(&["echo", "your", "life"]) => {
+                self.pos += 3;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::EchoLife))
             }
             // "Emerge from artifact {5}{B}{B}" (Crabomination, CR 702.119).
             "emerge" if self.at_words(&["emerge", "from", "artifact"]) => {
@@ -9197,17 +9210,21 @@ impl P {
                 // `static the chosen creature: +3/+3 and flying`
                 // (Tyrannical Pitlord): after an "as this enters" choice
                 // of a permanent.
-                let mut filter =
-                    if !and_you && !and_this && self.at_words(&["the", "chosen", "creature"]) {
-                        self.pos += 3;
-                        Filter {
-                            chosen_linked: true,
-                            types: vec![CardType::Creature],
-                            ..Filter::default()
-                        }
-                    } else {
-                        self.filter()?
-                    };
+                let mut filter = if !and_you
+                    && !and_this
+                    && self.at_words(&["the", "chosen", "creature"])
+                {
+                    self.pos += 3;
+                    Filter {
+                        chosen_linked: true,
+                        types: vec![CardType::Creature],
+                        ..Filter::default()
+                    }
+                } else if !and_you && !and_this && self.eat_words(&["the", "chosen", "permanent"]) {
+                    the_chosen_permanent()
+                } else {
+                    self.filter()?
+                };
                 filter.and_you = and_you;
                 filter.and_this = and_this;
                 // "Each instant and sorcery card in your graveyard has
@@ -13859,6 +13876,7 @@ impl P {
             cost: Box::new(cost),
             once,
             flash,
+            freerunning: false,
         })
     }
 
@@ -13882,6 +13900,21 @@ impl P {
         if once {
             return self.unexpected("`alternative cost`");
         }
+        if !control && self.eat_word("freerunning") {
+            let mana = self.mana_cost()?;
+            self.end_stmt()?;
+            return Ok(Ability::SpellsAlt {
+                filter,
+                from,
+                cost: Box::new(Cost {
+                    mana,
+                    ..Cost::default()
+                }),
+                once: false,
+                flash: false,
+                freerunning: true,
+            });
+        }
         // CR 609.4b: "You may spend mana as though it were mana of any
         // color to cast planeswalker spells."
         if self.eat_word("spend") {
@@ -13889,6 +13922,10 @@ impl P {
                 antikythera_core::card::SpendAs::AnyType
             } else if self.eat_words(&["any", "color"]) {
                 antikythera_core::card::SpendAs::AnyColor
+            } else if self.eat_words(&["blue", "as", "any", "color"]) {
+                antikythera_core::card::SpendAs::BlueAsAny
+            } else if self.eat_words(&["only", "white", "as", "any", "color"]) {
+                antikythera_core::card::SpendAs::WhiteOnly
             } else {
                 return self.unexpected("`any type` or `any color`");
             };
@@ -42605,7 +42642,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             };
             return Ok(r);
         }
-        if self.peek() == Some(&Tok::LBrace) {
+        if self.peek() == Some(&Tok::LBrace) && self.peek_at(1) != Some(&Tok::Newline) {
+            // On one line, inside `gains ability { ... }` (Sokrates,
+            // Athenian Teacher).
+            r.then = self.created_then()?;
+            self.end_stmt()?;
+        } else if self.peek() == Some(&Tok::LBrace) {
             let before = self.targets.len();
             // "The source's controller draws cards equal to the damage
             // prevented this way." (Swans of Bryn Argoll).
@@ -43844,7 +43886,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     word: crate::ast::GroupWord::The,
                     while_here: false,
                     once: false,
-                    except_mana: false,
+                    kind: None,
                 })
             }
             // "has each activated ability of the exiled cards used to craft
@@ -43870,11 +43912,16 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     word: crate::ast::GroupWord::Crafted,
                     while_here: false,
                     once,
-                    except_mana: false,
+                    kind: None,
                 })
             }
-            "has" | "have" if self.at_words(&["all", "activated", "abilities"]) => {
+            "has" | "have"
+                if self.at_words(&["all", "activated", "abilities"])
+                    || self.at_words(&["all", "loyalty", "abilities", "of"]) =>
+            {
                 use crate::ast::{CountExpr, GroupWord};
+                use antikythera_core::card::ActivatedKind;
+                let loyalty = self.at_words(&["all", "loyalty"]);
                 self.pos += 3;
                 let while_here = self.eat_words(&["as", "long", "as", "on", "battlefield"]);
                 self.expect_word("of")?;
@@ -43884,7 +43931,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         word: GroupWord::The,
                         while_here,
                         once: false,
-                        except_mana: false,
+                        kind: None,
                     });
                 }
                 // "... of that card": the top card of your library.
@@ -43894,7 +43941,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                         word: GroupWord::The,
                         while_here,
                         once: false,
-                        except_mana: false,
+                        kind: None,
                     });
                 }
                 let word = if self.at_word("all") && !self.at_words(&["all", "graveyards"]) {
@@ -43906,7 +43953,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 } else {
                     GroupWord::Bare
                 };
-                let from = self.count_expr()?;
+                let from = if self.eat_words(&["the", "chosen", "permanent"]) {
+                    CountExpr::Permanents(the_chosen_permanent())
+                } else {
+                    self.count_expr()?
+                };
                 if !matches!(
                     from,
                     CountExpr::Permanents(_)
@@ -43919,13 +43970,21 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                          `all graveyards`, or `exiled with this`",
                     );
                 }
-                let except_mana = self.eat_words(&["except", "mana", "abilities"]);
+                let kind = if loyalty {
+                    Some(ActivatedKind::Loyalty)
+                } else if self.eat_words(&["except", "mana", "abilities"]) {
+                    Some(ActivatedKind::ExceptMana)
+                } else if self.eat_words(&["except", "loyalty", "abilities"]) {
+                    Some(ActivatedKind::ExceptLoyalty)
+                } else {
+                    None
+                };
                 Ok(Mod::ActivatedOf {
                     from,
                     word,
                     while_here,
                     once: false,
-                    except_mana,
+                    kind,
                 })
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "color"]) => {
@@ -44786,5 +44845,14 @@ card "Blood Artist" {
     fn reports_line_numbers() {
         let err = parse("card \"X\" {\n  cost {R}\n  bogus here\n}\n").unwrap_err();
         assert_eq!(err.line, 3);
+    }
+}
+
+/// `the chosen permanent` (Scheming Fence): what the source chose as it
+/// entered (`ChoiceKind::NonlandPermanent`).
+fn the_chosen_permanent() -> Filter {
+    Filter {
+        chosen_linked: true,
+        ..Filter::default()
     }
 }

@@ -557,8 +557,19 @@ impl GameState {
             Event::Attack { attacker, .. } if self.attack_triggers_watched() => Some(*attacker),
             _ => None,
         };
+        let entering = !fired.is_empty()
+            && matches!(
+                event,
+                Event::ZoneChange {
+                    to: Zone::Battlefield,
+                    ..
+                }
+            );
         for (i, mut t) in fired.into_iter().enumerate() {
             t.timestamp = self.tick();
+            if entering {
+                self.note_entering_trigger(&t);
+            }
             // Not a delayed one: no ability of the creature.
             if i < delayed_from && attacker.is_some_and(|a| self.attack_caused_by_source(&t, a)) {
                 self.attack_caused.push(t.timestamp);
@@ -584,6 +595,47 @@ impl GameState {
                 });
             }
             self.pending_triggers.push(t);
+        }
+    }
+
+    /// `t` was caused to trigger by a permanent entering: each Strict
+    /// Proctor's ability triggers on that.
+    fn note_entering_trigger(&mut self, t: &PendingTrigger) {
+        if !self.attack_triggers_watched() {
+            return;
+        }
+        let mut found: SmallVec<[PendingTrigger; 1]> = SmallVec::new();
+        for id in &self.battlefield {
+            let Some(chars) = self.characteristics(*id) else {
+                continue;
+            };
+            for ability in chars.abilities.iter().copied() {
+                if matches!(self.pool.ability(ability), AbilityDef::Triggered(tr)
+                    if tr.trigger
+                        == TriggerSpec::OneOff(crate::card::OneOffTrigger::EnteringTriggers))
+                {
+                    found.push(PendingTrigger {
+                        trigger_other: None,
+                        controller: self.objects[*id].controller,
+                        ability: StackAbility {
+                            ability,
+                            source: *id,
+                            def: chars.def,
+                            trigger_obj: None,
+                            trigger_player: Some(t.controller),
+                            trigger_amount: 0,
+                        },
+                        timestamp: 0,
+                    });
+                }
+            }
+        }
+        for mut p in found {
+            p.timestamp = self.tick();
+            self.rare
+                .get_or_insert_default()
+                .about_triggers
+                .push((t.timestamp, p));
         }
     }
 
@@ -5497,6 +5549,15 @@ impl GameState {
         if !self.pending_triggers.is_empty() && self.pool.exact_losses {
             self.drop_inexact_losses();
         }
+        // CR 603.3b: those that triggered on another ability triggering
+        // come after all the others.
+        if self.pending_triggers.is_empty()
+            && let Some(r) = self.rare.as_mut()
+        {
+            let after = std::mem::take(&mut r.about_triggers);
+            self.pending_triggers
+                .extend(after.into_iter().map(|(_, t)| t));
+        }
         if self.pending_triggers.is_empty() {
             self.trigger_rounds = (0, self.next_timestamp);
             return false;
@@ -5786,6 +5847,13 @@ impl GameState {
             let objects = &self.objects;
             self.moved_source_known.retain(|o| objects.contains_key(*o));
             self.moved_source_known.push(obj);
+        }
+        if let Some(r) = self.rare.as_mut() {
+            for (about, waiting) in &mut r.about_triggers {
+                if *about == t.timestamp {
+                    waiting.ability.trigger_obj = Some(obj);
+                }
+            }
         }
         if let Some(other) = t.trigger_other {
             self.trigger_others.push((obj, other));

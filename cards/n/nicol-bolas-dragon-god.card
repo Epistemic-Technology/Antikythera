@@ -1,0 +1,11 @@
+card "Nicol Bolas, Dragon-God" {
+  oracle_id 581eedc4-efe4-4ae4-baf2-88071e7e6f6d
+  short_name "Nicol Bolas"
+  cost {U}{B}{B}{B}{R}
+  type Legendary Planeswalker — Bolas
+  loyalty 4
+  static this: has all loyalty abilities of all other planeswalker
+  loyalty +1: you draw 1 card; procedure opponents exile from hand or permanent
+  loyalty -3: destroy target creature or planeswalker
+  loyalty -8: each opponent who doesn't control legendary creature or planeswalker loses game
+}

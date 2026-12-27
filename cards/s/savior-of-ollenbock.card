@@ -1,0 +1,9 @@
+card "Savior of Ollenbock" {
+  oracle_id 1857dc32-8ff1-4519-b1ca-480a5c2d3b3c
+  cost {1}{W}{W}
+  type Creature — Human Soldier
+  pt 1/2
+  training
+  triggered whenever this trains: exile up to 1 another target battlefield or graveyard creature
+  triggered when this leaves the battlefield: procedure put the exiled cards onto battlefield
+}

@@ -1,0 +1,10 @@
+card "Scheming Fence" {
+  oracle_id cef87a98-61a0-4a88-950f-867144f685e3
+  cost {W}{U}
+  type Creature — Human Citizen
+  pt 2/3
+  as this enters choose may nonland permanent
+  static the chosen permanent: has can't activate
+  static this: has all activated abilities of the chosen permanent except loyalty abilities
+  spells this you cast have spend any color abilities only
+}

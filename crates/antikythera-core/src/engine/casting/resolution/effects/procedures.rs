@@ -7,6 +7,7 @@ mod combat;
 mod damage;
 mod entering;
 mod graveyards;
+mod last;
 mod linked;
 mod one_offs;
 mod payments;
@@ -87,6 +88,18 @@ impl GameState {
             | P::BoostTowardTwenty
             | P::TimeCounterEitherWay
             | P::TopCardForThreeMana => self.singles_procedure(ctx, what, &named),
+            // `last.rs`.
+            P::NoteTrained
+            | P::BothDrawHalf
+            | P::ExiledOntoBattlefield
+            | P::ChosenDamageToBoth
+            | P::DamageNotKeen
+            | P::DestroyRandomAttacker
+            | P::OpponentsExileOne
+            | P::GainsActivatedOf
+            | P::StudyTop
+            | P::CountersPerStudied
+            | P::StudyTopX => self.last_procedure(ctx, what, it),
             // Those of `linked.rs`.
             P::AttachItToToken
             | P::AdaptsAnew

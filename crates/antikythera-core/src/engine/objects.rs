@@ -1784,20 +1784,32 @@ impl GameState {
         if to == Zone::Battlefield
             && self.enters_choice_cards > 0
             && !choice_lost
-            && self.pool.get(def).enters_choice()
-                == Some(crate::card::ChoiceKind::OtherCreatureYouControl)
+            && let Some(
+                kind @ (crate::card::ChoiceKind::OtherCreatureYouControl
+                | crate::card::ChoiceKind::NonlandPermanent),
+            ) = self.pool.get(def).enters_choice()
         {
-            let options: Vec<crate::decision::Choice> = self
+            // Scheming Fence's: anyone's, or none.
+            let any = kind == crate::card::ChoiceKind::NonlandPermanent;
+            let mut options: Vec<crate::decision::Choice> = self
                 .battlefield
                 .iter()
                 .copied()
                 .filter(|o| {
+                    let c = self.characteristics(*o);
                     *o != new
-                        && self.objects[*o].controller == controller
-                        && self.characteristics(*o).is_some_and(|c| c.is_creature())
+                        && if any {
+                            c.is_some_and(|c| !c.is_land())
+                        } else {
+                            self.objects[*o].controller == controller
+                                && c.is_some_and(|c| c.is_creature())
+                        }
                 })
                 .map(|o| crate::decision::Choice::Target(crate::state::Target::Object(o)))
                 .collect();
+            if any && !options.is_empty() {
+                options.push(crate::decision::Choice::Decline);
+            }
             if !options.is_empty() {
                 let k = self.choose_mid(
                     controller,

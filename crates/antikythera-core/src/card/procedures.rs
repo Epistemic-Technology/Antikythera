@@ -38,6 +38,31 @@ macro_rules! procedures {
 }
 
 procedures! {
+    /// The second part of training, for "whenever this creature trains";
+    /// prints nothing of its own.
+    NoteTrained: "note trained" => "";
+    /// Savior of Ollenbock: whatever this permanent exiled, as many as it
+    /// has trained for.
+    ExiledOntoBattlefield: "put the exiled cards onto battlefield" => "put the exiled cards onto the battlefield under their owners' control";
+    /// Sokrates, Athenian Teacher: the replaced damage's, prevented or not
+    /// (its ruling).
+    BothDrawHalf: "controller and that player draw half" => "this creature's controller and that player each draw half that many cards, rounded down";
+    /// Volcano Hellion.
+    ChosenDamageToBoth: "takes chosen damage with you" => "it deals an amount of damage of your choice to you and {who}. The damage can't be prevented";
+    /// Path of Mettle.
+    DamageNotKeen: "damage each without the four" => "it deals 1 damage to each creature that doesn't have first strike, double strike, vigilance, or haste";
+    /// Metzali, Tower of Triumph.
+    DestroyRandomAttacker: "destroy random attacker of this turn" => "choose a creature at random that attacked this turn. Destroy that creature";
+    /// Nicol Bolas, Dragon-God.
+    OpponentsExileOne: "opponents exile from hand or permanent" => "each opponent exiles a card from their hand or a permanent they control";
+    /// Quicksilver Elemental.
+    GainsActivatedOf: "lends its activated abilities" => "this creature gains all activated abilities of {who} until end of turn";
+    /// Kianne, Dean of Substance.
+    StudyTop: "study top card" => "exile the top card of your library. If it's a land card, put it into your hand. Otherwise, put a study counter on it";
+    /// Kianne, Dean of Substance: about the token just created.
+    CountersPerStudied: "counters per studied mana value" => "put a +1/+1 counter on it for each different mana value among nonland cards you own in exile with study counters on them";
+    /// Imbraham, Dean of Theory.
+    StudyTopX: "study top X then take one" => "exile the top X cards of your library and put a study counter on each of them. Then you may put a card you own in exile with a study counter on it into your hand";
     /// Ajani's Chosen: about the enchantment that entered and the token.
     AttachItToToken: "attach that Aura to the token" => "if that enchantment is an Aura, you may attach it to the token";
     /// Biomancer's Familiar.

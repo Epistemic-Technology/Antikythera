@@ -1,0 +1,8 @@
+card "Quicksilver Elemental" {
+  oracle_id c88e3aff-c539-4e8b-8ee1-a43b3d0962b4
+  cost {3}{U}{U}
+  type Creature — Elemental
+  pt 3/4
+  activated {U}: target creature procedure lends its activated abilities
+  spells this you cast have spend blue as any color abilities only
+}

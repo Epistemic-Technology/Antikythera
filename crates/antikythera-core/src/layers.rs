@@ -1272,7 +1272,7 @@ fn apply_parts(work: &mut Work<'_>, l: &Live, layer: Layer) -> bool {
             }
             continue;
         }
-        if let Modification::AddActivatedOf(from) | Modification::AddNonmanaActivatedOf(from) = part
+        if let Modification::AddActivatedOf(from) | Modification::AddActivatedKindOf(_, from) = part
         {
             // "You may activate each of those abilities only once
             // each turn." (Locus of Enlightenment): every instance
@@ -1282,11 +1282,9 @@ fn apply_parts(work: &mut Work<'_>, l: &Live, layer: Layer) -> bool {
                 o.is_some_and(|o| work.state.pool.get(o.def).granted_once)
             });
             let mut granted = activated_of(work, l.source, l.controller, from, each);
-            if matches!(part, Modification::AddNonmanaActivatedOf(_)) {
+            if let Modification::AddActivatedKindOf(kind, _) = part {
                 let pool = &work.state.pool;
-                granted.retain(|a| {
-                            matches!(pool.ability(*a), AbilityDef::Activated(ab) if !ab.is_mana_ability())
-                        });
+                granted.retain(|a| kind.takes(pool.ability(*a)));
             }
             for t in &targets {
                 if let Some(&wi) = work.index.get(t) {
@@ -2648,7 +2646,7 @@ fn depends(work: &Work<'_>, a: &Live, b: &Live, layer: Layer) -> bool {
     // fall back to timestamp order.
     if layer == Layer::L6Ability
         && a.parts.iter().any(|p| {
-            matches!(p, Modification::AddActivatedOf(f) | Modification::AddNonmanaActivatedOf(f)
+            matches!(p, Modification::AddActivatedOf(f) | Modification::AddActivatedKindOf(_, f)
                 if matches!(**f, crate::card::CountExpr::Permanents(_)))
         })
         && b_parts.iter().any(|p| {
@@ -2656,7 +2654,7 @@ fn depends(work: &Work<'_>, a: &Live, b: &Live, layer: Layer) -> bool {
                 p,
                 Modification::AddAbility(_)
                     | Modification::AddActivatedOf(_)
-                    | Modification::AddNonmanaActivatedOf(_)
+                    | Modification::AddActivatedKindOf(..)
                     | Modification::RemoveAllAbilities
                     | Modification::RemoveAllButManaAbilities
             )
@@ -2746,7 +2744,7 @@ fn filter_tests_ability(f: &ObjFilter, part: &Modification, state: &GameState) -
             | AbilityDef::RestrictedMana { .. } => activated,
             _ => false,
         },
-        Modification::AddActivatedOf(_) | Modification::AddNonmanaActivatedOf(_) => activated,
+        Modification::AddActivatedOf(_) | Modification::AddActivatedKindOf(..) => activated,
         Modification::RemoveAllAbilities | Modification::RemoveAllButManaAbilities => {
             activated || q.toxic || !f.keywords.is_empty() || !f.not_keywords.is_empty()
         }
@@ -3935,7 +3933,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::CdaPt { .. }
         | Modification::ModifyPtPer { .. }
         | Modification::AddActivatedOf(_)
-        | Modification::AddNonmanaActivatedOf(_)
+        | Modification::AddActivatedKindOf(..)
         | Modification::ChosenColor
         | Modification::AddChosenColor
         | Modification::ExiledKeywords(_)

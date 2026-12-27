@@ -669,6 +669,7 @@ impl GameState {
             return;
         };
         let mut top_counter = false;
+        let mut top_remove = false;
         if self.by_card_permission(choice, &way) {
             self.use_one_of(player, way.card);
         }
@@ -750,6 +751,7 @@ impl GameState {
                 }
                 // "If you cast a creature spell this way, that creature
                 // enters with an additional +1/+1 counter on it."
+                top_remove = !perms.is_empty() && perms.iter().all(|t| t.remove);
                 top_counter = perms.iter().any(|t| t.counter)
                     && way
                         .face
@@ -799,7 +801,7 @@ impl GameState {
         {
             self.linked_permission(player, way.card).remove
         } else {
-            0
+            u8::from(top_remove)
         };
         let spell = self.begin_way(player, way);
         if top_counter {

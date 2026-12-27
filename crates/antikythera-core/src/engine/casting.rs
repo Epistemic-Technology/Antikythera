@@ -13232,7 +13232,9 @@ impl GameState {
             }
             // A permanent, chosen once the permanent has entered
             // (`GameState::chosen_links`).
-            ChoiceKind::OtherCreatureYouControl | ChoiceKind::CreatureYouControlAttach => {
+            ChoiceKind::OtherCreatureYouControl
+            | ChoiceKind::NonlandPermanent
+            | ChoiceKind::CreatureYouControlAttach => {
                 return Chosen::None;
             }
             // "choose a player", "choose an opponent" (`choose "player B"`

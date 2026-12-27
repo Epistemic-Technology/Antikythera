@@ -4241,7 +4241,7 @@ pub enum Modification {
     /// `AddActivatedOf` except mana abilities ("Sharkey has all activated
     /// abilities of lands your opponents control except mana abilities.",
     /// CR 605.1a).
-    AddNonmanaActivatedOf(Box<CountExpr>),
+    AddActivatedKindOf(ActivatedKind, Box<CountExpr>),
     /// "loses flying" (layer 6).
     RemoveKeywords(KeywordSet),
     /// "lose hexproof, indestructible, protection, shroud, and ward" (Shay
@@ -4388,7 +4388,7 @@ impl Modification {
             | Modification::ProtectionFromColorsYouControl
             | Modification::AddAbility(_)
             | Modification::AddActivatedOf(_)
-            | Modification::AddNonmanaActivatedOf(_)
+            | Modification::AddActivatedKindOf(..)
             | Modification::RemoveKeywords(_)
             | Modification::RemoveShields
             | Modification::CantHaveKeywords(_)
@@ -6066,6 +6066,13 @@ pub enum SpendAs {
     AnyColor,
     /// "mana of any type can be spent": {C} too.
     AnyType,
+    /// "You may spend blue mana as though it were mana of any color"
+    /// (Quicksilver Elemental): blue also pays for the other colors.
+    BlueAsAny,
+    /// "You may spend white mana as though it were mana of any color. You
+    /// may spend other mana only as though it were colorless mana."
+    /// (Celestial Dawn): white alone pays for colored symbols.
+    WhiteOnly,
 }
 
 impl SpendAs {
@@ -6075,7 +6082,21 @@ impl SpendAs {
         match (self, other) {
             (Self::AnyType, _) | (_, Self::AnyType) => Self::AnyType,
             (Self::AnyColor, _) | (_, Self::AnyColor) => Self::AnyColor,
-            _ => Self::Normal,
+            (Self::WhiteOnly, _) | (_, Self::WhiteOnly) => Self::WhiteOnly,
+            (Self::BlueAsAny, _) | (_, Self::BlueAsAny) => Self::BlueAsAny,
+            (Self::Normal, Self::Normal) => Self::Normal,
+        }
+    }
+
+    /// The card language's words and the Oracle text's for "mana as though
+    /// it were mana of ..." of the two that name any mana.
+    #[must_use]
+    pub const fn words(self) -> &'static str {
+        match self {
+            Self::AnyType => "any type",
+            Self::BlueAsAny => "blue as any color",
+            Self::WhiteOnly => "only white as any color",
+            Self::Normal | Self::AnyColor => "any color",
         }
     }
 
@@ -6085,6 +6106,8 @@ impl SpendAs {
             Self::Normal => {}
             Self::AnyColor => req.spend_as_any(false),
             Self::AnyType => req.spend_as_any(true),
+            Self::BlueAsAny => req.spend_too(crate::mana::Color::Blue),
+            Self::WhiteOnly => req.spend_only(crate::mana::Color::White),
         }
     }
 }
@@ -12641,6 +12664,9 @@ pub enum ChoiceKind {
     /// other creatures they control, kept in `GameState::chosen_links`
     /// for "the chosen creature" (`Recipient::ChosenLinked`).
     OtherCreatureYouControl,
+    /// "you may choose a nonland permanent" (Scheming Fence): any
+    /// player's, kept the same way.
+    NonlandPermanent,
     /// "As this Equipment enters, choose a creature you control it could
     /// be attached to. If you do, it enters attached to that creature."
     /// (Grifter's Blade, CR 614.12, 301.5c): one the Equipment could
@@ -13763,6 +13789,12 @@ pub struct TopPlayMore {
     /// (`GameState::top_counter_spells`).
     #[serde(default)]
     pub counter: bool,
+    /// "... by removing a counter from a creature you control in addition
+    /// to paying their other costs." (Falco Spara, Pactweaver; CR 601.2f):
+    /// an added cost, kept while the spell is cast as an exiled card's is
+    /// (`GameState::exile_cast_costs`).
+    #[serde(default)]
+    pub remove_counter: bool,
     /// "You may play historic lands and cast historic spells from the top
     /// of your library." (Crystal Skull, Isu Spyglass): the lands too
     /// must match the spells' filter.
@@ -13788,6 +13820,33 @@ pub struct TopPlay {
     /// control any time." (Lumbering Laundry; CR 708.5).
     #[serde(default)]
     pub face_down: bool,
+}
+
+/// Which activated abilities `Modification::AddActivatedKindOf` gives.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum ActivatedKind {
+    /// "... except mana abilities" (Sharkey, Tyrant of the Shire).
+    ExceptMana,
+    /// "has all loyalty abilities of ..." (Nicol Bolas, Dragon-God).
+    Loyalty,
+    /// "... except for loyalty abilities" (Scheming Fence).
+    ExceptLoyalty,
+}
+
+impl ActivatedKind {
+    /// Whether `a` is an activated ability of this kind.
+    #[must_use]
+    pub fn takes(self, a: &AbilityDef) -> bool {
+        let of = match a {
+            AbilityDef::Activated(ab) => Some(ab),
+            _ => None,
+        };
+        match self {
+            ActivatedKind::ExceptMana => of.is_some_and(|ab| !ab.is_mana_ability()),
+            ActivatedKind::Loyalty => of.is_some_and(ActivatedAbility::is_loyalty),
+            ActivatedKind::ExceptLoyalty => !of.is_some_and(ActivatedAbility::is_loyalty),
+        }
+    }
 }
 
 /// How often a static free-cast permission may be used
@@ -15980,6 +16039,9 @@ pub enum KeywordAction {
     /// of it too (`PlayerStaticKind::EchoFree`): only
     /// `OneOffTrigger::EchoPaid` watches it.
     PaysEcho,
+    /// A +1/+1 counter was put on this creature as its training ability
+    /// resolved (CR 702.149c): only `OneOffTrigger::Trains` watches it.
+    Trains,
     /// A player investigates (CR 701.16a), once each time.
     Investigate,
     /// "Whenever a player cycles a card" (CR 702.29a; Astral Slide): the
@@ -16015,6 +16077,7 @@ impl KeywordAction {
                 | KeywordAction::MutatesThis
                 | KeywordAction::PaysCumulativeUpkeep
                 | KeywordAction::PaysEcho
+                | KeywordAction::Trains
                 | KeywordAction::PhaseOut
         )
     }

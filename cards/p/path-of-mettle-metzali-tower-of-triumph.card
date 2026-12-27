@@ -1,0 +1,15 @@
+card "Path of Mettle // Metzali, Tower of Triumph" {
+  oracle_id db9ea3f9-c723-422f-98cc-a3ef7ca2c290
+  layout transform
+  cost {R}{W}
+  type Legendary Enchantment
+  triggered when this enters: procedure damage each without the four
+  triggered whenever you attack with 2 or more keen creatures: transform this
+  face "Metzali, Tower of Triumph" {
+    type Legendary Land
+    short_name "Metzali"
+    mana any
+    activated {1}{R}, {T}: this deals 2 damage to each opponent
+    activated {2}{W}, {T}: procedure destroy random attacker of this turn
+  }
+}
