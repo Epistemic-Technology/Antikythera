@@ -1,0 +1,12 @@
+# CR 710.2, 712.8a: a card that can't enter the battlefield flipped or transformed is what it was, with its normal
+# characteristics.
+scenario "710.2 in the graveyard Homura is a creature card: Grafdigger's Cage keeps it there" {
+  # "Creature cards in graveyards and libraries can't enter the battlefield."
+  battlefield A: "Homura, Human Ascendant"
+  battlefield B: 2 "Swamp", "Grafdigger's Cage"
+  hand B: "Doom Blade"
+  turn 1 precombat_main B: cast "Doom Blade" targeting "Homura, Human Ascendant"
+  run_to turn 1 begin_combat
+  assert battlefield A lacks "Homura's Essence"
+  assert graveyard A contains "Homura, Human Ascendant"
+}

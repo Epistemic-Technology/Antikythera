@@ -1155,6 +1155,7 @@ impl GameState {
             // CR 712.14a: "return it to the battlefield
             // transformed": a transforming double-faced card enters
             // back face up; any other card stays where it is.
+            let was = o.def;
             if *transformed {
                 let d = self.pool.get(o.card);
                 // "return it to the battlefield flipped" (Homura,
@@ -1218,6 +1219,15 @@ impl GameState {
                     ..crate::engine::replace::Enter::default()
                 },
             );
+            // Stopped (Grafdigger's Cage), it is still the card it was: a
+            // back face or flipped half is only a permanent's (CR 710.2,
+            // 712.8a).
+            if *transformed && new == id {
+                if self.objects.contains_key(id) {
+                    self.objects[id].def = was;
+                }
+                self.face_statuses.retain(|s| s.obj != id);
+            }
             let player = host_player.filter(|_| {
                 self.objects
                     .get(new)
