@@ -2134,6 +2134,21 @@ pub struct LinkedExile {
     /// its definition then if the end of a copy effect can bring the
     /// ability back (`GameState::shelve_links`).
     pub shelved: Option<(ObjId, Option<CardRef>)>,
+    /// Exiled by an ability the permanent `shelved` names had from another
+    /// card, the definition there (`GameState::lent`): only that card's
+    /// abilities are linked to it (CR 607.5), none of the permanent's own.
+    pub lent: bool,
+}
+
+impl LinkedExile {
+    /// Whether the card was exiled with `source` for an ability of its own,
+    /// or for one it has from the card `lent` (`GameState::lent`).
+    pub fn is_of(&self, source: ObjId, lent: Option<CardRef>) -> bool {
+        match lent {
+            None => self.source == source,
+            Some(_) => self.lent && self.shelved == Some((source, lent)),
+        }
+    }
 }
 
 impl Moved {
@@ -3717,6 +3732,12 @@ pub struct GameState {
     /// with" it resolves (`CardDef::links_exile`): that permanent, so what
     /// the resolution exiles is linked to it (CR 607.2a).
     pub linking: Option<ObjId>,
+    /// While an ability resolves that isn't one its source has of its own
+    /// now: the source, the card the ability is printed on, and whether
+    /// the source only had it from that card (`GameState::lent`), rather
+    /// than before it became a copy of something else. What it exiles is
+    /// linked to that card's abilities alone (CR 607.2a, 607.5).
+    pub linking_for: Option<(ObjId, CardRef, bool)>,
     /// While "This ability can't cause the total number of +1/+0 counters
     /// on this creature to be greater than four." (Clockwork Swarm) puts
     /// its counters: the permanent, the kind and the most it may have.

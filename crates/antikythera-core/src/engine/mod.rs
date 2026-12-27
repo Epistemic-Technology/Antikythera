@@ -1125,6 +1125,7 @@ impl GameState {
             counter_cap: None,
             except_pairs: Vec::new(),
             linking: None,
+            linking_for: None,
             spent_mana: Vec::new(),
             convoked: Vec::new(),
             distributing: Vec::new(),

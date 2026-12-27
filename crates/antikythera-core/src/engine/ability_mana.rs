@@ -888,9 +888,9 @@ impl GameState {
     /// The colors among the cards `source` exiled that are still in exile
     /// (CR 607.2a), each judged as the card is (CR 406.3: a face-down one
     /// has none).
-    pub(super) fn exiled_colors(&self, source: ObjId) -> ColorSet {
+    pub(super) fn exiled_colors(&self, ctx: &EffectCtx) -> ColorSet {
         let mut seen = ColorSet::default();
-        for id in self.exiled_with(source) {
+        for id in self.exiled_by(ctx.source, ctx.lent) {
             if self.objects[id].exiled_face_down() {
                 continue;
             }
@@ -1029,7 +1029,7 @@ impl GameState {
                 add_run_from(&mut out, all, 1, snow);
                 continue;
             }
-            let (made, made_tie, rest) = self.mana_made(p, b.source, effects)?;
+            let (made, made_tie, rest) = self.mana_made(p, b.source, b.ability, effects)?;
             if (made_tie != Tie::Free && amount(&made) > 1) || rest || tie == Tie::Same {
                 return None;
             }
@@ -1118,6 +1118,7 @@ impl GameState {
             let mut ctx = EffectCtx {
                 trigger_obj: Some(tapped),
                 counts: pool.counts_owner(a),
+                lent: self.lent(src, a),
                 ..EffectCtx::new(src, p)
             };
             for e in pool.ability(a).effects() {
@@ -1354,8 +1355,10 @@ impl GameState {
                 AbilityDef::Activated(ab) if ab.is_mana_ability() => {
                     let ctx = EffectCtx {
                         counts: self.pool.counts_owner(*a),
+                        lent: self.lent(id, *a),
                         ..EffectCtx::new(id, o.controller)
                     };
+                    let chosen = if ctx.lent.is_some() { 0 } else { chosen };
                     let asked = asks.len();
                     let (mut k, n) = self.could_add(&ab.effects, &ctx, chosen, asks);
                     if ab.cost.tap {
@@ -1489,9 +1492,9 @@ impl GameState {
             // with it (Pit of Offerings), among permanents or cards in a
             // graveyard (Plaza of Heroes, The Grey Havens, Tarnation
             // Vista), of the permanent itself.
-            Effect::AddManaExiledColors => one(color_kinds(self.exiled_colors(id))),
+            Effect::AddManaExiledColors => one(color_kinds(self.exiled_colors(ctx))),
             Effect::AddManaEachExiledColor => {
-                let k = color_kinds(self.exiled_colors(id));
+                let k = color_kinds(self.exiled_colors(ctx));
                 (k, k.count_ones())
             }
             Effect::AddManaColorAmong { .. } | Effect::AddManaSourceColor => {
@@ -1686,7 +1689,7 @@ impl GameState {
             }
             _ => times,
         };
-        let (mut out, mut tie, rest) = self.mana_made(p, id, &ab.effects)?;
+        let (mut out, mut tie, rest) = self.mana_made(p, id, a, &ab.effects)?;
         // "If a land is tapped for two or more mana, it produces {C}
         // instead" (Damping Sphere): one {C}, before any multiplier.
         if cost.tap && amount(&out) >= 2 && self.mana_trigger_sources > 0 && self.mana_damped(id) {
@@ -1770,8 +1773,17 @@ impl GameState {
     /// effects do more than add mana (applied after, see `rest_ok`);
     /// `None` if they add none, mix ties, or do something payment can't
     /// do on the way.
-    fn mana_made(&self, p: PlayerId, id: ObjId, effects: &[Effect]) -> Option<(Outs, Tie, bool)> {
-        let ctx = EffectCtx::new(id, p);
+    fn mana_made(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        ability: AbilityId,
+        effects: &[Effect],
+    ) -> Option<(Outs, Tie, bool)> {
+        let ctx = EffectCtx {
+            lent: self.lent(id, ability),
+            ..EffectCtx::new(id, p)
+        };
         let mut made = Made {
             out: Outs::new(),
             tie: Tie::Free,
@@ -1787,7 +1799,7 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one arm per way to add mana
     fn mana_made_into(&self, ctx: &EffectCtx, effects: &[Effect], made: &mut Made) -> Option<()> {
         let id = ctx.source;
-        let chosen = self.chosen_color_of(id).map_or(0, |c| 1 << (c as u8));
+        let chosen = self.chosen_color_of(ctx).map_or(0, |c| 1 << (c as u8));
         let set_tie = |t: Tie, tie: &mut Tie| {
             if t == Tie::Free || *tie == t {
                 return true;
@@ -1926,7 +1938,7 @@ impl GameState {
                     }
                 }
                 Effect::AddManaEachExiledColor => {
-                    for c in self.exiled_colors(id).iter() {
+                    for c in self.exiled_colors(ctx).iter() {
                         add_run(&mut made.out, 1 << (c as u8), 1);
                     }
                 }
@@ -1940,7 +1952,7 @@ impl GameState {
                 }
                 // "one mana of any of the exiled cards' colors".
                 Effect::AddManaExiledColors => {
-                    let k = color_kinds(self.exiled_colors(id));
+                    let k = color_kinds(self.exiled_colors(ctx));
                     if k != 0 {
                         add_run(&mut made.out, k, 1);
                     }

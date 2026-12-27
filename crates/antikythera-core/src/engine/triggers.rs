@@ -5939,6 +5939,7 @@ impl GameState {
             },
             x,
             counts: self.pool.counts_owner(sa.ability),
+            lent: self.lent(sa.source, sa.ability),
             source_left: !self.objects.contains_key(sa.source)
                 && match self.moved_source_known.iter().position(|o| *o == id) {
                     Some(i) => {
@@ -6005,20 +6006,24 @@ impl GameState {
         );
         // CR 607.2a: what this ability exiles is linked to its source if
         // the source's card refers to "cards exiled with" it.
-        let links = self
-            .objects
-            .get(sa.source)
-            .map(|o| o.def)
-            .or_else(|| self.lki.get(&sa.source).map(|l| l.object.def))
-            .is_some_and(|d| self.pool.get(d).links_exile)
-            // "has all activated abilities of ...": a borrowed pair of
-            // linked abilities is linked on the borrower.
-            || self.pool.ability_links_exile(sa.ability);
+        // "has all activated abilities of ...": a borrowed pair of linked
+        // abilities is linked on the borrower, and one borrowed alone to
+        // nothing (CR 607.5).
+        let links_for = self.links_for(&sa);
+        let links = self.pool.ability_links_exile(sa.ability)
+            || links_for.is_none()
+                && self
+                    .objects
+                    .get(sa.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&sa.source).map(|l| l.object.def))
+                    .is_some_and(|d| self.pool.get(d).links_exile);
         let outer_linking = if links {
             self.linking.replace(sa.source)
         } else {
             self.linking.take()
         };
+        let outer_for = std::mem::replace(&mut self.linking_for, links_for);
         let group = self
             .delayed_groups
             .iter()
@@ -6054,6 +6059,7 @@ impl GameState {
         }
         self.resolving_group = outer_group;
         self.linking = outer_linking;
+        self.linking_for = outer_for;
         self.resolution_number = outer_number;
         self.doing_once = doing;
         self.end_this_way(outer);

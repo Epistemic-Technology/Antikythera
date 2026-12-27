@@ -138,11 +138,7 @@ impl GameState {
                 let together = self.begin_together(cards.len());
                 for c in cards {
                     let new = self.exile_with_this(ctx.source, c);
-                    if let Some(l) = self
-                        .linked_exiles
-                        .iter_mut()
-                        .find(|l| l.source == ctx.source && l.card == new)
-                    {
+                    if let Some(l) = self.linked_exiles.iter_mut().rfind(|l| l.card == new) {
                         l.until = true;
                         l.to_graveyard = true;
                     }
@@ -150,7 +146,7 @@ impl GameState {
                 self.end_together(together);
             }
             P::CastExiledCreatureFree => {
-                let cards: Vec<ObjId> = self.exiled_with(ctx.source).collect();
+                let cards: Vec<ObjId> = self.exiled_by(ctx.source, ctx.lent).collect();
                 let filter = crate::card::ObjFilter {
                     types: crate::card::TypeSet::of([CardType::Creature]),
                     ..crate::card::ObjFilter::default()
@@ -260,14 +256,14 @@ impl GameState {
                 if let Some(name) = name {
                     let pool = std::sync::Arc::clone(&self.pool);
                     let same: Vec<ObjId> = self
-                        .exiled_with(ctx.source)
+                        .exiled_by(ctx.source, ctx.lent)
                         .filter(|c| pool.shares_name(self.card_chars(*c).name, name))
                         .collect();
                     if let Some(c) = self.pick_or_stop(me, &same, Choice::Decline) {
                         self.put_in_hand(c);
                     }
                 }
-                if self.exiled_with(ctx.source).next().is_none()
+                if self.exiled_by(ctx.source, ctx.lent).next().is_none()
                     && self.is_in(ctx.source, Zone::Battlefield)
                     && self.objects[ctx.source].controller == me
                 {

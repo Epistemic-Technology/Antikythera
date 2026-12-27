@@ -1542,7 +1542,10 @@ impl GameState {
                 )
                 .unwrap_or(u32::MAX);
             }
-            CountExpr::ExiledWith(f) => self.count_exiled_with(ctx.source, f.as_ref(), you),
+            CountExpr::ExiledWith(f) => self
+                .exiled_by(ctx.source, ctx.lent)
+                .filter(|id| self.card_matches(*id, f.as_ref(), you))
+                .count(),
             CountExpr::NotedNumber => return self.noted_number(ctx.source),
             CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
                 return self.exiled_with_count(ctx.source, expr);
@@ -2448,7 +2451,7 @@ impl GameState {
                 return self
                     .linked_exiles
                     .iter()
-                    .filter(|l| l.source == ctx.source)
+                    .filter(|l| l.is_of(ctx.source, ctx.lent))
                     .filter_map(|l| self.objects.get(l.card))
                     .filter(|o| o.zone == Zone::Exile)
                     .map(|o| self.mana_value(o))
@@ -2604,7 +2607,7 @@ impl GameState {
             CountExpr::DevotionChosen => {
                 let c = match ctx.chosen {
                     Chosen::Color(c) => Some(c),
-                    _ => self.chosen_color_of(ctx.source),
+                    _ => self.chosen_color_of(ctx),
                 };
                 return c.map_or(0, |c| {
                     self.devotion(you, crate::mana::ColorSet::default().with(c))
@@ -4023,7 +4026,7 @@ impl GameState {
             // "a creature card with mana value X exiled with Ashiok": the
             // mana value too (X filled in above).
             ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => self
-                .exiled_with(ctx.source)
+                .exiled_by(ctx.source, ctx.lent)
                 .filter(|id| {
                     let o = &self.objects[*id];
                     let c = self.zone_characteristics(*id, o);
@@ -6477,6 +6480,7 @@ impl GameState {
                         on_return: None,
                         host: None,
                         shelved: None,
+                        lent: false,
                     });
                 }
             }
@@ -7822,7 +7826,7 @@ impl GameState {
                     continue;
                 }
                 // "X is the mana value of that card": none exiled, no X.
-                if ab.cost.x_exiled_mv && self.exiled_with(id).next().is_none() {
+                if ab.cost.x_exiled_mv && self.exiled_by(id, self.lent(id, *a)).next().is_none() {
                     continue;
                 }
                 // "You may pay {0} rather than pay the equip cost": as for
@@ -13110,8 +13114,18 @@ impl GameState {
 
     /// The color `source` chose as it entered (CR 607.2a), if it is still
     /// that object.
-    pub(super) fn chosen_color_of(&self, source: ObjId) -> Option<Color> {
-        self.objects.get(source).and_then(|o| o.chosen.color())
+    pub(super) fn chosen_color_of(&self, ctx: &EffectCtx) -> Option<Color> {
+        // Chosen for another ability (CR 607.5a).
+        if ctx.lent.is_some() {
+            return None;
+        }
+        self.objects.get(ctx.source).and_then(|o| o.chosen.color())
+    }
+
+    /// `chosen_color_of` for `ability` of `source`.
+    pub(super) fn chosen_color_for(&self, source: ObjId, ability: AbilityId) -> Option<Color> {
+        let color = self.objects.get(source)?.chosen.color()?;
+        self.lent(source, ability).is_none().then_some(color)
     }
 
     /// The player chooses a color, creature type, or basic land type (as
@@ -14791,14 +14805,14 @@ impl GameState {
                 self.linked_exiles
                     .retain(|l| objects.get(l.card).is_some_and(|o| o.zone == Zone::Exile));
                 out.extend(
-                    self.exiled_with_or_before(ctx.source)
+                    self.exiled_with_or_before(ctx.source, ctx.lent)
                         .into_iter()
                         .map(Target::Object),
                 );
             }
             Recipient::ExiledCardOwner => {
                 for l in &self.linked_exiles {
-                    if l.source != ctx.source {
+                    if !l.is_of(ctx.source, ctx.lent) {
                         continue;
                     }
                     if let Some(o) = self.objects.get(l.card)
@@ -14870,7 +14884,7 @@ impl GameState {
                     filter
                 };
                 out.extend(
-                    self.exiled_with(ctx.source)
+                    self.exiled_by(ctx.source, ctx.lent)
                         .filter(|id| {
                             let o = &self.objects[*id];
                             let c = self.zone_characteristics(*id, o);
@@ -18414,7 +18428,7 @@ impl GameState {
             CardSet::LinkedCreatures => self
                 .linked_exiles
                 .iter()
-                .filter(|l| l.source == ctx.source)
+                .filter(|l| l.is_of(ctx.source, ctx.lent))
                 .map(|l| l.card)
                 .filter(|id| {
                     self.objects.get(*id).is_some_and(|o| {

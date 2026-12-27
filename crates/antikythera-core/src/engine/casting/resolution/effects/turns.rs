@@ -278,7 +278,7 @@ impl GameState {
         // permanent cards then enter, and the rest remain in exile
         // (Karn Liberated's rulings).
         let (keep, stay): (Vec<ObjId>, Vec<ObjId>) = self
-            .exiled_with(ctx.source)
+            .exiled_by(ctx.source, ctx.lent)
             .filter(|id| self.objects[*id].kind == ObjKind::Card)
             .partition(|id| {
                 let d = self.pool.get(self.objects[*id].card);
