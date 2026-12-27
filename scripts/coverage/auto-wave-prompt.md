@@ -108,11 +108,14 @@ assigned and landed. New faults need new audits. What that wave taught:
   finds a third to a half already fixed, and costs about 0.2 points of
   the weekly meter. Tell every agent to keep work off hot paths: two
   batches landed 1 to 3% slower each.
-- Judge the 1% speed rule on instruction counts (`perf stat -e
-  instructions:u`, load subtracted), not wall-clock: two builds of the
-  same logic differ by up to 3% in time from code layout alone. A
-  profiling agent won back more than the batches lost; run one after
-  every large fix batch.
+- Speed has guidelines, not a limit ("Performance checks" in
+  `process-notes.md`, `docs/development/benchmarking.md`): measure each
+  merge in instructions (`perf stat -e instructions:u`, load
+  subtracted), not wall-clock, since two builds of the same logic
+  differ by up to 3% in time from code layout alone, and look at any
+  merge that moves more than a card-only merge would. A fix batch may
+  land slower for its fixes. A profiling agent won back more than the
+  batches lost; run one after every large fix batch.
 
 ## Running it
 
