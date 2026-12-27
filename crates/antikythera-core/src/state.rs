@@ -7872,6 +7872,9 @@ impl GameState {
     /// `Engine` snapshots the state before an action when this holds.
     #[allow(clippy::too_many_lines)] // one check per kind of question
     pub fn may_need_mid_decision(&self, action: Option<&crate::decision::Choice>) -> bool {
+        if self.only_hands_priority_on(action) {
+            return false;
+        }
         let replacers = self.replacement_sources as usize + self.replacements.len();
         // A land play puts a permanent onto the battlefield with no spell
         // on the stack: a legendary land can meet its namesake (CR 704.5j)
@@ -8143,6 +8146,25 @@ impl GameState {
                     }
                 }
             }))
+    }
+
+    /// For `may_need_mid_decision`: whether `action` is a pass that gives
+    /// the next player priority and does nothing else (the commonest
+    /// action). Nothing resolves or is paid, and with no state-based
+    /// action, trigger or offered cast waiting nothing else happens before
+    /// that player decides.
+    #[inline]
+    fn only_hands_priority_on(&self, action: Option<&crate::decision::Choice>) -> bool {
+        matches!(action, Some(crate::decision::Choice::Pass))
+            && self.stack_stays(action)
+            && !self.sba_dirty
+            && self.pending_triggers.is_empty()
+            && self.state_trigger_sources == 0
+            && self.granted_state_triggers == 0
+            && self.exile_casts.is_none()
+            && self.rare.is_none()
+            && self.restart.is_none()
+            && !self.desig.live
     }
 
     /// For `may_need_mid_decision`: whether some replacement effect in
