@@ -1,0 +1,130 @@
+# Faults of audit U00: Curse of Leeches // Leeching Lurker turning over
+# however it comes to, daybound and nightbound permanents phasing in, and
+# what enters as a copy of a Clone that copied nothing.
+
+# ---- "As this permanent transforms into Curse of Leeches, attach it to a
+# player": asked however it comes to transform ----
+
+# CR 702.26b, 702.145f: phased out it doesn't transform; phasing in by day it
+# does, and its controller is asked then.
+scenario "fix-ua Leeching Lurker: phasing in by day" {
+  battlefield A: "Leeching Lurker", "Island", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Slip Out the Back", "Shock"
+  hand B: "Shock"
+  turn 1 A: cast "Slip Out the Back" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 end A: choose "player B"
+  run_to turn 3 draw
+  assert daynight day
+  assert battlefield A contains "Curse of Leeches"
+  assert life B 18
+  assert life A 18
+}
+
+scenario "fix-ua Leeching Lurker: phasing in by an instant" {
+  battlefield A: "Leeching Lurker", 3 "Island", "Mountain"
+  hand A: "Slip Out the Back", "Shock", "Time and Tide"
+  turn 1 A: cast "Slip Out the Back" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 A: cast "Time and Tide"
+  turn 2 A: choose "player B"
+  run_to turn 2 end
+  assert daynight day
+  assert battlefield A contains "Curse of Leeches"
+}
+
+scenario "fix-ua Leeching Lurker: phasing in as Oubliette leaves" {
+  battlefield A: "Leeching Lurker", 3 "Swamp", "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Oubliette", "Shock"
+  hand B: "Disenchant"
+  turn 1 A: cast "Oubliette"
+  turn 1 A: trigger "Oubliette" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: cast "Disenchant" targeting "Oubliette"
+  turn 2 A: choose "player B"
+  run_to turn 2 end
+  assert daynight day
+  assert battlefield A contains "Curse of Leeches"
+}
+
+# Without nightbound it stays as it is when day comes, and turns over once it
+# has it again.
+scenario "fix-ua Leeching Lurker: getting nightbound back by day" {
+  battlefield A: "Leeching Lurker", 2 "Island", "Mountain"
+  battlefield B: 2 "Plains"
+  hand A: "Kasmina's Transmutation", "Shock"
+  hand B: "Disenchant"
+  turn 1 A: cast "Kasmina's Transmutation" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 B: check battlefield A contains "Leeching Lurker"
+  turn 2 B: cast "Disenchant" targeting "Kasmina's Transmutation"
+  turn 2 A: choose "player B"
+  run_to turn 2 end
+  assert battlefield A contains "Curse of Leeches"
+}
+
+# CR 707.8a: the token is double-faced and enters with its back face up; it
+# has nightbound, by day, and turns over at once.
+scenario "fix-ua Leeching Lurker: a token copy that enters by day" {
+  battlefield A: "Leeching Lurker", 5 "Island", "Mountain"
+  hand A: "Kasmina's Transmutation", "Shock", "Cackling Counterpart"
+  turn 1 A: cast "Kasmina's Transmutation" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 A: cast "Cackling Counterpart" targeting "Leeching Lurker"
+  turn 2 A: choose "player B"
+  run_to turn 2 end
+  assert battlefield A contains "Leeching Lurker"
+  assert battlefield A contains "Curse of Leeches"
+}
+
+scenario "fix-ua Leeching Lurker: a token copy made by night, both turning by day" {
+  battlefield A: "Leeching Lurker", 3 "Island", "Mountain"
+  hand A: "Shock", "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting "Leeching Lurker"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 end A: choose "player B"
+  turn 1 end A: choose "player B"
+  run_to turn 2 draw
+  assert battlefield A contains 2 "Curse of Leeches"
+  # Shock, then both in B's upkeep.
+  assert life B 16
+  assert life A 22
+}
+
+# CR 730.2i: the merged permanent's double-faced component turns over.
+scenario "fix-ua Leeching Lurker: with a creature merged under it" {
+  battlefield A: "Leeching Lurker", 4 "Island", "Mountain"
+  hand A: "Shock", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Leeching Lurker"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 end A: choose "player B"
+  run_to turn 2 draw
+  assert battlefield A contains "Curse of Leeches"
+  assert life B 17
+}
+
+# Under the Heron it turns over too, but the permanent is no Aura and can't be
+# attached to a player (CR 701.3b): nothing is asked.
+scenario "fix-ua Leeching Lurker: merged under another creature" {
+  battlefield A: "Leeching Lurker", 4 "Island", "Mountain"
+  hand A: "Shock", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Leeching Lurker"
+  turn 1 A: accept "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 draw
+  assert daynight day
+  assert battlefield A contains "Dreamtail Heron"
+  assert life B 18
+}
