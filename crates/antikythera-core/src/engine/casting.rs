@@ -13598,6 +13598,18 @@ impl GameState {
             .then_some(id)
     }
 
+    /// The face of its card `obj` would enter as: a back face cast
+    /// transformed (Lazotep Convert cast from a defeated Siege) or played
+    /// (Glasspool Shore) has only its own abilities (CR 712.8).
+    pub(super) fn entering_face(&self, obj: ObjId) -> crate::card::CardRef {
+        let o = &self.objects[obj];
+        if self.pool.get(o.card).faces.contains(&o.def) {
+            o.def
+        } else {
+            o.card
+        }
+    }
+
     /// CR 707.?: "you may have ~ enter as a copy of ...". The controller
     /// chooses among the matching permanents, or the matching cards in
     /// graveyards (Echoing Deeps), or nothing, as the permanent enters
@@ -13619,18 +13631,7 @@ impl GameState {
         if self.pool.is_face_down(self.objects[obj].def) {
             return None;
         }
-        // The face it enters as: a back face cast transformed (Lazotep
-        // Convert cast from a defeated Siege) has its own.
-        let card = {
-            let o = &self.objects[obj];
-            if self.pool.get(o.card).enters_as_copy().is_none()
-                && self.pool.get(o.card).faces.contains(&o.def)
-            {
-                o.def
-            } else {
-                o.card
-            }
-        };
+        let card = self.entering_face(obj);
         // CR 707.5, 616.1f: what it copies may itself have such an ability
         // (a Clone that copied nothing), which then applies in turn. Nothing
         // is copied twice: it would change nothing, and never end.

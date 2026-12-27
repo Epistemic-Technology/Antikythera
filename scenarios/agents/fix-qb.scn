@@ -1,0 +1,32 @@
+# Modal double-faced cards played by their land faces, and two graveyard cards
+# (faults the audit of 27 December found).
+
+# CR 712.8a, 712.12: played as its land face it has only that face's
+# characteristics, so the front face's "enter as a copy" does nothing.
+scenario "712.12 Glasspool Shore: played from the hand, it enters as itself" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Glasspool Mimic"
+  turn 1 A: play "Glasspool Shore"
+  run_to turn 1 end
+  assert battlefield A contains "Glasspool Shore"
+  assert tapped "Glasspool Shore"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "712.12 Glasspool Shore: played from the graveyard, it enters as itself" {
+  battlefield A: "Grizzly Bears", "Crucible of Worlds"
+  graveyard A: "Glasspool Mimic"
+  turn 1 A: play "Glasspool Shore"
+  run_to turn 1 end
+  assert battlefield A contains "Glasspool Shore"
+  assert tapped "Glasspool Shore"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "712.12 Glasspool Mimic: cast, it still enters as a copy" {
+  battlefield A: "Grizzly Bears", 3 "Island"
+  hand A: "Glasspool Mimic"
+  turn 1 A: cast "Glasspool Mimic"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Grizzly Bears"
+}

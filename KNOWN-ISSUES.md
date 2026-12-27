@@ -654,9 +654,6 @@ touch the most played cards come first.
     (Glamerdye, Spectral Shift, Swirl the Mists on Circle of Protection: Red,
     Doomed Traveler, Arid Mesa) crashes the engine as it resolves: an index
     out of bounds in `ability_links_exile`.
-  - Glasspool Mimic // Glasspool Shore played as its land face enters as a
-    copy of a creature you control: the copy choice is read from the front
-    card, not the face played.
   - A text change doesn't rewrite a state trigger's condition ("When you
     control no Islands": Dandân, Island Fish Jasconius).
   - Altaïr Ibn-La'Ahad's tokens aren't doubled by Doubling Season; Etched

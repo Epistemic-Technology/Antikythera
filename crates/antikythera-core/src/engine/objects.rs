@@ -769,8 +769,8 @@ impl GameState {
         // replacement effects apply (CR 614.12). A resolving spell chose
         // already (`choose_copy_on_resolving`).
         if self.enters_choice_cards > 0 && self.objects[id].zone != Zone::Stack {
-            let card = self.objects[id].card;
-            if self.pool.get(card).enters_as_copy().is_some()
+            let face = self.entering_face(id);
+            if self.pool.get(face).enters_as_copy().is_some()
                 && self.choose_copy_on_entering(id, controller) == Some(true)
             {
                 enter.tapped = true;
