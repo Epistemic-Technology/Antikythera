@@ -4645,6 +4645,15 @@ impl GameState {
         }
     }
 
+    /// The sources of the permanents `wanted` before the others, each part
+    /// in its order.
+    fn put_first(sources: &mut Sources, wanted: impl Fn(ObjId) -> bool) {
+        let (mut first, others): (Sources, Sources) =
+            sources.iter().copied().partition(|(id, _)| wanted(*id));
+        first.extend_from_slice(&others);
+        *sources = first;
+    }
+
     /// Pay for `spell` and record what was spent (CR 601.2h). The payment
     /// is the canonical one, except that it spends what the text asking
     /// about the mana spent wants (`want`) where it can: mana
@@ -4680,25 +4689,11 @@ impl GameState {
         let (pool, life) = (ps.mana_pool, ps.life);
         if want.cave {
             // Caves first, so generic mana is paid with them.
-            let mut first: Sources = sources
-                .iter()
-                .copied()
-                .filter(|(id, _)| self.is_cave(*id))
-                .collect();
-            sources.retain(|e| !first.contains(e));
-            first.extend_from_slice(&sources);
-            sources = first;
+            Self::put_first(&mut sources, |id| self.is_cave(id));
         }
         if want.snow {
             // Snow permanents first, so generic mana is paid with them.
-            let mut first: Sources = sources
-                .iter()
-                .copied()
-                .filter(|(id, _)| self.is_snow(*id))
-                .collect();
-            sources.retain(|e| !first.contains(e));
-            first.extend_from_slice(&sources);
-            sources = first;
+            Self::put_first(&mut sources, |id| self.is_snow(id));
         }
         if want.creature && resolve_payment(&sources, &pool, req, life).is_some() {
             // Creatures' mana where it can pay: each other permanent's

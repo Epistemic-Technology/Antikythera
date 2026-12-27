@@ -27,7 +27,7 @@ fn random_games_paid_by_hand_replay() {
     .into_iter()
     .enumerate()
     {
-        let deck = antikythera_sim::decks::by_name(&pool, deck).expect("a built-in deck");
+        let deck = antikythera_sim::decks::by_name_seeded(&pool, deck, 1).expect("a built-in deck");
         for seed in 0..4u64 {
             let config = GameConfig {
                 decks: vec![deck.clone(), deck.clone()],

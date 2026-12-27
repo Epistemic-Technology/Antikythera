@@ -1876,15 +1876,15 @@ impl GameState {
         // Permanents making one mana are spared before those making more.
         while let Some((last, _)) = rest.last().copied() {
             let fewer: Sources = rest.iter().copied().filter(|(id, _)| *id != last).collect();
-            let plain = plain_units(&fewer, &fewer, &[]);
-            if match_payment(&plain, pool, req, 0, &acts, false).is_none() {
+            let units = plain_units(&fewer, &fewer, &[]);
+            if match_payment(&units, pool, req, 0, &acts, false).is_none() {
                 break;
             }
             rest = fewer;
         }
-        let plain = plain_units(&rest, &rest, &[]);
+        let units = plain_units(&rest, &rest, &[]);
         acts.sort_by_key(|a| a.sac);
-        let best = fewest(&plain, pool, req, 0, acts)?;
+        let best = fewest(&units, pool, req, 0, acts)?;
         (best.taps.len() + best.acts.len() < plan.len()).then_some(best)
     }
 
@@ -2075,7 +2075,7 @@ fn fewest(
     for i in (0..acts.len()).rev() {
         let gone = acts.remove(i);
         match match_payment(plain, pool, req, life, &acts, false) {
-            Some(plan) => best = plan,
+            Some(found) => best = found,
             None => acts.insert(i, gone),
         }
     }

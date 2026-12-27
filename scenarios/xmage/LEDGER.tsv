@@ -1954,7 +1954,7 @@ pass	cards/continuous/DearlyDepartedTest.java	DearlyDepartedTest.testInOpponentG
 pass	cards/continuous/DependentEffectsTest.java	DependentEffectsTest.testLandsAreDestroyed	
 pass	cards/continuous/DependentEffectsTest.java	DependentEffectsTest.testTokensAreDestroyed	
 internals	cards/continuous/DependentEffectsTest.java	DependentEffectsTest.testYixlidJailerAndNecroticOozeBasic	internals: raw Java
-internals	cards/continuous/DependentEffectsTest.java	DependentEffectsTest.testYixlidJailerAndNecroticOozeLooseAll	uncovered card: Yixlid Jailer; internals: raw Java
+internals	cards/continuous/DependentEffectsTest.java	DependentEffectsTest.testYixlidJailerAndNecroticOozeLooseAll	internals: raw Java
 internals	cards/continuous/EightAndAHalfTailsTest.java	EightAndAHalfTailsTest.testColorChange	internals: raw Java
 internals	cards/continuous/EightAndAHalfTailsTest.java	EightAndAHalfTailsTest.testColorChangeIsReset	internals: raw Java
 pass	cards/continuous/ElvishArchdruidTest.java	ElvishArchdruidTest.testBoostWithUndying	
@@ -2005,10 +2005,10 @@ pass	cards/continuous/LayerTests.java	LayerTests.testUrborgWithAnimateLandAndOvi
 ignored	cards/continuous/LayerTests.java	LayerTests.testFromAnArticle	ignored in XMage
 untranslated	cards/continuous/LayerTests.java	LayerTests.testExampleFromReddit2021	unsupported: assertColor
 internals	cards/continuous/LoosingAbilitiesTest.java	LoosingAbilitiesTest.GivingSwampwalkFromGraveyard	internals: card built in Java
-internals	cards/continuous/LoosingAbilitiesTest.java	LoosingAbilitiesTest.testYixlidJailerRemovesAbilities	uncovered card: Yixlid Jailer; internals: card built in Java
-uncovered	cards/continuous/LoosingAbilitiesTest.java	LoosingAbilitiesTest.testYixlidJailerAbilitiesComeBack	uncovered card: Yixlid Jailer
-uncovered	cards/continuous/LoosingAbilitiesTest.java	LoosingAbilitiesTest.testYixlidJailerAndETBEffects	uncovered card: Yixlid Jailer
-uncovered	cards/continuous/LoosingAbilitiesTest.java	LoosingAbilitiesTest.testYixlidJailerAndPutIntoHandEffect	uncovered card: Yixlid Jailer
+internals	cards/continuous/LoosingAbilitiesTest.java	LoosingAbilitiesTest.testYixlidJailerRemovesAbilities	internals: card built in Java
+pass	cards/continuous/LoosingAbilitiesTest.java	LoosingAbilitiesTest.testYixlidJailerAbilitiesComeBack	
+pass	cards/continuous/LoosingAbilitiesTest.java	LoosingAbilitiesTest.testYixlidJailerAndETBEffects	
+pass	cards/continuous/LoosingAbilitiesTest.java	LoosingAbilitiesTest.testYixlidJailerAndPutIntoHandEffect	
 pass	cards/continuous/MarchOfTheMachinesTest.java	MarchOfTheMachinesTest.testNonCreatureArtifactsBecomeCreatures	
 pass	cards/continuous/MarchOfTheMachinesTest.java	MarchOfTheMachinesTest.testArtifactsRevertBack	
 pass	cards/continuous/MarchOfTheMachinesTest.java	MarchOfTheMachinesTest.testEquipmentDetaches	
@@ -2098,14 +2098,14 @@ untranslated	cards/continuous/TappedForManaFromMultipleEffects.java	TappedForMan
 untranslated	cards/continuous/TappedForManaFromMultipleEffects.java	TappedForManaFromMultipleEffects.test_GoblinClearcutter_WithManaReflect	unsupported: activateManaAbility; unsupported: setChoiceAmount; unsupported: checkManaPool
 internals	cards/continuous/TwoHeadedSliverTest.java	TwoHeadedSliverTest.testCantBeBlockedByOneEffectAbility	internals: raw Java; unsupported: catch
 pass	cards/continuous/TwoHeadedSliverTest.java	TwoHeadedSliverTest.testCanBeBlockedByTwoEffectAbility	
-uncovered	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnCastPermanent_MustDoubleX	uncovered card: Unbound Flourishing
-uncovered	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnCastPermanent_MustDoubleX_MultipleTimes	uncovered card: Unbound Flourishing
-uncovered	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnCastInstantOrSorcery_MustCopy	uncovered card: Unbound Flourishing
-uncovered	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnCastPermanent_MustIgnoreAdditionCost	uncovered card: Unbound Flourishing
-uncovered	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnActivatedAbility_MustCopy1	uncovered card: Unbound Flourishing
-uncovered	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnActivatedAbility_MustCopy1_MultipleTimes	uncovered card: Unbound Flourishing
-uncovered	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnActivatedAbility_MustCopy2	uncovered card: Unbound Flourishing
-uncovered	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnActivatedAbility_MustCopy2Counter	uncovered card: Unbound Flourishing; unknown name: stack ability ({X}{R}, {T}, Sacrifice
+pass	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnCastPermanent_MustDoubleX	
+pass	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnCastPermanent_MustDoubleX_MultipleTimes	
+pass	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnCastInstantOrSorcery_MustCopy	
+pass	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnCastPermanent_MustIgnoreAdditionCost	
+pass	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnActivatedAbility_MustCopy1	
+pass	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnActivatedAbility_MustCopy1_MultipleTimes	
+pass	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnActivatedAbility_MustCopy2	
+untranslated	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_OnActivatedAbility_MustCopy2Counter	unknown name: stack ability ({X}{R}, {T}, Sacrifice
 internals	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_VariableManaCost	internals: raw Java
 pass	cards/continuous/UnboundFlourishingTest.java	UnboundFlourishingTest.test_MultipleXInstances	
 internals	cards/continuous/UntilEndCombatYourNextTurnTest.java	UntilEndCombatYourNextTurnTest.testSameTurnPre	internals: card built in Java; internals: raw Java; activateAbility source: 0 match(es) for "{0}"; number: true ? 2 : 1; unknown name: tester
@@ -3649,7 +3649,7 @@ pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTri
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_NotEquippedCreatureAbility_NoCopy	
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureSacrificedAsCost_NoCopy	
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureManaAbility_NoCopy	
-uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_UnboundFlourishing_ManaAbilityWithX_TriggersWithoutCopy	uncovered card: Unbound Flourishing; unsupported: activateManaAbility; unsupported: checkStackObject
+untranslated	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_UnboundFlourishing_ManaAbilityWithX_TriggersWithoutCopy	unsupported: activateManaAbility; unsupported: checkStackObject
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_MagusLuceaKane_ManaAbilityWithX_UsesUpDelayedTrigger	uncovered card: Magus Lucea Kane; unsupported: activateManaAbility; unsupported: setChoiceAmount
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_CyclingTriggers_ManaPaidWhileCycling_OneTriggerEach	
 untranslated	cards/rules/MeliraSylvokOutcastTest.java	MeliraSylvokOutcastTest.testUnpayableCost	no setStopAt
@@ -4664,11 +4664,11 @@ pass	cards/single/fut/PoolingVenomTest.java	PoolingVenomTest.testOwnLand
 pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.narcomoebaBaseCase	
 pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.emrakulBaseCase	
 pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.emrakulWrathBaseCase	
-uncovered	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.narcomoebaWithJailer	uncovered card: Yixlid Jailer
-uncovered	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.emrakulWithJailer	uncovered card: Yixlid Jailer
-uncovered	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.emrakulWrathWithJailer	uncovered card: Yixlid Jailer
-uncovered	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.midnightReaperWithJailer	uncovered card: Yixlid Jailer
-uncovered	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.midnightReaperWrathWithJailer	uncovered card: Yixlid Jailer
+pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.narcomoebaWithJailer	
+pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.emrakulWithJailer	
+pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.emrakulWrathWithJailer	
+pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.midnightReaperWithJailer	
+pass	cards/single/fut/YixlidJailerTest.java	YixlidJailerTest.midnightReaperWrathWithJailer	
 multiplayer	cards/single/gnt/MilitantAngelTest.java	MilitantAngelTest.test_AttackedThisTurnOpponentsCount	multiplayer
 pass	cards/single/gpt/DjinnIlluminatusTest.java	DjinnIlluminatusTest.testYourSpellYourTurn	
 pass	cards/single/gpt/DjinnIlluminatusTest.java	DjinnIlluminatusTest.testYourSpellNotYourTurn	
@@ -4797,8 +4797,8 @@ internals	cards/single/inv/ManaMazeTest.java	ManaMazeTest.test_DeepCopy_WithSelf
 pass	cards/single/inv/ManaMazeTest.java	ManaMazeTest.test_DeepCopy_WatcherWithSelfReference	
 pass	cards/single/inv/SpreadingPlagueTest.java	SpreadingPlagueTest.test_ColorlessCreatureMustNotShareColorWithColoredCreatures	
 internals	cards/single/inv/TravelersCloakTest.java	TravelersCloakTest.test_MustHaveLandWalkOfTheChosenType	uncovered card: Traveler's Cloak; assertAbility: LandwalkAbility; internals: raw Java
-uncovered	cards/single/isd/GutterGrimeTest.java	GutterGrimeTest.testScenario1	uncovered card: Gutter Grime
-uncovered	cards/single/isd/GutterGrimeTest.java	GutterGrimeTest.testScenario2	uncovered card: Gutter Grime
+pass	cards/single/isd/GutterGrimeTest.java	GutterGrimeTest.testScenario1	
+pass	cards/single/isd/GutterGrimeTest.java	GutterGrimeTest.testScenario2	
 pass	cards/single/isd/HomicidalBruteTest.java	HomicidalBruteTest.testCard	
 pass	cards/single/isd/HomicidalBruteTest.java	HomicidalBruteTest.testCardNegative	
 pass	cards/single/isd/HomicidalBruteTest.java	HomicidalBruteTest.testCardTransform	
@@ -5307,8 +5307,8 @@ pass	cards/single/mh1/PlagueEngineerTest.java	PlagueEngineerTest.test_Standard
 pass	cards/single/mh1/SaddledRimestagTest.java	SaddledRimestagTest.test_DetectSelf	
 pass	cards/single/mh1/SaddledRimestagTest.java	SaddledRimestagTest.test_DetectToken	
 pass	cards/single/mh1/SaddledRimestagTest.java	SaddledRimestagTest.test_DetectDead	
-uncovered	cards/single/mh1/UnboundFlourishingTest.java	UnboundFlourishingTest.testCastWanShiTong	uncovered card: Unbound Flourishing
-uncovered	cards/single/mh1/UnboundFlourishingTest.java	UnboundFlourishingTest.testDiscoverWanShiTong	uncovered card: Unbound Flourishing
+pass	cards/single/mh1/UnboundFlourishingTest.java	UnboundFlourishingTest.testCastWanShiTong	
+pass	cards/single/mh1/UnboundFlourishingTest.java	UnboundFlourishingTest.testDiscoverWanShiTong	
 internals	cards/single/mh2/AeveProgenitorOozeTest.java	AeveProgenitorOozeTest.testAeve	unsupported: assertTokenCount; internals: raw Java
 pass	cards/single/mh2/DauthiVoidwalkerTest.java	DauthiVoidwalkerTest.test_FromBattlefield	
 pass	cards/single/mh2/DauthiVoidwalkerTest.java	DauthiVoidwalkerTest.test_FromStack	
@@ -5486,8 +5486,8 @@ pass	cards/single/mic/AetherspoutsTest.java	AetherspoutsTest.testAllToTop
 pass	cards/single/mic/AetherspoutsTest.java	AetherspoutsTest.testSomeToBottom	
 uncovered	cards/single/mic/LyndeCheerfulTormentorTest.java	LyndeCheerfulTormentorTest.onlyBringsBackCursesFromGraveyard	uncovered card: Lynde, Cheerful Tormentor; unsupported: checkStackObject
 uncovered	cards/single/mic/LyndeCheerfulTormentorTest.java	LyndeCheerfulTormentorTest.copyCardTarget	uncovered card: Lynde, Cheerful Tormentor; expression: playerA.getName(); unsupported: checkStackObject
-internals	cards/single/mid/EnduringAngelTest.java	EnduringAngelTest.test_AngelicEnforcer_Attacks_DoubleLifeTotal	internals: card built in Java; uncovered card: Enduring Angel; activateAbility source: 0 match(es) for "target damage 20"; uncovered card: Angelic Enforcer
-internals	cards/single/mid/EnduringAngelTest.java	EnduringAngelTest.test_AngelicEnforcer_Attacks_DoubleNegativeLifeTotal	internals: card built in Java; uncovered card: Enduring Angel; activateAbility source: 0 match(es) for "target damage 20"; uncovered card: Angelic Enforcer; activateAbility source: 0 match(es) for "target damage 8"
+internals	cards/single/mid/EnduringAngelTest.java	EnduringAngelTest.test_AngelicEnforcer_Attacks_DoubleLifeTotal	internals: card built in Java; activateAbility source: 0 match(es) for "target damage 20"
+internals	cards/single/mid/EnduringAngelTest.java	EnduringAngelTest.test_AngelicEnforcer_Attacks_DoubleNegativeLifeTotal	internals: card built in Java; activateAbility source: 0 match(es) for "target damage 20"; activateAbility source: 0 match(es) for "target damage 8"
 uncovered	cards/single/mid/LudevicNecrogeniusTest.java	LudevicNecrogeniusTest.test_TransformIntoCopyOfExiledCard	uncovered card: Ludevic, Necrogenius; activateAbility source: 0 match(es) for "{X}{U}{U}{B}{B}"; uncovered card: Olag, Ludevic's Hubris
 pass	cards/single/mid/OminousRoostTest.java	OminousRoostTest.doesNotTriggerFromOtherZones	
 pass	cards/single/mid/OminousRoostTest.java	OminousRoostTest.triggersOnOwnETB	

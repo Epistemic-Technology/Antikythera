@@ -18,6 +18,8 @@
 //! it, is found by carrying it out on a copy of the state (`outcomes`), so
 //! an ability the automatic planner knows nothing of can be used too.
 
+use std::fmt::Write as _;
+
 use smallvec::SmallVec;
 
 use super::payment::{Barred, LazySources, Sources, Spend, act_unit, pool_unit_id};
@@ -114,7 +116,7 @@ fn less_one(pool: &ManaPool, m: Mana) -> ManaPool {
 }
 
 /// `{G}{G}{C}` for mana by kind.
-fn mana_text(made: &[u8; 6]) -> String {
+fn mana_text(made: [u8; 6]) -> String {
     let mut out = String::new();
     for (n, k) in made.iter().zip(KINDS) {
         for _ in 0..*n {
@@ -145,7 +147,7 @@ fn cost_text(r: &ManaRequirement, life: u32) -> String {
         if !out.is_empty() {
             out.push_str(" and ");
         }
-        out.push_str(&format!("{life} life"));
+        let _ = write!(out, "{life} life");
     }
     out
 }
@@ -251,20 +253,24 @@ impl GameState {
             {
                 break;
             }
-            let (r, l) = bill.ways[0];
+            let (left, life) = &bill.ways[0];
             let mut options = vec![Choice::Done];
-            let mut labels = vec![format!("let the engine pay the rest: {}", cost_text(&r, l))];
-            for o in &offers {
-                options.push(o.choice.clone());
-                labels.push(o.label.clone());
+            let rest = cost_text(left, *life);
+            let mut labels = vec![format!("let the engine pay the rest: {rest}")];
+            for offer in &offers {
+                options.push(offer.choice.clone());
+                labels.push(offer.label.clone());
             }
             let kind = DecisionKind::PayMana { spell: object };
-            let k = self.choose_mid_labeled(p, kind, options, labels);
-            let Some(o) = k.checked_sub(1).and_then(|i| offers.into_iter().nth(i)) else {
+            let picked = self.choose_mid_labeled(p, kind, options, labels);
+            let Some(offer) = picked
+                .checked_sub(1)
+                .and_then(|i| offers.into_iter().nth(i))
+            else {
                 break;
             };
             untouched = false;
-            let asked = self.take_step(&mut bill, &o.step, o.answers);
+            let asked = self.take_step(&mut bill, &offer.step, offer.answers);
             debug_assert!(asked.is_none(), "the answers cover every question");
             let pool = self.player(p).mana_pool;
             let left: Ways = bill
@@ -419,7 +425,7 @@ impl GameState {
                         step: step.clone(),
                         answers: o.answers,
                         choice: choice.clone(),
-                        label: format!("tap {name} for {}", mana_text(&made)),
+                        label: format!("tap {name} for {}", mana_text(made)),
                     });
                 }
                 continue;
@@ -457,7 +463,7 @@ impl GameState {
             let mut name = format!("activate {}", self.name_of(source));
             for (verb, given) in [("giving up", sacrifice), ("discarding", discard)] {
                 if let Some(g) = given.filter(|g| *g != source) {
-                    name.push_str(&format!(", {verb} {}", self.name_of(g)));
+                    let _ = write!(name, ", {verb} {}", self.name_of(g));
                 }
             }
             let step = Step::Activate(c);
@@ -465,9 +471,9 @@ impl GameState {
                 if o.made == [0; 6] {
                     continue;
                 }
-                let mut label = format!("{name}: add {}", mana_text(&o.made));
+                let mut label = format!("{name}: add {}", mana_text(o.made));
                 if !o.words.is_empty() {
-                    label.push_str(&format!(" ({})", o.words.join(", ")));
+                    let _ = write!(label, " ({})", o.words.join(", "));
                 }
                 out.push(Offer {
                     step: step.clone(),

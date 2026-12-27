@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DawnhandDissidentTest.testBasic" {
-  # Not asked here: counters are removed one at a time from the permanents named, so XMage's "how many" isn't asked
+  # Not asked here: the engine picks which creatures the counters come from unless the player pays by hand (scenarios/m5/payment-by-hand.scn)
   # from cards/single/ecl/DawnhandDissidentTest.java
   battlefield A: "Dawnhand Dissident"
   battlefield A: "Barbarian Horde"
