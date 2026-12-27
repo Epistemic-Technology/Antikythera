@@ -6091,7 +6091,9 @@ impl GameState {
         // CR 724.1c: state-based actions are checked first (tokens returned
         // to a hand cease to exist before the discard); no player gets
         // priority, and no triggered ability goes on the stack until the
-        // cleanup step.
+        // cleanup step. What ended the turn emptied the stack, which a
+        // battle's defeat looks at (CR 704.5v).
+        self.sba_touch();
         self.sba_loop();
         // The step ends as any does (CR 724.1d): mana the players don't
         // lose "as steps and phases end" stays.

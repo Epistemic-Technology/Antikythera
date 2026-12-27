@@ -4894,6 +4894,11 @@ impl GameState {
 
     /// What follows a player's life total changing by `delta`, which it has.
     fn life_changed(&mut self, p: PlayerId, delta: i32) {
+        // The total has changed already: what the log reads below must not
+        // see a characteristic that counts it as it was (Death's Shadow).
+        if self.life_cda_sources > 0 {
+            self.cbump();
+        }
         if delta < 0 {
             self.log_event(TurnEvent::LifeLost, p, delta.unsigned_abs());
             if let Some(log) = &mut self.this_way {
@@ -5506,6 +5511,11 @@ impl GameState {
             }
             self.player_mut(p).life =
                 i32::try_from(after).unwrap_or(if after < 0 { i32::MIN } else { i32::MAX });
+            // Before the next player's floor is judged, which reads
+            // characteristics (Malignus counts an opponent's life).
+            if after != before && self.life_cda_sources > 0 {
+                self.cbump();
+            }
         }
         for l in life.into_iter().filter(|l| l.delta != 0) {
             let was = std::mem::replace(&mut self.life_source, l.source);
