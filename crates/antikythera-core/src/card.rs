@@ -21319,6 +21319,16 @@ impl CardPool {
         matches!(self.get(def).layout, Layout::Transform | Layout::ModalDfc)
     }
 
+    /// The back face the double-faced card `card` has on the battlefield
+    /// when it is put there transformed (CR 712.14a), modal or not. `None`
+    /// for a card with no back face, or with an instant or sorcery there
+    /// (a Siege's), which can't be on the battlefield (CR 400.4a).
+    pub fn permanent_back(&self, card: CardRef) -> Option<CardRef> {
+        let back = *self.get(card).faces.first()?;
+        let d = self.get(back);
+        (self.is_double_faced(card) && !d.is_instant() && !d.is_sorcery()).then_some(back)
+    }
+
     /// The definition a card not yet compiled will have, for a card that
     /// names it ("if you control a creature named Tower Worker" on Power
     /// Plant Worker, compiled first): a slot `add` fills when that card

@@ -1163,21 +1163,20 @@ impl GameState {
                 continue;
             }
             // CR 712.14a: "return it to the battlefield
-            // transformed": a transforming double-faced card enters
+            // transformed": a double-faced card, modal or not, enters
             // back face up; any other card stays where it is.
             if *transformed {
                 let d = self.pool.get(o.card);
                 // "return it to the battlefield flipped" (Homura,
                 // Human Ascendant; CR 710): a flip card enters with
                 // its flipped half's characteristics.
-                let back = match d.faces.first() {
-                    Some(b)
-                        if matches!(d.layout, Layout::Transform | Layout::Flip)
-                            && o.kind == ObjKind::Card =>
-                    {
-                        *b
-                    }
-                    _ => continue,
+                let back = if d.layout == Layout::Flip {
+                    d.faces.first().copied()
+                } else {
+                    self.pool.permanent_back(o.card)
+                };
+                let Some(back) = back.filter(|_| o.kind == ObjKind::Card) else {
+                    continue;
                 };
                 if d.layout == Layout::Flip {
                     self.face_status_mut(id).flipped = true;
@@ -1839,10 +1838,7 @@ impl GameState {
             && self.objects[id].zone == Zone::Exile
         {
             let card = self.objects[id].card;
-            let d = self.pool.get(card);
-            if d.layout == Layout::Transform
-                && let Some(back) = d.faces.first().copied()
-            {
+            if let Some(back) = self.pool.permanent_back(card) {
                 let owner = self.objects[id].owner;
                 self.objects[id].def = back;
                 let new = self.put_onto_battlefield(id, owner);

@@ -6826,9 +6826,12 @@ impl GameState {
         self.cbump();
         // "As this creature transforms into Sephiroth, One-Winged Angel,
         // you get an emblem with ...": applied as it transforms, before
-        // anything triggers on the transformation.
+        // anything triggers on the transformation, if it has the ability
+        // once it has transformed (CR 712.20): not under Turn to Frog.
         for face in shown {
-            if let Some(effects) = self.pool.get(face).as_transforms.clone() {
+            if let Some(effects) = self.pool.get(face).as_transforms.clone()
+                && !self.printed_abilities_lost(id)
+            {
                 let mut ctx = EffectCtx::new(id, self.objects[id].controller);
                 self.apply_effects(&mut ctx, &effects, &[]);
             }
