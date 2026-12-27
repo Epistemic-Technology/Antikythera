@@ -2380,6 +2380,7 @@ impl GameState {
         // canonical payment plan taps plain lands first.
         let mut later = Sources::new();
         let mut any_sacrificed = false;
+        let taxed = self.mana_taxes_in_play();
         // One current borrow of the characteristics for the walk.
         let chars = self.battlefield_chars();
         for id in self.permanents_of(p) {
@@ -2395,7 +2396,11 @@ impl GameState {
             // CR 602.5: no activated abilities, mana abilities included
             // (Encrust on a mana artifact; Voidstone Gargoyle's chosen
             // name).
-            if self.summoning_sick(o, c) || self.mana_abilities_barred(p, id, c) {
+            // Nor one whose mana ability costs mana (Oppressive Rays).
+            if self.summoning_sick(o, c)
+                || self.mana_abilities_barred(p, id, c)
+                || (taxed && self.plain_mana_taxed(p, id))
+            {
                 continue;
             }
             let other_use =
@@ -2450,6 +2455,7 @@ impl GameState {
                 };
                 if self.summoning_sick(o, &c)
                     || self.mana_abilities_barred(p, id, &c)
+                    || (taxed && self.plain_mana_taxed(p, id))
                     // "You can't sacrifice Treasure tokens." (Quark,
                     // Humble Proprietor; CR 701.21, 602.2b).
                     || !self.can_be_sacrificed(id)
@@ -2703,6 +2709,7 @@ impl GameState {
             return out;
         }
         let mut later = Sources::new();
+        let taxed = self.mana_taxes_in_play();
         for id in self.permanents_of(p) {
             let o = &self.objects[id];
             // A granted one (Inga and Esika) only while something grants
@@ -2714,7 +2721,10 @@ impl GameState {
                 continue;
             };
             // CR 302.6 and 602.5, as for the other sources.
-            if self.summoning_sick(o, &c) || self.mana_abilities_barred(p, id, &c) {
+            if self.summoning_sick(o, &c)
+                || self.mana_abilities_barred(p, id, &c)
+                || (taxed && self.plain_mana_taxed(p, id))
+            {
                 continue;
             }
             // "{T}: Add {C}{C}. Spend this mana only to ..." (Eldrazi

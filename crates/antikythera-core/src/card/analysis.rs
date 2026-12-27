@@ -1984,6 +1984,7 @@ macro_rules! pool_caps {
 pool_caps! {
     equip_discounts,
     activation_target_costs,
+    mana_ability_taxes,
     card_grants,
     object_firsts,
     search_bans,
@@ -2210,6 +2211,7 @@ impl CardPool {
         PoolCaps {
             equip_discounts,
             activation_target_costs,
+            mana_ability_taxes: def.abilities.iter().any(AbilityDef::taxes_mana_abilities),
             card_grants,
             object_firsts: facts.flags.has_object_firsts(),
             search_bans,

@@ -1,0 +1,107 @@
+# Mana paid and chosen beside a cost: X in a replicate cost, creatures tapped for mana and then untapped for the
+# cost, and mana abilities that cost more.
+
+scenario "Djinn Illuminatus: the replicate cost of an {X} spell has the same X" {
+  # Ruling: "the value of X in the spell's replicate cost will be the same as the value of X you chose for its mana cost."
+  battlefield A: "Djinn Illuminatus", 6 "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  # The engine asks for the number of times first, then X.
+  turn 1 A: cast "Blaze" targeting player B
+  answer A: x 1
+  answer A: x 2
+  run_to turn 1 begin_combat
+  assert life B 16
+  assert tapped all "Mountain"
+}
+
+scenario "Djinn Illuminatus: with five lands, Blaze replicated once has X = 1 and leaves a land" {
+  battlefield A: "Djinn Illuminatus", 5 "Mountain"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  # Replicated once, X is at most 1: {1}{R} twice.
+  turn 1 A: cast "Blaze" targeting player B
+  answer A: x 1
+  answer A: x 1
+  run_to turn 1 begin_combat
+  assert life B 18
+  assert untapped_count "Mountain" 1
+}
+
+scenario "Halo Fountain: Avacyn's Pilgrim makes the mana and is untapped" {
+  battlefield A: "Halo Fountain", "Avacyn's Pilgrim"
+  turn 1 A: activate "Halo Fountain" ability 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Citizen"
+  assert untapped "Avacyn's Pilgrim"
+  assert tapped "Halo Fountain"
+}
+
+scenario "Halo Fountain: a land pays, and an attacker is untapped" {
+  battlefield A: "Halo Fountain", "Avacyn's Pilgrim", "Plains", "Hill Giant"
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: activate "Halo Fountain" ability 2
+  run_to turn 1 end
+  assert hand A count 1
+  assert untapped "Avacyn's Pilgrim"
+  assert untapped "Hill Giant"
+}
+
+scenario "Oppressive Rays: a mana ability costs {3} more too" {
+  # Ruling: "Activated abilities are written in the form 'Cost: Effect.'"
+  # {T}: Add {G} is one (CR 605.1a).
+  battlefield A: "Llanowar Elves", "Forest"
+  battlefield B: "Oppressive Rays" on "Llanowar Elves"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 end
+  assert untapped "Llanowar Elves"
+}
+
+scenario "Skyseer's Chariot: a mana ability costs {2} more" {
+  # in "Activated abilities of sources with the chosen name cost {2} more".
+  battlefield A: 2 "Plains", "Llanowar Elves", "Forest"
+  hand A: "Grizzly Bears", "Skyseer's Chariot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skyseer's Chariot"
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 postcombat_main A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 end
+  assert untapped "Llanowar Elves"
+}
+
+# The Pilgrim came under A's control this turn: it can't be tapped for mana (CR 302.6).
+scenario "Halo Fountain: a summoning-sick Pilgrim can't be tapped for the mana" {
+  battlefield A: "Halo Fountain", "Plains"
+  hand A: "Avacyn's Pilgrim"
+  battlefield A: "Forest"
+  turn 1 A: cast "Avacyn's Pilgrim"
+  illegal turn 1 postcombat_main A: activate "Halo Fountain" ability 1
+  run_to turn 1 end
+  assert untapped "Halo Fountain"
+}
+
+# CR 602.2b, 601.2g: Sea Scryer's {T} mana ability is activated before the cost is paid, which then untaps it.
+scenario "Crackleburr: a blue creature tapped for mana is one of the two" {
+  battlefield A: "Crackleburr" tapped, 2 "Island", "Wind Drake" tapped, "Sea Scryer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crackleburr" ability 2 sacrificing "Wind Drake" targeting "Hill Giant"
+  run_to turn 1 end
+  assert hand B contains "Hill Giant"
+  assert untapped "Wind Drake"
+  assert untapped "Sea Scryer"
+  assert untapped "Crackleburr"
+}
+
+scenario "Oppressive Rays: lands still make mana, and so do other creatures" {
+  battlefield A: 2 "Llanowar Elves", "Forest"
+  battlefield B: "Oppressive Rays" on "Llanowar Elves"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}

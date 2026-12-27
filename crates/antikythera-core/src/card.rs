@@ -16947,6 +16947,26 @@ pub struct ActivatedAbility {
     pub activators: Option<Who>,
 }
 
+impl AbilityDef {
+    /// "Activated abilities of enchanted creature cost {3} more to
+    /// activate." (Oppressive Rays): a cost increase that covers mana
+    /// abilities (CR 605.1a).
+    pub fn taxes_mana_abilities(&self) -> bool {
+        matches!(
+            self,
+            AbilityDef::PlayerStatic {
+                kind: PlayerStaticKind::ActivationCost {
+                    more: true,
+                    class: AbilityClass::All | AbilityClass::FirstOfArtifact,
+                    target: None,
+                    ..
+                },
+                ..
+            }
+        )
+    }
+}
+
 impl ActivatedAbility {
     /// An equip ability (CR 702.6a). Not every ability that attaches its
     /// source as a sorcery is one: reconfigure (CR 702.151a) isn't, nor is
@@ -19738,6 +19758,9 @@ pub struct CardPool {
     /// Some card's static changes activated abilities' costs by their
     /// targets (`PlayerStaticKind::ActivationCost::target`).
     pub activation_target_costs: bool,
+    /// Some card's static raises the cost of mana abilities too
+    /// (`AbilityDef::taxes_mana_abilities`).
+    pub mana_ability_taxes: bool,
     /// Whether some card gives cards in a hand or graveyard a way to be
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
@@ -20046,6 +20069,7 @@ impl CardPool {
             history: 0,
             equip_discounts: false,
             activation_target_costs: false,
+            mana_ability_taxes: false,
             card_grants: false,
             object_firsts: false,
             search_bans: false,

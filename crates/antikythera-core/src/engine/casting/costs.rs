@@ -1647,6 +1647,57 @@ impl GameState {
         !ab.targets.is_empty() && self.target_costs_in_play()
     }
 
+    /// Whether a permanent on the battlefield may raise the cost of plain
+    /// mana abilities (`plain_mana_taxed`).
+    #[inline]
+    pub(in crate::engine) fn mana_taxes_in_play(&self) -> bool {
+        self.pool.mana_ability_taxes
+            && self.player_static_sources > 0
+            && self.battlefield.iter().any(|id| {
+                self.flags_of(&self.objects[*id]).has_player_static()
+                    && self
+                        .printed_in_force(*id)
+                        .iter()
+                        .any(|a| self.pool.ability(*a).taxes_mana_abilities())
+            })
+    }
+
+    /// Whether `{T}: Add {G}` of `source` costs `p` mana (Oppressive Rays:
+    /// "Activated abilities of enchanted creature cost {3} more to
+    /// activate."; CR 605.1a, 602.2b). Such a permanent is no plain source
+    /// of mana. Only asked while `mana_taxes_in_play`.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn plain_mana_taxed(&self, p: PlayerId, source: ObjId) -> bool {
+        let plain = ActivatedAbility {
+            free_targets: 0,
+            cost: Cost {
+                tap: true,
+                ..Cost::default()
+            },
+            targets: Vec::new(),
+            effects: vec![crate::card::Effect::AddMana(vec![
+                crate::mana::Mana::Colorless,
+            ])],
+            sorcery_speed: false,
+            per_turn: 0,
+            conditions: Vec::new(),
+            once_ever: false,
+            from_hand: false,
+            cycling: false,
+            from_graveyard: false,
+            from_exile: false,
+            also_battlefield: false,
+            keyword: None,
+            text: String::new(),
+            reduction: None,
+            counted: false,
+            equip: false,
+            activators: None,
+        };
+        self.activation_mana(source, &plain, p).total() > 0
+    }
+
     /// Whether a permanent on the battlefield changes activated abilities'
     /// costs by their targets (`static_target_cost`).
     #[inline]
