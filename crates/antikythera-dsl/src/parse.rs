@@ -8013,6 +8013,11 @@ impl P {
             "enchant" => {
                 self.pos += 1;
                 let t = self.target_spec()?;
+                if matches!(&t, Target::GraveyardCard { filter, who, graveyards }
+                    if !filter.in_zone || *who != Who::Any || *graveyards)
+                {
+                    return self.fail("an Aura enchants a `card in a graveyard`");
+                }
                 self.end_stmt()?;
                 Ok(Ability::Enchant(t))
             }
@@ -8166,7 +8171,8 @@ impl P {
                     "boast" => Some(antikythera_core::card::ActivatedKeyword::Boast),
                     "exhaust" => Some(antikythera_core::card::ActivatedKeyword::Exhaust),
                     "power-up" => Some(antikythera_core::card::ActivatedKeyword::PowerUp),
-                    _ => None,
+                    // `any player while on stack` (`OnStack`).
+                    _ => cost.keyword,
                 };
                 // `sacrifice artifact or discard 1 nonland card`: a choice of
                 // the last part (CR 602.1).
@@ -42357,6 +42363,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     "any" if self.at_words(&["any", "player"]) => {
                         self.pos += 2;
                         cost.activators = Some(Who::Any);
+                        if self.eat_words(&["while", "on", "stack"]) {
+                            cost.keyword = Some(antikythera_core::card::ActivatedKeyword::OnStack);
+                        }
                     }
                     "opponents" if self.at_words(&["opponents", "only"]) => {
                         self.pos += 2;

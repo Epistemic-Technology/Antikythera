@@ -3424,16 +3424,22 @@ impl Runner {
         if let Some(k) = self.special_action(d, pos)? {
             return Ok(k);
         }
+        let responds = |to: &Option<(String, bool)>| {
+            to.as_ref().is_none_or(|(n, trigger)| {
+                if *trigger {
+                    stack_abilities.contains(n)
+                } else {
+                    stack_names.contains(n)
+                }
+            })
+        };
         let candidates = self.matching(d.player, pos, false, |a| match a {
             Action::Activate {
                 respond_to,
                 of,
                 source,
                 ..
-            } => {
-                respond_to.as_ref().is_none_or(|n| stack_names.contains(n))
-                    && !self.someone_elses(of.unwrap_or(whose), source, true)
-            }
+            } => responds(respond_to) && !self.someone_elses(of.unwrap_or(whose), source, true),
             Action::Play(_)
             | Action::Wait
             | Action::WaitOne
@@ -3460,14 +3466,9 @@ impl Runner {
                     || *disturbed
                     || *alternative
                     || (*from_exile && self.offered_in_exile(d, name).is_some());
-                respond_to.as_ref().is_none_or(|(n, trigger)| {
-                    if *trigger {
-                        stack_abilities.contains(n)
-                    } else {
-                        stack_names.contains(n)
-                    }
-                    // (Another of that name in the hand is cast from there.)
-                }) && (!self.waiting_in_exile(whose, name) || self.in_hand(0, whose, name).is_ok())
+                // (Another of that name in the hand is cast from there.)
+                responds(respond_to)
+                    && (!self.waiting_in_exile(whose, name) || self.in_hand(0, whose, name).is_ok())
                     && (own || !self.waiting_in_graveyard(d, name))
                     && !self.someone_elses(whose, name, false)
             }

@@ -1,0 +1,7 @@
+card "Lightning Storm" {
+  oracle_id 2c0fceb6-d92d-4f4a-85a2-0af5be5bba81
+  cost {1}{R}{R}
+  type Instant
+  spell: this deals count where plus 3 charge counters on this damage to any target
+  activated discard land card, any player while on stack: procedure charge this spell
+}

@@ -1,0 +1,7 @@
+card "Spellweaver Volute" {
+  oracle_id 3d92e5ce-9d30-4203-9f84-6c36117440cf
+  cost {3}{U}{U}
+  type Enchantment — Aura
+  enchant instant card in a graveyard
+  triggered whenever you cast sorcery spell: procedure copy the enchanted card
+}

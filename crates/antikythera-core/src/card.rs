@@ -17263,6 +17263,10 @@ pub enum ActivatedKeyword {
     /// "equip {X}, ... where X is that artifact's mana value" (Bludgeon
     /// Brawl): that much generic mana is the cost.
     OwnManaValue,
+    /// "... but only if Lightning Storm is on the stack.": an ability of a
+    /// spell, activated while the spell is on the stack and at no other
+    /// time.
+    OnStack,
 }
 
 impl ActivatedKeyword {
@@ -17273,7 +17277,9 @@ impl ActivatedKeyword {
             ActivatedKeyword::Exhaust => "Exhaust",
             ActivatedKeyword::PowerUp => "Power-up",
             ActivatedKeyword::Ninjutsu => "Ninjutsu",
-            ActivatedKeyword::ReturnRogue | ActivatedKeyword::OwnManaValue => "",
+            ActivatedKeyword::ReturnRogue
+            | ActivatedKeyword::OwnManaValue
+            | ActivatedKeyword::OnStack => "",
         }
     }
 
@@ -20242,6 +20248,9 @@ pub struct CardPool {
     /// that players other than its controller may activate (CR 602.1b): a
     /// permanent that has it from another is then offered to them too.
     pub foreign_activated: bool,
+    /// Whether some spell has an ability activated while it is on the
+    /// stack (`ActivatedKeyword::OnStack`).
+    pub stack_activated: bool,
     /// The triggered ability prowess stands for (CR 702.108a).
     prowess: AbilityId,
     /// Exalted, persist, and undying (CR 702.83a, 702.79a, 702.93a).
@@ -20456,6 +20465,7 @@ impl CardPool {
             exhaust_again: false,
             mana_for_life: false,
             foreign_activated: false,
+            stack_activated: false,
             entered_counts: false,
             prowess: AbilityId(0),
             exalted: AbilityId(0),

@@ -62,6 +62,7 @@ impl GameState {
             }
             P::PlayTopWithinDamage => self.play_top_within_damage(ctx),
             P::ShuffleInOutside => self.shuffle_in_outside(ctx.controller, 4),
+            P::CopyEnchantedCard => self.cast_enchanted_copy(ctx.source, ctx.controller),
             P::CopyThoseTwice => {
                 if let Some(e) = self.exile_casts.as_mut() {
                     e.then_copy = if e.pending.is_empty() { 0 } else { 2 };

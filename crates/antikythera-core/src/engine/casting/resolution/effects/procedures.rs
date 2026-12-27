@@ -91,6 +91,7 @@ impl GameState {
             | P::TopCardForThreeMana => self.singles_procedure(ctx, what, &named),
             // `last.rs`.
             P::NoteTrained
+            | P::ChargeSpell
             | P::BothDrawHalf
             | P::ExiledOntoBattlefield
             | P::ChosenDamageToBoth
@@ -432,6 +433,7 @@ impl GameState {
             | P::PlayExiledFree
             | P::PlayTopWithinDamage
             | P::ShuffleInOutside
+            | P::CopyEnchantedCard
             | P::CopyThoseTwice => self.casts_procedure(ctx, what),
             P::NameThenReveal => self.name_then_reveal(ctx),
             P::ExtraTurnContest => self.extra_turn_contest(),

@@ -3189,6 +3189,9 @@ impl GameState {
         }
         // CR 702.49a: ninjutsu's "only while an attacker is unblocked" is
         // its cost, a creature to return. Equip {X} is any equip ability.
+        if k == ActivatedKeyword::OnStack {
+            return self.is_in(id, Zone::Stack);
+        }
         if k.returns_attacker() || k == ActivatedKeyword::OwnManaValue {
             return true;
         }

@@ -38,6 +38,9 @@ macro_rules! procedures {
 }
 
 procedures! {
+    /// Lightning Storm: counters on a spell, which nothing that asks about
+    /// counters put on permanents sees.
+    ChargeSpell: "charge this spell" => "put two charge counters on {this}. You may choose a new target for it";
     /// Olag, Ludevic's Hubris, as it transforms, after it has become a
     /// copy.
     CountersPerExiledCreature: "counters per exiled creature card" => "put a number of +1/+1 counters on {this} equal to the number of creature cards exiled with it";
@@ -50,6 +53,9 @@ procedures! {
     ReturnOntoToken: "returns then attaches to that token" => "return {who} to the battlefield, then attach it to that token";
     /// Ascent of the Worthy: chosen as the ability resolves.
     ChosenTakesDamage: "chosen creature takes all damage until your next turn" => "choose a creature you control. Until your next turn, all damage that would be dealt to creatures you control is dealt to that creature instead";
+    /// Spellweaver Volute: the exile and the new host wait until the copy
+    /// has been cast (`ExileCasts::then_move_aura`).
+    CopyEnchantedCard: "copy the enchanted card" => "copy the enchanted instant card. You may cast the copy without paying its mana cost. If you do, exile the enchanted card and attach this Aura to another instant card in a graveyard";
     /// The second part of training, for "whenever this creature trains";
     /// prints nothing of its own.
     NoteTrained: "note trained" => "";
