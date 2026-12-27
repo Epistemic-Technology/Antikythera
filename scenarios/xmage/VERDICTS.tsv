@@ -111,7 +111,6 @@ EchoTest.testEchoTriggerChecksIdentity	engine	Which lands pay a cost is chosen f
 ManaWasSpentToCastTest.testSnowMana2	engine	Which lands pay a cost is chosen for the player
 CopySpellTest.copySpellWithKicker	engine	Which lands pay a cost is chosen for the player
 WardTest.wardMultipleAbilities	prompt	a ward cost that can't be paid isn't asked about
-CastFromGraveyardOnceTest.testDanithaMDFC	engine	A graveyard cast permission with a spell filter judges a modal double-faced card by its front face
 EndTurnEffectTest.testSpellAftermath	rules	CR 724.1: ending the turn has nobody draw, and the test stops in turn 1; it expects a card in B's hand that its own TODO can't account for
 GainAbilitiesTest.testGainAbilityControlledSpells	engine	Which creatures convoke taps is chosen for the player
 CloneTest.testCloneTriggered	rules	CR 603.3d: a trigger's controller chooses its target; the test scripts none for the copied Bloodgift Demon's and asserts XMage's AI pick, the Clone's controller, where ours takes the first legal player
@@ -182,3 +181,4 @@ ThievesAuctionTest.test_ModalDoubleFaced_FrontFace	prompt	the last card left in 
 ThievesAuctionTest.test_ModalDoubleFaced_BackFace	prompt	the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
 ThievesAuctionTest.test_TransformingDoubleFaced_BackFace	prompt	the last card left in the auction is the only choice and is taken unasked; passes without the eighth answer
 KnowledgePoolTest.testKnowledgePool	prompt	with no other card exiled with Knowledge Pool there is no spell to cast, so nothing is asked; passes without the no
+IdolOfEnduranceTest.testIdolTwice	engine	Two activations of Idol of Endurance allow only one spell

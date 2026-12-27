@@ -43,7 +43,6 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler" {
 
 scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked" {
   # from cards/prevention/PreventDamageRemoveCountersTest.java
-  lenient targets
   lenient combat
   battlefield A: 8 "Mountain"
   hand A: "Magma Pummeler"
@@ -85,7 +84,7 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore" {
 }
 
 scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die" {
-  skip "adjudicated: Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed (ran: life of B is 17, expected 15)"
+  skip "adjudicated: Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed (ran: life of B is 13, expected 15)"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
   lenient combat
   battlefield A: 8 "Mountain"

@@ -1,0 +1,33 @@
+# Converted from XMage's cards/single/rtr/GuildFeudTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GuildFeudTest.test_Fight" {
+  # from cards/single/rtr/GuildFeudTest.java
+  battlefield A: "Guild Feud"
+  library A: "Hill Giant"
+  library B: "Grizzly Bears"
+  target A: player B
+  answer B: yes
+  answer B: "Grizzly Bears"
+  answer A: yes
+  answer A: "Hill Giant"
+  run_through turn 1 precombat_main
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert damage any A "Hill Giant" 2
+}
+
+scenario "GuildFeudTest.test_Fight_ModalDoubleFaced" {
+  # from cards/single/rtr/GuildFeudTest.java
+  battlefield A: "Guild Feud"
+  library A: "Tergrid, God of Fright"
+  library B: "Grizzly Bears"
+  target A: player B
+  answer B: yes
+  answer B: "Grizzly Bears"
+  answer A: yes
+  answer A: "Tergrid, God of Fright"
+  run_through turn 1 precombat_main
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert damage any A "Tergrid, God of Fright" 2
+}

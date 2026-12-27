@@ -1622,7 +1622,7 @@ untranslated	cards/abilities/other/AuratouchedMageTest.java	AuratouchedMageTest.
 pass	cards/abilities/other/AuratouchedMageTest.java	AuratouchedMageTest.testGainsLegalAura	
 pass	cards/abilities/other/AuratouchedMageTest.java	AuratouchedMageTest.testAuratouchedMageNotOnBattlefield	
 pass	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testDanithaAllowsOneCast	
-known-issue	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testDanithaMDFC	A graveyard cast permission with a spell filter judges a modal double-faced card by its front face (ran: cast "Sword of the Realms" is not legal for A; legal options: [pass])
+pass	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testDanithaMDFC	
 uncovered	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testDanithaMorph	uncovered card: Gift of Doom; unknown name: Gift of Doom using Morph
 untranslated	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testKaradorCastWithoutMorph	unknown name: Sagu Archer using Morph
 untranslated	cards/abilities/other/CastFromGraveyardOnceTest.java	CastFromGraveyardOnceTest.testKaradorCastWithMorph	unknown name: Sagu Archer using Morph
@@ -1709,7 +1709,7 @@ untranslated	cards/asthough/AlchemistsRefugeTest.java	AlchemistsRefugeTest.testE
 uncovered	cards/asthough/AsThoughManaAndAITest.java	AsThoughManaAndAITest.test_AutoPaymentMustUseAsThoughMana	uncovered card: Sunglasses of Urza
 pass	cards/asthough/CastFromLibraryTest.java	CastFromLibraryTest.testVizierOfTheMenagerieWithGenericCreatures	
 untranslated	cards/asthough/CastFromLibraryTest.java	CastFromLibraryTest.testVizierOfTheMenagerieWithDryadArbor	unknown name: Dryad
-uncovered	cards/asthough/DidNotHaveHexproofTest.java	DidNotHaveHexproofTest.detectionTowerAllowsTargettingPlayerWithWitchbaneOrb	uncovered card: Detection Tower; activateAbility source: 0 match(es) for "{1}"
+pass	cards/asthough/DidNotHaveHexproofTest.java	DidNotHaveHexproofTest.detectionTowerAllowsTargettingPlayerWithWitchbaneOrb	
 internals	cards/asthough/IntetTheDreamerTest.java	IntetTheDreamerTest.test_SplitCard	internals: raw Java
 pass	cards/asthough/LeylineOfAnticipationTest.java	LeylineOfAnticipationTest.testCastAsThoughHasFlashDuringCombat	
 pass	cards/asthough/LeylineOfAnticipationTest.java	LeylineOfAnticipationTest.testNoCastPossibleOnOpponentsTurn	
@@ -2871,7 +2871,7 @@ internals	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefi
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_LightPawsEmperorsVoice	
 uncovered	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_MantleOfTheAncients	uncovered card: Mantle of the Ancients
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_NomadMythmaker	
-pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob	without prompts the engine doesn't show
+pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob	
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_Retether	
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_SovereignsOfLostAlara	
 pass	cards/enchantments/AuraPutOntoBattlefieldTest.java	AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_StormHerald	
@@ -3236,7 +3236,7 @@ pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCo
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler	
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked	
 adjudicated	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed (ran: life of B is 7, expected 15)
-adjudicated	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed (ran: life of B is 17, expected 15)
+adjudicated	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed (ran: life of B is 13, expected 15)
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked	
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_ProteanHydra_Boosted	
 pass	cards/prevention/PreventDamageToSourceTest.java	PreventDamageToSourceTest.test1DamagePrevented	
@@ -3524,8 +3524,8 @@ pass	cards/restriction/CantAttackTest.java	CantAttackTest.collectiveResistanceCo
 pass	cards/restriction/CantAttackTest.java	CantAttackTest.collectiveResistanceCostNotPaid_NoAttackAllowed	
 pass	cards/restriction/CantAttackTest.java	CantAttackTest.ghostlyPrison_PaidCost_AllowsAttack	without prompts the engine doesn't show
 pass	cards/restriction/CantAttackTest.java	CantAttackTest.ghostlyPrison_CostNotPaid_NoAttackAllowed	
-internals	cards/restriction/CantAttackTest.java	CantAttackTest.OpportunisticDragon	uncovered card: Admiral Beckett Brass; internals: raw Java; unsupported: catch
-internals	cards/restriction/CantAttackTest.java	CantAttackTest.OpportunisticDragonEndEffects	uncovered card: Admiral Beckett Brass; internals: raw Java; unsupported: catch
+internals	cards/restriction/CantAttackTest.java	CantAttackTest.OpportunisticDragon	internals: raw Java; unsupported: catch
+internals	cards/restriction/CantAttackTest.java	CantAttackTest.OpportunisticDragonEndEffects	internals: raw Java; unsupported: catch
 internals	cards/restriction/CantUseActivatedAbilitiesTest.java	CantUseActivatedAbilitiesTest.testCantActivateManaAbility	internals: raw Java
 pass	cards/restriction/CantUseActivatedAbilitiesTest.java	CantUseActivatedAbilitiesTest.testCantActivateActivatedAbility	
 pass	cards/restriction/ElvishChampionForestwalkTest.java	ElvishChampionForestwalkTest.testCannotBlockCreatureWithForestwalk	
@@ -3613,7 +3613,7 @@ pass	cards/rules/DoThisOnlyOnceEachTurnTest.java	DoThisOnlyOnceEachTurnTest.test
 pass	cards/rules/DoThisOnlyOnceEachTurnTest.java	DoThisOnlyOnceEachTurnTest.testAbilityRefusedThenTriggers	
 pass	cards/rules/DoThisOnlyOnceEachTurnTest.java	DoThisOnlyOnceEachTurnTest.testOnduSpiritdancer	
 uncovered	cards/rules/DoThisOnlyOnceEachTurnTest.java	DoThisOnlyOnceEachTurnTest.testEmetSelch	uncovered card: Emet-Selch of the Third Seat; execute before setStopAt
-uncovered	cards/rules/DontUntapTest.java	DontUntapTest.testTritonTactics	uncovered card: Triton Tactics
+pass	cards/rules/DontUntapTest.java	DontUntapTest.testTritonTactics	
 pass	cards/rules/DontUntapTest.java	DontUntapTest.TestAjaniVengeantFirst	
 pass	cards/rules/DontUntapTest.java	DontUntapTest.testExhaustionEffect	
 pass	cards/rules/DontUntapTest.java	DontUntapTest.testManaVaporsEffect	
@@ -4647,8 +4647,8 @@ pass	cards/single/frf/MobRuleTest.java	MobRuleTest.testMobRuleBig
 untranslated	cards/single/fut/DaybreakCoronetTest.java	DaybreakCoronetTest.testCantEnchantTargetWithoutAura	unknown name: Daybreak
 pass	cards/single/fut/DaybreakCoronetTest.java	DaybreakCoronetTest.testCanBeCastIfEnchantedByAura	
 pass	cards/single/fut/DaybreakCoronetTest.java	DaybreakCoronetTest.testTargetGetsIllegal	
-internals	cards/single/fut/DustOfMomentsTest.java	DustOfMomentsTest.testRemoveCounters	internals: raw Java; unsupported: assertCounterOnExiledCardCount; uncovered card: Dust of Moments
-uncovered	cards/single/fut/DustOfMomentsTest.java	DustOfMomentsTest.testAddCounters	unsupported: assertCounterOnExiledCardCount; uncovered card: Dust of Moments
+internals	cards/single/fut/DustOfMomentsTest.java	DustOfMomentsTest.testRemoveCounters	internals: raw Java; unsupported: assertCounterOnExiledCardCount
+untranslated	cards/single/fut/DustOfMomentsTest.java	DustOfMomentsTest.testAddCounters	unsupported: assertCounterOnExiledCardCount
 pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.trueVanillaCardsTest	
 pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.faceDownCreaturesTest	
 pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.faceDownGainedAbilityTest	
@@ -5060,7 +5060,7 @@ internals	cards/single/ltr/GoldberryRiverDaughterTest.java	GoldberryRiverDaughte
 internals	cards/single/ltr/GoldberryRiverDaughterTest.java	GoldberryRiverDaughterTest.testNotMovingCounter	internals: expects XMage's test to fail; internals: raw Java; unsupported: addCounters; unsupported: setChoiceAmount; counter kind: counter
 pass	cards/single/ltr/GoldberryRiverDaughterTest.java	GoldberryRiverDaughterTest.testNoCounters	
 internals	cards/single/ltr/GoldberryRiverDaughterTest.java	GoldberryRiverDaughterTest.testM1M1Counters	internals: raw Java; unsupported: addCounters; counter kind: counter
-uncovered	cards/single/ltr/LongListOfTheEntsTest.java	LongListOfTheEntsTest.test_SimplePlay	uncovered card: Long List of the Ents
+pass	cards/single/ltr/LongListOfTheEntsTest.java	LongListOfTheEntsTest.test_SimplePlay	
 pass	cards/single/ltr/RadagastTheBrownTest.java	RadagastTheBrownTest.libraryTest	
 pass	cards/single/ltr/RadagastTheBrownTest.java	RadagastTheBrownTest.whenItsAToken	
 pass	cards/single/ltr/SarumanOfManyColorsTest.java	SarumanOfManyColorsTest.wardTest	
@@ -5232,12 +5232,12 @@ pass	cards/single/m21/FrostBreathTest.java	FrostBreathTest.tapTwoCreatures
 pass	cards/single/m21/FungalRebirthTest.java	FungalRebirthTest.createToken	
 pass	cards/single/m21/HoodedBlightfangTest.java	HoodedBlightfangTest.testBowOfNylea	
 pass	cards/single/m21/HoodedBlightfangTest.java	HoodedBlightfangTest.testDeathtouchPlaneswalker	
-uncovered	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolCast	uncovered card: Idol of Endurance; activateAbility source: 0 match(es) for "{1}{W}"
-uncovered	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolCast2	uncovered card: Idol of Endurance; activateAbility source: 0 match(es) for "{1}{W}"
-uncovered	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolLeaves	uncovered card: Idol of Endurance; activateAbility source: 0 match(es) for "{1}{W}"
-uncovered	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolPanharmonicon	uncovered card: Idol of Endurance; activateAbility source: 0 match(es) for "{1}{W}"
-uncovered	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolTwice	uncovered card: Idol of Endurance; activateAbility source: 0 match(es) for "{1}{W}"
-uncovered	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolTwice2	uncovered card: Idol of Endurance; activateAbility source: 0 match(es) for "{1}{W}"
+pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolCast	
+pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolCast2	
+pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolLeaves	
+pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolPanharmonicon	
+known-issue	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolTwice	Two activations of Idol of Endurance allow only one spell (ran: "Glory Seeker" is not in A's graveyard (graveyard: nothing))
+pass	cards/single/m21/IdolOfEnduranceTest.java	IdolOfEnduranceTest.testIdolTwice2	
 pass	cards/single/m21/SeeTheTruthTest.java	SeeTheTruthTest.castFromHand	
 untranslated	cards/single/m21/SeeTheTruthTest.java	SeeTheTruthTest.castFromGraveyard	activateAbility source: 0 match(es) for "Flashback"
 pass	cards/single/m21/SeeTheTruthTest.java	SeeTheTruthTest.copyOnStack	
@@ -6152,8 +6152,8 @@ pass	cards/single/roe/ChampionsDrakeTest.java	ChampionsDrakeTest.testCondition
 internals	cards/single/roe/WorldAtWarTest.java	WorldAtWarTest.testCard	internals: raw Java
 internals	cards/single/roe/WorldAtWarTest.java	WorldAtWarTest.testCardWithRebound	internals: raw Java
 internals	cards/single/roe/WorldAtWarTest.java	WorldAtWarTest.testDoubleCast	internals: raw Java
-uncovered	cards/single/rtr/GuildFeudTest.java	GuildFeudTest.test_Fight	uncovered card: Guild Feud
-uncovered	cards/single/rtr/GuildFeudTest.java	GuildFeudTest.test_Fight_ModalDoubleFaced	uncovered card: Guild Feud
+pass	cards/single/rtr/GuildFeudTest.java	GuildFeudTest.test_Fight	
+pass	cards/single/rtr/GuildFeudTest.java	GuildFeudTest.test_Fight_ModalDoubleFaced	
 pass	cards/single/rtr/JaceArchitectOfThoughtTest.java	JaceArchitectOfThoughtTest.testAbility1normal	
 pass	cards/single/rtr/JaceArchitectOfThoughtTest.java	JaceArchitectOfThoughtTest.test_DelayedTrigger_TriggerTwice	
 pass	cards/single/rtr/JaceArchitectOfThoughtTest.java	JaceArchitectOfThoughtTest.testAbilit1lastOnlyUntilNextTurn	
@@ -6613,9 +6613,9 @@ pass	cards/single/vow/BrineComberTest.java	BrineComberTest.test_Aura
 untranslated	cards/single/vow/BrineComberTest.java	BrineComberTest.test_DisturbAura	activateAbility source: 0 match(es) for "Cast Lanterns' Lift using Disturb"
 untranslated	cards/single/vow/BrineComberTest.java	BrineComberTest.test_BestowAura	activateAbility source: 0 match(es) for "Cast Hopeful Eidolon using bestow"
 untranslated	cards/single/vow/BrineComberTest.java	BrineComberTest.testDisturbSideTrigger	activateAbility source: 0 match(es) for "Cast Brinebound Gift using Disturb"
-uncovered	cards/single/vow/CemeteryIlluminatorTest.java	CemeteryIlluminatorTest.testCreature	uncovered card: Cemetery Illuminator
-uncovered	cards/single/vow/CemeteryIlluminatorTest.java	CemeteryIlluminatorTest.testSorcery	uncovered card: Cemetery Illuminator
-uncovered	cards/single/vow/CemeteryIlluminatorTest.java	CemeteryIlluminatorTest.testMorph	uncovered card: Cemetery Illuminator; unknown name: Whetwheel using Morph
+pass	cards/single/vow/CemeteryIlluminatorTest.java	CemeteryIlluminatorTest.testCreature	
+pass	cards/single/vow/CemeteryIlluminatorTest.java	CemeteryIlluminatorTest.testSorcery	
+untranslated	cards/single/vow/CemeteryIlluminatorTest.java	CemeteryIlluminatorTest.testMorph	unknown name: Whetwheel using Morph
 uncovered	cards/single/vow/SaviorOfOllenbockTest.java	SaviorOfOllenbockTest.test_ExilePermanent	uncovered card: Savior of Ollenbock
 uncovered	cards/single/vow/SaviorOfOllenbockTest.java	SaviorOfOllenbockTest.test_ExileCard	uncovered card: Savior of Ollenbock
 uncovered	cards/single/vow/SaviorOfOllenbockTest.java	SaviorOfOllenbockTest.test_ExilePermanentAndReturn	uncovered card: Savior of Ollenbock
@@ -6628,8 +6628,8 @@ pass	cards/single/war/MobilizedDistrictTest.java	MobilizedDistrictTest.testActiv
 untranslated	cards/single/war/MobilizedDistrictTest.java	MobilizedDistrictTest.testActivate2	activateAbility source: 2 match(es) for "{4}"
 pass	cards/single/war/ObNixilisTheHateTwistedTest.java	ObNixilisTheHateTwistedTest.testNixilis	
 pass	cards/single/war/ObNixilisTheHateTwistedTest.java	ObNixilisTheHateTwistedTest.testNixilisControlChanged	
-uncovered	cards/single/war/PriceOfBetrayalTest.java	PriceOfBetrayalTest.testPriceOfBetrayalPermanent	uncovered card: Price of Betrayal; unsupported: addCounters; unsupported: setChoiceAmount
-internals	cards/single/war/PriceOfBetrayalTest.java	PriceOfBetrayalTest.testPriceOfBetrayalPlayer	internals: card built in Java; internals: raw Java; uncovered card: Price of Betrayal; activateAbility source: 0 match(es) for "target player gets"; unsupported: setChoiceAmount; unsupported: assertEquals
+untranslated	cards/single/war/PriceOfBetrayalTest.java	PriceOfBetrayalTest.testPriceOfBetrayalPermanent	unsupported: addCounters; unsupported: setChoiceAmount
+internals	cards/single/war/PriceOfBetrayalTest.java	PriceOfBetrayalTest.testPriceOfBetrayalPlayer	internals: card built in Java; internals: raw Java; activateAbility source: 0 match(es) for "target player gets"; unsupported: setChoiceAmount; unsupported: assertEquals
 pass	cards/single/war/StorrevDevkarinLichTest.java	StorrevDevkarinLichTest.test_DoubleFacedCardDiedThisCombat_CantBeTargeted	
 untranslated	cards/single/war/TomikDistinguishedAdvokistTest.java	TomikDistinguishedAdvokistTest.testCanTargetOwnLands	unknown name: Vitu-Ghazi
 uncovered	cards/single/who/AmyPondTest.java	AmyPondTest.testRemovesTimeCountersEqualToTheDamage	uncovered card: Amy Pond; unsupported: assertCounterOnExiledCardCount
@@ -6781,7 +6781,7 @@ pass	cards/single/zen/GomazoaTest.java	GomazoaTest.testRemoveAttackerFromCombat
 pass	cards/single/zen/GomazoaTest.java	GomazoaTest.testRemoveGomazoaFromCombat	
 pass	cards/single/zen/GomazoaTest.java	GomazoaTest.testRemoveGomazoaInResponse	
 pass	cards/single/zen/GomazoaTest.java	GomazoaTest.testWithAetherplasm	
-uncovered	cards/single/zen/GomazoaTest.java	GomazoaTest.testWithBalduvianWarlord	uncovered card: Balduvian Warlord; activateAbility source: 0 match(es) for "{T}: Remove"
+pass	cards/single/zen/GomazoaTest.java	GomazoaTest.testWithBalduvianWarlord	
 pass	cards/single/zen/InfernoTrapTest.java	InfernoTrapTest.testTwoDamageStepsCountOnlyAsOneCreature	
 pass	cards/single/zen/InfernoTrapTest.java	InfernoTrapTest.testPlayByAlternateCost	
 pass	cards/single/zen/KalitasBloodchiefOfGhetTest.java	KalitasBloodchiefOfGhetTest.testTokenCreatedOnlyIfTargetDies	
@@ -6790,10 +6790,10 @@ pass	cards/single/znr/AncientGreenwardenTest.java	AncientGreenwardenTest.test_On
 internals	cards/single/znr/AshayaSoulOfTheWildTest.java	AshayaSoulOfTheWildTest.testAshaya	internals: card built in Java
 internals	cards/single/znr/AshayaSoulOfTheWildTest.java	AshayaSoulOfTheWildTest.testAshayaNoAbilities	internals: card built in Java
 internals	cards/single/znr/AshayaSoulOfTheWildTest.java	AshayaSoulOfTheWildTest.testAshayaVolrathsShapeshifter	uncovered card: Volrath's Shapeshifter; internals: card built in Java
-internals	cards/single/znr/MoraugFuryOfAkoumTest.java	MoraugFuryOfAkoumTest.testPrecombatLandfall	uncovered card: Moraug, Fury of Akoum; internals: card built in Java
-internals	cards/single/znr/MoraugFuryOfAkoumTest.java	MoraugFuryOfAkoumTest.testPostcombatLandfall	uncovered card: Moraug, Fury of Akoum; internals: card built in Java
-internals	cards/single/znr/MoraugFuryOfAkoumTest.java	MoraugFuryOfAkoumTest.testDoubleLandfall	uncovered card: Moraug, Fury of Akoum; internals: card built in Java
-internals	cards/single/znr/MoraugFuryOfAkoumTest.java	MoraugFuryOfAkoumTest.testDoubleMoraug	uncovered card: Moraug, Fury of Akoum; internals: card built in Java
+internals	cards/single/znr/MoraugFuryOfAkoumTest.java	MoraugFuryOfAkoumTest.testPrecombatLandfall	internals: card built in Java
+internals	cards/single/znr/MoraugFuryOfAkoumTest.java	MoraugFuryOfAkoumTest.testPostcombatLandfall	internals: card built in Java
+internals	cards/single/znr/MoraugFuryOfAkoumTest.java	MoraugFuryOfAkoumTest.testDoubleLandfall	internals: card built in Java
+internals	cards/single/znr/MoraugFuryOfAkoumTest.java	MoraugFuryOfAkoumTest.testDoubleMoraug	internals: card built in Java
 pass	cards/single/znr/YasharnImplacableEarthTest.java	YasharnImplacableEarthTest.cantPayLifeToCast	
 internals	cards/single/znr/YasharnImplacableEarthTest.java	YasharnImplacableEarthTest.cantPayLifeToActivate	internals: raw Java; unsupported: catch
 pass	cards/single/znr/YasharnImplacableEarthTest.java	YasharnImplacableEarthTest.cantSacrificeNonlandToCast	
@@ -7294,8 +7294,8 @@ pass	cards/watchers/BoseijuTest.java	BoseijuTest.testCantCounter
 pass	cards/watchers/BoseijuTest.java	BoseijuTest.testCanCounter	
 pass	cards/watchers/CardsPutIntoGraveyardWatcherTest.java	CardsPutIntoGraveyardWatcherTest.test_FromBattlefield_FaithsReward	
 pass	cards/watchers/CardsPutIntoGraveyardWatcherTest.java	CardsPutIntoGraveyardWatcherTest.test_NotFromBattlefield_Banon	
-uncovered	cards/watchers/CathedralMembraneTest.java	CathedralMembraneTest.testMembraneTrigger	uncovered card: Moraug, Fury of Akoum; unsupported: setChoiceAmount
-uncovered	cards/watchers/CathedralMembraneTest.java	CathedralMembraneTest.testMembraneTriggerAgain	uncovered card: Moraug, Fury of Akoum; unsupported: setChoiceAmount
+untranslated	cards/watchers/CathedralMembraneTest.java	CathedralMembraneTest.testMembraneTrigger	unsupported: setChoiceAmount
+untranslated	cards/watchers/CathedralMembraneTest.java	CathedralMembraneTest.testMembraneTriggerAgain	unsupported: setChoiceAmount
 pass	cards/watchers/DiesExiledTest.java	DiesExiledTest.testKumanosBlessing	
 pass	cards/watchers/DiesExiledTest.java	DiesExiledTest.testFrostwielder	
 pass	cards/watchers/DiesExiledTest.java	DiesExiledTest.testKumanoMasterYamabushi	
