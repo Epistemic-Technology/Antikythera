@@ -1,0 +1,118 @@
+# CR 702.140e: a merged permanent has the abilities of each card that
+# represents it, those that change the rules for a player among them.
+
+scenario "730.2a Hushwing Gryff under the top card doesn't stop mutate triggers" {
+  # "Creatures entering don't cause abilities to trigger": mutating isn't entering (730.2b).
+  battlefield A: 4 "Island", "Hushwing Gryff", "Soul Warden", "Mountain", 3 "Mountain"
+  hand A: "Dreamtail Heron", "Hill Giant"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Hushwing Gryff"
+  turn 1 A: wait
+  turn 1 A: check hand A count 2
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life A 20
+}
+
+scenario "730.2a hexproof for the player under the top card" {
+  battlefield A: 4 "Island", "Shalai, Voice of Plenty"
+  battlefield B: "Mountain"
+  hand A: "Dreamtail Heron"
+  hand B: "Shock"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Shalai, Voice of Plenty"
+  turn 1 A: wait
+  illegal turn 1 begin_combat B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 20
+}
+
+scenario "730.2a creature spells as though they had flash, by a card underneath" {
+  battlefield A: 4 "Island", "Yeva, Nature's Herald", 2 "Forest"
+  hand A: "Dreamtail Heron", "Grizzly Bears"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Yeva, Nature's Herald"
+  turn 1 A: wait
+  turn 1 begin_combat A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "730.2a creature spells can't be countered, by a card underneath" {
+  battlefield A: 4 "Island", "Prowling Serpopard", 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Dreamtail Heron", "Grizzly Bears"
+  hand B: "Counterspell"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Prowling Serpopard"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 precombat_main B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "730.2a Yarok under the top card doubles enters triggers" {
+  battlefield A: 4 "Island", "Yarok, the Desecrated", "Soul Warden", "Mountain"
+  hand A: "Dreamtail Heron", "Memnite"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Yarok, the Desecrated"
+  turn 1 A: wait
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+
+scenario "730.2a Aven Mindcensor under the top card" {
+  # Only Forest cards beyond the top four could be found.
+  battlefield A: 4 "Island", "Aven Mindcensor"
+  battlefield B: 2 "Forest"
+  hand A: "Dreamtail Heron"
+  hand B: "Rampant Growth"
+  library B: "Shock", "Shock", "Shock", "Shock", "Shock", "Shock", "Forest"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Aven Mindcensor"
+  turn 1 A: wait
+  turn 2 B: cast "Rampant Growth"
+  run_to turn 2 begin_combat
+  assert battlefield B count 2
+}
+
+scenario "730.2a unspent mana kept, by a card underneath" {
+  # Omnath gets +1/+1 for each unspent green mana, which stays as steps end.
+  battlefield A: 4 "Island", "Omnath, Locus of Mana", "Birds of Paradise", "Wall of Roots"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Omnath, Locus of Mana"
+  turn 1 A: wait
+  turn 1 A: activate "Wall of Roots"
+  run_to turn 1 begin_combat
+  assert pt "Dreamtail Heron" 4 5
+}
+
+scenario "730.2a cards can't be searched for, by a card underneath" {
+  battlefield A: 4 "Island", "Leonin Arbiter"
+  battlefield B: 2 "Forest"
+  hand A: "Dreamtail Heron"
+  hand B: "Rampant Growth"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Leonin Arbiter"
+  turn 1 A: wait
+  turn 2 B: cast "Rampant Growth"
+  run_to turn 2 begin_combat
+  assert battlefield B count 2
+}
+
+scenario "730.2a Gaddock Teeg under the top card" {
+  battlefield A: 4 "Island", "Gaddock Teeg"
+  battlefield B: 4 "Mountain"
+  hand A: "Dreamtail Heron"
+  hand B: "Into the Night"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Gaddock Teeg"
+  turn 1 A: wait
+  turn 2 B: check cannot_cast "Into the Night"
+  run_to turn 2 begin_combat
+}
+
+scenario "730.2a Angel of Jubilation under the top card: creatures aren't sacrificed for costs" {
+  battlefield A: 4 "Island", "Angel of Jubilation"
+  battlefield B: "Carrion Feeder", "Memnite"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Angel of Jubilation"
+  turn 1 A: wait
+  turn 1 begin_combat B: check cannot_activate "Carrion Feeder"
+  run_to turn 1 postcombat_main
+}

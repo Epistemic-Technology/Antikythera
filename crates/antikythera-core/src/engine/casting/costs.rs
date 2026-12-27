@@ -270,8 +270,14 @@ impl GameState {
         }
         // CR 708.10, 702.37e: the morph cost it would have face up, a copy's
         // the copied one.
+        // CR 730.2g: not with an instant or sorcery card under it.
+        if !self.merged.is_empty() && !self.all_permanent_cards(id) {
+            return None;
+        }
+        // Under the top card of a merged permanent, too (CR 702.140e).
         let up = self.face_up_def(id);
-        let (card, face_up) = (self.pool.get(o.card), self.pool.get(up));
+        let with_morph = self.face_up_morph(id).unwrap_or(up);
+        let (card, face_up) = (self.pool.get(o.card), self.pool.get(with_morph));
         if face_up.morph.is_some() && self.no_abilities_face_up(id) {
             return None;
         }
@@ -283,7 +289,7 @@ impl GameState {
                 // Counted by the card's own counts: face down, the
                 // permanent's definition has none.
                 let ctx = EffectCtx {
-                    counts: Some(up),
+                    counts: Some(with_morph),
                     ..EffectCtx::new(id, o.controller)
                 };
                 let n = sc.per.saturating_mul(self.eval_num(sc.times, &ctx));
@@ -353,12 +359,13 @@ impl GameState {
             || o.zone != Zone::Battlefield
             || o.cast.cast_from().is_some()
             || self.turned_face_down.contains(&id)
+            || (!self.merged.is_empty() && !self.all_permanent_cards(id))
         {
             return None;
         }
         let card = self.pool.get(o.card);
         let costed = !card.is_land() && !card.no_mana_cost;
-        let morph = self.pool.get(self.face_up_def(id)).morph.is_some();
+        let morph = self.face_up_morph(id).is_some();
         (morph && card.is_creature() && costed).then(|| Cost {
             mana: card.mana_cost.clone(),
             ..Cost::default()

@@ -2081,6 +2081,9 @@ pub struct Merged {
     /// (CR 702.140e), as copiable values (CR 730.2a, 707.2): those of
     /// `cards`, or of what a copy copied.
     pub defs: SmallVec<[CardRef; 3]>,
+    /// The copy exceptions of each of `defs` (`GameObject::except`): what
+    /// they give is among its abilities (CR 707.9a).
+    pub excepts: SmallVec<[Option<CardRef>; 3]>,
     /// Those of `top` and then of `defs`: all the permanent's own
     /// (`GameState::own_abilities`).
     pub abilities: crate::card::AbilitySet,
@@ -7596,7 +7599,7 @@ impl GameState {
     /// card's ability (`graveyard_exile_lost`), nor whether it has gained
     /// one (`gained_exile_on_leave`).
     pub(crate) fn own_exile(&self, o: &GameObject) -> bool {
-        self.pool.get(o.def).graveyard_exile
+        self.has_graveyard_exile(o)
             || (o.zone == Zone::Battlefield
                 && (o.counters(CounterKind::Finality) > 0 || o.exile_on_leave()))
     }
@@ -8793,8 +8796,12 @@ impl GameState {
         }
         // Two cards of the same name each give theirs: an ability listed
         // twice triggers twice (two Insatiable Hemophages).
-        for d in &m.defs {
-            let p = self.printed(*d);
+        for (d, x) in m.defs.iter().zip(&m.excepts) {
+            let p = if x.is_none() {
+                self.printed(*d)
+            } else {
+                self.printed_with_except(*d, *x, TokenSize::PRINTED)
+            };
             c.keywords = c.keywords.and_again(p.keywords);
             for a in &p.abilities {
                 if !c.abilities.is_full() {
@@ -8802,6 +8809,34 @@ impl GameState {
                 }
             }
         }
+        // CR 702.114a: devoid under the top card makes it colorless.
+        if c.has(Keyword::Devoid) {
+            c.colors = crate::mana::ColorSet::default();
+        }
+    }
+
+    /// The definitions whose abilities the merged permanent `o` (or a copy
+    /// of one) has besides its own one's (CR 702.140e): none while it is
+    /// face down or a copy effect gives it another definition.
+    #[inline]
+    pub(crate) fn merged_with(&self, o: &GameObject) -> &[CardRef] {
+        if o.marks & OBJ_MERGED == 0 {
+            return &[];
+        }
+        self.merged
+            .iter()
+            .find(|m| self.objects.get(m.perm).is_some_and(|x| std::ptr::eq(x, o)))
+            .filter(|m| m.top == o.def)
+            .map_or(&[], |m| &m.defs)
+    }
+
+    /// Whether `o` has "If this would be put into a graveyard from
+    /// anywhere, exile it instead." by its own card, or by one under its
+    /// top card (CR 702.140e, 730.3d).
+    pub(crate) fn has_graveyard_exile(&self, o: &GameObject) -> bool {
+        std::iter::once(&o.def)
+            .chain(self.merged_with(o))
+            .any(|d| self.pool.get(*d).graveyard_exile)
     }
 
     /// "the number of times this creature has mutated" (CR 702.140d), as
@@ -10193,7 +10228,11 @@ impl GameState {
         // "with a morph ability" (CR 702.37): a face-down permanent has no
         // abilities (CR 708.2), nor has one that lost them
         // (Turn to Frog, CR 613.1f).
-        if q.morph && (!self.pool.get(o.def).has_morph() || self.printed_abilities_lost(id)) {
+        let has_morph = |d: &CardRef| self.pool.get(*d).has_morph();
+        if q.morph
+            && (!(has_morph(&o.def) || self.merged_with(o).iter().any(has_morph))
+                || self.printed_abilities_lost(id))
+        {
             return false;
         }
         // "with toxic" (CR 702.164): a toxic ability among its current ones.

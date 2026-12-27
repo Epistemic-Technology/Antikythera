@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 107 |
+| 2. Wrong in a specific interaction | 106 |
 | 3. The engine chooses for the player | 13 |
 | 4. Multiplayer only | 18 |
 | 5. Unconfirmed | 4 |
@@ -511,8 +511,6 @@ touch the most played cards come first.
   return to the battlefield or hand, a put into a library, and an exile linked
   to its source find every card; any other effect that follows a merged
   permanent after it left does not (CR 730.3).
-- **Mutate leaves out face-down and flip components.** A merged permanent with
-  a face-down or flip card among its components is not handled.
 
 ### Turn structure
 

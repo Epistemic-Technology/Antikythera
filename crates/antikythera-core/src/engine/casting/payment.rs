@@ -531,10 +531,10 @@ impl GameState {
         let Some(o) = self.objects.get(id) else {
             return ways;
         };
-        let card = self.pool.get(o.card);
+        let with_morph = self.face_up_morph(id).unwrap_or(o.card);
         // With both a morph cost and a mana cost to turn it up for, `cost`
         // is the one or the other.
-        let (by_mana, by_morph) = match card.morph.as_deref() {
+        let (by_mana, by_morph) = match self.pool.get(with_morph).morph.as_deref() {
             None => (true, false),
             Some((c, kind)) => {
                 let mana = self

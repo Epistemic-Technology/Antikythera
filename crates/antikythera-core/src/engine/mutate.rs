@@ -19,13 +19,13 @@
 
 use smallvec::SmallVec;
 
-use crate::card::{AbilitySet, DefFlags, KeywordAction, Modification};
+use crate::card::{AbilitySet, CardRef, DefFlags, KeywordAction, Modification};
 use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
 use crate::ids::ObjId;
 use crate::state::{
-    Affected, AltCast, CastInfo, ContinuousEffect, Duration, GameState, Merged, OBJ_MERGED, Target,
-    Zone,
+    Affected, AltCast, CastInfo, ContinuousEffect, Copiable, Duration, GameState, Merged,
+    OBJ_MERGED, Target, TokenSize, Zone,
 };
 
 impl GameState {
@@ -79,12 +79,14 @@ impl GameState {
         {
             let s = &mut self.objects[spell];
             s.zone = Zone::PhasedOut;
-            s.def = s.card;
             s.except = None;
             s.targets.clear();
             s.alt = AltCast::None;
             s.cast = CastInfo::default();
         }
+        // CR 730.2h: a flip card has its other half's characteristics if
+        // the permanent it merges with is flipped.
+        self.objects[spell].def = self.shown_half(perm, self.objects[spell].card);
         let top = self.objects[perm].def;
         let i = self.merged_entry(perm, top);
         if on_top {
@@ -99,16 +101,16 @@ impl GameState {
             if self.pool.is_face_down(pd) {
                 self.face_down_count = self.face_down_count.saturating_sub(1);
             }
-            let (sc, sk) = {
+            let (sc, sd, sk) = {
                 let s = &self.objects[spell];
-                (s.card, s.kind)
+                (s.card, s.def, s.kind)
             };
             {
                 let p = &mut self.objects[perm];
                 p.card = sc;
-                p.def = sc;
+                p.def = sd;
                 p.except = None;
-                p.sized = crate::state::TokenSize::PRINTED;
+                p.sized = TokenSize::PRINTED;
                 p.kind = sk;
             }
             {
@@ -146,25 +148,185 @@ impl GameState {
 
     /// The definitions and flags of entry `i`'s components, as they are now.
     fn read_components(&mut self, i: usize) {
-        let defs: SmallVec<[crate::card::CardRef; 3]> = self.merged[i]
+        let (defs, excepts) = self.merged[i]
             .cards
             .iter()
-            .filter_map(|c| self.objects.get(*c).map(|o| o.def))
-            .collect();
+            .filter_map(|c| self.objects.get(*c).map(|o| (o.def, o.except)))
+            .unzip();
+        self.set_components(i, defs, excepts);
+    }
+
+    /// Entry `i` has the abilities of `defs`, with the copy exceptions
+    /// `excepts` (one for each).
+    fn set_components(
+        &mut self,
+        i: usize,
+        defs: SmallVec<[CardRef; 3]>,
+        excepts: SmallVec<[Option<CardRef>; 3]>,
+    ) {
         let flags = defs.iter().fold(DefFlags::default(), |f, d| {
             f.union(self.pool.get(*d).flags())
         });
+        let flags = excepts
+            .iter()
+            .flat_map(|x| self.excepts(*x))
+            .fold(flags, |f, x| f.union(self.pool.get(x).except_flags));
         let m = &mut self.merged[i];
         m.defs = defs;
+        m.excepts = excepts;
         m.flags = flags;
+    }
+
+    /// CR 730.2f: the merged permanent `id` is turned face down, and each
+    /// component under its top one with it. Within a change to its flags'
+    /// count, as the next two.
+    pub(super) fn turn_components_down(&mut self, id: ObjId) {
+        let Some(i) = self.components_of(id) else {
+            return;
+        };
+        let down = self.pool.face_down(false);
+        for c in self.merged[i].cards.clone() {
+            let Some(o) = self.objects.get(c) else {
+                continue;
+            };
+            if self.pool.is_face_down(o.def) {
+                continue;
+            }
+            // What it is face up, if not simply its card (CR 708.10).
+            let def = self.pool.unchanged_text(o.def);
+            let under = Copiable {
+                def: self.pool.flip_card(def).unwrap_or(def),
+                except: o.except,
+                sized: o.sized,
+            };
+            if under != self.face_up_values(c) {
+                self.face_status_mut(c).under = Some(under);
+            }
+            let o = &mut self.objects[c];
+            o.def = down;
+            o.except = None;
+            o.sized = TokenSize::PRINTED;
+        }
+        self.read_components(i);
+        self.join_abilities(i);
+    }
+
+    /// CR 730.2f: the merged permanent `id` is turned face up, as `top`,
+    /// and each face-down component under its top one with it.
+    pub(super) fn turn_components_up(&mut self, id: ObjId, top: CardRef) {
+        let Some(i) = self.components_of(id) else {
+            return;
+        };
+        for c in self.merged[i].cards.clone() {
+            if !self
+                .objects
+                .get(c)
+                .is_some_and(|o| self.pool.is_face_down(o.def))
+            {
+                continue;
+            }
+            let up = self.face_up_values(c);
+            let def = self.shown_half(id, up.def);
+            if let Some(s) = self.face_statuses.iter_mut().find(|s| s.obj == c) {
+                s.under = None;
+            }
+            let o = &mut self.objects[c];
+            o.def = def;
+            o.except = up.except;
+            o.sized = up.sized;
+        }
+        self.read_components(i);
+        if self.pool.is_face_down(self.merged[i].top) {
+            self.merged[i].top = top;
+        }
+        self.join_abilities(i);
+    }
+
+    /// CR 730.2h: the merged permanent `id` (or a copy of one) has just
+    /// been flipped: each flip card in it has its other half's
+    /// characteristics.
+    pub(super) fn flip_components(&mut self, id: ObjId) {
+        let Some(i) = self.merged.iter().position(|m| m.perm == id) else {
+            return;
+        };
+        self.count_permanent(id, false);
+        self.merged[i].top = self.shown_half(id, self.merged[i].top);
+        for c in self.merged[i].cards.clone() {
+            if let Some(def) = self.objects.get(c).map(|o| self.shown_half(id, o.def)) {
+                self.objects[c].def = def;
+            }
+        }
+        let defs = self.merged[i]
+            .defs
+            .iter()
+            .map(|d| self.shown_half(id, *d))
+            .collect();
+        let excepts = self.merged[i].excepts.clone();
+        self.set_components(i, defs, excepts);
+        self.join_abilities(i);
+        self.count_permanent(id, true);
+        self.cbump();
+    }
+
+    /// The index of `id`'s entry in `GameState::merged`, if it has
+    /// components (a copy of a merged permanent has none).
+    fn components_of(&self, id: ObjId) -> Option<usize> {
+        self.merged
+            .iter()
+            .position(|m| m.perm == id && !m.cards.is_empty())
+    }
+
+    /// The definition by which the face-down permanent `id` would have a
+    /// morph or disguise ability face up (CR 702.37e, 702.168d): its own,
+    /// or that of a component under its top one (CR 702.140e).
+    pub(super) fn face_up_morph(&self, id: ObjId) -> Option<CardRef> {
+        let up = self.face_up_def(id);
+        let morph = |d: &CardRef| self.pool.get(*d).morph.is_some();
+        if morph(&up) {
+            return Some(up);
+        }
+        let m = self
+            .merged
+            .iter()
+            .find(|m| m.perm == id && (m.top == up || self.pool.is_face_down(m.top)))?;
+        if m.cards.is_empty() {
+            return m.defs.iter().copied().find(morph);
+        }
+        m.cards
+            .iter()
+            .filter_map(|c| {
+                let def = self.objects.get(*c)?.def;
+                Some(if self.pool.is_face_down(def) {
+                    self.face_up_def(*c)
+                } else {
+                    def
+                })
+            })
+            .find(morph)
+    }
+
+    /// Whether each card of the permanent `id` is a permanent card: a
+    /// face-down one with an instant or sorcery card in it can't be turned
+    /// face up (CR 701.40g, 730.2g).
+    pub(super) fn all_permanent_cards(&self, id: ObjId) -> bool {
+        let under = self.components_of(id).map(|i| &self.merged[i].cards);
+        std::iter::once(&id)
+            .chain(under.into_iter().flatten())
+            .all(|c| {
+                self.objects
+                    .get(*c)
+                    .is_none_or(|o| self.pool.get(o.card).is_permanent_card())
+            })
     }
 
     /// Entry `i`'s abilities, from its definitions.
     fn join_abilities(&mut self, i: usize) {
         let m = &self.merged[i];
+        let given = m.excepts.iter().flat_map(|x| self.excepts(*x));
         let all: AbilitySet = std::iter::once(&m.top)
             .chain(&m.defs)
             .flat_map(|d| self.pool.get(*d).ability_ids.iter().copied())
+            .chain(given.flat_map(|x| self.pool.get(x).except_ability_ids.iter().copied()))
             .collect();
         self.merged[i].abilities = all;
     }
@@ -201,10 +363,7 @@ impl GameState {
 
     /// CR 730.2i: the double-faced components under the merged permanent
     /// `id`'s top one that can transform, each with its other face.
-    pub(super) fn components_turning(
-        &self,
-        id: ObjId,
-    ) -> SmallVec<[(ObjId, crate::card::CardRef); 1]> {
+    pub(super) fn components_turning(&self, id: ObjId) -> SmallVec<[(ObjId, CardRef); 1]> {
         self.merged
             .iter()
             .find(|m| m.perm == id)
@@ -226,8 +385,8 @@ impl GameState {
     pub(super) fn turn_faces(
         &mut self,
         id: ObjId,
-        top: Option<crate::card::CardRef>,
-        under: &[(ObjId, crate::card::CardRef)],
+        top: Option<CardRef>,
+        under: &[(ObjId, CardRef)],
     ) {
         self.count_permanent(id, false);
         let was = self.own_face(id);
@@ -253,7 +412,7 @@ impl GameState {
 
     /// `id`, a permanent or a component of one, has `face` of its own card
     /// up: under a copy effect it doesn't show (CR 712.9).
-    fn turn_component(&mut self, id: ObjId, face: crate::card::CardRef) {
+    fn turn_component(&mut self, id: ObjId, face: CardRef) {
         if self.is_copy(id) {
             let s = self.face_status_mut(id);
             s.back_up = !s.back_up;
@@ -278,11 +437,12 @@ impl GameState {
         s.copy = was.copy;
         s.back_up = was.back_up;
         s.single = was.single;
+        s.under = was.under;
     }
 
     /// The index of `id`'s entry in `GameState::merged`, made (with no
     /// components, for definition `top`) if it has none.
-    fn merged_entry(&mut self, id: ObjId, top: crate::card::CardRef) -> usize {
+    fn merged_entry(&mut self, id: ObjId, top: CardRef) -> usize {
         if let Some(i) = self.merged.iter().position(|m| m.perm == id) {
             return i;
         }
@@ -290,6 +450,7 @@ impl GameState {
             perm: id,
             cards: SmallVec::new(),
             defs: SmallVec::new(),
+            excepts: SmallVec::new(),
             abilities: AbilitySet::default(),
             top,
             mutations: 0,
@@ -442,9 +603,14 @@ impl GameState {
                     .get(of)
                     .is_some_and(|o| o.def == m.top && o.marks & OBJ_MERGED != 0)
         });
-        let Some((defs, flags)) = src.map(|m| (m.defs.clone(), m.flags)) else {
+        let Some((defs, excepts)) = src.map(|m| (m.defs.clone(), m.excepts.clone())) else {
             return;
         };
+        // Whether it is flipped isn't copied (CR 110.5a, 707.3).
+        let defs = defs
+            .iter()
+            .map(|d| self.shown_half(to, self.pool.flip_card(*d).unwrap_or(*d)))
+            .collect();
         // A face-down permanent has them once it is face up (CR 708.10).
         let Some(top) = self.objects.get(to).map(|o| {
             if self.pool.is_face_down(o.def) {
@@ -457,10 +623,8 @@ impl GameState {
         };
         self.count_permanent(to, false);
         let i = self.merged_entry(to, top);
-        let m = &mut self.merged[i];
-        m.defs = defs;
-        m.flags = flags;
-        m.top = top;
+        self.set_components(i, defs, excepts);
+        self.merged[i].top = top;
         self.join_abilities(i);
         if self
             .objects

@@ -1,0 +1,116 @@
+# CR 730.2f-h: face-down cards and flip cards in a merged permanent.
+
+scenario "730.2f a face-down merged permanent turned face up for the top card's mana cost" {
+  battlefield A: 6 "Tundra", 4 "Mountain", "Secret Plans"
+  hand A: "Soul Summons", "Dreamtail Heron"
+  library A: "Hill Giant", "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "face-down creature"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 begin_combat A: unmorph "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert pt "Hill Giant" 3 3
+  assert has "Hill Giant" flying
+  assert hand A count 2
+}
+
+scenario "730.2f Backslide: a morph ability under the top card is enough, and the morph cost turns all of it up" {
+  # The merged permanent has Coral Trickster's morph ability (702.140e); turned face down both cards are.
+  battlefield A: 9 "Island", "Coral Trickster"
+  hand A: "Backslide", "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Coral Trickster"
+  turn 1 A: wait
+  turn 1 A: cast "Backslide" targeting "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: check pt "face-down creature" 2 2
+  turn 1 A: check battlefield A lacks "Dreamtail Heron"
+  turn 1 begin_combat A: unmorph "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert has "Dreamtail Heron" flying
+}
+
+scenario "730.2g with the instant card underneath it can't be turned face up either" {
+  # Heron over a manifested Shock, turned face down by Ixidron: "contains an instant or sorcery card".
+  battlefield A: 11 "Tundra"
+  battlefield B: 2 "Mountain"
+  hand A: "Soul Summons", "Dreamtail Heron", "Ixidron"
+  hand B: "Break Open"
+  library A: "Shock", "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Summons"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "face-down creature"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 begin_combat B: cast "Break Open" targeting "face-down creature"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "face-down creature"
+  assert battlefield A lacks "Dreamtail Heron"
+}
+
+scenario "730.2f a merged permanent turned face down, and mutated onto once more, has only the new card's abilities" {
+  # Ixidron turned the Heron and the Angel down (730.2f); the second Heron goes under them, face up.
+  battlefield A: 13 "Island", "Serra Angel"
+  hand A: 2 "Dreamtail Heron", "Ixidron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Serra Angel"
+  turn 1 A: accept "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: cast "Ixidron"
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "face-down creature"
+  turn 1 A: decline "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "face-down creature"
+  assert pt "face-down creature" 2 2
+  assert has "face-down creature" flying
+  assert has not "face-down creature" vigilance
+}
+
+scenario "730.2e a card that stays face down under the top one has no morph ability" {
+  # The permanent is face up by its top card; the Trickster under it is still face down (708.2).
+  battlefield A: 12 "Island"
+  hand A: "Coral Trickster", "Dreamtail Heron", "Backslide"
+  turn 1 A: cast "Coral Trickster" face_down
+  turn 1 A: wait
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "face-down creature"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Backslide" targeting "Dreamtail Heron"
+  run_to turn 1 postcombat_main
+  assert pt "Dreamtail Heron" 3 4
+}
+
+scenario "730.2h a flip card on top: flipped, it has its other half's characteristics and keeps the abilities under it" {
+  battlefield A: 4 "Island", 2 "Swamp", "Nezumi Graverobber"
+  graveyard B: "Memnite"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Nezumi Graverobber"
+  turn 1 A: decline "Dreamtail Heron"
+  turn 1 A: wait
+  turn 1 A: activate "Nezumi Graverobber" targeting B "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Nighteyes the Desecrator"
+  assert pt "Nighteyes the Desecrator" 4 2
+  assert has "Nighteyes the Desecrator" flying
+}
+
+scenario "730.2h a flip card underneath: flipped, the permanent has the other half's ability" {
+  # Dreamtail Heron over Graverobber: the ability from underneath flips the permanent. The Heron's own
+  # characteristics stay, and "{4}{B}: Put target creature card from a graveyard onto the battlefield" replaces the exiling ability.
+  battlefield A: 4 "Island", 7 "Swamp", "Nezumi Graverobber"
+  graveyard B: "Memnite"
+  graveyard A: "Serra Angel"
+  hand A: "Dreamtail Heron"
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Nezumi Graverobber"
+  turn 1 A: wait
+  turn 1 A: activate "Dreamtail Heron" targeting B "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Dreamtail Heron" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert pt "Dreamtail Heron" 3 4
+  assert battlefield A contains "Serra Angel"
+}

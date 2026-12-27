@@ -1199,7 +1199,10 @@ impl GameState {
         // CR 702.84a: an unearthed permanent that would leave the
         // battlefield is exiled instead of put anywhere else.
         let to = if (to == Zone::Graveyard
-            && (self.pool.get(self.objects[id].def).graveyard_exile
+            // A card under a merged permanent goes where that went (CR
+            // 730.3d).
+            && (!enter.component
+                && self.has_graveyard_exile(&self.objects[id])
                 && !self.graveyard_exile_lost(id)
                 || (self.objects[id].zone == Zone::Battlefield
                     && self.objects[id].counters(CounterKind::Finality) > 0)))
@@ -2518,6 +2521,10 @@ impl GameState {
             if self.exile_static_sources > 0 {
                 self.cbump();
             }
+            // CR 730.3c: the other cards of a merged permanent it exiled.
+            for c in self.merged_siblings(&[], card) {
+                self.link_exile(source, c, until);
+            }
         }
         // "you may play a card exiled with Raphael": this one too.
         if self
@@ -3285,6 +3292,12 @@ impl GameState {
         let old_flags = self.flags_of(&self.objects[id]);
         let up = self.face_up_values(id);
         let card = self.shown_half(id, up.def);
+        let mega = self.face_up_morph(id).is_some_and(|d| {
+            matches!(
+                self.pool.get(d).morph.as_deref(),
+                Some((_, crate::card::MorphKind::Megamorph))
+            )
+        });
         self.count_sources(old_flags, false, false);
         self.face_down_count = self.face_down_count.saturating_sub(1);
         if let Some(s) = self.face_statuses.iter_mut().find(|s| s.obj == id) {
@@ -3294,13 +3307,10 @@ impl GameState {
         o.def = card;
         o.except = up.except;
         o.sized = up.sized;
-        let (flags, legend, mega) = (
+        self.turn_components_up(id, card);
+        let (flags, legend) = (
             self.flags_of(&self.objects[id]),
             self.legend_of(&self.objects[id]),
-            matches!(
-                self.pool.get(card).morph.as_deref(),
-                Some((_, crate::card::MorphKind::Megamorph))
-            ),
         );
         self.count_sources(flags, legend, true);
         // "As this creature enters or is turned face up, it becomes your
@@ -3531,6 +3541,7 @@ impl GameState {
         o.except = None;
         o.sized = crate::state::TokenSize::PRINTED;
         o.revealed = 0;
+        self.turn_components_down(id);
         self.note_legend_shift(id);
         self.face_down_count += 1;
         self.turned_face_down.push(id);

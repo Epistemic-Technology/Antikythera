@@ -89,7 +89,7 @@ impl GameState {
                 ctx.did = false;
                 continue;
             }
-            if self.pool.get(o.card).is_permanent_card() {
+            if self.all_permanent_cards(id) {
                 self.turn_face_up(id, false);
                 self.log_event(crate::card::TurnEvent::TurnedFaceUp, ctx.controller, 1);
             } else {
@@ -245,7 +245,10 @@ impl GameState {
                 continue;
             }
             self.objects[id].revealed = u8::MAX;
-            if !self.pool.get(card).is_creature() || self.face_up_banned(id) {
+            if !self.pool.get(card).is_creature()
+                || !self.all_permanent_cards(id)
+                || self.face_up_banned(id)
+            {
                 continue;
             }
             let p = ctx.controller;
@@ -477,6 +480,7 @@ impl GameState {
             return;
         }
         self.face_status_mut(id).flipped = true;
+        self.flip_components(id);
         let o = &self.objects[id];
         if !self.pool.is_face_down(o.def) {
             let (def, except, sized) = (o.def, o.except, o.sized);

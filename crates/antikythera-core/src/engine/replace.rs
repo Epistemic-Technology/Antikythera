@@ -1536,7 +1536,7 @@ impl GameState {
         };
         o.kind == crate::state::ObjKind::Card
             && o.owner == p
-            && !self.pool.get(o.def).graveyard_exile
+            && !self.has_graveyard_exile(o)
             && !(o.zone == Zone::Battlefield
                 && (o.exile_on_leave() || o.counters(CounterKind::Finality) > 0))
             && !(o.zone == Zone::Hand
