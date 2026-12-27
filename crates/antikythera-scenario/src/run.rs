@@ -3445,6 +3445,7 @@ impl Runner {
                 respond_to,
                 name,
                 from_graveyard,
+                from_exile,
                 harmonized,
                 disturbed,
                 alternative,
@@ -3452,7 +3453,13 @@ impl Runner {
             } => {
                 // A graveyard cast of its own (flashback, harmonize,
                 // disturb, an alternative cost) is made at priority.
-                let own = *from_graveyard || *harmonized || *disturbed || *alternative;
+                // So is one from exile offered now, another of that name
+                // in the graveyard or not.
+                let own = *from_graveyard
+                    || *harmonized
+                    || *disturbed
+                    || *alternative
+                    || (*from_exile && self.offered_in_exile(d, name).is_some());
                 respond_to.as_ref().is_none_or(|(n, trigger)| {
                     if *trigger {
                         stack_abilities.contains(n)
@@ -3988,6 +3995,15 @@ impl Runner {
                         && d.options.contains(&Choice::Cast(id))
                     {
                         // Before a copy in exile (`from exile`).
+                        Choice::Cast(id)
+                    } else if (*from_exile || self.in_hand(a.line, whose, name).is_err())
+                        && !self
+                            .on_adventure(whose, name)
+                            .is_some_and(|id| a.illegal || d.options.contains(&Choice::Cast(id)))
+                        && let Some(id) = self.offered_in_exile(d, name)
+                    {
+                        // The one offered of several in exile, some of them
+                        // the other player's to cast (Shared Fate).
                         Choice::Cast(id)
                     } else if let Some(id) = self.on_adventure(whose, name) {
                         Choice::Cast(id)
@@ -5187,6 +5203,17 @@ impl Runner {
             .map(|(a, _)| a.line)
             .next_back()
             .unwrap_or(0)
+    }
+
+    /// The card in exile by this name whose plain cast is offered now.
+    fn offered_in_exile(&self, d: &Decision, name: &str) -> Option<ObjId> {
+        let st = self.state();
+        d.options.iter().find_map(|c| match c {
+            Choice::Cast(id) if st.objects[*id].zone == Zone::Exile && st.name_of(*id) == name => {
+                Some(*id)
+            }
+            _ => None,
+        })
     }
 
     /// The one cast of a card in a graveyard on offer, if there is just one.

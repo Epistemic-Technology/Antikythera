@@ -1,0 +1,26 @@
+# The scenario runner: a `from exile` line casts the card in exile offered to
+# that player, though another of its name is in exile for the other player to
+# cast, or already in the graveyard.
+scenario "Shared Fate: each player casts the other's card of the same name, the first resolved" {
+  battlefield A: "Shared Fate", "Mountain"
+  battlefield B: "Mountain"
+  library A: "Shock", "Forest", "Swamp"
+  library B: "Shock", "Forest", "Swamp"
+  turn 2 B: cast "Shock" from exile targeting player A
+  turn 3 A: cast "Shock" from exile targeting player B
+  run_to turn 4 upkeep
+  assert life A 18
+  assert life B 18
+}
+
+scenario "Shared Fate: each player casts the other's card of the same name, both in exile" {
+  battlefield A: "Shared Fate", "Mountain"
+  battlefield B: "Mountain"
+  library A: "Shock", "Forest", "Swamp"
+  library B: "Shock", "Forest", "Swamp"
+  turn 3 A: cast "Shock" from exile targeting player B
+  turn 4 B: cast "Shock" from exile targeting player A
+  run_to turn 5 upkeep
+  assert life A 18
+  assert life B 18
+}
